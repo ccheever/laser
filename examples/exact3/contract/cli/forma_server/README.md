@@ -56,3 +56,12 @@ the last 256 issued inverses. Failed undos retain their tickets.
 The startup oracle supplies scripted metadata and file completions
 around the Rust control flow. History compares issuance and removal
 against the pinned server's map and queue.
+
+The snapshot module checks the preconditions of a write or undo,
+preserving repeated stale names across the two precondition lists.
+It also orders regular sibling files and checks every distinct byte
+payload written by the test observer. Retention uses interned complete
+keys for build and candidate leases. The transaction owner controls
+the order of parser, package, plan, commit, event and undo requests.
+The Rust harness supplies provider results, with distinct traces for
+write failures, empty changes, undo and an unconditional token edit.

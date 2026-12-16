@@ -1,0 +1,48 @@
+from "transaction.lsrk" import CliFormaTransaction, cli_forma_transaction, cli_forma_transaction_request, cli_forma_transaction_complete, cli_forma_contract_edit, cli_forma_single_set
+from "shared.lsrk" import CliRequest, CliCompletion
+
+fn cli_transaction_check(kind: u32,single,texts,restore: bool,trace: Slice[u8],failure: u32) -> bool:
+	facets no_gc, fuel
+	var job=cli_forma_transaction(session: 71,generation: 5,write: kind==1,undo: kind==2,restore:,texts:)
+	var flags: u32=0
+	if kind==1: flags=1
+	if kind==2: flags=3
+	if restore and kind!=2: flags+=4
+	if texts and kind==0: flags+=8
+	var files: u32=0
+	var event=false
+	for i in 0..<(trace.len/2):
+		let req=cli_forma_transaction_request(job:)
+		let op=as_u32(trace[2*i])
+		if req.op!=op or req.sequence!=i+1 or req.session!=71 or req.generation!=5: return false
+		if req.flags!=flags or req.length!=files: return false
+		let status=as_i64(trace[2*i+1])-1
+		if op==16 and status>0: flags+=16
+		if op==19 and status>=0: files=as_u32(status)
+		if op==27: event=true
+		let done=CliCompletion(session: 71,generation: 5,sequence: i+1,result: status,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		if not cli_forma_transaction_complete(edit job:,done:,single:): return false
+	return job.op==0 and job.failed==failure and job.event==event
+
+pub fn test_cli_transaction_guards() -> bool:
+	facets no_gc, fuel
+	if not cli_forma_contract_edit(file: b".contract") or not cli_forma_contract_edit(file: b"a.contract"): return false
+	if cli_forma_contract_edit(file: b"app.forma") or cli_forma_contract_edit(file: b".contract.bak") or cli_forma_contract_edit(file: b"a"): return false
+	for i in 0..<256:
+		let chosen=cli_forma_single_set(ops: i&1,contract: (i>>1)&1,files: (i>>2)&1,conditions: (i>>3)&1,undo: (i&16)!=0,set_token: (i&32)!=0,at: (i&64)!=0,comment: (i&128)!=0)
+		if chosen!=(i==37): return false
+	for i in 0..<6:
+		var job=cli_forma_transaction(session: 71,generation: 5,write: false,undo: false,restore: false,texts: false)
+		var done=CliCompletion(session: 71,generation: 5,sequence: 1,result: 0,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		if i==0: done.session=1
+		if i==1: done.generation=3
+		if i==2: done.sequence=3
+		if i==3: job.op=0
+		if i==4:
+			job.sequence=4294967295
+			done.sequence=4294967295
+		if i==5:
+			job.op=19
+			done.result=4294967296
+		if cli_forma_transaction_complete(edit job:,done:,single: false): return false
+	return true

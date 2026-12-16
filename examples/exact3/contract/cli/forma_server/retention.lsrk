@@ -1,0 +1,76 @@
+from "cursor.lsrk" import base_append
+
+// Identity keys intern the complete immutable strings, not hashes.
+// Each nonzero handle leases one candidate set, kept build, row table
+// or retention result. Zero indicates the absence of that loan.
+pub record CliFormaRetention:
+	last: u32
+	source: u32
+	kept: u32
+	rows: u32
+	key: u32
+	exprs: u32
+	retention: u32
+	sequence: u32
+	pending: bool
+	reuse: u32
+
+pub fn cli_forma_retention() -> CliFormaRetention:
+	return CliFormaRetention(last: 0,source: 0,kept: 0,rows: 0,key: 0,exprs: 0,retention: 0,sequence: 0,pending: false,reuse: 0)
+
+// The walk supplies the retention projection for the application's own
+// design followed by each package in declaration order.
+pub fn cli_forma_retention_key(sources,projection: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: sources,edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: projection,edit dst:,edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+// An unchanged scrub asks the checker about the current walk. A moved
+// or unreadable snapshot can consult only a prior failure for its key.
+pub fn cli_forma_known_under(key,current: u32,readable,failed,known: bool) -> bool:
+	if readable and key==current: return known
+	return not failed
+
+// -1 stale or overlapping call, 0 unknown, 1 cached candidates,
+// 2 request retention_build. Transfer reuse only to that request.
+pub fn cli_forma_synthetic(edit state: CliFormaRetention,key,sources: u32,known: bool) -> i32:
+	if state.pending or state.sequence==4294967295: return -1
+	state.last=key
+	if not known: return 0
+	if state.exprs!=0 and state.key==key: return 1
+	state.reuse=0
+	if state.source==sources: state.reuse=state.kept
+	state.kept=0
+	state.pending=true
+	state.sequence+=1
+	return 2
+
+// A completed build replaces rows even when it stopped before design.
+// Return 1 to publish a new closure and call made(key), then known(key).
+// An unknown closure does not evict the earlier cached candidates.
+pub fn cli_forma_retained(edit state: CliFormaRetention,sequence,sources,kept,rows,exprs,retention: u32) -> i32:
+	if not state.pending or sequence!=state.sequence: return -1
+	if retention!=0 and exprs==0: return -1
+	state.source=sources
+	state.kept=kept
+	state.rows=rows
+	state.reuse=0
+	state.pending=false
+	if retention==0: return 0
+	state.key=state.last
+	state.exprs=exprs
+	state.retention=retention
+	return 1
+
+pub fn cli_forma_retention_log(stale,reused: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	if stale:
+		if not base_append(s: b"built stale\x0a",edit dst:,edit state: pos.as_mut_slice()): return -1
+	else if reused:
+		if not base_append(s: b"built reused\x0a",edit dst:,edit state: pos.as_mut_slice()): return -1
+	else:
+		if not base_append(s: b"built\x0a",edit dst:,edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

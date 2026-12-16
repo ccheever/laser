@@ -1,0 +1,47 @@
+from "retention.lsrk" import CliFormaRetention, cli_forma_retention, cli_forma_retention_key, cli_forma_known_under, cli_forma_synthetic, cli_forma_retained, cli_forma_retention_log
+
+fn cli_retention_check(trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state=cli_forma_retention()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var seq: u32=0
+	if state.sequence!=0 or state.last!=0 or state.source!=0 or state.key!=0: return false
+	var at: u32=0
+	while at<trace.len:
+		let key=as_u32(trace[at])
+		let sources=as_u32(trace[at+1])
+		let known=trace[at+2]!=0
+		let op=cli_forma_synthetic(edit state:,key:,sources:,known:)
+		if op!=as_i32(trace[at+8]) or state.last!=key: return false
+		if state.reuse!=as_u32(trace[at+9]): return false
+		let size=as_u32(trace[at+17])
+		if op==2:
+			seq+=1
+			if not state.pending or state.kept!=0 or state.sequence!=seq: return false
+			if cli_forma_synthetic(edit state:,key: 99,sources:,known:)!=-1: return false
+			let n=cli_forma_retention_log(stale: trace[at+6]!=0,reused: trace[at+7]!=0,edit dst: dst.as_mut_slice().take_mut(size))
+			if n!=as_i64(size) or not dst.as_slice().eq_at(0,trace.tail(at+18).take(size)): return false
+			if cli_forma_retention_log(stale: trace[at+6]!=0,reused: trace[at+7]!=0,edit dst: dst.as_mut_slice().take_mut(size-1))!=-1: return false
+			let result=cli_forma_retained(edit state:,sequence: seq,sources:,kept: as_u32(trace[at+3]),rows: as_u32(trace[at+4]),exprs: as_u32(trace[at+5]),retention: as_u32(trace[at+5]))
+			if result!=as_i32(trace[at+15]) or state.source!=sources: return false
+		if state.pending or state.reuse!=0: return false
+		if state.kept!=as_u32(trace[at+10]) or state.rows!=as_u32(trace[at+11]): return false
+		if state.key!=as_u32(trace[at+12]) or state.exprs!=as_u32(trace[at+13]) or state.retention!=as_u32(trace[at+14]): return false
+		let under=cli_forma_known_under(key:,current: sources,readable: sources!=0,failed: sources%2==1,known:)
+		if under!=(trace[at+16]!=0): return false
+		at+=18+size
+	return true
+
+pub fn test_cli_retention_progress() -> bool:
+	facets no_gc, fuel
+	var state=cli_forma_retention()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if cli_forma_retention_key(sources: b"ab",projection: b"cd",edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"abcd"): return false
+	if cli_forma_retention_key(sources: b"abcde",projection: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_forma_retention_key(sources: b"ab",projection: b"cde",edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_forma_retained(edit state:,sequence: 0,sources: 1,kept: 2,rows: 3,exprs: 4,retention: 5)!=-1: return false
+	if cli_forma_synthetic(edit state:,key: 0,sources: 2,known: true)!=2: return false
+	if cli_forma_retained(edit state:,sequence: 2,sources: 1,kept: 2,rows: 3,exprs: 4,retention: 5)!=-1: return false
+	if cli_forma_retained(edit state:,sequence: 1,sources: 1,kept: 2,rows: 3,exprs: 0,retention: 5)!=-1: return false
+	return state.pending and state.sequence==1
