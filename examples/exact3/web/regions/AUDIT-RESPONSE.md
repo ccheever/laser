@@ -140,8 +140,9 @@ Each [check](check.sh) creates a new work directory, reference tree
 and Cargo target. The default command runs the same broad tests first
 on unmodified Rust and then with the partial adapter. It rejects a
 missing suite, build error, different counts or changed failing names.
-The scoped tests, ignored loading publication and adapter observations
-must pass independently. [The comparison tests](oracle/test_gate.py)
+At the first audit the scoped tests, ignored loading publication and
+adapter observations had to pass independently. The second audit added
+a live scoped control as described under G3. [The comparison tests](oracle/test_gate.py)
 include equal counts with different failing names. Matching broad
 failures remain visible in both sets of results, keep rung3_passed
 false and fail `./check.sh strict`. This comparison cannot establish

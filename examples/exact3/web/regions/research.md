@@ -4,7 +4,7 @@
 **Status:** Draft
 **Systems:** Exact3, Language, Interop, Verification
 **Author:** Codex, web regions lane
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 
 ## Decision
 
@@ -310,9 +310,10 @@ The overlap defect showed that counting from the beginning and splitting
 a suffix are different operations even with a single non-overlapping
 match. A proposed single scan would need to preserve both cursors. See
 [the audit response](AUDIT-RESPONSE.md) for the failing examples.
-The u32 slice size, recursive host value walk and allocation failures
-remain limitations. The arithmetic growth tests cannot establish that a
-multi-GiB allocation will succeed. No cross-host speed or memory claim
+At this stage, u32 slice size and recursive host value traversal limited
+the loader. The second audit led to bounded transfers and an iterative
+cursor. Arithmetic tests cannot establish that a multi-GiB allocation
+will succeed. No cross-host speed or memory claim
 follows from this run.
 
 
@@ -401,9 +402,29 @@ suite separately. The publication-only loading case passed while the
 browser-dependent cases stopped before launch. A passing comparison is
 insufficient for rung 3 or adoption.
 
-The [combined dependency build](combined.json) at aa4e82d684 succeeded
+The earlier dependency build at aa4e82d684 succeeded
 on both targets. An additional join of all 42 groups failed before
 compilation on ten name conflicts. Repeating assembly without regions
-reported all ten again. The group cannot repair the other owners'
-declarations. The conflicts and the still missing runtime interfaces
-are listed [for the lead](NOTES.md).
+reported all ten again. The lead has since resolved the collisions. The [combined dependency
+build](combined.json) on 31a620780c included 85 region functions and
+passed 189 embed calls. The isolated module has 4,640 approved and
+1,818 residual sites. The [route probe](paths.json) has 4,641 and 1,818.
+The [lead requests](NOTES.md) identify the remaining providers.
+
+### Second audit implementation
+
+Paging exposed a difference between representing the data and emitting
+the syntax. The host can lend a tree as row and child events without
+choosing JSON text. K can format each event, preserving the last two
+dashes between pages. For the fixed boot templates, K builds the frame
+before inserting user strings, so even a field containing all the frame
+codes cannot introduce a second insertion. A 64 KiB page keeps expansion
+and byte offsets inside the existing ABI. This size is a tuning choice.
+The 2^32 offset tests, page splits and mutation checks are listed in
+[the response](AUDIT-RESPONSE.md).
+
+The scalar adapter now issues three walks and five access queries to K.
+The host still unions sets and supplies the live VM and the expression
+printer. A borrowed slice across a call does not give the group ownership
+of the snapshot or helper registry. Timing those transitions in a full
+application remains a separate experiment.
