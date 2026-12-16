@@ -5,7 +5,7 @@
 | Rust item | K entry or representation | Owner |
 |---|---|---|
 | `grants::kept_names` (also `kept_secret_names`) | `cli_grants_check` in kept mode, then `cli_kept_names` | K selects the source, validates the whole grant and commits the ordered name ranges. |
-| `grants::check` | `cli_grants_check`, `cli_grant_collect`, `cli_grant_order`, `cli_child_import`, `cli_grant_metadata`, `cli_grant_uses`, `cli_grant_schedule`, `cli_grant_publish` | K advances the directory and read cursors, chooses warnings and publishes one diagnostic batch. |
+| `grants::check` | `cli_grants_check`, `cli_grant_collect`, `cli_grant_path`, `cli_grant_order`, `cli_child_import`, `cli_grant_metadata`, `cli_grant_uses`, `cli_grant_schedule`, `cli_grant_publish` | K advances the directory and read cursors, chooses warnings and publishes one diagnostic batch. |
 | `grants::source_use` | `cli_grant_walk` and `cli_source_use` | K owns the traversal stack and picks the first one-based span handle. Zero means absent. |
 | `literals::Lit` with `text`, `joined`, `grant` | Four u32 words per literal | K writes the byte bounds and flags into a synchronous loan. The caller retains the source. |
 | `literals::literals` | `cli_literals` | K owns the scalar and offset cursors, parenthesis and substitution stacks and result length. |
@@ -47,7 +47,11 @@ The K entry cli_grants_check handles app eligibility, source traversal,
 directory exclusions, read cancellation and the two ordered passes over
 files. The host opens and advances directory handles at slots selected by K
 and performs requested reads, metadata calls and path joins. It follows the original Unix path conventions.
-cli_grant_order sorts stored file indices by component. cli_kept_names
+On request 11, `cli_grant_path` allocates the next file ID, writes the
+Unix path bytes and its start and length, and commits the two cursor words.
+No second list of PathBufs survives in the host. A short byte or range
+loan leaves the visible prefix unchanged. `cli_grant_order` sorts the IDs
+by component. Reads and diagnostic paths borrow the indexed bytes. cli_kept_names
 selects a single initializer and runs the seam and grants parsers, preserving
 duplicates and withholding every name on refusal.
 
@@ -110,8 +114,8 @@ original Rust transcripts with the committed vectors and requires every
 named replay on optimized native, ASan/UBSan, Pilot and wasm32. Six
 early returns test value mismatches. Another six probes return the
 correct Rust values, with an independent check for a successful K call.
-Six further controls skip or substitute the collection, statement order
-and diagnostic publication operations.
+Ten further controls skip or alter path insertion, path sorting, literal
+collection, statement traversal and diagnostic publication.
 
 ## Account builds
 
@@ -134,17 +138,17 @@ claims test replay and ownership of the grant operations only.
 
 ## Size and limits
 
-The fourteen group modules have 1,274 lines of K. These totals use physical
+The fourteen group modules have 1,292 lines of K. These totals use physical
 lines and exclude the shared CLI and dependency snapshots. The following
 scaffolding is excluded from coverage.
 
 | Location | Role | Lines |
 |---|---|---:|
-| `oracle/adapter/*.rs` | Host conversion, OS requests and binding imports | 522 |
+| `oracle/adapter/*.rs` | Host conversion, OS requests and binding imports | 534 |
 | `oracle/adapter/install.py` | Scratch overlay | 17 |
-| `oracle/*.rs` | Reference capture, comparisons, controls and benchmark | 1,939 |
-| `oracle/*.py` | Joining, vector generation and runners | 731 |
-| `oracle/*.in` | K test templates | 546 |
+| `oracle/*.rs` | Reference capture, comparisons, controls and benchmark | 1,989 |
+| `oracle/*.py` | Joining, vector generation and runners | 744 |
+| `oracle/*.in` | K test templates | 602 |
 | `vendor/syntax/oracle/` | Unchanged Rust vector and K replay helpers | 347 |
 | `check.sh` | Launcher | 12 |
 

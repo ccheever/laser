@@ -109,7 +109,7 @@ of 0.93 and 1.01, then 0.88 and 1.16. These are sample spreads on the
 owned lexer call. This run measures neither whole-command latency nor
 allocation costs inside other CLI groups.
 
-## Differential results
+## Differential results before the source list change
 
 The runner regenerates 914 reader rows and 505 application rows from
 Rust. Additional tests exercise store state and short loans. All 1,950
@@ -165,3 +165,45 @@ its export check. The observer also tried the development flag with the
 same input. Both attempts failed with `contract-ts-tools-missing`. The
 native driver requires esbuild and tsc under the configured tools root.
 No successful bundle exports were checked here.
+
+## Source list and published interfaces
+
+After merging aa4e82d684 the three operations in SEAMS.tsv were already
+marked adopted. They all refer to the same 401-line file. The lead
+publishes the shared CliCompileError and CliDiagnosticBatch definitions.
+The K publisher imports both, creates diagnostics in a private arena and
+writes the six shared words followed by the two message coordinates.
+The syntax adapter supplies breadth-first child ends. The K walk owns
+the stack, visits nested statements and returns their ordered indices.
+
+The remaining duplication was a Rust Vec of PathBufs beside a packed
+path table. On request 11 the new K append now validates space for both
+the exact Unix bytes and a range, selects the next ID, and commits
+both lengths. The adapter supplies the buffers and borrows the path
+selected by K for each read or diagnostic. OS handles stay in the host
+at K-selected depths. A short byte or range loan fails before any write.
+Tests cover exact capacity, one-short backing, invalid bytes, cursor
+values near 2^32 and stale offsets. They do not allocate a 4 GiB store.
+
+Seed 1435e009 now also compares all 3,997,222 appends in the million
+generated lists, including byte strings that are invalid UTF-8. Two
+files importing child-process operations give different observable
+diagnostic paths. Four additional controls skip or overwrite insertion
+and sorting. Each must produce `mismatch sources`.
+
+Only files.lsrk changed in this follow-up. Its first sample refused 37
+changes. Three survivors removed the sort range check, changed the
+no-use branch and treated a Rust file as TypeScript. Added direct tests
+for those observations. The same 40 changes are now refused, with no
+new equivalences. The other thirteen samples retain their pins.
+
+
+The refreshed group command passed all 1,953 cases in each of native
+O3, ASan/UBSan, Pilot and Wasm, with all 22 negative controls caught.
+Lean approved 557 sites across 14 production verifies. The other 399
+retain runtime checks. The six samples on 3214567e rejected 236 of
+240 changes and the eight on 335a4d45 rejected 310 of 320. The same
+14 equivalent changes remain. The prior evidence for this refresh is
+in 33ddce604a. The scoped group check used a second scratch directory
+to verify relative path handling. The full command repeats that work
+and runs Cargo against both trees.

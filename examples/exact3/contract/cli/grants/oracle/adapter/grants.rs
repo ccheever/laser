@@ -4,7 +4,7 @@ use super::CompileError;
 use contract_syntax::{Expr, File, Span, Stmt, TypeExpr};
 use contract_types::strings::Strings;
 use std::os::unix::ffi::OsStrExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 fn index(n: usize) -> u32 {
     u32::try_from(n).unwrap()
@@ -200,9 +200,9 @@ impl Source {
 
 #[derive(Default)]
 struct Files {
-    names: Store,
+    names: Vec<u8>,
     paths: Vec<u32>,
-    files: Vec<PathBuf>,
+    cursor: [u32; 2],
     order: Vec<u32>,
     state: [u32; 10],
 }
@@ -213,15 +213,27 @@ impl Files {
             kept,
             status,
             name,
-            &self.names.0,
+            &self.names,
             &self.paths,
             &self.order,
             &mut self.state,
         )
         .unwrap()
     }
-    fn file(&self) -> &Path {
-        &self.files[self.state[5] as usize]
+    fn append(&mut self, path: &Path) {
+        let bytes = path.as_os_str().as_bytes();
+        self.names.resize(loan(self.names.len() + bytes.len()), 0);
+        self.paths.resize(loan(self.paths.len() + 2), 0);
+        let id = cli_k::cli_grant_path(bytes, &mut self.names, &mut self.paths, &mut self.cursor)
+            .unwrap();
+        assert!(id >= 0, "source paths exceed a K loan");
+        self.names.truncate(self.cursor[0] as usize);
+        self.paths.truncate(self.cursor[1] as usize * 2);
+    }
+    fn file(&self, id: u32) -> &Path {
+        let p = id as usize * 2;
+        let bytes = &self.names[self.paths[p] as usize..][..self.paths[p + 1] as usize];
+        Path::new(std::ffi::OsStr::from_bytes(bytes))
     }
 }
 
@@ -306,8 +318,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             },
             10 => path.is_dir() as u64,
             11 => {
-                io.paths.extend(io.names.add(path.as_os_str().as_bytes()));
-                io.files.push(path.clone());
+                io.append(&path);
                 0
             }
             12 => {
@@ -316,13 +327,14 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             }
             13 => {
                 handles.clear();
-                io.order.resize(io.files.len(), 0);
-                let n = cli_k::cli_grant_order(&io.names.0, &io.paths, &mut io.order).unwrap();
-                assert_eq!(n as usize, io.files.len());
+                io.order.resize(io.cursor[1] as usize, 0);
+                let n = cli_k::cli_grant_order(&io.names, &io.paths, &mut io.order).unwrap();
+                assert_eq!(n as usize, io.cursor[1] as usize);
                 0
             }
-            14 => std::fs::read(io.file()).map_or(0, |s| cli_k::cli_child_import(&s).unwrap()),
-            15 => src.read(io.file(), io.state[9] != 0).is_some() as u64,
+            14 => std::fs::read(io.file(io.state[5]))
+                .map_or(0, |s| cli_k::cli_child_import(&s).unwrap()),
+            15 => src.read(io.file(io.state[5]), io.state[9] != 0).is_some() as u64,
             16 => root.join("app.ts").is_file() as u64,
             17 => break,
             other => panic!("invalid K grant request {other}"),
@@ -374,7 +386,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
             &src.lits,
             &schedule,
             index(syntax.resources.len() / 5),
-            index(io.files.len()),
+            io.cursor[1],
             io.state[9] != 0,
             &mut keys,
             &mut messages,
@@ -404,7 +416,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
                 id: ["grant-device-missing", "grant-missing"][r[1] as usize].into(),
                 message: String::from_utf8(bytes.to_vec()).unwrap(),
                 span: syntax.spans[r[3] as usize],
-                file: (r[4] != u32::MAX).then(|| io.files[r[4] as usize].clone().into_boxed_path()),
+                file: (r[4] != u32::MAX).then(|| io.file(r[4]).into()),
                 related: Box::new([]),
             }
         })

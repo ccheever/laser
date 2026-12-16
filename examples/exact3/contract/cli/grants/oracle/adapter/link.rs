@@ -8,7 +8,7 @@ mod metadata;
 mod uses;
 #[path = "abi/warnings.rs"]
 mod warnings;
-pub use files::{cli_grant_order, cli_grants_check};
+pub use files::{cli_grant_path, cli_grant_order, cli_grants_check};
 pub use kept::cli_kept_names;
 pub use metadata::{cli_child_import, cli_grant_metadata};
 pub use uses::{cli_grant_uses, cli_source_use};

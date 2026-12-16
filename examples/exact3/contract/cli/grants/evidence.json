@@ -117,8 +117,8 @@
         "cwd": "$WORK",
         "command": "$LASER verify files.lsrk --lean",
         "exit": 0,
-        "approved": 80,
-        "residual": 70
+        "approved": 91,
+        "residual": 79
       },
       {
         "name": "build_files",
@@ -269,10 +269,10 @@
       {
         "name": "build_wasm_files",
         "cwd": "$WORK",
-        "command": "$LASER build wasm_files.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_files_1 --wasm-export laser_test_cli_files_2 --wasm-export laser_test_cli_files_3 --wasm-export laser_test_cli_files_4 --wasm-export laser_test_cli_files_5 --wasm-export laser_test_cli_files_6 --wasm-export laser_test_cli_files_7 --wasm-export laser_test_cli_files_8 --wasm-export laser_test_cli_files_9 --wasm-export laser_test_cli_files_10 --wasm-export laser_test_cli_files_11 --wasm-export laser_test_cli_files_12 --wasm-export laser_test_cli_files_13 --wasm-export laser_test_cli_files_14 --wasm-export laser_test_cli_files_15 --wasm-export laser_test_cli_files_16 --wasm-export laser_test_cli_files_17 --wasm-export laser_test_cli_files_18 --wasm-export laser_test_cli_files_19 --wasm-export laser_test_cli_files_20 --wasm-export laser_test_cli_files_21 --wasm-export laser_test_cli_files_22 --wasm-export laser_test_cli_files_23 --wasm-export laser_test_cli_files_24 --wasm-export laser_test_cli_files_25 --wasm-export laser_test_cli_files_26 --wasm-export laser_test_cli_files_27 --wasm-export laser_test_cli_files_28 --wasm-export laser_test_cli_files_29 --wasm-export laser_test_cli_files_30 --wasm-export laser_test_cli_files_31 --wasm-export laser_test_cli_files_32 --wasm-export laser_test_cli_files_33 --wasm-export laser_test_cli_files_34 --wasm-export laser_test_cli_files_35 --wasm-export laser_test_cli_files_36 --wasm-export laser_test_cli_files_37 --wasm-export laser_test_cli_files_38 --wasm-export laser_test_cli_files_39 --wasm-export laser_test_cli_files_40 --wasm-export laser_test_cli_files_41 --wasm-export laser_test_cli_files_42 --wasm-export laser_test_cli_files_43 --wasm-export laser_test_cli_files_44 --wasm-export laser_test_cli_files_45 --wasm-export laser_test_cli_files_46 --wasm-export laser_test_cli_files_47 --wasm-export laser_test_cli_files_48 --wasm-export laser_test_cli_files_49 --wasm-export laser_test_cli_files_50 --wasm-export laser_test_cli_files_51 --wasm-export laser_test_cli_files_52 --wasm-export laser_test_cli_files_53 --wasm-export laser_test_cli_files_54 --wasm-export laser_test_cli_files_55 --wasm-export laser_test_cli_files_56 --wasm-export laser_test_cli_files_57 --wasm-export laser_test_cli_files_58 --wasm-export laser_test_cli_files_59 -o wasm_files.wasm",
+        "command": "$LASER build wasm_files.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_path_commit --wasm-export laser_test_cli_path_bounds --wasm-export laser_test_cli_path_no_use --wasm-export laser_test_cli_files_1 --wasm-export laser_test_cli_files_2 --wasm-export laser_test_cli_files_3 --wasm-export laser_test_cli_files_4 --wasm-export laser_test_cli_files_5 --wasm-export laser_test_cli_files_6 --wasm-export laser_test_cli_files_7 --wasm-export laser_test_cli_files_8 --wasm-export laser_test_cli_files_9 --wasm-export laser_test_cli_files_10 --wasm-export laser_test_cli_files_11 --wasm-export laser_test_cli_files_12 --wasm-export laser_test_cli_files_13 --wasm-export laser_test_cli_files_14 --wasm-export laser_test_cli_files_15 --wasm-export laser_test_cli_files_16 --wasm-export laser_test_cli_files_17 --wasm-export laser_test_cli_files_18 --wasm-export laser_test_cli_files_19 --wasm-export laser_test_cli_files_20 --wasm-export laser_test_cli_files_21 --wasm-export laser_test_cli_files_22 --wasm-export laser_test_cli_files_23 --wasm-export laser_test_cli_files_24 --wasm-export laser_test_cli_files_25 --wasm-export laser_test_cli_files_26 --wasm-export laser_test_cli_files_27 --wasm-export laser_test_cli_files_28 --wasm-export laser_test_cli_files_29 --wasm-export laser_test_cli_files_30 --wasm-export laser_test_cli_files_31 --wasm-export laser_test_cli_files_32 --wasm-export laser_test_cli_files_33 --wasm-export laser_test_cli_files_34 --wasm-export laser_test_cli_files_35 --wasm-export laser_test_cli_files_36 --wasm-export laser_test_cli_files_37 --wasm-export laser_test_cli_files_38 --wasm-export laser_test_cli_files_39 --wasm-export laser_test_cli_files_40 --wasm-export laser_test_cli_files_41 --wasm-export laser_test_cli_files_42 --wasm-export laser_test_cli_files_43 --wasm-export laser_test_cli_files_44 --wasm-export laser_test_cli_files_45 --wasm-export laser_test_cli_files_46 --wasm-export laser_test_cli_files_47 --wasm-export laser_test_cli_files_48 --wasm-export laser_test_cli_files_49 --wasm-export laser_test_cli_files_50 --wasm-export laser_test_cli_files_51 --wasm-export laser_test_cli_files_52 --wasm-export laser_test_cli_files_53 --wasm-export laser_test_cli_files_54 --wasm-export laser_test_cli_files_55 --wasm-export laser_test_cli_files_56 --wasm-export laser_test_cli_files_57 --wasm-export laser_test_cli_files_58 --wasm-export laser_test_cli_files_59 -o wasm_files.wasm",
         "exit": 0,
-        "approved": 173,
-        "residual": 77
+        "approved": 225,
+        "residual": 86
       },
       {
         "name": "build_wasm_metadata",
@@ -634,8 +634,8 @@
         "cwd": "$WORK",
         "command": "$LASER test files_test.lsrk --json --pilot-fuel 200000000",
         "exit": 0,
-        "passed": 59,
-        "tests": 59,
+        "passed": 62,
+        "tests": 62,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -736,10 +736,10 @@
       {
         "name": "wasm_wasm_files",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js wasm_files.wasm test_cli_files_1 test_cli_files_2 test_cli_files_3 test_cli_files_4 test_cli_files_5 test_cli_files_6 test_cli_files_7 test_cli_files_8 test_cli_files_9 test_cli_files_10 test_cli_files_11 test_cli_files_12 test_cli_files_13 test_cli_files_14 test_cli_files_15 test_cli_files_16 test_cli_files_17 test_cli_files_18 test_cli_files_19 test_cli_files_20 test_cli_files_21 test_cli_files_22 test_cli_files_23 test_cli_files_24 test_cli_files_25 test_cli_files_26 test_cli_files_27 test_cli_files_28 test_cli_files_29 test_cli_files_30 test_cli_files_31 test_cli_files_32 test_cli_files_33 test_cli_files_34 test_cli_files_35 test_cli_files_36 test_cli_files_37 test_cli_files_38 test_cli_files_39 test_cli_files_40 test_cli_files_41 test_cli_files_42 test_cli_files_43 test_cli_files_44 test_cli_files_45 test_cli_files_46 test_cli_files_47 test_cli_files_48 test_cli_files_49 test_cli_files_50 test_cli_files_51 test_cli_files_52 test_cli_files_53 test_cli_files_54 test_cli_files_55 test_cli_files_56 test_cli_files_57 test_cli_files_58 test_cli_files_59",
+        "command": "node $CLI/shared/oracle/wasm.js wasm_files.wasm test_cli_path_commit test_cli_path_bounds test_cli_path_no_use test_cli_files_1 test_cli_files_2 test_cli_files_3 test_cli_files_4 test_cli_files_5 test_cli_files_6 test_cli_files_7 test_cli_files_8 test_cli_files_9 test_cli_files_10 test_cli_files_11 test_cli_files_12 test_cli_files_13 test_cli_files_14 test_cli_files_15 test_cli_files_16 test_cli_files_17 test_cli_files_18 test_cli_files_19 test_cli_files_20 test_cli_files_21 test_cli_files_22 test_cli_files_23 test_cli_files_24 test_cli_files_25 test_cli_files_26 test_cli_files_27 test_cli_files_28 test_cli_files_29 test_cli_files_30 test_cli_files_31 test_cli_files_32 test_cli_files_33 test_cli_files_34 test_cli_files_35 test_cli_files_36 test_cli_files_37 test_cli_files_38 test_cli_files_39 test_cli_files_40 test_cli_files_41 test_cli_files_42 test_cli_files_43 test_cli_files_44 test_cli_files_45 test_cli_files_46 test_cli_files_47 test_cli_files_48 test_cli_files_49 test_cli_files_50 test_cli_files_51 test_cli_files_52 test_cli_files_53 test_cli_files_54 test_cli_files_55 test_cli_files_56 test_cli_files_57 test_cli_files_58 test_cli_files_59",
         "exit": 0,
-        "passed": 59,
-        "tests": 59,
+        "passed": 62,
+        "tests": 62,
         "target": "wasm32"
       },
       {
@@ -824,6 +824,34 @@
         "refused": true
       },
       {
+        "name": "skip_path",
+        "cwd": "$WORK",
+        "command": "./app_cases skip_path",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_path",
+        "cwd": "$WORK",
+        "command": "./app_cases replace_path",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "skip_order",
+        "cwd": "$WORK",
+        "command": "./app_cases skip_order",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_order",
+        "cwd": "$WORK",
+        "command": "./app_cases replace_order",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "skip_collect",
         "cwd": "$WORK",
         "command": "./app_cases skip_collect",
@@ -896,7 +924,8 @@
         "skipped": 544683,
         "directories": 363681,
         "sources": 91636,
-        "invalid_utf8": 99982
+        "invalid_utf8": 99982,
+        "appended": 3997222
       },
       {
         "name": "compile_account",
@@ -1146,9 +1175,9 @@
         "command": "kmutate files.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/files-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test files_test.lsrk'",
         "exit": 0,
         "reused": true,
-        "inputs_sha256": "d0113f4507976cb23c145790a9e87b365b5e2044ff59051f6638d8e24f71d65f",
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "possible": 481,
+        "inputs_sha256": "d04d1a1321f5bcd3cbc9ed46eed368b309e17dcf09d3c9a406193d29ec68eeae",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 529,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
