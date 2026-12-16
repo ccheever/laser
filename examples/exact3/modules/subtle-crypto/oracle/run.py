@@ -130,7 +130,7 @@ if not bench:
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[],refused_sha256=[],failed_tests=[])
     two['supplemental'] = count - two['vectors']
     commands = two['commands']
     test = d/'replay.lsrk'
@@ -151,8 +151,11 @@ if not bench:
             assert old in part,old
             m=d/'mutant.lsrk'
             m.write_text(part.replace(old,new,1))
-            run(laser,'test',m,'--json',mutant=True)
+            result=json.loads(run(laser,'test',m,'--json',mutant=True))
             two['refused'].append(line)
+            two['refused_sha256'].append(hashlib.sha256(m.read_bytes()).hexdigest())
+            two['failed_tests'].append([t['name'] for t in result['entries'][0]['tests']
+                                        if t['status']=='failed'])
         assert two['refused']
     one = report['rung1'] = dict(commands=[])
     commands = one['commands']
@@ -175,15 +178,47 @@ def differential():
     mod.mkdir()
     adapter = (oracle/'adapter/lib.rs').read_text().replace('mod k;', 'pub(super) mod k;')
     (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
-    shutil.copyfile(d/'port.rs',mod/'k.rs')
+    instrumented = watch((d/'port.rs').read_text(), sampled=True)
+    (mod/'k.rs').write_text(instrumented)
+    shutil.copyfile(oracle/'sample.rs',dest/'sample.rs')
     src = oracle/'differential.rs'
     shutil.copyfile(src,dest/(stem+'.rs'))
-    cargo('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
-    out = run(target/'release/examples'/stem,'7315309')
+    compile_args = ('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
+    exe = target/'release/examples'/stem
+    # Negative control in a temporary adapter. Require the named missed
+    # call, never a build failure, wrong ordinary answer or unrelated panic.
+    path = mod/'mod.rs'
+    clean = path.read_text()
+    start = clean.index('{', clean.index('pub fn ecdsa_p256_verify')) + 1
+    fault = clean[:start] + """
+    if message.len() > 8 {
+        return exact_subtle_crypto::ecdsa_p256_verify(public_key_sec1, message, signature_rs);
+    }""" + clean[start:]
+    try:
+        path.write_text(fault)
+        cargo(*compile_args)
+        commands.append('$CARGO_TARGET_DIR/release/examples/'+stem+' 7315309 (partial Rust fallback)')
+        result = subprocess.run([exe,'7315309'],cwd=d,capture_output=True,text=True)
+        reason = 'missing K call sc_p_verify in p_verify'
+        assert result.returncode != 0 and reason in result.stderr, result.stderr[-2000:]
+        print('Refused generated fallback:',reason,flush=True)
+    finally:
+        path.write_text(clean)
+    cargo(*compile_args)
+    out = run(exe,'7315309')
     print(out,flush=True)
-    counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
+    counts, sampled = {}, {}
+    for line in out.splitlines():
+        label, n = line.removeprefix('watch ').split()
+        table = sampled if line.startswith('watch ') else counts
+        assert label not in table
+        table[label] = int(n)
+    assert set(sampled)==set(counts) and min(sampled.values())>0
     assert set(counts)==set('encrypt decrypt sign verify hkdf pbkdf ed_verify p_sign p_verify rsa'.split()) and min(counts.values())>=1_000_000
-    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
+    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()),
+                generated_dependencies=sampled, sample_sha256=sha((oracle/'sample.rs').read_text()),
+                fallback_refused=dict(reason=reason,sha256=sha(fault)),
+                bindings_sha256=binding_digest(instrumented))
 
 
 # Only the test build changes a successful ABI return. The public
@@ -205,20 +240,41 @@ changes = {
 }
 
 
-def watch(bindings):
+sample_changes = {
+    'sc_gcm': 'out_ret = if out_ret == 0 { 2 } else { 0 };',
+    'sc_hmac': 'out_ret = if out_ret == 0 { 5 } else { 0 };',
+    'sc_verify': 'out_ret = if out_ret == 0 { 1 } else { 0 };',
+    'sc_derive': 'out_ret = if out_ret == 6 { 7 } else { 6 };',
+    'sc_p_sign': 'out_ret = if out_ret == 0 { 11 } else { 0 };',
+    'sc_ed_verify': 'out_ret = !out_ret;',
+    'sc_p_verify': 'out_ret = !out_ret;',
+    'sc_rsa': 'out_ret = !out_ret;',
+}
+
+
+def binding_digest(text):
+    # The generator records the absolute path in its command comment.
+    return sha(text.replace(str(src), '$SOURCE'))
+
+
+def watch(bindings, sampled=False):
+    edits = sample_changes if sampled else changes
     result=[]
     patched=set()
     for line in bindings.splitlines(True):
         if line.startswith('pub fn '):
             entry=line.split('(')[0].split()[-1]
         result.append(line)
-        if line.strip()=='LaserError::from_status(st)?;' and entry in changes:
+        if line.strip()=='LaserError::from_status(st)?;' and entry in edits:
             patched.add(entry)
+            if sampled:
+                result.append(f'    if crate::sample::hit("{entry}") {{ {edits[entry]} }}\n')
+                continue
             # Skip the initial size query. Only change a derived byte.
             ready='!dst.is_empty() && ' if entry=='sc_derive' else ''
             result.append(f'    #[cfg(test)] if {ready}crate::calls::hit("{entry}") '
                           f'{{ {changes[entry]} }}\n')
-    assert patched==set(changes)
+    assert patched==set(edits)
     return ''.join(result)
 
 
@@ -303,7 +359,8 @@ def integrate():
         assert failed==passed, result
         print('Rust bypasses refused and changed K answers observed',len(passed),flush=True)
         info['result_dependencies']=passed
-        info['instrumented_sha256']=sha(k.read_text())
+        info['instrumented_raw_sha256']=sha(k.read_text())
+        info['instrumented_sha256']=binding_digest(k.read_text())
         info['k_calls']=passed
     finally:
         (source/'calls.rs').unlink(missing_ok=True)
