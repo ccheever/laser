@@ -314,9 +314,18 @@ private=Path('oracle/private.lsrk')
 if private.exists(): raw+='\n'+private.read_text()
 (work/'vectors.txt').write_text(raw)
 assert raw.encode()==Path('oracle/vectors.txt').read_bytes(), 'Rust replay differs from committed vectors'
+# Post-discovery tests guard specific survivors. Keep the discovery
+# corpus byte-identical to the input recorded by sweep.py.
+stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
+regressions=Path('oracle/regressions.lsrk')
+extra=regressions.read_text() if regressions.is_file() else ''
+if extra:
+    stage['regressions_sha256']=hashlib.sha256(extra.encode()).hexdigest()
+    stage['regressions']=extra.count('pub fn test_')
+    raw+='\n'+extra
 tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)',raw,re.S)}
 assert len(tests)==raw.count('pub fn test_')>0
-stage['private_tests']=private.read_text().count('pub fn test_') if private.exists() else 0
+stage['private_tests']=(private.read_text().count('pub fn test_') if private.exists() else 0)+extra.count('pub fn test_')
 (work/'replay.lsrk').write_text(body+'\n'+raw.expandtabs(2))
 def laser_tests(file,mutants=False):
     result=run(laser,'test',file,'--native-timeout-ms','3600000','--json',refuse=mutants)
@@ -330,7 +339,6 @@ def laser_tests(file,mutants=False):
 v=laser_tests('replay.lsrk')
 assert v['ok'] and v['passed']==len(tests)
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
 (work/'wasmtest.lsrk').write_text(body+'\n'+raw.expandtabs(2).replace('pub fn test_','@export_abi\npub fn test_'))
 run(laser,'build','wasmtest.lsrk','--target=wasm32','--lean','--release','--wasm-ld-arg','-zstack-size=1048576','-o','test.wasm')
