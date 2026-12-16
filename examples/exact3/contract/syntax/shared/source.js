@@ -10,6 +10,12 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  'component Card(x: number = 1):\n  view:\n    text x\n',
+  'component Card(x: number = 2+3, @name, a: string = "title"):\n  view:\n    @name\n',
+  'component Card(x: string? = none):\n  view:\n    text x\n',
+  'component Card(x: number[] = []):\n  view:\n    text x\n',
+  'component Z(x: number = 3, y: string = "z"):\n  view:\n    div\ncomponent A(x: string = "a"):\n  view:\n    div\n',
+  '/- component Z(x: number = 3):\n  view:\n    div\ncomponent A(x: number = 5):\n  view:\n    div\n',
   'component App:\n  view:\n    ?\n',
   'component App:\n  view:\n    ?\n    div:\n      ?\n    ?\n',
   'component App:\n  view:\n    text ?\n',
@@ -693,6 +699,8 @@ assert.match(run('component Foo:\n  view:\n    Foo()\n',4),/^4 /)
 console.log("6 source-to-expansion checks passed")
 
 const uses = [
+  'component App:\n  view:\n    Item()\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title="caller")\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="blue")\ncomponent Item(title: string):\n  view:\n    div color=title\n',
@@ -709,6 +717,10 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
+  "component App:\n  view:\n    Card()\n    div\ncomponent Card(title: string):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card()\n    Missing()\ncomponent Card(x: number, title: string, a: bool):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card(x=1)\ncomponent Card(x: number, title: string, a: bool = true):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card()\n    Card()\ncomponent Card(x: number = 8, y: number):\n  view:\n    text x + y\n",
   "component App:\n  view:\n    @header\n    @footer\n",
   "component App:\n  view:\n    Box():\n      @header:\n        Missing()\ncomponent Box:\n  slot\n  view:\n    @header\n    @header\n",
   "component App:\n  view:\n    children\n",
@@ -801,6 +813,13 @@ for (const body of ['Counter(x=value)', 'Counter(x=2+3)', 'Counter(x=value)\n   
   tableCases.push('component App:\n  state value = 2\n  view:\n    '+body+'\n'+stateLeaf)
 tableCases.push('component App:\n  view:\n    Box()\ncomponent Box:\n  state start = 1\n  view:\n    Counter(x=start)\n'+stateLeaf,
   'component App:\n  view:\n    Box():\n      Counter(x=n)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+stateLeaf)
+for (const value of ['1','v','a+1','compute(3)','flag ? a : b']) {
+  const panel='component Panel(x: number = '+value+'):\n  view:\n    text x\n'
+  tableCases.push('component App:\n  view:\n    Panel()\n'+panel,'component App:\n  view:\n    Panel(x=other)\n'+panel)
+}
+for (const value of ['flag ? none : x','flag ? [] : xs','[none]','some([])']) {
+  tableCases.push('component App:\n  view:\n    Card(x='+value+')\n'+tableLeaf)
+}
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {

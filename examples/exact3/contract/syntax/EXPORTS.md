@@ -466,7 +466,9 @@ adapter, fixture or host parsing callback enters the module.
   stores the named-slot map, sorted by component with slot names in
   declaration order. It includes inline @name declarations and slot
   members. Field 10 lists hole spans in source order for expressions
-  and views. A hole node uses tag 8.
+  and views. A hole node uses tag 8. Inline prop defaults live in
+  VNextSyntax field 0. Keys are component and prop name pairs,
+  sorted first by component and then by prop.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
@@ -578,8 +580,10 @@ preserves the original document IDs.
   control nodes, other declaration lifting,
   injections or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
-* Both handle nested elements and explicit prop arguments without
-  child declarations beyond props. Substitution follows positional
+* Explicit arguments override defaults. Defaults keep the declaration
+  expression and its span. Checked expansion reports syntax-missing-prop
+  once per use in declaration order, supplies an absent value for
+  missing inputs and keeps the remaining view. Substitution follows positional
   expressions, attributes, conditional tests and forwarded arguments.
   Both conditional arms expand in order. A keyed loop expands its body
   when there is no substitution environment crossing the binder.
@@ -587,9 +591,9 @@ preserves the original document IDs.
   preserves its reference span. Replacing it with an expression
   preserves the caller expression. Mode 3 wraps supplied values
   with their declared types. Full and verification modes also wrap
-  direct none, empty lists and enum values. Nested untyped leaves
-  and substitution under local binders remain open. Use the draft operations
-  above when supplying expanded rows directly.
+  none, empty lists and enum values. The untyped leaf scan descends
+  into nested values and stops at type ascriptions and arrows.
+  Some local binders still require the draft operations.
 
 ### Preparing derives
 

@@ -392,7 +392,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         slot=26
         var chrome=CS_NONE
         var slots=CS_NONE
-        result=cs_source_component(edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+        result=cs_source_component(edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
         if not discard and slots!=CS_NONE:

@@ -2838,3 +2838,16 @@ of the surviving log. A disabled member rolls back its holes too.
 Fourteen further programs and two region walks matched Rust. All
 44 three-arm tests passed.
 All 2212 native responses matched Wasm byte for byte.
+
+## Prop defaults and absent values
+
+The source reader stores defaults in the ordered VNextSyntax map,
+with both parts of the key sorted. A disabled component contributes
+no defaults. At each use an explicit value wins over a default.
+A missing input produces an absent identifier at the use site and
+contributes its name to a single ordered diagnostic. The same
+operand scan handles nested none and empty list typing, skipping
+already typed expressions and arrow bodies. The checks cover
+1927 source projections, 114 table comparisons, 18 operand paths
+and 20 ordered refusals. All 46 three-arm tests passed.
+All 2270 native responses matched Wasm byte for byte.

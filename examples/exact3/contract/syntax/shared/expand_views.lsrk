@@ -310,7 +310,7 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
       if not retained:
         if not cs_v_plain(collect:, row: component, cells:, ranges:): return 4
         child.lo=env.len
-        let bound=cs_v_bind(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, args:, props: as_u32(cells[component.start+1]), typed: view.mode==3)
+        let bound=cs_v_bind(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, edit faults:, recover:, file: lease.root, component: name, span: item.site, args:, props: as_u32(cells[component.start+1]), typed: view.mode==3)
         if bound!=0: return bound
         serial+=1
         if collect:
@@ -587,12 +587,37 @@ fn cs_v_typed(edit work: CsExpandLengths, edit rows: Slice[u32], edit cells: Sli
   work.rows=id+1
   return id
 
-fn cs_v_bind(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], args, props: u32, typed: bool) -> u32:
+fn cs_v_default(file, component, name: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  let names=as_u32(cells[rows[4*file+2]])
+  let ext=as_u32(cells[rows[4*names+2]+6])
+  if ext==CS_V_NONE: return CS_V_NONE
+  let defaults=as_u32(cells[rows[4*ext+2]])
+  for i in ranges[2*defaults]..<ranges[2*defaults+1]:
+    let item=rows[4*edges[i]+2]
+    let key=rows[4*as_u32(cells[item])+2]
+    if not cs_v_same(a: component, b: as_u32(cells[key]), ranges:, text:): continue
+    if cs_v_same(a: name, b: as_u32(cells[key+1]), ranges:, text:): return as_u32(cells[item+1])
+  return CS_V_NONE
+
+fn cs_v_absent(edit work: CsExpandLengths, edit locals: Arena[CsVLocal], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], span: u32) -> u32:
+  let key=work.ranges
+  if key>=ranges.len/2 or key>=kinds.len: return CS_V_NONE
+  if not locals.push(CsVLocal(name: CS_V_NONE, key:)): return CS_V_NONE
+  ranges[key*2]=0
+  ranges[key*2+1]=0
+  kinds[key]=0
+  work.ranges=key+1
+  var pair: FixedArray[u32,2]=fixed_new()
+  pair[0]=key
+  pair[1]=span
+  return cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 7, values: pair.as_slice())
+
+fn cs_v_bind(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit locals: Arena[CsVLocal], edit faults: Arena[CsVFault], recover: bool, file, component, span, args, props: u32, typed: bool) -> u32:
   let start=ranges[2*args]
   let end=ranges[2*args+1]
   let lo=ranges[2*props]
   let hi=ranges[2*props+1]
-  if end-start!=hi-lo: return 4
+  let first=work.count
   for i in lo..<hi:
     let param=entries.at(edges[i])
     let name=as_u32(cells[param.start])
@@ -602,22 +627,33 @@ fn cs_v_bind(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: A
       if not cs_v_same(a: name, b: as_u32(cells[arg]), ranges:, text:): continue
       value=as_u32(cells[arg+1])
       break
-    if value==CS_V_NONE: return 4
+    if value==CS_V_NONE:
+      value=cs_v_default(file:, component:, name:, rows:, cells:, ranges:, edges:, text:)
+    if value==CS_V_NONE:
+      if not recover: return 4
+      if not cs_v_push(edit work:, edit nodes:, node: name): return 2
+      value=cs_v_absent(edit work:, edit locals:, edit rows:, edit cells:, edit ranges:, edit kinds:, span:)
+      if value==CS_V_NONE or not env.push(CsVBinding(name:, value:)): return 2
+      continue
     let ty=as_u32(cells[param.start+1])
     if ty!=CS_V_NONE:
       var base=entries.at(ty)
       while base.tag>=3 and base.tag<=5:
         base=entries.at(as_u32(cells[base.start]))
       if base.tag==6: return 4
-      let tag=rows[4*value+1]
-      var needs=typed or base.tag==0 or tag==4
-      if tag==5:
-        let list=as_u32(cells[rows[4*value+2]])
-        if ranges[2*list]==ranges[2*list+1]: needs=true
+      var needs=typed or base.tag==0
+      if not needs:
+        let status=cs_v_mentions(name: CS_V_NONE, root: value, rows:, cells:, ranges:, edges:, text:)
+        if status>1: return status
+        needs=status==1
       if needs:
         value=cs_v_typed(edit work:, edit rows:, edit cells:, expr: value, ty:)
         if value==CS_V_NONE: return 2
     if not env.push(CsVBinding(name:, value:)): return 2
+  if work.count!=first:
+    let list=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+    if list==CS_V_NONE: return 2
+    if not cs_v_refuse(edit faults:, code: 7, span:, name: component, instance: 0, target: list): return 2
   return 0
 
 fn cs_v_append(edit text: Slice[u8], pos: u32, word: Slice[u8]) -> u32:
@@ -701,6 +737,14 @@ fn cs_v_diagnostic(fault: CsVFault, edit lease: CsAstLease, edit entries: Arena[
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-no-slot")
     let at=cs_v_quote(edit text:, pos: mid, name: fault.name, ranges:)
     end=cs_v_append(edit text:, pos: at, word: b" declares no \x60slot\x60, so nothing can be indented under it")
+  else if fault.code==7:
+    mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-missing-prop")
+    let at=cs_v_quote(edit text:, pos: mid, name: fault.name, ranges:)
+    end=cs_v_append(edit text:, pos: at, word: b" needs ")
+    let lo=ranges[2*fault.target]
+    for i in lo..<ranges[2*fault.target+1]:
+      if i!=lo: end=cs_v_append(edit text:, pos: end, word: b", ")
+      end=cs_v_quote(edit text:, pos: end, name: edges[i], ranges:)
   else if fault.code==5:
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-children-without-slot")
     end=cs_v_slot_message(edit text:, pos: mid, name: fault.name, ranges:)
@@ -1203,8 +1247,14 @@ fn cs_v_mentions(name, root: u32, rows: Slice[u32], cells: Slice[u64], ranges, e
     let row=CsAstEntry(kind: rows[4*id], tag: rows[4*id+1], start: rows[4*id+2], end: rows[4*id+3], first: 0, count: 0, site: CS_V_NONE, body: CS_V_NONE, staged: CS_V_NONE)
     var shadow=false
     if row.kind==58:
-      if row.tag==15 or row.tag==18 or row.tag==21: return 4
-      if row.tag==7 or row.tag==22:
+      if name==CS_V_NONE:
+        if row.tag==21 or row.tag==23: continue
+        if row.tag==4: return 1
+        if row.tag==5:
+          let list=as_u32(cells[row.start])
+          if ranges[2*list]==ranges[2*list+1]: return 1
+      else if row.tag==15 or row.tag==18 or row.tag==21: return 4
+      else if row.tag==7 or row.tag==22:
         shadow=cs_v_same(a: name, b: as_u32(cells[row.start]), ranges:, text:)
         if shadow and row.tag==7: return 1
     for field in 0..<(row.end-row.start):
@@ -1246,6 +1296,12 @@ fn cs_v_local_names(edit locals: Arena[CsVLocal], edit ranges: Slice[u32], edit 
   let count=locals.len
   for i in 0..<count:
     let item=locals.at(i)
+    if item.name==CS_V_NONE:
+      ranges[2*item.key]=end
+      end=cs_v_append(edit text:, pos: end, word: b"?")
+      if end==CS_V_NONE: return CS_V_NONE
+      ranges[2*item.key+1]=end
+      continue
     let start=ranges[2*item.name]
     let n=ranges[2*item.name+1]-start
     if end>text.len or n>text.len-end: return CS_V_NONE

@@ -421,7 +421,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     p.view_depth=depth
   return CS_NONE
 
-fn cs_source_component(edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -430,7 +430,7 @@ fn cs_source_component(edit chrome, edit slots: u32, edit decl, edit q: Slice[u3
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: at, b: ident.value, c: 0): return CS_NONE
   var bindings: Arena[CsSourceItem]=arena_new(0)
   if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
-    if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
+    if not cs_source_inputs(component: name, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
   p.pos=p.pos+1
@@ -469,7 +469,7 @@ fn cs_source_component(edit chrome, edit slots: u32, edit decl, edit q: Slice[u3
     if cs_p_at_ident(p:, tokens:, text:, word: b"provide"): field=3
     if field!=0:
       if not discard and sections[field]!=0: return CS_NONE
-      if not cs_source_inputs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field:, inline: false, discard:): return CS_NONE
+      if not cs_source_inputs(component: name, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field:, inline: false, discard:): return CS_NONE
       if discard:
         let pos=p.pos
         p=saved
@@ -540,6 +540,10 @@ fn cs_source_component(edit chrome, edit slots: u32, edit decl, edit q: Slice[u3
   if x.status!=0: return CS_NONE
   if slot or slots!=CS_NONE: fields[4]=1
   let total=bindings.len
+  if not disabled:
+    for i in 0..<total:
+      let item=bindings.at(i)
+      if item.field==CS_SOURCE_VNEXT and not items.push(item): return cs_ex_full(edit x:)
   for field in 1..<12:
     if field==4: continue
     for i in 0..<total:

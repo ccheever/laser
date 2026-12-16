@@ -199,6 +199,12 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     if let Some(v) = file.vnext() {
+        for ((component, name), expr) in &v.prop_defaults {
+            add(187);
+            word(add, component);
+            word(add, name);
+            optional_expr(add, Some(expr));
+        }
         for (name, slots) in &v.named_slots {
             add(190);
             word(add, name);

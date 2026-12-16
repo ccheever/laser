@@ -1240,6 +1240,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
         h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_defaults(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_slots(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_maps(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   let checks=as_u32(payload[v.start+6])
@@ -1338,6 +1339,17 @@ fn test_cs_guard_derived_resource() -> bool:
   let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==47 and s[0]==1 and s[1]==1 and sink[0]==114
+
+fn cs_probe_defaults(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let defaults=as_u32(payload[v.start])
+  for i in spans[2*defaults]..<spans[2*defaults+1]:
+    let item=right.at(items[i])
+    let pair=right.at(as_u32(payload[item.start]))
+    h=cs_probe_word(hash: h*%257+%187, id: as_u32(payload[pair.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start+1]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[item.start+1]), edit right:, payload:)
+  return h
 
 fn cs_probe_slots(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
@@ -1516,3 +1528,15 @@ fn test_cs_read_named_slots() -> bool:
 fn test_cs_read_holes() -> bool:
   if not cs_probe_view_fields(src: b"component App:\n  state a = ?\n  view:\n    text ?\n    ?\n", digest: 223954646): return false
   return cs_probe_view_fields(src: b"component App:\n  /- state a = ?\n  view:\n    ?\n", digest: 1350789201)
+
+fn test_cs_read_defaults() -> bool:
+  if not cs_probe_view_fields(src: b"component Card(x: number = 2+3, @name, a: string = \x22title\x22):\n  view:\n    @name\n", digest: 1321664329): return false
+  return cs_probe_view_fields(src: b"component Card(x: string? = none):\n  view:\n    text x\n", digest: 2592587674)
+
+fn test_cs_missing_prop() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Card()\n    div\ncomponent Card(title: string):\n  view:\n    text title\n"
+  let status=cs_probe_small(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==44 and s[0]==2 and s[1]==2 and s[2]==1 and s[3]==3 and sink.as_slice().eq_at(0,b"syntax-missing-prop\x60Card\x60 needs \x60title\x60")
