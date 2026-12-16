@@ -1,0 +1,8 @@
+// A retained journal needs payload ownership across separate calls.
+pub record SesHostJournal:
+	generation: u64
+	payloads: Arena[u8]
+
+@export_abi
+pub fn ses_host_repro_journal(journal: SesHostJournal) -> u64:
+	return journal.generation
