@@ -117,7 +117,9 @@ fn cs_source_play(root, start, end: u32, tokens, rows: Slice[u32], cells: Slice[
     q[j+4]=value
   return 2+5*count
 
-fn cs_source_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
+// These three productions need only expression or play replies.
+// Each replay consumes at least one new clause before it can suspend.
+fn cs_source_clause_member(field: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit counts: Slice[u64], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
   if a.len<12: return cs_ex_full(edit x:)
   let head=p.pos
   var count: u32=0
@@ -127,7 +129,10 @@ fn cs_source_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     a[0]=12
     for i in 1..<7: a[i]=0
     for i in 7..<12: a[i]=CS_NONE
-    let r=cs_p_sequence(edit p:, tokens:, text:, edit a:, replies: q.take(count))
+    var r=CsResult(status: 0, value: 0)
+    if field==12: r=cs_p_sequence(edit p:, tokens:, text:, edit a:, replies: q.take(count))
+    else if field==13: r=cs_p_tool(edit p:, tokens:, text:, edit a:, replies: q.take(count))
+    else: r=cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies: q.take(count))
     if r.status==0:
       root=r.value
       break
@@ -147,22 +152,61 @@ fn cs_source_sequence(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
       let words=cs_source_play(root: value, start:, end: p.pos, tokens:, rows:, cells:, ranges:, edges:, edit q: q.tail_mut(count))
       if words==CS_NONE: return cs_ex_full(edit x:)
       count+=words
+  let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  if field==14:
+    return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 75, tag: 0, n: 2, a: a[root+3], b: site, c: 0, d: 0, e: 0, g: 0)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: a[root+3], c: 0): return CS_NONE
+  if field==13:
+    return cs_source_tool(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, a:, root:, site:, discard:, edit bindings:, edit counts:)
   let options=cs_source_schedule_options(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, a:, tail: a[root+7])
   var ended=CS_NONE
   if a[root+8]!=CS_NONE:
     ended=cs_source_pair(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, decl: a, pair: a[root+8])
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3])
-  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   if x.status!=0: return CS_NONE
   var fields: FixedArray[u64,7]=fixed_new()
   fields[0]=as_u64(name)
   for i in 1..<4: fields[i]=as_u64(a[root+3+i])
   fields[4]=as_u64(options)
   fields[5]=as_u64(ended)
-  fields[6]=as_u64(at)
+  fields[6]=as_u64(site)
   var tree=x.tree
   let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 156, tag: 0, payload: fields.as_slice())
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+fn cs_source_tool(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf, edit msg: Slice[u8], a: Slice[u32], root, site: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit counts: Slice[u64]) -> u32:
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3])
+  let description=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+8])
+  let action=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+9])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+9]))
+  let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 172, tag: 0, n: 2, a: action, b: at, c: 0, d: 0, e: 0, g: 0)
+  if x.status!=0: return CS_NONE
+  // Clause expressions are immutable. Both the tool and its generated
+  // bindings refer to the same expression and the same declaration site.
+  let tail=a[root+14]
+  var ptr=tail
+  while not discard and ptr!=CS_NONE:
+    ptr=a[ptr+2]
+    let tool=cs_token_at(tokens:, idx: a[ptr+3])
+    let clause=cs_token_at(tokens:, idx: a[ptr+6])
+    let n=cs_tool_derive(tool: text.tail(tool.text.start).take(tool.text.end-tool.text.start), clause: text.tail(clause.text.start).take(clause.text.end-clause.text.start), edit dst: msg)
+    if n==CS_NONE: return cs_ex_full(edit x:)
+    let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
+    let binding=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: label, b: a[ptr+4], c: site, d: 0, e: 0, g: 0)
+    if binding==CS_NONE or not bindings.push(CsSourceItem(field: 7, row: binding, head: a[ptr+5])): return cs_ex_full(edit x:)
+    counts[2]+=1
+    if ptr==tail: break
+  var fields: FixedArray[u64,11]=fixed_new()
+  fields[0]=as_u64(name)
+  for i in 1..<5: fields[i]=as_u64(a[root+3+i])
+  fields[5]=as_u64(description)
+  fields[6]=as_u64(pair)
+  for i in 7..<10: fields[i]=as_u64(a[root+3+i])
+  fields[10]=as_u64(site)
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 165, tag: 0, payload: fields.as_slice())
   if id==CS_NONE: return cs_ex_full(edit x:)
   x.tree=tree
   return id

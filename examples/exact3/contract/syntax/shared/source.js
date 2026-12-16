@@ -9,6 +9,26 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
+  ...['reads','writes additive','destroys closed','writes closed additive idempotent'].flatMap(
+    flags=>['', ' returns total', ' fails when broken', ' available when ready',
+      ' returns count + 1 fails when empty available when ready',
+      '\n    returns data\n    fails when broken\n    available when ready'].map(
+      clauses=>'component App:\n  tool save '+flags+' "Update café" = store'+clauses+'\n')),
+  ...['save', 'save red', 'save reads additive', 'save writes closed closed',
+      'save reads', 'save reads "desc"', 'save reads "desc" =', 'save reads "desc" = save fails',
+      'save reads "desc" = save returns', 'save reads "desc" = save returns x returns y',
+      'save writes "desc" = save available when ready fails when broken',
+      'save writes "desc" = save\n    returns count\n    stray'].map(
+      body=>'component App:\n  tool '+body+'\n'),
+  'component App:\n  derive first = 2\n  tool save writes "d" = go returns first fails when bad\n  members "extra"\n  derive later = 1\n',
+  'component App:\n  /- tool save reads "d" = go returns value\n  members "extra"\n',
+  'members App:\n  tool save reads "d" = go returns value\n',
+  ...['requires ready','requires true\n  requires n > 0','requires','requires ready extra',
+      'always "constants":\n    expect state flag == false',
+      'after "tick" "deltas":\n    expect state n == old - -0.5\n    only writes n',
+      'never refuses "bare":','always "bad":\n    expect old()',
+      '/- requires\n  state value = 2','/- always "bad":\n    stray\n  state value = 2'
+  ].map(body=>'component App:\n  '+body+'\n'),
   ...sections,
   ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
     gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',

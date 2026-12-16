@@ -190,6 +190,34 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     for c in &file.components {
+        for tool in &c.tools {
+            add(165);
+            word(add, &tool.name);
+            add(tool.consequence as u32);
+            add(tool.additive as u32);
+            add(tool.idempotent as u32);
+            add(tool.closed as u32);
+            word(add, &tool.description);
+            word(add, &tool.action.0);
+            add(tool.action.1.line);
+            add(tool.action.1.col);
+            for e in [&tool.returns, &tool.fails, &tool.available] {
+                optional_expr(add, e.as_ref());
+            }
+            add(tool.span.line);
+        }
+        for binding in &c.derives {
+            add(41);
+            word(add, &binding.name);
+            optional_expr(add, Some(&binding.expr));
+            add(binding.span.line);
+        }
+        for clause in &c.requires {
+            add(75);
+            optional_expr(add, Some(&clause.expr));
+            add(clause.span.line);
+        }
+        properties(add, &c.properties);
         for seq in &c.sequences {
             add(156);
             word(add, &seq.name);

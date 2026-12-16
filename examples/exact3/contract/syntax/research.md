@@ -2947,3 +2947,12 @@ share the same type 184 encoder. All 33 new projections matched
 Rust including duplicate ended clauses and members positions.
 All 64 tests passed on three engines and 2706 native results
 matched Wasm.
+
+The component lease now contains tools, requires clauses and
+properties. The tool and its generated derives share immutable
+clause expressions. A following members line observes those derives.
+The comparison covers 49 more inputs and reads every component
+derive's name and expression site. Two existing expected hashes
+changed with this projection. The Rust oracle recomputed all 31
+literal cases. The new expectations passed on all three engines
+(66/66) and 2755 native responses matched Wasm.

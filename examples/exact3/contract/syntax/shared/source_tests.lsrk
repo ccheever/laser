@@ -1195,7 +1195,11 @@ fn cs_probe_property_form(hash: u32, form: CsAstEntry, edit right: Arena[CsAstEn
 
 fn cs_probe_properties(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 24))
-  var h=cs_probe_extensions(b:, edit right:, payload:, spans:, items:, bytes:)
+  let h=cs_probe_extensions(b:, edit right:, payload:, spans:, items:, bytes:)
+  return cs_probe_property_rows(start: h, list:, edit right:, payload:, spans:, items:, bytes:)
+
+fn cs_probe_property_rows(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
   for i in spans[2*list]..<spans[2*list+1]:
     let prop=right.at(items[i])
     let at=right.at(as_u32(payload[prop.start]))
@@ -1269,6 +1273,38 @@ fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload:
       h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
   return h
 
+fn cs_probe_tools(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let c=right.at(node)
+  let list=as_u32(payload[c.start+13])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let tool=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%165, id: as_u32(payload[tool.start]), spans:, bytes:)
+    for j in 1..<5: h=h*%257+%as_u32(payload[tool.start+j])
+    h=cs_probe_word(hash: h, id: as_u32(payload[tool.start+5]), spans:, bytes:)
+    let action=right.at(as_u32(payload[tool.start+6]))
+    h=cs_probe_word(hash: h, id: as_u32(payload[action.start]), spans:, bytes:)
+    let at=right.at(as_u32(payload[action.start+1]))
+    h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    for j in 7..<10:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[tool.start+j]), edit right:, payload:)
+    let site=right.at(as_u32(payload[tool.start+10]))
+    h=h*%257+%as_u32(payload[site.start])
+  let derives=as_u32(payload[c.start+7])
+  for i in spans[2*derives]..<spans[2*derives+1]:
+    let binding=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%41, id: as_u32(payload[binding.start]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[binding.start+1]), edit right:, payload:)
+    let site=right.at(as_u32(payload[binding.start+2]))
+    h=h*%257+%as_u32(payload[site.start])
+  let clauses=as_u32(payload[c.start+14])
+  for i in spans[2*clauses]..<spans[2*clauses+1]:
+    let clause=right.at(items[i])
+    h=cs_probe_optional_expr(hash: h*%257+%75, id: as_u32(payload[clause.start]), edit right:, payload:)
+    let site=right.at(as_u32(payload[clause.start+1]))
+    h=h*%257+%as_u32(payload[site.start])
+  return cs_probe_property_rows(start: h, list: as_u32(payload[c.start+15]), edit right:, payload:, spans:, items:, bytes:)
+
 fn cs_probe_sequences(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
   for i in spans[2*list]..<spans[2*list+1]:
@@ -1295,6 +1331,7 @@ fn cs_probe_sequences(start, list: u32, edit right: Arena[CsAstEntry], payload: 
 fn cs_probe_sections(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
   let c=right.at(node)
+  h=cs_probe_tools(start: h, node:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_sequences(start: h, list: as_u32(payload[c.start+12]), edit right:, payload:, spans:, items:, bytes:)
   let params=right.at(as_u32(payload[c.start+17]))
   let list=as_u32(payload[params.start+3])
@@ -1815,11 +1852,11 @@ fn test_cs_read_atom() -> bool:
   return cs_probe_style_fields(src: b"atom Tag link=\x22a\x22\n  :hover:\n    color=\x22red\x22\n    width=1\n  :checked:\n    width=2\n", digest: 2618742046)
 
 fn test_cs_read_splices() -> bool:
-  return cs_probe_view_fields(src: b"component Host:\n  members \x22a\x22\n  state a = 1 persist\n  derive b = 2\n  members \x22b\x22\n  action clear:\n    a = 0\n  members \x22c\x22\n", digest: 1301765958)
+  return cs_probe_view_fields(src: b"component Host:\n  members \x22a\x22\n  state a = 1 persist\n  derive b = 2\n  members \x22b\x22\n  action clear:\n    a = 0\n  members \x22c\x22\n", digest: 366761960)
 
 fn test_cs_read_deferred() -> bool:
   if not cs_probe_view_fields(src: b"members A:\n  derive y = trim(x.trim())\n", digest: 2457552409): return false
-  return cs_probe_view_fields(src: b"component A:\n  members \x22m\x22\n  derive y = x.length + length(x)\n", digest: 1150043557)
+  return cs_probe_view_fields(src: b"component A:\n  members \x22m\x22\n  derive y = x.length + length(x)\n", digest: 3285057899)
 
 fn test_cs_device_hoist() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
@@ -1886,3 +1923,9 @@ fn test_cs_read_parts() -> bool:
 
 fn test_cs_read_sequence() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  sequence intro mount:\n    play(tracks, bpm=120, ended=done)\n", digest: 3488358161)
+
+fn test_cs_read_tool() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  tool save writes additive \x22Save\x22 = send returns n fails when bad available when ok\n", digest: 4003603560)
+
+fn test_cs_read_component_rules() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  requires ready\n  always \x22a\x22:\n    expect state x == false\n", digest: 3289924430)

@@ -439,6 +439,12 @@ adapter, fixture or host parsing callback enters the module.
   carry name, optional gate, optional key, tracks, ordered options,
   optional ended action and the sequence span. Each ended action is
   a type 172 pair of its name and source span.
+  Component field 13 holds type 165 tools. The consequence is the
+  ordinal reads (0), writes (1) or destroys (2). The action is a
+  type 172 pair. A present returns, fails or available expression
+  also contributes a type 41 derive in clause order to field 7.
+  Field 14 holds type 75 requires clauses and field 15 holds type
+  71 properties with the same representation as File field 24.
   File field 7 holds type 29 constant styles. Attribute rows in field
   3 preserve order and spelling. A disabled line is parsed and removed
   before checking duplicates across the style. Inheritance, parameters,
