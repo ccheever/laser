@@ -22,6 +22,13 @@ asks about 05 after appending 03. Rust keeps 05. The mutant would
 delete it. [The seeded checks](oracle/mutations.tsv) now require a
 failed Laser test for this change in addition to the native generator.
 
+I also repeated [all twelve reviewer changes](oracle/review-mutations.tsv)
+on ed5c086bf8. For each row I replaced the single occurrence in the
+generated assets suite (A) or collection suite (C and D), built release
+Wasm with Lean and ran oracle/wasm.js. All twelve failed named tests.
+A2 targets the same C1 boundary in the new path loop. These results
+overlap the fixed changes and are reported separately.
+
 ## G2 — Asset::seek wiring
 
 [The compiled probe](oracle/adapter/dependence.py) now checks Start,
@@ -70,6 +77,12 @@ runs of the same named test in fresh processes.
    Require a replay marker and no live marker. This checks that the
    runner rejects the bypass even when the answer passes the test.
    The unmodified Rust suite remains the reference for correctness.
+
+At ed5c086bf8 all 153 live calls passed their named test, and all 153
+changed replies caused failures. The Rust replays still passed 146 tests
+and failed seven. All 153 lost their live marker, so the call audit
+rejected each bypass. The ordinary delivery tests also failed the
+call audit after removing any one of 122 observed entries from the log.
 
 The generated controls use runtime selection in one instrumented build.
 They test dependence on the selected inputs. The End-only bypass is an
