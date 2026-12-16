@@ -245,6 +245,16 @@ fn records() {
         "## Properties\n| Id | Statement | Check | Status |\n| `1000/a` | S | `cargo test -p x` | holds |\n",
         "## Properties\n| Id | Statement | Check | Status |\n|---|---|---|\n",
         "**Governs:** `src/`\r",
+        // kmutate on record.lsrk: path parts `.`, `..` and empty inside a
+        // pattern, a one-character last part, supersession items that are
+        // not `LLP <number>`, and table headers with one wrong cell.
+        "**Governs:** `a/./b`, `a//b`, `x/../y`, `./x`, `../y`, `z/.`, `/abs`, `src/a`, `a/b/c`, `q/`\n",
+        "**Supersedes:** LLP abc, 2000, LLP 12x, LLP 3000\n",
+        "**Superseded by:** 4000\n",
+        "## Properties\n| Id | Statement | Check | State |\n|---|---|---|---|\n",
+        "## Properties\n| ID | Statement | Check | Status |\n|---|---|---|---|\n",
+        "## Properties\n| Id | Statement | Check | Status | More |\n|---|---|---|---|---|\n",
+        "## Properties\n| Id | Statement | Command | Status |\n|---|---|---|---|\n",
     ] {
         cases.push(vec![("llp/1000-a.rfc.md".into(), format!("{head}{text}"))]);
     }
