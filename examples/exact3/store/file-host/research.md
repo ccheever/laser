@@ -1333,7 +1333,7 @@ check. Its collection order is the order of GROUPS.tsv.
 
 With the same 579 inputs and 592,896 admissions per arm the previous
 medians were 1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns
-for Rust again. Both peaks were 2,260,992 bytes. On the latest run
+for Rust again. Both peaks were 2,260,992 bytes. On the pre-ledger run
 the three medians were 1,763,417 ns, 2,293,167 ns and 1,767,417 ns.
 The new peak measurements were 2,277,376 and 2,260,992 bytes for
 Rust and K respectively. There were long outliers on both sides.
@@ -1426,3 +1426,21 @@ failing with `AttributeError: module 'mutate' has no attribute
 'consumer_files'`. That temporary replay briefly overlapped the four
 scheduled runs. The helper now resolves checks/mutate.py first
 and acquires one of the two sweep locks.
+
+### Independent sweep and benchmark after adding the history
+
+The independent check refused 36 of 40 edits to the web-host
+debt provider, 39 of 40 to store, 26 of 27 to held and five of
+five to the rate. No edit timed out. The four seeds and two
+arithmetic equivalences are in store/mutation-survivors.tsv.
+The root check verifies the recorded graph and results on this
+compiler. The stock standalone suites reached open, charge, read,
+payment and both queries. The driver also exercises refusal, entry
+accumulation and share. The targeted check caught all 56 edits.
+
+The repeated admission benchmark on 3214567e measured 1,819,500 ns
+for Rust, 2,399,042 ns for K and 1,819,750 ns for the Rust repeat
+over eleven samples of 592,896 calls. Both processes peaked at
+2,260,992 bytes. The large outliers include 24,970,250 ns for K
+in round 9 and 13,051,333 ns for Rust in round 8. These results
+do not measure the browser ledger.

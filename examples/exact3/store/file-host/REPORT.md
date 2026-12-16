@@ -155,10 +155,10 @@ operations, including observer failures. See core/evidence.json.
 ## Timing and memory
 
 The 11 paired samples each used 579 inputs for 592,896 native
-admission calls. The median was 1,763,417 ns for Rust, 2,293,167 ns
-for K and 1,767,417 ns for the Rust repeat. K took about 30% longer
-on this workload. Peak process usage was 2,277,376 bytes for Rust
-and 2,260,992 bytes for K. The shared host produced large outliers.
+admission calls. The median was 1,819,500 ns for Rust, 2,399,042 ns
+for K and 1,819,750 ns for the Rust repeat. K took about 32% longer
+on this workload. Peak process usage was 2,260,992 bytes for both
+executables. The shared host produced large outliers.
 These measurements cover admission only. See [benchmark.json](benchmark.json)
 and `./check.sh bench`.
 

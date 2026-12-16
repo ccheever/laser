@@ -57,89 +57,89 @@
       {
         "round": "0",
         "calls": "592896",
-        "rust_ns": "1633042",
-        "k_ns": "2775583",
-        "rust_repeat_ns": "1764875"
+        "rust_ns": "8626500",
+        "k_ns": "16876209",
+        "rust_repeat_ns": "1819750"
       },
       {
         "round": "1",
         "calls": "592896",
-        "rust_ns": "1762542",
-        "k_ns": "2212750",
-        "rust_repeat_ns": "1768916"
+        "rust_ns": "1820208",
+        "k_ns": "2399208",
+        "rust_repeat_ns": "1818292"
       },
       {
         "round": "2",
         "calls": "592896",
-        "rust_ns": "1766334",
-        "k_ns": "2208167",
-        "rust_repeat_ns": "1775125"
+        "rust_ns": "1824542",
+        "k_ns": "2392583",
+        "rust_repeat_ns": "1817875"
       },
       {
         "round": "3",
         "calls": "592896",
-        "rust_ns": "1766209",
-        "k_ns": "2208584",
-        "rust_repeat_ns": "1764041"
+        "rust_ns": "1817917",
+        "k_ns": "2397750",
+        "rust_repeat_ns": "1825000"
       },
       {
         "round": "4",
         "calls": "592896",
-        "rust_ns": "1762417",
-        "k_ns": "2209291",
-        "rust_repeat_ns": "1762542"
+        "rust_ns": "1818750",
+        "k_ns": "2399042",
+        "rust_repeat_ns": "1819750"
       },
       {
         "round": "5",
         "calls": "592896",
-        "rust_ns": "1702708",
-        "k_ns": "2206834",
-        "rust_repeat_ns": "13795334"
+        "rust_ns": "1823167",
+        "k_ns": "2394250",
+        "rust_repeat_ns": "1817875"
       },
       {
         "round": "6",
         "calls": "592896",
-        "rust_ns": "7791875",
-        "k_ns": "2443959",
-        "rust_repeat_ns": "1767417"
+        "rust_ns": "1819500",
+        "k_ns": "2399666",
+        "rust_repeat_ns": "1820083"
       },
       {
         "round": "7",
         "calls": "592896",
-        "rust_ns": "3965750",
-        "k_ns": "2720250",
-        "rust_repeat_ns": "1691875"
+        "rust_ns": "1774167",
+        "k_ns": "2396250",
+        "rust_repeat_ns": "1762208"
       },
       {
         "round": "8",
         "calls": "592896",
-        "rust_ns": "1634125",
-        "k_ns": "7084375",
-        "rust_repeat_ns": "3863917"
+        "rust_ns": "1763375",
+        "k_ns": "2326083",
+        "rust_repeat_ns": "13051333"
       },
       {
         "round": "9",
         "calls": "592896",
-        "rust_ns": "1773958",
-        "k_ns": "2490917",
-        "rust_repeat_ns": "1768584"
+        "rust_ns": "1834459",
+        "k_ns": "24970250",
+        "rust_repeat_ns": "1834000"
       },
       {
         "round": "10",
         "calls": "592896",
-        "rust_ns": "1763417",
-        "k_ns": "2293167",
-        "rust_repeat_ns": "1760417"
+        "rust_ns": "1817583",
+        "k_ns": "2532625",
+        "rust_repeat_ns": "1821708"
       }
     ],
     "input_count": 579,
     "median_ns": {
-      "rust_ns": 1763417,
-      "k_ns": 2293167,
-      "rust_repeat_ns": 1767417
+      "rust_ns": 1819500,
+      "k_ns": 2399042,
+      "rust_repeat_ns": 1819750
     },
     "peak_bytes": {
-      "rust": 2277376,
+      "rust": 2260992,
       "k": 2260992
     }
   }
