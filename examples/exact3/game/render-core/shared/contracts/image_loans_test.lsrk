@@ -1,0 +1,50 @@
+from "types.lsrk" import RcImage
+from "image_loans.lsrk" import RcImageLoan, RcPipelineVariants, RcPendingSlot, rc_image_make, rc_variant_loan, rc_variant_publish, rc_pending_loan
+
+pub fn test_rc_image_loan() -> bool:
+	let image=RcImage(binding: 0,width: 3,height: 2,rgba: 9,levels: 1)
+	var loan=RcImageLoan(image:,bytes: 24,make: 7,mips: true)
+	if rc_image_make(loan:,owner: 8,length: 24)!=0: return false
+	if rc_image_make(loan:,owner: 9,length: 23)!=0: return false
+	if rc_image_make(loan:,owner: 9,length: 24)!=7: return false
+	loan.bytes=23
+	if rc_image_make(loan:,owner: 9,length: 23)!=0: return false
+	loan.mips=false
+	if rc_image_make(loan:,owner: 9,length: 23)!=7: return false
+	loan.mips=true
+	loan.bytes=32
+	loan.image.levels=2
+	if rc_image_make(loan:,owner: 9,length: 32)!=7: return false
+	loan.image.width=0xffffffff
+	if rc_image_make(loan:,owner: 9,length: 32)!=0: return false
+	loan.image.width=0
+	if rc_image_make(loan:,owner: 9,length: 32)!=0: return false
+	loan.image.width=1
+	loan.image.height=0
+	if rc_image_make(loan:,owner: 9,length: 32)!=0: return false
+	loan.image.height=1
+	loan.image.levels=0
+	if rc_image_make(loan:,owner: 9,length: 32)!=0: return false
+	loan.image.levels=1
+	loan.image.rgba=0
+	return rc_image_make(loan:,owner: 0,length: 32)==0
+
+pub fn test_rc_variant_tables() -> bool:
+	var tables=RcPipelineVariants(shader: 4,plain: 8,single: 0,multi: 0,single_colour: 0,multi_colour: 0)
+	if rc_variant_publish(edit tables:,index: 4,id: 8): return false
+	if rc_variant_loan(tables:,index: 4)!=0: return false
+	if rc_variant_publish(edit tables:,index: 0,id: 0): return false
+	for i in 0..<4:
+		if not rc_variant_publish(edit tables:,index: i,id: 8+i): return false
+		if rc_variant_publish(edit tables:,index: i,id: 44): return false
+		if rc_variant_publish(edit tables:,index: (i+1)%4,id: 8+i): return false
+	for i in 0..<4:
+		if rc_variant_loan(tables:,index: i)!=8+i: return false
+	return tables.single==8 and tables.multi==9 and tables.single_colour==10 and tables.multi_colour==11
+
+pub fn test_rc_pending_slot() -> bool:
+	let slot=RcPendingSlot(generation: 3,producer: 1,index: 0)
+	if rc_pending_loan(slot:,generation: 2,producer: 1,length: 1): return false
+	if rc_pending_loan(slot:,generation: 3,producer: 2,length: 1): return false
+	if rc_pending_loan(slot:,generation: 3,producer: 1,length: 0): return false
+	return rc_pending_loan(slot:,generation: 3,producer: 1,length: 1)

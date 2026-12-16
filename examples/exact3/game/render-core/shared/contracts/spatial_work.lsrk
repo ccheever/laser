@@ -1,0 +1,29 @@
+// A row can be in the dirty list once and in either or both pose
+// banks. Settling one bank must preserve any other pending work.
+pub record RcSpatialPending:
+	queued: bool
+	banks: u32
+
+pub fn rc_spatial_enqueue(edit row: RcSpatialPending) -> bool:
+	if row.queued: return false
+	row.queued=true
+	return true
+
+pub fn rc_spatial_dequeue(edit row: RcSpatialPending) -> bool:
+	let active=row.queued
+	row.queued=false
+	return active
+
+pub fn rc_spatial_schedule(edit row: RcSpatialPending, now: u32, settle: bool) -> bool:
+	if not settle or now>1: return false
+	let bank=2-now
+	if (row.banks&bank)!=0: return false
+	row.banks=row.banks|bank
+	return true
+
+pub fn rc_spatial_due(edit row: RcSpatialPending, now: u32) -> bool:
+	if now>1: return false
+	let bank=1+now
+	if (row.banks&bank)==0: return false
+	row.banks-=bank
+	return rc_spatial_enqueue(edit row:)

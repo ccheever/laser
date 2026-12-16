@@ -2215,6 +2215,8 @@
         "frame_queues_test.lsrk": "26aca28a04bf4e219614f4c6ca1d972c63bf972f786dd9ee327df82eeb0f9f98",
         "geometry_users.lsrk": "22c7411169b439c84f342ee2b8322900b7dc5729b2932dda26389371f80dbc01",
         "geometry_users_test.lsrk": "713c8808df82c64824d4a0c9f4f576df554f57d0ebbd2e95929f6f5704803cc1",
+        "image_loans.lsrk": "7d5ca33ca87048fe31ea9c3644de907c024d0523e10a008a5017b6d608786f47",
+        "image_loans_test.lsrk": "b0c7bac8b887ff2e18aceb2224ee433b9c1647a68f0187c380860dd8de0b5044",
         "instance.lsrk": "3407c613cbf6936c1aa61831eb0e0a538b1b0b9c499d1abadeb73cbcee09aa23",
         "instance_rows.lsrk": "07f7225154a1cd734933334d0dd2f2c8178883241f1344608139a3aae9e10464",
         "instance_rows_test.lsrk": "95519b505953543957fc8e88fbc021fe41efa3d90d0189707d96607057e9d6bb",
@@ -2229,10 +2231,14 @@
         "passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
         "passes_test.lsrk": "db7f12708f1debdf70392bfc91bc6a344f79179512867b1556812ed4929f3e91",
         "payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
+        "pipeline_loans.lsrk": "fdcefd4b3b2f9271fa40135477eac56be97aee133e638542c26800b1f840401e",
+        "pipeline_loans_test.lsrk": "d228879d47233075dbf9cd505888db2cf5b44a1e7c53af6eee3167ead76b24c7",
         "pixel_hook.lsrk": "c28ef7810b6c95a5a4f149f568b1eb9e8a202ceb7a6c16d21ebcbce0b1efce57",
         "pixel_hook_test.lsrk": "6607bb67e718a96a847957b0533ea02ce951fe1c6d2ba9730f978bb5c13627ad",
         "pose_banks.lsrk": "93f1543431eebf93933ed77e071994d63da4d33dd8878296d27985e43d28743e",
         "pose_banks_test.lsrk": "da19747bcc5441c849d515b36e0ebf805210bedc9aa36ff6a15bb0093fbd465c",
+        "producer_sessions.lsrk": "c0d309050128ad7e23e71b6930d0e0b70d900126836a17d57f8fd8f3cbdd1147",
+        "producer_sessions_test.lsrk": "e56b0140ed5be05a218473d73894d7310e7909983c554cff218349f29c4ac2a1",
         "reach.lsrk": "5b561e9dabc2723a25cd03dae6eb98a16c5c79c788a59b37f87aca601f10e395",
         "reach_test.lsrk": "362a369b1dad20de61bb2fc55a8a4eed9fe6890f3d341fa35f55fbd7634ff2c6",
         "resources.lsrk": "a12ce2995e0d684716f6d92458378d2404dd3ed1b378d255ac2ac7f5e78b92b2",
@@ -2243,6 +2249,8 @@
         "seats_test.lsrk": "1f2302449ce50f63447165ebf48f706bbb509feeea91584ad7a5352e2aad6861",
         "shelf_tokens.lsrk": "fcd40d5ae643b2e9dba0225cb6e3bec17046c60b87b5f12e1ff3619e1f16f07b",
         "shelf_tokens_test.lsrk": "5d6a1cc50708cf71c03126d30daf95cede36cf96f1fa673f0c6995f4125f6839",
+        "spatial_work.lsrk": "59ae6f6e1fe9211af9847030012b1f0bc98c9763c449734c86ad3de490fdc990",
+        "spatial_work_test.lsrk": "974b2e04183bcb7e20d2bd74b87c6c9c5e9eaa1dc3c48cf5fcc893777537ff60",
         "sync_rows.lsrk": "65ab9c33b9fcfb010d99a8a4bb6d806f1f1f5cc9c118411c95e2bd00ec8f79a6",
         "sync_rows_test.lsrk": "a57f710160c9cf5fbddbb142d5942f423becca30b82e8ff5f1e77a95249e4cdb",
         "target_loans.lsrk": "4416c56e5e75fc3f0c811d57e5b238e915ec2bf6c0b169a1c70bf65512de99b4",
@@ -2251,7 +2259,7 @@
         "writer.lsrk": "a90e54f4d50c37d38b5c45d8c683367a0d24259c2f1e3cc696399762333e2932",
         "writer_test.lsrk": "6ea6f4bcc60a33f34dff3d8c67df55a008fab33d07c550819611e43f8359ed1a"
       },
-      "sampled": 839,
+      "sampled": 992,
       "tests": {
         "attachments_test.lsrk": {
           "native": 2,
@@ -2287,6 +2295,13 @@
           "native_arms": 3,
           "wasm_approved": 14,
           "wasm_total": 20
+        },
+        "image_loans_test.lsrk": {
+          "native": 3,
+          "wasm": 3,
+          "native_arms": 3,
+          "wasm_approved": 8,
+          "wasm_total": 9
         },
         "instance_rows_test.lsrk": {
           "native": 1,
@@ -2330,6 +2345,13 @@
           "wasm_approved": 11,
           "wasm_total": 20
         },
+        "pipeline_loans_test.lsrk": {
+          "native": 3,
+          "wasm": 3,
+          "native_arms": 3,
+          "wasm_approved": 15,
+          "wasm_total": 28
+        },
         "pixel_hook_test.lsrk": {
           "native": 1,
           "wasm": 1,
@@ -2343,6 +2365,13 @@
           "native_arms": 3,
           "wasm_approved": 1,
           "wasm_total": 2
+        },
+        "producer_sessions_test.lsrk": {
+          "native": 2,
+          "wasm": 2,
+          "native_arms": 3,
+          "wasm_approved": 0,
+          "wasm_total": 3
         },
         "reach_test.lsrk": {
           "native": 1,
@@ -2378,6 +2407,13 @@
           "native_arms": 3,
           "wasm_approved": 7,
           "wasm_total": 18
+        },
+        "spatial_work_test.lsrk": {
+          "native": 1,
+          "wasm": 1,
+          "native_arms": 3,
+          "wasm_approved": 7,
+          "wasm_total": 8
         },
         "sync_rows_test.lsrk": {
           "native": 2,

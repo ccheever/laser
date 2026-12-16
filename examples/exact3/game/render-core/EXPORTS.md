@@ -508,3 +508,48 @@ and three for a capacity retry. Only insertion transfers ownership.
 Call rc_wait_cancel_one until zero to forget matching claims.
 Release each returned callback once. At sync, merge retained
 tickets into the new queue after the producers run.
+
+### Change reads, registration storage, step requirements and pending bounds
+
+In producer_sessions.lsrk RcChangeRead lends RcChanges for one
+sync. A zero pose id denotes a shelf-only notification. Pass the
+provider's history replacement id to rc_change_restart. Iterate
+rc_change_at in declaration order. Even removed rows carry keys.
+An RcInitial moves once into an empty store with rc_initial_move.
+Use the returned byte count and the destination count to account
+for the payloads before installing its spatial observer.
+
+In pipeline_loans.lsrk give RcTargetFilter a range of RcVariantPair
+entries in registration order. rc_find_variant returns the first
+linear id, 2^32 if absent or 2^32 + 1 on an invalid loan. Send that result to passes/post.lsrk
+rc_post_variant, then validate the selected pipeline through
+producer/registrar.lsrk rc_pipeline_target. Limit the mutable step
+loan to the end of the current producer's reservation. rc_step_insert
+fills sparse gaps with rc_default_step and returns false on exhaustion.
+Reject an invalid range before any draw. An invalid step loan
+refuses insertion and reads as default. Use a zero count for the absent table when calling rc_step_get.
+
+In spatial_work.lsrk, initialize RcSpatialPending empty per row.
+Only append to changed when rc_spatial_enqueue returns true.
+rc_spatial_dequeue clears just the dirty flag. If rc_spatial_schedule
+returns true, append the index to the opposite pose bank. When that
+bank becomes current, call rc_spatial_due on every listed row and
+append to changed only on true. Reuse the emptied list.
+
+### Immutable images, variant tables and pending pipelines
+
+In image_loans.lsrk an RcImageLoan holds the producer's RcImage,
+byte count and creation callback. RcImage.rgba is the retained
+owner id. Supply the actual owner and byte length to rc_image_make
+each generation. Zero refuses a stale loan. Only mip textures go
+through producer/registrar.lsrk rc_mip_texture at registration.
+A one-level chain still uses the mip creator if registered that way.
+
+RcPipelineVariants holds one shader, the plain layout and four
+alternate table ids. Indices 0 and 1 are depth-capable single and
+multisampled tables. Indices 2 and 3 are colour-only. rc_variant_loan
+returns zero if absent. Call rc_variant_publish after cloning the
+default table, once per alternate. A pending row uses RcPendingSlot
+and rc_pending_loan to check producer, generation and index before
+consumption. Rebuilding the device invalidates all four tables and
+all pending slots. It leaves the producer's image loan intact.

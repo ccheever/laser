@@ -1,0 +1,29 @@
+from "types.lsrk" import RcChanges, RcLookRow, RcOrderedChange
+from "producer_sessions.lsrk" import RcChangeRead, RcInitial, rc_change_restart, rc_change_at, rc_initial_move
+
+pub fn test_rc_change_loan() -> bool:
+	var rows: FixedArray[RcLookRow,3]=fixed_new()
+	let changes=RcChanges(scope: 2,first: 1,count: 2,placed: 0,placed_count: 0,tick: 8,has_previous: 1,previous_tick: 6,starts_over: 1,restart: 8)
+	var read=RcChangeRead(rows: changes,gone: false,world: 0,pose: 1)
+	var selected=RcOrderedChange(row: 9,gone: 1)
+	if rc_change_restart(read:,another: 12)!=8: return false
+	if not rc_change_at(read:,rows: rows.as_slice(),index: 0,edit selected:) or selected.row!=1 or selected.gone!=0: return false
+	read.world=9
+	if rc_change_restart(read:,another: 12)!=9: return false
+	read.gone=true
+	if rc_change_restart(read:,another: 12)!=12: return false
+	if not rc_change_at(read:,rows: rows.as_slice(),index: 1,edit selected:) or selected.row!=2 or selected.gone!=1: return false
+	if rc_change_at(read:,rows: rows.as_slice(),index: 2,edit selected:): return false
+	read.rows.count=3
+	if rc_change_at(read:,rows: rows.as_slice(),index: 0,edit selected:): return false
+	read.rows.first=0xffffffff
+	return not rc_change_at(read:,rows: rows.as_slice(),index: 0,edit selected:) and selected.row==2 and selected.gone==1
+
+pub fn test_rc_initial_transfer() -> bool:
+	var src=RcInitial(payloads: 3,spatial: 8,count: 0x80000000,stride: 16)
+	var dst=RcInitial(payloads: 0,spatial: 0,count: 0,stride: 0)
+	if rc_initial_move(edit source: src,edit dest: dst)!=0x800000000: return false
+	if src.payloads!=0 or src.spatial!=0 or src.count!=0 or src.stride!=0: return false
+	if dst.payloads!=3 or dst.spatial!=8 or dst.count!=0x80000000 or dst.stride!=16: return false
+	var spatial=RcInitial(payloads: 0,spatial: 11,count: 3,stride: 5)
+	return rc_initial_move(edit source: spatial,edit dest: src)==0 and src.spatial==11 and spatial.spatial==0

@@ -17,16 +17,16 @@ The 16 complete sources cover 3,535 lines and the 37 partial
 sources cover 14,715. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 60 published interfaces, 12 in use
-throughout their consumers and 36 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 68 published interfaces, 12 in use
+throughout their consumers and 28 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 398 functions on each target.
 Lean approved 1,918 of 2,504 sites with 586 runtime checks.
 The 98 import probes covered 484 fields. All 267 differential tests
 (14,646 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 45 tests per
-target and rejected 839 sampled edits. All 534 directed faults were
+and UBSan, Pilot and Wasm. Standalone handoffs passed 54 tests per
+target and rejected 992 sampled edits. All 534 directed faults were
 refused. The cumulative sample rejected 3,012 of 3,112 changes.
 See the [survivors](mutation-survivors.tsv) for the 100 exceptions.
 
@@ -895,3 +895,19 @@ and all three new wrong answers. The joined archive ba0acf462306
 matched the profile and paired runs. All six GPU packets matched.
 Removing the seeded model-limit branch still failed the negative
 case while the positive case passed.
+
+The change reader first failed with LSR0002 on the reserved
+name `out`. Calling the returned row `selected` fixed it.
+The first sample caught 34 of 35 edits. Rejecting a start at the
+end of the slice was redundant because no element is addressable
+there. The helper now checks the entire loan with a widened sum.
+The pipeline table sample caught 31 of 38 changes. Six edits
+altered preconditions that callers satisfied in the tests. One
+missed the first contiguous insertion. Explicit guards now validate
+the full range before reading or writing. The new test inserts
+at the current count and rejects an oversized table with a
+valid first element.
+
+The revised producer, pipeline table, spatial and GPU resource
+handoffs passed nine tests on all four configurations. The final
+samples rejected all 153 changes. The combined audit passed.

@@ -468,3 +468,18 @@ Always validate a borrowed clip id against its current generation.
 During shelf sync, register fresh callbacks in a separate queue
 and discard duplicates from the old queue during the merge.
 See [the handoff](EXPORTS.md#layer-writes-clip-slots-subscription-changes-and-waiting-shelves).
+
+## Producer and culling state
+
+Move initial payloads and spatial storage once at registration.
+Pipeline ids can leave gaps in the per-step table. Unregistered
+steps use default requirements. A culling row can be both dirty
+and scheduled for a later rotation.
+See [the handoff](EXPORTS.md#change-reads-registration-storage-step-requirements-and-pending-bounds).
+
+## Immutable and pending resources
+
+Keep immutable image bytes for device rebuilds. Discard alternate
+pipeline tables with the device. A stale generation cannot borrow
+a pending pipeline in a replacement table.
+See [the handoff](EXPORTS.md#immutable-images-variant-tables-and-pending-pipelines).

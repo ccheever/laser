@@ -1,0 +1,40 @@
+from "types.lsrk" import RcChanges, RcLookRow, RcOrderedChange
+
+// A restart is a loan from the world or local history. Losing
+// the view invalidates both histories before any row is visited.
+pub record RcChangeRead:
+	rows: RcChanges
+	gone: bool
+	world: u32
+	pose: u32
+
+pub fn rc_change_restart(read: RcChangeRead, another: u32) -> u32:
+	if read.gone: return another
+	if read.world!=0: return read.world
+	return read.rows.restart
+
+// A repeated declaration keeps its position. Reporting gone suppresses
+// the payload, never the row itself. End positions do not change selected.
+pub fn rc_change_at(read: RcChangeRead, rows: Slice[RcLookRow], index: u32, edit selected: RcOrderedChange) -> bool:
+	let start=read.rows.first
+	if as_u64(start)+as_u64(read.rows.count)>as_u64(rows.len) or index>=read.rows.count: return false
+	selected.row=start+index
+	selected.gone=0
+	if read.gone: selected.gone=1
+	return true
+
+// Initial owns two optional registration allocations. Renderer setup
+// moves payloads first and installs the observer before first sync.
+pub record RcInitial:
+	payloads: u32
+	spatial: u32
+	count: u32
+	stride: u32
+
+pub fn rc_initial_move(edit source: RcInitial, edit dest: RcInitial) -> u64:
+	requires dest.payloads==0
+	requires dest.spatial==0
+	dest=source
+	source=RcInitial(payloads: 0,spatial: 0,count: 0,stride: 0)
+	if dest.payloads==0: return 0
+	return as_u64(dest.count)*as_u64(dest.stride)

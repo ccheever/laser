@@ -1345,3 +1345,26 @@ a callback on a duplicate would leak or release a live claim.
 Cancellation preserves order and clears the old tail. The tests
 check both wildcard directions, capacity retry and suppression of
 a duplicate even at capacity.
+
+## Producer transition checks
+
+The change read keeps duplicate rows in declaration order. A lost
+view outranks the world restart, which outranks a local history.
+Handoff of payload rows charges the full count times stride in u64
+and empties the two registration handles. A producer can register
+only an observer. That transfer charges zero bytes.
+
+Sparse step writes exercise an offset table with dirty backing
+storage. A hole must return default requirements. Variant search
+returns the first match even if the id is zero or the largest u32.
+Dirty rows coalesce across changes while each settle bank owns its
+own bit. Draining one bank cannot drop the other's notification.
+
+## Immutable image and pipeline loans
+
+Registration distinguishes a one-level mip chain from an ordinary
+texture. The former validates level sizes. The latter retains the
+original bytes without checking for a tightly packed chain. The
+loan test keeps this distinction and checks that a stale byte owner
+cannot create a resource. Alternate pipeline tables are lazily cloned
+and never share mutable ids with other variants.
