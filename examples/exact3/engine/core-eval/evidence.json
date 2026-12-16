@@ -1,25 +1,26 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rungs": {
     "1": {
       "base": [
-        "base snapshot 006 libm/binary.lsrk",
-        "base snapshot 006 libm/cube.lsrk",
-        "base snapshot 006 libm/elementary.lsrk",
-        "base snapshot 006 libm/fused.lsrk",
-        "base snapshot 006 libm/integral.lsrk",
-        "base snapshot 006 libm/libm-LICENSE.txt",
-        "base snapshot 006 libm/logarithm.lsrk",
-        "base snapshot 006 libm/power.lsrk",
-        "base snapshot 006 libm/remainder.lsrk",
-        "base snapshot 006 libm/roots.lsrk",
-        "base snapshot 006 libm/selection.lsrk",
-        "base snapshot 006 libm/single.lsrk",
-        "base snapshot 006 libm/trig.lsrk",
-        "base snapshot 006 text.lsrk"
+        "base libm/binary.lsrk equals 005 006 007 newest 007",
+        "base libm/cube.lsrk equals 005 006 007 newest 007",
+        "base libm/elementary.lsrk equals 005 006 007 newest 007",
+        "base libm/fused.lsrk equals 005 006 007 newest 007",
+        "base libm/integral.lsrk equals 005 006 007 newest 007",
+        "base libm/libm-LICENSE.txt equals 005 006 007 newest 007",
+        "base libm/logarithm.lsrk equals 005 006 007 newest 007",
+        "base libm/power.lsrk equals 005 006 007 newest 007",
+        "base libm/remainder.lsrk equals 005 006 007 newest 007",
+        "base libm/roots.lsrk equals 005 006 007 newest 007",
+        "base libm/selection.lsrk equals 005 006 007 newest 007",
+        "base libm/single.lsrk equals 005 006 007 newest 007",
+        "base libm/trig.lsrk equals 005 006 007 newest 007",
+        "base text.lsrk equals 005 006 007 newest 007",
+        "base vendored 007 newest 007 stale 0"
       ],
       "commands": [
         "python3 oracle/base.py",
@@ -30,18 +31,18 @@
         "node oracle/wasm.js ce.wasm",
         "source oracle/redirect.sh"
       ],
-      "approved": 3393,
-      "residual": 1571,
-      "emitted": 1474,
+      "approved": 3557,
+      "residual": 1598,
+      "emitted": 1496,
       "redirect": {
         "approved": 2230,
         "residual": 338,
         "emitted": 338,
-        "wasm": "built redirect (wasm32 freestanding, -O3, 158820 bytes, 10389.80 ms, elided=187, emitted=338, LEAN 2230/2568)",
+        "wasm": "built redirect (wasm32 freestanding, -O3, 158820 bytes, 6930.99 ms, elided=187, emitted=338, LEAN 2230/2568)",
         "tests": 3
       },
-      "wasm": "built ce (wasm32 freestanding, -O3, 498724 bytes, 14871.20 ms, elided=1185, emitted=1474, LEAN 3393/4964)",
-      "wasm_tests": 84
+      "wasm": "built ce (wasm32 freestanding, -O3, 517071 bytes, 11763.10 ms, elided=1281, emitted=1496, LEAN 3557/5155)",
+      "wasm_tests": 96
     },
     "2": {
       "commands": [
@@ -52,19 +53,22 @@
         "rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges",
         "source oracle/collect.sh",
         "python3 oracle/corpus.py",
-        "cargo test --offline --locked --tests",
+        "python3 oracle/shared_cases.py",
+        "laser test shared-cases/cases_test.lsrk --target=native64",
+        "python3 oracle/suite.py run stock RUST_TREE -- cargo test -p exact-core-eval -p exact-core-data --offline --locked --no-fail-fast",
+        "python3 oracle/suite.py run rust-tests ref -- cargo test --offline --locked --tests --no-fail-fast",
         "source oracle/run.sh",
         "laser test ce.lsrk --target=native64",
-        "python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link \"fmt-*\"",
+        "python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps marks debug link \"fmt-*\"",
         "laser test replay.lsrk --target=native64",
         "python3 -u oracle/mutate.py",
         "python3 oracle/guards.py"
       ],
-      "rust_tests": 40,
+      "rust_tests": 44,
       "direct": [
         "angles 1000000 inputs each for sin and cos against libm 0.2.16",
         "unicode 1112064 scalars each for lowercase, uppercase and Debug",
-        "wire 1000000 inputs each for instruction, lower, linked_body and UTF-8, 404422 link refusals",
+        "wire 1000000 inputs each for instruction, lower, linked_body and UTF-8, 404422 link refusals, lower refusals by code [0, 211699, 19064, 913, 29443, 19607, 123696]",
         "parseNumber 1000000 inputs, 626633 refusals",
         "dates 1000000 inputs, 662897 refusals, 160919 calendarDiff and 176184 formatDate answers",
         "native_props 1000000 inputs, 675597 refusals",
@@ -84,7 +88,9 @@
         "wire": 201,
         "calls": 807,
         "routes": 82,
-        "traps": 6640,
+        "traps": 6684,
+        "marks": 9,
+        "debug": 1945,
         "link": 1088,
         "fmt-": 352,
         "fmt-ar-EG": 502,
@@ -121,14 +127,16 @@
         "fmt-vi": 448,
         "fmt-zh": 448
       },
-      "total_vectors": 33688,
+      "total_vectors": 35686,
       "three_arm_redirect": 3,
       "three_arm_shared": {
         "eval": 5,
-        "redirect": 2
+        "redirect": 2,
+        "replay_tests": 82,
+        "replay_rows": 4841
       },
-      "three_arm_core": 84,
-      "three_arm_tests": 540,
+      "three_arm_core": 96,
+      "three_arm_tests": 571,
       "mutations": 39,
       "refused": [
         "refused vec_fmt-en days+719468",
@@ -178,7 +186,7 @@
         "M4 callback test_ce_callback_fuel",
         "M5 locale test_ce_wall_endpoints",
         "M6 calls group 2 row 515",
-        "M7 lib group 45 row 121",
+        "M7 lib group 48 row 121",
         "M8 strings test_ce_escape",
         "M9 native_props test_ce_schema_controls",
         "M10 wire test_ce_wire_endpoints",
@@ -200,19 +208,53 @@
     },
     "3": {
       "negative_control": [
-        "239 zero-return K bindings",
+        "255 skippable K bindings, 63 facade entries, 115 trampolines in one entry",
         "refused skip-K facade",
         "refused audit_live_order",
         "refused audit_recursive_validation",
-        "refused audit_access_guard"
+        "refused audit_access_guard",
+        "each binding: 59 skipped one at a time, 59 refused, 0 survived, 196 unbound",
+        "each entry: 63 facade entries skipped one at a time, 62 refused, 1 equal to their skip on the whole domain (entries.tsv), 0 unexpected survivors"
       ],
       "commands": [
         "source oracle/adapter/control.sh",
         "source oracle/adapter/run.sh",
-        "cargo test --workspace --offline --locked -- --test-threads=1"
+        "python3 oracle/suite.py run adapter adapter -- cargo test --workspace --offline --locked --no-fail-fast -- --test-threads=1",
+        "python3 oracle/suite.py same stock adapter rust-tests",
+        "source oracle/adapter/settings.sh"
+      ],
+      "each_binding": {
+        "skipped": 59,
+        "refused": 59
+      },
+      "each_entry": {
+        "entries": 63,
+        "refused": 62,
+        "equal_to_skip": 1
+      },
+      "stock_control": {
+        "tests": 35,
+        "failed": 0
+      },
+      "suites": [
+        "adapter: 0 failed, 0 of them stock failures; 35 of 67 tests are stock tests",
+        "rust-tests: 0 failed, 0 of them stock failures; 13 of 44 tests are stock tests",
+        "stock: 0 stock failures"
+      ],
+      "settings": [
+        "overflow-on-assertions-off-reference: 31 tests, 0 failed in 1 binaries",
+        "overflow-on-assertions-off-facade: 31 tests, 0 failed in 1 binaries",
+        "overflow-on-assertions-off-facade: 0 failed, 0 of them stock failures; 31 of 31 tests are stock tests",
+        "overflow-on-assertions-off-reference: 0 stock failures",
+        "overflow-on-assertions-off: wide-field traces equal, 180 lines",
+        "overflow-off-assertions-on-reference: 31 tests, 0 failed in 1 binaries",
+        "overflow-off-assertions-on-facade: 31 tests, 0 failed in 1 binaries",
+        "overflow-off-assertions-on-facade: 0 failed, 0 of them stock failures; 31 of 31 tests are stock tests",
+        "overflow-off-assertions-on-reference: 0 stock failures",
+        "overflow-off-assertions-on: wide-field traces equal, 180 lines"
       ],
       "public_field_rows": 180,
-      "runtime_vectors": 33688,
+      "runtime_vectors": 40527,
       "linked_literals": 1072,
       "tests": {
         "core-data": 10,
@@ -220,7 +262,7 @@
         "format_locales": 6,
         "record": 2,
         "untrusted": 5,
-        "abi": 27
+        "abi": 31
       }
     }
   }

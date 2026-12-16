@@ -1,5 +1,171 @@
 # Core evaluator audit response
 
+## Rounds 3 and 4 closed on compiler 3214567e
+
+This section answers round 4 (`AUDIT.md`, laser 03cc742837), which
+carries round 3's R1 to R6 and adds R7 to R10 on the published shared
+API. The lane merged port/exact3 at 03cc742837, which holds compiler
+update 7 (3214567e). Every hash and Lean total was made again on that
+compiler: `oracle/proof-baseline.json` records evaluator 3,557/5,155 (1,598 residual) and
+redirect 2,230/2,568 (338 residual) (approved/total CheckIr sites). The
+lessons added to WORKAROUNDS at 03:30 (R9 to R12) and 17:20 (seven
+findings across 31 reviews) were applied; each is listed after the
+table.
+
+| Finding | Change | Check that now covers it |
+|---|---|---|
+| R1 snapshot label | `vendor/base/SNAPSHOT` and `oracle/base.json` say 007; the 14 files were already equal to 007. `oracle/base.py` compares each file with every published snapshot, prints the snapshots it equals and the newest, and fails only when a file equals none (R13) | `base.log`: `base vendored 007 newest 007 stale 0`. STALE-BASE.tsv lists `text.lsrk 001`; the copy equals 005, 006 and 007 byte for byte |
+| R2 bash 3.2 | `oracle/run.sh` has no heredoc inside `$(...)` or `<(...)`. `oracle/libs.py` reads cargo's JSON and prints the search flags, which are read with a `while read` loop | Not run under bash 3.2 here (no such shell on this machine). The scripts were checked for bash 4 constructs and the Python parses at 3.9 |
+| R3 release wrap guarded only by Lean | Harvest and observe are release builds, as shipped. New Rust rows: `NonFiniteSourceArgument` and `Question(Argument)` at `usize::MAX` and `usize::MAX-1` (group traps) and group `marks` from `run_marked` with step PCs at `usize::MAX`, `usize::MAX-1` and 2^32 | A2 and A7 refused at `group 48 row 0`, A9 at `group 40 row 0` (`km.py core`) |
+| R4 trap Debug/PartialEq derived | K prints `Debug` and `{:#?}` of `Trap`, `ReadSite` and `QuestionSite` (`ce_debug`, `ce_debug_site`, `ce_debug_pretty`) and compares them (`ce_same_trap`). `prepare.py` drops those derives from the copied types and asserts each occurs once | Group `debug`: 1,945 Rust rows replayed in K and through the facade; `audit_debug_forms` on both sides. `Clone`, `Copy` and `Eq` (a marker) stay derived; formatter flags other than `#` are not applied |
+| R5 facade may answer in Rust | `oracle/adapter/each.py` skips K one binding at a time and then inside one facade entry at a time (R9 per adapter entry, below) | `each binding: 59 skipped one at a time, 59 refused, 0 survived, 196 unbound` and `each entry: 63 facade entries skipped one at a time, 62 refused, 1 equal to their skip on the whole domain (entries.tsv), 0 unexpected survivors` |
+| R6 wire refusal only nonzero | `sweep.rs` classifies each Rust `lower` error (six codes) and compares K's code and value; every code must occur | `direct.log`: lower refusals by code `[0, 211699, 19064, 913, 29443, 19607, 123696]` (index 0 is unused; all six codes occur) |
+| R7 job depth | Group `shared` (4,841 Rust rows). 4,000 are programs: targeted rows first (stores at depths 0, 1, 2, 63, 64 and 65 with slot details, long programs, refused calls, deep nesting, locals), then generated host-free programs at depths 0, 1, 63 and 64 up to 4,000 | S1 refused, `test_ce_shared_0` |
+| R8 refused flag | The same group holds 6 refused traps (codes 13 and 15) | S2 refused, `test_ce_shared_6` |
+| R9 `ce_eval_equal` mode | 841 value pairs against Rust `equal`, NaN classes and signed zeros included | S3 refused, `test_ce_shared_68` |
+| R10 PC table and detail | Programs to PC 9,001 (lengths 28 to 1,000 with tails) and traps that carry a detail (codes 5, 7, 15, 17). Replayed through copies of `shared/eval_types.lsrk` and `shared/eval.lsrk` only (`oracle/shared_replay.lsrk`), in `check.sh` and in `km.py shared` | S4 and S5 refused, `test_ce_shared_0` |
+
+The shared replay found two real differences in the published API, now
+fixed in `ce_eval_trap`: `CeTrapInfo.op` held the instruction's opcode
+for every trap, and `pc`/`detail` held raw words for variants without
+those fields. A field the Rust variant lacks is now 0 (EXPORTS.md), and
+the replay compares op, pc and detail for every code.
+
+### The facade asked the scope for routes on every run
+
+Running the new `shared` group through the facade found a difference
+in scope interaction: the facade called `Scope::routes()` at the start
+of every run and of every derive body, to project the table into the
+plan. Rust calls it only inside a routing call. The facade's `observe`
+skipped 1,850 programs that the Rust harvest recorded, because the
+harvest drops any program whose run touches the scope. K now asks for
+the table with request 169 at each routing call, only for a plan that
+ends in one zero byte (the facade's); the host replies with the table
+or Unit. Plans without that byte (the replay, the shared API) carry
+their table as before. A redirect resolved before the request is kept
+in state word 12 across it. All 4,841 shared rows then matched through
+the facade. Rust asks one to four times within one call; K asks once.
+`test_ce_drive_routes_request` and `test_ce_route_table_at_end` cover
+the request.
+
+### WORKAROUNDS lessons
+
+- **R9 per adapter entry.** `skip.py` inserts an entry scope at the top
+  of each public facade function and trait method (63 entries;
+  the 115 handler trampolines generated from K's tables share one
+  template and count as one). With `CE_SKIP=entry:ID` every K call in
+  that entry's dynamic extent returns zero. An entry that calls K and
+  returns the Rust answer is unchanged by that, so the check fails.
+  Result: 62 of 63 refused, 1 listed with its argument. The first run left five bindings and three
+  entries standing, each of which the check had never exercised:
+  `audit_call_tables` (the roster's eight unsupported calls and handler
+  identity by address), `audit_overflow_panics` (a marker at PC
+  `usize::MAX` and argument `usize::MAX` panic exactly when the build
+  checks overflow) and `audit_nested_derive_cut` (a derive evaluated at
+  read time succeeds and leaves its frame, or refuses a slot whose
+  owner's cut is below the frame's) now refuse each of them.
+  `bridge::supported_opcode` is listed in `oracle/adapter/entries.tsv`:
+  the reference has a handler for all 61 opcodes, so the answer is
+  `true` everywhere, and a skipped `ce_instruction_width` gives 0,
+  which is not `CE_BAD`, so it is `true` too.
+- **R10 serde derive.** No serde derive or serde call does a row's work
+  in the facade; `serde_json` is used only by the reference harvest.
+- **R11 a million generated inputs.** The parsers already had million-
+  input sweeps (angles, wire, parseNumber, dates, native_props, all
+  Unicode scalars). The new shared API takes bytecode: 4,000 generated
+  programs plus targeted rows, below a million; the wire sweep covers
+  the same `lower` at 1,000,000 inputs.
+- **R12 a limit below the binding's own.** Every facade buffer that
+  grows by doubling now stops at `u32::MAX` (`grown` in `bridge.rs`,
+  `redirect.rs`, `lists.rs`). A K slice length is a u32, so an argument
+  of 4 GiB or more still cannot reach K in one slice; the facade does
+  not split such arguments (coverage notes).
+- **R12 build setting.** Rust's `n + 1`, `argument + 1`, `pc as u32 + 1`,
+  `step.pc + 1` and `MAX - used` follow `overflow-checks`. The facade
+  gated all four sites on `debug_assertions`. It now measures the
+  setting (`overflow_checks` in `bridge.rs`) and passes it to K (state
+  word 22). `oracle/adapter/settings.sh` runs the audit tests on both
+  sides with overflow-checks on and debug-assertions off, and the
+  reverse: in both settings, 31 audit tests with 0 failures on each side and equal wide-field traces (180 lines).
+- **R4 sign of zero from f32 min/max.** The core-eval reference has no
+  float min or max; not applicable.
+- **Cached mutation results.** Each row of `mutation-results.tsv` names
+  the compiler and an inputs digest (`oracle/inputs.py`: the K file,
+  every K test and replay module, the vectors, the runner, every
+  vendored file and the pin). Kept rows carry the digest of the commit
+  that recorded them.
+- **The check must be able to pass.** Every cargo suite runs to the end
+  and its failures are compared by name with the stock crates' own
+  suite (`oracle/suite.py`): the stock suite ran 35 tests with 0 failures; the facade suite (68 tests in 9 binaries) and the reference tests (44) have 0 failures, so none falls back on a stock failure.
+
+### Mutation sweep on 3214567e
+
+The edited K files were swept again: `traps.lsrk` and `lib.lsrk` with
+seeds 1 and 2, `shared_api.lsrk`, `calls.lsrk`, `routes.lsrk` and
+`types.lsrk` with seed 1 (types has no eligible edits). `lib.lsrk` and
+`calls.lsrk` changed again for request 169 after their first run, so
+their rows come from a second run on the final text. The 84 recorded
+edits: 72 refused on the first run and 12 survived; 7 of the 12 are now
+refused and 5 remain. The superseded first runs of `lib.lsrk` and
+`calls.lsrk` left survivors of their own, and those got tests too.
+Across all runs, every survivor but five now has a K test or replay
+check that refuses it:
+`test_ce_uri_unreserved`, `test_ce_concat_charge`,
+`test_ce_tracked_call_failure`, `test_ce_cut_width`,
+`test_ce_checked_wire`, `test_ce_resolved_reply`,
+`test_ce_rebase_cursors`, `test_ce_debug_pretty_balance`,
+`test_ce_call_result_depth`, `test_ce_route_table_at_end`,
+`test_ce_return_in_callback`, the redirect resume in
+`test_ce_drive_delegated_redirect`, the list-shaped router in
+`test_ce_route_limits`, and the op comparison of the shared replay.
+The five that remain (`traps.lsrk` 54, 138 and 147, `lib.lsrk` 231 and
+233) skip a `return false` after a failed write; the writer's error is
+sticky and the next write fails, so the function returns false with the
+same error (`mutation-survivors.tsv`). The other 228 rows keep the
+compiler (91ed8193) and digest they ran under: their files did not
+change. The vectors gained groups and the K tests gained tests since;
+neither can turn a refused edit into a survivor.
+
+### Coverage
+
+`coverage.csv` rows are unchanged in status; four notes were added.
+The `lib.rs` row names what stays Rust: the `Clone`, `Copy` and `Eq`
+derives of the trap and site types, the `Debug` derive of `Demand`,
+and formatter flags other than `#`. It also records the overflow-checks
+handling, the per-entry result and the 4 GiB limit: facade buffers
+double up to `u32::MAX` bytes, and a K output or argument that would
+need 4 GiB or more stops at an assertion where Rust keeps allocating.
+The `calls.rs` row records that routes are requested once per routing
+call (Rust: one to four times) and that the per-call table encoding
+cost is not measured. The `strings.rs` and `lists.rs` rows note the
+per-entry skips and the capped growth.
+
+### The check
+
+`./check.sh` exits 0 from a fresh `git clone` of
+`lane/engine-core-eval` at a42cb3eccc. The only inputs were
+`RUST_TREE` and the toolchain environment (`LASER`,
+`LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`); `check.sh`
+and the oracle hold no lane paths. The run recorded `evidence.json`,
+which is committed. Its main lines:
+
+- `base vendored 007 newest 007 stale 0`
+- `ce.lsrk: 96/96 passed`, `replay.lsrk: 571/571 passed`,
+  `cases_test.lsrk: 82/82 passed` (shared rows), each on native -O3,
+  ASan/UBSan and Pilot
+- 39 of 39 injected faults refused
+- `40527 vectors through the adapter`
+- the each-binding, each-entry, stock and settings lines above
+
+Two earlier full runs failed and were fixed before this one. The first
+failed at `each.py` (five bindings and three entries survived), which
+led to the three facade audit tests. The second failed at
+`evidence.py`: a probe test file left in the scratch work tree by debugging
+joined the facade's suite. `prepare.py` now empties the facade's
+`tests/` directory before copying `abi.rs`.
+
+Not tested: bash 3.2. No such shell is on this machine.
+
 ## Round 2 closed on compiler 335a4d45
 
 This section closes the round 2 report (`AUDIT.md`, auditor fable,
