@@ -104,7 +104,7 @@ def install(src):
     p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub(super) struct Samples")]+Path("oracle/adapter/terminal.rs").read_text()+Path("oracle/adapter/terminal_store.rs").read_text())
     section("lib.rs","            term_samples\n","        } else if sampled_host {",
             """            term_samples.get_or_insert_with(||
-                Box::new(terminal_surface::Samples::new(initial, project))).link(resources.len());
+                Box::new(terminal_surface::Samples::new(initial, project))).push(resources.len());
 """)
     replace("book.rs",".map_or(&[], |surf| &surf.rows)",".map_or(&[], |surf| surf.rows())")
     replace("book.rs","(surf.sample != sample).then(|| core::mem::replace(&mut surf.sample, sample))","surf.replace(sample)")
@@ -206,6 +206,8 @@ def install(src):
     p.write_text(s[:s.index("pub fn plan_reads_surface")]+data+Path("oracle/adapter/host.rs").read_text())
     with (src/"lib.rs").open("a") as f:
         f.write(Path("oracle/adapter/sample_rows.rs").read_text())
+    before="    Ok(Box::new(Data::<SENDS, CALLS, MEMBERS, PAGINATED> {"
+    replace("lib.rs",before,"    if let Some(group)=term_samples.as_mut() {group.publish();}\n"+before)
     for module,var,book_arg in [("host_facts","host_samples","h"),("viewport","samples","v")]:
         replace(module+".rs","pub rows: Vec<usize>","pub rows: crate::SampleRows")
         replace("lib.rs",f"Box::new({module}::Samples {{\n                        rows: Vec::new(),",
