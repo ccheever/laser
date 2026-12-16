@@ -144,6 +144,7 @@ fn main() {
     scalar_vectors();
     pack_vectors();
     inspection_vectors();
+    block_vectors();
     payload_vectors();
 }
 // Benchmark excludes vector generation.

@@ -215,3 +215,21 @@ fn inspection_vectors() {
     wrong.push(0);
     sample(&wrong);
 }
+
+fn block_vectors() {
+    for tag in [None, Some(0u16), Some(511), Some(u16::MAX)] {
+        for bytes in [&[][..], b"xy", b"\xff\x00"] {
+            let mut w = exact_game_data::Writer::new();
+            if let Some(tag) = tag {
+                w.u16(tag);
+            }
+            w.bytes(bytes);
+            let mut row = vec![tag.is_some() as u8];
+            row.extend(tag.unwrap_or_default().to_le_bytes());
+            row.push(bytes.len() as u8);
+            row.extend(bytes);
+            row.extend(w.as_bytes());
+            vector("block", &row);
+        }
+    }
+}

@@ -168,9 +168,14 @@ def apply(src):
     swap('history','if begins >= to || ends <= from {','if !grbindings::ffi::gr_intersects(begins.0,ends.0,from.0,to.0).unwrap() {')
     swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
         'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
-    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''added.iter().map(|r|
-            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),grbindings::width(r.frames.len()),
-                r.frames.iter().map(|f|f.bytes().len() as u64).sum()).unwrap() as usize).sum::<usize>()''')
+    swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''{
+            let sizes:Vec<_>=added.iter().map(|r|{
+                let payloads:Vec<_>=r.frames.iter().map(|f|f.bytes().len() as u64).collect();
+                let bytes=k::gr_total(&payloads,false).unwrap();
+                k::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),grbindings::width(r.frames.len()),bytes).unwrap()
+            }).collect();
+            k::gr_total(&sizes,false).unwrap()
+        }''')
     swap('rule','fed: Option<exact_game_core::Tick>,','fed: grbindings::ffi::GrSupply,')
     swap('rule','fed: None,','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),')
     region('rule','        if tick >= self.capsule.end_tick()', '            for e in self','''        self.fed=grbindings::ffi::gr_supply_before(&self.fed,tick.0,self.capsule.end_tick().0).unwrap();
@@ -360,7 +365,7 @@ def apply(src):
     swap('recorder','fault!(self,DenseTicks),false).unwrap()','fault!(self,DenseTicks),self.rule.as_ref().is_some_and(|r|r.policy==Policy::History)).unwrap()')
     region('recorder',"        // A history's archive is bounded", '            let tick = growth.end', '''        if growth.decision==957 {
 ''')
-    swap('history','self.held.archive += added.iter()', 'let added=added.iter()')
+    swap('history','self.held.archive += {', 'let added={')
     region('history','        if self.held.over.is_none() && due {','                self.held.over = Some(self.keeper.last().0);','''        let h=grbindings::ffi::GrHeld{archive:self.held.archive as u64,spilled:self.held.spilled,
             copied:self.held.copied,copied_at:self.copied_at,over:self.held.over.is_some() as u32,code:0};
         let next=grbindings::ffi::gr_history_after(&h,added as u64,sim.counters().bytes_copied(),self.limit,due).unwrap();
@@ -664,3 +669,7 @@ def apply(src):
     swap('codec','data::decode(&take(9)?).map_err(malformed)?','Tick(scalar_read(9,&take(9)?)?.value)')
     for tag in (5,6,10,11,13):
         swap('codec',f'data::decode(&take({tag})?).map_err(malformed)?',f'scalar_read({tag},&take({tag})?)?.value')
+    swap('history','Sim::inspect(&save)','crate::codec::saved(&save,false)')
+    swap('history','            .arguments;','            .arguments.to_vec();')
+    swap('history','w.len(records.len());','w.raw(&crate::codec::scalar_bytes(4,records.len() as u64,0));')
+    swap('history','w.bytes(&encoded(r))','w.raw(&crate::codec::block(None,&encoded(r)))')

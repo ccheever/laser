@@ -113,3 +113,16 @@ pub(crate) fn frame_bytes(ordinal: u64, events: &[InputEvent]) -> Vec<u8> {
     assert_eq!(n as usize, bytes.len());
     bytes
 }
+pub(crate) fn block(tag: Option<u16>, data: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; 6 + data.len()];
+    let n = grbindings::ffi::gr_block(
+        &mut out,
+        tag.is_some(),
+        tag.unwrap_or_default().into(),
+        data,
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX);
+    out.truncate(n as usize);
+    out
+}

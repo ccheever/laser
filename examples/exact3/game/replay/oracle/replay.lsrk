@@ -1450,3 +1450,14 @@ fn gr_check_inspection(row: Slice[u8]) -> bool:
 	if base_compare(a: src.tail(p.args).take(count), b: row.tail(13).take(count))!=0: return false
 	let small=gr_saved(src:, capsule: true, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(1), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
 	return small.code==13 and small.detail==2
+
+fn gr_check_block(row: Slice[u8]) -> bool:
+	let tagged=row[0]!=0
+	let tag=as_u32(row.read_u16_le(1))
+	let size=as_u32(row[3])
+	let data=row.tail(4).take(size)
+	let expected=row.tail(4+size)
+	var outbuf: FixedArray[u8, 8]=fixed_new()
+	let n=gr_block(edit dst: outbuf.as_mut_slice(), tagged:, tag:, data:)
+	if n!=expected.len or base_compare(a: outbuf.as_slice().take(n), b: expected)!=0: return false
+	return gr_block(edit dst: outbuf.as_mut_slice().take_mut(n-1), tagged:, tag:, data:)==GD_NONE

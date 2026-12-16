@@ -4,7 +4,7 @@ game/replay/src/capsule.rs,338,src,partial,2,types.lsrk capsule.lsrk,"K validate
 game/replay/src/cause.rs,185,src,complete,3,types.lsrk cause.lsrk,K selects rows and arguments and child conversions. Rust transports external enum fields and Display
 game/replay/src/codec.rs,389,src,partial,2,types.lsrk codec.lsrk payload.lsrk encoding.lsrk,"K inspects saves, reads and writes scalar fields and events, orders and checks parts. Rust materializes typed records and retains the input and header payloads"
 game/replay/src/events.rs,462,src,partial,2,types.lsrk events.lsrk catalog.lsrk,"K selects the kind field, indexes labels, removes duplicate names and walks values. Rust retains static Shape labels, token conversions and event projection"
-game/replay/src/history.rs,371,src,partial,2,types.lsrk history.lsrk payload.lsrk,"K decodes frame event rows and governs archive spans, spills, pinning and playback. Rust owns Sim, sink windows and effects"
+game/replay/src/history.rs,371,src,partial,2,types.lsrk history.lsrk payload.lsrk catalog.lsrk encoding.lsrk,"K owns archive framing, size totals, save inspection, spill decisions and playback. Rust retains the open Sink, Sim and checkpoint effects"
 game/replay/src/keeper.rs,60,src,complete,3,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,87,src,partial,2,lib.lsrk modules,Fault dispatch and public limits in K. Root reexports depend on remaining owners
 game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk catalog.lsrk,"K selects frame groups, sums tagged payload charges and governs roll, growth, lease and publication. Rust owns the live log guard and Sim saves"

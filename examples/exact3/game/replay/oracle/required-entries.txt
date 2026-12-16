@@ -10,6 +10,7 @@ gr_attempt
 gr_attempt_result
 gr_before
 gr_binary_gate
+gr_block
 gr_boundary
 gr_category
 gr_cause

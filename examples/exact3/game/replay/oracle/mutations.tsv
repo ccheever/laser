@@ -162,3 +162,4 @@ pack	kind: 3, bits: as_u64(e.dx)	kind: 3, bits: as_u64(e.dz)
 pack	if e.kind>7: return GD_NONE	if e.kind>=7: return GD_NONE
 inspection	p.args+=4	p.args+=3
 inspection	p.detail=as_u64(nodes.len)*2	p.detail=as_u64(nodes.len)+2
+block	if tagged: at=gd_put	if not tagged: at=gd_put
