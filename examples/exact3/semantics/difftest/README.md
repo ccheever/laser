@@ -243,8 +243,9 @@ The [original samples](oracle/mutations.tsv) and
 The current check verifies [19 saved sweeps](oracle/seeded) against
 the assembled K, imported files, scripts, vectors and pins. Each
 failed test has a Wasm witness. A changed input triggers a fresh
-sweep. The separate [category sample](validation/research.md) runs
-the fixed Wasm stage before the full replay on surviving changes.
+sweep. The separate [category](validation/research.md) and
+[gate record](compare/research.md) samples run the fixed Wasm stage
+before the full replay on surviving changes.
 
 For the coordinated freeze, rebuild the records once from this
 directory. Each file has at most 40 changes per sweep.
@@ -253,11 +254,11 @@ directory. Each file has at most 40 changes per sweep.
 DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
-The ten groups have 3,406 K implementation lines. The shared modules
+The ten groups have 3,492 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
 292-line schema. The unchanged vendor sources total 8,572 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 2,029 Python, 270 K, 32 JavaScript
+946 Rust lines under oracle, 2,121 Python, 270 K, 32 JavaScript
 and 38 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)

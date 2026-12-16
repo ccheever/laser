@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,156 Lean-approved and 1,632 residual sites.
+build has 2,196 Lean-approved and 1,639 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -403,9 +403,13 @@ direct Rust calls and results observed through their callers.
 The Lean writer now partitions at Unicode boundaries before the
 maximum escaped output could exceed a K slice. The probe forces short
 loans and checks the joined result against Contract. Lowering hex
-uses a separate two-byte output bound. The gate encoder caps its
-initial allocations and each retry. Aggregate record inputs, packed
-observations and other tables still have single-loan limits. No multi-gigabyte allocation is part of the proof.
+uses a separate two-byte output bound. The [gate encoder](compare/record.lsrk) now streams strings
+through 1,024-byte loans. The adapter no longer packs input fields
+or caps a record at the length of one K slice. The single-call API,
+replay module hashing, packed observations and other tables retain
+single-loan limits. The [counter tests](compare/oracle/record_replay.lsrk)
+cross 2^32 by setting intermediate state. No multi-gigabyte allocation
+is part of the proof.
 
 The [suite reader](oracle/parity.py) checks complete libtest counts,
 sorted case names, the failure and ignored lists and the process exit.

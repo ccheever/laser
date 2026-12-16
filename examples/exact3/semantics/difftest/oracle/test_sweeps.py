@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import category_sample
+import record_sample
 import sweeps
 
 
@@ -53,6 +54,27 @@ class Receipts(unittest.TestCase):
                 with patch.object(Path, 'read_text', autospec=True,
                         side_effect=lambda p: json.dumps(data) if p==record else p.read_bytes().decode()):
                     self.assertRaises(AssertionError, check)
+
+    def test_record_sample(self):
+        record_sample.check_sample()
+        original = Path.read_bytes
+        for name in ('compare/record.lsrk', 'compare/oracle/record.hex',
+                     'compare/oracle/record_replay.lsrk', 'compare/oracle/mutate.sh',
+                     'compare/oracle/record-stream.tsv', 'oracle/wasm.js'):
+            path = Path(name).resolve()
+            def changed(p):
+                return original(p) + (b'\n' if p==path else b'')
+            with patch.object(Path, 'read_bytes', changed):
+                self.assertRaisesRegex(RuntimeError, 'Stale gate', record_sample.check_sample)
+        with patch.object(record_sample, 'imports', return_value={'json.lsrk':'other'}):
+            self.assertRaisesRegex(RuntimeError, 'Stale gate', record_sample.check_sample)
+        for key in ('K_PIN', 'EXACT3_PIN'):
+            with patch.dict(os.environ, {key:'other'}):
+                self.assertRaisesRegex(RuntimeError, 'Stale gate', record_sample.check_sample)
+        with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
+            table = Path(work)/'sample.tsv'
+            table.write_text(record_sample.table.read_text().replace('SURVIVED', 'refused', 1))
+            self.assertRaises(AssertionError, record_sample.validate, table)
 
     def test_sample(self):
         category_sample.check_sample()

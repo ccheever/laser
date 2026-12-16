@@ -123,21 +123,21 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
 | [Semantics](semantics/evidence.json) | 37 | 14 | 10 |
-| [Compare](compare/evidence.json) | 465 | 122 | 45 |
+| [Compare](compare/evidence.json) | 467 | 139 | 45 |
 | [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **1,026** | **303** | **113** |
+| **Total** | **1,028** | **320** | **113** |
 
 The [fixed sweeps](oracle/seeded) record the first failed Wasm test
-for each of the 303 faults. Each ordinary run verifies the inputs
+for each of the 320 faults. Each ordinary run verifies the inputs
 and results by hash and executes the original tests again. The
 [negative controls](oracle/test_sweeps.py) cover changed code,
 imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,156 sites approved by Lean and 1,632 residual
+Wasm libraries each have 2,196 sites approved by Lean and 1,639 residual
 checks. All vendored base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
 tree byte for byte. Core now publishes the style operand separately.
@@ -159,8 +159,16 @@ enclosing operation’s answer or uses its original Rust expression.
 Those tests observe the caller’s result.
 
 The Lean writer, lowering categories and hex adapter split large inputs.
-The gate's packed input and observation offsets remain constrained by
-the ABI. See [the limits](research.md) before increasing input sizes.
+The [gate writer](compare/research.md) now streams UTF-8 fragments
+through K. A million generated records matched both writers. The
+original Rust expression matched all 27 combinations of column
+lengths from zero through two. The adapter no longer
+packs the whole record into one loan. Module hashing and packed
+observations retain [single-loan limits](research.md).
+The [separate gate sample](compare/oracle/record-stream.tsv) rejected
+38 of 40 changes with no timeouts. Both survivors extend a negative
+check to include zero. That cursor is unreachable before a packed
+value. A zero-byte streaming step already leaves its job unchanged.
 
 Million-input comparisons run on the native ABI. For example, the
 generation harness checked 3,213,761 choices across 5,668 programs
@@ -185,14 +193,22 @@ checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
 and peak memory. The ranges overlap on this shared machine.
 
 Both complete runs verified all 19 fixed sweep records. The
-[portable check](portable.json) passed the joined build, the category
-sample and all ten groups with RUST_TREE, EXACT3_BASE and LANE_ROOT
-unset. Its joined
-source hash, test arms and proof counts match the standalone run.
+[portable check](portable.json) passed the joined build, both
+mutation samples and all ten groups with RUST_TREE, EXACT3_BASE and
+LANE_ROOT unset. Its joined source hash, test arms and proof counts
+match the standalone run.
 The repository check passed 22 tests, issue formatting and reference
 validation.
 
 ## Environment and test harness
+
+The first incremental writer replay used take on mutable prefixes,
+which gave LSR0105 followed by LSR1003. The tests now use take_mut.
+The first check of the new mutation sample found the old survivor
+list. The [original seven entries](compare/oracle/record-retest-survivors.tsv)
+are archived with their earlier sample. The current check requires
+the two explanations for the current source and rejects any missing
+survivor. The three sweep and two build control tests passed.
 
 The earlier portable run stopped after one corpus mutation produced
 `native-asan-ubsan: missing native test row`. The report marked the
