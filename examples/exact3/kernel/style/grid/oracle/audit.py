@@ -80,7 +80,7 @@ def skipped():
     positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
     assert positive == (here/"vectors.txt").read_text()
     called = set(trace.read_text().splitlines())
-    sources = ["edges.rs","decode.inc","overlay.py"]
+    sources = ["edges.rs","decode.inc","overlay.py","admit.inc"]
     required = set(re.findall(r"(?:k|laser_style)::(ks_(?:style_)?grid_\w+)\(", "\n".join((here/f).read_text() for f in sources)))
     assert required and required <= called, required-called
     refused = []

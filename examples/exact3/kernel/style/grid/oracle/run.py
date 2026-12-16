@@ -6,11 +6,18 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    raw_cases=[v for v in vectors if v[0]>=7]
+    vectors=[v for v in vectors if v[0]<7]
     text=(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_grid_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_grid(b"{word}")\n'
+    if raw_cases:
+        text+='\n// Raw grid cases\n'+(here/'extended.lsrk').read_text()
+        for i,v in enumerate(raw_cases):
+            word=''.join('\\x%02x'%c for c in v)
+            text+=f'\n@export_abi\nfn test_ks_grid_raw_{i}() -> bool:\n\tfacets fuel\n\treturn ks_grid_raw_case(b"{word}")\n'
     return text
 
 def code(full=False):

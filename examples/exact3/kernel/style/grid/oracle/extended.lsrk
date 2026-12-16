@@ -1,0 +1,47 @@
+fn ks_grid_raw_case(v: Slice[u8]) -> bool:
+	facets fuel
+	let s=v.tail(48).take(v.read_u32_le(4))
+	let expected=v.tail(48+s.len).take(v.read_u32_le(8))
+	let css=v.tail(48+s.len+expected.len)
+	let valid=v.read_u32_le(16)!=0
+	let canonical=v.read_u32_le(20)!=0
+	var tokens: FixedArray[u64,64]=fixed_new()
+	var spans: FixedArray[u64,64]=fixed_new()
+	var events: FixedArray[u64,64]=fixed_new()
+	var data: FixedArray[u8,384]=fixed_new()
+	if ks_grid_words(s:,mode: 2,edit tmp: data.as_mut_slice())==1: return valid and expected.len==0 and css.eq_at(0,b"none")
+	let n=ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())
+	if n==0: return not valid
+	if n==0xffffffff: return false
+	var raw: FixedArray[u64,96]=fixed_new()
+	var work: FixedArray[u64,388]=fixed_new()
+	var tree: FixedArray[u64,96]=fixed_new()
+	var levels: FixedArray[u32,48]=fixed_new()
+	for i in 0..<n:
+		let e=events[i]
+		let tag=as_u32(e)
+		if tag==7:
+			let span=spans[as_u32(e>>32)]
+			let source=data.as_slice().tail(as_u32(span)).take(as_u32(span>>32))
+			let result=ks_grid_calculation(s: source,canonical:,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice(),edit levels: levels.as_mut_slice())
+			if result==0xffffffff: return false
+			if (result>>32)==0: return not valid
+		if valid:
+			var actual=e
+			if tag==13 or tag==7: actual=as_u64(tag)
+			if expected.len!=n*8 or actual!=expected.read_u64_le(i*8): return false
+	return valid
+
+@export_abi
+fn test_ks_grid_raw_retry() -> bool:
+	facets fuel
+	var tokens: FixedArray[u64,5]=fixed_new()
+	var spans: FixedArray[u64,5]=fixed_new()
+	var events: FixedArray[u64,5]=fixed_new()
+	var data: FixedArray[u8,20]=fixed_new()
+	let s=b"[a] 1rem"
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice().take_mut(3),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())!=0xffffffff: return false
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice().take_mut(10),edit events: events.as_mut_slice())!=0xffffffff: return false
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice().take_mut(11),edit events: events.as_mut_slice())!=2: return false
+	if not data.as_slice().eq_at(0,b"acalc(1rem)"): return false
+	return ks_grid_tracks_parse(s: b"\xff",edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())==0

@@ -22,6 +22,7 @@ pub fn ks_ident(s:&str)->(bool,String){(valid_grid_ident(s),css_ident(s))}
 """)
     ex=root/'examples'
     ex.mkdir(exist_ok=True)
+    (ex/'grid_admit.inc').write_text(Path(__file__).with_name('admit.inc').read_text())
     (ex/'grid_lex.inc').write_text(Path(__file__).with_name('lex.inc').read_text())
     with p.open('a') as out:
         out.write("""

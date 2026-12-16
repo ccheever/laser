@@ -70,3 +70,13 @@ that import. No change to the reference or shared files was needed.
 runs passed 153 style and 30 SVG cases. Each target had 1,301 approved
 and 872 residual sites for grid plus calc. The scope differs from the
 old whole-style result.
+
+[observed] The raw scanner and calculation requests passed 332 three-arm
+tests on 1,696 records. A native run compared seven entries over one
+million generated inputs apiece, including reduced CSS for both math
+modes. The initial success counts matched the old token bridge. The
+scanner borrows ks_calc_numeric_end and ks_calc_token, the latter only
+for opaque nested math. Numeric tokens accumulate whole and fractional
+parts separately with the published libm power operation, divide a
+percentage before binary32 narrowing, and preserve the sign bit on zero.
+The original cssparser lexer remains an oracle-only input source.

@@ -1,5 +1,6 @@
 include!("grid_reference.inc");
 use laser_style as k;
+include!("grid_admit.inc");
 struct Gen(u64);
 impl Gen {
     fn roll(&mut self, n: usize) -> usize {
@@ -231,11 +232,7 @@ fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
     if i % 65536 == 0 {
         s = format!("repeat(1, {})", "1px ".repeat(65536))
     }
-    let input = Input::read(&s, &|kind, t| k::ks_grid_token(kind, t.as_bytes()).unwrap());
-    let mut events = vec![0; input.tokens.len()];
-    let n = k::ks_grid_template(&input.tokens, &mut events).unwrap() as usize;
-    events.truncate(n);
-    let valid = n != 0 && k::ks_grid_allowed(&events).unwrap();
+    let input = GridRead::parse(&s);
     for canonical in [false, true] {
         let stock = if canonical {
             GridTracks::parse_wire(&s)
@@ -245,25 +242,35 @@ fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
         .as_ref()
         .map(expected);
         let mut actual = None;
-        if valid {
-            actual = events
+        if let Some(input) = &input {
+            actual = input.events
                 .iter()
                 .map(|&e| {
                     let index = (e >> 32) as usize;
                     match e as u32 {
-                        7 => Some((7, ks_math(&input.data[index], canonical)?)),
-                        13 => Some((13, input.data[index].clone())),
+                        7 => {
+                            let tree = input.calculation(index, canonical)?;
+                            let mut frames = vec![0; tree.len()/2+1];
+                            let mut css = vec![0; 128];
+                            let n = k::ks_comparison_css(&tree, &mut frames, &mut css).unwrap() as usize;
+                            if n>css.len() {
+                                css.resize(n,0);
+                                assert_eq!(n,k::ks_comparison_css(&tree,&mut frames,&mut css).unwrap() as usize);
+                            }
+                            Some((7, String::from_utf8(css[..n].to_vec()).unwrap()))
+                        },
+                        13 => Some((13, input.text(index).to_owned())),
                         _ => Some((e, String::new())),
                     }
                 })
                 .collect::<Option<Vec<_>>>()
-        } else if ks_words(&s)[2] == 1 {
+        } else if k::ks_grid_words(s.as_bytes(), 2, &mut vec![0;3*s.len()+3]).unwrap() == 1 {
             actual = Some(vec![])
         }
         assert_eq!(
             stock, actual,
-            "tracks {i} canonical {canonical} {s:?} tokens {:?} events {events:?}",
-            input.tokens
+            "tracks {i} canonical {canonical} {s:?} events {:?}",
+            input.as_ref().map(|x| &x.events)
         );
         counts[usize::from(canonical)] += usize::from(stock.is_some());
     }

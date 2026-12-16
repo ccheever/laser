@@ -111,6 +111,11 @@ fn tracks(s: &str) {
                 events.extend(e.to_le_bytes())
             }
         }
+        emit(7, s.as_bytes(), &events, css.as_bytes(), &[
+            opt.is_some() as u32, canonical as u32,
+            opt.as_ref().map_or(0,|t| t.storage_len() as u32),
+            opt.as_ref().is_some_and(|t|t.reads_rem()) as u32,
+        ]);
         emit(
             4,
             &tokens,
@@ -126,6 +131,14 @@ fn main() {
         place(s);
         tracks(s)
     }
+    for s in [
+        "1.23456789e-3px", "1e+2%", "+.5fr", "1.5%", "0e-9", "-0e2fr",
+        "12.0px [x", "repeat(3, minmax(-0, 4px", "[-->] auto", "[]", "1px]",
+        "1px [å λ]", "repeat(2, 1px]","1px [\\31 foo]", "1r\\65 m",
+        "1rem /* comment */ 2rem", "minmax(1rem,calc((1% + 1px)))", "/**/1rem",
+        "minmax(0, 1fr) [x] fit-content(22%)", "1px[initial]", "none/**/",
+        "1\\70 x", "1fr 2rem", "1px 1e-5%", "2fr 1px [x][b]", "0px [x] []",
+    ] { raw_only(s) }
     for s in [
         "",
         "/",
@@ -282,5 +295,18 @@ fn main() {
             let x = GridTracks::from_tracks(vec![t]);
             emit(6, s.as_bytes(), x.css().as_bytes(), &[], &[v.to_bits()])
         }
+    }
+}
+
+fn raw_only(s:&str) {
+    for canonical in [false,true] {
+        let opt=if canonical {GridTracks::parse_wire(s)} else {GridTracks::parse(s)};
+        let mut events=vec![];
+        if let Some(t)=&opt { for (e,_) in expected(t) {events.extend(e.to_le_bytes())} }
+        emit(7,s.as_bytes(),&events,opt.as_ref().map_or("",|t|t.css()).as_bytes(),&[
+            opt.is_some() as u32,canonical as u32,
+            opt.as_ref().map_or(0,|t| t.storage_len() as u32),
+            opt.as_ref().is_some_and(|t|t.reads_rem()) as u32,
+        ]);
     }
 }

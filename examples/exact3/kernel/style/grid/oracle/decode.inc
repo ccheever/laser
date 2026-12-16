@@ -4,7 +4,7 @@ pub(super) struct ParsedTracks {
     pub(super) tracks: Vec<GridTrackComponent>,
     pub(super) line_names: Vec<Vec<String>>,
 }
-fn breadth(e: u64, data: &[String], canonical: bool) -> Option<GridTrack> {
+fn breadth(e: u64, data: &GridRead, canonical: bool) -> Option<GridTrack> {
     let bits = (e >> 32) as u32;
     let x = f32::from_bits(bits);
     Some(match e as u32 {
@@ -14,7 +14,7 @@ fn breadth(e: u64, data: &[String], canonical: bool) -> Option<GridTrack> {
         4 => GridTrack::Auto,
         5 => GridTrack::MinContent,
         6 => GridTrack::MaxContent,
-        7 => GridTrack::Calc(super::super::calc::grid(&data[bits as usize], canonical)?),
+        7 => GridTrack::Calc(super::super::calc::grid_projection(&data.calculation(bits as usize, canonical)?)),
         8 => GridTrack::FitContent(GridFitContent::Points(x)),
         9 => GridTrack::FitContent(GridFitContent::Percent(x)),
         _ => unreachable!(),
@@ -44,15 +44,8 @@ fn max(n: GridTrack) -> GridTrackMax {
     }
 }
 pub(super) fn tracks(text: &str, canonical: bool) -> Option<ParsedTracks> {
-    let input = Input::read(text, &|kind, s| {
-        k::ks_grid_token(kind, s.as_bytes()).unwrap()
-    });
-    let mut events = vec![0; input.tokens.len()];
-    let count = k::ks_grid_template(&input.tokens, &mut events).unwrap() as usize;
-    let mut it = events[..count].iter().copied();
-    if count == 0 || !k::ks_grid_allowed(&events[..count]).unwrap() {
-        return None;
-    }
+    let input = GridRead::parse(text)?;
+    let mut it = input.events.iter().copied();
     let mut tracks = vec![];
     let mut line_names = vec![vec![]];
     let mut repeat: Option<GridRepeat> = None;
@@ -81,16 +74,16 @@ pub(super) fn tracks(text: &str, canonical: bool) -> Option<ParsedTracks> {
                 } else {
                     &mut line_names
                 };
-                names.last_mut().unwrap().push(input.data[value].clone());
+                names.last_mut().unwrap().push(input.text(value).to_owned());
             }
             tag => {
                 let item = if tag == 10 {
                     GridTrack::MinMax(
-                        min(breadth(it.next().unwrap(), &input.data, canonical)?),
-                        max(breadth(it.next().unwrap(), &input.data, canonical)?),
+                        min(breadth(it.next().unwrap(), &input, canonical)?),
+                        max(breadth(it.next().unwrap(), &input, canonical)?),
                     )
                 } else {
-                    breadth(e, &input.data, canonical)?
+                    breadth(e, &input, canonical)?
                 };
                 if let Some(r) = &mut repeat {
                     r.tracks.push(item);
