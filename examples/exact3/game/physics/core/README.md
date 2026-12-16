@@ -6,7 +6,7 @@ actually run. Rust remains responsible for every pending operation. A rung on a 
 
 Eight source files have complete K ownership. The remaining fourteen have
 integrated operations and Rust dependencies.
-Of 65 test files, 36 have per-case replay evidence. Three default tier
+Of 65 test files, 37 have per-case replay evidence. Three default tier
 tests and three normally ignored kept-scene tests fail identically
 on the original and adapted builds. [Research](research.md) gives the
 counts and assertion differences.
@@ -101,14 +101,24 @@ Cargo target and Laser cache directories.
   and [extra fixtures](oracle/fixtures.json). These groups overlap the
   default gate. Do not add their counts.
 
-The extended mode returns Cargo's nonzero status on a reference failure
-even when the adapter reproduces it exactly. See
+Extended mode compares the exact test names, outcomes, exit codes and
+failure text with stock. It also checks the six known failures by name,
+so an extra failure on both sides, a missing test or a build error fails
+the comparison. The raw Cargo failures remain in the receipts. See
 [paired results](oracle/extended.json). The ordinary gate also compares
 the outcomes of both durable-save targets against stock, preserving
 their failed assertions in [evidence](evidence.json). No credential,
 network request or external runtime package is needed. The default
 command produces scratch evidence for its own checks. Extended
 mode is needed to reproduce the full downstream coverage.
+
+The [shared sweep grid](oracle/grid.py) runs all 21 tests of
+sweep_families.rs in both tiers. The ignored generators and tier wrappers
+run in batches of 16 with every seed named by the pinned families.csv.
+The capture observer runs at both the ordinary tick and 64 subdivisions.
+The check compares each authored geometry file and binary flight with
+stock, then discards the temporary pair. The per-family digests, counts,
+commands and calls are under grid in [observed.json](oracle/observed.json).
 
 The `modules` file lists the full K input, including the dependencies
 of optional vendor code. The manifest join resolves the decimal import

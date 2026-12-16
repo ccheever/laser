@@ -77,6 +77,13 @@ def ledger(report,root):
         assert cases,path
         shared=path.parent.name=='shared' or path.name.endswith('_tests.rs')
         for package in (('2d','3d') if shared else ('core',)):
+            if path.name=='sweep_families.rs':
+                grid=report['grid'][package]
+                prefix='sweep_families::generated::'
+                successful={name for name,status in grid['tests'] if status=='ok' and grid['calls'].get(name)}
+                assert {prefix+case for case in cases}<=successful
+                assert grid['trajectories']>0 and grid['bytes']>0
+                continue
             missing=cases-reached[package]
             if path.stem=='answer_oracle' and package=='2d':
                 # The two spatial-only fixtures return immediately in 2D.

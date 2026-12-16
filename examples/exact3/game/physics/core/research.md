@@ -854,3 +854,24 @@ The two builds agreed on every post-step hash, mutation verdict and
 bypass exit. The committed [evidence](evidence.json) is from the
 extended archive. All fourteen blocker examples reproduced the recorded
 diagnostics with this compiler.
+
+## Sweep fixture ownership pass
+
+The full pre-change check on 3baaa35fce reproduced all six stock
+failures, the same compiler counts and all 1,200 matching step hashes.
+Its extended wrapper propagated exit 101 despite equality. The new
+comparison retains the raw failures on both sides and checks the
+expected failure names as well as full assertion text. On each of four
+result groups a renamed failure, missing assertion, shared build failure
+and different adapter assertion were all rejected.
+
+The apparent need for private solver access to replay sweep_families.rs
+was too broad. The existing Rust fixture can write its own geometry
+and flights. The ordinary check now exercises five regular tests and
+sixteen grid generators per tier plus the dimension-specific wrappers.
+It requires a live K return for each batch. Both tick divisions produced
+2,130 trajectories in 2D and 2,238 in 3D. Every byte matched stock,
+1,932,588,178 bytes and 2,083,619,196 bytes respectively. These are
+captured solver results, not a rerun of the separate C++ material judge.
+Only the shared test file advances from untouched to replayed. The
+capture helper remains a Rust fixture with no independent case.

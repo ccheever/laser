@@ -181,6 +181,8 @@ def observe():
             name,api=line.split('\t')
             seen[name].add(api)
         report[key]=dict(command=args,calls={k:sorted(v) for k,v in seen.items()},**summary(result))
+    from grid import run as grid_run
+    grid_run(report,wd,env,out,s)
     from bypass import reject,ledger
     ledger(report,Path(os.environ["RUST_TREE"]))
     from low_control import substitution

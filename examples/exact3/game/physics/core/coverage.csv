@@ -72,7 +72,7 @@ game/physics/core/tests/shared/rolling.rs,251,test,replayed,3,tier_authoring.lsr
 game/physics/core/tests/shared/save_layout.rs,356,test,replayed,3,registration.lsrk,K calls observed for all 4 tests in each tier
 game/physics/core/tests/shared/surface_bytes.rs,85,test,untouched,0,,Shipment module export needs typed World and complete Wasm tier. No standalone case
 game/physics/core/tests/shared/sweep_audit.rs,442,test,replayed,3,wide.lsrk,One Rust judge per tier invokes K point conversion and subtraction
-game/physics/core/tests/shared/sweep_families.rs,1381,test,untouched,0,,Only part of the generated replay ran. Full corpus needs tier-private flight capture and placement
+game/physics/core/tests/shared/sweep_families.rs,1381,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,All 21 cases in both tiers plus grid wrappers. Both clock divisions compare authored geometry and binary flights for every listed grid seed.
 game/physics/core/tests/shared/sweep_inputs.rs,298,test,untouched,0,,Rust geometry generator shared by sweep targets. No standalone case
 game/physics/core/tests/shared/swept_cases.rs,388,test,replayed,3,tier_sweep_paths.lsrk,K calls observed for all 9 tests in each tier
 game/physics/core/tests/shared/swept_chord.rs,26,test,untouched,0,,Rust chord reference for tier-private scenes. No standalone case
