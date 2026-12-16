@@ -1,0 +1,88 @@
+
+mod drawer {
+    use ash::vk::{self,Handle};
+    use std::{cell::{RefCell,Cell},rc::Rc};
+    type Result<T>=std::result::Result<T,vk::Result>;
+    // CONSTANTS
+    // LEASE
+    struct Owned<T>{raw:T}
+    impl<T> Owned<T>{fn new(raw:T,_:&Rc<Context>)->Self{Self{raw}}}
+    struct PresentDrawer{
+        _pools:Vec<Owned<vk::DescriptorPool>>,
+        set_layout:Owned<vk::DescriptorSetLayout>,
+        free_sets:Rc<RefCell<Vec<vk::DescriptorSet>>>,
+    }
+    struct Context{raw:Driver}
+    struct Driver(Cell<u64>);
+    impl Driver{
+        unsafe fn create_descriptor_pool(&self,info:&vk::DescriptorPoolCreateInfo<'_>,_:Option<()>)->Result<vk::DescriptorPool>{
+            assert_eq!(info.max_sets,16);
+            assert_eq!(info.pool_size_count,2);
+            self.0.set(self.0.get()+1);
+            Ok(vk::DescriptorPool::from_raw(self.0.get()))
+        }
+        unsafe fn allocate_descriptor_sets(&self,info:&vk::DescriptorSetAllocateInfo<'_>)->Result<Vec<vk::DescriptorSet>>{
+            assert_eq!(info.descriptor_pool.as_raw(),self.0.get());
+            Ok((0..info.descriptor_set_count).map(|i|vk::DescriptorSet::from_raw(
+                (self.0.get()<<40)+u64::from(i))).collect())
+        }
+    }
+    impl PresentDrawer {
+        // POOLS
+    }
+    #[test]
+    fn shader_words(){
+        for (stage,words) in [PRESENT_VS_SPV,PRESENT_FS_SPV].into_iter().enumerate(){
+            for start in (0..words.len()).step_by(32).chain([words.len()]){
+                let mut q=[0u64;35];q[0]=stage as u64;q[1]=start as u64;
+                let mut expected=q;expected[2]=words.len() as u64;
+                for (dst,w) in expected[3..].iter_mut().zip(&words[start..]){*dst=*w as u64}
+                compare!(gv_windows_shader,q,expected,0);
+            }
+        }
+    }
+    #[test]
+    fn descriptors(){
+        let cx=Rc::new(Context{raw:Driver(Cell::new(0))});
+        let mut d=PresentDrawer{_pools:vec![],set_layout:Owned{raw:vk::DescriptorSetLayout::null()},free_sets:Default::default()};
+        let mut leases=Vec::new();
+        let mut q=[0u64;314];
+        for action in (0..20).chain(20..24).chain(24..28){
+            let mut expected=q;
+            if (20..24).contains(&action){
+                let (idx,lease):(usize,SetLease)=leases.remove(0);
+                q[0]=4;q[3]=idx as u64;q[4]=lease.set.as_raw();
+                drop(lease);
+                expected=q;
+                expected[26+(q[2] as usize)*9]=idx as u64;
+                expected[2]=d.free_sets.borrow().len() as u64;
+                expected[26+idx*9+3]=0;
+            }else{
+                if d.free_sets.borrow().is_empty(){
+                    q[0]=2;compare!(gv_windows_sets,q,q,1);
+                    d.grow_pool(&cx).unwrap();
+                    q[0]=1;q[5]=d._pools.last().unwrap().raw.as_raw();
+                    for (w,set) in q[10..26].iter_mut().zip(d.free_sets.borrow().iter()){*w=set.as_raw()}
+                    expected=q;
+                    for i in 0..16{
+                        let idx=q[1] as usize+i;
+                        expected[26+9*i]=idx as u64;
+                        expected[27+9*idx..29+9*idx].copy_from_slice(&[q[10+i],q[5]]);
+                    }
+                    expected[1]=16*d._pools.len() as u64;expected[2]=d.free_sets.borrow().len() as u64;
+                    compare!(gv_windows_sets,q,expected,0);q=expected;
+                }
+                q[0]=2;
+                let set=d.acquire_set(&cx).unwrap();
+                let idx=(0..q[1] as usize).find(|&i|q[27+9*i]==set.as_raw()).unwrap();
+                leases.push((idx,SetLease{free_sets:d.free_sets.clone(),set}));
+                expected=q;
+                expected[2]=d.free_sets.borrow().len() as u64;
+                expected[3]=idx as u64;expected[4]=set.as_raw();expected[5]=set.as_raw()>>40;
+                expected[29+idx*9]=1;
+            }
+            compare!(gv_windows_sets,q,expected,0);q=expected;
+        }
+        assert_eq!(d._pools.len(),2);
+    }
+}

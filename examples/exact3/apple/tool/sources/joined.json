@@ -1,0 +1,26 @@
+{
+  "joined": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "canvas",
+      "admission",
+      "catalogue",
+      "sources"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "2f8b28f1c6137708a1f8d1ddab8bd2a76ad6d2a26675b841196356ff8d82b073",
+    "approved": 16822,
+    "residual": 9571,
+    "files": 509
+  }
+}

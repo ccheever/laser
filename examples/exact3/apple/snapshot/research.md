@@ -290,3 +290,74 @@ reported 1,110 Lean approvals and 1,121 residual sites. The branch
 owner reported 31 approvals and 41 residual sites. The render sweep
 rejected all 12 faults at the Wasm stage. The combined 17-file ledger
 contains 193 refused and four equivalent changes in 197 trials.
+
+## Independent audit at 31a620780c
+
+The old vendor copy failed before Cargo. I verified the mismatch, replaced
+it with the scene provider's sorted grid implementation and left the byte
+comparison in place. The reference still owns the exact_scene catalogue.
+See [the response](AUDIT-RESPONSE.md) for the fault-to-test mapping.
+
+The high unsigned integer case needs two rounding steps. The first f32
+midpoint past 2^63 is 2^63 + 2^39. Adjacent doubles in that bin differ by
+2,048. The midpoint plus 1,024 rounds down in the f64 conversion. Adding
+one more unit crosses the tie. The lost sticky bit would have hidden that
+unit. The Rust generator now samples offsets of 0, 1,023, 1,024 and 1,025
+on either side of midpoints in both odd and even f32 bins.
+
+I stopped two nonterminating Wasm children in an exploratory sweep and
+discarded both samples. One mutation ignored the parser's terminal event.
+The isolated test now bounds the number of pulls by the input length plus
+one. The other followed a root's absent parent back to node zero. The
+forest replay checks that lookup directly before traversing the tree.
+An initial short prior-geometry case had too little space for the held
+row itself, so the provider refused it independently. The new fixture
+has a complete held row and omits only the geometry loan. The two other
+unreachable edits in that family are explained in the survivor list.
+
+The separate hash check reconstructs the archived grid and driver
+digests, and checks the current checkout independently. The paint sample
+keeps the exact fast-driver digest from before the forest and parser
+specializations changed. Its paint test and generated K stayed the same.
+Only the four changed families were resampled during the audit pass.
+
+## Borrowed catalogue and UIKit tier
+
+The clean audit gate at d57d52d195 ran 283 tests per backend, 253 traces,
+26 live faults and both Rust profiles. Its main library had 1,137 Lean
+approvals and 1,144 residual sites. The owner had 31 and 41. Its 160 new
+sweep trials rejected 155 faults. The 13 archived files retain their own
+149 results. The clean archive build ran with an absent Exact3 source
+path. The measurements from that pass are committed in a2d953d6ba.
+
+The follow-up removes two provider decisions from the observer and mask
+queries. No requested ID is available during the Visit that lends the
+keys. The flat catalogue uses 16 bytes of metadata per enabled table,
+eight bytes per raw key and one copy of each table spelling, before
+allocator capacity. It is rebuilt after each successful apply. This
+increases retained memory and update work. K binary-searches each
+relevant ordered range without truncating the visit IDs to u32. The
+tier lookup distinguishes a missing PaintOrder row from rank zero. It
+uses the unmodified scene tier provider for the core kind and focus
+rules and the schema's raises for UIKit, including BoxShadow's lower
+floor. The Rust adapter still maps a computed tier ordinal to a spelling.
+
+The side-table comparison constructs one generated table at a time
+through the Rust Visit trait. It compares masks against Rust membership
+and calls Sides.tier for every kind in each profile at seven keys with
+and without focus. These isolated row maps test queries, not validation
+of a full revision. The private K cases additionally exercise empty
+ranges, truncated and decreasing end offsets, insufficient output,
+a lookup above the largest key, the image ordinal shift, table-name
+prefixes, negative paint ranks and isolation. The first catalogue
+sample missed an empty range and the search stopping rule above the
+last key. Adding both cases rejected all 40 changes on the next pass.
+
+The second clean-clone run compared 18 default and 61 native tables.
+The two profiles agreed with Rust on 553 membership queries and 25,438
+UIKit tiers in all. The inventory controlled 17 default calls and ten
+native calls. All 285 clean tests passed per backend. The main library
+had 1,171 approvals and 1,171 residual sites. The owner retained its 31
+approvals and 41 residual sites. Median cached place times across ten
+pairs were 5.617 ms for Rust, 5.590 ms for K and 5.956 ms for the Rust
+control. The catalogue is built outside the timed loop.

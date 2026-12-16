@@ -1,0 +1,9 @@
+// Stop at the simulator boundary. Stage success means launch requested.
+// Only the real simulator can supply a checkpoint, timings and verdict.
+from "open_worker.lsrk" import SesOpenWorker, ses_open_new, ses_open_stage
+
+pub fn test_jobs_ios_launch_request() -> bool:
+	// Host slot 1 is ios. URL slot 1 is the root path.
+	var w=ses_open_new(task: 1,host: 1,url: 1,directory: 1)
+	if ses_open_stage(edit w:,written: true)!=2: return false
+	return w.state==2 and w.outcome==0

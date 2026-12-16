@@ -1,6 +1,6 @@
 # Core engine lead report
 
-## Current snapshot at aa4e82d684 on 3214567e
+## Current snapshot at 9103dc16d5 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
 production groups supply the combined build. Geometry, traces, scroll
@@ -102,8 +102,8 @@ The current steering table listed zero lines. The consumer's actual
 SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
 (517), native_route.rs (902) and plan.rs (703). The audit keeps
 those 2,295 lines separate from the 25 partial engine rows with
-20,565 physical group lines. Of 123 interfaces, five are adopted,
-64 published and 54 open.
+19,439 physical group lines. Of 123 interfaces, six are adopted,
+63 published and 54 open.
 
 The four-file vendor recipe passed all four cases on optimized native,
 ASan/UBSan, Pilot and Wasm. The constrained Wasm mount rejected growth
@@ -117,9 +117,77 @@ snapshots with 108 views, four malformed replies and four missing
 replies. Inverting the failed-resource branch failed 12 cases.
 The Rust fixture provides the batches, verdicts and projection rows.
 
-### Current joined checks
+### Merge 9103dc16d5
 
-After the dependency refresh, [the shared check](shared/evidence.json)
+Nine groups changed. The 25 partial paths now include gesture_commit.rs
+in place of carried.rs. The new 464-row fields file matched the stock
+harvest after applying the target signed-zero policy, including all
+eight keyframes. This resolves the stale-vector mismatch. The previous
+group results below predate these changes. The first 258-input
+assembly passed laser check. The lead then refreshed core-route's
+location and declaration sources and staged all 16 group adapters.
+
+The first worker run on the refreshed archive passed 38 tests
+and failed three in tests::reader. The generated state.rs line 929
+expected handle 2 and received 0. The copied timer writer accepted
+a mutable Vec<Turn>, bypassing OriginTurns::push. After changing
+the joint writer's parameter to OriginTurns, the new run again
+matched all 551 engine observations and passed all 41 worker tests.
+TurnLog.turns is now adopted. The API still owns the Turn payloads.
+
+[The combined build](shared/evidence.json) at 9103dc16d5 has
+258 inputs and source digest
+`c77e2a4aed7e22d9205c426ab921984b6af5984f6d5e5eeae2303d9e5662dc3e`.
+Native64 and Wasm each had 15,130 approved sites and 9,444 residual
+checks. All 70 layout cases, nine provider cases and 70 shared tests
+passed. Of 954 historical and current faults, 936 were rejected and
+18 have equivalence notes. The two new sweep reports have verified
+input hashes. The 22 earlier reports retain their original scope.
+
+The first shared run passed its tests but exited 1 when the source
+fingerprint changed during work on the adapter. The new full run
+produced identical native bindings, archive, Wasm and shared results.
+The linked evidence covers the stage before individual group checks.
+[The integration](shared/integration-evidence.json) used that same
+native archive. It passed 89 original library tests and four probes,
+with four originals ignored. Stock and adapted Cargo builds failed
+on the missing clipboard field in the external fixture. Regenerating
+only that file added one line. The diagnostic passed 330 tests and
+ignored six. Rung 3 remains blocked.
+
+[The URL test](shared/urls-evidence.json) passed 33 cases, three
+fixed negative checks and one million generated comparisons. The
+repository passed 22 checks and verified 2,475 references in 337
+LLP documents.
+
+### Independent groups on the 258-input build
+
+State passed 89 library, 41 worker and 159 other target tests.
+Windows replayed all 144 K tests and verified the sampling result
+against the original inputs. Fields passed 356 K tests and 44
+fixed fault checks with the refreshed 464-row file. Its worker
+passed 41 tests, library passed 89 and other targets passed 159.
+All three still report E0063 on the contract fixture.
+
+Native stopped on a stale vendor/location/url.lsrk at audit.py:54.
+See BLOCKERS.md. Its missing oracle.json was a secondary symptom.
+The lead runner now preserves the inventory error and exit code.
+In scratch the location owner's new file alone restored inventory
+and all 147 ce_native cases passed on the three arms and Wasm.
+The lead did not edit the native group or credit that diagnostic
+as an aggregate pass.
+
+The preceding full group run on aa4e82d684 reached snapshot before
+the merge superseded it. Snapshot passed 206 K tests, seven tests
+of exact-style, 94 engine library tests and 160 other engine tests.
+Four library tests and two other tests were ignored. The contract
+fixture still failed on E0063. I saved the reports through snapshot
+and stopped the obsolete aggregate before viewport (exit 241).
+There is no full-suite pass on that revision.
+
+### Joined checks at aa4e82d684
+
+After the dependency refresh, the previous shared check
 passed on the 255-input graph with source digest
 `4bc404407539039e1377a00b3fc751cedf83b9c03f04da990cf0ec121ac9638e`.
 Native64 and Wasm each had 14,662 Lean approvals and 9,287 residual
@@ -128,12 +196,38 @@ tests in 24 shared modules passed. The seam and mutation audit passed.
 Of 954 recorded faults, 936 were rejected and 18 have equivalence
 notes. Only the two fresh sweeps have verified input hashes.
 
+The aggregate credits the standalone Windows replay only when its
+report contains the verified compiler, reference, eight input hashes
+and complete sampling result. Ten report checks exercised missing
+evidence, the original sweep, replay with and without a later stock
+failure, and six altered reports. Separate checks rejected a changed
+runner and an edited vector. The verifier also accepted the real
+Windows evidence in the new full run. All 144 K tests passed on
+the three arms and Wasm, as did 38 fixed fault checks. Stock,
+segmented and adapted runs passed eight assigned tests with 372
+records. The dependent passed 41 tests and other engine targets
+passed 248 with six ignored. Stock and adapted contract builds
+still fail on E0063. State reproduced the same blocker, and fields
+again rejected the missing keyframe vectors.
+
+Native passed the oracle, K, join and generated stages. That includes
+33 specification tests, 147 native tests, 15 fields tests, eleven
+fixed faults and a million generated inputs per entry for fourteen
+entries. The adapter passed 82 library tests, 41 worker tests and
+14 native view tests. The two stock-fixture builds failed on E0063.
+The stock oracle had 12 passes and three failures. With the regenerated
+fixture, the adapted diagnostic passed 279 tests, ignored two and
+failed the same three. The new comparison in oracle/group_sweeps.py
+was tested on the saved output and nine controls. It preserves the
+failed result and checks the names even when the totals match.
+These results cover the full command through native.
+
 [The updated providers](shared/providers-evidence.json) matched all
 36 pinned row-pair observations, 1,000,369 saved images and a million
 value cases. The repository check passed all 22 policy checks and
 verified 2,371 references in 337 LLP documents.
 
-[The joined Rust check](shared/integration-evidence.json) used
+The previous joined Rust check used
 the archive from this same build. All 551 trace rows matched through
 16 adapters, including a drawing resource session. The dependent
 passed 41 worker tests. The library passed 89 original cases and
@@ -174,7 +268,19 @@ no aggregate pass. The retry passed the shared stage and the state journal
 checks. State passed 41 worker tests and 89 library tests with
 four ignored. Its stock gate failed on E0063. The regenerated
 contract diagnostic passed 78 tests. Windows passed its 144 K
-replays. The full standalone group command has not passed.
+replays. Its standalone command launched a duplicate sweep on unchanged
+files. Six wake faults ran before the duplicate sweep was stopped in
+registry. This caused a missing registry.tsv. The lead has now verified
+the previous 286 Windows faults on the same compiler against 76 source
+files and all eight published hashes. An altered script and vector
+each failed verification. The aggregate selects the group's replay
+option in scratch. Native uses the non-sampling check stages.
+
+Fields stopped at oracle/check.py line 277 with eight missing keyframe
+vectors. The additional scratch replay passed all 60 effects tests on
+the three arms and Wasm. The earlier aggregate was retired after
+fields to avoid another automatic sweep in native. The full group
+command has not passed.
 
 ### Previous checks at 03cc742837
 

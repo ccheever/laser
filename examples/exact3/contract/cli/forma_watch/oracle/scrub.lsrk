@@ -1,0 +1,86 @@
+pub fn test_cli_fw_lease() -> bool:
+	var base=CliBase(files: 1,snap: 2,exprs: 3,retention: 4,key: 5,params: 6)
+	if cli_fw_opened(base)!=5: return false
+	base.exprs=0xffffffff
+	if cli_fw_opened(base)!=0xffffffff: return false
+	if cli_scrub_fold(open: false,held: true,same: true): return false
+	if not cli_scrub_fold(open: true,held: true,same: true): return false
+	if not cli_scrub_fold(open: false,held: true,same: false): return false
+	if not cli_scrub_fold(open: false,held: false,same: true): return false
+	if cli_fw_frame(known: false,verify: true,same_params: false)!=4: return false
+	if cli_fw_frame(known: true,verify: true,same_params: true)!=2: return false
+	if cli_fw_frame(known: false,verify: true,same_params: true)!=3: return false
+	if cli_fw_frame(known: false,verify: false,same_params: false)!=1: return false
+	return cli_fw_frame(known: true,verify: false,same_params: true)==0
+
+pub fn test_cli_fw_snapshot() -> bool:
+	var snap: FixedArray[u32,8]=fixed_new()
+	var claims: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	snap[0]=8
+	snap[2]=9
+	snap[4]=4
+	snap[6]=5
+	claims[0]=5
+	claims[1]=2
+	claims[2]=8
+	claims[4]=9
+	claims[5]=3
+	if cli_fw_conflicts(snapshot: snap.as_slice(),claims: claims.as_slice(),edit stale: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=3: return false
+	if cli_fw_conflicts(snapshot: snap.as_slice(),claims: claims.as_slice(),edit stale: short.as_mut_slice())!=-1: return false
+	if cli_fw_conflicts(snapshot: short.as_slice(),claims: claims.as_slice(),edit stale: dst.as_mut_slice())!=-2: return false
+	if cli_fw_conflicts(snapshot: snap.as_slice(),claims: short.as_slice(),edit stale: dst.as_mut_slice())!=-2: return false
+	if cli_fw_unopened(ops: snap.as_slice(),files: snap.as_slice())!=8: return false
+	return cli_fw_unopened(ops: claims.as_slice(),files: snap.as_slice())==1
+
+pub fn test_cli_fw_removed() -> bool:
+	var changed: FixedArray[u32,4]=fixed_new()
+	var old: FixedArray[u32,2]=fixed_new()
+	var now: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	changed[0]=5
+	changed[1]=7
+	changed[2]=4
+	changed[3]=8
+	old[0]=3
+	old[1]=9
+	now[0]=3
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 1,slots: true,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=8 or dst[1]!=9: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 1,slots: true,edit dst: short.as_mut_slice())!=-1: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 0,new_status: 1,slots: true,edit dst: dst.as_mut_slice())!=1: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 0,slots: true,edit dst: dst.as_mut_slice())!=1: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 2,new_status: 1,slots: true,edit dst: dst.as_mut_slice())!=-4: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 2,slots: true,edit dst: dst.as_mut_slice())!=-4: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 2,new_status: 1,slots: false,edit dst: dst.as_mut_slice())!=1: return false
+	if cli_fw_touched(design: 4,changed: now.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 1,slots: true,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 3,new_status: 1,slots: true,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 3,slots: true,edit dst: dst.as_mut_slice())!=-2: return false
+	changed[0]=4
+	return cli_fw_touched(design: 4,changed: changed.as_slice(),before: old.as_slice(),after: now.as_slice(),old_status: 1,new_status: 0,slots: false,edit dst: short.as_mut_slice())== -1
+
+pub fn test_cli_fw_write_stages() -> bool:
+	var css: FixedArray[u32,3]=fixed_new()
+	if cli_fw_varies(role: true,css: css.as_slice()): return false
+	css[2]=3
+	if cli_fw_varies(role: false,css: css.as_slice()) or not cli_fw_varies(role: true,css: css.as_slice()): return false
+	if cli_fw_rows(current: false,empty: false,contract_edit: false,failed: false): return false
+	if cli_fw_rows(current: true,empty: true,contract_edit: false,failed: false): return false
+	if cli_fw_rows(current: true,empty: false,contract_edit: true,failed: false): return false
+	if cli_fw_rows(current: true,empty: false,contract_edit: false,failed: true): return false
+	if not cli_fw_rows(current: true,empty: false,contract_edit: false,failed: false): return false
+	if cli_fw_diagnostic(view_error: true,reused: true,passed: true,reaches_left: false)!=1: return false
+	if cli_fw_diagnostic(view_error: false,reused: true,passed: true,reaches_left: false)!=2: return false
+	if cli_fw_diagnostic(view_error: false,reused: true,passed: true,reaches_left: true)!=3: return false
+	if cli_fw_diagnostic(view_error: false,reused: false,passed: true,reaches_left: false)!=3: return false
+	if cli_fw_diagnostic(view_error: false,reused: true,passed: false,reaches_left: false)!=3: return false
+	if cli_write_checks(axis_errors: true,packages: true,chains: true,rows: true,folded: true,touched: true,every: true,params: true)!=1: return false
+	if cli_write_checks(axis_errors: false,packages: true,chains: false,rows: false,folded: false,touched: false,every: false,params: false)!=2: return false
+	if cli_write_checks(axis_errors: false,packages: false,chains: true,rows: false,folded: true,touched: true,every: false,params: true)!=30: return false
+	if cli_write_checks(axis_errors: false,packages: false,chains: true,rows: false,folded: true,touched: false,every: true,params: false)!=14: return false
+	if cli_write_checks(axis_errors: false,packages: false,chains: true,rows: false,folded: true,touched: false,every: false,params: false)!=10: return false
+	if cli_write_checks(axis_errors: false,packages: false,chains: false,rows: true,folded: true,touched: true,every: true,params: true)!=26: return false
+	return cli_write_checks(axis_errors: false,packages: false,chains: false,rows: false,folded: false,touched: false,every: false,params: false)==0

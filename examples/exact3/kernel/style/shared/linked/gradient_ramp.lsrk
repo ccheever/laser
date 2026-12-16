@@ -1,0 +1,288 @@
+pub record KsRampStop:
+	at: u32
+	pixel: u32
+	kind: u32
+	x: u64
+	y: u64
+	z: u64
+	alpha: u64
+	flags: u32
+
+// A linked web reader and every native reader share the same layer parser.
+pub fn ks_gradient_linked(web,linked: bool,text: Slice[u8],edit parts: Slice[u64]) -> u32:
+	facets fuel
+	if web and not linked: return 6
+	return ks_grad_layers(s: text,edit parts:)
+
+fn ks_ramp_byte(pixel,shift: u32) -> u64:
+	return f64_to_bits(u32_to_f64((pixel>>shift)&255)/255.0)
+
+// kind 0 is a missing wide stop. It stays transparent on the legacy
+// path and is skipped by the interpolation path. Kinds 1 and 2
+// distinguish legacy and modern notation for this appearance.
+pub fn ks_gradient_stop(at: u32,c,accent: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool,handle: u32,values: Slice[KsWideValue],words: Slice[u64]) -> KsRampStop:
+	facets fuel
+	var stop=KsRampStop(at: f32_to_bits(f32_from_bits(at)/100.0),pixel: 0,kind: 0,x: 0,y: 0,z: 0,alpha: 0,flags: 0)
+	if c.tag!=4:
+		let p=ks_color_resolve(v: c,accent:,rows:,dark:,neutral:)
+		stop.kind=1
+		stop.pixel=p
+		stop.x=ks_ramp_byte(pixel: p,shift: 24)
+		stop.y=ks_ramp_byte(pixel: p,shift: 16)
+		stop.z=ks_ramp_byte(pixel: p,shift: 8)
+		stop.alpha=ks_ramp_byte(pixel: p,shift: 0)
+		return stop
+	if handle>=values.len: return stop
+	let v=values[handle]
+	let offset=ks_wide_sample(v:,dark:)
+	if offset>words.len or words.len-offset<5: return stop
+	let w=words.tail(offset).take(5)
+	if w[4]>0xfff or (w[4]&255)>17: return stop
+	var modern=v.lightModern
+	if dark and v.dark!=0xffffffff: modern=v.darkModern
+	stop.kind=1
+	if modern!=0: stop.kind=2
+	stop.flags=as_u32(w[4])
+	stop.x=w[0]
+	stop.y=w[1]
+	stop.z=w[2]
+	stop.alpha=w[3]
+	stop.pixel=ks_wide_clip(w)
+	return stop
+
+pub fn ks_gradient_how(authored: u32,stops: Slice[KsRampStop]) -> u32:
+	if authored!=0: return authored
+	var missing=false
+	for i in 0..<stops.len:
+		let stop=stops[i]
+		if stop.kind==2: return 512|COLOR_OKLAB
+		if stop.kind!=0 and stop.flags>255: missing=true
+	if missing: return 512|COLOR_SRGB
+	return 0
+
+fn ks_ramp_read(s: KsRampStop) -> ColorWide:
+	return ColorWide(x: f64_from_bits(s.x),y: f64_from_bits(s.y),z: f64_from_bits(s.z),alpha: f64_from_bits(s.alpha),space: s.flags&255,missing: s.flags>>8)
+
+fn ks_ramp_same(a,b: ColorWide) -> bool:
+	return a.space==b.space and a.missing==b.missing and a.x==b.x and a.y==b.y and a.z==b.z and a.alpha==b.alpha
+
+fn ks_ramp_exact(w: ColorWide) -> ColorMixedColor:
+	let rgb=color_linear_srgb(w)
+	return ColorMixedColor(x: rgb.x,y: rgb.y,z: rgb.z,alpha: w.alpha)
+
+fn ks_ramp_put(at: f32,v: ColorMixedColor,n: u64,edit samples: Slice[u64]) -> u64:
+	if n<as_u64(samples.len/5):
+		let p=as_u32(n)*5
+		samples[p]=as_u64(f32_to_bits(at))
+		samples[p+1]=f64_to_bits(v.x)
+		samples[p+2]=f64_to_bits(v.y)
+		samples[p+3]=f64_to_bits(v.z)
+		samples[p+4]=f64_to_bits(v.alpha)
+	return n+1
+
+fn ks_ramp_next(stops: Slice[KsRampStop],start: u32) -> u32:
+	for i in start..<stops.len:
+		if stops[i].kind!=0: return i
+	return stops.len
+
+// One previous and one following stop suffice, even when a missing
+// component needs two different values at one position. A complete
+// result uses five words per sample. A sizing run may pass no storage.
+pub fn ks_gradient_interpolated_with(authored: u32,stops: Slice[KsRampStop],edit samples: Slice[u64]) -> u64:
+	facets fuel
+	let route=ks_gradient_how(authored:,stops:)
+	if route==0: return ~as_u64(0)
+	let how=ColorInterpolation(space: route&31,hue: (route>>5)&3)
+	if how.space>12 and how.space!=16 and how.space!=17: return ~as_u64(1)
+	var i=ks_ramp_next(stops:,start: 0)
+	var prior=stops.len
+	var n: u64=0
+	while i<stops.len:
+		let current=stops[i]
+		let at=f32_from_bits(current.at)
+		if (current.flags&255)>17 or current.flags>0xfff: return ~as_u64(1)
+		let c=ks_ramp_read(current)
+		let j=ks_ramp_next(stops:,start: i+1)
+		var next=c
+		if j<stops.len:
+			if (stops[j].flags&255)>17 or stops[j].flags>0xfff: return ~as_u64(1)
+			next=ks_ramp_read(stops[j])
+		var edge=ks_ramp_exact(c)
+		if c.missing!=0:
+			if prior<stops.len:
+				edge=color_mix(a: ks_ramp_read(stops[prior]),b: c,t: 1.0,how:)
+				n=ks_ramp_put(at:,v: edge,n:,edit samples:)
+			if j<stops.len: edge=color_mix(a: c,b: next,t: 0.0,how:)
+		if prior==stops.len and at>0.0: n=ks_ramp_put(at: 0.0,v: edge,n:,edit samples:)
+		if c.missing==0 or j<stops.len or prior==stops.len: n=ks_ramp_put(at:,v: edge,n:,edit samples:)
+		if j==stops.len:
+			if at<1.0: n=ks_ramp_put(at: 1.0,v: edge,n:,edit samples:)
+			break
+		let end=f32_from_bits(stops[j].at)
+		if end>at and (how.hue==COLOR_LONGER or not ks_ramp_same(a: c,b: next)):
+			for k in 1..<16:
+				let t=u32_to_f64(k)/16.0
+				let value=color_mix(a: c,b: next,t:,how:)
+				n=ks_ramp_put(at: at+(end-at)*f64_to_f32(t),v: value,n:,edit samples:)
+		prior=i
+		i=j
+	return n
+
+pub fn ks_gradient_resolved_with(authored: u32,stops: Slice[KsRampStop],edit scratch: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let count=ks_gradient_interpolated_with(authored:,stops:,edit samples: scratch)
+	if count!= ~as_u64(0):
+		if count>as_u64(scratch.len/5) or count>as_u64(dst.len): return count
+		for i in 0..<as_u32(count):
+			let at=5*i
+			let c=ks_color_from_linear_srgb(r: scratch[at+1],g: scratch[at+2],b: scratch[at+3],a: scratch[at+4])
+			dst[i]=scratch[at]|(as_u64(c)<<32)
+		return count
+	var n: u64=0
+	for i in 0..<stops.len:
+		let at=f32_from_bits(stops[i].at)
+		let pixel=stops[i].pixel
+		if i==0 and at>0.0: n=ks_grad_push(v: ks_grad_point(at: 0.0,rgba: pixel),n:,edit dst:)
+		n=ks_grad_push(v: ks_grad_point(at:,rgba: pixel),n:,edit dst:)
+		if i+1==stops.len and at<1.0: n=ks_grad_push(v: ks_grad_point(at: 1.0,rgba: pixel),n:,edit dst:)
+	return n
+
+// Linked color mixer from vendor/color. Verify with shared/oracle/color_api.py.
+record ColorEndpoint:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+	chroma: f64
+	source: u32
+	missing: u32
+
+record ColorMixedColor:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+
+record ColorInterpolation:
+	space: u32
+	hue: u32
+
+const COLOR_SHORTER: u32=0
+
+const COLOR_LONGER: u32=1
+
+const COLOR_INCREASING: u32=2
+
+const COLOR_DECREASING: u32=3
+
+fn color_adjust_hue(h1,h2: f64,method: u32,written: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var d=h2-h1
+	if not written:
+		let delta=f64_from_bits(f64_to_bits(d)&0x7fffffffffffffff)-180.0
+		if delta> -0.000001 and delta<0.000001:
+			if d<0.0: d= -180.0
+			else: d=180.0
+	if method==COLOR_SHORTER:
+		if d>180.0: return h2-360.0
+		if d< -180.0: return h2+360.0
+	if method==COLOR_LONGER:
+		if d>0.0 and d<180.0: return h2-360.0
+		if d> -180.0 and d<=0.0: return h2+360.0
+	if method==COLOR_INCREASING and d<0.0: return h2+360.0
+	if method==COLOR_DECREASING and d>0.0: return h2-360.0
+	return h2
+
+fn color_kind(space,index: u32) -> u32:
+	facets no_gc
+	if space==COLOR_LAB or space==COLOR_OKLAB:
+		if index==0: return 8
+		if index==1: return 64
+		return 128
+	if space==COLOR_LCH or space==COLOR_OKLCH:
+		if index==0: return 8
+		if index==1: return 16
+		return 32
+	if space==COLOR_HSL:
+		if index==0: return 32
+		if index==1: return 16
+		return 8
+	if space==COLOR_HWB:
+		if index==0: return 32
+		if index==1: return 256
+		return 512
+	if index==0: return 1
+	if index==1: return 2
+	return 4
+
+fn color_carried(e: ColorEndpoint,space: u32) -> u32:
+	facets no_gc
+	if e.source==space: return e.missing
+	var kinds=0
+	var missing=e.missing&8
+	for i in 0..<3:
+		if (e.missing&(1<<i))!=0: kinds=kinds|color_kind(space: e.source,index: i)
+	for j in 0..<3:
+		if (kinds&color_kind(space:,index: j))!=0: missing=missing|(1<<j)
+	if space==COLOR_HSL or space==COLOR_HWB:
+		if color_magnitude(v: e.chroma)<0.000001: missing=missing|1
+	if space==COLOR_LCH or space==COLOR_OKLCH:
+		if color_magnitude(v: e.y)<0.000001: missing=missing|4
+	return missing
+
+fn color_fill(v,other: f64,missing,prior,bit: u32) -> f64:
+	facets no_gc
+	if (missing&bit)==0: return v
+	if (prior&bit)==0: return other
+	return 0.0
+
+fn color_blend(x,y,aa,ba,alpha,t: f64,method: u32,written,hue: bool) -> f64:
+	facets no_gc
+	if hue:
+		let h=color_adjust_hue(h1: x,h2: y,method:,written:)
+		return color_wrap(v: x+(h-x)*t,period: 360.0)
+	let p=x*aa
+	let v=p+(y*ba-p)*t
+	if alpha>0.0: return v/alpha
+	return v
+
+fn color_blend_endpoints(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorMixedColor:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let m=color_carried(e: a,space:)
+	let n=color_carried(e: b,space:)
+	let aa=color_fill(v: a.alpha,other: b.alpha,missing: m,prior: n,bit: 8)
+	let ba=color_fill(v: b.alpha,other: a.alpha,missing: n,prior: m,bit: 8)
+	let alpha=aa+(ba-aa)*t
+	let written=a.source==space and b.source==space
+	let ax=color_fill(v: a.x,other: b.x,missing: m,prior: n,bit: 1)
+	let bx=color_fill(v: b.x,other: a.x,missing: n,prior: m,bit: 1)
+	let ay=color_fill(v: a.y,other: b.y,missing: m,prior: n,bit: 2)
+	let by=color_fill(v: b.y,other: a.y,missing: n,prior: m,bit: 2)
+	let az=color_fill(v: a.z,other: b.z,missing: m,prior: n,bit: 4)
+	let bz=color_fill(v: b.z,other: a.z,missing: n,prior: m,bit: 4)
+	let x=color_blend(x: ax,y: bx,aa:,ba:,alpha:,t:,method:,written:,hue: space==COLOR_HSL or space==COLOR_HWB)
+	let y=color_blend(x: ay,y: by,aa:,ba:,alpha:,t:,method:,written:,hue: false)
+	let z=color_blend(x: az,y: bz,aa:,ba:,alpha:,t:,method:,written:,hue: space==COLOR_LCH or space==COLOR_OKLCH)
+	return ColorMixedColor(x:,y:,z:,alpha:)
+
+fn color_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
+	var t=color_components(w)
+	var chroma=0.0
+	if w.space!=space:
+		let step=color_run(t: color_linear_srgb(w),space:,encode: true)
+		t=color_result(step)
+		// HSL and HWB use encoded RGB range before conversion.
+		chroma=step.param
+	return ColorEndpoint(x: t.x,y: t.y,z: t.z,alpha: w.alpha,chroma:,source: w.space,missing: w.missing)
+
+fn color_mix(a,b: ColorWide,t: f64,how: ColorInterpolation) -> ColorMixedColor:
+	certify no_alloc
+	requires a.space<=17 and b.space<=17 and a.missing<=15 and b.missing<=15
+	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3
+	let left=color_endpoint(w: a,space: how.space)
+	let right=color_endpoint(w: b,space: how.space)
+	let c=color_blend_endpoints(a: left,b: right,t:,space: how.space,method: how.hue)
+	let v=color_to_linear_srgb(space: how.space,v: ColorTriple(x: c.x,y: c.y,z: c.z))
+	return ColorMixedColor(x: v.x,y: v.y,z: v.z,alpha: c.alpha)

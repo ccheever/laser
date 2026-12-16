@@ -1,6 +1,5 @@
 {
-  "integration": "549c1a092f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "join": {
     "groups": [
       "draw",
@@ -11,12 +10,12 @@
       "bindings",
       "active"
     ],
-    "files": 151,
-    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (20079.70 ms, 0 diags, 3140/9025 checks deleted)\n"
+    "files": 166,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (19234.25 ms, 0 diags, 3570/9901 checks deleted)\n"
   },
   "base_snapshot": "007",
   "tested_units_sha256": {
-    "publication.lsrk": "381ef38b51bcbcc647291c679ea630ab4c422b1ca63ce4df83a18c230bdb7a1d",
+    "publication.lsrk": "fd5071e1d88d0f39fe4268b9d62247bf70e4dda58cfece56b452fcc43c986ce0",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "active_fields.lsrk": "059707b9913345953ce34dae55ee86b38ce1edff9c832a143a4de92d31b2c8a0",
     "reply_fields.lsrk": "3b99a2e577983966355e3b107769aa75a4b05cf10574525dee49bdc6c4af748f",
@@ -24,38 +23,18 @@
     "reply_store.lsrk": "b71073f7b24da52c2f0920d73232943b08e33fd2b51f5a6afa6e84ef97e0b9f2",
     "webactive.lsrk": "cb95c4178f1b62eb0dd4907e12278891ca13334e8c70391f2f5982387e6a0bdc"
   },
-  "mutation": {
-    "command": "./check.sh mutation",
-    "result": {
-      "ok": true,
-      "passed": 70,
-      "failed": 0,
-      "pilot_fuel": 200000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "failures": [],
-      "elapsed_ms": 269846.007
-    }
-  },
-  "test": {
-    "command": "./check.sh test",
-    "result": {
-      "ok": true,
-      "passed": 112,
-      "failed": 0,
-      "pilot_fuel": 200000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "failures": [],
-      "elapsed_ms": 140213.512
-    }
+  "after_merge": "7799e7bebe38de7f5b9a8e6b306dad858fc398b2",
+  "joined_after_merge": {
+    "groups": [
+      "draw",
+      "timers",
+      "events",
+      "controls",
+      "hooks",
+      "bindings",
+      "active"
+    ],
+    "files": 169,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (29244.01 ms, 0 diags, 3669/10066 checks deleted)\n"
   }
 }

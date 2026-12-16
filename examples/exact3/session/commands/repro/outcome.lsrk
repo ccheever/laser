@@ -1,0 +1,2 @@
+pub record SesCliOutcome:
+	message: Slice[u8]

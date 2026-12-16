@@ -1,0 +1,39 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/solver_tables.lsrk",
+  "sha256": "eff53a68a31c6b6d4244e1e8de1f093c4f3f311c831cb6ef7fd3502cf21e362e",
+  "command": [
+    "kmutate",
+    "shared/solver_tables.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit solver_tables",
+    "--max",
+    "150"
+  ],
+  "tried": 97,
+  "refused": 96,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "57",
+      "was": "12",
+      "became": "11"
+    }
+  ],
+  "rechecked": {
+    "sha256": "eff53a68a31c6b6d4244e1e8de1f093c4f3f311c831cb6ef7fd3502cf21e362e",
+    "replay_sha256": "69794fc0cee1c96746e0c38bdecdbf4f5fc050b53b6cad86bb60d9442bebc780",
+    "edits": [
+      {
+        "line": 57,
+        "offset": 19,
+        "before": "12",
+        "after": "11",
+        "exit": 1
+      }
+    ]
+  }
+}

@@ -33,6 +33,22 @@ def bundle(group, body, tests):
         if name!=group: continue
         old,new=(part.replace('\\n','\n').replace('\\t','\t') for part in (old,new))
         assert old in Path(module+'.lsrk').read_text() and body.count(old)==1, old
+        if group in ("trail","lease_state"):
+            # Local owner method calls are not ordinary free-function calls.
+            # Copy the receiver and its helpers together with each client.
+            prefix='fault'+str(len(jobs))+'_'
+            owner="SecTrail" if group=="trail" else "SecHeld"
+            start=body.index("fn sec_components(" if group=="trail" else "fn sec_binding_size(")
+            symbols=decl.findall(source[start:])+[owner]
+            pat=re.compile(r'\b('+'|'.join(symbols)+r')\b')
+            def rename(m):
+                word=m[0]
+                if word.startswith('test_sec_'): return 'test_sec_'+prefix+word[9:]
+                if word==owner: return owner+str(len(jobs))
+                return prefix+word
+            copies.append(pat.sub(rename,body[start:].replace(old,new)+'\n'+tests))
+            jobs.append((module,old,new,prefix))
+            continue
         changed = {key for key, val in functions(body) if old in val}
         assert len(changed)==1, old
         mutant=next(iter(changed))

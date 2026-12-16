@@ -1,0 +1,11 @@
+// The first pair fits. Allocating a second pair poisons the cursor.
+// The walker must stop with the first pair still pending.
+@export_abi
+pub fn test_cs_norm_exhausted_walk() -> bool:
+  var a: FixedArray[u64, 40]=fixed_new()
+  a[0]=2
+  let nodes=cs_norm_ls2(edit a: a.as_mut_slice(), f0: 0, f1: 0)
+  let result=cs_norm_nodes(edit a: a.as_mut_slice(), nodes:)
+  // result header, holder and first (holder,index) precede the stack.
+  let stack=result+5+6+7
+  return a[0]==0 and cs_norm_len(a: a.as_slice(), x: stack)==1

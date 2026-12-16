@@ -5,7 +5,7 @@ pub(crate) fn bytes(mut f: impl FnMut(&mut [u8]) -> i64) -> Vec<u8> {
     let mut dst = vec![0; 256];
     loop {
         match f(&mut dst) {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => dst.resize(crate::store::grow(dst.len()), 0),
             n => {
                 dst.truncate(n.try_into().unwrap());
                 return dst;
@@ -193,7 +193,7 @@ impl Stream {
             {
                 -1 => self
                     .bytes
-                    .resize(self.bytes.len().checked_mul(2).unwrap().max(256), 0),
+                    .resize(crate::store::grow(self.bytes.len()).max(256), 0),
                 n if n >= 0 => return n,
                 n => panic!("invalid stream input {n}"),
             }
@@ -254,4 +254,12 @@ impl Stream {
     pub fn close(&mut self) {
         crate::k::nt_batch(&mut self.state, 35).unwrap();
     }
+}
+
+// The last legal loan has 2^32-1 elements. Doubling at 2^31 would
+// otherwise ask the generated binding to narrow an unrepresentable size.
+pub(crate) fn grow(n: usize) -> usize {
+    let limit = u32::MAX as usize;
+    assert!(n < limit, "K slice capacity exhausted");
+    n.saturating_mul(2).min(limit)
 }

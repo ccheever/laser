@@ -1,0 +1,97 @@
+// Mark only sets in the top document. A set value offset uniquely
+// identifies its entry, even when another document has the same key.
+fn forma_dt_reached(rows: Slice[u32],node: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows[0]:
+		if rows[i+1]==node: return true
+	return false
+
+fn forma_dt_mark(s: Slice[u8],top,doc,r: u32,edit rows: Slice[u32],edit file: Slice[u8],edit tmp: Slice[u8],edit err: Slice[u8]) -> bool:
+	if r==0: return true
+	let name=s.read_u32_le(doc)
+	let root=s.read_u32_le(top)
+	let key=s.tail(r).take(forma_dt_len(s:,start: r))
+	let n=forma_dt_root_set(name: s.tail(name+4).take(s.read_u32_le(name)),r: key,top: s.tail(root+4).take(s.read_u32_le(root)),edit tmp:,edit err:,edit dst: file)
+	if n==FORMA_SHORT: return false
+	if n==0: return true
+	let sets=forma_dt_get(s:,at: s.read_u32_le(top+4),key: b"sets")
+	let node=forma_dt_get(s:,at: sets,key: file.take(n-1))
+	if node==0 or forma_dt_reached(rows:,node:): return true
+	let i=rows[0]+1
+	if i>=rows.len: return false
+	rows[i]=node
+	rows[0]=i
+	return true
+
+// Rust's cycle key is the literal concatenation of file and reference.
+// Compare it without allocating the joined string.
+fn forma_dt_same_ref(s: Slice[u8],a,b,x,y: u32) -> bool:
+	facets no_gc, fuel
+	let f=s.read_u32_le(a)
+	let g=s.read_u32_le(x)
+	let n=s.read_u32_le(f)
+	let m=s.read_u32_le(g)
+	let len=n+forma_dt_len(s:,start: b)
+	if len!=m+forma_dt_len(s:,start: y): return false
+	for i in 0..<len:
+		var u: u8=0
+		var v: u8=0
+		if i<n: u=s[f+4+i]
+		else: u=s[b+(i-n)]
+		if i<m: v=s[g+4+i]
+		else: v=s[y+(i-m)]
+		if u!=v: return false
+	return true
+
+fn forma_dt_expand(edit tree: Slice[u8],top,doc,src,space: u32,edit rows: Slice[u32],edit file: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	// Original document and reference, current owner, source array,
+	// next element and the end of this frame's overlay storage.
+	var chain: FixedArray[u32,102]=fixed_new()
+	var b: u32=0
+	var node=src
+	var here=doc
+	var p=space
+	while true:
+		if node!=0:
+			if b>96: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"sets nest too deep"))
+			if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+			let r=forma_dt_str(s: tree,at: node,key: b"$ref")
+			if r!=0:
+				var i: u32=0
+				while i<b:
+					if chain[i+1]!=0 and forma_dt_same_ref(s: tree,a: here,b: r,x: chain[i],y: chain[i+1]):
+						let a=forma_add(edit dst: err,pos: 0,s: b"a cycle of sets through `")
+						let h=forma_add(edit dst: err,pos: a,s: tree.tail(r).take(forma_dt_len(s: tree,start: r)))
+						return forma_dt_why(forma_add(edit dst: err,pos: h,s: b"`"))
+					i+=6
+				if not forma_dt_mark(s: tree,top:,doc: here,r:,edit rows:,edit file:,edit tmp:,edit err:): return FORMA_DT_SHORT
+			let k=forma_dt_deref(edit tree:,doc: here,node:,pos: p,edit tmp:,edit budget:,edit err:)
+			if k==FORMA_DT_SHORT or (k>>32)==1: return k
+			let owner=as_u32(k>>32)
+			let root=as_u32(k)
+			let end=tree.read_u32_le(root+4)
+			if end>p: p=end
+			let sources=forma_dt_get(s: tree,at: root,key: b"sources")
+			if sources!=0 and tree.read_u32_le(sources)==1:
+				chain[b]=here
+				chain[b+1]=r
+				chain[b+2]=owner
+				chain[b+3]=sources
+				chain[b+4]=forma_dt_first(s: tree,group: sources)
+				chain[b+5]=p
+				b+=6
+			else:
+				let name=tree.read_u32_le(owner)
+				let len=tree.read_u32_le(name)
+				let batch=forma_dt_batch(edit tree:,root:,space: p,name: name+4,len:,edit file:,edit stack:,edit tmp:,edit err:,edit budget:,edit dst:)
+				if batch==FORMA_DT_SHORT or (batch>>32)==1: return batch
+		if b==0: return as_u64(dst.read_u32_le(FORMA_DT_FREE))
+		node=chain[b-2]
+		if node==0:
+			b-=6
+			continue
+		here=chain[b-4]
+		p=chain[b-1]
+		chain[b-2]=forma_dt_advance(s: tree,group: chain[b-3],entry: node)
+	return FORMA_DT_SHORT

@@ -911,3 +911,154 @@ commands separately from the repository root. All returned zero.
 The budget scan passed, the caps tests passed 22/22, issue format passed
 and ref-check reported 337 LLP docs, 2,308 references in 60,960 files,
 zero errors and zero unchecked. The time limit was unchanged.
+
+## Ownership pass after integration aa4e82d684
+
+Before any edits I ran the source-only build, default check and benchmark
+at fcae7958eb with fresh targets on compiler 3214567e. The only changed
+field in the complete evidence was feedback_scaling. The vectors were
+byte-identical. Both targets approved 1,412 sites and retained 651
+checks. Each path passed 117 tests. The 151 early returns, 188 manual
+mutations, 98 test, 17 CLI and 13 feedback bypasses all failed as
+expected. Scenario passed 68 tests, playtest 19, the harvest 75. All
+three million generated cases agreed, including 663,210 drive, 855,862
+history and 794,455 command refusals. The peer refresh brought the
+vendor inventory to 490 files. Their bytes match the merged sources.
+
+### Runner rows
+
+The runner now retains K anchor boxes, name indices and complete name
+bytes. Name loans can split a UTF-8 sequence. The public String already
+guarantees validity and the final conversion checks the complete bytes.
+A restore uses the captured fields and lends each name directly to
+View::with_anchor. Preflight reads the K operand row without allocating
+a Vec of Rust lines, and resumes at subsequent matching players if the
+first row lacks an action. The K clock returns the elapsed ticks and
+confirmation tick. K also debits iterations and accumulates advances.
+
+The compiler refused take on a row slice (LSR0107). I used separate
+one- and two-row arrays and direct loans. The sibling module checked
+independently. The three tests passed on the native paths. A Rust
+comparison with an empty registered game exercised duplicate player
+records, two anchors, save/load and 99 variations on screen and anchor
+coordinates. The implementation still needs game registration, mutable
+worlds, actual renderer calls, delivery and open Rust functions.
+
+### Authored line storage
+
+ScStored holds one ScAuthored value and three absolute u64 byte offsets.
+The two typed arrays share a single pool. The K installer checks its
+destination and one-row source before editing. Line projection borrows
+the validated ranges, without keeping a Rust tuple and Vec per line.
+Larger payloads cross in pieces. The directory tests check offsets
+around 2^32, including an exact sentinel length and the final u64
+position, without attempting those allocations. The focused test and
+99 public runner variations passed. The predicate table remains open.
+
+### Report pins
+
+Ordered pin facts now live in ScPinFacts until publication. The K append
+checks monotonic positions before writing tick, world and emitted hashes.
+Only the final conversion attaches the public target evidence. The focused
+pin test, public sample and 99 geometry comparisons passed. The publicly
+mutable Report and its nested types still cross the host boundary.
+
+### Drive plan
+
+sc_drive_item selects the operation, duration and rollback length from the
+shared directory. Planning no longer rebuilds all Line values. The adapter
+materializes one input-bearing step at a time for public InputKind values.
+The focused projection covers 19 tags plus malformed rows. The public
+drive sample and 99 runner cases still agree. A new pin test tries an
+equal position in an empty destination slot, before any prior write.
+
+### Start storage
+
+sc_stage_source retains absolute u64 spans for the primary save and each
+Content visitor entry. The adapter hands visitor bytes to sc_blob directly
+in 64 KiB loans. There is no intermediate Vec<Vec<u8>> clone, no second
+visitor pass and no aggregate u32 byte ceiling for this pool. The focused
+source test, API comparison and 99 geometry cases passed. Standalone
+mutable Start values and the caller's Data implementation remain in Rust.
+
+### Overflow policy and zero ties
+
+On rustc 1.100.1, cfg(overflow_checks) is unstable (E0658). The adapter
+applies one actual Rust overflow on K's overflow signal, in the same
+compilation unit and before publication. K supplies the wrapped value.
+The checked twelve-word shrink protocol stays available. A thirteenth
+word delivers the signal before the caller advances or releases the child.
+The new optimized native probe independently crosses overflow checking
+and debug assertions. All 48 arithmetic cases matched including the
+effect prefix after a caught panic. The four ordered pairs of signed zeros
+matched min/max bits in each build. The probe compares the arithmetic
+expressions in isolation, without advancing a Sim to the end of u64.
+The reviewed Lean counts changed from 1456/659 to 1424/694 per target.
+The two supported continuation lengths leave additional indexed accesses
+checked at runtime. No proof or runtime check was removed.
+
+### Module and mutation checks
+
+The first standalone check of why.lsrk failed with LSR0102 for SC_NONE.
+The separate run/types.lsrk import of ../types.lsrk also failed with
+"expected a sibling .lsrk filename". The file is now step_types.lsrk.
+The source join checks the declared imports. A second build compiles the
+operation group with its real sibling types.lsrk. The compiler accepted
+both modules with zero diagnostics. The generated ABI still uses a join.
+
+The empty-payload case at the byte pool boundary killed two off-by-one
+survivors. A duplicate pin into an empty slot caught an index mutation
+that the previous overwrite test missed. Two-item ranking and invalid
+UTF-8 error details exposed the last two non-equivalent changes. The
+final changed-file pass refused 375 of 378 mutations in 11 files, one
+of them declarations only. The three equivalent mutations weaken
+private preconditions already checked by the caller or change a bound
+for a loop that executes zero times. All are in mutation-survivors.tsv.
+
+The twelve unchanged files retain 467 historical mutations and their
+original pin and binary hashes. For the oldest two, I recovered the
+original archive at 2a0a13dbd3. Their selected cases are unchanged even
+though the whole vector set has since grown. The other ten come from
+8789edf266. The script confirms all original selected tests still match,
+with additional reachability recorded separately. Those old batches
+are historical measurements. A fresh run of all 23 files is deferred
+to the coordinator's freeze. The combined 142-test control runs now.
+
+A private scratch copy rejected a changed vendor/core/types.lsrk, a
+changed scenario types.lsrk, oracle/seed.py, the vector bytes, a private
+test and the survivor table, each independently. The unchanged copy
+retained all 23 per-file records. The new default command checks the
+checkout digest and the native and Wasm control results. Each manual
+mutation uses fixed vectors and stops on the first named failure.
+
+### Integration gate design
+
+Native early returns use the original test, CLI or public API driver.
+For a second control, the instrumented wrapper first records its scalar
+answers on a successful driver. It calls K again and substitutes a Rust
+replay of those answers. The driver must still pass and the return gate
+must reject that entry. Edited slices still come from K in this test.
+The recorded scalar matches the passing driver. This control does
+not implement the private K helper independently in Rust. The reference comparison
+runs the unmodified public drivers separately. A further check compares
+the projected Rust sources, to catch a caller that ignores the answer
+after the wrapper returns. The Wasm example builds the actual stock
+Rust expression in place of each K return, still executing the K call.
+
+The first private release projection emitted ten warnings for unneeded
+imports and mutability. Removing those after body replacement gave a
+clean focused compile. No original test or reference source was changed.
+
+### Final comparison
+
+The build without the Rust checkout, default check, sweep hash check
+and benchmark passed. The default run compared all three million inputs,
+4,105 displays and 99 view/anchor cases. The 127 tests per arm included
+80 private cases. There were 162 K body refusals, 117 native binding
+skips and 117 scalar substitutions, plus four real stock expression
+substitutions in Wasm. All 195 named changes failed their intended
+tests in Wasm, with 48 passing group controls. The stock and overlaid
+crates passed 68 scenario and 19 playtest checks each. The integrated
+scenario log was free of warnings. The repository check passed in
+33.25 seconds. See REPORT.md for all counts, timings and remaining
+limitations, including the u32 limits outside the new byte stores.

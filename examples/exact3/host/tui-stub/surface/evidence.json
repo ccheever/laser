@@ -8,6 +8,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 ../../plan/oracle/debug_table.rs -o $TMPDIR/debug_table",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/debug_table",
+      "exit": 0
+    },
+    {
       "command": "laser build $TMPDIR/joined.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
     },
@@ -356,6 +364,33 @@
       "command": "laser test $TMPDIR/fault.lsrk",
       "exit": 1,
       "fault": [
+        "args",
+        "if tag==6: state[5]=as_u64(n)",
+        "if tag==7: state[5]=as_u64(n)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "as_u8(size>>(i*8))",
+        "as_u8(size>>(i*7))"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "if index<0.0: return 0",
+        "if index<=0.0: return 0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
         "frames",
         "names[at+j]=id[j]",
         "names[at+j]=0"
@@ -510,15 +545,124 @@
       "exit": 1,
       "fault": [
         "messages",
+        "s: b\"Option(Some(\"",
+        "s: b\"Option(\""
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/messages-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "messages",
         "b\"plan arg type mismatch: expected \"",
         "b\"wrong type: \""
       ]
     }
   ],
+  "sweep_inputs": {
+    "signature": {
+      "input_sha256": "dc1cdb19ef2b804c66a170432c28c208108dd77b8434317f8bcf48612c8946b7",
+      "sampled": 40,
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
+    },
+    "frames": {
+      "input_sha256": "99ad491c869113a7b3ae996307e3ece31e530a89a16b1a49af6e08cfe3da3b0e",
+      "sampled": 40,
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": true,
+      "harness_sha256": "dac61a66da8f8e9ba785db52eb4db35760429d754c37cf3d9790468bea7d9d3f"
+    },
+    "session": {
+      "input_sha256": "9905bfcaaa3262bafbda6fb429d800587b0d17cf896e430956697e84fa8d8564",
+      "sampled": 40,
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
+    },
+    "conversion": {
+      "input_sha256": "3ff3e1ff531d820701185b92337118a2a05bf7add4d73c0b932bcc900a39ea34",
+      "sampled": 40,
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
+    },
+    "properties": {
+      "input_sha256": "fe7192490493c0a0268c462d67860f715899db57e5d06471ca3a149fe7a06c2c",
+      "sampled": 40,
+      "refused": 40,
+      "fast": false,
+      "harness_sha256": "5c7f497e4a61bc2f40417b6b88d62d0fc12545b455fc2030ade7babcaf4b3da5"
+    },
+    "args": {
+      "input_sha256": "719c8004c2cb5e5bf4a54e655ae46ddfb7b2b31ba4e89131774cb0c87894ae84",
+      "sampled": 40,
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "fast": true,
+      "harness_sha256": "dac61a66da8f8e9ba785db52eb4db35760429d754c37cf3d9790468bea7d9d3f"
+    },
+    "registry": {
+      "input_sha256": "abbf46b24255489bbf25d2618915126d4a867785fbd4b8e5ca28d23d0e7ac63a",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 34,
+      "bounded_refusals": [
+        "90",
+        "128"
+      ],
+      "fast": false,
+      "harness_sha256": "84a55795ea19a10dbeae0af6545e3e378c6473c640f982f6ad503edc675eba2a"
+    },
+    "transport": {
+      "input_sha256": "b8445cc4295c566f002b2eee6cbc4fe37306fbf3840bbad7fccc5847fd27fa5f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40,
+      "bounded_refusals": [
+        "28",
+        "33",
+        "53",
+        "83",
+        "95"
+      ],
+      "fast": false,
+      "harness_sha256": "b98bef606c4bf5cbd93b0fbe624c1212caf045900cd563441706d7dd116e5b27"
+    },
+    "messages": {
+      "input_sha256": "100930916f9307af326c2f3796e788b4e1f576e2f200fc7f7f8dffaf976c78e1",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40,
+      "bounded_refusals": [],
+      "fast": true,
+      "harness_sha256": "eddf5d3d66af7401a141ff4ccd5901c9b68a0c6de43f4b692d6c3f2bf558c535"
+    }
+  },
+  "mach_probe": {
+    "owner": [
+      "",
+      "symbols.o:",
+      "0000000000000008 T _laser_host_token",
+      "0000000000000000 T _owner__helper",
+      "000000000000001c T _owner__laser_tui_wire_message"
+    ],
+    "formatter": [
+      "",
+      "symbols.o:",
+      "0000000000000000 T _formatter__helper",
+      "0000000000000008 T _formatter__laser_host_token",
+      "000000000000001c T _laser_tui_wire_message"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "unicode_debug_sha256": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416",
   "rung1": {
-    "approved": 966,
-    "residual": 431,
+    "approved": 1003,
+    "residual": 438,
     "base": "007",
     "checked_vendors": 26
   },
@@ -536,17 +680,17 @@
     "wasm": 4
   },
   "messages": {
-    "approved": 816,
-    "total": 1135
+    "approved": 823,
+    "total": 1142
   },
   "messages_replay": {
-    "per_arm": 3,
+    "per_arm": 4,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 3
+    "wasm": 4
   },
   "registry_replay": {
     "per_arm": 6,
@@ -558,7 +702,7 @@
     "wasm": 6
   },
   "rung2": {
-    "per_arm": 32,
+    "per_arm": 35,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -566,17 +710,27 @@
     ],
     "vectors": 251,
     "vector_sha256": "b4a6a486c6764cb353e96e7f6dbafd93db4ab3cca82f7651b9b2f8ba6ca8e932",
-    "wasm": 32,
+    "wasm": 35,
     "live": [
+      "wire loan 4294967295 Some(0.0)",
+      "wire loan 4294967296 Some(0.0)",
+      "wire loan 4294967297 Some(0.0)",
       "wire Ok([7, 1, 0, 0, 0, 6, 2, 0, 0, 0, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128])",
       "wire Ok([7, 1, 0, 0, 0, 6, 2, 0, 0, 0, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128, 7, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 8, 64])",
       "wire Err(\".items: [1]: .v: expected number, got undefined\")",
       "wire Err(\"plan arg type mismatch: expected Number, got Bool(true)\")",
       "wire Err(\".items: [1]: .v: expected number, got undefined\")",
       "wire Err(\"plan arg type mismatch: expected Record, got Unit\")",
+      "wire pages 65538 plan arg type mismatch: expected Number, got Record([List([Option(Some(Str(\"\u96ea\"))), Bool(true)])])",
+      "wire pages 65539 plan arg type mismatch: expected Number, got Record([List([Option(Some(Str(\"\u96ea\"))), Bool(true)])])",
+      "wire pages 65540 plan arg type mismatch: expected Number, got Record([List([Option(Some(Str(\"\u96ea\"))), Bool(true)])])",
+      "wire pages 131080 plan arg type mismatch: expected Number, got Record([List([Option(Some(Str(\"\u96ea\"))), Bool(true)])])",
       "callback 13 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]",
       "callback 13134 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\"), (true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]",
-      "callback 13134 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\"), (true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]"
+      "callback 13134 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\"), (true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]",
+      "callback retained (33, 66096)",
+      "callback retire 42 (32, 96)",
+      "callback retire 43 (0, 0)"
     ],
     "generated": {
       "signature": 1000000,
@@ -586,6 +740,7 @@
       "wire_string": 1000000,
       "listener_id": 1000000,
       "call_args": 1000000,
+      "argument_pieces": 1000000,
       "messages": 1000000,
       "mount": 1000000,
       "pixel_width": 1000000,
@@ -596,14 +751,14 @@
     },
     "mutations_refused": {
       "signature": 3,
-      "frames": 6,
+      "frames": 7,
       "session": 8,
       "conversion": 10,
       "properties": 6,
-      "args": 5,
+      "args": 7,
       "registry": 5,
       "transport": 3,
-      "messages": 1
+      "messages": 2
     }
   },
   "registry": {
@@ -642,6 +797,7 @@
           "transport_node",
           "transport_view",
           "tui_args",
+          "tui_args_piece",
           "tui_wire_action",
           "tui_wire_message"
         ],
@@ -660,6 +816,7 @@
           "registry_describe",
           "registry_pin",
           "registry_property",
+          "registry_publish",
           "registry_release",
           "registry_route",
           "registry_snapshot",
@@ -668,7 +825,8 @@
           "tui_surface_field",
           "tui_surface_label",
           "tui_surface_step",
-          "tui_surface_store"
+          "tui_surface_store",
+          "tui_surface_unsubscribe"
         ],
         "dispatch_surfaces_presented": [
           "registry_pin",
@@ -695,7 +853,8 @@
           "transport_view",
           "tui_wire_action",
           "tui_wire_emit",
-          "tui_wire_message"
+          "tui_wire_message",
+          "tui_wire_string_header"
         ],
         "install_surface_tui_api": [
           "registry_install",
@@ -709,6 +868,78 @@
           "transport_source",
           "tui_signature"
         ]
+      },
+      "stock_returns": {
+        "clear_surface_tui_api": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": true
+        },
+        "decode_call_args_to_js": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": true
+        },
+        "dispatch_capabilities_changed": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": false
+        },
+        "dispatch_surfaces_changed": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": false
+        },
+        "dispatch_surfaces_presented": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": false
+        },
+        "dispose_surface_listeners_for_gen": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 101,
+          "same_output": false
+        },
+        "encode_js_result_to_plan_bytes": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": true
+        },
+        "install_surface_tui_api": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 101,
+          "same_output": false
+        },
+        "set_surface_reload_state": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 101,
+          "same_output": false
+        },
+        "source_signature": {
+          "calls": [
+            "tui_surface_mount"
+          ],
+          "exit": 0,
+          "same_output": true
+        }
       }
     },
     "claimed": false,
@@ -740,11 +971,9 @@
         "registry_extent",
         "registry_install",
         "registry_pin",
-        "registry_project",
         "registry_property",
         "registry_publish",
         "registry_release",
-        "registry_retain",
         "registry_route",
         "registry_snapshot",
         "registry_transfer",
@@ -764,11 +993,9 @@
         "tui_surface_dispatch",
         "tui_surface_field",
         "tui_surface_label",
-        "tui_surface_select",
         "tui_surface_setup",
         "tui_surface_step",
         "tui_surface_store",
-        "tui_surface_take",
         "tui_wire_action",
         "tui_wire_emit",
         "tui_wire_message"
@@ -799,6 +1026,7 @@
         "transport_source",
         "transport_view",
         "tui_args",
+        "tui_args_piece",
         "tui_frame",
         "tui_signature",
         "tui_surface_add",
@@ -811,15 +1039,17 @@
         "tui_surface_step",
         "tui_surface_store",
         "tui_surface_take",
+        "tui_surface_unsubscribe",
         "tui_wire_action",
         "tui_wire_emit",
-        "tui_wire_message"
+        "tui_wire_message",
+        "tui_wire_string_header"
       ],
       "stock_substitution_refused": true
     },
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 40,
+      "refused": 43,
       "results": {
         "registry_append": "process failure",
         "registry_capture": "process failure",
@@ -846,8 +1076,9 @@
         "transport_source": "process failure",
         "transport_view": "process failure",
         "tui_args": "process failure",
+        "tui_args_piece": "process failure",
         "tui_frame": "process failure",
-        "tui_signature": "answer mismatch",
+        "tui_signature": "process failure",
         "tui_surface_add": "process failure",
         "tui_surface_dispatch": "answer mismatch",
         "tui_surface_field": "process failure",
@@ -858,13 +1089,15 @@
         "tui_surface_step": "process failure",
         "tui_surface_store": "process failure",
         "tui_surface_take": "process failure",
+        "tui_surface_unsubscribe": "answer mismatch",
         "tui_wire_action": "process failure",
         "tui_wire_emit": "process failure",
-        "tui_wire_message": "process failure"
+        "tui_wire_message": "process failure",
+        "tui_wire_string_header": "process failure"
       }
     },
     "substitution": {
-      "refused": 40,
+      "refused": 43,
       "results": {
         "registry_append": "process failure",
         "registry_capture": "process failure",
@@ -891,8 +1124,9 @@
         "transport_source": "process failure",
         "transport_view": "process failure",
         "tui_args": "process failure",
+        "tui_args_piece": "process failure",
         "tui_frame": "process failure",
-        "tui_signature": "answer mismatch",
+        "tui_signature": "process failure",
         "tui_surface_add": "answer mismatch",
         "tui_surface_dispatch": "answer mismatch",
         "tui_surface_field": "process failure",
@@ -903,9 +1137,11 @@
         "tui_surface_step": "process failure",
         "tui_surface_store": "process failure",
         "tui_surface_take": "process failure",
+        "tui_surface_unsubscribe": "answer mismatch",
         "tui_wire_action": "process failure",
         "tui_wire_emit": "process failure",
-        "tui_wire_message": "process failure"
+        "tui_wire_message": "process failure",
+        "tui_wire_string_header": "process failure"
       }
     }
   }

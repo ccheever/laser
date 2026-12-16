@@ -12,9 +12,9 @@ See coverage.csv for the evidence and remaining work per file.
 | Extent.half, Layers.0, Layers::ALL, Offset.0, list | SpaceComponents and project, default mask 0xffffffff | world, optional offset |
 | Grid::{CELL,COARSE,OFFSETS}, register, offsets | SpaceIndex size, coarse, offsets and register | checked world configuration |
 | Spatial, of, Spatial::rebuilt_equals | SpaceIndex and set. Full rebuild comparison remains Rust | world publishes derived view after marked rows |
-| Capability name, checkpoint, restore, save, load, checkpoint_cost, as_any, as_any_mut | No engine binding. Derived arenas end at batch exit | world, no dynamic downcast |
+| Capability name, checkpoint, restore, save, load, checkpoint_cost, as_any, as_any_mut | capability chooses actions and invalidation | Rust owns dynamic downcasts and snapshots |
 | Work, work, reset_work, View::work | SpaceIndex counters for this batch. K meter requests access through a host key slot | K reports rows, moved, edits, cells, probes, laid, fallback, entries, selected, pruned, exact, crowded and crowded_cell. Remaining figures need the engine or allocator |
-| Seed, inject | Rust debug hooks and independent K source mutations | tests alone alter behavior |
+| Seed, inject | K inject sets the seed bits, Rust supplies the debug hook | tests alone alter behavior |
 | Filter::ALL, layers, except | SpaceRequest every, mask and excluded handle | request value |
 | View::reader, Reader::get, admit_world_pose, resource, query | Projected rows only. Heterogeneous reader still in Rust | world lends component values |
 | Aabb min/max, Round::{Outward,Nearest,Padded}, Aabb::of, of_offset, placed | SpaceBox3 lo/hi, modes 0/1/2, pose and matrix with zero or explicit offset | value |
@@ -28,8 +28,8 @@ See coverage.csv for the evidence and remaining work per file.
 
 ## Native interface
 
-`project` checks extents, transforms local offsets and half extents and
-applies the all-layers default. The caller supplies the current pose or
+The live ECS adapter and the direct entry use `project` to check extents, transform local offsets and half extents and
+apply the all-layers default. The caller supplies the current pose or
 world matrix. `batch` reads two little-endian byte slices. A 36-byte
 initial row holds index, generation, mask and six f32 corner coordinates.
 One 52-byte request holds a kind, two xyz vectors, optional maximum
@@ -75,7 +75,7 @@ shared query rounds and appends to the caller’s independent result lists.
 | Member runs, mask order, edit cost | `member_ops.lsrk` selects the insertion point, reuse, relocation and visitor spans. The private declarations stay visible to the original Rust tests. |
 | Range, fallback, ring, ray and jobs | `rounds.lsrk` clips and budgets a range, advances value cursors, orders jobs and selects which request reads a cell. |
 | Nearest queries and candidates | `front.lsrk` stores the cursor and bounds. K owns sorted distance and tie pairs plus a bounded maximum heap on lent slices. A credit refusal precedes the edit. |
-| OverlapGrid | `graph_store.lsrk` stores fourteen words per allocated slot, a sparse directory for all u32 IDs, a hashed cell directory, a coarse chain and size-class lists for reusable adjacency segments. K updates envelopes and edges and controls cloning, growth, visitation order and refusal precedence. Rust passes the selected panic to the existing delivery macro and Vec3 Debug implementation. |
+| OverlapGrid | `graph_store.lsrk` stores fourteen words per allocated slot, a sparse directory for all u32 IDs, a hashed cell directory, a coarse chain and size-class lists for reusable adjacency segments. K updates envelopes and edges and controls growth, visitation order and refusal precedence. At packed capacity, `pages.lsrk` indexes 16-bit pages and scans them in entity order. Rust lends storage and copies paged buffers for clones. Rust passes the selected panic to the existing delivery macro and Vec3 Debug implementation. |
 | Revision, membership and masks | `policy.lsrk` consumes revision comparisons and returns the next action. It also orders and compacts row indices and checks late filters. |
 | Work instrumentation | `meter.lsrk` requests registration, checkpoint, access and reset. Rust retains the key and the live work ledger. |
 | Extreme-input reference arithmetic | `exact.lsrk` provides all 640 bits in twenty low-first words. A checked product accumulates one word at a time. |
@@ -139,9 +139,12 @@ The primary Rust suites run again with K bindings disabled. The count
 credits a normal pass only if the same executable and test then fail at a
 disabled binding. The graph control also returns default binding results
 to exercise the caller's error handling. The secondary adapter runs and
-two ignored steering tests are reported separately. Five additional controls
+two ignored steering tests are reported separately. Six additional controls
 disable one entry at a time by returning its default value. The original
-brute-scan test must fail for each one. The index still owns
+brute-scan test must fail for each one. A separate run uses the original
+Rust contact comparator. The missing failure then identifies the bypass.
+The traced bindings are checked individually across primary, secondary
+and private test drivers. The index still owns
 debug counter accumulation and supplies member references. K decides the
 cell order, equality of queued and grouped keys, costs and pruning.
 
@@ -151,11 +154,12 @@ records the active compiler revision and the output of `rustc --version`.
 Cargo reports dependency artifacts in its JSON build output. Comparisons
 accept any NaN for an expected NaN and preserve the sign of zero.
 
-After a successful check, run `python3 oracle/sweep.py` from this directory
-for the separate kmutate sample. It tests up to three mutations per
-implementation file including the data and math modules. Set `MUTATION_SEED=3` for the latest sample. To select files, pass their
-stems as arguments. Use `active` to sample the definitions selected by `oracle/base.py`. Captures, logs and compiler output stay in the target
-directory. See research.md for the sample size and interpretation.
+After a successful check, `python3 oracle/sweep.py pages` reproduces
+the round-three sample. Use only changed file stems for later work.
+The fast stage runs committed K vectors first with at most two jobs and
+40 edits per file. The full check verifies the SHA-256 manifest and
+recorded results in `oracle/sweeps`. See `AUDIT-RESPONSE.md` for what
+the individual controls establish.
 
 ### Borrowed rows and caller-defined shapes
 
@@ -187,6 +191,9 @@ counts. K repeats the ExactEach fault and checks that it exceeds the
 bound. This replay covers selection.rs. General batch callbacks and
 arbitrary edit histories remain partial.
 
-Scaffolding excluded from coverage totals includes 1,760 physical lines
-under oracle/adapter including patch context, and 5,141 other lines
-under oracle including generators, tests, launchers and mutation tables.
+After the full check, run `bash oracle/page_stress.sh` to compare the
+packed and paged owners on the same cross-page edit sequence. It forces
+the edge high-water mark close to u32::MAX in a separate scratch build.
+
+Coverage excludes 2,045 adapter lines including any patch context and
+5,751 other lines in `oracle/`, including drivers, tests and recorded sweeps.

@@ -152,14 +152,14 @@ protocol	if tag==0: return message	if tag==1: return message
 report	index[1]=index[1]-1	index[1]=index[1]+1
 frozen	if tag==2: meta[5]=2	if tag==2: meta[5]=3
 frozen	if n!=0: at=ends[n-1]	if n!=0: at=0
-payload	key_end: mid	key_end: end
+payload	ScAuthored(tag:,key_end: mid	ScAuthored(tag:,key_end: end
 payload	if holds: state[0]=4	if holds: state[0]=3
 session	if record: next=2	if record: next=3
 session	if tag>=12: st[0]=7	if tag>=12: st[0]=6
 session	if phase==1 and reference: return 2	if phase==1 and reference: return 0
 bounds	if ticks>limit: return 2	if ticks>limit: return 3
 bounds	if done>ticks: return 3	if done>=ticks: return 3
-bounds	if st[10]>=18446744073709551615-base: return 10	if st[10]>18446744073709551615-base: return 10
+bounds	if st[10]>=18446744073709551615-base:	if st[10]>18446744073709551615-base:
 audit	if a>b or b!=b: return a	if a>b: return a
 audit	if rounded>=4294967296.0: return 4294967296.0	if rounded>=4294967296.0: return 0.0
 audit	tick=tick+%1	tick=tick+1
@@ -176,7 +176,7 @@ tree	if right>left: d=1	if right>left: d=0
 tree	if inner!=0: t[4*inner+2]=x	if false: t[4*inner+2]=x
 tree	ids[used]=next-1	ids[used]=next
 tree	src: b"FeedbackCoverageeventsresponses"	src: b"FeedbackCoverageeventsinternalx"
-shrink	times[trial[j]]>=base+st[7]	times[trial[j]]>base+st[7]
+shrink	times[trial[j]]>=base+%st[7]	times[trial[j]]>base+%st[7]
 resim	start+%offset	start+offset
 rows	uploaded: after-before	uploaded: after
 rows	if kind==1: value=w.propagated	if kind==1: value=w.copied
@@ -186,3 +186,10 @@ payload	h: v[7]	h: v[6]
 space	as_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)	as_u64(pos)+as_u64(count)*as_u64(width)<=as_u64(SC_NONE)
 space	as_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)	count<(SC_NONE-pos)/width
 space	state.len!=4 or result.len!=2 or at>=state[0]	state.len!=4 and result.len!=2 or at>=state[0]
+runtime	values[1]=after-1	values[1]=after
+runtime	if row.tag==15: fields[1]=a.d	if row.tag==15: fields[1]=a.c
+runtime	if players[first+j]==owner	if players[j]==owner
+directory	begin:,key_end: mid,end:	begin:,key_end: begin,end:
+pins	rows[at-1].position>=position	rows[at-1].position>position
+drive_items	if op==17: op=13	if op==17: op=14
+sources	if request!=5 or cursor!=as_u64(at-1)	if request!=5 or cursor==as_u64(at-1)

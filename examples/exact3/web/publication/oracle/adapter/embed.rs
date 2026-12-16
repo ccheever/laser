@@ -16,28 +16,43 @@ pub(crate) fn render(mut f: impl FnMut(&mut [u8]) -> i64) -> String {
     }
 }
 
-pub(crate) fn fragment_document(root: &str, scheme: Option<&str>, mode_css: &str,
-    layout_css: &str, page_html: &str) -> String {
-    render(|dst| publication::web_fragment_document(root.as_bytes(),
-        scheme.unwrap_or_default().as_bytes(),scheme.is_some(),mode_css.as_bytes(),
-        layout_css.as_bytes(),page_html.as_bytes(),dst).unwrap())
-}
-
-pub(crate) fn bundle_module(plan: &Plan, page: &Page, root_css: &str, embed: &EmbedBuild,
-    app_id: Option<&str>) -> String {
-    let mut names=app_id.unwrap_or_default().as_bytes().to_vec();
-    let mut routes=vec![plan.routes.len().try_into().unwrap(),0,names.len().try_into().unwrap()];
-    for r in &plan.routes {
-        for s in [plan.str(r.name),plan.str(r.pattern)] {
-            routes.extend([u32::try_from(names.len()).unwrap(),u32::try_from(s.len()).unwrap()]);
-            names.extend_from_slice(s.as_bytes());
-        }
-        routes.push(r.parent.map_or(u32::MAX,|p|p.0));
+// Marshal the projection's strings in field order. K owns the output
+// field index, launch split, viewport prefix and renderer selection.
+pub(crate) fn page_bytes(plan: &Plan, page: &Page, title: &str, lang: &str, ink: &str,
+    css: &str, viewport_meta: &str, viewport: &str, editable: bool,
+    root: Option<&str>, scheme: Option<&str>, modes: &str, layout: &str,
+    embed: Option<&EmbedBuild>, app_id: Option<&str>) -> String {
+    let mut data = Vec::new();
+    let mut offsets = vec![0];
+    for field in [title, page.head.title.as_deref().unwrap_or_default(), lang,
+        page.head.description.as_deref().unwrap_or_default(), ink, css, viewport_meta,
+        &page.request_head.preconnect, &page.host_head, &page.root_mode, viewport,
+        &page.html, &page.request_head.html].into_iter().chain(page.hero_preloads.iter().map(|s|s.as_str())) {
+        data.extend_from_slice(field.as_bytes());
+        offsets.push(u32::try_from(data.len()).unwrap());
     }
-    render(|dst| publication::web_publication_module(&routes,&names,page.html.as_bytes(),page.shape_data.as_bytes(),
-        page.activation.as_bytes(),root_css.as_bytes(),
-        embed.custom_element.as_deref().unwrap_or_default().as_bytes(),
-        embed.history as u32,plan.router.is_some(),page.press_haptic,dst).unwrap())
+    let mut names = Vec::new();
+    let mut routes = Vec::new();
+    if embed.is_some() {
+        names.extend_from_slice(app_id.unwrap_or_default().as_bytes());
+        routes.extend([plan.routes.len().try_into().unwrap(), 0, names.len().try_into().unwrap()]);
+        for r in &plan.routes {
+            for s in [plan.str(r.name), plan.str(r.pattern)] {
+                routes.extend([u32::try_from(names.len()).unwrap(),u32::try_from(s.len()).unwrap()]);
+                names.extend_from_slice(s.as_bytes());
+            }
+            routes.push(r.parent.map_or(u32::MAX, |p|p.0));
+        }
+    }
+    let tag=embed.and_then(|e|e.custom_element.as_deref()).unwrap_or_default().as_bytes();
+    let mut fields=vec![0; offsets.len()];
+    render(|dst| publication::web_publication_page(&data, &offsets,
+        page.head.title.is_some(), page.head.description.is_some(), editable,
+        page.shape_data.as_bytes(), page.activation.as_bytes(), root.is_some(),
+        root.unwrap_or_default().as_bytes(), scheme.unwrap_or_default().as_bytes(),
+        scheme.is_some(), modes.as_bytes(), layout.as_bytes(), embed.is_some(),
+        &routes, &names, tag, embed.map_or(0, |e|e.history as u32),
+        plan.router.is_some(), page.press_haptic, &mut fields, dst).unwrap())
 }
 
 pub fn build_embed(options: &Build, embed: &EmbedBuild) -> Envelope {
@@ -53,12 +68,10 @@ pub fn build_recorded_embed(options: &Build, embed: &EmbedBuild,
         fragment:fragment.into() };
     let desc=publication::WebEmbedBuild { history:embed.history as u32, custom_element:present.into() };
     let mut initial=publication::WebCensus::default();
-    let job=publication::web_publication_embed_start(build,desc,1,recording.is_some().into(),
-        tag,&mut initial).unwrap();
-    if job.phase==4 {
-        return usage(render(|dst| publication::web_publication_embed_usage(
-            fragment,present,tag,dst).unwrap()));
-    }
+    let mut job=publication::WebPublication::default();
+    let message=render(|dst| publication::web_publication_embed_request(build,desc,
+        recording.is_some().into(),tag,&mut initial,&mut job,dst).unwrap());
+    if !message.is_empty() { return usage(message); }
     let mut census=census::Census::default();
     assert_eq!(job.phase,1);
     census.embed=[None,Some(embed)][initial.embed as usize].cloned();

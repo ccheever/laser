@@ -40,8 +40,8 @@
   "modules": {
     "known": {
       "files": {
-        "shared/check_known.lsrk": "a08f1d87864ab3ec2d57c789e4d1bdf204e0ecdcee8992861d3ed01995bb6a43",
-        "shared/known.lsrk": "caf924de76c97909eb7177529fde3455778b61ad24c3e2c9f37ec324e9b38a70",
+        "shared/check_known.lsrk": "e918c4bd9f89851345ebfb83f4f678e9b040fc3b5ca0512b33a7d5bdd0f5c06f",
+        "shared/known.lsrk": "bd649ba71c23c92297924698c1f530b73d74727aa88d96dff92076ee70ef613c",
         "shared/links.lsrk": "fb5989fae82997d013440084b585f7a031481c1bebc9bddd851689a5af240f1f"
       },
       "tests": 3,
@@ -51,11 +51,11 @@
         "pilot"
       ],
       "native64": {
-        "approved": 15,
+        "approved": 19,
         "residual": 0
       },
       "wasm32": {
-        "approved": 15,
+        "approved": 19,
         "residual": 0
       },
       "refused_preconditions": [

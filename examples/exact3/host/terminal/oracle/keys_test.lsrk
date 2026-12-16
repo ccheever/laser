@@ -37,6 +37,7 @@ fn term_check_decode(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],
 			pos+=1
 			var buf: FixedArray[u8,64]=fixed_new()
 			var count: u32=0
+			if (event&0xffffff)==21 and (event>>31)==1: count=term_keys_mod_chord(key: event,base: b"Space",edit dst: buf.as_mut_slice())
 			if (event&0xffffff)==16 and (event>>31)==1: count=term_keys_mod_chord(key: event,base: b"F3",edit dst: buf.as_mut_slice())
 			if event==0x84000001: count=term_keys_mod_chord(key: event,base: b"Enter",edit dst: buf.as_mut_slice())
 			if (event&0x81000000)==0x81000000: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())

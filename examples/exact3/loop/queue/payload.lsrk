@@ -1,0 +1,194 @@
+from "process.lsrk" import base_quote
+from "base.lsrk" import base_display
+
+// The host lends two initialized buffers. Only the queue changes their
+// live lengths, the refusal mask, phase map and ordered row projection.
+// Each pair after the ten-word header is (kind, packed LoSpan).
+pub record LoQueueItem:
+	kind: u32
+	body: LoSpan
+
+fn lo_queue_header(rows: Slice[u64], size: u32) -> bool:
+	if rows.len<10 or rows[1]>as_u64(size): return false
+	if rows[0]>as_u64((rows.len-10)/2): return false
+	return rows[3]<=rows[0] and rows[2]<=63 and rows[4]<=31
+
+fn lo_queue_at(rows: Slice[u64], i: u32) -> LoQueueItem:
+	requires rows.len>=10
+	let pos=10+2*i
+	return LoQueueItem(kind: as_u32(rows[pos]), body: lo_queue_span(rows[pos+1]))
+
+fn lo_queue_push(edit rows: Slice[u64], row: LoQueueItem) -> unit:
+	let pos=10+as_u32(rows[0])*2
+	rows[pos]=as_u64(row.kind)
+	rows[pos+1]=(as_u64(row.body.start)<<32)|as_u64(row.body.count)
+	rows[0]+=1
+	return
+
+// Successful promotions refer to the original labels. They follow every
+// schema and ownership check, even when failures and denials interleave.
+fn lo_queue_promote(edit rows: Slice[u64]) -> u32:
+	requires rows.len>=10
+	let n=as_u32(rows[0])
+	if rows[0]+rows[3]>as_u64((rows.len-10)/2): return 1
+	var denied: u64=0
+	for i in 0..<n:
+		if rows[10+2*i]==2: denied+=1
+	if denied!=rows[3]: return 3
+	for i in 0..<n:
+		let row=lo_queue_at(rows:, i:)
+		if row.kind==2:
+			lo_queue_push(edit rows:, row: LoQueueItem(kind: 3, body: row.body))
+			rows[2]=rows[2]|16
+	return 0
+
+// 0 ordinary failure, 1 authorized, 2 denied, 3 replay, 4 finish
+// authorization. Capacity replies never publish a partial row.
+@export_abi
+pub fn lo_queue_add(action: u32, overridden: bool, value: Slice[u8], edit rows: Slice[u64], edit pool: Slice[u8]) -> u32:
+	if not lo_queue_header(rows:, size: pool.len): return 3
+	if action==4:
+		if overridden: return 0
+		return lo_queue_promote(edit rows:)
+	if action>3 or base_validate(value)!=as_u64(value.len): return 3
+	var tag=action
+	if action==3:
+		tag=0
+		for i in 0..<as_u32(rows[0]):
+			let row=lo_queue_at(rows:, i:)
+			if row.kind!=0: continue
+			let p=row.body
+			if p.start>pool.len or p.count>pool.len-p.start: return 3
+			if p.count==value.len and pool.eq_at(p.start,value): return 0
+	if rows[0]==as_u64((rows.len-10)/2): return 1
+	let at=rows[1]
+	if at+as_u64(value.len)>as_u64(pool.len): return 2
+	rows[1]=lo_queue_put(edit dst: pool, at:, s: value)
+	let span=LoSpan(start: as_u32(at), count: value.len)
+	lo_queue_push(edit rows:, row: LoQueueItem(kind: tag, body: span))
+	if tag==0:
+		let mask=lo_queue_kind(value)
+		if mask==0: rows[2]=rows[2]|1
+		else: rows[2]=rows[2]|as_u64(mask)
+	if tag==2: rows[3]+=1
+	return 0
+
+// Convert a borrowed clock reading in the same order as Duration.
+// The high-bit case rounds the half to odd before converting.
+@export_abi
+pub fn lo_queue_stamp(phase: u32, seconds: u64, nanos: u32, edit rows: Slice[u64]) -> bool:
+	if phase<90 or phase>94 or nanos>=1000000000 or rows.len<10: return false
+	var whole: f64=0.0
+	if seconds<=0x7fffffffffffffff: whole=i64_to_f64(as_i64(seconds))
+	else: whole=i64_to_f64(as_i64((seconds>>1)|(seconds&1)))*2.0
+	let value=whole+i64_to_f64(as_i64(nanos))/1000000000.0
+	rows[phase-85]=f64_to_bits(value)
+	rows[4]=rows[4]|(as_u64(1)<<(phase-90))
+	return true
+
+// One result at a time. Retain the cursor if the caller needs more space.
+// All ones means the end, all ones minus one a malformed projection.
+@export_abi
+pub fn lo_queue_next(kind: u32, rows: Slice[u64], pool: Slice[u8], edit cursor: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if not lo_queue_header(rows:, size: pool.len) or cursor.len==0 or kind>1: return 0xfffffffffffffffe
+	let count=as_u32(rows[0])
+	if cursor[0]>count: return 0xfffffffffffffffe
+	for i in cursor[0]..<count:
+		let row=lo_queue_at(rows:, i:)
+		if row.kind!=kind and (kind!=0 or row.kind!=3): continue
+		let p=row.body
+		if p.start>pool.len or p.count>pool.len-p.start: return 0xfffffffffffffffe
+		let value=pool.tail(p.start).take(p.count)
+		var code: u32=0
+		if row.kind==3: code=68
+		if row.kind==0 and lo_queue_kind(value)==0: code=80
+		var n: u64=0
+		if code==0: n=lo_queue_put(edit dst:, at: 0, s: value)
+		else: n=lo_queue_render(code:, a: value, b: b"", c: b"", d: b"", edit dst:)
+		if n<=as_u64(dst.len): cursor[0]=i+1
+		return n
+	cursor[0]=count
+	return 0xffffffffffffffff
+
+fn lo_queue_keys(edit keys: Slice[LoQueueItem]) -> unit:
+	requires keys.len>=5
+	// Byte order of the phase names in the Rust BTreeMap.
+	let order=b"\x01\x03\x02\x00\x04"
+	let ends=b"\x00\x0d\x11\x1c\x21\x2b"
+	for i in 0..<5:
+		let start=as_u32(ends[i])
+		keys[i]=LoQueueItem(kind: as_u32(order[i]), body: LoSpan(start:, count: as_u32(ends[i+1])-start))
+	return
+
+fn lo_queue_times(rows: Slice[u64], edit dst: Slice[u8]) -> u64:
+	requires rows.len>=10
+	let names=b"authorizationgateintegrationmergeref_update"
+	var keys: FixedArray[LoQueueItem,5]=fixed_new()
+	lo_queue_keys(edit keys: keys.as_mut_slice())
+	var n=lo_queue_byte(edit dst:, at: 0, c: 123)
+	for i in 0..<5:
+		let row=keys[i]
+		if (rows[4]&(as_u64(1)<<row.kind))==0: continue
+		if n>1: n=lo_queue_byte(edit dst:, at: n, c: 44)
+		n=lo_queue_byte(edit dst:, at: n, c: 34)
+		n=lo_queue_put(edit dst:, at: n, s: names.tail(row.body.start).take(row.body.count))
+		n=lo_queue_put(edit dst:, at: n, s: b"\":")
+		if n>as_u64(dst.len): return 0x100000000
+		let bits=rows[5+row.kind]
+		if (bits&0x7ff0000000000000)==0x7ff0000000000000:
+			n=lo_queue_put(edit dst:, at: n, s: b"null")
+			continue
+		let written=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(as_u32(n)))
+		if written<0: return 0x100000000
+		n+=as_u64(written)
+	return lo_queue_byte(edit dst:, at: n, c: 125)
+
+// Encode the queue's own values. Code 4 quotes one argument, 5 emits
+// null. Nested gate values have a separate owner.
+@export_abi
+pub fn lo_queue_json(code: u32, rows: Slice[u64], pool, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not lo_queue_header(rows:, size: pool.len): return 0xffffffffffffffff
+	if code==5: return lo_queue_put(edit dst:, at: 0, s: b"null")
+	if code==4:
+		let quoted=base_quote(s: value, edit dst:)
+		if quoted==-1: return 0x100000000
+		if quoted<0: return 0xffffffffffffffff
+		return as_u64(quoted)
+	if code==3: return lo_queue_times(rows:, edit dst:)
+	if code!=1 and code!=2: return 0xffffffffffffffff
+	var n=lo_queue_byte(edit dst:, at: 0, c: 91)
+	for i in 0..<as_u32(rows[0]):
+		let row=lo_queue_at(rows:, i:)
+		if row.kind!=code: continue
+		let p=row.body
+		if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+		if n>1: n=lo_queue_byte(edit dst:, at: n, c: 44)
+		if n>as_u64(dst.len): return 0x100000000
+		let quoted=base_quote(s: pool.tail(p.start).take(p.count), edit dst: dst.tail_mut(as_u32(n)))
+		if quoted==-1: return 0x100000000
+		if quoted<0: return 0xffffffffffffffff
+		n+=as_u64(quoted)
+	return lo_queue_byte(edit dst:, at: n, c: 93)
+
+// A merge conflict has priority over the generic process error. Only
+// the successful case admits the first tree in the command's log.
+@export_abi
+pub fn lo_queue_merge_result(status: u32, success: bool, log: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var tag: u32=66
+	if status==1: tag=65
+	else if success:
+		let n=lo_queue_tree(log)
+		if n!=0xffffffff: return lo_queue_put(edit dst:, at: 0, s: log.take(n))
+		tag=67
+	let trimmed=lo_queue_span(lo_queue_trim(log))
+	if trimmed.start>log.len or trimmed.count>log.len-trimmed.start: return 0xffffffffffffffff
+	let size=lo_queue_render(code: tag, a: log.tail(trimmed.start).take(trimmed.count), b: b"", c: b"", d: b"", edit dst:)
+	return lo_queue_merge_reply(tag:, size:)
+
+fn lo_queue_merge_reply(tag: u32, size: u64) -> u64:
+	if size>0xffffffff: return 0xffffffffffffffff
+	return (as_u64(tag)<<32)|size
+
+@export_abi
+pub fn lo_queue_timing_conflict(kind: u32, base, main, tip: Slice[u8]) -> bool:
+	return kind==2 and base_compare(a: base, b: main)!=0 and base_compare(a: base, b: tip)!=0

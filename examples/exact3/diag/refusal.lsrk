@@ -28,7 +28,8 @@ fn dg_inventory(edit t: Slice[u64], b: Slice[u8], list: u32, s: Slice[u8], edit 
 		n=dg_next(t:, n:)
 	if extra!=0:
 		let prefix=dg_put(edit w:, edit dst:, v: b"fixtures/")
-		let key=dg_write(edit w:, edit dst:, b: s, a: extra)
+		let rest=s.tail(as_u32(extra))
+		let key=dg_display_path(s: rest.take(dg_len(extra)), normalize: false, edit w:, edit dst:)
 		let suffix=dg_put(edit w:, edit dst:, v: b" has no row in tables/diagnostics.toml: add the row or delete the fixture")
 		return 3
 	return 0

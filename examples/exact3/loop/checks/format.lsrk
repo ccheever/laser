@@ -1,0 +1,173 @@
+// Git and formatter positions are Rust usize values on 64-bit hosts.
+// Preserve those values even though offsets in the input borrow are u32.
+fn lo_checks_number(s: Slice[u8], edit n: u64) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	if s.len>0 and s[0]==43: start=1
+	if start==s.len: return false
+	var value: u64=0
+	for i in start..<s.len:
+		if s[i]<48 or s[i]>57: return false
+		let d=as_u64(s[i]-48)
+		if value>(0xffffffffffffffff-d)/10: return false
+		value=value*10+d
+	n=value
+	return true
+
+fn lo_checks_pack(start, count: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(count)
+
+fn lo_checks_hunk(line: Slice[u8], edit n: u64) -> bool:
+	facets no_gc, fuel
+	var i: u32=4
+	while i<line.len and line[i]!=32: i+=1
+	if i==line.len: return false
+	i+=1
+	while i<line.len and line[i]==43: i+=1
+	var j=i
+	while j<line.len and line[j]!=44 and line[j]!=32: j+=1
+	return lo_checks_number(s: line.tail(i).take(j-i), edit n:)
+
+// Three words per addition. Path, new line number, contents.
+// -2 returns the offending raw path in row zero, -3 requests more space.
+@export_abi
+pub fn lo_checks_additions(diff: Slice[u8], edit rows: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if base_validate(diff)!=as_u64(diff.len): return -4
+	var file: u64=0xffffffffffffffff
+	var at: u64=0
+	var start: u32=0
+	var n: u32=0
+	while start<diff.len:
+		let stop=lo_checks_eol(s: diff, start:)
+		let end=lo_checks_end(s: diff, start:, eol: stop)
+		let line=diff.tail(start).take(end-start)
+		if lo_checks_at(s: line, i: 0, token: b"diff --git "):
+			file=0xffffffffffffffff
+		else if file==0xffffffffffffffff and lo_checks_at(s: line, i: 0, token: b"+++ "):
+			let raw=line.tail(4)
+			if not lo_checks_equal(a: raw, b: b"/dev/null"):
+				if not lo_checks_at(s: raw, i: 0, token: b"b/"):
+					if rows.len==0: return -3
+					rows[0]=lo_checks_pack(start: start+4, count: raw.len)
+					return -2
+				var k=raw.len
+				while k>2 and raw[k-1]==9: k-=1
+				file=lo_checks_pack(start: start+6, count: k-2)
+		else if lo_checks_at(s: line, i: 0, token: b"@@ -"):
+			if not lo_checks_hunk(line:, edit n: at): return -1
+		else if file!=0xffffffffffffffff and line.len>0 and line[0]==43:
+			if rows.len-n<3: return -3
+			rows[n]=file
+			rows[n+1]=at
+			rows[n+2]=lo_checks_pack(start: start+1, count: line.len-1)
+			at=at+%1
+			n+=3
+		if stop==diff.len: break
+		start=stop+1
+	return as_i64(n/3)
+
+@export_abi
+pub fn lo_checks_marker(line: Slice[u8]) -> u32:
+	if lo_checks_at(s: line, i: 0, token: b"<<<<<<< "): return 1
+	if lo_checks_at(s: line, i: 0, token: b">>>>>>> "): return 2
+	if lo_checks_at(s: line, i: 0, token: b"||||||| ") or lo_checks_equal(a: line, b: b"======="): return 4
+	return 0
+
+@export_abi
+pub fn lo_checks_conflicts(edit marks: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var pair: u32=0
+	for i in 0..<marks.len: pair=pair|marks[i]
+	var n: u32=0
+	for i in 0..<marks.len:
+		if (pair&3)==3 and marks[i]!=0:
+			marks[n]=i
+			n+=1
+	return n
+
+// Mark a range through binary search. A hunk describing a billion old
+// lines only needs storage for the added line numbers of this file.
+fn lo_checks_mark(added: Slice[u64], edit hits: Slice[u8], first, count: u64) -> unit:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=added.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if added[mid]<first:
+			low=mid+1
+		else:
+			high=mid
+	for i in low..<added.len:
+		if added[i]-first>=count: break
+		hits[i]=1
+	return
+
+fn lo_checks_swift_hunk(line: Slice[u8], added: Slice[u64], edit hits: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if not lo_checks_at(s: line, i: 0, token: b"@@ -"): return
+	var i: u32=4
+	while i<line.len and line[i]!=32 and line[i]!=44: i+=1
+	var start: u64=0
+	let _=lo_checks_number(s: line.tail(4).take(i-4), edit n: start)
+	var count: u64=1
+	if i<line.len and line[i]==44:
+		i+=1
+		var j=i
+		while j<line.len and line[j]!=32: j+=1
+		count=0
+		let _=lo_checks_number(s: line.tail(i).take(j-i), edit n: count)
+	if count==0: count=2
+	lo_checks_mark(added:, edit hits:, first: start, count:)
+	return
+
+@export_abi
+pub fn lo_checks_format(swift: bool, diff: Slice[u8], added: Slice[u64], edit hits: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if hits.len<added.len or base_validate(diff)!=as_u64(diff.len): return -1
+	for j in 0..<added.len:
+		if j>0 and added[j]<=added[j-1]: return -1
+		hits[j]=0
+	var start: u32=0
+	var at: u64=0
+	var removed=false
+	while start<diff.len:
+		let stop=lo_checks_eol(s: diff, start:)
+		let end=lo_checks_end(s: diff, start:, eol: stop)
+		let line=diff.tail(start).take(end-start)
+		if swift:
+			lo_checks_swift_hunk(line:, added:, edit hits:)
+		else if lo_checks_at(s: line, i: 0, token: b"Diff in <stdin>:"):
+			var i=line.len
+			while i>16 and line[i-1]==58: i-=1
+			at=0
+			let _=lo_checks_number(s: line.tail(16).take(i-16), edit n: at)
+			removed=false
+		else if line.len>0 and line[0]==45:
+			lo_checks_mark(added:, edit hits:, first: at, count: 1)
+			at=at+%1
+			removed=true
+		else if line.len>0 and line[0]==43:
+			if not removed:
+				lo_checks_mark(added:, edit hits:, first: at, count: 1)
+				if at>0: lo_checks_mark(added:, edit hits:, first: at-1, count: 1)
+		else:
+			at=at+%1
+			removed=false
+		if stop==diff.len: break
+		start=stop+1
+	var total: i64=0
+	var previous=false
+	for j in 0..<added.len:
+		let hit=hits[j]!=0
+		if hit:
+			if previous and added[j]-added[j-1]==1:
+				hits[j]=0
+			else:
+				total+=1
+		previous=hit
+	return total
+
+@export_abi
+pub fn lo_checks_retry(workers, stops, machine: u64) -> bool:
+	return workers>1 and stops!=0 and machine==stops

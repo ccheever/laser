@@ -73,6 +73,11 @@ fn main() {
         r#"[1,{"Called":{"Err":["Unavailable","m"]}}]"#,
         r#"{"key":1,"reply":"Called"}"#,
         r#"{"key":1,"reply":0}"#,
+        // serde_json requires four hex digits after \u; a leading + is not one.
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"BadArguments","message":"\u+041"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"BadArguments","message":"\u0041"}}}}"#,
+        r#"{"k\u+065y":1,"reply":{"Called":{"Err":{"kind":"BadArguments","message":"m"}}}}"#,
+        r#"{"key":1,"x":"\u+041","reply":{"Called":{"Err":{"kind":"BadArguments","message":"m"}}}}"#,
     ]
     .into_iter()
     .enumerate()

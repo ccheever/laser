@@ -21,6 +21,20 @@ fn answers() {
     assert!(term_keys_interaction(&st).unwrap());
     assert_eq!(term_measure_natural("界".as_bytes()).unwrap(), 2);
     assert_eq!(term_measure_offer(0, 2, 40.).unwrap(), 0x100000005);
+    let mut ends = [0; 2];
+    assert_eq!(
+        term_measure_scan(b"ab", false, true, &mut [0; 6], &mut ends).unwrap(),
+        2
+    );
+    assert_eq!(ends, [1, 2]);
+    assert_eq!(term_measure_part(b"x", false, &mut [0; 4]).unwrap(), 1);
+    assert_eq!(
+        term_measure_flow(&[1, 1, 97], 1, true, false, true, &mut [0; 10], &mut [0; 3]).unwrap(),
+        1
+    );
+    let mut dims = [0.0; 3];
+    assert!(term_measure_totals(&[2], &mut [0; 2], &mut dims).unwrap());
+    assert_eq!(dims, [16.0, 16.0, 16.0]);
 
     let mut cells = [0; 8];
     assert!(term_paint_field(b"x", &[1], &[1], 2, false, false, &mut cells).unwrap());
@@ -202,6 +216,13 @@ fn answers() {
     assert!(term_unix_size(true, 100, 2, 100, 24, &mut dims).unwrap());
     assert_eq!(dims, [100, 2, 1, 12]);
     assert_eq!(term_unix_reply(&mut reply.to_vec()).unwrap(), 1 << 32);
+    let mut fifo = [0; 17];
+    assert_eq!(term_inline_pending(&mut fifo, true, 3).unwrap(), 1);
+    assert_eq!(
+        term_inline_pending(&mut fifo, false, 9).unwrap(),
+        0x100000005
+    );
+    assert_eq!(fifo, [0; 17]);
     let n = term_inline_cursor(4, 1, 0, 0, 0, false, false, false, true, &mut buf).unwrap();
     assert_eq!(n, 6);
     assert_eq!(&buf[..6], b"\x1b[2B\r\n");

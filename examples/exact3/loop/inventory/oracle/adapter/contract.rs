@@ -53,6 +53,10 @@ fn inventory_contract() {
         assert!(api::lock::projection(&lock,&["app"].into()).unwrap().contains("leaf"));
     });
     let tmp=tempfile::tempdir().unwrap();
+    case!("links",api,{
+        assert_eq!(api::tree::resolve_link(&root.canonicalize().unwrap().join("."),"leaf/src/lib.rs").unwrap(),"leaf/src/lib.rs");
+        assert!(api::tree::resolve_link(root,"missing").unwrap_err().starts_with("missing: resolve source link: "));
+    });
     case!("inventory",api,{
         let work=std::rc::Rc::new(api::work::Work::default());
         // Repo::new has just committed the complete working tree. Avoid

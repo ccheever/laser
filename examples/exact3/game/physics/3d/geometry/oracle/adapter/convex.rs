@@ -7,6 +7,9 @@
         let used=group_bridge::pc_convex(kind,&bits,radius,edges,topology,solid,&mut raw).unwrap();
         assert_ne!(used,0);
         raw.truncate(used as usize);
+        Self::from_geometry_words(&raw)
+    }
+    pub fn from_geometry_words(raw:&[u64])->Self {
         let n=raw[2] as usize;
         let m=raw[3] as usize;
         let mut at=5+3*n;

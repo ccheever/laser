@@ -29,6 +29,7 @@ include!("abi/selection.rs");
 fn worker_stderr_sizes_and_retries() {
     let mut seed = 0x8b7d_2e51u32;
     let mut bytes = [0u8; 32];
+    let mut checked = 0;
     for i in 0..1_000_000 {
         let raw = &mut bytes[..i % 33];
         for b in &mut *raw {
@@ -52,5 +53,26 @@ fn worker_stderr_sizes_and_retries() {
         assert_eq!(state, [8, n as u32]);
         assert_eq!(&output[..n], want.as_bytes());
         assert_eq!(output[n], 0xa5);
+        checked += 1;
     }
+    println!("stderr_inputs={checked}");
+}
+
+mod at_bridge { pub use super::ffi::*; }
+mod original { include!("reference.in"); }
+mod linked { include!("linked.in"); }
+
+#[test]
+fn image_pages_preserve_split_symbols() {
+    let mut compared = 0;
+    for split in [1, 15, 30] {
+        let mut text = String::from("ImagePixels");
+        text.push_str(&"x".repeat((1 << 20) - split - text.len()));
+        text.push_str("exact_images_clock_shown_create");
+        text.push_str(&"x".repeat((2 << 20) - 31 - text.len()));
+        text.push_str("éImageLoaderImagePixelsSceneImageView");
+        assert_eq!(linked::image_roots(&text), original::image_roots(&text), "split {split}");
+        compared += 1;
+    }
+    println!("split_symbol_cases={compared}");
 }

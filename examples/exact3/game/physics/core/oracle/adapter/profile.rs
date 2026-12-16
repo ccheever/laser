@@ -1,4 +1,7 @@
 use crate::ffi::*;
+// Both profiles of the pinned game workspace enable overflow checks.
+// The independent matrix passes pc_wrapping with -C overflow-checks=no.
+const CHECKED:bool=!cfg!(pc_wrapping);
 use std::time::Instant;
 fn time(v:u128)->PcTime{PcTime{lo:v as u64,hi:(v>>64) as u64}}
 fn number(lo:u64,hi:u64)->u128{(u128::from(hi)<<64)|u128::from(lo)}
@@ -21,18 +24,18 @@ impl Profile{
     }
     pub fn record(&mut self,start:Instant,name:&'static str,substep:u32,iteration:u32,work:u64){
         let ns=self.request(start,1,name.len());
-        assert!(pc_profile_record(&mut self.profile,&mut self.data,&mut self.text,name.as_bytes(),substep,iteration,ns,work).unwrap());
+        assert!(pc_profile_record(CHECKED,&mut self.profile,&mut self.data,&mut self.text,name.as_bytes(),substep,iteration,ns,work).unwrap());
     }
     pub fn relax(&mut self,start:Instant,refresh_ns:u128,sub:u32,[refreshed,relaxed]:[u64;2],solve:bool){
         let ns=self.request(start,2,0);
-        assert!(pc_profile_relax(&mut self.profile,&mut self.data,&mut self.text,ns,time(refresh_ns),sub,refreshed,relaxed,solve).unwrap());
+        assert!(pc_profile_relax(CHECKED,&mut self.profile,&mut self.data,&mut self.text,ns,time(refresh_ns),sub,refreshed,relaxed,solve).unwrap());
     }
     pub fn narrow(&mut self,start:Instant,a:usize,b:usize,count:usize){
         let ns=self.request(start,3,0);
-        assert!(pc_profile_narrow(&mut self.data,a.try_into().unwrap(),b.try_into().unwrap(),count.try_into().unwrap(),ns).unwrap());
+        assert!(pc_profile_narrow(CHECKED,&mut self.data,a as u64,b as u64,count as u64,ns).unwrap());
     }
     pub fn contact(&mut self,points:usize,supporting:usize){
-        assert!(pc_profile_contact(&mut self.data,points.try_into().unwrap(),supporting.try_into().unwrap()).unwrap());
+        assert!(pc_profile_contact(CHECKED,&mut self.data,points as u64,supporting as u64).unwrap());
     }
     pub fn check_pile(&self,manifolds:u64,points:u64,coordinates:u64){
         match pc_check_pile(self.profile,&self.data,&self.text,manifolds,points,coordinates).unwrap(){
@@ -45,6 +48,12 @@ impl Profile{
                 panic!("{name} pass {sub} must account for every coordinate");
             }
         }
+    }
+    #[cfg(test)]
+    pub fn check_readings(&self) {
+        assert_eq!(self.profile.stages,0);
+        let t=pc_accounted(self.profile,&self.data).unwrap();
+        assert_eq!((t.lo,t.hi),(0,0));
     }
     pub fn print(&self,names:&[&str],tick_ns:u128){
         let t=pc_accounted(self.profile,&self.data).unwrap();

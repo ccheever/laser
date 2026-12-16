@@ -12,6 +12,9 @@ pub fn gv_launch_step(edit q: Slice[u32], op, flags: u32, value: i32) -> i32:
 	let pending=q[3]
 	if op==0 or op==1:
 		if pending!=0 or q[7]!=0: return -100
+		// Kit construction loss belongs to this attempt. Operation 10
+		// observes the compiler's persistent loss separately.
+		q[6]=0
 		if op==0:
 			q[1]=flags&1
 			if q[1]!=0: return 0

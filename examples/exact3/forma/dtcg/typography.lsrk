@@ -1,0 +1,81 @@
+fn forma_dt_trim_is(s: Slice[u8],at: u32,word: Slice[u8]) -> bool:
+	if at==0 or s.read_u32_le(at)!=6: return false
+	let end=s.read_u32_le(at+4)
+	let a=forma_skip(s:,start: at+8,stop: end)
+	let b=forma_trim(s:,start: a,end:)
+	return forma_equal(a: s.tail(a).take(b-a),b: word)
+
+fn forma_dt_quiet(s: Slice[u8],at,kind: u32) -> bool:
+	facets no_gc, fuel
+	if at==0: return true
+	if s.read_u32_le(at)==3:
+		let value=forma_dt_get(s:,at:,key: b"value")
+		return forma_dt_numeric(s:,at: value) and forma_dt_qty(s:,at: value)==0.0
+	if forma_dt_numeric(s:,at:): return forma_dt_qty(s:,at:)==0.0
+	if s.read_u32_le(at)!=6: return false
+	if kind==0 and forma_dt_trim_is(s:,at:,word: b"normal"): return true
+	if kind>=3 and forma_dt_trim_is(s:,at:,word: b"none"): return true
+	let end=s.read_u32_le(at+4)
+	let a=forma_skip(s:,start: at+8,stop: end)
+	var b=forma_trim(s:,start: a,end:)
+	while b>a and (forma_valpha(s[b-1]) or s[b-1]==37): b-=1
+	let n=base_read_decimal(s: s.tail(a).take(b-a),single: false)
+	return n.status==0 and (n.bits<<1)==0
+
+fn forma_dt_type_check(s: Slice[u8],at: u32,edit stack: Slice[u32],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let fields=b"letterSpacing paragraphSpacing paragraphIndent textCase textDecoration"
+	var start: u32=0
+	for i in 0..<5:
+		let end=forma_find(s: fields,start:,byte: 32)
+		let key=fields.tail(start).take(end-start)
+		start=end+1
+		let x=forma_dt_get(s:,at:,key:)
+		if forma_dt_quiet(s:,at: x,kind: i): continue
+		var p=forma_add(edit dst: err,pos: 0,s: b"its `")
+		p=forma_add(edit dst: err,pos: p,s: key)
+		p=forma_add(edit dst: err,pos: p,s: b"` is `")
+		p=forma_dt_render(s:,at: x,pos: p,edit stack:,edit dst: err)
+		return forma_dt_why(forma_add(edit dst: err,pos: p,s: b"`, and a type token holds none"))
+	let style=forma_dt_str(s:,at:,key: b"fontStyle")
+	if style==0 or forma_dt_trim_is(s:,at: style-8,word: b"normal"): return 0
+	if forma_dt_trim_is(s:,at: style-8,word: b"italic"): return 1
+	let end=s.read_u32_le(style-4)
+	let a=forma_skip(s:,start: style,stop: end)
+	let b=forma_trim(s:,start: a,end:)
+	let h=forma_add(edit dst: err,pos: 0,s: b"its `fontStyle` is `")
+	let m=forma_add(edit dst: err,pos: h,s: s.tail(a).take(b-a))
+	return forma_dt_why(forma_add(edit dst: err,pos: m,s: b"`: a type token is upright or italic"))
+
+fn forma_dt_type_text(s: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b"is no typography",edit stack:,edit err:)
+	let style=forma_dt_type_check(s:,at:,edit stack:,edit err:)
+	if style>1: return style
+	var p=pos
+	if style==1: p=forma_add(edit dst:,pos: p,s: b"italic ")
+	let weight=forma_dt_get(s:,at:,key: b"fontWeight")
+	if weight!=0:
+		let k=forma_dt_number(s:,ty: b"fontWeight",at: weight,pos: p,edit stack:,edit err:,edit dst:)
+		if k>=FORMA_DT_SHORT: return k
+		p=forma_add(edit dst:,pos: as_u32(k),s: b" ")
+	let size=forma_dt_get(s:,at:,key: b"fontSize")
+	if size==0: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"a typography with no `fontSize`"))
+	let base=forma_dt_length(s:,at: size,pos: p,edit stack:,edit err:,edit dst:)
+	if base>=FORMA_DT_SHORT: return base
+	p=as_u32(base)
+	let line=forma_dt_get(s:,at:,key: b"lineHeight")
+	if line!=0:
+		p=forma_add(edit dst:,pos: p,s: b"/")
+		let unit=forma_dt_str(s:,at: line,key: b"unit")
+		let percent=forma_dt_len(s:,start: unit)==1 and s[unit]==37
+		var leading: u64=0
+		if s.read_u32_le(line)==3 and not percent:
+			leading=forma_dt_length(s:,at: line,pos: p,edit stack:,edit err:,edit dst:)
+		else if forma_dt_trim_is(s:,at: line,word: b"normal"): leading=as_u64(forma_add(edit dst:,pos: p,s: b"normal"))
+		else: leading=forma_dt_number(s:,ty: b"lineHeight",at: line,pos: p,edit stack:,edit err:,edit dst:)
+		if leading>=FORMA_DT_SHORT: return leading
+		p=as_u32(leading)
+	let family=forma_dt_get(s:,at:,key: b"fontFamily")
+	if family==0: return as_u64(p)
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	return forma_dt_family(s:,ty: b"fontFamily",at: family,pos: p,edit stack:,edit err:,edit dst:)

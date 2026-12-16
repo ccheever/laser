@@ -22,9 +22,27 @@ pub fn check_plan_format_contract(h:&PlanFormatContract,b:&PlanTableRequirements
     }
     Err(String::from_utf8(message).unwrap())
 }
-fn verdict(v: Vec<u8>)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
+fn verdict(beta:bool,a:&EvolutionManifest,b:&EvolutionManifest,bridge:Option<&EvolutionManifest>)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
+    use delivery_k::evolution::DelSurfaceRow;
+    let mut rows=Vec::new();
+    let mut v=Vec::new();
+    let mut starts=[0;3];
+    for (i,m) in [Some(a),Some(b),bridge].into_iter().flatten().enumerate(){
+        starts[i]=u32::try_from(rows.len()).unwrap();
+        let project=|r:VersionRange,extra:Option<VersionRange>|DelSurfaceRow{
+            low:r.min_reader_version,high:r.written_version,has_ops:extra.is_some() as u32,
+            op_low:extra.map_or(0,|x|x.min_reader_version),op_high:extra.map_or(0,|x|x.written_version),
+            ..Default::default()
+        };
+        rows.push(project(m.byte_store,m.game_save));
+        for (name,e) in &m.collections {
+            rows.push(DelSurfaceRow{name:u32::try_from(v.len()).unwrap(),digest:e.shape_digest,
+                sourced:e.sourced as u32,..project(e.shape,e.outbox_ops)});
+            text(&mut v,name);
+        }
+    }
     let mut d=[0;4];
-    let code=delivery_k::evolution::del_evolution(&v,&mut d).unwrap();
+    let code=delivery_k::evolution::del_evolution(beta,&rows,&v,starts[1],starts[2],u32::try_from(rows.len()).unwrap(),&mut d).unwrap();
     let surface=||{
         let mut bytes=vec![0;v.len()+32];
         let n=delivery_k::evolution::del_surface(d[0],d[1],&v,&mut bytes).unwrap();
@@ -43,8 +61,8 @@ fn verdict(v: Vec<u8>)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
     }
 }
 pub fn check_beta_ota_evolution(a:&EvolutionManifest,b:&EvolutionManifest)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
-    verdict(encode(true,a,b,None))
+    verdict(true,a,b,None)
 }
 pub fn check_ga_ota_evolution(bridge:Option<&EvolutionManifest>,a:&EvolutionManifest,b:&EvolutionManifest)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
-    verdict(encode(false,a,b,bridge))
+    verdict(false,a,b,bridge)
 }

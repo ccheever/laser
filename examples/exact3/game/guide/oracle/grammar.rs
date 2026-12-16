@@ -20,7 +20,7 @@ fn main() {
         "```rust\n",
     ];
     let mut total = 0;
-    for i in 0..1_000_000 {
+    for i in 0..std::env::args().nth(1).map_or(1_000_000, |n| n.parse().unwrap()) {
         let target = if i % 100 == 0 {
             next() % SECTIONS.len()
         } else {
@@ -50,12 +50,11 @@ fn main() {
         let answer = if code == 0 {
             Ok(())
         } else {
-            let label = SECTIONS[((code - 1) / 3) as usize];
-            Err(match (code - 1) % 3 {
-                0 => format!("guide source has no '{label}' example"),
-                1 => format!("guide source has no end for '{label}' example"),
-                _ => format!("guide example '{label}' differs from its compiled source"),
-            })
+            let mut label=[0;32];
+            let mut msg=[0;96];
+            let n=k::guide_section((code-1)/3,&mut label).unwrap();
+            let len=k::guide_diagnostic(code,&label[..n as usize],&mut msg).unwrap();
+            Err(String::from_utf8(msg[..len as usize].to_vec()).unwrap())
         };
         assert_eq!(expected, answer, "case {i} source={s:?} guide={g:?}");
         total += 1;

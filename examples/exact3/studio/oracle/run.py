@@ -3,7 +3,7 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from join import join
 from pack import pack
-import canvas, bypass, snapshots, server
+import canvas, bypass, snapshots, server, receipts, challenge
 
 if not __debug__:
     raise RuntimeError("The comparison requires Python assertions")
@@ -114,7 +114,7 @@ def http_tests():
 
 def tests(canvas=True):
     return '\n'.join(Path('oracle',f+'.lsrk').read_text() for f in
-        ['replay','vectors','cases','private','extra']+(['canvas','observations'] if canvas else []))
+        ['replay','vectors','cases','private','extra','carrier','carrier-vectors']+(['canvas','observations'] if canvas else []))
 
 def suite(name,body):
     path=work/(name+'.lsrk')
@@ -157,7 +157,7 @@ def wasm(path,name='suite'):
 def adapter(record):
     ref=(Path(env['RUST_TREE'])/'studio/src/lib.rs').read_text()
     install(ref,crate/'src/reference.rs')
-    for name in ['io','worker']:
+    for name in ['io','worker','loans']:
         install(Path('oracle/adapter',name+'.rs').read_text(),crate/'src'/(name+'.rs'))
     lib=Path('oracle/adapter/lib.rs').read_text()
     if record:
@@ -216,6 +216,7 @@ def rust_tests(trace,stock=False):
     short.mkdir(exist_ok=True)
     parent=short if len(os.fsencode(short))<=54 else Path('.')
     failures=[]
+    section['failed_cases']={}
     for name,exe in sorted(binaries.items()):
         log=trace.with_name(name+'.log')
         try:
@@ -230,6 +231,7 @@ def rust_tests(trace,stock=False):
             if calls:
                 with trace.open('a') as dst: dst.write(log.read_text())
         except Exception as error:
+            section['failed_cases'][name]=re.findall(r'test (\S+) \.\.\. FAILED', (work/'last.log').read_text())
             failures.append(f'{name} {error}')
     if failures: raise RuntimeError('\n'.join(failures))
     rows=public.read_text().splitlines()
@@ -259,20 +261,43 @@ def audit_calls(trace):
     section.update(entries=entries,operations_entered=operations)
 
 def check_bypasses(expected):
-    entries=bypass.seed(crate)
-    assert len(set(entries))==len(entries)==7
+    entries=bypass.seed(crate,abi)
+    assert len(set(entries))==len(entries)==11
     compiled('rustc','-p','exact-studio','--example','skips','--','-L',abi,'-lstatic=port')
     exe=target/'debug/examples/skips'
     assert run(exe,extra=isolated())==expected
+    assert run(exe,extra=dict(isolated(),STUDIO_WINDOWS='1'))==expected
+    section['commands'][-1]='STUDIO_WINDOWS=1 '+section['commands'][-1]
+    section['forced_windows']=True
+    carrier=run(exe,'carrier',extra=isolated())
+    snapshot('carrier-vectors.lsrk',carrier)
+    section['verdicts']=carrier.count('test_carrier_verdict_')
+    assert section['verdicts']==22
     for name in entries:
-        p=subprocess.run([exe],env=dict(env,**isolated(),STUDIO_SKIP=name),
+        flags=isolated()
+        if name in challenge.WINDOWS: flags.update(STUDIO_WINDOWS='1')
+        p=subprocess.run([exe],env=dict(env,**flags,STUDIO_SKIP=name),
                          text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         if name=='new':
             assert p.returncode!=0 and 'seed' in p.stdout, name
         else:
             assert p.returncode==0 and p.stdout!=expected, name
         section.setdefault('skip_refused',[]).append(name)
-        section['commands'].append('STUDIO_SKIP='+name+' $CARGO_TARGET_DIR/debug/examples/skips')
+        section['commands'].append(('STUDIO_WINDOWS=1 ' if name in challenge.WINDOWS else '')+'STUDIO_SKIP='+name+' $CARGO_TARGET_DIR/debug/examples/skips')
+
+    # An observed call alone cannot distinguish a dead result. Change
+    # the actual returned effect or bytes, then mask it with stock Rust.
+    for name in entries:
+        hit=tmp/'board.hit'
+        for masked in [False,True]:
+            hit.unlink(missing_ok=True)
+            flags=dict(isolated(),STUDIO_ALTER=name,STUDIO_HIT=str(hit))
+            if name in challenge.WINDOWS: flags.update(STUDIO_WINDOWS='1')
+            if masked: flags.update(STUDIO_MASK='1')
+            got=run(exe,extra=flags)
+            assert hit.read_text()==name and (got==expected)==masked,name
+            section['commands'][-1]=('STUDIO_WINDOWS=1 ' if name in challenge.WINDOWS else '')+('STUDIO_MASK=1 ' if masked else '')+'STUDIO_ALTER='+name+' STUDIO_HIT=$TEMP/board.hit '+section['commands'][-1]
+        section.setdefault('masked_refused',[]).append(name)
 
 def generate():
     install(Path('oracle/manifests.rs').read_text(),crate/'server/examples/manifests.rs')
@@ -314,6 +339,7 @@ def main():
     if mode==['build']: return
     if mode==['bench']: return bench()
     section=report['rung2']={}
+    section['sweeps']=receipts.verify(env['K_PIN'])
     names=prepare()
     expected=clients()
     snapshot('server-vectors.lsrk',server.probe(crate,abi,target,compiled,install,isolated,run,section))
@@ -344,6 +370,11 @@ def main():
     snapshot('cases.lsrk',packed)
     generate()
     check_bypasses(expected[1])
+    for group in [section,section['server']]:
+        assert group['skip_refused']==group['masked_refused']
+    section['controls']=dict(entries=len(section['skip_refused'])+len(section['server']['skip_refused']),
+                             skips=len(section['skip_refused'])+len(section['server']['skip_refused']),
+                             substitutions=len(section['masked_refused'])+len(section['server']['masked_refused']))
     test=suite('suite',tests()+'\n'+http_tests())
     archive=suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
     section=report['wasm32']={}
@@ -361,6 +392,10 @@ def main():
     except RuntimeError as failure:
         section['failure']=str(failure)
         print(failure,flush=True)
+    stock_fail=set(report['reference'].get('failed_cases',{}).get('exact_studio',[]))
+    port_fail=set(section.get('failed_cases',{}).get('exact_studio',[]))
+    report['board_failures']=dict(stock=sorted(stock_fail),port=sorted(port_fail),
+                                  new=sorted(port_fail-stock_fail),both=sorted(port_fail & stock_fail))
     if live.exists():
         harvested,n=pack(live,'integrated')
         section['distinct_abi_steps']=n
@@ -375,6 +410,7 @@ def main():
         section.setdefault('rejected',[]).append([old,new,bad])
 
     check_canvas_seeds()
+    section['manual_sha256']=receipts.manual(env['K_PIN'],raw)
     errors=[report[k]['failure'] for k in ('reference','rung3') if 'failure' in report[k]]
     if errors:
         section=report['integration']={}

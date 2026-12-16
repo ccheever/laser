@@ -1,0 +1,37 @@
+// One opaque cache per queue. Words 6..13 hold at most four free pairs.
+// in: mode, operation, shared pool, command, dedicated pool, occupied
+// out: word 14 count and 15..18 return values. Native handles stay u64.
+@export_abi
+pub fn gv_commands_pool(edit q: Slice[u64]) -> u32:
+	if q.len<19: return 3
+	let paced=q[0]!=0
+	if q[5]>4 or q[1]>2: return 2
+	let n=as_u32(q[5])
+	let at=6+n*2
+	q[14]=0
+	if q[1]==0:
+		if n==0: return 0
+		q[15]=q[at-2]
+		q[16]=q[at-1]
+		q[at-2]=0
+		q[at-1]=0
+		q[5]-=1
+		q[14]=2
+	else if q[1]==1:
+		var pool=q[2]
+		if paced: pool=q[4]
+		if n==4:
+			q[14]=1
+			q[15]=pool
+		else:
+			q[at]=q[3]
+			q[at+1]=pool
+			q[5]+=1
+	else if paced:
+		for i in 0..<n:
+			q[15+i]=q[7+i*2]
+			q[6+i*2]=0
+			q[7+i*2]=0
+		q[14]=as_u64(n)
+		q[5]=0
+	return 0

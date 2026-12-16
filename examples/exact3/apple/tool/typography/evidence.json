@@ -1,0 +1,334 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": "laser build typography.lsrk --release --lean --static-lib libtypography.a --emit-abi abi",
+    "approved": 190,
+    "residual": 90
+  },
+  "geometry_adapter": {
+    "command": "rustc --test adapted.rs -L . -lstatic=typography; ./adapted --nocapture",
+    "original_test": "line_height_readback_refuses_measure_only_and_draw_only_seeds",
+    "calls": 6,
+    "bypass_calls": 0,
+    "entries": 1,
+    "refused": 1
+  },
+  "source_sha256": "f659bb2cb9950fda9403c83d0b35c8f8cc25c8e4330c6ce0f2a68c50667b1570",
+  "differential": {
+    "oracle": "cargo test --offline --locked -p exact-apple-tool --test text_styles --no-run --message-format=json; rustc reference.rs; ./reference",
+    "vectors": 499,
+    "command": "laser test tests.lsrk --json --pilot-fuel 200000000",
+    "passed": 511,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "approved": 1734,
+      "residual": 224,
+      "passed": 511
+    },
+    "inputs": {
+      "geometry": 45,
+      "plan": 21,
+      "reference": 126,
+      "schedule": 4,
+      "paragraph": 48,
+      "frontend": 1,
+      "spacing": 36,
+      "ink": 38,
+      "build": 23,
+      "marker": 23,
+      "change": 20,
+      "runner": 42,
+      "sizes": 72
+    },
+    "observations": 1596,
+    "refused": {
+      "size key": "size_3",
+      "distinct sizes": "size_2",
+      "inclusive tolerance": "geometry_29",
+      "baseline array": "geometry_21",
+      "pixel identity": "geometry_25",
+      "strict epsilon": "spacing_206",
+      "kernel tracking": "spacing_225",
+      "tabular width": "ink_305",
+      "ink flags": "ink_304",
+      "paragraph count": "paragraph_92",
+      "heading": "reference_57",
+      "white space": "reference_119",
+      "letter units": "reference_189",
+      "dynamic size": "reference_259",
+      "stage order": "schedule_85",
+      "seed acceptance": "seed",
+      "source edit": "edit",
+      "selection marker": "marker_348",
+      "reset marker": "marker_356",
+      "probe flags": "build_351",
+      "stop on failed read": "runner_7",
+      "child cleanup": "runner_0"
+    },
+    "survey": {
+      "command": "./check.sh sweep",
+      "files": 7,
+      "counts": {
+        "refused": 279,
+        "SURVIVED": 1
+      },
+      "inputs": [
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "02e9f21f72ade02c20f4bd6e2148cda3c4e867355a9c7fe7965688d32564ccf1"
+        },
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "9f28b6f0cb3a21f5d19162126591b3da0d7eaaf607a9fd941dbac404cef7f2ed"
+        },
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "0044a0f70d451db54e66d4fb1a96857ce16b98853898eb2db75d95e4616538f6"
+        }
+      ]
+    }
+  },
+  "inventory": {
+    "apple/tool/tests/typography/ink.rs": {
+      "lines": 177,
+      "sha256": "b91100f267d3d376a40d9fb317a74237a95c97353c096332becf8d73efa3b73c",
+      "tests": 3,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/line_height.rs": {
+      "lines": 210,
+      "sha256": "33a92a6806f90b1533457f8425ed15868ff26ea1fae5a932f0575fd3c21d3290",
+      "tests": 4,
+      "ignored": 2
+    },
+    "apple/tool/tests/typography/multiline.rs": {
+      "lines": 1164,
+      "sha256": "8e8aef8eb79811e521492d3a825dcf9fcd718809539d722bd5347232f24f0052",
+      "tests": 2,
+      "ignored": 2
+    },
+    "apple/tool/tests/typography/paragraph.rs": {
+      "lines": 238,
+      "sha256": "43e12b6e81f307f68e7e13f1078a9f174a999472b03e0678217ceb90cececf3b",
+      "tests": 3,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/recycled_label.rs": {
+      "lines": 733,
+      "sha256": "5a8cdd4aedd33f6d3985123bfb94e220861af393904d45072df257c1f315b478",
+      "tests": 1,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/spacing.rs": {
+      "lines": 100,
+      "sha256": "9708ee4da17dae6db6139b87467c60e7d60d5a1e826893d008281395db7cf8c6",
+      "tests": 4,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/support.rs": {
+      "lines": 113,
+      "sha256": "4d3107c1b4a31a321416c271e08f7164eb65fcaaa2e8f4a31f75b1115bd70abe",
+      "tests": 0,
+      "ignored": 0
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 typography:: ink:: paragraph:: spacing:: multiline:: recycled_label::",
+    "passed": 9,
+    "failed": 0,
+    "ignored": 8,
+    "cases": [
+      "ink::ink_fixture_compiles",
+      "ink::ink_styles_are_admitted_for_every_interface_value",
+      "paragraph::paragraph_fixture_compiles",
+      "paragraph::paragraph_styles_are_admitted_for_every_css_whitespace_mode",
+      "spacing::letter_spacing_admits_numeric_pixels_and_names_other_forms",
+      "spacing::spacing_fixture_compiles",
+      "spacing::spacing_frontend_refuses_normal_by_name",
+      "typography::line_height_fixture_compiles",
+      "typography::line_height_readback_refuses_measure_only_and_draw_only_seeds"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "command": "./check.sh full",
+    "ran_this_check": false,
+    "join": {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "canvas",
+        "admission",
+        "catalogue",
+        "typography"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "fa0c2ff1c5551fd5dc1b742da630a175197bd4b2727d7f8517d75ded633e2c25",
+      "approved": 16774,
+      "residual": 9570,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "paths": 508,
+      "local": [
+        "typography/geometry.lsrk",
+        "typography/readback.lsrk",
+        "typography/reference.lsrk",
+        "typography/support.lsrk",
+        "typography/probes.lsrk",
+        "typography/runner.lsrk",
+        "typography/sizes.lsrk"
+      ]
+    },
+    "swift": {
+      "sdk": "iPhoneSimulator27.2.sdk",
+      "command": "xcrun swiftc -j 1 -parse-as-library -sdk SDK -target ARCH-apple-ios16.0-simulator -swift-version 5 [defines] [files] -o BINARY",
+      "compiled": 23,
+      "failed": 0
+    },
+    "integration": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "provider_sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72",
+      "adapter": "selection/oracle/integration.py install",
+      "build": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+      "fixture": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "calls": {
+          "style_rows": 23,
+          "typography": 0
+        },
+        "passed": 13,
+        "failed": 0,
+        "ignored": 10
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44100748) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      },
+      "repeat": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44161672) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      },
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 0
+        },
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77
+      },
+      "linked_after_control": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44290519) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      }
+    },
+    "isolation": [
+      {
+        "side": "linked-after-control",
+        "binary_sha256": "c3a6f634bdaca2c33a62ca6039757c9e952cf9c69e4e308fb60e6ca50cd9d82f",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 101,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.66s",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due"
+        ]
+      },
+      {
+        "side": "stock",
+        "binary_sha256": "6ce7089af6e1b76a8f241e8f1b50b5d63bd0c45986f531bba164c09c8045e9e4",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 101,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.06s",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due"
+        ]
+      }
+    ],
+    "device": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+      "installed": [
+        "aarch64-apple-darwin",
+        "aarch64-apple-ios-sim",
+        "aarch64-apple-tvos-sim",
+        "wasm32-unknown-unknown"
+      ],
+      "exit": 101,
+      "calls": 1,
+      "diagnostics": [
+        "Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.79s"
+      ]
+    }
+  },
+  "benchmark": {
+    "command": "./check.sh bench",
+    "raw": "oracle/baseline.json"
+  }
+}

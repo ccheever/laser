@@ -348,9 +348,9 @@ fn cache_read_faults() {
     println!("reader faults {compared}");
 }
 
-// Linux anonymous pages are zero-initialized on demand. The size guard
+// Anonymous pages are zero-initialized on demand. The size guard
 // on each side must refuse without reading or allocating a 4 GiB body.
-#[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+#[cfg(all(any(target_os = "linux", target_os = "macos"), target_pointer_width = "64"))]
 #[test]
 fn cache_wide_length() {
     use std::ffi::c_void;
@@ -358,15 +358,21 @@ fn cache_wide_length() {
         fn mmap(p: *mut c_void, n: usize, prot: i32, flags: i32, fd: i32, offset: i64) -> *mut c_void;
         fn munmap(p: *mut c_void, n: usize) -> i32;
     }
+    #[cfg(target_os = "macos")]
+    const MAP_ANON: i32 = 0x1000;
+    #[cfg(target_os = "linux")]
+    const MAP_ANON: i32 = 0x20;
+    const MAP_PRIVATE: i32 = 2;
+    const PROT_READ: i32 = 1;
     let size = (1usize << 32) + 72;
     let p = properties();
     // SAFETY: private, anonymous, read-only mapping, all slices expire
     // before unmapping. The mapping fits in an isize on this target.
     unsafe {
-        let ptr = mmap(std::ptr::null_mut(), size, 1, 0x22, -1, 0);
+        let ptr = mmap(std::ptr::null_mut(), size, PROT_READ, MAP_PRIVATE | MAP_ANON, -1, 0);
         assert_ne!(ptr as isize, -1);
         assert!(!ptr.is_null());
-        for len in [size - 73, size - 72, size - 71, size] {
+        for len in [64 * 1024 * 1024 + 1, size - 73, size - 72, size - 71, size] {
             let bytes = std::slice::from_raw_parts(ptr.cast::<u8>(), len);
             assert_eq!(reference::open(bytes, &p), adapter::open(bytes, &p));
         }

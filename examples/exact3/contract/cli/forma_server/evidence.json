@@ -1,0 +1,1364 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build server.lsrk --release --lean --emit-abi abi --static-lib libserver.a",
+        "exit": 0,
+        "approved": 1048,
+        "residual": 569
+      },
+      {
+        "command": "$LASER build design.lsrk --release --lean --emit-abi design_abi --static-lib libdesign.a",
+        "exit": 0,
+        "approved": 643,
+        "residual": 564
+      },
+      {
+        "command": "$LASER build chains.lsrk --release --lean --emit-abi chain_abi --static-lib libchains.a",
+        "exit": 0,
+        "approved": 61,
+        "residual": 30
+      },
+      {
+        "command": "$LASER build history.lsrk --owner CliFsHistory --release --lean --emit-abi history_abi --static-lib libhistory.a --json",
+        "exit": 0,
+        "approved": 73,
+        "residual": 25
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32",
+        "exit": 0,
+        "approved": 2360,
+        "residual": 575
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32",
+        "exit": 0,
+        "approved": 208,
+        "residual": 25
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked -p contract --bin contract --message-format=json",
+        "exit": 0,
+        "linked": [
+          "contract",
+          "sha2",
+          "serde_json"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 @link.rsp capture.rs -o capture",
+        "exit": 0
+      },
+      {
+        "command": "./capture",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 225
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.mjs 225",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test history_tests.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 5
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.mjs 5",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O @link.rsp --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib generate.rs -L . -lstatic=server -lstatic=history -o generate",
+        "exit": 0
+      },
+      {
+        "command": "./generate 1000000",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O cli_generated.rs -L . -lstatic=server -o cli_generated",
+        "exit": 0
+      },
+      {
+        "command": "./cli_generated 1000000",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O @link.rsp --extern stock=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/6df9e05b04c9778a/out/libcontract_lower-6df9e05b04c9778a.rlib design.rs -L . -lstatic=design -o compare_design",
+        "exit": 0
+      },
+      {
+        "command": "./compare_design 1000000",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O @link.rsp --extern stock=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/6df9e05b04c9778a/out/libcontract_lower-6df9e05b04c9778a.rlib design.rs -L . -lstatic=design --test -o direct",
+        "exit": 0
+      },
+      {
+        "command": "./direct --test-threads=1 --show-output",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O @link.rsp --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib --extern lower=$CARGO_TARGET_DIR/debug/build/contract-lower/6df9e05b04c9778a/out/libcontract_lower-6df9e05b04c9778a.rlib slots.rs -L . -lstatic=chains --test -o slot_tests",
+        "exit": 0
+      },
+      {
+        "command": "./slot_tests --test-threads=1 --show-output",
+        "exit": 0
+      },
+      {
+        "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -lstatic=chains -o control",
+        "exit": 0
+      },
+      {
+        "command": "./control",
+        "exit": 0
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- --test-threads=2 forma_cli:: forma_serve:: forma_serve_base:: forma_serve_contract:: forma_serve_rows:: forma_serve_shadow_columns:: forma_serve_slots::",
+        "exit": 0,
+        "passed": 79,
+        "ignored": 0,
+        "failures": [],
+        "assigned": {
+          "forma_cli": [
+            "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+            "forma_cli::a_manifest_names_its_design_file",
+            "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+            "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
+            "forma_cli::a_refusal_names_its_line_and_a_mode_is_axis_equals_value",
+            "forma_cli::an_icon_alias_reads_without_params",
+            "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
+            "forma_cli::check_eval_and_ir_read_the_apps_design",
+            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
+            "forma_cli::usage_lists_every_binding_language"
+          ],
+          "forma_serve": [
+            "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
+            "forma_serve::a_journal_that_leaves_the_app_or_lost_its_text_is_kept_and_refused",
+            "forma_serve::a_second_server_for_the_app_refuses_to_start",
+            "forma_serve::a_synthetic_token_that_comes_to_fold_is_rebuild_then_live",
+            "forma_serve::a_write_that_makes_a_base_name_a_colour_is_refused",
+            "forma_serve::a_transaction_writes_a_line_its_inverse_undoes_and_a_stale_digest_conflicts",
+            "forma_serve::a_write_that_makes_a_role_vary_by_an_axis_is_refused_as_the_build_would",
+            "forma_serve::compare_revert_plan_and_import_plan",
+            "forma_serve::describe_and_resolve_read_an_icon",
+            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
+            "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
+            "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
+            "forma_serve::history_plans_param_reverts_as_writable_operations",
+            "forma_serve::propose_classes_by_the_plans_retained_shape",
+            "forma_serve::reads_answer_on_the_clones_design",
+            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
+            "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
+            "forma_serve::transaction_conflict_reports_stale_requires_in_sorted_order",
+            "forma_serve::requests_are_typed_bounded_and_attributed",
+            "forma_serve::uses_follows_locals_and_role_spellings",
+            "forma_serve::uses_follows_stores_and_skips_comparisons_and_ids",
+            "forma_serve::uses_names_every_site_through_aliases_and_synthetic_tokens"
+          ],
+          "forma_serve_base": [
+            "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+            "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
+            "forma_serve_base::a_length_over_base_names_answers_each_column",
+            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
+            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override"
+          ],
+          "forma_serve_contract": [
+            "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
+            "forma_serve_contract::history_holds_its_edges",
+            "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
+            "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
+            "forma_serve_contract::set_state_holds_its_edges",
+            "forma_serve_contract::set_state_round_three_edges",
+            "forma_serve_contract::set_state_writes_a_state_part_and_its_inverse_gives_the_bytes_back",
+            "forma_serve_contract::unset_state_takes_the_row_and_its_emptied_block"
+          ],
+          "forma_serve_rows": [
+            "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
+            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
+            "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
+            "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
+            "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
+            "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
+            "forma_serve_rows::param_hint_names_its_own_param_whole",
+            "forma_serve_rows::detach_refuses_a_param_the_app_sets",
+            "forma_serve_rows::param_lines_find_their_own_component",
+            "forma_serve_rows::promote_to_param_and_detach_are_each_one_transaction",
+            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
+            "forma_serve_rows::set_row_refuses_what_is_not_a_paint_row_it_can_splice",
+            "forma_serve_rows::set_row_round_one_edges",
+            "forma_serve_rows::set_row_round_three_edges",
+            "forma_serve_rows::set_row_round_two_edges",
+            "forma_serve_rows::set_row_writes_one_line_where_the_author_wrote_it_and_undo_gives_the_bytes_back"
+          ],
+          "forma_serve_shadow_columns": [
+            "forma_serve_shadow_columns::a_length_keeps_the_terminal_column_and_a_shadow_has_none",
+            "forma_serve_shadow_columns::a_shadow_over_base_names_answers_each_column_but_the_terminal",
+            "forma_serve_shadow_columns::a_shadow_over_no_unset_base_has_no_columns",
+            "forma_serve_shadow_columns::a_text_shadow_and_a_platform_colour_named_for_a_base",
+            "forma_serve_shadow_columns::a_zero_is_never_negative",
+            "forma_serve_shadow_columns::each_line_and_each_shadow_of_a_list_answers_its_own"
+          ],
+          "forma_serve_slots": [
+            "forma_serve_slots::a_base_name_reached_only_through_the_apps_own_aliases_is_checked",
+            "forma_serve_slots::a_package_default_the_app_replaced_selects_no_chain",
+            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
+            "forma_serve_slots::a_removed_override_is_checked_when_the_design_it_replaces_did_not_fold",
+            "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
+            "forma_serve_slots::a_write_or_a_resting_scrub_that_hides_a_library_slot_is_refused_as_the_compiler_refuses_it",
+            "forma_serve_slots::a_set_param_that_hides_a_library_slot_is_refused_too",
+            "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
+            "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
+            "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it",
+            "forma_serve_slots::the_slot_check_is_cheap"
+          ]
+        },
+        "label": "stock"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract --test it -- --test-threads=2 forma_cli:: forma_serve:: forma_serve_base:: forma_serve_contract:: forma_serve_rows:: forma_serve_shadow_columns:: forma_serve_slots::",
+        "exit": 0,
+        "passed": 79,
+        "ignored": 0,
+        "failures": [],
+        "assigned": {
+          "forma_cli": [
+            "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+            "forma_cli::a_manifest_names_its_design_file",
+            "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+            "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
+            "forma_cli::a_refusal_names_its_line_and_a_mode_is_axis_equals_value",
+            "forma_cli::an_icon_alias_reads_without_params",
+            "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
+            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
+            "forma_cli::check_eval_and_ir_read_the_apps_design",
+            "forma_cli::usage_lists_every_binding_language"
+          ],
+          "forma_serve": [
+            "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
+            "forma_serve::a_second_server_for_the_app_refuses_to_start",
+            "forma_serve::a_journal_that_leaves_the_app_or_lost_its_text_is_kept_and_refused",
+            "forma_serve::a_synthetic_token_that_comes_to_fold_is_rebuild_then_live",
+            "forma_serve::a_write_that_makes_a_base_name_a_colour_is_refused",
+            "forma_serve::a_transaction_writes_a_line_its_inverse_undoes_and_a_stale_digest_conflicts",
+            "forma_serve::a_write_that_makes_a_role_vary_by_an_axis_is_refused_as_the_build_would",
+            "forma_serve::compare_revert_plan_and_import_plan",
+            "forma_serve::describe_and_resolve_read_an_icon",
+            "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
+            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
+            "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
+            "forma_serve::propose_classes_by_the_plans_retained_shape",
+            "forma_serve::history_plans_param_reverts_as_writable_operations",
+            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
+            "forma_serve::reads_answer_on_the_clones_design",
+            "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
+            "forma_serve::transaction_conflict_reports_stale_requires_in_sorted_order",
+            "forma_serve::requests_are_typed_bounded_and_attributed",
+            "forma_serve::uses_follows_locals_and_role_spellings",
+            "forma_serve::uses_follows_stores_and_skips_comparisons_and_ids",
+            "forma_serve::uses_names_every_site_through_aliases_and_synthetic_tokens"
+          ],
+          "forma_serve_base": [
+            "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+            "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
+            "forma_serve_base::a_length_over_base_names_answers_each_column",
+            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
+            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override"
+          ],
+          "forma_serve_contract": [
+            "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
+            "forma_serve_contract::history_holds_its_edges",
+            "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
+            "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
+            "forma_serve_contract::set_state_holds_its_edges",
+            "forma_serve_contract::set_state_round_three_edges",
+            "forma_serve_contract::set_state_writes_a_state_part_and_its_inverse_gives_the_bytes_back",
+            "forma_serve_contract::unset_state_takes_the_row_and_its_emptied_block"
+          ],
+          "forma_serve_rows": [
+            "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
+            "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
+            "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
+            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
+            "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
+            "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
+            "forma_serve_rows::param_hint_names_its_own_param_whole",
+            "forma_serve_rows::detach_refuses_a_param_the_app_sets",
+            "forma_serve_rows::param_lines_find_their_own_component",
+            "forma_serve_rows::promote_to_param_and_detach_are_each_one_transaction",
+            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
+            "forma_serve_rows::set_row_round_one_edges",
+            "forma_serve_rows::set_row_refuses_what_is_not_a_paint_row_it_can_splice",
+            "forma_serve_rows::set_row_round_three_edges",
+            "forma_serve_rows::set_row_round_two_edges",
+            "forma_serve_rows::set_row_writes_one_line_where_the_author_wrote_it_and_undo_gives_the_bytes_back"
+          ],
+          "forma_serve_shadow_columns": [
+            "forma_serve_shadow_columns::a_length_keeps_the_terminal_column_and_a_shadow_has_none",
+            "forma_serve_shadow_columns::a_shadow_over_base_names_answers_each_column_but_the_terminal",
+            "forma_serve_shadow_columns::a_shadow_over_no_unset_base_has_no_columns",
+            "forma_serve_shadow_columns::a_text_shadow_and_a_platform_colour_named_for_a_base",
+            "forma_serve_shadow_columns::a_zero_is_never_negative",
+            "forma_serve_shadow_columns::each_line_and_each_shadow_of_a_list_answers_its_own"
+          ],
+          "forma_serve_slots": [
+            "forma_serve_slots::a_base_name_reached_only_through_the_apps_own_aliases_is_checked",
+            "forma_serve_slots::a_package_default_the_app_replaced_selects_no_chain",
+            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
+            "forma_serve_slots::a_removed_override_is_checked_when_the_design_it_replaces_did_not_fold",
+            "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
+            "forma_serve_slots::a_write_or_a_resting_scrub_that_hides_a_library_slot_is_refused_as_the_compiler_refuses_it",
+            "forma_serve_slots::a_set_param_that_hides_a_library_slot_is_refused_too",
+            "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
+            "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
+            "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+            "forma_serve_slots::the_slot_check_is_cheap",
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it"
+          ]
+        },
+        "label": "adapted"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "exit": 101,
+        "passed": 2293,
+        "ignored": 2,
+        "failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "gallery::the_gallery_never_writes_over_the_apps_sources_nor_where_another_install_is_reached",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "assigned": {
+          "forma_cli": 10,
+          "forma_serve": 22,
+          "forma_serve_base": 5,
+          "forma_serve_contract": 8,
+          "forma_serve_rows": 16,
+          "forma_serve_shadow_columns": 6,
+          "forma_serve_slots": 12
+        },
+        "tail": "d_bytes ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/4a9d79e1ad7ccbcf/out/eval-4a9d79e1ad7ccbcf)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "aborted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "retried": 517,
+        "recovered": 516,
+        "dependent_passed": 19,
+        "errors": [
+          "error: test failed, to rerun pass `-p contract --test compile_cost`",
+          "fatal runtime error: stack overflow, aborting",
+          "error: test failed, to rerun pass `-p contract --test it`",
+          "  process didn't exit successfully: `$WORK/exact3/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2` (signal: 6, SI",
+          "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+          "error: test failed, to rerun pass `-p contract --test pages`",
+          "error: test failed, to rerun pass `-p contract --test ported`",
+          "error: test failed, to rerun pass `-p contract --test vnext`",
+          "error: 6 targets failed:"
+        ],
+        "label": "stock_full"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "exit": 101,
+        "passed": 2293,
+        "ignored": 2,
+        "failures": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "gallery::the_gallery_never_writes_over_the_apps_sources_nor_where_another_install_is_reached",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query",
+          "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+          "styles_rows::a_class_choice_is_the_class_it_chooses",
+          "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+          "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+          "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+          "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+          "tables::a_rows_cells_may_come_from_a_for",
+          "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+          "theme::a_refused_boot_keeps_the_threads_overrides",
+          "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+          "theme::a_reload_with_other_overrides_re_presents",
+          "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+          "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+          "theme::an_unbound_resolve_beside_another_session_asserts",
+          "theme::two_plans_each_read_their_own_names",
+          "theme::white_on_an_accent_fill_is_not_one_scheme",
+          "timelines::a_row_outside_its_grammar_is_refused_by_name",
+          "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+          "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+          "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+          "typography::text_box_trims_a_paragraph_to_its_edges",
+          "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+          "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+          "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+          "vocab::contextual_attributes_are_refused_elsewhere",
+          "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+          "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+          "vocab::no_name_prints_the_card_and_all_prints_every_table",
+          "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+          "when::a_refresh_while_idle_asks_nothing",
+          "when::a_store_write_settles_while_a_store_reader_sleeps",
+          "when::closing_lets_go_of_the_request_and_keeps_the_value",
+          "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers"
+        ],
+        "assigned": {
+          "forma_cli": 10,
+          "forma_serve": 22,
+          "forma_serve_base": 5,
+          "forma_serve_contract": 8,
+          "forma_serve_rows": 16,
+          "forma_serve_shadow_columns": 6,
+          "forma_serve_slots": 12
+        },
+        "tail": "esponse ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/14408cf1a1ff8930/out/eval-14408cf1a1ff8930)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/22a3d72e2bcb161f/out/hardening_and_reads-22a3d72e2bcb161f)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/cba625f7ef9509bb/out/mcp-cba625f7ef9509bb)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "aborted": [
+          "stack_depth::deep_whens_fit_a_small_stack"
+        ],
+        "retried": 517,
+        "recovered": 516,
+        "dependent_passed": 19,
+        "errors": [
+          "error: test failed, to rerun pass `-p contract --test compile_cost`",
+          "fatal runtime error: stack overflow, aborting",
+          "error: test failed, to rerun pass `-p contract --test it`",
+          "  process didn't exit successfully: `$WORK/exact3/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SI",
+          "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+          "error: test failed, to rerun pass `-p contract --test pages`",
+          "error: test failed, to rerun pass `-p contract --test ported`",
+          "error: test failed, to rerun pass `-p contract --test vnext`",
+          "error: 6 targets failed:"
+        ],
+        "label": "adapted_full"
+      }
+    ]
+  },
+  "base_snapshot": "007",
+  "vectors": 173,
+  "baseline": {
+    "workload": "one 101-byte transaction from a fresh Cursor",
+    "clock": "elapsed ns per 20000 complete reads",
+    "warmup_pairs": 1,
+    "pairs": 11,
+    "paired_ratio_median": 1.9903314917127073,
+    "range": [
+      1.4951451268471854,
+      4.46683101280353
+    ],
+    "rust_control_median": 0.9997448112646197,
+    "rust_control_range": [
+      0.5371712650550953,
+      1.0125850018599432
+    ],
+    "memory": "payload 101, retained capacities rust 101 k 102, K state 12 bytes",
+    "raw": "samples.txt"
+  },
+  "wasm": 225,
+  "history_wasm": 5,
+  "generated": {
+    "cli_fs_route": 1000000,
+    "cli_digest": 1000000,
+    "cli_forma_serve_run": 1000000,
+    "cli_fs_journal": 1000000,
+    "cli_fs_stale": 1000000,
+    "history.select": 1000000,
+    "history.writer": 1000000,
+    "history.issue": 1000000,
+    "cli_forma_run": 1000000,
+    "cli_fs_modes": 1000000,
+    "cli_fs_leaf": 1000000,
+    "cli_forma_design": 1000000,
+    "cli_fs_path_key": 1000000,
+    "cli_forma_svgs": 1000000,
+    "cli_fs_eval": 1000000,
+    "cli_fs_ir_plan": 1000000,
+    "cli_fs_format": 1000000,
+    "cli_fs_counted": 1000000,
+    "cli_fs_profiled": 1000000,
+    "cli_fs_refusals": 1000000,
+    "forma_lines": 1000000,
+    "forma_parse": 1000000,
+    "forma_format": 1000000
+  },
+  "library_replay": {
+    "names": [
+      "a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+      "a_lengths_when_under_scheme_dark_is_refused",
+      "a_shadcn_import_with_every_offer_accepted_compiles",
+      "an_astryx_import_with_every_offer_accepted_compiles"
+    ],
+    "operation": "K parser to stock checker and importers plus imported design comparison",
+    "designs": 15,
+    "callers": "cd7e5d905b06f1bb7cc42a89f9f1566c4b01f4ff33f240346703f57e74a34fda"
+  },
+  "slot_replay": {
+    "names": [
+      "selected_refusals",
+      "the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+      "the_slot_check_is_cheap"
+    ],
+    "output": "\nrunning 3 tests\ntest selected_refusals ... ok\ntest the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design ... ok\ntest the_slot_check_is_cheap ... ok\n\nsuccesses:\n\n---- the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design stdout ----\ncheck_slots on the clone's design (71 tokens): one touched name 43.25\u00b5s, every chain 40.625\u00b5s (median of 5, warm)\n\n\nsuccesses:\n    selected_refusals\n    the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design\n    the_slot_check_is_cheap\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n",
+    "callers": "9172a4afed8745377f34cb24d0a5d818f9860f242ccedf1e27a20ac31c8c501f"
+  },
+  "binding_bypasses_refused": [
+    "append",
+    "cl_anatomy_slot_check_slots",
+    "cl_anatomy_slot_slot_chains_from_ir",
+    "cli_digest",
+    "cli_forma_admission",
+    "cli_forma_admission_with_overlay",
+    "cli_forma_design",
+    "cli_forma_known",
+    "cli_forma_known_under",
+    "cli_forma_run",
+    "cli_forma_serve_run",
+    "cli_forma_svgs",
+    "cli_fs_commit",
+    "cli_fs_counted",
+    "cli_fs_eval",
+    "cli_fs_fold",
+    "cli_fs_format",
+    "cli_fs_ir_plan",
+    "cli_fs_issued",
+    "cli_fs_journal",
+    "cli_fs_leaf",
+    "cli_fs_modes",
+    "cli_fs_path_key",
+    "cli_fs_profiled",
+    "cli_fs_protocol",
+    "cli_fs_recover",
+    "cli_fs_refusals",
+    "cli_fs_route",
+    "cli_fs_stale",
+    "forma_format",
+    "forma_lines",
+    "forma_parse",
+    "issue",
+    "read_part",
+    "select",
+    "start",
+    "vacant",
+    "writer"
+  ],
+  "rust_substitutions": {
+    "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -lstatic=chains -o control --cfg skip=\"<entry>\" && ./control <entry>",
+    "callers": "fddac3926d2029440e3fd6846022dfb8a86f84faa1239cd1f4dc545b7d32a543",
+    "refused": [
+      "append",
+      "cl_anatomy_slot_check_slots",
+      "cl_anatomy_slot_slot_chains_from_ir",
+      "cli_digest",
+      "cli_forma_admission",
+      "cli_forma_admission_with_overlay",
+      "cli_forma_design",
+      "cli_forma_known",
+      "cli_forma_known_under",
+      "cli_forma_run",
+      "cli_forma_serve_run",
+      "cli_forma_svgs",
+      "cli_fs_commit",
+      "cli_fs_counted",
+      "cli_fs_eval",
+      "cli_fs_fold",
+      "cli_fs_format",
+      "cli_fs_ir_plan",
+      "cli_fs_issued",
+      "cli_fs_journal",
+      "cli_fs_leaf",
+      "cli_fs_modes",
+      "cli_fs_path_key",
+      "cli_fs_profiled",
+      "cli_fs_protocol",
+      "cli_fs_recover",
+      "cli_fs_refusals",
+      "cli_fs_route",
+      "cli_fs_stale",
+      "forma_format",
+      "forma_lines",
+      "forma_parse",
+      "issue",
+      "read_part",
+      "select",
+      "start",
+      "vacant",
+      "writer"
+    ]
+  },
+  "additional_failures": [],
+  "reference_only": [],
+  "integrated": false,
+  "assigned_replay": {
+    "method": "source inspection of each selected case and its subprocess helpers",
+    "direct_library_calls": [
+      "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+      "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+      "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
+      "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+      "forma_serve_slots::the_slot_check_is_cheap",
+      "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design"
+    ],
+    "through_binary": {
+      "forma_cli": 7,
+      "forma_serve": 22,
+      "forma_serve_base": 4,
+      "forma_serve_contract": 8,
+      "forma_serve_rows": 16,
+      "forma_serve_shadow_columns": 6,
+      "forma_serve_slots": 10
+    },
+    "separate_native_tests": [
+      "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+      "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+      "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
+      "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+      "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+      "forma_serve_slots::the_slot_check_is_cheap"
+    ],
+    "unreplayed": [],
+    "total_by_module": {
+      "forma_cli": 10,
+      "forma_serve": 22,
+      "forma_serve_base": 5,
+      "forma_serve_contract": 8,
+      "forma_serve_rows": 16,
+      "forma_serve_shadow_columns": 6,
+      "forma_serve_slots": 12
+    }
+  },
+  "mutations": [
+    {
+      "seeded": 40,
+      "refused": 40,
+      "table_hash": "33c5a61d27d4edb704e87bf9d0907c220f23c12d3a61ca1dd3c99682818f8dc4",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate framing.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py framing --run python3 -B oracle/fast.py --out oracle/mutations/framing.tsv",
+      "exit": 0,
+      "output": "kmutate: framing.lsrk: 102 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: framing.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: framing.lsrk: the fast command refused 40; the whole command ran on the other 0\n"
+    },
+    {
+      "seeded": 40,
+      "refused": 40,
+      "table_hash": "6d2316eeff5a5e7c44ea34ae8749c1b28910265c10730a62397f147f787f70e0",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate command.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py command --run python3 -B oracle/fast.py --out oracle/mutations/command.tsv",
+      "exit": 0,
+      "output": "kmutate: command.lsrk: 338 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: command.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: command.lsrk: the fast command refused 40; the whole command ran on the other 0\n"
+    },
+    {
+      "seeded": 40,
+      "refused": 39,
+      "table_hash": "2ff04af7bcd81f38d6daa56fff30090d941a10c67c6495ec6de559bcbe62f4f6",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate protocol.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py protocol --run python3 -B oracle/fast.py --out oracle/mutations/protocol.tsv",
+      "exit": 1,
+      "output": "kmutate: protocol.lsrk: 259 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: protocol.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: protocol.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED protocol.lsrk:59  `false` -> `true`   var object=false\n"
+    },
+    {
+      "seeded": 40,
+      "refused": 39,
+      "table_hash": "4790a32af42a6fcbe1dc9a463b9794dddd3e7a7e5dd4386eac0e17a839d36662",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate journal.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py journal --run python3 -B oracle/fast.py --out oracle/mutations/journal.tsv",
+      "exit": 1,
+      "output": "kmutate: journal.lsrk: 457 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: journal.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: journal.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED journal.lsrk:141  `n%4!=0` -> `false`   if n%4!=0: return -2\n"
+    },
+    {
+      "seeded": 40,
+      "refused": 33,
+      "table_hash": "bc9004ddad119fd136a5bdadd083d8c960991fa52a732f647b99fa118c1eca2f",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate revisions.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py revisions --run python3 -B oracle/fast.py --out oracle/mutations/revisions.tsv",
+      "exit": 1,
+      "output": "kmutate: revisions.lsrk: 191 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: revisions.lsrk: 40 seeded, 33 refused, 0 timed out, 7 SURVIVED\nkmutate: revisions.lsrk: the fast command refused 33; the whole command ran on the other 7\n  SURVIVED revisions.lsrk:9  `<` -> `<=`   while i<end:\n  SURVIVED revisions.lsrk:17  `not cli_fe_valid(s)` -> `false`   if not cli_fe_valid(s): return -2\n  SURVIVED revisions.lsrk:23  `edits>n-stop` -> `false`   if edits>n-stop: return -2\n  SURVIVED revisions.lsrk:25  `>` -> `>=`   if seen>(n-start)/2 or (n-start)%2!=0: return -2\n  SURVIVED revisions.lsrk:25  `or` -> `and`   if seen>(n-start)/2 or (n-start)%2!=0: return -2\n  SURVIVED revisions.lsrk:40  `p==stale.len` -> `false`   if p==stale.len: return -1\n  SURVIVED revisions.lsrk:47  `p==stale.len` -> `false`   if p==stale.len: return -1\n"
+    },
+    {
+      "seeded": 40,
+      "refused": 36,
+      "table_hash": "e81d32b47098e1815aafb065d0eb9d87256746afc96c5478d66c974898c300f9",
+      "hash": "8f8e9bd9af1cff01259dcde400dba177f2828dee3d1795a383aa36516a796d1d",
+      "command": "kmutate admission.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/fast.py admission --run python3 -B oracle/fast.py --out oracle/mutations/admission.tsv",
+      "exit": 1,
+      "output": "kmutate: admission.lsrk: 297 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: admission.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED\nkmutate: admission.lsrk: the fast command refused 36; the whole command ran on the other 4\n  SURVIVED admission.lsrk:17  `or` -> `and`   if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15\n  SURVIVED admission.lsrk:17  `>=` -> `>`   if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15\n  SURVIVED admission.lsrk:33  `op==10` -> `false`   else if op==10:\n  SURVIVED admission.lsrk:88  `>` -> `>=`   if start>data.len or length>data.len-start: return -2\n"
+    }
+  ],
+  "review": {
+    "test_sha256": "d97b8d268c552ba9ea91f0aedab4294aea189d1efe8032eee2426880a7dd01a4",
+    "refused": [
+      [
+        "journal.lsrk",
+        "141",
+        "n%4!=0",
+        "false",
+        4,
+        "laser_test_cli_fs_journal_incomplete",
+        "1"
+      ],
+      [
+        "revisions.lsrk",
+        "9",
+        "<",
+        "<=",
+        8,
+        "laser_test_cli_fs_stale_bounds",
+        "1"
+      ],
+      [
+        "revisions.lsrk",
+        "17",
+        "not cli_fe_valid(s)",
+        "false",
+        4,
+        "laser_test_cli_fs_stale_bounds",
+        "1"
+      ],
+      [
+        "revisions.lsrk",
+        "23",
+        "edits>n-stop",
+        "false",
+        4,
+        "laser_test_cli_fs_stale_bounds",
+        "2"
+      ],
+      [
+        "revisions.lsrk",
+        "25",
+        ">",
+        ">=",
+        8,
+        "laser_test_cli_fs_stale_bounds",
+        "0"
+      ],
+      [
+        "revisions.lsrk",
+        "25",
+        "or",
+        "and",
+        21,
+        "laser_test_cli_fs_stale_bounds",
+        "0"
+      ],
+      [
+        "revisions.lsrk",
+        "40",
+        "p==stale.len",
+        "false",
+        5,
+        "laser_test_cli_fs_stale_bounds",
+        "1"
+      ],
+      [
+        "revisions.lsrk",
+        "47",
+        "p==stale.len",
+        "false",
+        6,
+        "laser_test_cli_fs_stale_bounds",
+        "1"
+      ],
+      [
+        "admission.lsrk",
+        "17",
+        "or",
+        "and",
+        24,
+        "laser_test_cli_fs_admission_bad_completion",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "17",
+        "or",
+        "and",
+        37,
+        "laser_test_cli_fs_admission_bad_completion",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "17",
+        "or",
+        "and",
+        46,
+        "laser_test_cli_fs_admission_bad_completion",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "17",
+        ">=",
+        ">",
+        52,
+        "laser_test_cli_fs_admission_bad_completion",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "33",
+        "op==10",
+        "false",
+        9,
+        "laser_test_cli_fs_admission_bad_completion",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "88",
+        ">",
+        ">=",
+        11,
+        "laser_test_cli_fs_svg_empty_end",
+        "0"
+      ],
+      [
+        "admission.lsrk",
+        "88",
+        ">",
+        ">=",
+        30,
+        "laser_test_cli_fs_svg_empty_end",
+        "0"
+      ]
+    ],
+    "equivalent": [
+      [
+        "protocol.lsrk",
+        "59",
+        "false",
+        "true"
+      ]
+    ],
+    "survived": [],
+    "hash": "8fbddf2ce7db65ba8832e820411ee8275c54817332166a38b022374d8dfcac53"
+  },
+  "history_mutations": {
+    "hash": "101e95f20ec768329b1e03a55de0466c4fb6d89ce12c5fbc16d07fb55f07fe8b",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "table_hash": "6ac9a2cb06c4cf2722c2ccefd8eb5aafcee46eb9fc5cce4c22d66b5dd87041be",
+    "command": "kmutate history.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/history.py fast --run python3 -B oracle/history.py test --out oracle/mutations/history.tsv",
+    "exit": 1,
+    "output": "kmutate: history.lsrk: 386 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: history.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: history.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED history.lsrk:126  `>` -> `>=`   if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0\n",
+    "seeded": 40,
+    "refused": 39
+  },
+  "history_review": {
+    "hash": "d0cec2a5e8a889d89b177a20805693bd465fcbce04fb68d2bce9ec5034c1f16b",
+    "command": "$LASER test limit.lsrk --native-timeout-ms 3600000 --json",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "results": [
+      {
+        "column": null,
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "passed"
+          }
+        ]
+      },
+      {
+        "column": 4,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "failed"
+          }
+        ]
+      },
+      {
+        "column": 57,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "failed"
+          }
+        ]
+      }
+    ],
+    "refused": 1
+  },
+  "presentation_mutations": {
+    "command": "kmutate presentation.lsrk --root . --max 40 --seed 173 --jobs 2 --fast python3 -B oracle/presentation.py fast --run python3 -B oracle/presentation.py test --out oracle/mutations/presentation.tsv",
+    "exit": 0,
+    "output": "kmutate: presentation.lsrk: 222 possible faults, trying 40; unchanged copy passed in 3 s\nkmutate: presentation.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\nkmutate: presentation.lsrk: the fast command refused 40; the whole command ran on the other 0\n",
+    "seeded": 40,
+    "refused": 40,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "hash": "6996e35b793def1a494a259fb5225d319eb0b2ac2298b4aab25239f7e76ca6b2",
+    "table_hash": "496986dcbbf43c9716d7dee9a622cd1542d567ea7f4db8bc7a273f36ba8b32e0"
+  },
+  "diagnostics_mutations": {
+    "command": "kmutate diagnostics.lsrk --root . --max 40 --seed 173 --jobs 2 --fast python3 -B oracle/diagnostics.py fast --run python3 -B oracle/diagnostics.py test --out oracle/mutations/diagnostics.tsv",
+    "exit": 1,
+    "output": "kmutate: diagnostics.lsrk: 145 possible faults, trying 40; unchanged copy passed in 35 s\nkmutate: diagnostics.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\nkmutate: diagnostics.lsrk: the fast command refused 37; the whole command ran on the other 3\n  SURVIVED diagnostics.lsrk:17  `>=` -> `>`   if src.len-at>=8 and src.eq_at(at,b\"color(--\"):\n  SURVIVED diagnostics.lsrk:48  `<` -> `<=`   if pos<0: return pos\n  SURVIVED diagnostics.lsrk:50  `<` -> `<=`   if n<0: return n\n",
+    "seeded": 40,
+    "refused": 37,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "hash": "e921d59fc03a69b0816e34b0b5bd4f3b9d7ba8c60480cd6243f08f778966cf93",
+    "table_hash": "e55c0d22e4b355bde73a70dde72925e6025cc7b1d92a054e09b79ff1f56a77bd"
+  },
+  "diagnostics_review": {
+    "commands": [
+      "$LASER build follow.lsrk --release --lean --target=wasm32",
+      "node oracle/diagnostics_review.mjs base change1 change3 change5 change7 change9 change10 change11 change13 change14 change17 change18 change20 change21 change24 change25 change29 change31 change32 change33 change36 change39"
+    ],
+    "hash": "54154db1f7d41050abb40af22458bdfb210fdbe1259b4085c2fad4c6c9d05d1a",
+    "results": {
+      "change1": {
+        "row": 2,
+        "line": 8,
+        "column": 22,
+        "original": "refused",
+        "id": "change1",
+        "refusal": {
+          "name": "laser_test_cli_fs_change1_profile_location",
+          "status": 0
+        }
+      },
+      "change3": {
+        "row": 4,
+        "line": 11,
+        "column": 9,
+        "original": "refused",
+        "id": "change3",
+        "refusal": {
+          "name": "laser_test_cli_fs_change3_profile_location",
+          "status": 0
+        }
+      },
+      "change5": {
+        "row": 6,
+        "line": 12,
+        "column": 9,
+        "original": "refused",
+        "id": "change5",
+        "refusal": {
+          "name": "laser_test_cli_fs_change5_profile_location",
+          "status": 0
+        }
+      },
+      "change7": {
+        "row": 8,
+        "line": 13,
+        "column": 14,
+        "original": "refused",
+        "id": "change7",
+        "refusal": {
+          "name": "laser_test_cli_fs_change7_profile_location",
+          "status": 0
+        }
+      },
+      "change9": {
+        "row": 10,
+        "line": 15,
+        "column": 13,
+        "original": "refused",
+        "id": "change9",
+        "refusal": {
+          "name": "laser_test_cli_fs_change9_profile_location",
+          "status": 0
+        }
+      },
+      "change10": {
+        "row": 11,
+        "line": 16,
+        "column": 11,
+        "original": "refused",
+        "id": "change10",
+        "refusal": {
+          "name": "laser_test_cli_fs_change10_profile_location",
+          "status": 1
+        }
+      },
+      "change11": {
+        "row": 12,
+        "line": 16,
+        "column": 20,
+        "original": "refused",
+        "id": "change11",
+        "refusal": {
+          "name": "laser_test_cli_fs_change11_profile_location",
+          "status": 1
+        }
+      },
+      "change13": {
+        "row": 14,
+        "line": 17,
+        "column": 21,
+        "original": "refused",
+        "id": "change13",
+        "refusal": {
+          "name": "laser_test_cli_fs_change13_profile_location",
+          "status": 1
+        }
+      },
+      "change14": {
+        "row": 15,
+        "line": 17,
+        "column": 17,
+        "original": "SURVIVED",
+        "id": "change14",
+        "refusal": {
+          "name": "laser_test_cli_fs_change14_summary_boundary",
+          "status": 0
+        }
+      },
+      "change17": {
+        "row": 18,
+        "line": 34,
+        "column": 6,
+        "original": "refused",
+        "id": "change17",
+        "refusal": {
+          "name": "laser_test_cli_fs_change17_admission_rows",
+          "status": 0
+        }
+      },
+      "change18": {
+        "row": 19,
+        "line": 34,
+        "column": 6,
+        "original": "refused",
+        "id": "change18",
+        "refusal": {
+          "name": "laser_test_cli_fs_change18_admission_rows",
+          "status": 1
+        }
+      },
+      "change20": {
+        "row": 21,
+        "line": 37,
+        "column": 17,
+        "original": "refused",
+        "id": "change20",
+        "refusal": {
+          "name": "laser_test_cli_fs_change20_admission_rows",
+          "status": 2
+        }
+      },
+      "change21": {
+        "row": 22,
+        "line": 37,
+        "column": 7,
+        "original": "refused",
+        "id": "change21",
+        "refusal": {
+          "name": "laser_test_cli_fs_change21_admission_rows",
+          "status": 0
+        }
+      },
+      "change24": {
+        "row": 25,
+        "line": 38,
+        "column": 11,
+        "original": "refused",
+        "id": "change24",
+        "refusal": {
+          "name": "laser_test_cli_fs_change24_admission_rows",
+          "status": 1
+        }
+      },
+      "change25": {
+        "row": 26,
+        "line": 42,
+        "column": 5,
+        "original": "refused",
+        "id": "change25",
+        "refusal": {
+          "name": "laser_test_cli_fs_change25_admission_rows",
+          "status": 0
+        }
+      },
+      "change29": {
+        "row": 30,
+        "line": 48,
+        "column": 8,
+        "original": "SURVIVED",
+        "id": "change29",
+        "refusal": {
+          "name": "laser_test_cli_fs_change29_summary_boundary",
+          "status": 0
+        }
+      },
+      "change31": {
+        "row": 32,
+        "line": 49,
+        "column": 43,
+        "original": "refused",
+        "id": "change31",
+        "refusal": {
+          "name": "laser_test_cli_fs_change31_summary_oracle",
+          "status": 0
+        }
+      },
+      "change32": {
+        "row": 33,
+        "line": 50,
+        "column": 5,
+        "original": "refused",
+        "id": "change32",
+        "refusal": {
+          "name": "laser_test_cli_fs_change32_summary_oracle",
+          "status": 0
+        }
+      },
+      "change33": {
+        "row": 34,
+        "line": 50,
+        "column": 6,
+        "original": "SURVIVED",
+        "id": "change33",
+        "refusal": null,
+        "proof": "base_digits starts size at one and returns either a positive byte count or -1. Zero is unreachable."
+      },
+      "change36": {
+        "row": 37,
+        "line": 63,
+        "column": 37,
+        "original": "refused",
+        "id": "change36",
+        "refusal": {
+          "name": "laser_test_cli_fs_change36_summary_oracle",
+          "status": 0
+        }
+      },
+      "change39": {
+        "row": 40,
+        "line": 68,
+        "column": 5,
+        "original": "refused",
+        "id": "change39",
+        "refusal": {
+          "name": "laser_test_cli_fs_change39_summary_oracle",
+          "status": 0
+        }
+      }
+    },
+    "equivalent": [
+      "change33"
+    ],
+    "complete": true,
+    "refused": 39
+  }
+}

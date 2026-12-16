@@ -5,12 +5,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "c570b1e56658d40b8cd4510dc4f3089a53fb4a9c2bb71d222a061e0c5cd269c4"
+      "module": "c570b1e56658d40b8cd4510dc4f3089a53fb4a9c2bb71d222a061e0c5cd269c4",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -44,7 +45,8 @@
         "seconds": "1",
         "source": "if i<list.len: return i+1"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "menus": {
     "inputs": {
@@ -52,12 +54,14 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
-      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
-      "limit": 3,
-      "module": "ee840f0fc6d0b21bb6a09946bad5a034b6f8a04cb7adeb91d280084ed674fb9e"
+      "module": "ee840f0fc6d0b21bb6a09946bad5a034b6f8a04cb7adeb91d280084ed674fb9e",
+      "vectors": "987dd2c286118244d34c1d9ca731bdef786ad91ecd1ab02529104ec57aae62a5",
+      "limit": 8,
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "fast": "25635e8e5f43e5d4543b02394fcdd69ae87dce66875753a24de08313fec0f5e4"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -78,8 +82,48 @@
         "was": "plus or cl_same(a: key, b: b\"Plus\")",
         "became": "true",
         "result": "refused",
-        "seconds": "5",
+        "seconds": "2",
         "source": "if plus or cl_same(a: key, b: b\"Plus\"): return mods==0"
+      },
+      {
+        "file": "menus.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if mods==2: return c==104 or c==119 or c==109 or c==102 or c==116 or c==100"
+      },
+      {
+        "file": "menus.lsrk",
+        "line": "91",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if mods==2: return c==104 or c==119 or c==109 or c==102 or c==116 or c==100"
+      },
+      {
+        "file": "menus.lsrk",
+        "line": "105",
+        "class": "1",
+        "was": "plus",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if plus: end-=1"
+      },
+      {
+        "file": "menus.lsrk",
+        "line": "131",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while i<s.len:"
       },
       {
         "file": "menus.lsrk",
@@ -88,8 +132,18 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "5",
+        "seconds": "3",
         "source": "if seen or not cl_controls_starts(s: item, word: b\"close-window=\") or not cl_controls_chord(item.tail(13)): return false"
+      },
+      {
+        "file": "menus.lsrk",
+        "line": "165",
+        "class": "1",
+        "was": "p==0 or cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b\"button\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if p==0 or cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b\"button\"): return 0"
       }
     ]
   },
@@ -99,12 +153,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "20ad9ff5bf069b723087a72a8b35aa16080ff09dde5f05a7eff287e06ab2da67"
+      "module": "20ad9ff5bf069b723087a72a8b35aa16080ff09dde5f05a7eff287e06ab2da67",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "ec63ca18c227f23a12ac68b8f0b506e8dd6cbdbdf2093a232e11878a648600b9"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -138,7 +193,8 @@
         "seconds": "2",
         "source": "if as_u32(q[p+4])==1 and s.len>0 and not cl_controls_starts(s: s, word: b\"symbol:\"):"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "popover_surface": {
     "inputs": {
@@ -146,12 +202,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "72e9c317109ed82bdee0e8fffc7c5ab03d9f039f629f755f1868b5bbbc9011ae"
+      "module": "72e9c317109ed82bdee0e8fffc7c5ab03d9f039f629f755f1868b5bbbc9011ae",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "51577878447327cf4b59f9d524bc576aa2c9e4e5a67c22d06fc2df015ed60995"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -185,7 +242,8 @@
         "seconds": "3",
         "source": "if not cl_controls_find(q:, list: list, names: b\"popover\", last: false)!=0 or cl_controls_authored(q:, list:): return 0"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "alert_parts": {
     "inputs": {
@@ -193,12 +251,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "fcfb893bcd826713b211713dc67dcb9ce3f7fa4d688094915cf13fed8b62563f"
+      "module": "fcfb893bcd826713b211713dc67dcb9ce3f7fa4d688094915cf13fed8b62563f",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "e35b5612817973707f26e398aad9612814297f348dbdb8e3ac57448ae6daa211"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -232,7 +291,8 @@
         "seconds": "3",
         "source": "if cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false): return 0"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "controls": {
     "inputs": {
@@ -240,12 +300,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "70b9fe28bf34814457f9f71833a74f26eb7bb658d8df2fd4cc6049149cbbea0c"
+      "module": "70b9fe28bf34814457f9f71833a74f26eb7bb658d8df2fd4cc6049149cbbea0c",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "019cc5b2e42981243a8570c2bb39a8a290804d170ff497afbed2ead770419a03"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -279,7 +340,8 @@
         "seconds": "6",
         "source": "if extra!=0:"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "interactions": {
     "inputs": {
@@ -287,12 +349,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "55576c09c413d452921291fd239cfef93b194d5956e333eaa0220b8c55a3981e"
+      "module": "55576c09c413d452921291fd239cfef93b194d5956e333eaa0220b8c55a3981e",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "986cdc83dc96cd8d13d1580a5e385dec3dabda86257c4650df5c48ee34c55571"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -326,7 +389,8 @@
         "seconds": "2",
         "source": "if as_u32(q[v+4])!=1 or not cl_controls_local(q.tail(v+9).take(q.read_u32_le(v+5))):"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "menu_rows": {
     "inputs": {
@@ -334,12 +398,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "8c4454d0efc32759c02b006f9f04e9fd83f1ad9a739d2736a54b4a542d5e4bca"
+      "module": "8c4454d0efc32759c02b006f9f04e9fd83f1ad9a739d2736a54b4a542d5e4bca",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "ebd8b9745823ca82d11dae2d4c5a7388ce241b3a25cc3b635df3262d0defb357"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -373,7 +438,8 @@
         "seconds": "3",
         "source": "if action==0 or cl_controls_fold(s: q.tail(action+9).take(q.read_u32_le(action+5)), words: b\"hide\"): return 0"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "headings": {
     "inputs": {
@@ -381,15 +447,27 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
-      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
-      "limit": 3,
-      "module": "e247cfdb15cdc853030592f01c6fc6a0c0fe893234e744f0c5164292287c735d"
+      "module": "e247cfdb15cdc853030592f01c6fc6a0c0fe893234e744f0c5164292287c735d",
+      "vectors": "67a3fc532ee55d7e53f0e7d6eef3057ebde5f442a64d835c3bf196fe07ea5258",
+      "limit": 8,
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "fast": "45199a91c3b4a2d87de208ba8b7eeea9b736fe0427553739a59f518c524efcc6"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
+      {
+        "file": "headings.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "cl_same(a: q.tail(a+9).take(q.read_u32_le(a+5)), b: b\"role\") and cl_controls_is(q:, p: a, words: b\"heading\")",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if cl_same(a: q.tail(a+9).take(q.read_u32_le(a+5)), b: b\"role\") and cl_controls_is(q:, p: a, words: b\"heading\"): break"
+      },
       {
         "file": "headings.lsrk",
         "line": "44",
@@ -407,8 +485,28 @@
         "was": "dst.len<4",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "2",
         "source": "if dst.len<4: return CL_NONE"
+      },
+      {
+        "file": "headings.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while p<q.read_u32_le(level):"
+      },
+      {
+        "file": "headings.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if n>=dst.len: return CL_NONE"
       },
       {
         "file": "headings.lsrk",
@@ -417,8 +515,28 @@
         "was": "n==first",
         "became": "false",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "4",
         "source": "if n==first:"
+      },
+      {
+        "file": "headings.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "n==first",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n==first:"
+      },
+      {
+        "file": "headings.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "n>=dst.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>=dst.len: return CL_NONE"
       }
     ]
   },
@@ -428,12 +546,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "da501306b52efe457efe4e2c1cacff0d255ccc7f68b8d57d3198a19ae006f6f7"
+      "module": "da501306b52efe457efe4e2c1cacff0d255ccc7f68b8d57d3198a19ae006f6f7",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "fbd2b0d64a3b7817c9aa43f32b56db53ab73dd3aa68e5497ac8e252dfcee53ce"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -467,7 +586,8 @@
         "seconds": "2",
         "source": "if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b\"hr\") and nodes<q.len and cl_controls_child(q:, p: nodes)!=q.read_u32_le(nodes):"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "bindings": {
     "inputs": {
@@ -475,12 +595,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "e36a9903f674d0a680849322b67c61151bd53fb89b24112d1c46793f0e3edb54"
+      "module": "e36a9903f674d0a680849322b67c61151bd53fb89b24112d1c46793f0e3edb54",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "f83cd8cc1bffce170f12392189674ef16ba61626d77e682de8bbef0319e8d78e"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -514,7 +635,8 @@
         "seconds": "11",
         "source": "if k!=1 and k!=4 and k!=5: return 0"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "view": {
     "inputs": {
@@ -522,12 +644,14 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
-      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
+      "module": "c5f274ec47e1f9fbc3c88af73e7867e819ef76b7c7cba9474c8726e8c2faeb11",
+      "vectors": "aaf40be8828fc3826043da94503909499fa7d644c716255c4e1f5ea9053b27d2",
       "limit": 3,
-      "module": "c5f274ec47e1f9fbc3c88af73e7867e819ef76b7c7cba9474c8726e8c2faeb11"
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "fast": "25635e8e5f43e5d4543b02394fcdd69ae87dce66875753a24de08313fec0f5e4"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -538,7 +662,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "22",
+        "seconds": "",
         "source": "if i-start>=s.len or cl_style_lower(s[i-start])!=words[i]: same=false"
       },
       {
@@ -548,7 +672,7 @@
         "was": "cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names)",
         "became": "true",
         "result": "refused",
-        "seconds": "20",
+        "seconds": "",
         "source": "if cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names):"
       },
       {
@@ -558,10 +682,11 @@
         "was": "fmt[i]==2",
         "became": "false",
         "result": "refused",
-        "seconds": "20",
+        "seconds": "",
         "source": "else if fmt[i]==2:"
       }
-    ]
+    ],
+    "log": "kmutate: view.lsrk: 186 possible faults, trying 3; unchanged copy passed in 18 s\nkmutate: view.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\nkmutate: view.lsrk: the fast command refused 3; the whole command ran on the other 0\n"
   },
   "fields": {
     "inputs": {
@@ -569,15 +694,27 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
-      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
-      "limit": 3,
-      "module": "33eb03091fff25a672670fe8c94449e94d9a31acf7f3883443168201e6f2f095"
+      "module": "33eb03091fff25a672670fe8c94449e94d9a31acf7f3883443168201e6f2f095",
+      "vectors": "36a64bb0287122dd85d1a1f9de1f1d7d99c95bcea9774e9dcf90112c5edc8a8f",
+      "limit": 8,
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "fast": "25635e8e5f43e5d4543b02394fcdd69ae87dce66875753a24de08313fec0f5e4"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
+      {
+        "file": "fields.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while p<q.read_u32_le(attr):"
+      },
       {
         "file": "fields.lsrk",
         "line": "86",
@@ -585,8 +722,18 @@
         "was": "not reset",
         "became": "true",
         "result": "refused",
-        "seconds": "10",
+        "seconds": "12",
         "source": "if not reset: return CL_TAGS_OUTLINE"
+      },
+      {
+        "file": "fields.lsrk",
+        "line": "89",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if k>=1 and k<=3: args[0]=k"
       },
       {
         "file": "fields.lsrk",
@@ -595,7 +742,7 @@
         "was": "or",
         "became": "and",
         "result": "SURVIVED",
-        "seconds": "10",
+        "seconds": "11",
         "source": "if n==0 or n==CL_NONE: return CL_NONE"
       },
       {
@@ -605,8 +752,38 @@
         "was": "n==0 or n==CL_NONE",
         "became": "true",
         "result": "refused",
-        "seconds": "12",
+        "seconds": "2",
         "source": "if n==0 or n==CL_NONE: return CL_NONE"
+      },
+      {
+        "file": "fields.lsrk",
+        "line": "141",
+        "class": "1",
+        "was": "id==53",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if id==53: return cl_put(edit dst:, pos: 0, part: b\"border-top-color\")"
+      },
+      {
+        "file": "fields.lsrk",
+        "line": "166",
+        "class": "1",
+        "was": "b<q.read_u32_le(bindings)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while b<q.read_u32_le(bindings):"
+      },
+      {
+        "file": "fields.lsrk",
+        "line": "183",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if n==CL_NONE: return CL_NONE"
       }
     ]
   },
@@ -616,12 +793,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "2b1b8c835fe3a10878ff38b5e5aded76c6d146fe438bd0deab9bf554ff17d7cf"
+      "module": "2b1b8c835fe3a10878ff38b5e5aded76c6d146fe438bd0deab9bf554ff17d7cf",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "341d71a8d407dc2df3760a6c41442d2a65406f80892d3ab537351fcb052b3451"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -655,7 +833,8 @@
         "seconds": "10",
         "source": "if code==33: return cl_controls_error(edit dst:, at:, fmt: b\"lower-button-style-attr\\x00a native button's title and image are fixed in number: no `for` inside it; write a custom `button` for repeated children\", x:, y:)"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "native": {
     "inputs": {
@@ -663,12 +842,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "233bdd5c7f3695c98e383258d043f1d9cd9ade8299702cd3386d9f034454c4a5"
+      "module": "233bdd5c7f3695c98e383258d043f1d9cd9ade8299702cd3386d9f034454c4a5",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "476c9fc3eabaca0c1b1bce9c8206201021de34a36277618a13be93a6b1c0041e"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -702,7 +882,8 @@
         "seconds": "10",
         "source": "if symbol==0: return cl_controls_reason(edit dst:, at: p, code: 31, x: tag, y: b\"\")"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "faces": {
     "inputs": {
@@ -710,12 +891,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "8e10db9614a3b23983885d84062c7af03a941884c1fb8705ff0a1578e7793869"
+      "module": "8e10db9614a3b23983885d84062c7af03a941884c1fb8705ff0a1578e7793869",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "341d71a8d407dc2df3760a6c41442d2a65406f80892d3ab537351fcb052b3451"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -749,7 +931,8 @@
         "seconds": "4",
         "source": "if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b\"aria-label\") and cl_controls_empty(q:, v: cl_controls_child(q:, p: p))==2: labelled=true"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "buttons": {
     "inputs": {
@@ -757,12 +940,13 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
       "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
       "limit": 3,
-      "module": "5dcb13de4a47dd7373da788c7e922e1efb4d80c6b2fad1943eaed40fd47887e9"
+      "module": "5dcb13de4a47dd7373da788c7e922e1efb4d80c6b2fad1943eaed40fd47887e9",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
+      "vectors": "2e2385f20827f55e15fb8931a03d738582e846bba720906378f888ed9fbd9adb"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -796,7 +980,8 @@
         "seconds": "6",
         "source": "if cl_controls_one(s: id, words: b\"lower-button-content|lower-button-style-attr\"): kind=1"
       }
-    ]
+    ],
+    "original_suite": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce"
   },
   "dispatch": {
     "inputs": {
@@ -804,12 +989,14 @@
       "joined": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
       "shared": "4a8a0c7619c7ef2c931059c7ef2b263ff15a06caf7db957d9c7e9f45a8fadc02",
       "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
-      "tests": "5f0db2f5f2412fd872d42ac5704d857d8b0987e218a4e4ebf257705ed567f0ce",
+      "tests": "51dd4ba6833404ee7b77ab98d473e095de4151f947e0de85fed67fe5c6027227",
       "builder": "55b7dda146cf88d8e2cd460f8d0f9531b2afe476b7b5e3b7ed1170916fb1216b",
-      "kmutate": "4d66ececa7492bc811473cc0d94c3fa2a88a0bd07ce0923b5e787f980364a4fa",
       "seed": 41,
+      "module": "57a35238add07946a202e763e9a6a7182f4381ba232f2adeda8ef512db334128",
+      "vectors": "aaf40be8828fc3826043da94503909499fa7d644c716255c4e1f5ea9053b27d2",
       "limit": 3,
-      "module": "57a35238add07946a202e763e9a6a7182f4381ba232f2adeda8ef512db334128"
+      "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+      "fast": "25635e8e5f43e5d4543b02394fcdd69ae87dce66875753a24de08313fec0f5e4"
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rows": [
@@ -820,7 +1007,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "29",
+        "seconds": "25",
         "source": "while ends.len>0 and ends.at(ends.len-1)==p:"
       },
       {
@@ -830,7 +1017,7 @@
         "was": "op==20",
         "became": "false",
         "result": "refused",
-        "seconds": "27",
+        "seconds": "11",
         "source": "if op==20: return cl_controls_reply(edit dst:, code: cl_controls_button_context(tag: q.tail(9).take(q.read_u32_le(5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), menu_row: flag))"
       },
       {
@@ -840,7 +1027,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "21",
+        "seconds": "27",
         "source": "if op==36 and nodes<q.len:"
       }
     ]

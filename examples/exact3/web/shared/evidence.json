@@ -72,6 +72,43 @@
         "span end",
         "stored size"
       ]
+    },
+    "style_parts.lsrk": {
+      "tests": "style_parts_tests.lsrk",
+      "native64": {
+        "approved": 59,
+        "residual": 22
+      },
+      "wasm32": {
+        "approved": 59,
+        "residual": 22
+      },
+      "passed": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 8,
+      "refused": [
+        "live bound",
+        "static kind",
+        "static count",
+        "live count",
+        "nth step",
+        "link last",
+        "text length",
+        "declare bit",
+        "declared test",
+        "paint index",
+        "paint bound",
+        "load id",
+        "load length",
+        "store size",
+        "store span",
+        "stored size",
+        "span end"
+      ]
     }
   },
   "failures": [],
@@ -116,6 +153,28 @@
     "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json --native-timeout-ms 3600000"
+    "$LASER test $TMPDIR/seeded/file_map_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER verify style_parts.lsrk --lean --target=native64 --json",
+    "$LASER verify style_parts.lsrk --lean --target=wasm32 --json",
+    "$LASER test style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build style_parts_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/style_parts_tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/style_parts_tests.wasm 8",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000"
   ]
 }

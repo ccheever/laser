@@ -1,0 +1,38 @@
+from "capability.lsrk" import GcCapability, gc_capability_type
+from "data_codec.lsrk" import GDReader, gd_boundary, gd_inspect, gd_put
+
+// The registration selects the load body. The save cannot change it.
+// Status 0 accepted, 1 End, 2 Invalid (trailing bytes), 3 unknown slot.
+pub record GcCapabilityLoad:
+	status: u32
+	pos: u32
+	at: u32
+
+// Return the end offset, or MAX on refusal. A stateless callback
+// writes no bytes, so it contributes no entry to the save or digest.
+pub fn gc_capability_save(edit rows: Arena[GcCapability], slot: u32, edit dst: Slice[u8], at: u32) -> u32:
+	if slot>=rows.len or at>dst.len: return 4294967295
+	let row=rows.at(slot)
+	let kind=gc_capability_type(row.body)
+	if kind==0: return 4294967295
+	if kind==3 or kind==4: return at
+	return gd_put(edit dst:, at:, kind: 4, bits: row.value)
+
+// One bounded capability section. Decode into a detached World. As
+// in save.rs, a successful load mutates the detached slot before the
+// reader checks the section end. Discard that World on any failure.
+pub fn gc_capability_load(edit rows: Arena[GcCapability], slot: u32, src: Slice[u8]) -> GcCapabilityLoad:
+	let unknown=GcCapabilityLoad(status: 3, pos: 0, at: 0)
+	if slot>=rows.len: return unknown
+	var row=rows.at(slot)
+	let kind=gc_capability_type(row.body)
+	if kind==0: return unknown
+	var pos: u32=0
+	if kind!=3 and kind!=4:
+		let read=gd_inspect(src:, kind: 4, pos: 0)
+		if read.code!=0: return GcCapabilityLoad(status: read.code, pos: read.pos, at: read.at)
+		row.value=read.ty
+		rows[slot]=row
+		pos=read.pos
+	let result=gd_boundary(src:, pos:, op: 6, size: 0)
+	return GcCapabilityLoad(status: result.code, pos: result.pos, at: result.at)

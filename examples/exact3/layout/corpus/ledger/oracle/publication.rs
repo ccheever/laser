@@ -29,7 +29,7 @@ pub fn verify() -> Result<(), String> {
                 .map(|s| stored = s)
                 .map_err(|e| e.to_string()),
             3 => matched_seeds(corpus, set, &stored).and_then(|before| {
-                check_floor(
+                crate::lc_ledger::check_floor(
                     set,
                     &before,
                     &live.as_ref().unwrap()[set as usize].matched,
@@ -94,8 +94,9 @@ pub fn refresh(corpora: &[Corpus]) -> Result<(), String> {
             2 => fs::read_to_string(file())
                 .map(|s| stored = s)
                 .map_err(write),
-            3 => matched_seeds(corpora[i], set, &stored)
-                .and_then(|before| check_floor(set, &before, &runs[i][j].matched, true)),
+            3 => matched_seeds(corpora[i], set, &stored).and_then(|before| {
+                crate::lc_ledger::check_floor(set, &before, &runs[i][j].matched, true)
+            }),
             10 => fs::write(temp(), &runs[i][j].ledger).map_err(write),
             11 => fs::rename(temp(), file()).map_err(write),
             12 => fs::remove_file(temp()).map_err(write),

@@ -1,0 +1,22 @@
+{
+  "workload": "fractional tracks through LayoutJob with one-credit polls",
+  "pairs": 11,
+  "jobs_per_sample": 2000,
+  "k_change_pct_p25_median_p75": [
+    -23.04,
+    3.22,
+    52.72
+  ],
+  "control_change_pct_p25_median_p75": [
+    -48.87,
+    -12.7,
+    -1.58
+  ],
+  "tree": "bdeabeb730fd57d7ad2a1b3c271ca785f854f7ad",
+  "driver_sha256": "0f780388fc8d6904ae784a6cd1433c6b9235da62ca4f500d35dfcdf4bc00dc3e",
+  "samples_sha256": "edbea1891b6864f7f43b7da4148b6414d91b1580582f25d9def268dad431024b",
+  "binaries": {
+    "stock": "7c05b902e8369b3ba83246b72ee91298cb3a4631ecf1084be39d941a9cf7ffc8",
+    "integrated": "293364e0957833a9c95579b3e021449fa9a8b8d7ca49694eb19a8dae484f1e87"
+  }
+}
