@@ -1,4 +1,4 @@
-kmutate: manifest.lsrk: 259 possible faults, trying 259; unchanged copy passed in 7 s
+kmutate: manifest.lsrk: 259 possible faults, trying 259; unchanged copy passed in 4 s
 kmutate: manifest.lsrk: 259 seeded, 242 refused, 0 timed out, 17 SURVIVED
   SURVIVED manifest.lsrk:28  `<=` -> `<`   if reading and first<=line.len and line.len-first>=5:
   SURVIVED manifest.lsrk:57  `2` -> `1`   if rest.len<2 or rest[0]!=39: return 2

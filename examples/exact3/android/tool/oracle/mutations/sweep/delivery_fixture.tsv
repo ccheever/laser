@@ -1,157 +1,157 @@
 file	line	class	was	became	result	seconds	source
-delivery_fixture.lsrk	4	1	false	true	refused	3	if s.len>dst.len/2: return false
-delivery_fixture.lsrk	4	1	s.len>dst.len/2	true	refused	3	if s.len>dst.len/2: return false
+delivery_fixture.lsrk	4	1	false	true	refused	2	if s.len>dst.len/2: return false
+delivery_fixture.lsrk	4	1	s.len>dst.len/2	true	refused	2	if s.len>dst.len/2: return false
 delivery_fixture.lsrk	4	1	>	>=	refused	3	if s.len>dst.len/2: return false
 delivery_fixture.lsrk	4	1	s.len>dst.len/2	false	refused	3	if s.len>dst.len/2: return false
 delivery_fixture.lsrk	4	3	2	1	refused	3	if s.len>dst.len/2: return false
 delivery_fixture.lsrk	4	3	2	3	refused	3	if s.len>dst.len/2: return false
 delivery_fixture.lsrk	5	1	<	<=	refused	0	for i in 0..<s.len:
 delivery_fixture.lsrk	7	1	false	true	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
-delivery_fixture.lsrk	7	2	>>	<<	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
-delivery_fixture.lsrk	7	3	2	3	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
-delivery_fixture.lsrk	7	3	4	3	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
-delivery_fixture.lsrk	7	3	2	1	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
+delivery_fixture.lsrk	7	2	>>	<<	refused	2	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
+delivery_fixture.lsrk	7	3	2	3	refused	2	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
+delivery_fixture.lsrk	7	3	4	3	refused	2	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
+delivery_fixture.lsrk	7	3	2	1	refused	2	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
 delivery_fixture.lsrk	7	3	4	5	refused	3	dst[2*i]=base_hex_digit(n: v>>4,upper: false)
-delivery_fixture.lsrk	8	1	false	true	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
-delivery_fixture.lsrk	8	2	+	-	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
+delivery_fixture.lsrk	8	1	false	true	refused	2	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
+delivery_fixture.lsrk	8	2	+	-	refused	2	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	8	2	&	|	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	8	3	1	0	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	8	3	2	1	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
-delivery_fixture.lsrk	8	3	2	3	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
-delivery_fixture.lsrk	8	3	1	2	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
+delivery_fixture.lsrk	8	3	2	3	refused	2	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
+delivery_fixture.lsrk	8	3	1	2	refused	2	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	8	3	15	16	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	8	3	15	14	refused	3	dst[2*i+1]=base_hex_digit(n: v&15,upper: false)
 delivery_fixture.lsrk	9	1	true	false	refused	3	return true
 delivery_fixture.lsrk	15	3	32	33	refused	3	var seed: FixedArray[u8,32]=fixed_new()
 delivery_fixture.lsrk	15	3	32	31	refused	3	var seed: FixedArray[u8,32]=fixed_new()
 delivery_fixture.lsrk	16	1	<	<=	refused	0	for i in 0..<32: seed[i]=44
-delivery_fixture.lsrk	16	3	44	45	refused	3	for i in 0..<32: seed[i]=44
-delivery_fixture.lsrk	16	3	32	31	refused	3	for i in 0..<32: seed[i]=44
+delivery_fixture.lsrk	16	3	44	45	refused	2	for i in 0..<32: seed[i]=44
+delivery_fixture.lsrk	16	3	32	31	refused	2	for i in 0..<32: seed[i]=44
 delivery_fixture.lsrk	16	3	44	43	refused	3	for i in 0..<32: seed[i]=44
 delivery_fixture.lsrk	16	3	32	33	refused	3	for i in 0..<32: seed[i]=44
 delivery_fixture.lsrk	17	1	true	false	refused	3	return sc_pair_new(ok: true,seed: seed.as_slice(),edit pair:)==0
 delivery_fixture.lsrk	17	1	==	!=	refused	3	return sc_pair_new(ok: true,seed: seed.as_slice(),edit pair:)==0
-delivery_fixture.lsrk	17	3	0	1	refused	3	return sc_pair_new(ok: true,seed: seed.as_slice(),edit pair:)==0
-delivery_fixture.lsrk	22	1	!=	==	refused	3	if pair.len!=64: return -2
+delivery_fixture.lsrk	17	3	0	1	refused	2	return sc_pair_new(ok: true,seed: seed.as_slice(),edit pair:)==0
+delivery_fixture.lsrk	22	1	!=	==	refused	2	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	1	pair.len!=64	false	refused	3	if pair.len!=64: return -2
-delivery_fixture.lsrk	22	1	pair.len!=64	true	refused	3	if pair.len!=64: return -2
+delivery_fixture.lsrk	22	1	pair.len!=64	true	refused	2	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	2	-	+	refused	0	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	3	64	65	refused	3	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	3	2	3	refused	3	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	3	64	63	refused	3	if pair.len!=64: return -2
 delivery_fixture.lsrk	22	3	2	1	refused	3	if pair.len!=64: return -2
-delivery_fixture.lsrk	23	1	>	>=	refused	3	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	1	issued>0xffffffffffffffff-7776000	true	refused	3	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	1	>	>=	refused	2	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	1	issued>0xffffffffffffffff-7776000	true	refused	2	if issued>0xffffffffffffffff-7776000: return -3
 delivery_fixture.lsrk	23	1	issued>0xffffffffffffffff-7776000	false	refused	3	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	2	-	+	refused	3	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	2	-	+	refused	2	if issued>0xffffffffffffffff-7776000: return -3
 delivery_fixture.lsrk	23	2	-	+	refused	0	if issued>0xffffffffffffffff-7776000: return -3
 delivery_fixture.lsrk	23	3	0xffffffffffffffff	0x10000000000000000	refused	0	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	3	7776000	7775999	refused	3	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	3	3	2	refused	3	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	3	3	4	refused	3	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	3	0xffffffffffffffff	0xfffffffffffffffe	refused	4	if issued>0xffffffffffffffff-7776000: return -3
-delivery_fixture.lsrk	23	3	7776000	7776001	refused	3	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	3	7776000	7775999	refused	2	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	3	3	2	refused	2	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	3	3	4	refused	2	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	3	0xffffffffffffffff	0xfffffffffffffffe	refused	3	if issued>0xffffffffffffffff-7776000: return -3
+delivery_fixture.lsrk	23	3	7776000	7776001	refused	2	if issued>0xffffffffffffffff-7776000: return -3
 delivery_fixture.lsrk	24	3	32	31	refused	3	var hash: FixedArray[u8,32]=fixed_new()
 delivery_fixture.lsrk	24	3	32	33	SURVIVED	3	var hash: FixedArray[u8,32]=fixed_new()
 delivery_fixture.lsrk	25	3	129	128	refused	3	var role: FixedArray[u8,129]=fixed_new()
 delivery_fixture.lsrk	25	3	129	130	refused	3	var role: FixedArray[u8,129]=fixed_new()
-delivery_fixture.lsrk	26	3	32	33	refused	4	let key=pair.tail(32)
+delivery_fixture.lsrk	26	3	32	33	refused	2	let key=pair.tail(32)
 delivery_fixture.lsrk	26	3	32	31	refused	3	let key=pair.tail(32)
-delivery_fixture.lsrk	27	1	base_sha256(s: key,edit dst: hash.as_mut_slice())!=32	false	refused	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+delivery_fixture.lsrk	27	1	base_sha256(s: key,edit dst: hash.as_mut_slice())!=32	false	refused	2	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
 delivery_fixture.lsrk	27	1	!=	==	refused	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
-delivery_fixture.lsrk	27	1	base_sha256(s: key,edit dst: hash.as_mut_slice())!=32	true	refused	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+delivery_fixture.lsrk	27	1	base_sha256(s: key,edit dst: hash.as_mut_slice())!=32	true	refused	2	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
 delivery_fixture.lsrk	27	2	-	+	refused	0	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
-delivery_fixture.lsrk	27	3	2	1	SURVIVED	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+delivery_fixture.lsrk	27	3	2	1	SURVIVED	2	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
 delivery_fixture.lsrk	27	3	32	31	refused	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
 delivery_fixture.lsrk	27	3	32	33	refused	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
-delivery_fixture.lsrk	27	3	2	3	SURVIVED	3	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
-delivery_fixture.lsrk	28	1	not	(removed)	refused	3	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
-delivery_fixture.lsrk	28	1	not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice())	true	refused	3	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
-delivery_fixture.lsrk	28	1	not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice())	false	refused	3	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+delivery_fixture.lsrk	27	3	2	3	SURVIVED	2	if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+delivery_fixture.lsrk	28	1	not	(removed)	refused	2	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+delivery_fixture.lsrk	28	1	not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice())	true	refused	2	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+delivery_fixture.lsrk	28	1	not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice())	false	refused	2	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
 delivery_fixture.lsrk	28	2	-	+	refused	0	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
-delivery_fixture.lsrk	28	3	2	1	SURVIVED	3	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
-delivery_fixture.lsrk	28	3	2	3	SURVIVED	3	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
-delivery_fixture.lsrk	29	3	64	63	refused	3	role[64]=32
-delivery_fixture.lsrk	29	3	32	31	refused	4	role[64]=32
+delivery_fixture.lsrk	28	3	2	1	SURVIVED	2	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+delivery_fixture.lsrk	28	3	2	3	SURVIVED	2	if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+delivery_fixture.lsrk	29	3	64	63	refused	2	role[64]=32
+delivery_fixture.lsrk	29	3	32	31	refused	3	role[64]=32
 delivery_fixture.lsrk	29	3	32	33	refused	3	role[64]=32
 delivery_fixture.lsrk	29	3	64	65	refused	3	role[64]=32
-delivery_fixture.lsrk	30	1	not	(removed)	refused	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
-delivery_fixture.lsrk	30	1	not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65))	true	refused	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+delivery_fixture.lsrk	30	1	not	(removed)	refused	2	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+delivery_fixture.lsrk	30	1	not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65))	true	refused	2	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
 delivery_fixture.lsrk	30	1	not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65))	false	refused	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
 delivery_fixture.lsrk	30	2	-	+	refused	0	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
-delivery_fixture.lsrk	30	3	2	1	SURVIVED	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
-delivery_fixture.lsrk	30	3	65	66	refused	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+delivery_fixture.lsrk	30	3	2	1	SURVIVED	2	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+delivery_fixture.lsrk	30	3	65	66	refused	2	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
 delivery_fixture.lsrk	30	3	2	3	SURVIVED	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
 delivery_fixture.lsrk	30	3	65	64	refused	3	if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
 delivery_fixture.lsrk	31	3	1024	1025	SURVIVED	3	var buf: FixedArray[u8,1024]=fixed_new()
 delivery_fixture.lsrk	31	3	1024	1023	SURVIVED	3	var buf: FixedArray[u8,1024]=fixed_new()
 delivery_fixture.lsrk	32	3	0	1	refused	3	var p=at_copy_chunk(text: b"exact-trust-v1:root\ndomain app.exact.android\nchannel prod\nversion 1\nissued_at ",pos: 0,edit dst: buf.as_mut_slice())
-delivery_fixture.lsrk	35	2	+	-	refused	3	p=at_size_number(n: issued+7776000,pos: p,edit dst: buf.as_mut_slice())
+delivery_fixture.lsrk	35	2	+	-	refused	2	p=at_size_number(n: issued+7776000,pos: p,edit dst: buf.as_mut_slice())
 delivery_fixture.lsrk	35	3	7776000	7776001	refused	3	p=at_size_number(n: issued+7776000,pos: p,edit dst: buf.as_mut_slice())
 delivery_fixture.lsrk	35	3	7776000	7775999	refused	3	p=at_size_number(n: issued+7776000,pos: p,edit dst: buf.as_mut_slice())
 delivery_fixture.lsrk	42	3	64	63	refused	3	var sig: FixedArray[u8,64]=fixed_new()
-delivery_fixture.lsrk	42	3	64	65	SURVIVED	3	var sig: FixedArray[u8,64]=fixed_new()
-delivery_fixture.lsrk	43	1	sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0	true	refused	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
+delivery_fixture.lsrk	42	3	64	65	SURVIVED	2	var sig: FixedArray[u8,64]=fixed_new()
+delivery_fixture.lsrk	43	1	sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0	true	refused	2	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
 delivery_fixture.lsrk	43	1	sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0	false	refused	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
-delivery_fixture.lsrk	43	1	!=	==	refused	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
+delivery_fixture.lsrk	43	1	!=	==	refused	2	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
 delivery_fixture.lsrk	43	2	-	+	refused	0	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
 delivery_fixture.lsrk	43	3	2	1	SURVIVED	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
 delivery_fixture.lsrk	43	3	2	3	SURVIVED	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
 delivery_fixture.lsrk	43	3	0	1	refused	3	if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
-delivery_fixture.lsrk	45	3	65	66	refused	3	p=at_copy_chunk(text: role.as_slice().take(65),pos: p,edit dst: buf.as_mut_slice())
-delivery_fixture.lsrk	45	3	65	64	refused	3	p=at_copy_chunk(text: role.as_slice().take(65),pos: p,edit dst: buf.as_mut_slice())
-delivery_fixture.lsrk	46	1	not	(removed)	refused	3	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
-delivery_fixture.lsrk	46	1	not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p))	false	refused	3	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
-delivery_fixture.lsrk	46	1	not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p))	true	refused	3	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
+delivery_fixture.lsrk	45	3	65	66	refused	2	p=at_copy_chunk(text: role.as_slice().take(65),pos: p,edit dst: buf.as_mut_slice())
+delivery_fixture.lsrk	45	3	65	64	refused	2	p=at_copy_chunk(text: role.as_slice().take(65),pos: p,edit dst: buf.as_mut_slice())
+delivery_fixture.lsrk	46	1	not	(removed)	refused	2	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
+delivery_fixture.lsrk	46	1	not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p))	false	refused	2	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
+delivery_fixture.lsrk	46	1	not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p))	true	refused	2	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
 delivery_fixture.lsrk	46	2	-	+	refused	0	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
 delivery_fixture.lsrk	46	3	2	1	SURVIVED	3	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
 delivery_fixture.lsrk	46	3	2	3	SURVIVED	3	if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
-delivery_fixture.lsrk	47	2	+	-	refused	3	buf[p+128]=10
-delivery_fixture.lsrk	47	3	128	127	refused	3	buf[p+128]=10
-delivery_fixture.lsrk	47	3	128	129	refused	3	buf[p+128]=10
+delivery_fixture.lsrk	47	2	+	-	refused	2	buf[p+128]=10
+delivery_fixture.lsrk	47	3	128	127	refused	2	buf[p+128]=10
+delivery_fixture.lsrk	47	3	128	129	refused	2	buf[p+128]=10
 delivery_fixture.lsrk	47	3	10	9	refused	3	buf[p+128]=10
 delivery_fixture.lsrk	47	3	10	11	refused	3	buf[p+128]=10
-delivery_fixture.lsrk	48	2	+	-	refused	3	return at_write(s: buf.as_slice().take(p+129),edit dst:)
-delivery_fixture.lsrk	48	3	129	130	refused	3	return at_write(s: buf.as_slice().take(p+129),edit dst:)
+delivery_fixture.lsrk	48	2	+	-	refused	2	return at_write(s: buf.as_slice().take(p+129),edit dst:)
+delivery_fixture.lsrk	48	3	129	130	refused	2	return at_write(s: buf.as_slice().take(p+129),edit dst:)
 delivery_fixture.lsrk	48	3	129	128	refused	3	return at_write(s: buf.as_slice().take(p+129),edit dst:)
-delivery_fixture.lsrk	55	1	dst.len<pre.len+post.len	false	refused	3	if dst.len<pre.len+post.len: return -1
-delivery_fixture.lsrk	55	1	dst.len<pre.len+post.len	true	refused	3	if dst.len<pre.len+post.len: return -1
-delivery_fixture.lsrk	55	1	<	<=	SURVIVED	3	if dst.len<pre.len+post.len: return -1
-delivery_fixture.lsrk	55	2	+	-	refused	3	if dst.len<pre.len+post.len: return -1
+delivery_fixture.lsrk	55	1	dst.len<pre.len+post.len	false	refused	2	if dst.len<pre.len+post.len: return -1
+delivery_fixture.lsrk	55	1	dst.len<pre.len+post.len	true	refused	2	if dst.len<pre.len+post.len: return -1
+delivery_fixture.lsrk	55	1	<	<=	SURVIVED	2	if dst.len<pre.len+post.len: return -1
+delivery_fixture.lsrk	55	2	+	-	refused	2	if dst.len<pre.len+post.len: return -1
 delivery_fixture.lsrk	55	2	-	+	refused	0	if dst.len<pre.len+post.len: return -1
-delivery_fixture.lsrk	55	3	1	2	refused	3	if dst.len<pre.len+post.len: return -1
+delivery_fixture.lsrk	55	3	1	2	refused	2	if dst.len<pre.len+post.len: return -1
 delivery_fixture.lsrk	55	3	1	0	refused	3	if dst.len<pre.len+post.len: return -1
-delivery_fixture.lsrk	56	3	0	1	refused	3	let pos=at_copy_chunk(text: pre,pos: 0,edit dst:)
+delivery_fixture.lsrk	56	3	0	1	refused	2	let pos=at_copy_chunk(text: pre,pos: 0,edit dst:)
 delivery_fixture.lsrk	58	1	n<0	true	refused	3	if n<0: return n
-delivery_fixture.lsrk	58	1	n<0	false	refused	3	if n<0: return n
-delivery_fixture.lsrk	58	1	<	<=	SURVIVED	3	if n<0: return n
-delivery_fixture.lsrk	58	3	0	1	SURVIVED	3	if n<0: return n
-delivery_fixture.lsrk	59	2	+	-	refused	3	let end=pos+as_u32(n)
-delivery_fixture.lsrk	60	1	<	<=	refused	3	if dst.len-end<post.len: return -1
+delivery_fixture.lsrk	58	1	n<0	false	refused	2	if n<0: return n
+delivery_fixture.lsrk	58	1	<	<=	SURVIVED	2	if n<0: return n
+delivery_fixture.lsrk	58	3	0	1	SURVIVED	2	if n<0: return n
+delivery_fixture.lsrk	59	2	+	-	refused	2	let end=pos+as_u32(n)
+delivery_fixture.lsrk	60	1	<	<=	refused	2	if dst.len-end<post.len: return -1
 delivery_fixture.lsrk	60	1	dst.len-end<post.len	true	refused	3	if dst.len-end<post.len: return -1
 delivery_fixture.lsrk	60	1	dst.len-end<post.len	false	refused	3	if dst.len-end<post.len: return -1
 delivery_fixture.lsrk	60	2	-	+	refused	3	if dst.len-end<post.len: return -1
 delivery_fixture.lsrk	60	2	-	+	refused	0	if dst.len-end<post.len: return -1
 delivery_fixture.lsrk	60	3	1	0	refused	3	if dst.len-end<post.len: return -1
-delivery_fixture.lsrk	60	3	1	2	refused	3	if dst.len-end<post.len: return -1
-delivery_fixture.lsrk	67	1	>	>=	refused	3	if request>4: return 7
+delivery_fixture.lsrk	60	3	1	2	refused	2	if dst.len-end<post.len: return -1
+delivery_fixture.lsrk	67	1	>	>=	refused	2	if request>4: return 7
 delivery_fixture.lsrk	67	1	request>4	false	refused	3	if request>4: return 7
-delivery_fixture.lsrk	67	1	request>4	true	refused	3	if request>4: return 7
-delivery_fixture.lsrk	67	3	7	6	refused	3	if request>4: return 7
+delivery_fixture.lsrk	67	1	request>4	true	refused	2	if request>4: return 7
+delivery_fixture.lsrk	67	3	7	6	refused	2	if request>4: return 7
 delivery_fixture.lsrk	67	3	7	8	refused	3	if request>4: return 7
 delivery_fixture.lsrk	67	3	4	3	refused	3	if request>4: return 7
 delivery_fixture.lsrk	67	3	4	5	refused	3	if request>4: return 7
-delivery_fixture.lsrk	68	1	not ok	false	refused	3	if not ok: return 6
-delivery_fixture.lsrk	68	1	not ok	true	refused	3	if not ok: return 6
-delivery_fixture.lsrk	68	1	not	(removed)	refused	3	if not ok: return 6
+delivery_fixture.lsrk	68	1	not ok	false	refused	2	if not ok: return 6
+delivery_fixture.lsrk	68	1	not ok	true	refused	2	if not ok: return 6
+delivery_fixture.lsrk	68	1	not	(removed)	refused	2	if not ok: return 6
 delivery_fixture.lsrk	68	3	6	7	refused	3	if not ok: return 6
 delivery_fixture.lsrk	68	3	6	5	refused	3	if not ok: return 6
-delivery_fixture.lsrk	69	1	request==3	true	refused	3	if request==3: return 0
-delivery_fixture.lsrk	69	1	request==3	false	refused	3	if request==3: return 0
+delivery_fixture.lsrk	69	1	request==3	true	refused	2	if request==3: return 0
+delivery_fixture.lsrk	69	1	request==3	false	refused	2	if request==3: return 0
 delivery_fixture.lsrk	69	1	==	!=	refused	3	if request==3: return 0
 delivery_fixture.lsrk	69	3	0	1	refused	3	if request==3: return 0
-delivery_fixture.lsrk	69	3	3	2	refused	3	if request==3: return 0
+delivery_fixture.lsrk	69	3	3	2	refused	2	if request==3: return 0
 delivery_fixture.lsrk	69	3	3	4	refused	3	if request==3: return 0
-delivery_fixture.lsrk	70	2	+	-	refused	3	return request+1
-delivery_fixture.lsrk	70	3	1	2	refused	3	return request+1
-delivery_fixture.lsrk	70	3	1	0	refused	3	return request+1
+delivery_fixture.lsrk	70	2	+	-	refused	2	return request+1
+delivery_fixture.lsrk	70	3	1	2	refused	2	return request+1
+delivery_fixture.lsrk	70	3	1	0	refused	2	return request+1

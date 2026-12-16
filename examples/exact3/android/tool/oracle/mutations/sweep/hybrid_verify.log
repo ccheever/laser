@@ -1,4 +1,4 @@
-kmutate: hybrid_verify.lsrk: 476 possible faults, trying 476; unchanged copy passed in 1 s
+kmutate: hybrid_verify.lsrk: 476 possible faults, trying 476; unchanged copy passed in 2 s
 kmutate: hybrid_verify.lsrk: 476 seeded, 460 refused, 0 timed out, 16 SURVIVED
   SURVIVED hybrid_verify.lsrk:7  `>` -> `>=`   if start>end: return -1
   SURVIVED hybrid_verify.lsrk:7  `start>end` -> `false`   if start>end: return -1

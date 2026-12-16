@@ -1,65 +1,65 @@
 file	line	class	was	became	result	seconds	source
-main.lsrk	4	1	argc==0	false	refused	1	if argc==0: return 0
+main.lsrk	4	1	argc==0	false	refused	0	if argc==0: return 0
 main.lsrk	4	1	==	!=	refused	0	if argc==0: return 0
-main.lsrk	4	1	argc==0	true	refused	0	if argc==0: return 0
+main.lsrk	4	1	argc==0	true	refused	1	if argc==0: return 0
 main.lsrk	4	3	0	1	refused	1	if argc==0: return 0
-main.lsrk	4	3	0	1	refused	0	if argc==0: return 0
-main.lsrk	5	1	at_eq(a: verb,b: b"verify-hybrid")	false	refused	1	if at_eq(a: verb,b: b"verify-hybrid"): return 8
-main.lsrk	5	1	at_eq(a: verb,b: b"verify-hybrid")	true	refused	1	if at_eq(a: verb,b: b"verify-hybrid"): return 8
-main.lsrk	5	3	8	9	refused	0	if at_eq(a: verb,b: b"verify-hybrid"): return 8
-main.lsrk	5	3	8	7	refused	0	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+main.lsrk	4	3	0	1	refused	1	if argc==0: return 0
+main.lsrk	5	1	at_eq(a: verb,b: b"verify-hybrid")	false	refused	0	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+main.lsrk	5	1	at_eq(a: verb,b: b"verify-hybrid")	true	refused	0	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+main.lsrk	5	3	8	9	refused	1	if at_eq(a: verb,b: b"verify-hybrid"): return 8
+main.lsrk	5	3	8	7	refused	1	if at_eq(a: verb,b: b"verify-hybrid"): return 8
 main.lsrk	6	1	==	!=	refused	1	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
 main.lsrk	6	1	and	or	refused	1	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
 main.lsrk	6	1	argc==1 and at_eq(a: verb,b: b"preflight")	false	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
 main.lsrk	6	1	argc==1 and at_eq(a: verb,b: b"preflight")	true	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
-main.lsrk	6	3	1	0	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
-main.lsrk	6	3	1	2	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
 main.lsrk	6	3	1	0	refused	1	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
-main.lsrk	6	3	1	2	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
+main.lsrk	6	3	1	2	refused	1	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
+main.lsrk	6	3	1	0	refused	0	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
+main.lsrk	6	3	1	2	refused	1	if argc==1 and at_eq(a: verb,b: b"preflight"): return 1
 main.lsrk	7	1	and	or	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
-main.lsrk	7	1	argc==2 and at_eq(a: verb,b: b"game")	true	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
-main.lsrk	7	1	argc==2 and at_eq(a: verb,b: b"game")	false	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
-main.lsrk	7	1	==	!=	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
-main.lsrk	7	3	2	3	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
+main.lsrk	7	1	argc==2 and at_eq(a: verb,b: b"game")	true	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
+main.lsrk	7	1	argc==2 and at_eq(a: verb,b: b"game")	false	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
+main.lsrk	7	1	==	!=	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
+main.lsrk	7	3	2	3	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
 main.lsrk	7	3	2	1	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
 main.lsrk	7	3	2	3	refused	0	if argc==2 and at_eq(a: verb,b: b"game"): return 2
 main.lsrk	7	3	2	1	refused	1	if argc==2 and at_eq(a: verb,b: b"game"): return 2
-main.lsrk	8	1	argc==3	false	refused	1	if argc==3:
-main.lsrk	8	1	argc==3	true	refused	1	if argc==3:
-main.lsrk	8	1	==	!=	refused	0	if argc==3:
+main.lsrk	8	1	argc==3	false	refused	0	if argc==3:
+main.lsrk	8	1	argc==3	true	refused	0	if argc==3:
+main.lsrk	8	1	==	!=	refused	1	if argc==3:
 main.lsrk	8	3	3	2	refused	1	if argc==3:
-main.lsrk	8	3	3	4	refused	0	if argc==3:
-main.lsrk	9	1	at_eq(a: verb,b: b"build")	false	refused	1	if at_eq(a: verb,b: b"build"): return 3
+main.lsrk	8	3	3	4	refused	1	if argc==3:
+main.lsrk	9	1	at_eq(a: verb,b: b"build")	false	refused	0	if at_eq(a: verb,b: b"build"): return 3
 main.lsrk	9	1	at_eq(a: verb,b: b"build")	true	refused	0	if at_eq(a: verb,b: b"build"): return 3
 main.lsrk	9	3	3	2	refused	1	if at_eq(a: verb,b: b"build"): return 3
-main.lsrk	9	3	3	4	refused	1	if at_eq(a: verb,b: b"build"): return 3
+main.lsrk	9	3	3	4	refused	0	if at_eq(a: verb,b: b"build"): return 3
 main.lsrk	10	1	at_eq(a: verb,b: b"gen-world-table")	false	refused	1	if at_eq(a: verb,b: b"gen-world-table"): return 4
-main.lsrk	10	1	at_eq(a: verb,b: b"gen-world-table")	true	refused	0	if at_eq(a: verb,b: b"gen-world-table"): return 4
-main.lsrk	10	3	4	5	refused	0	if at_eq(a: verb,b: b"gen-world-table"): return 4
+main.lsrk	10	1	at_eq(a: verb,b: b"gen-world-table")	true	refused	1	if at_eq(a: verb,b: b"gen-world-table"): return 4
+main.lsrk	10	3	4	5	refused	1	if at_eq(a: verb,b: b"gen-world-table"): return 4
 main.lsrk	10	3	4	3	refused	0	if at_eq(a: verb,b: b"gen-world-table"): return 4
 main.lsrk	11	1	at_eq(a: verb,b: b"gen-launch-exls")	true	refused	1	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
-main.lsrk	11	1	at_eq(a: verb,b: b"gen-launch-exls")	false	refused	0	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
+main.lsrk	11	1	at_eq(a: verb,b: b"gen-launch-exls")	false	refused	1	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
 main.lsrk	11	3	5	6	refused	0	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
-main.lsrk	11	3	5	4	refused	0	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
-main.lsrk	12	1	at_eq(a: verb,b: b"bake-vectors")	true	refused	0	if at_eq(a: verb,b: b"bake-vectors"): return 6
-main.lsrk	12	1	at_eq(a: verb,b: b"bake-vectors")	false	refused	0	if at_eq(a: verb,b: b"bake-vectors"): return 6
+main.lsrk	11	3	5	4	refused	1	if at_eq(a: verb,b: b"gen-launch-exls"): return 5
+main.lsrk	12	1	at_eq(a: verb,b: b"bake-vectors")	true	refused	1	if at_eq(a: verb,b: b"bake-vectors"): return 6
+main.lsrk	12	1	at_eq(a: verb,b: b"bake-vectors")	false	refused	1	if at_eq(a: verb,b: b"bake-vectors"): return 6
 main.lsrk	12	3	6	5	refused	1	if at_eq(a: verb,b: b"bake-vectors"): return 6
-main.lsrk	12	3	6	7	refused	0	if at_eq(a: verb,b: b"bake-vectors"): return 6
+main.lsrk	12	3	6	7	refused	1	if at_eq(a: verb,b: b"bake-vectors"): return 6
 main.lsrk	13	1	argc==4 and at_eq(a: verb,b: b"stage-native-views")	true	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	1	==	!=	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	1	and	or	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	1	argc==4 and at_eq(a: verb,b: b"stage-native-views")	false	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	3	4	3	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	3	7	8	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	3	4	5	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
-main.lsrk	13	3	7	6	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	1	==	!=	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	1	and	or	refused	0	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	1	argc==4 and at_eq(a: verb,b: b"stage-native-views")	false	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	3	4	3	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	3	7	8	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	3	4	5	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
+main.lsrk	13	3	7	6	refused	1	if argc==4 and at_eq(a: verb,b: b"stage-native-views"): return 7
 main.lsrk	14	3	0	1	refused	1	return 0
 main.lsrk	18	1	at_eq(a: arg,b: b"hello")	true	refused	1	if at_eq(a: arg,b: b"hello"): return 0
 main.lsrk	18	1	at_eq(a: arg,b: b"hello")	false	refused	0	if at_eq(a: arg,b: b"hello"): return 0
 main.lsrk	18	3	0	1	refused	1	if at_eq(a: arg,b: b"hello"): return 0
-main.lsrk	19	1	at_eq(a: arg,b: b"reference")	true	refused	0	if at_eq(a: arg,b: b"reference"): return 1
-main.lsrk	19	1	at_eq(a: arg,b: b"reference")	false	refused	0	if at_eq(a: arg,b: b"reference"): return 1
+main.lsrk	19	1	at_eq(a: arg,b: b"reference")	true	refused	1	if at_eq(a: arg,b: b"reference"): return 1
+main.lsrk	19	1	at_eq(a: arg,b: b"reference")	false	refused	1	if at_eq(a: arg,b: b"reference"): return 1
 main.lsrk	19	3	1	0	refused	1	if at_eq(a: arg,b: b"reference"): return 1
 main.lsrk	19	3	1	2	refused	1	if at_eq(a: arg,b: b"reference"): return 1
-main.lsrk	20	3	2	1	refused	0	return 2
-main.lsrk	20	3	2	3	refused	0	return 2
+main.lsrk	20	3	2	1	refused	1	return 2
+main.lsrk	20	3	2	3	refused	1	return 2

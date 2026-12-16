@@ -1,66 +1,66 @@
 file	line	class	was	became	result	seconds	source
-tool.lsrk	3	1	s.len>dst.len	true	refused	1	if s.len>dst.len: return -1
-tool.lsrk	3	1	>	>=	refused	1	if s.len>dst.len: return -1
+tool.lsrk	3	1	s.len>dst.len	true	refused	0	if s.len>dst.len: return -1
+tool.lsrk	3	1	>	>=	refused	0	if s.len>dst.len: return -1
 tool.lsrk	3	1	s.len>dst.len	false	refused	0	if s.len>dst.len: return -1
 tool.lsrk	3	2	-	+	refused	0	if s.len>dst.len: return -1
-tool.lsrk	3	3	1	2	refused	1	if s.len>dst.len: return -1
+tool.lsrk	3	3	1	2	refused	0	if s.len>dst.len: return -1
 tool.lsrk	3	3	1	0	refused	0	if s.len>dst.len: return -1
 tool.lsrk	4	1	<	<=	refused	0	for i in 0..<s.len:
-tool.lsrk	10	1	product==0	false	refused	1	if product==0:
+tool.lsrk	10	1	product==0	false	refused	0	if product==0:
 tool.lsrk	10	1	product==0	true	refused	0	if product==0:
-tool.lsrk	10	1	==	!=	refused	1	if product==0:
+tool.lsrk	10	1	==	!=	refused	0	if product==0:
 tool.lsrk	10	3	0	1	refused	0	if product==0:
-tool.lsrk	11	1	apk	true	refused	1	if apk: return at_write(s: b"hello.apk",edit dst:)
+tool.lsrk	11	1	apk	true	refused	0	if apk: return at_write(s: b"hello.apk",edit dst:)
 tool.lsrk	11	1	apk	false	refused	0	if apk: return at_write(s: b"hello.apk",edit dst:)
-tool.lsrk	13	1	product==1	false	refused	1	if product==1:
+tool.lsrk	13	1	product==1	false	refused	0	if product==1:
 tool.lsrk	13	1	==	!=	refused	0	if product==1:
-tool.lsrk	13	1	product==1	true	refused	1	if product==1:
+tool.lsrk	13	1	product==1	true	refused	0	if product==1:
 tool.lsrk	13	3	1	2	refused	0	if product==1:
-tool.lsrk	13	3	1	0	refused	1	if product==1:
+tool.lsrk	13	3	1	0	refused	0	if product==1:
 tool.lsrk	14	1	apk	false	refused	0	if apk: return at_write(s: b"reference.apk",edit dst:)
-tool.lsrk	14	1	apk	true	refused	1	if apk: return at_write(s: b"reference.apk",edit dst:)
+tool.lsrk	14	1	apk	true	refused	0	if apk: return at_write(s: b"reference.apk",edit dst:)
 tool.lsrk	16	2	-	+	refused	0	return -2
-tool.lsrk	16	3	2	3	refused	1	return -2
+tool.lsrk	16	3	2	3	refused	0	return -2
 tool.lsrk	16	3	2	1	refused	0	return -2
-tool.lsrk	21	1	or	and	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	1	measured.len!=7 or ceiling.len!=7	true	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	1	measured.len!=7 or ceiling.len!=7	false	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	1	!=	==	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	1	!=	==	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	1	or	and	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	1	measured.len!=7 or ceiling.len!=7	true	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	1	measured.len!=7 or ceiling.len!=7	false	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	1	!=	==	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	1	!=	==	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
 tool.lsrk	21	3	7	8	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	3	7	8	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	3	7	8	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
 tool.lsrk	21	3	7	6	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	21	3	128	127	refused	1	if measured.len!=7 or ceiling.len!=7: return 128
+tool.lsrk	21	3	128	127	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
 tool.lsrk	21	3	7	6	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
 tool.lsrk	21	3	128	129	refused	0	if measured.len!=7 or ceiling.len!=7: return 128
-tool.lsrk	22	3	0	1	refused	1	var mask: u32=0
+tool.lsrk	22	3	0	1	refused	0	var mask: u32=0
 tool.lsrk	23	1	<	<=	refused	0	for i in 0..<7:
 tool.lsrk	23	3	7	6	refused	0	for i in 0..<7:
-tool.lsrk	23	3	7	8	refused	1	for i in 0..<7:
-tool.lsrk	24	1	>	>=	refused	1	if measured[i]>ceiling[i]: mask=mask|(1<<i)
-tool.lsrk	24	1	measured[i]>ceiling[i]	false	refused	1	if measured[i]>ceiling[i]: mask=mask|(1<<i)
+tool.lsrk	23	3	7	8	refused	0	for i in 0..<7:
+tool.lsrk	24	1	>	>=	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
+tool.lsrk	24	1	measured[i]>ceiling[i]	false	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
 tool.lsrk	24	1	measured[i]>ceiling[i]	true	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
 tool.lsrk	24	2	|	&	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
 tool.lsrk	24	2	<<	>>	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
 tool.lsrk	24	3	1	2	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
-tool.lsrk	24	3	1	0	refused	1	if measured[i]>ceiling[i]: mask=mask|(1<<i)
-tool.lsrk	30	1	==	!=	refused	1	if i==0: return at_write(s: b"apk",edit dst:)
-tool.lsrk	30	1	i==0	true	refused	1	if i==0: return at_write(s: b"apk",edit dst:)
-tool.lsrk	30	1	i==0	false	refused	1	if i==0: return at_write(s: b"apk",edit dst:)
-tool.lsrk	30	3	0	1	refused	1	if i==0: return at_write(s: b"apk",edit dst:)
-tool.lsrk	31	1	i==1	true	refused	1	if i==1: return at_write(s: b"library",edit dst:)
+tool.lsrk	24	3	1	0	refused	0	if measured[i]>ceiling[i]: mask=mask|(1<<i)
+tool.lsrk	30	1	==	!=	refused	0	if i==0: return at_write(s: b"apk",edit dst:)
+tool.lsrk	30	1	i==0	true	refused	0	if i==0: return at_write(s: b"apk",edit dst:)
+tool.lsrk	30	1	i==0	false	refused	0	if i==0: return at_write(s: b"apk",edit dst:)
+tool.lsrk	30	3	0	1	refused	0	if i==0: return at_write(s: b"apk",edit dst:)
+tool.lsrk	31	1	i==1	true	refused	0	if i==1: return at_write(s: b"library",edit dst:)
 tool.lsrk	31	1	i==1	false	refused	0	if i==1: return at_write(s: b"library",edit dst:)
 tool.lsrk	31	1	==	!=	refused	0	if i==1: return at_write(s: b"library",edit dst:)
 tool.lsrk	31	3	1	0	refused	0	if i==1: return at_write(s: b"library",edit dst:)
 tool.lsrk	31	3	1	2	refused	0	if i==1: return at_write(s: b"library",edit dst:)
-tool.lsrk	32	1	==	!=	refused	1	if i==2: return at_write(s: b"dex",edit dst:)
-tool.lsrk	32	1	i==2	false	refused	1	if i==2: return at_write(s: b"dex",edit dst:)
+tool.lsrk	32	1	==	!=	refused	0	if i==2: return at_write(s: b"dex",edit dst:)
+tool.lsrk	32	1	i==2	false	refused	0	if i==2: return at_write(s: b"dex",edit dst:)
 tool.lsrk	32	1	i==2	true	refused	0	if i==2: return at_write(s: b"dex",edit dst:)
-tool.lsrk	32	3	2	3	refused	1	if i==2: return at_write(s: b"dex",edit dst:)
+tool.lsrk	32	3	2	3	refused	0	if i==2: return at_write(s: b"dex",edit dst:)
 tool.lsrk	32	3	2	1	refused	0	if i==2: return at_write(s: b"dex",edit dst:)
 tool.lsrk	33	1	==	!=	refused	0	if i==3: return at_write(s: b"resources",edit dst:)
-tool.lsrk	33	1	i==3	true	refused	1	if i==3: return at_write(s: b"resources",edit dst:)
-tool.lsrk	33	1	i==3	false	refused	1	if i==3: return at_write(s: b"resources",edit dst:)
+tool.lsrk	33	1	i==3	true	refused	0	if i==3: return at_write(s: b"resources",edit dst:)
+tool.lsrk	33	1	i==3	false	refused	0	if i==3: return at_write(s: b"resources",edit dst:)
 tool.lsrk	33	3	3	2	refused	0	if i==3: return at_write(s: b"resources",edit dst:)
 tool.lsrk	33	3	3	4	refused	0	if i==3: return at_write(s: b"resources",edit dst:)
 tool.lsrk	34	1	i==4	false	refused	0	if i==4: return at_write(s: b"plan",edit dst:)
@@ -73,31 +73,31 @@ tool.lsrk	35	1	==	!=	refused	0	if i==5: return at_write(s: b"signature",edit dst
 tool.lsrk	35	1	i==5	true	refused	0	if i==5: return at_write(s: b"signature",edit dst:)
 tool.lsrk	35	3	5	6	refused	0	if i==5: return at_write(s: b"signature",edit dst:)
 tool.lsrk	35	3	5	4	refused	0	if i==5: return at_write(s: b"signature",edit dst:)
-tool.lsrk	36	1	i==6	true	refused	1	if i==6: return at_write(s: b"zip_overhead",edit dst:)
+tool.lsrk	36	1	i==6	true	refused	0	if i==6: return at_write(s: b"zip_overhead",edit dst:)
 tool.lsrk	36	1	i==6	false	refused	0	if i==6: return at_write(s: b"zip_overhead",edit dst:)
 tool.lsrk	36	1	==	!=	refused	0	if i==6: return at_write(s: b"zip_overhead",edit dst:)
 tool.lsrk	36	3	6	7	refused	0	if i==6: return at_write(s: b"zip_overhead",edit dst:)
 tool.lsrk	36	3	6	5	refused	0	if i==6: return at_write(s: b"zip_overhead",edit dst:)
 tool.lsrk	37	2	-	+	refused	0	return -2
-tool.lsrk	37	3	2	3	refused	1	return -2
+tool.lsrk	37	3	2	3	refused	0	return -2
 tool.lsrk	37	3	2	1	refused	0	return -2
-tool.lsrk	40	3	20	19	refused	1	var temp: FixedArray[u8,20]=fixed_new()
-tool.lsrk	40	3	20	21	SURVIVED	1	var temp: FixedArray[u8,20]=fixed_new()
-tool.lsrk	41	1	false	true	refused	1	let size=base_digits(bits: n,is_signed: false,edit dst: temp.as_mut_slice())
-tool.lsrk	48	1	==	!=	refused	1	if mask==128: return -2
+tool.lsrk	40	3	20	19	refused	0	var temp: FixedArray[u8,20]=fixed_new()
+tool.lsrk	40	3	20	21	SURVIVED	0	var temp: FixedArray[u8,20]=fixed_new()
+tool.lsrk	41	1	false	true	refused	0	let size=base_digits(bits: n,is_signed: false,edit dst: temp.as_mut_slice())
+tool.lsrk	48	1	==	!=	refused	0	if mask==128: return -2
 tool.lsrk	48	1	mask==128	false	refused	0	if mask==128: return -2
 tool.lsrk	48	1	mask==128	true	refused	0	if mask==128: return -2
 tool.lsrk	48	2	-	+	refused	0	if mask==128: return -2
 tool.lsrk	48	3	2	1	refused	0	if mask==128: return -2
 tool.lsrk	48	3	128	129	refused	0	if mask==128: return -2
-tool.lsrk	48	3	128	127	refused	1	if mask==128: return -2
-tool.lsrk	48	3	2	3	refused	1	if mask==128: return -2
-tool.lsrk	49	1	==	!=	refused	1	if mask==0: return 0
+tool.lsrk	48	3	128	127	refused	0	if mask==128: return -2
+tool.lsrk	48	3	2	3	refused	0	if mask==128: return -2
+tool.lsrk	49	1	==	!=	refused	0	if mask==0: return 0
 tool.lsrk	49	1	mask==0	true	refused	0	if mask==0: return 0
 tool.lsrk	49	1	mask==0	false	refused	0	if mask==0: return 0
-tool.lsrk	49	3	0	1	refused	1	if mask==0: return 0
 tool.lsrk	49	3	0	1	refused	0	if mask==0: return 0
-tool.lsrk	51	3	768	769	SURVIVED	1	var text: FixedArray[u8,768]=fixed_new()
+tool.lsrk	49	3	0	1	refused	0	if mask==0: return 0
+tool.lsrk	51	3	768	769	SURVIVED	0	var text: FixedArray[u8,768]=fixed_new()
 tool.lsrk	51	3	768	767	SURVIVED	0	var text: FixedArray[u8,768]=fixed_new()
 tool.lsrk	52	3	12	13	SURVIVED	0	var name: FixedArray[u8,12]=fixed_new()
 tool.lsrk	52	3	12	11	refused	0	var name: FixedArray[u8,12]=fixed_new()
@@ -105,41 +105,41 @@ tool.lsrk	53	3	0	1	refused	0	var p: u32=0
 tool.lsrk	54	1	<	<=	refused	0	for i in 0..<7:
 tool.lsrk	54	3	7	6	refused	0	for i in 0..<7:
 tool.lsrk	54	3	7	8	SURVIVED	0	for i in 0..<7:
-tool.lsrk	55	1	==	!=	refused	1	if (mask&(1<<i))==0: continue
-tool.lsrk	55	1	(mask&(1<<i))==0	false	refused	1	if (mask&(1<<i))==0: continue
+tool.lsrk	55	1	==	!=	refused	0	if (mask&(1<<i))==0: continue
+tool.lsrk	55	1	(mask&(1<<i))==0	false	refused	0	if (mask&(1<<i))==0: continue
 tool.lsrk	55	1	(mask&(1<<i))==0	true	refused	0	if (mask&(1<<i))==0: continue
 tool.lsrk	55	2	<<	>>	refused	0	if (mask&(1<<i))==0: continue
-tool.lsrk	55	2	&	|	refused	1	if (mask&(1<<i))==0: continue
-tool.lsrk	55	3	0	1	refused	1	if (mask&(1<<i))==0: continue
-tool.lsrk	55	3	1	2	refused	1	if (mask&(1<<i))==0: continue
-tool.lsrk	55	3	1	0	refused	1	if (mask&(1<<i))==0: continue
-tool.lsrk	56	1	!=	==	refused	1	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
+tool.lsrk	55	2	&	|	refused	0	if (mask&(1<<i))==0: continue
+tool.lsrk	55	3	0	1	refused	0	if (mask&(1<<i))==0: continue
+tool.lsrk	55	3	1	2	refused	0	if (mask&(1<<i))==0: continue
+tool.lsrk	55	3	1	0	refused	0	if (mask&(1<<i))==0: continue
+tool.lsrk	56	1	!=	==	refused	0	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
 tool.lsrk	56	1	p!=0	false	refused	0	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
-tool.lsrk	56	1	p!=0	true	refused	1	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
+tool.lsrk	56	1	p!=0	true	refused	0	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
 tool.lsrk	56	3	0	1	refused	0	if p!=0: p=at_copy_chunk(text: b", ",pos: p,edit dst: text.as_mut_slice())
-tool.lsrk	69	1	==	!=	refused	1	if request==0: return 1
-tool.lsrk	69	1	request==0	true	refused	1	if request==0: return 1
+tool.lsrk	69	1	==	!=	refused	0	if request==0: return 1
+tool.lsrk	69	1	request==0	true	refused	0	if request==0: return 1
 tool.lsrk	69	1	request==0	false	refused	0	if request==0: return 1
 tool.lsrk	69	3	0	1	refused	0	if request==0: return 1
-tool.lsrk	69	3	1	0	refused	1	if request==0: return 1
+tool.lsrk	69	3	1	0	refused	0	if request==0: return 1
 tool.lsrk	69	3	1	2	refused	0	if request==0: return 1
 tool.lsrk	70	1	>	>=	refused	0	if request>2: return 5
-tool.lsrk	70	1	request>2	true	refused	1	if request>2: return 5
-tool.lsrk	70	1	request>2	false	refused	1	if request>2: return 5
-tool.lsrk	70	3	2	3	refused	1	if request>2: return 5
+tool.lsrk	70	1	request>2	true	refused	0	if request>2: return 5
+tool.lsrk	70	1	request>2	false	refused	0	if request>2: return 5
+tool.lsrk	70	3	2	3	refused	0	if request>2: return 5
 tool.lsrk	70	3	2	1	refused	0	if request>2: return 5
 tool.lsrk	70	3	5	4	refused	0	if request>2: return 5
-tool.lsrk	70	3	5	6	refused	1	if request>2: return 5
-tool.lsrk	71	1	not ok	false	refused	1	if not ok: return request+2
-tool.lsrk	71	1	not ok	true	refused	1	if not ok: return request+2
-tool.lsrk	71	1	not	(removed)	refused	1	if not ok: return request+2
-tool.lsrk	71	2	+	-	refused	1	if not ok: return request+2
-tool.lsrk	71	3	2	3	refused	1	if not ok: return request+2
-tool.lsrk	71	3	2	1	refused	1	if not ok: return request+2
-tool.lsrk	72	1	request==1	true	refused	1	if request==1: return 2
-tool.lsrk	72	1	request==1	false	refused	1	if request==1: return 2
+tool.lsrk	70	3	5	6	refused	0	if request>2: return 5
+tool.lsrk	71	1	not ok	false	refused	0	if not ok: return request+2
+tool.lsrk	71	1	not ok	true	refused	0	if not ok: return request+2
+tool.lsrk	71	1	not	(removed)	refused	0	if not ok: return request+2
+tool.lsrk	71	2	+	-	refused	0	if not ok: return request+2
+tool.lsrk	71	3	2	3	refused	0	if not ok: return request+2
+tool.lsrk	71	3	2	1	refused	0	if not ok: return request+2
+tool.lsrk	72	1	request==1	true	refused	0	if request==1: return 2
+tool.lsrk	72	1	request==1	false	refused	0	if request==1: return 2
 tool.lsrk	72	1	==	!=	refused	0	if request==1: return 2
-tool.lsrk	72	3	1	0	refused	1	if request==1: return 2
+tool.lsrk	72	3	1	0	refused	0	if request==1: return 2
 tool.lsrk	72	3	2	1	refused	0	if request==1: return 2
 tool.lsrk	72	3	2	3	refused	0	if request==1: return 2
 tool.lsrk	72	3	1	2	refused	0	if request==1: return 2

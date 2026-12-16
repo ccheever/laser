@@ -1,71 +1,71 @@
 file	line	class	was	became	result	seconds	source
-native_views.lsrk	3	1	not	(removed)	refused	1	if not present or value>2147483647: return 2147483647
-native_views.lsrk	3	1	not present or value>2147483647	false	refused	1	if not present or value>2147483647: return 2147483647
+native_views.lsrk	3	1	not	(removed)	refused	2	if not present or value>2147483647: return 2147483647
+native_views.lsrk	3	1	not present or value>2147483647	false	refused	2	if not present or value>2147483647: return 2147483647
 native_views.lsrk	3	1	not present or value>2147483647	true	refused	1	if not present or value>2147483647: return 2147483647
-native_views.lsrk	3	1	>	>=	SURVIVED	1	if not present or value>2147483647: return 2147483647
-native_views.lsrk	3	1	or	and	refused	1	if not present or value>2147483647: return 2147483647
-native_views.lsrk	3	3	2147483647	2147483646	SURVIVED	1	if not present or value>2147483647: return 2147483647
+native_views.lsrk	3	1	>	>=	SURVIVED	2	if not present or value>2147483647: return 2147483647
+native_views.lsrk	3	1	or	and	refused	2	if not present or value>2147483647: return 2147483647
+native_views.lsrk	3	3	2147483647	2147483646	SURVIVED	2	if not present or value>2147483647: return 2147483647
 native_views.lsrk	3	3	2147483647	2147483648	refused	1	if not present or value>2147483647: return 2147483647
 native_views.lsrk	3	3	2147483647	2147483646	refused	1	if not present or value>2147483647: return 2147483647
 native_views.lsrk	3	3	2147483647	2147483648	refused	1	if not present or value>2147483647: return 2147483647
 native_views.lsrk	11	3	32	33	SURVIVED	1	var hash: FixedArray[u8,32]=fixed_new()
 native_views.lsrk	11	3	32	31	refused	1	var hash: FixedArray[u8,32]=fixed_new()
 native_views.lsrk	12	3	0	1	refused	1	var start: u32=0
-native_views.lsrk	13	1	marker	true	refused	1	if marker:
-native_views.lsrk	13	1	marker	false	refused	1	if marker:
-native_views.lsrk	14	1	<	<=	refused	1	if dst.len<83: return false
-native_views.lsrk	14	1	dst.len<83	false	refused	1	if dst.len<83: return false
-native_views.lsrk	14	1	false	true	refused	1	if dst.len<83: return false
-native_views.lsrk	14	1	dst.len<83	true	refused	1	if dst.len<83: return false
+native_views.lsrk	13	1	marker	true	refused	2	if marker:
+native_views.lsrk	13	1	marker	false	refused	2	if marker:
+native_views.lsrk	14	1	<	<=	refused	2	if dst.len<83: return false
+native_views.lsrk	14	1	dst.len<83	false	refused	2	if dst.len<83: return false
+native_views.lsrk	14	1	false	true	refused	2	if dst.len<83: return false
+native_views.lsrk	14	1	dst.len<83	true	refused	2	if dst.len<83: return false
 native_views.lsrk	14	3	83	82	refused	1	if dst.len<83: return false
 native_views.lsrk	14	3	83	84	refused	1	if dst.len<83: return false
 native_views.lsrk	15	3	0	1	refused	1	var bytes: Arena[u8]=arena_new(0)
 native_views.lsrk	16	1	<	<=	refused	1	for i in 0..<data.len:
-native_views.lsrk	17	1	not bytes.push(data[i])	true	refused	1	if not bytes.push(data[i]): return false
-native_views.lsrk	17	1	not	(removed)	refused	1	if not bytes.push(data[i]): return false
-native_views.lsrk	17	1	false	true	SURVIVED	1	if not bytes.push(data[i]): return false
+native_views.lsrk	17	1	not bytes.push(data[i])	true	refused	2	if not bytes.push(data[i]): return false
+native_views.lsrk	17	1	not	(removed)	refused	2	if not bytes.push(data[i]): return false
+native_views.lsrk	17	1	false	true	SURVIVED	2	if not bytes.push(data[i]): return false
 native_views.lsrk	17	1	not bytes.push(data[i])	false	refused	1	if not bytes.push(data[i]): return false
-native_views.lsrk	18	1	not	(removed)	refused	1	if not bytes.push(0): return false
+native_views.lsrk	18	1	not	(removed)	refused	2	if not bytes.push(0): return false
 native_views.lsrk	18	1	not bytes.push(0)	true	refused	1	if not bytes.push(0): return false
-native_views.lsrk	18	1	not bytes.push(0)	false	refused	1	if not bytes.push(0): return false
-native_views.lsrk	18	1	false	true	SURVIVED	1	if not bytes.push(0): return false
+native_views.lsrk	18	1	not bytes.push(0)	false	refused	2	if not bytes.push(0): return false
+native_views.lsrk	18	1	false	true	SURVIVED	2	if not bytes.push(0): return false
 native_views.lsrk	18	3	0	1	refused	1	if not bytes.push(0): return false
 native_views.lsrk	19	1	<	<=	refused	1	for i in 0..<resources.len:
-native_views.lsrk	20	1	false	true	SURVIVED	1	if not bytes.push(resources[i]): return false
-native_views.lsrk	20	1	not bytes.push(resources[i])	false	refused	1	if not bytes.push(resources[i]): return false
-native_views.lsrk	20	1	not	(removed)	refused	1	if not bytes.push(resources[i]): return false
-native_views.lsrk	20	1	not bytes.push(resources[i])	true	refused	1	if not bytes.push(resources[i]): return false
-native_views.lsrk	21	1	false	true	SURVIVED	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	21	1	base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32	true	refused	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	21	1	base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32	false	refused	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	21	1	!=	==	refused	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	20	1	false	true	SURVIVED	2	if not bytes.push(resources[i]): return false
+native_views.lsrk	20	1	not bytes.push(resources[i])	false	refused	2	if not bytes.push(resources[i]): return false
+native_views.lsrk	20	1	not	(removed)	refused	2	if not bytes.push(resources[i]): return false
+native_views.lsrk	20	1	not bytes.push(resources[i])	true	refused	2	if not bytes.push(resources[i]): return false
+native_views.lsrk	21	1	false	true	SURVIVED	2	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	21	1	base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32	true	refused	2	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	21	1	base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32	false	refused	2	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	21	1	!=	==	refused	2	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
 native_views.lsrk	21	3	32	31	refused	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
 native_views.lsrk	21	3	32	33	refused	1	if base_sha256(s: bytes.as_slice(),edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	26	1	<	<=	refused	1	if dst.len<64: return false
-native_views.lsrk	26	1	dst.len<64	true	refused	1	if dst.len<64: return false
-native_views.lsrk	26	1	false	true	refused	1	if dst.len<64: return false
-native_views.lsrk	26	1	dst.len<64	false	refused	1	if dst.len<64: return false
+native_views.lsrk	26	1	<	<=	refused	2	if dst.len<64: return false
+native_views.lsrk	26	1	dst.len<64	true	refused	2	if dst.len<64: return false
+native_views.lsrk	26	1	false	true	refused	2	if dst.len<64: return false
+native_views.lsrk	26	1	dst.len<64	false	refused	2	if dst.len<64: return false
 native_views.lsrk	26	3	64	65	refused	1	if dst.len<64: return false
 native_views.lsrk	26	3	64	63	refused	1	if dst.len<64: return false
-native_views.lsrk	27	1	base_sha256(s: data,edit dst: hash.as_mut_slice())!=32	true	refused	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	27	1	!=	==	refused	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	27	1	base_sha256(s: data,edit dst: hash.as_mut_slice())!=32	false	refused	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	27	1	false	true	SURVIVED	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
-native_views.lsrk	27	3	32	33	refused	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	27	1	base_sha256(s: data,edit dst: hash.as_mut_slice())!=32	true	refused	2	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	27	1	!=	==	refused	2	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	27	1	base_sha256(s: data,edit dst: hash.as_mut_slice())!=32	false	refused	2	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	27	1	false	true	SURVIVED	2	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
+native_views.lsrk	27	3	32	33	refused	2	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
 native_views.lsrk	27	3	32	31	refused	1	if base_sha256(s: data,edit dst: hash.as_mut_slice())!=32: return false
 native_views.lsrk	29	1	<	<=	refused	1	for i in 0..<32:
-native_views.lsrk	29	3	32	31	refused	1	for i in 0..<32:
+native_views.lsrk	29	3	32	31	refused	2	for i in 0..<32:
 native_views.lsrk	29	3	32	33	refused	1	for i in 0..<32:
-native_views.lsrk	31	2	+	-	refused	1	dst[start+i*2]=hex[b>>4]
+native_views.lsrk	31	2	+	-	refused	2	dst[start+i*2]=hex[b>>4]
 native_views.lsrk	31	2	>>	<<	refused	1	dst[start+i*2]=hex[b>>4]
 native_views.lsrk	31	3	4	3	refused	1	dst[start+i*2]=hex[b>>4]
 native_views.lsrk	31	3	2	3	refused	1	dst[start+i*2]=hex[b>>4]
 native_views.lsrk	31	3	2	1	refused	1	dst[start+i*2]=hex[b>>4]
 native_views.lsrk	31	3	4	5	refused	1	dst[start+i*2]=hex[b>>4]
-native_views.lsrk	32	2	+	-	refused	1	dst[start+i*2+1]=hex[b&15]
-native_views.lsrk	32	2	+	-	refused	1	dst[start+i*2+1]=hex[b&15]
+native_views.lsrk	32	2	+	-	refused	2	dst[start+i*2+1]=hex[b&15]
+native_views.lsrk	32	2	+	-	refused	2	dst[start+i*2+1]=hex[b&15]
 native_views.lsrk	32	2	&	|	refused	2	dst[start+i*2+1]=hex[b&15]
-native_views.lsrk	32	3	2	3	refused	1	dst[start+i*2+1]=hex[b&15]
+native_views.lsrk	32	3	2	3	refused	2	dst[start+i*2+1]=hex[b&15]
 native_views.lsrk	32	3	15	14	refused	1	dst[start+i*2+1]=hex[b&15]
 native_views.lsrk	32	3	15	16	refused	1	dst[start+i*2+1]=hex[b&15]
 native_views.lsrk	32	3	1	2	refused	1	dst[start+i*2+1]=hex[b&15]

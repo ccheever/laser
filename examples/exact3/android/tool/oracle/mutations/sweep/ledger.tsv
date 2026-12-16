@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-ledger.lsrk	5	1	or	and	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	5	1	or	and	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	1	measured.len!=21 or ceiling.len!=21	false	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	1	measured.len!=21 or ceiling.len!=21	true	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	1	!=	==	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
@@ -7,23 +7,23 @@ ledger.lsrk	5	1	!=	==	refused	3	if measured.len!=21 or ceiling.len!=21: return 0
 ledger.lsrk	5	3	0xffffffff	0x100000000	refused	0	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	3	21	22	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	3	21	22	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	5	3	21	20	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	5	3	21	20	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	5	3	0xffffffff	0xfffffffe	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	5	3	21	20	refused	4	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	5	3	21	20	refused	3	if measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	6	1	<	<=	refused	0	for i in 0..<3:
 ledger.lsrk	6	3	3	4	refused	3	for i in 0..<3:
-ledger.lsrk	6	3	3	2	refused	4	for i in 0..<3:
+ledger.lsrk	6	3	3	2	refused	3	for i in 0..<3:
 ledger.lsrk	7	3	7	6	refused	4	let pos=i*7
-ledger.lsrk	7	3	7	8	refused	4	let pos=i*7
+ledger.lsrk	7	3	7	8	refused	3	let pos=i*7
 ledger.lsrk	8	3	7	8	refused	3	let limits=ceiling.tail(pos).take(7)
-ledger.lsrk	8	3	7	6	refused	4	let limits=ceiling.tail(pos).take(7)
+ledger.lsrk	8	3	7	6	refused	3	let limits=ceiling.tail(pos).take(7)
 ledger.lsrk	9	1	<	<=	refused	0	for j in 0..<7:
-ledger.lsrk	9	3	7	8	refused	4	for j in 0..<7:
-ledger.lsrk	9	3	7	6	refused	4	for j in 0..<7:
-ledger.lsrk	10	1	limits[j]%4096!=0	true	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	9	3	7	8	refused	3	for j in 0..<7:
+ledger.lsrk	9	3	7	6	refused	3	for j in 0..<7:
+ledger.lsrk	10	1	limits[j]%4096!=0	true	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	1	limits[j]%4096!=0	false	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	10	1	!=	==	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	10	2	|	&	refused	6	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	10	1	!=	==	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	10	2	|	&	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	2	<<	>>	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	2	<<	>>	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	2	+	-	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
@@ -31,152 +31,152 @@ ledger.lsrk	10	3	16	17	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	3	16	15	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	3	4096	4095	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	3	1	2	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	10	3	4096	4097	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	10	3	8	7	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	10	3	4096	4097	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	10	3	8	7	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	3	0	1	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	10	3	8	9	refused	4	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
+ledger.lsrk	10	3	8	9	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
 ledger.lsrk	10	3	1	0	refused	3	if limits[j]%4096!=0: return (i<<16)|((j+1)<<8)
-ledger.lsrk	11	3	7	6	refused	4	let mask=at_check_sizes(measured: measured.tail(pos).take(7),ceiling: limits)
-ledger.lsrk	11	3	7	8	refused	4	let mask=at_check_sizes(measured: measured.tail(pos).take(7),ceiling: limits)
+ledger.lsrk	11	3	7	6	refused	3	let mask=at_check_sizes(measured: measured.tail(pos).take(7),ceiling: limits)
+ledger.lsrk	11	3	7	8	refused	3	let mask=at_check_sizes(measured: measured.tail(pos).take(7),ceiling: limits)
 ledger.lsrk	12	1	!=	==	refused	4	if mask!=0: return (i<<16)|mask
-ledger.lsrk	12	1	mask!=0	false	refused	4	if mask!=0: return (i<<16)|mask
+ledger.lsrk	12	1	mask!=0	false	refused	3	if mask!=0: return (i<<16)|mask
 ledger.lsrk	12	1	mask!=0	true	refused	3	if mask!=0: return (i<<16)|mask
-ledger.lsrk	12	2	|	&	refused	4	if mask!=0: return (i<<16)|mask
-ledger.lsrk	12	2	<<	>>	refused	4	if mask!=0: return (i<<16)|mask
+ledger.lsrk	12	2	|	&	refused	3	if mask!=0: return (i<<16)|mask
+ledger.lsrk	12	2	<<	>>	refused	3	if mask!=0: return (i<<16)|mask
 ledger.lsrk	12	3	16	15	refused	3	if mask!=0: return (i<<16)|mask
 ledger.lsrk	12	3	16	17	refused	3	if mask!=0: return (i<<16)|mask
-ledger.lsrk	12	3	0	1	refused	4	if mask!=0: return (i<<16)|mask
-ledger.lsrk	13	3	0	1	refused	4	return 0
+ledger.lsrk	12	3	0	1	refused	3	if mask!=0: return (i<<16)|mask
+ledger.lsrk	13	3	0	1	refused	3	return 0
 ledger.lsrk	18	1	i==0	true	refused	3	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
-ledger.lsrk	18	1	==	!=	refused	4	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
-ledger.lsrk	18	1	i==0	false	refused	4	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
-ledger.lsrk	18	3	0	1	refused	4	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
-ledger.lsrk	18	3	0	1	refused	4	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
+ledger.lsrk	18	1	==	!=	refused	3	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
+ledger.lsrk	18	1	i==0	false	refused	3	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
+ledger.lsrk	18	3	0	1	refused	3	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
+ledger.lsrk	18	3	0	1	refused	3	if i==0: return base_toml_get(events:,text:,parent: 0,key: b"hello")
 ledger.lsrk	19	1	i==1	true	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
-ledger.lsrk	19	1	i==1	false	refused	4	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
-ledger.lsrk	19	1	==	!=	refused	4	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
-ledger.lsrk	19	3	0	1	refused	4	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
-ledger.lsrk	19	3	1	2	refused	4	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
-ledger.lsrk	19	3	1	0	refused	4	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	19	1	i==1	false	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	19	1	==	!=	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	19	3	0	1	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	19	3	1	2	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
+ledger.lsrk	19	3	1	0	refused	3	if i==1: return base_toml_get(events:,text:,parent: 0,key: b"hello_delivery")
 ledger.lsrk	20	3	0	1	refused	3	return base_toml_get(events:,text:,parent: 0,key: b"reference")
-ledger.lsrk	23	1	==	!=	refused	4	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
+ledger.lsrk	23	1	==	!=	refused	3	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
 ledger.lsrk	23	1	i==0	false	refused	3	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
-ledger.lsrk	23	1	i==0	true	refused	4	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
-ledger.lsrk	23	3	0	1	refused	4	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
-ledger.lsrk	24	1	==	!=	refused	4	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
+ledger.lsrk	23	1	i==0	true	refused	3	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
+ledger.lsrk	23	3	0	1	refused	3	if i==0: return base_toml_get(events:,text:,parent:,key: b"apk")
+ledger.lsrk	24	1	==	!=	refused	3	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
 ledger.lsrk	24	1	i==1	true	refused	4	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
 ledger.lsrk	24	1	i==1	false	refused	3	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
 ledger.lsrk	24	3	1	0	refused	3	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
-ledger.lsrk	24	3	1	2	refused	4	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
-ledger.lsrk	25	1	==	!=	refused	3	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
-ledger.lsrk	25	1	i==2	false	refused	3	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
-ledger.lsrk	25	1	i==2	true	refused	4	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
-ledger.lsrk	25	3	2	3	refused	4	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
-ledger.lsrk	25	3	2	1	refused	4	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
-ledger.lsrk	26	1	==	!=	refused	4	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
+ledger.lsrk	24	3	1	2	refused	3	if i==1: return base_toml_get(events:,text:,parent:,key: b"library")
+ledger.lsrk	25	1	==	!=	refused	4	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
+ledger.lsrk	25	1	i==2	false	refused	4	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
+ledger.lsrk	25	1	i==2	true	refused	3	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
+ledger.lsrk	25	3	2	3	refused	3	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
+ledger.lsrk	25	3	2	1	refused	3	if i==2: return base_toml_get(events:,text:,parent:,key: b"dex")
+ledger.lsrk	26	1	==	!=	refused	3	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
 ledger.lsrk	26	1	i==3	false	refused	3	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
 ledger.lsrk	26	1	i==3	true	refused	3	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
 ledger.lsrk	26	3	3	2	refused	4	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
-ledger.lsrk	26	3	3	4	refused	4	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
-ledger.lsrk	27	1	i==4	true	refused	3	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
-ledger.lsrk	27	1	i==4	false	refused	4	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
-ledger.lsrk	27	1	==	!=	refused	4	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
+ledger.lsrk	26	3	3	4	refused	3	if i==3: return base_toml_get(events:,text:,parent:,key: b"resources")
+ledger.lsrk	27	1	i==4	true	refused	4	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
+ledger.lsrk	27	1	i==4	false	refused	3	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
+ledger.lsrk	27	1	==	!=	refused	3	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
 ledger.lsrk	27	3	4	3	refused	3	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
-ledger.lsrk	27	3	4	5	refused	4	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
+ledger.lsrk	27	3	4	5	refused	3	if i==4: return base_toml_get(events:,text:,parent:,key: b"plan")
 ledger.lsrk	28	1	==	!=	refused	4	if i==5: return base_toml_get(events:,text:,parent:,key: b"signature")
 ledger.lsrk	28	1	i==5	false	refused	4	if i==5: return base_toml_get(events:,text:,parent:,key: b"signature")
 ledger.lsrk	28	1	i==5	true	refused	3	if i==5: return base_toml_get(events:,text:,parent:,key: b"signature")
 ledger.lsrk	28	3	5	4	refused	3	if i==5: return base_toml_get(events:,text:,parent:,key: b"signature")
 ledger.lsrk	28	3	5	6	refused	3	if i==5: return base_toml_get(events:,text:,parent:,key: b"signature")
-ledger.lsrk	34	1	<	<=	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	1	!=	==	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	1	or	and	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	<	<=	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	!=	==	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	or	and	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	34	1	text.len<s.len or measured.len!=21 or ceiling.len!=21	true	refused	2	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	1	or	and	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	1	text.len<s.len or measured.len!=21 or ceiling.len!=21	false	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	1	!=	==	refused	5	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	3	21	22	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	3	21	22	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	or	and	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	text.len<s.len or measured.len!=21 or ceiling.len!=21	false	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	1	!=	==	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	3	21	22	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	3	21	22	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	34	3	21	20	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	34	3	0xffffffff	0xfffffffe	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	34	3	21	20	refused	4	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
+ledger.lsrk	34	3	21	20	refused	3	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
 ledger.lsrk	34	3	0xffffffff	0x100000000	refused	0	if text.len<s.len or measured.len!=21 or ceiling.len!=21: return 0xffffffff
-ledger.lsrk	35	3	676	675	refused	4	var events: FixedArray[u32,676]=fixed_new()
-ledger.lsrk	35	3	676	677	SURVIVED	3	var events: FixedArray[u32,676]=fixed_new()
-ledger.lsrk	37	1	!=	==	refused	4	if n!=676: return 0xfffffffe
-ledger.lsrk	37	1	n!=676	false	SURVIVED	3	if n!=676: return 0xfffffffe
-ledger.lsrk	37	1	n!=676	true	refused	2	if n!=676: return 0xfffffffe
-ledger.lsrk	37	3	676	677	refused	4	if n!=676: return 0xfffffffe
-ledger.lsrk	37	3	0xfffffffe	0xffffffff	refused	3	if n!=676: return 0xfffffffe
-ledger.lsrk	37	3	0xfffffffe	0xfffffffd	refused	4	if n!=676: return 0xfffffffe
-ledger.lsrk	37	3	676	675	refused	4	if n!=676: return 0xfffffffe
-ledger.lsrk	38	3	21	20	refused	4	var m: FixedArray[u64,21]=fixed_new()
-ledger.lsrk	38	3	21	22	refused	3	var m: FixedArray[u64,21]=fixed_new()
-ledger.lsrk	39	3	21	20	refused	4	var c: FixedArray[u64,21]=fixed_new()
-ledger.lsrk	39	3	21	22	refused	4	var c: FixedArray[u64,21]=fixed_new()
+ledger.lsrk	35	3	832	831	refused	3	var events: FixedArray[u32,832]=fixed_new()
+ledger.lsrk	35	3	832	833	SURVIVED	3	var events: FixedArray[u32,832]=fixed_new()
+ledger.lsrk	37	1	!=	==	refused	3	if n!=832: return 0xfffffffe
+ledger.lsrk	37	1	n!=832	false	refused	3	if n!=832: return 0xfffffffe
+ledger.lsrk	37	1	n!=832	true	refused	3	if n!=832: return 0xfffffffe
+ledger.lsrk	37	3	832	833	refused	4	if n!=832: return 0xfffffffe
+ledger.lsrk	37	3	0xfffffffe	0xffffffff	refused	4	if n!=832: return 0xfffffffe
+ledger.lsrk	37	3	0xfffffffe	0xfffffffd	refused	3	if n!=832: return 0xfffffffe
+ledger.lsrk	37	3	832	831	refused	3	if n!=832: return 0xfffffffe
+ledger.lsrk	38	3	21	20	refused	3	var m: FixedArray[u64,21]=fixed_new()
+ledger.lsrk	38	3	21	22	refused	4	var m: FixedArray[u64,21]=fixed_new()
+ledger.lsrk	39	3	21	20	refused	3	var c: FixedArray[u64,21]=fixed_new()
+ledger.lsrk	39	3	21	22	refused	3	var c: FixedArray[u64,21]=fixed_new()
 ledger.lsrk	40	1	<	<=	refused	0	for i in 0..<3:
 ledger.lsrk	40	3	3	2	refused	3	for i in 0..<3:
-ledger.lsrk	40	3	3	4	refused	4	for i in 0..<3:
+ledger.lsrk	40	3	3	4	refused	3	for i in 0..<3:
 ledger.lsrk	42	1	node==0	false	refused	3	if node==0: return 0xfffffffe
 ledger.lsrk	42	1	node==0	true	refused	2	if node==0: return 0xfffffffe
-ledger.lsrk	42	1	==	!=	refused	4	if node==0: return 0xfffffffe
-ledger.lsrk	42	3	0	1	refused	4	if node==0: return 0xfffffffe
-ledger.lsrk	42	3	0xfffffffe	0xfffffffd	refused	4	if node==0: return 0xfffffffe
-ledger.lsrk	42	3	0xfffffffe	0xffffffff	refused	4	if node==0: return 0xfffffffe
+ledger.lsrk	42	1	==	!=	refused	3	if node==0: return 0xfffffffe
+ledger.lsrk	42	3	0	1	refused	3	if node==0: return 0xfffffffe
+ledger.lsrk	42	3	0xfffffffe	0xfffffffd	refused	3	if node==0: return 0xfffffffe
+ledger.lsrk	42	3	0xfffffffe	0xffffffff	refused	3	if node==0: return 0xfffffffe
 ledger.lsrk	43	1	<	<=	refused	0	for k in 0..<2:
 ledger.lsrk	43	3	2	1	refused	3	for k in 0..<2:
-ledger.lsrk	43	3	2	3	SURVIVED	4	for k in 0..<2:
-ledger.lsrk	44	3	0	1	SURVIVED	4	var parent: u32=0
+ledger.lsrk	43	3	2	3	SURVIVED	3	for k in 0..<2:
+ledger.lsrk	44	3	0	1	SURVIVED	3	var parent: u32=0
 ledger.lsrk	45	1	==	!=	refused	3	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
 ledger.lsrk	45	1	k==0	true	refused	3	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
-ledger.lsrk	45	1	k==0	false	refused	4	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
-ledger.lsrk	45	3	0	1	refused	4	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
-ledger.lsrk	47	1	==	!=	refused	4	if parent==0: return 0xfffffffe
+ledger.lsrk	45	1	k==0	false	refused	3	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
+ledger.lsrk	45	3	0	1	refused	3	if k==0: parent=base_toml_get(events: events.as_slice(),text:,parent: node,key: b"measured")
+ledger.lsrk	47	1	==	!=	refused	3	if parent==0: return 0xfffffffe
 ledger.lsrk	47	1	parent==0	true	refused	2	if parent==0: return 0xfffffffe
 ledger.lsrk	47	1	parent==0	false	refused	3	if parent==0: return 0xfffffffe
 ledger.lsrk	47	3	0	1	refused	3	if parent==0: return 0xfffffffe
-ledger.lsrk	47	3	0xfffffffe	0xffffffff	refused	4	if parent==0: return 0xfffffffe
-ledger.lsrk	47	3	0xfffffffe	0xfffffffd	refused	4	if parent==0: return 0xfffffffe
-ledger.lsrk	48	1	<	<=	refused	1	for j in 0..<7:
+ledger.lsrk	47	3	0xfffffffe	0xffffffff	refused	3	if parent==0: return 0xfffffffe
+ledger.lsrk	47	3	0xfffffffe	0xfffffffd	refused	3	if parent==0: return 0xfffffffe
+ledger.lsrk	48	1	<	<=	refused	0	for j in 0..<7:
 ledger.lsrk	48	3	7	8	refused	4	for j in 0..<7:
-ledger.lsrk	48	3	7	6	refused	4	for j in 0..<7:
-ledger.lsrk	50	1	or	and	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	48	3	7	6	refused	3	for j in 0..<7:
+ledger.lsrk	50	1	or	and	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
 ledger.lsrk	50	1	p==0 or events[p]!=7 or events[p+9]>0x7fffffff	false	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	1	==	!=	refused	2	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	1	p==0 or events[p]!=7 or events[p+9]>0x7fffffff	true	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	1	!=	==	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	1	>	>=	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	1	==	!=	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	1	p==0 or events[p]!=7 or events[p+9]>0x7fffffff	true	refused	2	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	1	!=	==	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	1	>	>=	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
 ledger.lsrk	50	1	or	and	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
 ledger.lsrk	50	2	+	-	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	0	1	SURVIVED	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	0	1	SURVIVED	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
 ledger.lsrk	50	3	9	10	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	7	8	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	9	8	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	0xfffffffe	0xffffffff	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	0x7fffffff	0x7ffffffe	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	0x7fffffff	0x80000000	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	50	3	7	6	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	7	8	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	9	8	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	0xfffffffe	0xffffffff	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	0x7fffffff	0x7ffffffe	refused	4	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	0x7fffffff	0x80000000	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
+ledger.lsrk	50	3	7	6	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
 ledger.lsrk	50	3	0xfffffffe	0xfffffffd	refused	3	if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe
-ledger.lsrk	51	2	|	&	refused	6	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
-ledger.lsrk	51	2	+	-	refused	4	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	2	|	&	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	2	+	-	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
 ledger.lsrk	51	2	+	-	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
 ledger.lsrk	51	2	<<	>>	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
-ledger.lsrk	51	3	32	31	refused	4	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	3	32	31	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
 ledger.lsrk	51	3	9	10	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
-ledger.lsrk	51	3	8	7	refused	4	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
-ledger.lsrk	51	3	32	33	refused	4	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
-ledger.lsrk	51	3	9	8	refused	4	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	3	8	7	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	3	32	33	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
+ledger.lsrk	51	3	9	8	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
 ledger.lsrk	51	3	8	9	refused	3	let v=as_u64(events[p+8])|(as_u64(events[p+9])<<32)
 ledger.lsrk	52	1	==	!=	refused	3	if k==0: m[i*7+j]=v
-ledger.lsrk	52	1	k==0	true	refused	4	if k==0: m[i*7+j]=v
-ledger.lsrk	52	1	k==0	false	refused	4	if k==0: m[i*7+j]=v
-ledger.lsrk	52	2	+	-	refused	4	if k==0: m[i*7+j]=v
-ledger.lsrk	52	3	0	1	refused	4	if k==0: m[i*7+j]=v
+ledger.lsrk	52	1	k==0	true	refused	3	if k==0: m[i*7+j]=v
+ledger.lsrk	52	1	k==0	false	refused	3	if k==0: m[i*7+j]=v
+ledger.lsrk	52	2	+	-	refused	3	if k==0: m[i*7+j]=v
+ledger.lsrk	52	3	0	1	refused	3	if k==0: m[i*7+j]=v
 ledger.lsrk	52	3	7	6	refused	3	if k==0: m[i*7+j]=v
-ledger.lsrk	52	3	7	8	refused	4	if k==0: m[i*7+j]=v
-ledger.lsrk	53	2	+	-	refused	4	else: c[i*7+j]=v
+ledger.lsrk	52	3	7	8	refused	3	if k==0: m[i*7+j]=v
+ledger.lsrk	53	2	+	-	refused	3	else: c[i*7+j]=v
 ledger.lsrk	53	3	7	8	refused	3	else: c[i*7+j]=v
-ledger.lsrk	53	3	7	6	refused	4	else: c[i*7+j]=v
+ledger.lsrk	53	3	7	6	refused	3	else: c[i*7+j]=v
 ledger.lsrk	55	1	<	<=	refused	0	for j in 0..<21:
-ledger.lsrk	55	3	21	20	refused	3	for j in 0..<21:
+ledger.lsrk	55	3	21	20	refused	4	for j in 0..<21:
 ledger.lsrk	55	3	21	22	refused	3	for j in 0..<21:

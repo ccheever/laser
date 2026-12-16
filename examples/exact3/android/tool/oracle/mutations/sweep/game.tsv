@@ -1,402 +1,402 @@
 file	line	class	was	became	result	seconds	source
-game.lsrk	4	1	data.len<12 or not data.eq_at(0,b"EXGSKEY1")	false	refused	4	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	1	data.len<12 or not data.eq_at(0,b"EXGSKEY1")	true	refused	2	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	1	not	(removed)	refused	2	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	1	false	true	refused	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	1	<	<=	SURVIVED	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	1	or	and	refused	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	data.len<12 or not data.eq_at(0,b"EXGSKEY1")	false	refused	2	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	data.len<12 or not data.eq_at(0,b"EXGSKEY1")	true	refused	4	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	not	(removed)	refused	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	false	true	refused	4	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	<	<=	SURVIVED	4	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	1	or	and	refused	4	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
 game.lsrk	4	3	12	11	refused	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
 game.lsrk	4	3	12	13	SURVIVED	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
-game.lsrk	4	3	0	1	refused	2	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
+game.lsrk	4	3	0	1	refused	3	if data.len<12 or not data.eq_at(0,b"EXGSKEY1"): return false
 game.lsrk	5	3	8	9	refused	3	let rows=data.read_u32_le(8)
-game.lsrk	5	3	8	7	refused	2	let rows=data.read_u32_le(8)
+game.lsrk	5	3	8	7	refused	3	let rows=data.read_u32_le(8)
 game.lsrk	6	1	rows==0	true	refused	3	if rows==0: return false
 game.lsrk	6	1	rows==0	false	refused	3	if rows==0: return false
-game.lsrk	6	1	false	true	refused	3	if rows==0: return false
-game.lsrk	6	1	==	!=	refused	3	if rows==0: return false
+game.lsrk	6	1	false	true	refused	4	if rows==0: return false
+game.lsrk	6	1	==	!=	refused	4	if rows==0: return false
 game.lsrk	6	3	0	1	refused	3	if rows==0: return false
-game.lsrk	7	3	12	13	refused	3	var pos: u32=12
+game.lsrk	7	3	12	13	refused	4	var pos: u32=12
 game.lsrk	7	3	12	11	refused	3	var pos: u32=12
-game.lsrk	8	1	<	<=	refused	0	for i in 0..<rows:
-game.lsrk	9	1	data.len-pos<4	true	refused	2	if data.len-pos<4: return false
-game.lsrk	9	1	false	true	refused	3	if data.len-pos<4: return false
-game.lsrk	9	1	data.len-pos<4	false	refused	3	if data.len-pos<4: return false
-game.lsrk	9	1	<	<=	SURVIVED	3	if data.len-pos<4: return false
+game.lsrk	8	1	<	<=	refused	1	for i in 0..<rows:
+game.lsrk	9	1	data.len-pos<4	true	refused	4	if data.len-pos<4: return false
+game.lsrk	9	1	false	true	refused	4	if data.len-pos<4: return false
+game.lsrk	9	1	data.len-pos<4	false	refused	4	if data.len-pos<4: return false
+game.lsrk	9	1	<	<=	SURVIVED	4	if data.len-pos<4: return false
 game.lsrk	9	2	-	+	refused	3	if data.len-pos<4: return false
-game.lsrk	9	3	4	5	SURVIVED	3	if data.len-pos<4: return false
-game.lsrk	9	3	4	3	refused	3	if data.len-pos<4: return false
-game.lsrk	11	3	4	3	refused	2	pos+=4
+game.lsrk	9	3	4	5	SURVIVED	4	if data.len-pos<4: return false
+game.lsrk	9	3	4	3	refused	2	if data.len-pos<4: return false
+game.lsrk	11	3	4	3	refused	3	pos+=4
 game.lsrk	11	3	4	5	refused	3	pos+=4
-game.lsrk	12	1	>	>=	SURVIVED	2	if n>data.len-pos: return false
-game.lsrk	12	1	n>data.len-pos	true	refused	3	if n>data.len-pos: return false
+game.lsrk	12	1	>	>=	SURVIVED	3	if n>data.len-pos: return false
+game.lsrk	12	1	n>data.len-pos	true	refused	4	if n>data.len-pos: return false
 game.lsrk	12	1	false	true	refused	3	if n>data.len-pos: return false
-game.lsrk	12	1	n>data.len-pos	false	refused	3	if n>data.len-pos: return false
-game.lsrk	12	2	-	+	refused	3	if n>data.len-pos: return false
-game.lsrk	14	1	data.len-pos<44	true	refused	2	if data.len-pos<44: return false
-game.lsrk	14	1	false	true	refused	2	if data.len-pos<44: return false
-game.lsrk	14	1	data.len-pos<44	false	refused	2	if data.len-pos<44: return false
-game.lsrk	14	1	<	<=	SURVIVED	3	if data.len-pos<44: return false
+game.lsrk	12	1	n>data.len-pos	false	refused	4	if n>data.len-pos: return false
+game.lsrk	12	2	-	+	refused	4	if n>data.len-pos: return false
+game.lsrk	14	1	data.len-pos<44	true	refused	3	if data.len-pos<44: return false
+game.lsrk	14	1	false	true	refused	3	if data.len-pos<44: return false
+game.lsrk	14	1	data.len-pos<44	false	refused	3	if data.len-pos<44: return false
+game.lsrk	14	1	<	<=	SURVIVED	4	if data.len-pos<44: return false
 game.lsrk	14	2	-	+	refused	3	if data.len-pos<44: return false
-game.lsrk	14	3	44	43	refused	3	if data.len-pos<44: return false
-game.lsrk	14	3	44	45	SURVIVED	2	if data.len-pos<44: return false
-game.lsrk	16	3	44	45	refused	4	pos+=44
-game.lsrk	16	3	44	43	refused	2	pos+=44
-game.lsrk	17	1	>	>=	SURVIVED	4	if words>(data.len-pos)/4: return false
-game.lsrk	17	1	false	true	refused	2	if words>(data.len-pos)/4: return false
-game.lsrk	17	1	words>(data.len-pos)/4	true	refused	3	if words>(data.len-pos)/4: return false
-game.lsrk	17	1	words>(data.len-pos)/4	false	refused	3	if words>(data.len-pos)/4: return false
-game.lsrk	17	2	-	+	refused	3	if words>(data.len-pos)/4: return false
-game.lsrk	17	3	4	5	refused	3	if words>(data.len-pos)/4: return false
-game.lsrk	17	3	4	3	refused	3	if words>(data.len-pos)/4: return false
-game.lsrk	18	3	4	3	refused	2	pos+=words*4
+game.lsrk	14	3	44	43	refused	4	if data.len-pos<44: return false
+game.lsrk	14	3	44	45	SURVIVED	3	if data.len-pos<44: return false
+game.lsrk	16	3	44	45	refused	3	pos+=44
+game.lsrk	16	3	44	43	refused	3	pos+=44
+game.lsrk	17	1	>	>=	SURVIVED	3	if words>(data.len-pos)/4: return false
+game.lsrk	17	1	false	true	refused	3	if words>(data.len-pos)/4: return false
+game.lsrk	17	1	words>(data.len-pos)/4	true	refused	4	if words>(data.len-pos)/4: return false
+game.lsrk	17	1	words>(data.len-pos)/4	false	refused	4	if words>(data.len-pos)/4: return false
+game.lsrk	17	2	-	+	refused	4	if words>(data.len-pos)/4: return false
+game.lsrk	17	3	4	5	refused	4	if words>(data.len-pos)/4: return false
+game.lsrk	17	3	4	3	refused	4	if words>(data.len-pos)/4: return false
+game.lsrk	18	3	4	3	refused	4	pos+=words*4
 game.lsrk	18	3	4	5	refused	3	pos+=words*4
 game.lsrk	19	1	not	(removed)	refused	2	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	1	false	true	refused	2	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	1	data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1")	false	refused	2	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	1	data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1")	true	refused	2	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	1	<	<=	SURVIVED	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	1	or	and	refused	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	19	2	-	+	refused	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	1	false	true	refused	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	1	data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1")	false	refused	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	1	data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1")	true	refused	4	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	1	<	<=	SURVIVED	4	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	1	or	and	refused	4	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
+game.lsrk	19	2	-	+	refused	4	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
 game.lsrk	19	3	24	25	SURVIVED	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
 game.lsrk	19	3	24	23	refused	3	if data.len-pos<24 or not data.eq_at(pos,b"EXVKMNF1"): return false
-game.lsrk	20	2	+	-	refused	3	let width=at_wide(data:,i: pos+8)
+game.lsrk	20	2	+	-	refused	4	let width=at_wide(data:,i: pos+8)
 game.lsrk	20	3	8	7	refused	3	let width=at_wide(data:,i: pos+8)
 game.lsrk	20	3	8	9	refused	3	let width=at_wide(data:,i: pos+8)
 game.lsrk	21	3	16	17	refused	3	pos+=16
 game.lsrk	21	3	16	15	refused	3	pos+=16
 game.lsrk	22	1	width==0 or width>as_u64(data.len-pos-8)	false	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	1	or	and	refused	2	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	or	and	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
 game.lsrk	22	1	>	>=	SURVIVED	2	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	1	false	true	refused	2	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	1	width==0 or width>as_u64(data.len-pos-8)	true	refused	2	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	1	==	!=	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	false	true	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	width==0 or width>as_u64(data.len-pos-8)	true	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	1	==	!=	refused	4	if width==0 or width>as_u64(data.len-pos-8): return false
 game.lsrk	22	2	-	+	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
 game.lsrk	22	2	-	+	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	3	8	7	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	22	3	0	1	refused	2	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	3	8	7	refused	4	if width==0 or width>as_u64(data.len-pos-8): return false
+game.lsrk	22	3	0	1	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
 game.lsrk	22	3	8	9	refused	3	if width==0 or width>as_u64(data.len-pos-8): return false
-game.lsrk	24	1	>	>=	refused	2	return at_wide(data:,i: pos)>0 and data.len-pos>8
-game.lsrk	24	1	and	or	refused	2	return at_wide(data:,i: pos)>0 and data.len-pos>8
-game.lsrk	24	1	>	>=	refused	2	return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	24	1	>	>=	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	24	1	and	or	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	24	1	>	>=	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
 game.lsrk	24	2	-	+	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
 game.lsrk	24	3	8	7	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
-game.lsrk	24	3	0	1	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
-game.lsrk	24	3	8	9	refused	3	return at_wide(data:,i: pos)>0 and data.len-pos>8
-game.lsrk	28	1	and	or	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	1	>=	>	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	1	>	>=	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	24	3	0	1	refused	4	return at_wide(data:,i: pos)>0 and data.len-pos>8
+game.lsrk	24	3	8	9	refused	4	return at_wide(data:,i: pos)>0 and data.len-pos>8
 game.lsrk	28	1	and	or	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	3	8	9	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	3	8	7	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	3	0	1	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	3	13	12	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
-game.lsrk	28	3	13	14	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	1	>=	>	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	1	>	>=	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	1	and	or	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	3	8	9	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	3	8	7	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	3	0	1	refused	4	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	3	13	12	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
+game.lsrk	28	3	13	14	refused	3	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
 game.lsrk	28	3	0	1	refused	2	return data.len>=13 and data.eq_at(0,b"EXASBND1") and data[8]>0
 game.lsrk	32	1	<	<=	refused	1	for j in i..<s.len:
-game.lsrk	33	1	s[j]==10	false	refused	2	if s[j]==10: return j
-game.lsrk	33	1	==	!=	refused	3	if s[j]==10: return j
+game.lsrk	33	1	s[j]==10	false	refused	3	if s[j]==10: return j
+game.lsrk	33	1	==	!=	refused	4	if s[j]==10: return j
 game.lsrk	33	1	s[j]==10	true	refused	3	if s[j]==10: return j
-game.lsrk	33	3	10	11	refused	3	if s[j]==10: return j
+game.lsrk	33	3	10	11	refused	4	if s[j]==10: return j
 game.lsrk	33	3	10	9	refused	3	if s[j]==10: return j
 game.lsrk	39	1	base_validate(s)!=as_u64(s.len)	true	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
 game.lsrk	39	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
-game.lsrk	39	1	base_validate(s)!=as_u64(s.len)	false	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
-game.lsrk	39	3	0x100000000	0x100000001	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
-game.lsrk	39	3	0x100000000	0xffffffff	refused	2	if base_validate(s)!=as_u64(s.len): return 0x100000000
-game.lsrk	40	3	1	2	refused	3	var start: u32=1
+game.lsrk	39	1	base_validate(s)!=as_u64(s.len)	false	refused	3	if base_validate(s)!=as_u64(s.len): return 0x100000000
+game.lsrk	39	3	0x100000000	0x100000001	refused	3	if base_validate(s)!=as_u64(s.len): return 0x100000000
+game.lsrk	39	3	0x100000000	0xffffffff	refused	3	if base_validate(s)!=as_u64(s.len): return 0x100000000
+game.lsrk	40	3	1	2	refused	4	var start: u32=1
 game.lsrk	40	3	1	0	refused	3	var start: u32=1
 game.lsrk	41	3	0	1	refused	3	var end: u32=0
 game.lsrk	42	3	0	1	refused	3	var pos: u32=0
 game.lsrk	43	1	pos<s.len	false	refused	3	while pos<s.len:
-game.lsrk	43	1	<	<=	SURVIVED	3	while pos<s.len:
-game.lsrk	45	2	-	+	refused	3	let line=s.tail(pos).take(stop-pos)
-game.lsrk	46	3	0	1	refused	3	let i=base_find(s: line,needle: b"certificate SHA-256 digest: ",start: 0)
+game.lsrk	43	1	<	<=	SURVIVED	4	while pos<s.len:
+game.lsrk	45	2	-	+	refused	4	let line=s.tail(pos).take(stop-pos)
+game.lsrk	46	3	0	1	refused	4	let i=base_find(s: line,needle: b"certificate SHA-256 digest: ",start: 0)
 game.lsrk	47	1	>=	>	SURVIVED	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
-game.lsrk	47	1	i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0	false	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+game.lsrk	47	1	i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0	false	refused	2	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
 game.lsrk	47	1	>=	>	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
-game.lsrk	47	1	and	or	refused	2	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
-game.lsrk	47	1	i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0	true	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
-game.lsrk	47	3	0	1	SURVIVED	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+game.lsrk	47	1	and	or	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+game.lsrk	47	1	i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0	true	refused	4	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+game.lsrk	47	3	0	1	SURVIVED	4	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
 game.lsrk	47	3	0	1	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
 game.lsrk	47	3	0	1	refused	3	if i>=0 and base_find(s: line.take(as_u32(i)),needle: b"Signer",start: 0)>=0:
+game.lsrk	48	2	+	-	refused	4	let offset=pos+as_u32(i)+28
 game.lsrk	48	2	+	-	refused	3	let offset=pos+as_u32(i)+28
-game.lsrk	48	2	+	-	refused	3	let offset=pos+as_u32(i)+28
-game.lsrk	48	3	28	29	refused	3	let offset=pos+as_u32(i)+28
-game.lsrk	48	3	28	27	SURVIVED	3	let offset=pos+as_u32(i)+28
-game.lsrk	49	2	-	+	refused	3	let span=at_trim(s.tail(offset).take(stop-offset))
-game.lsrk	50	2	>>	<<	refused	3	let a=offset+as_u32(span>>32)
+game.lsrk	48	3	28	29	refused	4	let offset=pos+as_u32(i)+28
+game.lsrk	48	3	28	27	SURVIVED	2	let offset=pos+as_u32(i)+28
+game.lsrk	49	2	-	+	refused	4	let span=at_trim(s.tail(offset).take(stop-offset))
+game.lsrk	50	2	>>	<<	refused	4	let a=offset+as_u32(span>>32)
 game.lsrk	50	2	+	-	refused	3	let a=offset+as_u32(span>>32)
 game.lsrk	50	3	32	33	refused	3	let a=offset+as_u32(span>>32)
-game.lsrk	50	3	32	31	refused	3	let a=offset+as_u32(span>>32)
-game.lsrk	51	2	+	-	refused	3	let b=offset+as_u32(span)
-game.lsrk	52	1	>	>=	refused	2	if start>end:
+game.lsrk	50	3	32	31	refused	4	let a=offset+as_u32(span>>32)
+game.lsrk	51	2	+	-	refused	4	let b=offset+as_u32(span)
+game.lsrk	52	1	>	>=	refused	3	if start>end:
 game.lsrk	52	1	start>end	false	refused	3	if start>end:
-game.lsrk	52	1	start>end	true	refused	3	if start>end:
+game.lsrk	52	1	start>end	true	refused	4	if start>end:
 game.lsrk	56	1	end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a))	true	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	1	!=	==	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	1	end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a))	false	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	1	not	(removed)	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	1	or	and	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	2	-	+	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	2	-	+	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	2	-	+	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	3	0x100000000	0xffffffff	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	56	3	0x100000000	0x100000001	refused	2	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
-game.lsrk	57	1	stop==s.len	true	refused	3	if stop==s.len: break
+game.lsrk	56	1	!=	==	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a))	false	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	not	(removed)	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	1	or	and	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	2	-	+	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	2	-	+	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	2	-	+	refused	4	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	3	0x100000000	0xffffffff	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	56	3	0x100000000	0x100000001	refused	3	if end-start!=b-a or not s.eq_at(start,s.tail(a).take(b-a)): return 0x100000000
+game.lsrk	57	1	stop==s.len	true	refused	2	if stop==s.len: break
 game.lsrk	57	1	stop==s.len	false	SURVIVED	3	if stop==s.len: break
 game.lsrk	57	1	==	!=	refused	3	if stop==s.len: break
 game.lsrk	58	2	+	-	refused	3	pos=stop+1
 game.lsrk	58	3	1	2	refused	3	pos=stop+1
-game.lsrk	58	3	1	0	refused	5	pos=stop+1
+game.lsrk	58	3	1	0	refused	63	pos=stop+1
 game.lsrk	62	1	at_eq(a: s,b: b"AndroidManifest.xml")	true	refused	2	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
-game.lsrk	62	1	at_eq(a: s,b: b"AndroidManifest.xml")	false	refused	2	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
-game.lsrk	62	3	1	2	refused	3	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
-game.lsrk	62	3	1	0	refused	2	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
+game.lsrk	62	1	at_eq(a: s,b: b"AndroidManifest.xml")	false	refused	3	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
+game.lsrk	62	3	1	2	refused	4	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
+game.lsrk	62	3	1	0	refused	4	if at_eq(a: s,b: b"AndroidManifest.xml"): return 1
 game.lsrk	63	1	at_eq(a: s,b: b"resources.arsc")	false	refused	2	if at_eq(a: s,b: b"resources.arsc"): return 2
-game.lsrk	63	1	at_eq(a: s,b: b"resources.arsc")	true	refused	2	if at_eq(a: s,b: b"resources.arsc"): return 2
+game.lsrk	63	1	at_eq(a: s,b: b"resources.arsc")	true	refused	3	if at_eq(a: s,b: b"resources.arsc"): return 2
 game.lsrk	63	3	2	1	refused	3	if at_eq(a: s,b: b"resources.arsc"): return 2
-game.lsrk	63	3	2	3	refused	3	if at_eq(a: s,b: b"resources.arsc"): return 2
-game.lsrk	64	1	at_eq(a: s,b: b"classes.dex")	true	refused	3	if at_eq(a: s,b: b"classes.dex"): return 3
-game.lsrk	64	1	at_eq(a: s,b: b"classes.dex")	false	refused	3	if at_eq(a: s,b: b"classes.dex"): return 3
+game.lsrk	63	3	2	3	refused	4	if at_eq(a: s,b: b"resources.arsc"): return 2
+game.lsrk	64	1	at_eq(a: s,b: b"classes.dex")	true	refused	4	if at_eq(a: s,b: b"classes.dex"): return 3
+game.lsrk	64	1	at_eq(a: s,b: b"classes.dex")	false	refused	4	if at_eq(a: s,b: b"classes.dex"): return 3
 game.lsrk	64	3	3	2	refused	3	if at_eq(a: s,b: b"classes.dex"): return 3
-game.lsrk	64	3	3	4	refused	3	if at_eq(a: s,b: b"classes.dex"): return 3
-game.lsrk	65	1	at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so")	true	refused	2	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
-game.lsrk	65	1	at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so")	false	refused	3	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
+game.lsrk	64	3	3	4	refused	4	if at_eq(a: s,b: b"classes.dex"): return 3
+game.lsrk	65	1	at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so")	true	refused	3	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
+game.lsrk	65	1	at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so")	false	refused	4	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
 game.lsrk	65	3	4	3	refused	3	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
 game.lsrk	65	3	4	5	refused	3	if at_eq(a: s,b: b"lib/arm64-v8a/libexact_surface.so"): return 4
-game.lsrk	66	1	at_eq(a: s,b: b"assets/drift.shaders")	true	refused	3	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
-game.lsrk	66	1	at_eq(a: s,b: b"assets/drift.shaders")	false	refused	3	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
+game.lsrk	66	1	at_eq(a: s,b: b"assets/drift.shaders")	true	refused	4	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
+game.lsrk	66	1	at_eq(a: s,b: b"assets/drift.shaders")	false	refused	4	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
 game.lsrk	66	3	5	4	refused	3	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
 game.lsrk	66	3	5	6	refused	3	if at_eq(a: s,b: b"assets/drift.shaders"): return 5
 game.lsrk	67	1	at_eq(a: s,b: b"assets/greybox.shaders")	false	refused	2	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
-game.lsrk	67	1	at_eq(a: s,b: b"assets/greybox.shaders")	true	refused	3	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
+game.lsrk	67	1	at_eq(a: s,b: b"assets/greybox.shaders")	true	refused	4	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
 game.lsrk	67	3	6	5	refused	3	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
-game.lsrk	67	3	6	7	refused	3	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
-game.lsrk	68	3	0	1	refused	2	return 0
+game.lsrk	67	3	6	7	refused	4	if at_eq(a: s,b: b"assets/greybox.shaders"): return 6
+game.lsrk	68	3	0	1	refused	4	return 0
 game.lsrk	75	1	or	and	refused	2	if totals.len<11 or detail.len<8: return 10
 game.lsrk	75	1	<	<=	refused	3	if totals.len<11 or detail.len<8: return 10
-game.lsrk	75	1	<	<=	refused	2	if totals.len<11 or detail.len<8: return 10
-game.lsrk	75	1	totals.len<11 or detail.len<8	false	refused	2	if totals.len<11 or detail.len<8: return 10
-game.lsrk	75	1	totals.len<11 or detail.len<8	true	refused	2	if totals.len<11 or detail.len<8: return 10
+game.lsrk	75	1	<	<=	refused	4	if totals.len<11 or detail.len<8: return 10
+game.lsrk	75	1	totals.len<11 or detail.len<8	false	refused	4	if totals.len<11 or detail.len<8: return 10
+game.lsrk	75	1	totals.len<11 or detail.len<8	true	refused	4	if totals.len<11 or detail.len<8: return 10
 game.lsrk	75	3	11	12	refused	3	if totals.len<11 or detail.len<8: return 10
 game.lsrk	75	3	8	9	refused	3	if totals.len<11 or detail.len<8: return 10
-game.lsrk	75	3	8	7	refused	3	if totals.len<11 or detail.len<8: return 10
+game.lsrk	75	3	8	7	refused	4	if totals.len<11 or detail.len<8: return 10
 game.lsrk	75	3	11	10	refused	3	if totals.len<11 or detail.len<8: return 10
 game.lsrk	75	3	10	11	refused	3	if totals.len<11 or detail.len<8: return 10
-game.lsrk	75	3	10	9	refused	2	if totals.len<11 or detail.len<8: return 10
+game.lsrk	75	3	10	9	refused	3	if totals.len<11 or detail.len<8: return 10
 game.lsrk	76	3	6	7	SURVIVED	4	var row: FixedArray[u32,6]=fixed_new()
 game.lsrk	76	3	6	5	refused	3	var row: FixedArray[u32,6]=fixed_new()
-game.lsrk	77	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	true	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-game.lsrk	77	1	not	(removed)	refused	2	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-game.lsrk	77	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	false	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	true	refused	2	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	1	not	(removed)	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	false	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
 game.lsrk	77	3	3	2	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-game.lsrk	77	3	1	0	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-game.lsrk	77	3	6	7	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	3	1	0	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	3	6	7	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
 game.lsrk	77	3	1	2	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-game.lsrk	77	3	6	5	refused	4	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+game.lsrk	77	3	6	5	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
 game.lsrk	77	3	3	4	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
 game.lsrk	78	3	0	1	refused	3	let end=row[0]
-game.lsrk	79	3	1	2	refused	2	var index=row[1]
-game.lsrk	79	3	1	0	refused	3	var index=row[1]
+game.lsrk	79	3	1	2	refused	4	var index=row[1]
+game.lsrk	79	3	1	0	refused	4	var index=row[1]
 game.lsrk	80	3	2	1	refused	4	let count=row[2]
 game.lsrk	80	3	2	3	refused	3	let count=row[2]
 game.lsrk	82	1	block==0	true	refused	3	if block==0: return 2
-game.lsrk	82	1	block==0	false	refused	2	if block==0: return 2
-game.lsrk	82	1	==	!=	refused	2	if block==0: return 2
-game.lsrk	82	3	0	1	refused	2	if block==0: return 2
-game.lsrk	82	3	2	3	refused	2	if block==0: return 2
-game.lsrk	82	3	2	1	refused	3	if block==0: return 2
-game.lsrk	83	2	-	+	refused	2	let limit=index-block
-game.lsrk	84	3	0	1	refused	3	var seen: u32=0
-game.lsrk	85	3	11	12	SURVIVED	3	var parts: FixedArray[u64,11]=fixed_new()
-game.lsrk	85	3	11	10	refused	3	var parts: FixedArray[u64,11]=fixed_new()
-game.lsrk	86	1	<	<=	refused	1	for j in 0..<count:
+game.lsrk	82	1	block==0	false	refused	4	if block==0: return 2
+game.lsrk	82	1	==	!=	refused	4	if block==0: return 2
+game.lsrk	82	3	0	1	refused	3	if block==0: return 2
+game.lsrk	82	3	2	3	refused	3	if block==0: return 2
+game.lsrk	82	3	2	1	refused	4	if block==0: return 2
+game.lsrk	83	2	-	+	refused	3	let limit=index-block
+game.lsrk	84	3	0	1	refused	4	var seen: u32=0
+game.lsrk	85	3	11	12	SURVIVED	4	var parts: FixedArray[u64,11]=fixed_new()
+game.lsrk	85	3	11	10	refused	4	var parts: FixedArray[u64,11]=fixed_new()
+game.lsrk	86	1	<	<=	refused	0	for j in 0..<count:
 game.lsrk	87	2	-	+	refused	3	let central=data.tail(index).take(end-index)
 game.lsrk	88	1	or	and	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0	true	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0	true	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	88	1	!=	==	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	1	or	and	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0	false	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	1	not	(removed)	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	1	<	<=	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	1	or	and	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	1	central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0	false	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	1	not	(removed)	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	1	<	<=	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	88	2	&	|	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	1	2	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	1	2	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	88	3	46	45	SURVIVED	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	1	0	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	8	7	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	0	1	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	1	0	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	8	7	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	0	1	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	88	3	8	7	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	8	9	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	46	47	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
-game.lsrk	88	3	8	9	SURVIVED	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	8	9	refused	4	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	46	47	refused	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
+game.lsrk	88	3	8	9	SURVIVED	2	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	88	3	0	1	refused	3	if central.len<46 or not central.eq_at(0,b"PK\x01\x02") or (at_half(data: central,i: 8)&8)!=0: return 1
 game.lsrk	89	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	true	refused	2	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
 game.lsrk	89	1	not	(removed)	refused	2	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-game.lsrk	89	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	false	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-game.lsrk	89	3	1	2	refused	2	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+game.lsrk	89	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	false	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+game.lsrk	89	3	1	2	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
 game.lsrk	89	3	1	0	refused	3	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
-game.lsrk	90	3	46	47	refused	3	let id=at_game_entry(central.tail(46).take(row[0]))
+game.lsrk	90	3	46	47	refused	4	let id=at_game_entry(central.tail(46).take(row[0]))
 game.lsrk	90	3	46	45	refused	3	let id=at_game_entry(central.tail(46).take(row[0]))
-game.lsrk	90	3	0	1	refused	2	let id=at_game_entry(central.tail(46).take(row[0]))
-game.lsrk	91	2	+	-	refused	3	detail[0]=index+46
-game.lsrk	91	3	0	1	refused	2	detail[0]=index+46
-game.lsrk	91	3	46	45	refused	2	detail[0]=index+46
-game.lsrk	91	3	46	47	refused	2	detail[0]=index+46
-game.lsrk	92	3	0	1	refused	3	detail[1]=row[0]
-game.lsrk	92	3	1	0	refused	3	detail[1]=row[0]
+game.lsrk	90	3	0	1	refused	3	let id=at_game_entry(central.tail(46).take(row[0]))
+game.lsrk	91	2	+	-	refused	4	detail[0]=index+46
+game.lsrk	91	3	0	1	refused	3	detail[0]=index+46
+game.lsrk	91	3	46	45	refused	3	detail[0]=index+46
+game.lsrk	91	3	46	47	refused	3	detail[0]=index+46
+game.lsrk	92	3	0	1	refused	4	detail[1]=row[0]
+game.lsrk	92	3	1	0	refused	2	detail[1]=row[0]
 game.lsrk	92	3	1	2	refused	3	detail[1]=row[0]
 game.lsrk	93	3	5	4	refused	3	index+=row[5]
 game.lsrk	93	3	5	6	refused	3	index+=row[5]
 game.lsrk	94	2	<<	>>	refused	3	let bit: u32=1<<id
 game.lsrk	94	3	1	2	refused	3	let bit: u32=1<<id
-game.lsrk	94	3	1	0	refused	3	let bit: u32=1<<id
-game.lsrk	95	1	(seen&bit)!=0	false	refused	2	if (seen&bit)!=0: return 3
+game.lsrk	94	3	1	0	refused	4	let bit: u32=1<<id
+game.lsrk	95	1	(seen&bit)!=0	false	refused	3	if (seen&bit)!=0: return 3
 game.lsrk	95	1	(seen&bit)!=0	true	refused	2	if (seen&bit)!=0: return 3
 game.lsrk	95	1	!=	==	refused	3	if (seen&bit)!=0: return 3
 game.lsrk	95	2	&	|	refused	3	if (seen&bit)!=0: return 3
-game.lsrk	95	3	0	1	refused	3	if (seen&bit)!=0: return 3
-game.lsrk	95	3	3	4	refused	4	if (seen&bit)!=0: return 3
+game.lsrk	95	3	0	1	refused	4	if (seen&bit)!=0: return 3
+game.lsrk	95	3	3	4	refused	3	if (seen&bit)!=0: return 3
 game.lsrk	95	3	3	2	refused	3	if (seen&bit)!=0: return 3
 game.lsrk	96	2	|	&	refused	3	seen=seen|bit
 game.lsrk	97	1	id==0 or (id==2 and row[1]!=0)	true	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	1	id==0 or (id==2 and row[1]!=0)	false	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	1	or	and	refused	2	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	97	1	!=	==	refused	2	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	97	1	and	or	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
+game.lsrk	97	1	!=	==	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
+game.lsrk	97	1	and	or	refused	4	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	1	==	!=	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	97	1	==	!=	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
+game.lsrk	97	1	==	!=	refused	4	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	2	3	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	1	0	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	97	3	0	1	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	97	3	4	3	refused	2	if id==0 or (id==2 and row[1]!=0): return 4
+game.lsrk	97	3	0	1	refused	4	if id==0 or (id==2 and row[1]!=0): return 4
+game.lsrk	97	3	4	3	refused	4	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	1	2	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	2	1	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	0	1	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
 game.lsrk	97	3	4	5	refused	3	if id==0 or (id==2 and row[1]!=0): return 4
-game.lsrk	98	1	and	or	refused	2	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	1	and	or	refused	3	if id>=4 and row[1]!=0: return 5
 game.lsrk	98	1	id>=4 and row[1]!=0	true	refused	2	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	1	!=	==	refused	2	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	1	>=	>	refused	3	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	1	!=	==	refused	4	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	1	>=	>	refused	4	if id>=4 and row[1]!=0: return 5
 game.lsrk	98	1	id>=4 and row[1]!=0	false	refused	3	if id>=4 and row[1]!=0: return 5
 game.lsrk	98	3	0	1	refused	3	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	3	1	0	refused	2	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	3	5	6	refused	3	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	3	5	4	refused	3	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	3	4	3	refused	3	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	3	1	0	refused	3	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	3	5	6	refused	4	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	3	5	4	refused	4	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	3	4	3	refused	4	if id>=4 and row[1]!=0: return 5
 game.lsrk	98	3	1	2	refused	3	if id>=4 and row[1]!=0: return 5
-game.lsrk	98	3	4	5	refused	2	if id>=4 and row[1]!=0: return 5
+game.lsrk	98	3	4	5	refused	3	if id>=4 and row[1]!=0: return 5
 game.lsrk	99	3	3	2	refused	3	let payload=data.tail(row[3]).take(row[4])
 game.lsrk	99	3	4	5	refused	3	let payload=data.tail(row[3]).take(row[4])
-game.lsrk	99	3	4	3	refused	3	let payload=data.tail(row[3]).take(row[4])
+game.lsrk	99	3	4	3	refused	4	let payload=data.tail(row[3]).take(row[4])
 game.lsrk	99	3	3	4	refused	3	let payload=data.tail(row[3]).take(row[4])
-game.lsrk	100	3	4	5	refused	2	let size=as_u64(row[4])
-game.lsrk	100	3	4	3	refused	2	let size=as_u64(row[4])
-game.lsrk	101	1	id<=2	true	refused	2	if id<=2:
-game.lsrk	101	1	<=	<	refused	2	if id<=2:
-game.lsrk	101	1	id<=2	false	refused	3	if id<=2:
+game.lsrk	100	3	4	5	refused	3	let size=as_u64(row[4])
+game.lsrk	100	3	4	3	refused	3	let size=as_u64(row[4])
+game.lsrk	101	1	id<=2	true	refused	3	if id<=2:
+game.lsrk	101	1	<=	<	refused	3	if id<=2:
+game.lsrk	101	1	id<=2	false	refused	4	if id<=2:
 game.lsrk	101	3	2	1	refused	3	if id<=2:
-game.lsrk	101	3	2	3	refused	2	if id<=2:
+game.lsrk	101	3	2	3	refused	3	if id<=2:
 game.lsrk	102	3	3	2	refused	3	parts[3]+=size
-game.lsrk	102	3	3	4	refused	4	parts[3]+=size
+game.lsrk	102	3	3	4	refused	3	parts[3]+=size
 game.lsrk	103	1	id==3	true	refused	3	else if id==3:
-game.lsrk	103	1	id==3	false	refused	2	else if id==3:
-game.lsrk	103	1	==	!=	refused	3	else if id==3:
-game.lsrk	103	3	3	4	refused	2	else if id==3:
-game.lsrk	103	3	3	2	refused	2	else if id==3:
-game.lsrk	104	3	5	4	refused	3	var info: FixedArray[u32,5]=fixed_new()
-game.lsrk	104	3	5	6	SURVIVED	2	var info: FixedArray[u32,5]=fixed_new()
-game.lsrk	106	1	status!=0	true	refused	2	if status!=0:
+game.lsrk	103	1	id==3	false	refused	3	else if id==3:
+game.lsrk	103	1	==	!=	refused	4	else if id==3:
+game.lsrk	103	3	3	4	refused	3	else if id==3:
+game.lsrk	103	3	3	2	refused	4	else if id==3:
+game.lsrk	104	3	5	4	refused	4	var info: FixedArray[u32,5]=fixed_new()
+game.lsrk	104	3	5	6	SURVIVED	3	var info: FixedArray[u32,5]=fixed_new()
+game.lsrk	106	1	status!=0	true	refused	4	if status!=0:
 game.lsrk	106	1	status!=0	false	refused	3	if status!=0:
-game.lsrk	106	1	!=	==	refused	3	if status!=0:
-game.lsrk	106	3	0	1	refused	3	if status!=0:
-game.lsrk	107	3	0	1	refused	4	detail[0]=row[3]
-game.lsrk	107	3	3	2	refused	3	detail[0]=row[3]
+game.lsrk	106	1	!=	==	refused	4	if status!=0:
+game.lsrk	106	3	0	1	refused	4	if status!=0:
+game.lsrk	107	3	0	1	refused	3	detail[0]=row[3]
+game.lsrk	107	3	3	2	refused	4	detail[0]=row[3]
 game.lsrk	107	3	3	4	refused	3	detail[0]=row[3]
 game.lsrk	108	3	1	0	refused	3	detail[1]=row[4]
 game.lsrk	108	3	4	3	refused	3	detail[1]=row[4]
-game.lsrk	108	3	1	2	refused	3	detail[1]=row[4]
+game.lsrk	108	3	1	2	refused	4	detail[1]=row[4]
 game.lsrk	108	3	4	5	refused	4	detail[1]=row[4]
-game.lsrk	109	3	2	1	refused	3	detail[2]=status
-game.lsrk	109	3	2	3	refused	2	detail[2]=status
+game.lsrk	109	3	2	1	refused	4	detail[2]=status
+game.lsrk	109	3	2	3	refused	3	detail[2]=status
 game.lsrk	110	1	<	<=	refused	1	for k in 0..<5: detail[k+3]=info[k]
 game.lsrk	110	2	+	-	refused	3	for k in 0..<5: detail[k+3]=info[k]
 game.lsrk	110	3	5	4	refused	3	for k in 0..<5: detail[k+3]=info[k]
 game.lsrk	110	3	3	4	refused	3	for k in 0..<5: detail[k+3]=info[k]
-game.lsrk	110	3	5	6	refused	3	for k in 0..<5: detail[k+3]=info[k]
+game.lsrk	110	3	5	6	refused	4	for k in 0..<5: detail[k+3]=info[k]
 game.lsrk	110	3	3	2	refused	3	for k in 0..<5: detail[k+3]=info[k]
-game.lsrk	111	3	6	7	refused	3	return 6
+game.lsrk	111	3	6	7	refused	4	return 6
 game.lsrk	111	3	6	5	refused	3	return 6
 game.lsrk	112	3	2	1	refused	4	parts[2]=size
-game.lsrk	112	3	2	3	refused	2	parts[2]=size
-game.lsrk	113	1	==	!=	refused	2	else if id==4:
-game.lsrk	113	1	id==4	true	refused	2	else if id==4:
-game.lsrk	113	1	id==4	false	refused	2	else if id==4:
-game.lsrk	113	3	4	5	refused	2	else if id==4:
+game.lsrk	112	3	2	3	refused	4	parts[2]=size
+game.lsrk	113	1	==	!=	refused	3	else if id==4:
+game.lsrk	113	1	id==4	true	refused	3	else if id==4:
+game.lsrk	113	1	id==4	false	refused	3	else if id==4:
+game.lsrk	113	3	4	5	refused	3	else if id==4:
 game.lsrk	113	3	4	3	refused	3	else if id==4:
-game.lsrk	115	1	!=	==	refused	2	if code!=0:
+game.lsrk	115	1	!=	==	refused	3	if code!=0:
 game.lsrk	115	1	code!=0	true	refused	3	if code!=0:
-game.lsrk	115	1	code!=0	false	refused	3	if code!=0:
+game.lsrk	115	1	code!=0	false	refused	4	if code!=0:
 game.lsrk	115	3	0	1	refused	3	if code!=0:
-game.lsrk	116	3	2	3	refused	3	detail[2]=code
-game.lsrk	116	3	2	1	refused	2	detail[2]=code
+game.lsrk	116	3	2	3	refused	4	detail[2]=code
+game.lsrk	116	3	2	1	refused	4	detail[2]=code
 game.lsrk	117	3	7	8	refused	3	return 7
-game.lsrk	117	3	7	6	refused	2	return 7
-game.lsrk	118	3	1	2	refused	4	parts[1]=size
-game.lsrk	118	3	1	0	refused	3	parts[1]=size
-game.lsrk	119	3	3	2	refused	3	parts[8]=as_u64(row[3])
+game.lsrk	117	3	7	6	refused	3	return 7
+game.lsrk	118	3	1	2	refused	3	parts[1]=size
+game.lsrk	118	3	1	0	refused	4	parts[1]=size
+game.lsrk	119	3	3	2	refused	4	parts[8]=as_u64(row[3])
 game.lsrk	119	3	8	7	refused	3	parts[8]=as_u64(row[3])
-game.lsrk	119	3	3	4	refused	4	parts[8]=as_u64(row[3])
+game.lsrk	119	3	3	4	refused	3	parts[8]=as_u64(row[3])
 game.lsrk	119	3	8	9	refused	3	parts[8]=as_u64(row[3])
-game.lsrk	121	1	not at_shader(payload)	false	refused	3	if not at_shader(payload): return 8
-game.lsrk	121	1	not	(removed)	refused	3	if not at_shader(payload): return 8
-game.lsrk	121	1	not at_shader(payload)	true	refused	3	if not at_shader(payload): return 8
-game.lsrk	121	3	8	7	refused	3	if not at_shader(payload): return 8
-game.lsrk	121	3	8	9	refused	3	if not at_shader(payload): return 8
+game.lsrk	121	1	not at_shader(payload)	false	refused	2	if not at_shader(payload): return 8
+game.lsrk	121	1	not	(removed)	refused	4	if not at_shader(payload): return 8
+game.lsrk	121	1	not at_shader(payload)	true	refused	4	if not at_shader(payload): return 8
+game.lsrk	121	3	8	7	refused	4	if not at_shader(payload): return 8
+game.lsrk	121	3	8	9	refused	2	if not at_shader(payload): return 8
 game.lsrk	122	2	-	+	refused	3	parts[id-1]=size
 game.lsrk	122	3	1	0	refused	3	parts[id-1]=size
 game.lsrk	122	3	1	2	refused	3	parts[id-1]=size
 game.lsrk	123	2	+	-	refused	3	parts[id+4]=as_u64(row[3])
 game.lsrk	123	3	4	5	refused	3	parts[id+4]=as_u64(row[3])
-game.lsrk	123	3	4	3	refused	3	parts[id+4]=as_u64(row[3])
-game.lsrk	123	3	3	2	refused	2	parts[id+4]=as_u64(row[3])
-game.lsrk	123	3	3	4	refused	2	parts[id+4]=as_u64(row[3])
-game.lsrk	124	1	!=	==	refused	3	if index!=end: return 1
+game.lsrk	123	3	4	3	refused	4	parts[id+4]=as_u64(row[3])
+game.lsrk	123	3	3	2	refused	4	parts[id+4]=as_u64(row[3])
+game.lsrk	123	3	3	4	refused	3	parts[id+4]=as_u64(row[3])
+game.lsrk	124	1	!=	==	refused	2	if index!=end: return 1
 game.lsrk	124	1	index!=end	false	refused	3	if index!=end: return 1
-game.lsrk	124	1	index!=end	true	refused	3	if index!=end: return 1
-game.lsrk	124	3	1	0	refused	3	if index!=end: return 1
+game.lsrk	124	1	index!=end	true	refused	4	if index!=end: return 1
+game.lsrk	124	3	1	0	refused	4	if index!=end: return 1
 game.lsrk	124	3	1	2	refused	3	if index!=end: return 1
-game.lsrk	125	1	<	<=	refused	0	for i in 1..<7:
-game.lsrk	125	3	7	6	refused	3	for i in 1..<7:
-game.lsrk	125	3	7	8	refused	3	for i in 1..<7:
+game.lsrk	125	1	<	<=	refused	1	for i in 1..<7:
+game.lsrk	125	3	7	6	refused	4	for i in 1..<7:
+game.lsrk	125	3	7	8	refused	4	for i in 1..<7:
 game.lsrk	126	1	==	!=	refused	2	if (seen&(1<<i))==0:
-game.lsrk	126	1	(seen&(1<<i))==0	false	refused	2	if (seen&(1<<i))==0:
+game.lsrk	126	1	(seen&(1<<i))==0	false	refused	3	if (seen&(1<<i))==0:
 game.lsrk	126	1	(seen&(1<<i))==0	true	refused	3	if (seen&(1<<i))==0:
-game.lsrk	126	2	&	|	refused	3	if (seen&(1<<i))==0:
-game.lsrk	126	2	<<	>>	refused	3	if (seen&(1<<i))==0:
+game.lsrk	126	2	&	|	refused	4	if (seen&(1<<i))==0:
+game.lsrk	126	2	<<	>>	refused	4	if (seen&(1<<i))==0:
 game.lsrk	126	3	1	2	refused	3	if (seen&(1<<i))==0:
-game.lsrk	126	3	0	1	refused	3	if (seen&(1<<i))==0:
-game.lsrk	126	3	1	0	refused	2	if (seen&(1<<i))==0:
+game.lsrk	126	3	0	1	refused	4	if (seen&(1<<i))==0:
+game.lsrk	126	3	1	0	refused	3	if (seen&(1<<i))==0:
 game.lsrk	127	3	0	1	refused	3	detail[0]=i
 game.lsrk	128	3	9	10	refused	3	return 9
 game.lsrk	128	3	9	8	refused	3	return 9
-game.lsrk	129	3	0	1	refused	3	parts[0]=as_u64(data.len)
-game.lsrk	130	3	6	5	refused	3	parts[6]=as_u64(block)
+game.lsrk	129	3	0	1	refused	4	parts[0]=as_u64(data.len)
+game.lsrk	130	3	6	5	refused	2	parts[6]=as_u64(block)
 game.lsrk	130	3	6	7	refused	3	parts[6]=as_u64(block)
-game.lsrk	131	3	0	1	refused	3	var total: u64=0
+game.lsrk	131	3	0	1	refused	4	var total: u64=0
 game.lsrk	132	1	<	<=	refused	1	for i in 1..<7: total+=parts[i]
-game.lsrk	132	3	7	6	refused	3	for i in 1..<7: total+=parts[i]
+game.lsrk	132	3	7	6	refused	4	for i in 1..<7: total+=parts[i]
 game.lsrk	132	3	7	8	SURVIVED	3	for i in 1..<7: total+=parts[i]
-game.lsrk	133	1	total>parts[0]	false	refused	4	if total>parts[0]: return 1
+game.lsrk	133	1	total>parts[0]	false	refused	3	if total>parts[0]: return 1
 game.lsrk	133	1	>	>=	refused	3	if total>parts[0]: return 1
-game.lsrk	133	1	total>parts[0]	true	refused	2	if total>parts[0]: return 1
+game.lsrk	133	1	total>parts[0]	true	refused	4	if total>parts[0]: return 1
 game.lsrk	133	3	1	0	refused	3	if total>parts[0]: return 1
-game.lsrk	133	3	1	2	refused	2	if total>parts[0]: return 1
-game.lsrk	133	3	0	1	refused	2	if total>parts[0]: return 1
+game.lsrk	133	3	1	2	refused	4	if total>parts[0]: return 1
+game.lsrk	133	3	0	1	refused	3	if total>parts[0]: return 1
 game.lsrk	134	2	-	+	refused	3	parts[7]=parts[0]-total
-game.lsrk	134	3	7	8	refused	2	parts[7]=parts[0]-total
-game.lsrk	134	3	0	1	refused	2	parts[7]=parts[0]-total
+game.lsrk	134	3	7	8	refused	4	parts[7]=parts[0]-total
+game.lsrk	134	3	0	1	refused	4	parts[7]=parts[0]-total
 game.lsrk	134	3	7	6	refused	3	parts[7]=parts[0]-total
-game.lsrk	135	1	<	<=	refused	0	for i in 0..<11: totals[i]=parts[i]
-game.lsrk	135	3	11	10	refused	3	for i in 0..<11: totals[i]=parts[i]
-game.lsrk	135	3	11	12	refused	3	for i in 0..<11: totals[i]=parts[i]
-game.lsrk	136	3	0	1	refused	2	return 0
+game.lsrk	135	1	<	<=	refused	1	for i in 0..<11: totals[i]=parts[i]
+game.lsrk	135	3	11	10	refused	4	for i in 0..<11: totals[i]=parts[i]
+game.lsrk	135	3	11	12	refused	4	for i in 0..<11: totals[i]=parts[i]
+game.lsrk	136	3	0	1	refused	4	return 0

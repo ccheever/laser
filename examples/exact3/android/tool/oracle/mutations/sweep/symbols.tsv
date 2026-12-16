@@ -1,586 +1,586 @@
 file	line	class	was	became	result	seconds	source
-symbols.lsrk	3	1	needle.len>s.len	false	refused	4	if needle.len>s.len: return false
-symbols.lsrk	3	1	false	true	refused	4	if needle.len>s.len: return false
-symbols.lsrk	3	1	needle.len>s.len	true	refused	5	if needle.len>s.len: return false
-symbols.lsrk	3	1	>	>=	refused	6	if needle.len>s.len: return false
-symbols.lsrk	4	2	+	-	refused	5	let n=s.len-needle.len+1
-symbols.lsrk	4	2	-	+	refused	5	let n=s.len-needle.len+1
-symbols.lsrk	4	3	1	2	refused	5	let n=s.len-needle.len+1
-symbols.lsrk	4	3	1	0	refused	4	let n=s.len-needle.len+1
+symbols.lsrk	3	1	needle.len>s.len	false	refused	3	if needle.len>s.len: return false
+symbols.lsrk	3	1	false	true	refused	3	if needle.len>s.len: return false
+symbols.lsrk	3	1	needle.len>s.len	true	refused	3	if needle.len>s.len: return false
+symbols.lsrk	3	1	>	>=	refused	4	if needle.len>s.len: return false
+symbols.lsrk	4	2	+	-	refused	3	let n=s.len-needle.len+1
+symbols.lsrk	4	2	-	+	refused	3	let n=s.len-needle.len+1
+symbols.lsrk	4	3	1	2	refused	4	let n=s.len-needle.len+1
+symbols.lsrk	4	3	1	0	refused	3	let n=s.len-needle.len+1
 symbols.lsrk	5	1	<	<=	refused	0	for i in 0..<n:
-symbols.lsrk	6	1	true	false	refused	4	var same=true
+symbols.lsrk	6	1	true	false	refused	3	var same=true
 symbols.lsrk	7	1	<	<=	refused	0	for j in 0..<needle.len:
-symbols.lsrk	8	2	+	-	refused	5	var c=s[i+j]
-symbols.lsrk	9	1	c>=65 and c<=90	false	refused	4	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	1	and	or	refused	4	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	1	c>=65 and c<=90	true	refused	4	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	1	<=	<	SURVIVED	6	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	1	>=	>	refused	6	if c>=65 and c<=90: c+=32
+symbols.lsrk	8	2	+	-	refused	3	var c=s[i+j]
+symbols.lsrk	9	1	c>=65 and c<=90	false	refused	3	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	1	and	or	refused	3	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	1	c>=65 and c<=90	true	refused	3	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	1	<=	<	SURVIVED	4	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	1	>=	>	refused	4	if c>=65 and c<=90: c+=32
 symbols.lsrk	9	3	32	31	refused	3	if c>=65 and c<=90: c+=32
 symbols.lsrk	9	3	65	64	SURVIVED	4	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	3	90	91	SURVIVED	5	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	3	90	89	SURVIVED	5	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	3	65	66	refused	7	if c>=65 and c<=90: c+=32
-symbols.lsrk	9	3	32	33	refused	6	if c>=65 and c<=90: c+=32
-symbols.lsrk	10	1	!=	==	refused	4	if c!=needle[j]:
-symbols.lsrk	10	1	c!=needle[j]	false	refused	5	if c!=needle[j]:
-symbols.lsrk	10	1	c!=needle[j]	true	refused	4	if c!=needle[j]:
-symbols.lsrk	11	1	false	true	refused	4	same=false
-symbols.lsrk	13	1	true	false	refused	4	if same: return true
-symbols.lsrk	13	1	same	false	refused	5	if same: return true
-symbols.lsrk	13	1	same	true	refused	5	if same: return true
-symbols.lsrk	14	1	false	true	refused	5	return false
-symbols.lsrk	21	1	as_u32(span>>32)>=as_u32(span)	true	refused	4	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	9	3	90	91	SURVIVED	4	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	3	90	89	SURVIVED	3	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	3	65	66	refused	4	if c>=65 and c<=90: c+=32
+symbols.lsrk	9	3	32	33	refused	3	if c>=65 and c<=90: c+=32
+symbols.lsrk	10	1	!=	==	refused	3	if c!=needle[j]:
+symbols.lsrk	10	1	c!=needle[j]	false	refused	3	if c!=needle[j]:
+symbols.lsrk	10	1	c!=needle[j]	true	refused	3	if c!=needle[j]:
+symbols.lsrk	11	1	false	true	refused	3	same=false
+symbols.lsrk	13	1	true	false	refused	3	if same: return true
+symbols.lsrk	13	1	same	false	refused	3	if same: return true
+symbols.lsrk	13	1	same	true	refused	3	if same: return true
+symbols.lsrk	14	1	false	true	refused	3	return false
+symbols.lsrk	21	1	as_u32(span>>32)>=as_u32(span)	true	refused	3	if as_u32(span>>32)>=as_u32(span): return 0x100000000
 symbols.lsrk	21	1	>=	>	refused	5	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	1	as_u32(span>>32)>=as_u32(span)	false	refused	7	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	2	>>	<<	refused	6	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	3	0x100000000	0xffffffff	refused	5	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	3	32	33	refused	6	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	3	32	31	refused	4	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	21	3	0x100000000	0x100000001	refused	6	if as_u32(span>>32)>=as_u32(span): return 0x100000000
-symbols.lsrk	22	3	0	1	refused	4	var pos: u32=0
-symbols.lsrk	23	1	<	<=	SURVIVED	6	while pos<s.len:
-symbols.lsrk	23	1	pos<s.len	false	refused	5	while pos<s.len:
-symbols.lsrk	26	2	-	+	refused	5	let line=s.tail(pos).take(end-pos)
-symbols.lsrk	27	1	naga	true	refused	4	if naga:
-symbols.lsrk	27	1	naga	false	refused	5	if naga:
-symbols.lsrk	28	1	at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga")	true	refused	4	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
+symbols.lsrk	21	1	as_u32(span>>32)>=as_u32(span)	false	refused	5	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	21	2	>>	<<	refused	3	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	21	3	0x100000000	0xffffffff	refused	4	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	21	3	32	33	refused	4	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	21	3	32	31	refused	3	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	21	3	0x100000000	0x100000001	refused	3	if as_u32(span>>32)>=as_u32(span): return 0x100000000
+symbols.lsrk	22	3	0	1	refused	3	var pos: u32=0
+symbols.lsrk	23	1	<	<=	SURVIVED	4	while pos<s.len:
+symbols.lsrk	23	1	pos<s.len	false	refused	3	while pos<s.len:
+symbols.lsrk	26	2	-	+	refused	3	let line=s.tail(pos).take(end-pos)
+symbols.lsrk	27	1	naga	true	refused	3	if naga:
+symbols.lsrk	27	1	naga	false	refused	3	if naga:
+symbols.lsrk	28	1	at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga")	true	refused	3	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
+symbols.lsrk	28	1	or	and	refused	3	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
 symbols.lsrk	28	1	or	and	refused	4	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
-symbols.lsrk	28	1	or	and	refused	5	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
 symbols.lsrk	28	1	at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga")	false	refused	4	if at_contains_ci(s: line,needle: b"naga::") or at_contains_ci(s: line,needle: b"4naga") or at_contains_ci(s: line,needle: b"libnaga"): return at_span(start: pos,end:)
-symbols.lsrk	30	1	at_driver(line)	true	refused	5	if at_driver(line): return at_span(start: pos,end:)
-symbols.lsrk	30	1	at_driver(line)	false	refused	4	if at_driver(line): return at_span(start: pos,end:)
-symbols.lsrk	31	1	==	!=	refused	5	if stop==s.len: break
-symbols.lsrk	31	1	stop==s.len	false	SURVIVED	6	if stop==s.len: break
-symbols.lsrk	31	1	stop==s.len	true	refused	5	if stop==s.len: break
-symbols.lsrk	32	2	+	-	refused	5	pos=stop+1
-symbols.lsrk	32	3	1	0	refused	6	pos=stop+1
-symbols.lsrk	32	3	1	2	refused	4	pos=stop+1
-symbols.lsrk	33	3	0	1	refused	5	return 0
-symbols.lsrk	39	1	<	<=	refused	7	while i<s.len:
-symbols.lsrk	39	1	i<s.len	false	refused	5	while i<s.len:
-symbols.lsrk	41	1	base_whitespace(as_u32(cp))	false	refused	4	if base_whitespace(as_u32(cp)):
-symbols.lsrk	41	1	base_whitespace(as_u32(cp))	true	refused	5	if base_whitespace(as_u32(cp)):
-symbols.lsrk	42	1	first<s.len	true	refused	4	if first<s.len: return at_span(start: first,end: i)
-symbols.lsrk	42	1	<	<=	refused	4	if first<s.len: return at_span(start: first,end: i)
-symbols.lsrk	42	1	first<s.len	false	refused	5	if first<s.len: return at_span(start: first,end: i)
-symbols.lsrk	44	1	first==s.len	true	refused	5	if first==s.len: first=i
-symbols.lsrk	44	1	first==s.len	false	refused	4	if first==s.len: first=i
-symbols.lsrk	44	1	==	!=	refused	4	if first==s.len: first=i
-symbols.lsrk	45	2	>>	<<	refused	7	i=as_u32(cp>>32)
+symbols.lsrk	30	1	at_driver(line)	true	refused	3	if at_driver(line): return at_span(start: pos,end:)
+symbols.lsrk	30	1	at_driver(line)	false	refused	3	if at_driver(line): return at_span(start: pos,end:)
+symbols.lsrk	31	1	==	!=	refused	4	if stop==s.len: break
+symbols.lsrk	31	1	stop==s.len	false	SURVIVED	4	if stop==s.len: break
+symbols.lsrk	31	1	stop==s.len	true	refused	3	if stop==s.len: break
+symbols.lsrk	32	2	+	-	refused	3	pos=stop+1
+symbols.lsrk	32	3	1	0	refused	63	pos=stop+1
+symbols.lsrk	32	3	1	2	refused	3	pos=stop+1
+symbols.lsrk	33	3	0	1	refused	3	return 0
+symbols.lsrk	39	1	<	<=	refused	63	while i<s.len:
+symbols.lsrk	39	1	i<s.len	false	refused	3	while i<s.len:
+symbols.lsrk	41	1	base_whitespace(as_u32(cp))	false	refused	3	if base_whitespace(as_u32(cp)):
+symbols.lsrk	41	1	base_whitespace(as_u32(cp))	true	refused	3	if base_whitespace(as_u32(cp)):
+symbols.lsrk	42	1	first<s.len	true	refused	3	if first<s.len: return at_span(start: first,end: i)
+symbols.lsrk	42	1	<	<=	refused	3	if first<s.len: return at_span(start: first,end: i)
+symbols.lsrk	42	1	first<s.len	false	refused	3	if first<s.len: return at_span(start: first,end: i)
+symbols.lsrk	44	1	first==s.len	true	refused	4	if first==s.len: first=i
+symbols.lsrk	44	1	first==s.len	false	refused	3	if first==s.len: first=i
+symbols.lsrk	44	1	==	!=	refused	3	if first==s.len: first=i
+symbols.lsrk	45	2	>>	<<	refused	62	i=as_u32(cp>>32)
 symbols.lsrk	45	3	32	31	refused	3	i=as_u32(cp>>32)
-symbols.lsrk	45	3	32	33	refused	8	i=as_u32(cp>>32)
-symbols.lsrk	51	1	base_validate(s)!=as_u64(s.len)	true	refused	4	if base_validate(s)!=as_u64(s.len): return false
-symbols.lsrk	51	1	false	true	refused	4	if base_validate(s)!=as_u64(s.len): return false
-symbols.lsrk	51	1	base_validate(s)!=as_u64(s.len)	false	refused	5	if base_validate(s)!=as_u64(s.len): return false
-symbols.lsrk	51	1	!=	==	refused	5	if base_validate(s)!=as_u64(s.len): return false
-symbols.lsrk	52	3	0	1	refused	3	var mask: u32=0
-symbols.lsrk	53	3	0	1	refused	3	var pos: u32=0
-symbols.lsrk	54	1	pos<s.len	false	refused	5	while pos<s.len:
-symbols.lsrk	54	1	<	<=	SURVIVED	6	while pos<s.len:
-symbols.lsrk	56	2	-	+	refused	4	let line=s.tail(pos).take(stop-pos)
+symbols.lsrk	45	3	32	33	refused	62	i=as_u32(cp>>32)
+symbols.lsrk	51	1	base_validate(s)!=as_u64(s.len)	true	refused	3	if base_validate(s)!=as_u64(s.len): return false
+symbols.lsrk	51	1	false	true	refused	3	if base_validate(s)!=as_u64(s.len): return false
+symbols.lsrk	51	1	base_validate(s)!=as_u64(s.len)	false	refused	3	if base_validate(s)!=as_u64(s.len): return false
+symbols.lsrk	51	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len): return false
+symbols.lsrk	52	3	0	1	refused	2	var mask: u32=0
+symbols.lsrk	53	3	0	1	refused	2	var pos: u32=0
+symbols.lsrk	54	1	pos<s.len	false	refused	3	while pos<s.len:
+symbols.lsrk	54	1	<	<=	SURVIVED	4	while pos<s.len:
+symbols.lsrk	56	2	-	+	refused	3	let line=s.tail(pos).take(stop-pos)
 symbols.lsrk	57	3	0	1	refused	3	let span=at_token(s: line,start: 0)
-symbols.lsrk	58	2	>>	<<	refused	5	let a=as_u32(span>>32)
+symbols.lsrk	58	2	>>	<<	refused	3	let a=as_u32(span>>32)
 symbols.lsrk	58	3	32	33	refused	3	let a=as_u32(span>>32)
-symbols.lsrk	58	3	32	31	refused	4	let a=as_u32(span>>32)
-symbols.lsrk	60	1	<	<=	refused	3	if a<b:
+symbols.lsrk	58	3	32	31	refused	3	let a=as_u32(span>>32)
+symbols.lsrk	60	1	<	<=	refused	4	if a<b:
 symbols.lsrk	60	1	a<b	true	refused	3	if a<b:
-symbols.lsrk	60	1	a<b	false	refused	4	if a<b:
-symbols.lsrk	61	2	-	+	refused	4	let slot=at_export(line.tail(a).take(b-a))
-symbols.lsrk	62	1	slot>=28	true	refused	5	if slot>=28: return false
-symbols.lsrk	62	1	>=	>	SURVIVED	5	if slot>=28: return false
-symbols.lsrk	62	1	false	true	refused	5	if slot>=28: return false
-symbols.lsrk	62	1	slot>=28	false	SURVIVED	6	if slot>=28: return false
-symbols.lsrk	62	3	28	27	refused	5	if slot>=28: return false
-symbols.lsrk	62	3	28	29	SURVIVED	6	if slot>=28: return false
-symbols.lsrk	63	2	<<	>>	refused	4	let bit: u32=1<<slot
-symbols.lsrk	63	3	1	2	refused	4	let bit: u32=1<<slot
-symbols.lsrk	63	3	1	0	refused	4	let bit: u32=1<<slot
-symbols.lsrk	64	1	(mask&bit)!=0	true	refused	5	if (mask&bit)!=0: return false
-symbols.lsrk	64	1	(mask&bit)!=0	false	refused	5	if (mask&bit)!=0: return false
-symbols.lsrk	64	1	false	true	refused	5	if (mask&bit)!=0: return false
-symbols.lsrk	64	1	!=	==	refused	5	if (mask&bit)!=0: return false
-symbols.lsrk	64	2	&	|	refused	4	if (mask&bit)!=0: return false
-symbols.lsrk	64	3	0	1	refused	4	if (mask&bit)!=0: return false
-symbols.lsrk	65	2	|	&	refused	5	mask=mask|bit
-symbols.lsrk	66	1	==	!=	refused	4	if stop==s.len: break
-symbols.lsrk	66	1	stop==s.len	false	SURVIVED	5	if stop==s.len: break
-symbols.lsrk	66	1	stop==s.len	true	refused	5	if stop==s.len: break
-symbols.lsrk	67	2	+	-	refused	5	pos=stop+1
+symbols.lsrk	60	1	a<b	false	refused	3	if a<b:
+symbols.lsrk	61	2	-	+	refused	3	let slot=at_export(line.tail(a).take(b-a))
+symbols.lsrk	62	1	slot>=28	true	refused	3	if slot>=28: return false
+symbols.lsrk	62	1	>=	>	SURVIVED	4	if slot>=28: return false
+symbols.lsrk	62	1	false	true	refused	3	if slot>=28: return false
+symbols.lsrk	62	1	slot>=28	false	SURVIVED	5	if slot>=28: return false
+symbols.lsrk	62	3	28	27	refused	3	if slot>=28: return false
+symbols.lsrk	62	3	28	29	SURVIVED	4	if slot>=28: return false
+symbols.lsrk	63	2	<<	>>	refused	3	let bit: u32=1<<slot
+symbols.lsrk	63	3	1	2	refused	3	let bit: u32=1<<slot
+symbols.lsrk	63	3	1	0	refused	2	let bit: u32=1<<slot
+symbols.lsrk	64	1	(mask&bit)!=0	true	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	64	1	(mask&bit)!=0	false	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	64	1	false	true	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	64	1	!=	==	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	64	2	&	|	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	64	3	0	1	refused	3	if (mask&bit)!=0: return false
+symbols.lsrk	65	2	|	&	refused	2	mask=mask|bit
+symbols.lsrk	66	1	==	!=	refused	3	if stop==s.len: break
+symbols.lsrk	66	1	stop==s.len	false	SURVIVED	4	if stop==s.len: break
+symbols.lsrk	66	1	stop==s.len	true	refused	3	if stop==s.len: break
+symbols.lsrk	67	2	+	-	refused	3	pos=stop+1
 symbols.lsrk	67	3	1	2	refused	3	pos=stop+1
-symbols.lsrk	67	3	1	0	refused	8	pos=stop+1
-symbols.lsrk	68	1	==	!=	refused	4	if delivery: return mask==0xfffffff
-symbols.lsrk	68	1	delivery	true	refused	5	if delivery: return mask==0xfffffff
-symbols.lsrk	68	1	delivery	false	refused	5	if delivery: return mask==0xfffffff
-symbols.lsrk	68	3	0xfffffff	0x10000000	refused	6	if delivery: return mask==0xfffffff
-symbols.lsrk	68	3	0xfffffff	0xffffffe	refused	6	if delivery: return mask==0xfffffff
-symbols.lsrk	69	1	==	!=	refused	5	return mask==511
+symbols.lsrk	67	3	1	0	refused	63	pos=stop+1
+symbols.lsrk	68	1	==	!=	refused	3	if delivery: return mask==0xfffffff
+symbols.lsrk	68	1	delivery	true	refused	3	if delivery: return mask==0xfffffff
+symbols.lsrk	68	1	delivery	false	refused	3	if delivery: return mask==0xfffffff
+symbols.lsrk	68	3	0xfffffff	0x10000000	refused	4	if delivery: return mask==0xfffffff
+symbols.lsrk	68	3	0xfffffff	0xffffffe	refused	4	if delivery: return mask==0xfffffff
+symbols.lsrk	69	1	==	!=	refused	3	return mask==511
 symbols.lsrk	69	3	511	510	refused	3	return mask==511
-symbols.lsrk	69	3	511	512	refused	4	return mask==511
-symbols.lsrk	74	1	base_validate(s)!=as_u64(s.len)	true	refused	4	if base_validate(s)!=as_u64(s.len): return 1
-symbols.lsrk	74	1	base_validate(s)!=as_u64(s.len)	false	refused	5	if base_validate(s)!=as_u64(s.len): return 1
-symbols.lsrk	74	1	!=	==	refused	4	if base_validate(s)!=as_u64(s.len): return 1
-symbols.lsrk	74	3	1	0	refused	4	if base_validate(s)!=as_u64(s.len): return 1
-symbols.lsrk	74	3	1	2	refused	4	if base_validate(s)!=as_u64(s.len): return 1
-symbols.lsrk	75	3	0	1	refused	4	var pos: u32=0
-symbols.lsrk	76	1	false	true	refused	5	var parsed=false
-symbols.lsrk	77	1	false	true	refused	4	var palette=false
-symbols.lsrk	78	1	false	true	refused	5	var exported=false
-symbols.lsrk	79	1	pos<s.len	false	refused	4	while pos<s.len:
-symbols.lsrk	79	1	<	<=	SURVIVED	6	while pos<s.len:
-symbols.lsrk	81	2	-	+	refused	5	let line=s.tail(pos).take(stop-pos)
-symbols.lsrk	82	3	0	1	refused	5	let a=at_token(s: line,start: 0)
-symbols.lsrk	86	2	>>	<<	refused	5	let key=as_u32(b>>32)
-symbols.lsrk	86	3	32	33	refused	4	let key=as_u32(b>>32)
-symbols.lsrk	86	3	32	31	refused	3	let key=as_u32(b>>32)
-symbols.lsrk	87	2	>>	<<	refused	5	let first=as_u32(c>>32)
-symbols.lsrk	87	3	32	33	refused	5	let first=as_u32(c>>32)
-symbols.lsrk	87	3	32	31	refused	4	let first=as_u32(c>>32)
-symbols.lsrk	88	1	==	!=	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	1	==	!=	refused	4	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	1	and	or	refused	6	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	69	3	511	512	refused	3	return mask==511
+symbols.lsrk	74	1	base_validate(s)!=as_u64(s.len)	true	refused	3	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	74	1	base_validate(s)!=as_u64(s.len)	false	refused	3	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	74	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	74	3	1	0	refused	3	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	74	3	1	2	refused	2	if base_validate(s)!=as_u64(s.len): return 1
+symbols.lsrk	75	3	0	1	refused	3	var pos: u32=0
+symbols.lsrk	76	1	false	true	refused	3	var parsed=false
+symbols.lsrk	77	1	false	true	refused	3	var palette=false
+symbols.lsrk	78	1	false	true	refused	3	var exported=false
+symbols.lsrk	79	1	pos<s.len	false	refused	3	while pos<s.len:
+symbols.lsrk	79	1	<	<=	SURVIVED	4	while pos<s.len:
+symbols.lsrk	81	2	-	+	refused	3	let line=s.tail(pos).take(stop-pos)
+symbols.lsrk	82	3	0	1	refused	3	let a=at_token(s: line,start: 0)
+symbols.lsrk	86	2	>>	<<	refused	3	let key=as_u32(b>>32)
+symbols.lsrk	86	3	32	33	refused	3	let key=as_u32(b>>32)
+symbols.lsrk	86	3	32	31	refused	2	let key=as_u32(b>>32)
+symbols.lsrk	87	2	>>	<<	refused	3	let first=as_u32(c>>32)
+symbols.lsrk	87	3	32	33	refused	3	let first=as_u32(c>>32)
+symbols.lsrk	87	3	32	31	refused	3	let first=as_u32(c>>32)
+symbols.lsrk	88	1	==	!=	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	1	==	!=	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
 symbols.lsrk	88	1	and	or	refused	4	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	1	and	or	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
 symbols.lsrk	88	1	as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len	false	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	1	as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len	true	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	1	<	<=	refused	6	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	2	>>	<<	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	2	-	+	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	3	32	33	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	1	as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len	true	refused	4	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	1	<	<=	refused	4	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	2	>>	<<	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	2	-	+	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	3	32	33	refused	2	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
 symbols.lsrk	88	3	32	31	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
 symbols.lsrk	88	3	1	0	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
-symbols.lsrk	88	3	1	2	refused	5	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
+symbols.lsrk	88	3	1	2	refused	3	if as_u32(b)-key==1 and first<as_u32(c) and as_u32(d>>32)==line.len:
 symbols.lsrk	90	1	!=	==	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	1	and	or	refused	5	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	1	and	or	refused	6	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	1	!=	==	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	1	!=	==	refused	5	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	1	and	or	refused	6	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	3	85	84	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	3	117	116	refused	5	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	3	95	94	refused	5	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	1	and	or	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	1	and	or	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	1	!=	==	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	1	!=	==	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	1	and	or	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	3	85	84	refused	2	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	3	117	116	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	3	95	94	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
 symbols.lsrk	90	3	117	118	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	3	95	96	refused	4	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
-symbols.lsrk	90	3	85	86	refused	7	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	3	95	96	refused	5	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
+symbols.lsrk	90	3	85	86	refused	3	var valid=at_letter(ty) and ty!=95 and ty!=85 and ty!=117
 symbols.lsrk	91	1	<	<=	refused	0	for i in as_u32(a>>32)..<as_u32(a):
-symbols.lsrk	91	2	>>	<<	refused	6	for i in as_u32(a>>32)..<as_u32(a):
-symbols.lsrk	91	3	32	33	refused	5	for i in as_u32(a>>32)..<as_u32(a):
-symbols.lsrk	91	3	32	31	refused	6	for i in as_u32(a>>32)..<as_u32(a):
-symbols.lsrk	92	1	base_nibble(as_u32(line[i]))==16	false	refused	4	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	92	1	base_nibble(as_u32(line[i]))==16	true	refused	4	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	92	1	==	!=	refused	5	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	92	1	false	true	refused	5	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	92	3	16	17	refused	4	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	92	3	16	15	refused	4	if base_nibble(as_u32(line[i]))==16: valid=false
-symbols.lsrk	93	1	valid	false	refused	4	if valid:
+symbols.lsrk	91	2	>>	<<	refused	3	for i in as_u32(a>>32)..<as_u32(a):
+symbols.lsrk	91	3	32	33	refused	4	for i in as_u32(a>>32)..<as_u32(a):
+symbols.lsrk	91	3	32	31	refused	4	for i in as_u32(a>>32)..<as_u32(a):
+symbols.lsrk	92	1	base_nibble(as_u32(line[i]))==16	false	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	92	1	base_nibble(as_u32(line[i]))==16	true	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	92	1	==	!=	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	92	1	false	true	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	92	3	16	17	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	92	3	16	15	refused	3	if base_nibble(as_u32(line[i]))==16: valid=false
+symbols.lsrk	93	1	valid	false	refused	3	if valid:
 symbols.lsrk	93	1	valid	true	refused	5	if valid:
-symbols.lsrk	94	1	true	false	refused	5	parsed=true
-symbols.lsrk	95	2	-	+	refused	4	let name=line.tail(first).take(as_u32(c)-first)
-symbols.lsrk	96	1	at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_")	true	refused	4	if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
-symbols.lsrk	96	1	at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_")	false	refused	5	if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
-symbols.lsrk	97	1	true	false	refused	4	palette=true
-symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	true	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	false	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	==	!=	refused	6	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	true	false	refused	5	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	or	and	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	and	or	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	1	==	!=	refused	5	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	3	87	86	refused	5	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	3	84	83	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	3	84	85	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	98	3	87	88	refused	5	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
-symbols.lsrk	99	1	==	!=	refused	4	if stop==s.len: break
-symbols.lsrk	99	1	stop==s.len	false	SURVIVED	6	if stop==s.len: break
-symbols.lsrk	99	1	stop==s.len	true	refused	5	if stop==s.len: break
-symbols.lsrk	100	2	+	-	refused	5	pos=stop+1
-symbols.lsrk	100	3	1	2	refused	4	pos=stop+1
-symbols.lsrk	100	3	1	0	refused	8	pos=stop+1
-symbols.lsrk	101	1	not	(removed)	refused	4	if not parsed: return 1
-symbols.lsrk	101	1	not parsed	true	refused	4	if not parsed: return 1
-symbols.lsrk	101	1	not parsed	false	refused	4	if not parsed: return 1
-symbols.lsrk	101	3	1	2	refused	4	if not parsed: return 1
+symbols.lsrk	94	1	true	false	refused	3	parsed=true
+symbols.lsrk	95	2	-	+	refused	3	let name=line.tail(first).take(as_u32(c)-first)
+symbols.lsrk	96	1	at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_")	true	refused	3	if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
+symbols.lsrk	96	1	at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_")	false	refused	3	if at_prefix(s: name,value: b"Java_exact_android_DynamicPaletteNative_"):
+symbols.lsrk	97	1	true	false	refused	3	palette=true
+symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	true	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	(ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette")	false	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	==	!=	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	true	false	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	or	and	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	and	or	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	1	==	!=	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	3	87	86	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	3	84	83	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	3	84	85	refused	3	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	98	3	87	88	refused	4	if (ty==84 or ty==87) and at_eq(a: name,b: b"Java_exact_android_DynamicPaletteNative_setDynamicPalette"): exported=true
+symbols.lsrk	99	1	==	!=	refused	3	if stop==s.len: break
+symbols.lsrk	99	1	stop==s.len	false	SURVIVED	4	if stop==s.len: break
+symbols.lsrk	99	1	stop==s.len	true	refused	3	if stop==s.len: break
+symbols.lsrk	100	2	+	-	refused	3	pos=stop+1
+symbols.lsrk	100	3	1	2	refused	3	pos=stop+1
+symbols.lsrk	100	3	1	0	refused	62	pos=stop+1
+symbols.lsrk	101	1	not	(removed)	refused	3	if not parsed: return 1
+symbols.lsrk	101	1	not parsed	true	refused	3	if not parsed: return 1
+symbols.lsrk	101	1	not parsed	false	refused	3	if not parsed: return 1
+symbols.lsrk	101	3	1	2	refused	2	if not parsed: return 1
 symbols.lsrk	101	3	1	0	refused	3	if not parsed: return 1
-symbols.lsrk	102	1	and	or	refused	4	if expected and not exported: return 2
-symbols.lsrk	102	1	not	(removed)	refused	4	if expected and not exported: return 2
-symbols.lsrk	102	1	expected and not exported	true	refused	5	if expected and not exported: return 2
-symbols.lsrk	102	1	expected and not exported	false	refused	5	if expected and not exported: return 2
+symbols.lsrk	102	1	and	or	refused	3	if expected and not exported: return 2
+symbols.lsrk	102	1	not	(removed)	refused	3	if expected and not exported: return 2
+symbols.lsrk	102	1	expected and not exported	true	refused	3	if expected and not exported: return 2
+symbols.lsrk	102	1	expected and not exported	false	refused	4	if expected and not exported: return 2
 symbols.lsrk	102	3	2	1	refused	3	if expected and not exported: return 2
-symbols.lsrk	102	3	2	3	refused	5	if expected and not exported: return 2
+symbols.lsrk	102	3	2	3	refused	2	if expected and not exported: return 2
 symbols.lsrk	103	1	not expected and palette	true	refused	3	if not expected and palette: return 3
-symbols.lsrk	103	1	and	or	refused	4	if not expected and palette: return 3
-symbols.lsrk	103	1	not	(removed)	refused	5	if not expected and palette: return 3
-symbols.lsrk	103	1	not expected and palette	false	refused	5	if not expected and palette: return 3
-symbols.lsrk	103	3	3	2	refused	4	if not expected and palette: return 3
-symbols.lsrk	103	3	3	4	refused	3	if not expected and palette: return 3
-symbols.lsrk	104	3	0	1	refused	3	return 0
-symbols.lsrk	107	1	at_contains_ci(s:,needle: b"_development::")	true	refused	4	if at_contains_ci(s:,needle: b"_development::"): return true
-symbols.lsrk	107	1	true	false	refused	6	if at_contains_ci(s:,needle: b"_development::"): return true
-symbols.lsrk	107	1	at_contains_ci(s:,needle: b"_development::")	false	refused	5	if at_contains_ci(s:,needle: b"_development::"): return true
-symbols.lsrk	108	1	at_contains_ci(s:,needle: b"::development::")	true	refused	4	if at_contains_ci(s:,needle: b"::development::"): return true
-symbols.lsrk	108	1	true	false	refused	6	if at_contains_ci(s:,needle: b"::development::"): return true
-symbols.lsrk	108	1	at_contains_ci(s:,needle: b"::development::")	false	refused	7	if at_contains_ci(s:,needle: b"::development::"): return true
-symbols.lsrk	109	1	at_contains_ci(s:,needle: b"read_development")	true	refused	4	if at_contains_ci(s:,needle: b"read_development"): return true
-symbols.lsrk	109	1	at_contains_ci(s:,needle: b"read_development")	false	refused	5	if at_contains_ci(s:,needle: b"read_development"): return true
-symbols.lsrk	109	1	true	false	refused	5	if at_contains_ci(s:,needle: b"read_development"): return true
-symbols.lsrk	110	1	true	false	refused	7	if at_contains_ci(s:,needle: b"agent_driver"): return true
-symbols.lsrk	110	1	at_contains_ci(s:,needle: b"agent_driver")	false	refused	6	if at_contains_ci(s:,needle: b"agent_driver"): return true
-symbols.lsrk	110	1	at_contains_ci(s:,needle: b"agent_driver")	true	refused	6	if at_contains_ci(s:,needle: b"agent_driver"): return true
-symbols.lsrk	111	1	at_contains_ci(s:,needle: b"agentdriver")	false	refused	5	if at_contains_ci(s:,needle: b"agentdriver"): return true
-symbols.lsrk	111	1	at_contains_ci(s:,needle: b"agentdriver")	true	refused	4	if at_contains_ci(s:,needle: b"agentdriver"): return true
+symbols.lsrk	103	1	and	or	refused	3	if not expected and palette: return 3
+symbols.lsrk	103	1	not	(removed)	refused	3	if not expected and palette: return 3
+symbols.lsrk	103	1	not expected and palette	false	refused	3	if not expected and palette: return 3
+symbols.lsrk	103	3	3	2	refused	3	if not expected and palette: return 3
+symbols.lsrk	103	3	3	4	refused	4	if not expected and palette: return 3
+symbols.lsrk	104	3	0	1	refused	2	return 0
+symbols.lsrk	107	1	at_contains_ci(s:,needle: b"_development::")	true	refused	3	if at_contains_ci(s:,needle: b"_development::"): return true
+symbols.lsrk	107	1	true	false	refused	4	if at_contains_ci(s:,needle: b"_development::"): return true
+symbols.lsrk	107	1	at_contains_ci(s:,needle: b"_development::")	false	refused	4	if at_contains_ci(s:,needle: b"_development::"): return true
+symbols.lsrk	108	1	at_contains_ci(s:,needle: b"::development::")	true	refused	3	if at_contains_ci(s:,needle: b"::development::"): return true
+symbols.lsrk	108	1	true	false	refused	4	if at_contains_ci(s:,needle: b"::development::"): return true
+symbols.lsrk	108	1	at_contains_ci(s:,needle: b"::development::")	false	refused	4	if at_contains_ci(s:,needle: b"::development::"): return true
+symbols.lsrk	109	1	at_contains_ci(s:,needle: b"read_development")	true	refused	3	if at_contains_ci(s:,needle: b"read_development"): return true
+symbols.lsrk	109	1	at_contains_ci(s:,needle: b"read_development")	false	refused	4	if at_contains_ci(s:,needle: b"read_development"): return true
+symbols.lsrk	109	1	true	false	refused	4	if at_contains_ci(s:,needle: b"read_development"): return true
+symbols.lsrk	110	1	true	false	refused	4	if at_contains_ci(s:,needle: b"agent_driver"): return true
+symbols.lsrk	110	1	at_contains_ci(s:,needle: b"agent_driver")	false	refused	4	if at_contains_ci(s:,needle: b"agent_driver"): return true
+symbols.lsrk	110	1	at_contains_ci(s:,needle: b"agent_driver")	true	refused	3	if at_contains_ci(s:,needle: b"agent_driver"): return true
+symbols.lsrk	111	1	at_contains_ci(s:,needle: b"agentdriver")	false	refused	4	if at_contains_ci(s:,needle: b"agentdriver"): return true
+symbols.lsrk	111	1	at_contains_ci(s:,needle: b"agentdriver")	true	refused	3	if at_contains_ci(s:,needle: b"agentdriver"): return true
 symbols.lsrk	111	1	true	false	refused	5	if at_contains_ci(s:,needle: b"agentdriver"): return true
-symbols.lsrk	112	1	at_contains_ci(s:,needle: b"dev_driver")	false	refused	4	if at_contains_ci(s:,needle: b"dev_driver"): return true
-symbols.lsrk	112	1	at_contains_ci(s:,needle: b"dev_driver")	true	refused	4	if at_contains_ci(s:,needle: b"dev_driver"): return true
-symbols.lsrk	112	1	true	false	refused	5	if at_contains_ci(s:,needle: b"dev_driver"): return true
-symbols.lsrk	113	1	at_contains_ci(s:,needle: b"devdriver")	true	refused	4	if at_contains_ci(s:,needle: b"devdriver"): return true
-symbols.lsrk	113	1	at_contains_ci(s:,needle: b"devdriver")	false	refused	5	if at_contains_ci(s:,needle: b"devdriver"): return true
-symbols.lsrk	113	1	true	false	refused	6	if at_contains_ci(s:,needle: b"devdriver"): return true
-symbols.lsrk	114	1	at_contains_ci(s:,needle: b"exactdrive")	true	refused	5	if at_contains_ci(s:,needle: b"exactdrive"): return true
-symbols.lsrk	114	1	true	false	refused	6	if at_contains_ci(s:,needle: b"exactdrive"): return true
-symbols.lsrk	114	1	at_contains_ci(s:,needle: b"exactdrive")	false	refused	6	if at_contains_ci(s:,needle: b"exactdrive"): return true
-symbols.lsrk	115	1	at_contains_ci(s:,needle: b"exact_runner::agent::handle")	true	refused	5	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
-symbols.lsrk	115	1	at_contains_ci(s:,needle: b"exact_runner::agent::handle")	false	refused	6	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
-symbols.lsrk	115	1	true	false	refused	7	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
-symbols.lsrk	116	1	true	false	refused	5	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
-symbols.lsrk	116	1	at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::")	true	refused	4	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
-symbols.lsrk	116	1	at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::")	false	refused	5	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
-symbols.lsrk	117	1	at_contains_ci(s:,needle: b"exact_session::test_driver::run")	true	refused	4	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
-symbols.lsrk	117	1	true	false	refused	7	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
-symbols.lsrk	117	1	at_contains_ci(s:,needle: b"exact_session::test_driver::run")	false	refused	6	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
-symbols.lsrk	118	1	true	false	refused	6	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
-symbols.lsrk	118	1	at_contains_ci(s:,needle: b"exact_session::cli::authored_test")	false	refused	6	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
-symbols.lsrk	118	1	at_contains_ci(s:,needle: b"exact_session::cli::authored_test")	true	refused	5	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
-symbols.lsrk	119	1	true	false	refused	6	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
-symbols.lsrk	119	1	at_contains_ci(s:,needle: b"exact_session::serve")	true	refused	5	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
-symbols.lsrk	119	1	at_contains_ci(s:,needle: b"exact_session::serve")	false	refused	7	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
-symbols.lsrk	120	1	false	true	refused	4	return false
-symbols.lsrk	123	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
-symbols.lsrk	123	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
-symbols.lsrk	123	3	0	1	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
-symbols.lsrk	124	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
-symbols.lsrk	124	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
+symbols.lsrk	112	1	at_contains_ci(s:,needle: b"dev_driver")	false	refused	3	if at_contains_ci(s:,needle: b"dev_driver"): return true
+symbols.lsrk	112	1	at_contains_ci(s:,needle: b"dev_driver")	true	refused	3	if at_contains_ci(s:,needle: b"dev_driver"): return true
+symbols.lsrk	112	1	true	false	refused	3	if at_contains_ci(s:,needle: b"dev_driver"): return true
+symbols.lsrk	113	1	at_contains_ci(s:,needle: b"devdriver")	true	refused	3	if at_contains_ci(s:,needle: b"devdriver"): return true
+symbols.lsrk	113	1	at_contains_ci(s:,needle: b"devdriver")	false	refused	4	if at_contains_ci(s:,needle: b"devdriver"): return true
+symbols.lsrk	113	1	true	false	refused	4	if at_contains_ci(s:,needle: b"devdriver"): return true
+symbols.lsrk	114	1	at_contains_ci(s:,needle: b"exactdrive")	true	refused	3	if at_contains_ci(s:,needle: b"exactdrive"): return true
+symbols.lsrk	114	1	true	false	refused	4	if at_contains_ci(s:,needle: b"exactdrive"): return true
+symbols.lsrk	114	1	at_contains_ci(s:,needle: b"exactdrive")	false	refused	4	if at_contains_ci(s:,needle: b"exactdrive"): return true
+symbols.lsrk	115	1	at_contains_ci(s:,needle: b"exact_runner::agent::handle")	true	refused	3	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
+symbols.lsrk	115	1	at_contains_ci(s:,needle: b"exact_runner::agent::handle")	false	refused	4	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
+symbols.lsrk	115	1	true	false	refused	4	if at_contains_ci(s:,needle: b"exact_runner::agent::handle"): return true
+symbols.lsrk	116	1	true	false	refused	4	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+symbols.lsrk	116	1	at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::")	true	refused	3	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+symbols.lsrk	116	1	at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::")	false	refused	4	if at_contains_ci(s:,needle: b"exact_runner::runner::modules::agent::"): return true
+symbols.lsrk	117	1	at_contains_ci(s:,needle: b"exact_session::test_driver::run")	true	refused	3	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
+symbols.lsrk	117	1	true	false	refused	5	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
+symbols.lsrk	117	1	at_contains_ci(s:,needle: b"exact_session::test_driver::run")	false	refused	4	if at_contains_ci(s:,needle: b"exact_session::test_driver::run"): return true
+symbols.lsrk	118	1	true	false	refused	4	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
+symbols.lsrk	118	1	at_contains_ci(s:,needle: b"exact_session::cli::authored_test")	false	refused	4	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
+symbols.lsrk	118	1	at_contains_ci(s:,needle: b"exact_session::cli::authored_test")	true	refused	3	if at_contains_ci(s:,needle: b"exact_session::cli::authored_test"): return true
+symbols.lsrk	119	1	true	false	refused	4	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
+symbols.lsrk	119	1	at_contains_ci(s:,needle: b"exact_session::serve")	true	refused	3	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
+symbols.lsrk	119	1	at_contains_ci(s:,needle: b"exact_session::serve")	false	refused	4	if at_contains_ci(s:,needle: b"exact_session::serve"): return true
+symbols.lsrk	120	1	false	true	refused	3	return false
+symbols.lsrk	123	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
+symbols.lsrk	123	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
+symbols.lsrk	123	3	0	1	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appCreate"): return 0
+symbols.lsrk	124	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
+symbols.lsrk	124	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
 symbols.lsrk	124	3	1	2	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
 symbols.lsrk	124	3	1	0	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_appDestroy"): return 1
 symbols.lsrk	125	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
-symbols.lsrk	125	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
-symbols.lsrk	125	3	2	3	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
-symbols.lsrk	125	3	2	1	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
-symbols.lsrk	126	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
-symbols.lsrk	126	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
-symbols.lsrk	126	3	3	4	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
-symbols.lsrk	126	3	3	2	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
-symbols.lsrk	127	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
+symbols.lsrk	125	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
+symbols.lsrk	125	3	2	3	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
+symbols.lsrk	125	3	2	1	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionAcknowledge"): return 2
+symbols.lsrk	126	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
+symbols.lsrk	126	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
+symbols.lsrk	126	3	3	4	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
+symbols.lsrk	126	3	3	2	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionCreate"): return 3
+symbols.lsrk	127	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
 symbols.lsrk	127	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
-symbols.lsrk	127	3	4	5	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
-symbols.lsrk	127	3	4	3	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
-symbols.lsrk	128	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
+symbols.lsrk	127	3	4	5	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
+symbols.lsrk	127	3	4	3	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDestroy"): return 4
+symbols.lsrk	128	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
 symbols.lsrk	128	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
-symbols.lsrk	128	3	5	4	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
+symbols.lsrk	128	3	5	4	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
 symbols.lsrk	128	3	5	6	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionDrain"): return 5
-symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
-symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
-symbols.lsrk	129	3	6	5	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
-symbols.lsrk	129	3	6	7	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
-symbols.lsrk	130	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
-symbols.lsrk	130	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
-symbols.lsrk	130	3	7	8	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
-symbols.lsrk	130	3	7	6	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
-symbols.lsrk	131	1	at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
-symbols.lsrk	131	1	at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
-symbols.lsrk	131	3	8	9	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
-symbols.lsrk	131	3	8	7	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
-symbols.lsrk	132	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
-symbols.lsrk	132	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
-symbols.lsrk	132	3	9	8	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
-symbols.lsrk	132	3	9	10	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
-symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
-symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
-symbols.lsrk	133	3	10	9	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
-symbols.lsrk	133	3	10	11	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	129	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	129	3	6	5	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	129	3	6	7	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionPostInput"): return 6
+symbols.lsrk	130	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
+symbols.lsrk	130	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange")	true	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
+symbols.lsrk	130	3	7	8	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
+symbols.lsrk	130	3	7	6	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_ExactJni_sessionRevisionRange"): return 7
+symbols.lsrk	131	1	at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
+symbols.lsrk	131	1	at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
+symbols.lsrk	131	3	8	9	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
+symbols.lsrk	131	3	8	7	refused	2	if at_eq(a: s,b: b"Java_dev_exact_core_SceneCatalogueJni_fingerprint"): return 8
+symbols.lsrk	132	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+symbols.lsrk	132	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+symbols.lsrk	132	3	9	8	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+symbols.lsrk	132	3	9	10	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeAbandon"): return 9
+symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	133	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	133	3	10	9	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
+symbols.lsrk	133	3	10	11	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeActivate"): return 10
 symbols.lsrk	134	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
-symbols.lsrk	134	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
-symbols.lsrk	134	3	11	12	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
+symbols.lsrk	134	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
+symbols.lsrk	134	3	11	12	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
 symbols.lsrk	134	3	11	10	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeApplyUpdate"): return 11
-symbols.lsrk	135	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
-symbols.lsrk	135	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
-symbols.lsrk	135	3	12	11	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
+symbols.lsrk	135	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
+symbols.lsrk	135	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
+symbols.lsrk	135	3	12	11	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
 symbols.lsrk	135	3	12	13	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeDestroy"): return 12
-symbols.lsrk	136	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
-symbols.lsrk	136	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
-symbols.lsrk	136	3	13	14	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
-symbols.lsrk	136	3	13	12	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
-symbols.lsrk	137	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
-symbols.lsrk	137	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
-symbols.lsrk	137	3	14	13	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
-symbols.lsrk	137	3	14	15	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
-symbols.lsrk	138	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
-symbols.lsrk	138	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
-symbols.lsrk	138	3	15	16	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
-symbols.lsrk	138	3	15	14	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
-symbols.lsrk	139	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
-symbols.lsrk	139	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel")	true	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
-symbols.lsrk	139	3	16	15	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
-symbols.lsrk	139	3	16	17	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
-symbols.lsrk	140	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
-symbols.lsrk	140	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
-symbols.lsrk	140	3	17	16	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
-symbols.lsrk	140	3	17	18	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
-symbols.lsrk	141	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen")	false	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
-symbols.lsrk	141	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen")	true	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
+symbols.lsrk	136	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
+symbols.lsrk	136	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
+symbols.lsrk	136	3	13	14	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
+symbols.lsrk	136	3	13	12	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit"): return 13
+symbols.lsrk	137	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
+symbols.lsrk	137	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
+symbols.lsrk	137	3	14	13	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
+symbols.lsrk	137	3	14	15	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit"): return 14
+symbols.lsrk	138	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
+symbols.lsrk	138	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker")	false	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
+symbols.lsrk	138	3	15	16	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
+symbols.lsrk	138	3	15	14	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker"): return 15
+symbols.lsrk	139	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
+symbols.lsrk	139	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
+symbols.lsrk	139	3	16	15	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
+symbols.lsrk	139	3	16	17	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel"): return 16
+symbols.lsrk	140	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
+symbols.lsrk	140	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
+symbols.lsrk	140	3	17	16	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
+symbols.lsrk	140	3	17	18	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeMarkHealthy"): return 17
+symbols.lsrk	141	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
+symbols.lsrk	141	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
 symbols.lsrk	141	3	18	19	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
-symbols.lsrk	141	3	18	17	refused	8	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
-symbols.lsrk	142	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
-symbols.lsrk	142	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
-symbols.lsrk	142	3	19	20	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
-symbols.lsrk	142	3	19	18	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
-symbols.lsrk	143	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
-symbols.lsrk	143	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
-symbols.lsrk	143	3	20	21	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
-symbols.lsrk	143	3	20	19	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
-symbols.lsrk	144	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
-symbols.lsrk	144	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
-symbols.lsrk	144	3	21	22	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
-symbols.lsrk	144	3	21	20	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
-symbols.lsrk	145	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
-symbols.lsrk	145	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
-symbols.lsrk	145	3	22	21	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
-symbols.lsrk	145	3	22	23	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
-symbols.lsrk	146	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
-symbols.lsrk	146	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
-symbols.lsrk	146	3	23	24	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
-symbols.lsrk	146	3	23	22	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
-symbols.lsrk	147	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
-symbols.lsrk	147	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
-symbols.lsrk	147	3	24	23	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
-symbols.lsrk	147	3	24	25	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
-symbols.lsrk	148	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
-symbols.lsrk	148	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
-symbols.lsrk	148	3	25	24	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
-symbols.lsrk	148	3	25	26	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
-symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	true	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
-symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	false	refused	7	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
-symbols.lsrk	149	3	26	25	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
+symbols.lsrk	141	3	18	17	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpen"): return 18
+symbols.lsrk	142	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
+symbols.lsrk	142	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
+symbols.lsrk	142	3	19	20	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
+symbols.lsrk	142	3	19	18	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenApp"): return 19
+symbols.lsrk	143	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
+symbols.lsrk	143	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
+symbols.lsrk	143	3	20	21	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
+symbols.lsrk	143	3	20	19	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenAsset"): return 20
+symbols.lsrk	144	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
+symbols.lsrk	144	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
+symbols.lsrk	144	3	21	22	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
+symbols.lsrk	144	3	21	20	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap"): return 21
+symbols.lsrk	145	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+symbols.lsrk	145	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+symbols.lsrk	145	3	22	21	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+symbols.lsrk	145	3	22	23	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy"): return 22
+symbols.lsrk	146	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+symbols.lsrk	146	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+symbols.lsrk	146	3	23	24	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+symbols.lsrk	146	3	23	22	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeResume"): return 23
+symbols.lsrk	147	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
+symbols.lsrk	147	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
+symbols.lsrk	147	3	24	23	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
+symbols.lsrk	147	3	24	25	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageBlobFile"): return 24
+symbols.lsrk	148	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
+symbols.lsrk	148	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
+symbols.lsrk	148	3	25	24	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
+symbols.lsrk	148	3	25	26	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStageMetadata"): return 25
+symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
+symbols.lsrk	149	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus")	false	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
+symbols.lsrk	149	3	26	25	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
 symbols.lsrk	149	3	26	27	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeStatus"): return 26
-symbols.lsrk	150	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend")	false	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
-symbols.lsrk	150	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend")	true	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
-symbols.lsrk	150	3	27	26	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
-symbols.lsrk	150	3	27	28	refused	6	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
-symbols.lsrk	151	3	28	29	SURVIVED	5	return 28
-symbols.lsrk	151	3	28	27	refused	5	return 28
-symbols.lsrk	155	1	>=	>	refused	5	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	1	base_find(s:,needle: b"@vertex",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	1	base_find(s:,needle: b"@vertex",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	3	0	1	refused	5	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	3	1	0	refused	6	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	3	1	2	refused	4	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	155	3	0	1	refused	4	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
-symbols.lsrk	156	1	base_find(s:,needle: b"@fragment",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	1	>=	>	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	1	base_find(s:,needle: b"@fragment",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	3	2	3	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	3	2	1	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	3	0	1	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	156	3	0	1	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
-symbols.lsrk	157	1	base_find(s:,needle: b"@compute",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	157	1	>=	>	refused	6	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	157	1	base_find(s:,needle: b"@compute",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	157	3	0	1	refused	6	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	150	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend")	false	refused	5	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
+symbols.lsrk	150	1	at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend")	true	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
+symbols.lsrk	150	3	27	26	refused	4	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
+symbols.lsrk	150	3	27	28	refused	3	if at_eq(a: s,b: b"Java_dev_exact_core_ExactDelivery_nativeSuspend"): return 27
+symbols.lsrk	151	3	28	29	SURVIVED	4	return 28
+symbols.lsrk	151	3	28	27	refused	4	return 28
+symbols.lsrk	155	1	>=	>	refused	4	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	1	base_find(s:,needle: b"@vertex",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	1	base_find(s:,needle: b"@vertex",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	3	0	1	refused	3	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	3	1	0	refused	4	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	3	1	2	refused	3	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	155	3	0	1	refused	3	if base_find(s:,needle: b"@vertex",start: 0)>=0: return 1
+symbols.lsrk	156	1	base_find(s:,needle: b"@fragment",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	1	>=	>	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	1	base_find(s:,needle: b"@fragment",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	3	2	3	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	3	2	1	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	3	0	1	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	156	3	0	1	refused	4	if base_find(s:,needle: b"@fragment",start: 0)>=0: return 2
+symbols.lsrk	157	1	base_find(s:,needle: b"@compute",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	157	1	>=	>	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	157	1	base_find(s:,needle: b"@compute",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	157	3	0	1	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
 symbols.lsrk	157	3	3	4	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	157	3	0	1	refused	5	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	157	3	3	2	refused	5	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
-symbols.lsrk	158	1	base_find(s:,needle: b"@workgroup_size",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	1	>=	>	refused	6	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	1	base_find(s:,needle: b"@workgroup_size",start: 0)>=0	false	refused	7	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	3	4	3	refused	5	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	3	0	1	refused	7	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	3	4	5	refused	6	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	158	3	0	1	refused	6	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
-symbols.lsrk	159	1	>=	>	refused	6	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	159	1	base_find(s:,needle: b"fn vs_main",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	159	1	base_find(s:,needle: b"fn vs_main",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	159	3	0	1	refused	5	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	159	3	5	6	refused	6	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	157	3	0	1	refused	4	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	157	3	3	2	refused	3	if base_find(s:,needle: b"@compute",start: 0)>=0: return 3
+symbols.lsrk	158	1	base_find(s:,needle: b"@workgroup_size",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	1	>=	>	refused	5	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	1	base_find(s:,needle: b"@workgroup_size",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	3	4	3	refused	4	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	3	0	1	refused	3	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	3	4	5	refused	3	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	158	3	0	1	refused	3	if base_find(s:,needle: b"@workgroup_size",start: 0)>=0: return 4
+symbols.lsrk	159	1	>=	>	refused	4	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	159	1	base_find(s:,needle: b"fn vs_main",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	159	1	base_find(s:,needle: b"fn vs_main",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
 symbols.lsrk	159	3	0	1	refused	4	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	159	3	5	4	refused	5	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
-symbols.lsrk	160	1	>=	>	refused	5	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	1	base_find(s:,needle: b"fn fs_main",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	1	base_find(s:,needle: b"fn fs_main",start: 0)>=0	false	refused	7	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	3	0	1	refused	6	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	3	6	5	refused	5	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	3	6	7	refused	5	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	160	3	0	1	refused	5	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
-symbols.lsrk	161	1	>=	>	refused	5	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
-symbols.lsrk	161	3	0	1	refused	5	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
-symbols.lsrk	161	3	7	6	refused	6	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
-symbols.lsrk	161	3	7	8	refused	8	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
-symbols.lsrk	161	3	0	1	refused	7	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
-symbols.lsrk	162	1	>=	>	refused	6	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
-symbols.lsrk	162	3	8	9	refused	6	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
-symbols.lsrk	162	3	8	7	refused	6	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
-symbols.lsrk	162	3	0	1	refused	6	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
-symbols.lsrk	162	3	0	1	refused	4	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
-symbols.lsrk	163	1	base_find(s:,needle: b"var<uniform>",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	163	1	>=	>	refused	6	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	163	1	base_find(s:,needle: b"var<uniform>",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	163	3	0	1	refused	6	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	163	3	9	8	refused	5	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	163	3	9	10	refused	5	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	159	3	5	6	refused	5	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	159	3	0	1	refused	3	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	159	3	5	4	refused	3	if base_find(s:,needle: b"fn vs_main",start: 0)>=0: return 5
+symbols.lsrk	160	1	>=	>	refused	4	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	1	base_find(s:,needle: b"fn fs_main",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	1	base_find(s:,needle: b"fn fs_main",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	3	0	1	refused	4	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	3	6	5	refused	3	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	3	6	7	refused	3	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	160	3	0	1	refused	3	if base_find(s:,needle: b"fn fs_main",start: 0)>=0: return 6
+symbols.lsrk	161	1	>=	>	refused	4	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	161	3	0	1	refused	4	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	161	3	7	6	refused	4	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	161	3	7	8	refused	3	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	161	3	0	1	refused	3	if base_find(s:,needle: b"@group(",start: 0)>=0: return 7
+symbols.lsrk	162	1	>=	>	refused	4	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+symbols.lsrk	162	3	8	9	refused	4	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+symbols.lsrk	162	3	8	7	refused	3	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+symbols.lsrk	162	3	0	1	refused	3	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+symbols.lsrk	162	3	0	1	refused	3	if base_find(s:,needle: b"@binding(",start: 0)>=0: return 8
+symbols.lsrk	163	1	base_find(s:,needle: b"var<uniform>",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	163	1	>=	>	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	163	1	base_find(s:,needle: b"var<uniform>",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
 symbols.lsrk	163	3	0	1	refused	5	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
-symbols.lsrk	164	1	>=	>	refused	5	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	1	base_find(s:,needle: b"var<storage",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	1	base_find(s:,needle: b"var<storage",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	3	10	9	refused	5	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	3	0	1	refused	5	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	3	10	11	refused	5	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	164	3	0	1	refused	7	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
-symbols.lsrk	165	1	>=	>	refused	5	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	165	1	base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	165	1	base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	165	3	11	12	refused	6	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	165	3	0	1	refused	5	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	163	3	9	8	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	163	3	9	10	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	163	3	0	1	refused	4	if base_find(s:,needle: b"var<uniform>",start: 0)>=0: return 9
+symbols.lsrk	164	1	>=	>	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	1	base_find(s:,needle: b"var<storage",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	1	base_find(s:,needle: b"var<storage",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	3	10	9	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	3	0	1	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	3	10	11	refused	4	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	164	3	0	1	refused	3	if base_find(s:,needle: b"var<storage",start: 0)>=0: return 10
+symbols.lsrk	165	1	>=	>	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	165	1	base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	165	1	base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0	true	refused	5	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	165	3	11	12	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	165	3	0	1	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
 symbols.lsrk	165	3	11	10	refused	5	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	165	3	0	1	refused	6	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
-symbols.lsrk	166	1	>=	>	refused	6	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	1	base_find(s:,needle: b"fn fx_translucency",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	1	base_find(s:,needle: b"fn fx_translucency",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	3	12	11	refused	6	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	3	0	1	refused	5	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	3	12	13	refused	5	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	166	3	0	1	refused	5	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
-symbols.lsrk	167	1	base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	1	base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0	true	refused	5	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	1	>=	>	refused	5	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	3	13	12	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	3	0	1	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	3	13	14	refused	5	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	167	3	0	1	refused	6	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
-symbols.lsrk	168	1	>=	>	refused	5	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
-symbols.lsrk	168	1	base_find(s:,needle: b"fn particle_picture",start: 0)>=0	false	refused	6	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
-symbols.lsrk	168	1	base_find(s:,needle: b"fn particle_picture",start: 0)>=0	true	refused	6	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+symbols.lsrk	165	3	0	1	refused	4	if base_find(s:,needle: b"fn exact_cloud_transmittance",start: 0)>=0: return 11
+symbols.lsrk	166	1	>=	>	refused	4	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	1	base_find(s:,needle: b"fn fx_translucency",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	1	base_find(s:,needle: b"fn fx_translucency",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	3	12	11	refused	3	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	3	0	1	refused	4	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	3	12	13	refused	4	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	166	3	0	1	refused	3	if base_find(s:,needle: b"fn fx_translucency",start: 0)>=0: return 12
+symbols.lsrk	167	1	base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	1	base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	1	>=	>	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	3	13	12	refused	3	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	3	0	1	refused	3	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	3	13	14	refused	4	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	167	3	0	1	refused	5	if base_find(s:,needle: b"fn exact_road_elevation",start: 0)>=0: return 13
+symbols.lsrk	168	1	>=	>	refused	4	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+symbols.lsrk	168	1	base_find(s:,needle: b"fn particle_picture",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+symbols.lsrk	168	1	base_find(s:,needle: b"fn particle_picture",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
 symbols.lsrk	168	3	0	1	refused	5	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
-symbols.lsrk	168	3	14	13	refused	6	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
-symbols.lsrk	168	3	14	15	refused	5	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+symbols.lsrk	168	3	14	13	refused	4	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
+symbols.lsrk	168	3	14	15	refused	4	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
 symbols.lsrk	168	3	0	1	refused	5	if base_find(s:,needle: b"fn particle_picture",start: 0)>=0: return 14
-symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	false	refused	5	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	true	refused	5	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	1	>=	>	refused	4	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	3	0	1	refused	5	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	3	15	16	refused	5	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	3	15	14	refused	9	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
-symbols.lsrk	169	3	0	1	refused	7	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	false	refused	4	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	1	base_find(s:,needle: b"fn sdf_box",start: 0)>=0	true	refused	4	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	1	>=	>	refused	5	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	3	0	1	refused	4	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	3	15	16	refused	4	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	3	15	14	refused	3	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
+symbols.lsrk	169	3	0	1	refused	3	if base_find(s:,needle: b"fn sdf_box",start: 0)>=0: return 15
 symbols.lsrk	170	1	>=	>	refused	5	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
-symbols.lsrk	170	3	0	1	refused	7	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
-symbols.lsrk	170	3	16	15	refused	5	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
-symbols.lsrk	170	3	0	1	refused	5	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
-symbols.lsrk	170	3	16	17	refused	6	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
-symbols.lsrk	171	3	0	1	refused	6	return 0
-symbols.lsrk	177	2	>>	<<	refused	4	let a=as_u32(x>>32)
-symbols.lsrk	177	3	32	33	refused	4	let a=as_u32(x>>32)
-symbols.lsrk	177	3	32	31	refused	4	let a=as_u32(x>>32)
-symbols.lsrk	178	2	>>	<<	refused	4	let b=as_u32(y>>32)
-symbols.lsrk	178	3	32	31	refused	3	let b=as_u32(y>>32)
-symbols.lsrk	178	3	32	33	refused	4	let b=as_u32(y>>32)
-symbols.lsrk	179	2	-	+	refused	5	let n=as_u32(x)-a
-symbols.lsrk	180	2	-	+	refused	4	let m=as_u32(y)-b
+symbols.lsrk	170	3	0	1	refused	4	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
+symbols.lsrk	170	3	16	15	refused	4	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
+symbols.lsrk	170	3	0	1	refused	3	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
+symbols.lsrk	170	3	16	17	refused	3	if base_find(s:,needle: b"lit_payloads[",start: 0)>=0: return 16
+symbols.lsrk	171	3	0	1	refused	4	return 0
+symbols.lsrk	177	2	>>	<<	refused	3	let a=as_u32(x>>32)
+symbols.lsrk	177	3	32	33	refused	3	let a=as_u32(x>>32)
+symbols.lsrk	177	3	32	31	refused	3	let a=as_u32(x>>32)
+symbols.lsrk	178	2	>>	<<	refused	3	let b=as_u32(y>>32)
+symbols.lsrk	178	3	32	31	refused	2	let b=as_u32(y>>32)
+symbols.lsrk	178	3	32	33	refused	3	let b=as_u32(y>>32)
+symbols.lsrk	179	2	-	+	refused	2	let n=as_u32(x)-a
+symbols.lsrk	180	2	-	+	refused	3	let m=as_u32(y)-b
 symbols.lsrk	181	1	<	<=	refused	0	for i in 0..<n:
-symbols.lsrk	182	1	i>=m	true	refused	4	if i>=m: return false
-symbols.lsrk	182	1	i>=m	false	refused	4	if i>=m: return false
-symbols.lsrk	182	1	>=	>	refused	5	if i>=m: return false
-symbols.lsrk	182	1	false	true	refused	5	if i>=m: return false
-symbols.lsrk	183	1	!=	==	refused	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	1	<	<=	SURVIVED	7	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	1	s[a+i]!=s[b+i]	true	refused	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	1	s[a+i]!=s[b+i]	false	refused	5	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	2	+	-	refused	5	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	2	+	-	refused	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	2	+	-	refused	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	183	2	+	-	refused	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
-symbols.lsrk	184	1	<	<=	SURVIVED	5	return n<m
-symbols.lsrk	189	1	i<n/2	false	refused	4	while i<n/2:
-symbols.lsrk	189	1	<	<=	refused	5	while i<n/2:
-symbols.lsrk	189	3	2	3	refused	4	while i<n/2:
-symbols.lsrk	189	3	2	1	refused	4	while i<n/2:
-symbols.lsrk	190	2	+	-	refused	5	var child=2*i+1
-symbols.lsrk	190	3	2	1	refused	4	var child=2*i+1
-symbols.lsrk	190	3	2	3	refused	3	var child=2*i+1
-symbols.lsrk	190	3	1	2	refused	4	var child=2*i+1
-symbols.lsrk	190	3	1	0	refused	5	var child=2*i+1
-symbols.lsrk	191	1	and	or	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	1	<	<=	refused	6	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	1	child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1])	true	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	1	child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1])	false	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	2	+	-	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	2	+	-	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	2	refused	4	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	2	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	0	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	0	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	2	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
-symbols.lsrk	191	3	1	0	refused	5	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	182	1	i>=m	true	refused	3	if i>=m: return false
+symbols.lsrk	182	1	i>=m	false	refused	3	if i>=m: return false
+symbols.lsrk	182	1	>=	>	refused	3	if i>=m: return false
+symbols.lsrk	182	1	false	true	refused	3	if i>=m: return false
+symbols.lsrk	183	1	!=	==	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	1	<	<=	SURVIVED	4	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	1	s[a+i]!=s[b+i]	true	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	1	s[a+i]!=s[b+i]	false	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	2	+	-	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	2	+	-	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	2	+	-	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	183	2	+	-	refused	3	if s[a+i]!=s[b+i]: return s[a+i]<s[b+i]
+symbols.lsrk	184	1	<	<=	SURVIVED	4	return n<m
+symbols.lsrk	189	1	i<n/2	false	refused	3	while i<n/2:
+symbols.lsrk	189	1	<	<=	refused	3	while i<n/2:
+symbols.lsrk	189	3	2	3	refused	3	while i<n/2:
+symbols.lsrk	189	3	2	1	refused	3	while i<n/2:
+symbols.lsrk	190	2	+	-	refused	3	var child=2*i+1
+symbols.lsrk	190	3	2	1	refused	3	var child=2*i+1
+symbols.lsrk	190	3	2	3	refused	2	var child=2*i+1
+symbols.lsrk	190	3	1	2	refused	2	var child=2*i+1
+symbols.lsrk	190	3	1	0	refused	2	var child=2*i+1
+symbols.lsrk	191	1	and	or	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	1	<	<=	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	1	child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1])	true	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	1	child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1])	false	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	2	+	-	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	2	+	-	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	2	refused	2	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	2	refused	2	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	0	refused	2	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	0	refused	2	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	2	refused	2	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
+symbols.lsrk	191	3	1	0	refused	3	if child+1<n and at_less_symbol(s:,x: spans[child],y: spans[child+1]): child+=1
 symbols.lsrk	192	1	not	(removed)	refused	3	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
-symbols.lsrk	192	1	not at_less_symbol(s:,x: spans[i],y: spans[child])	false	refused	5	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
-symbols.lsrk	192	1	not at_less_symbol(s:,x: spans[i],y: spans[child])	true	refused	4	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
-symbols.lsrk	197	1	true	false	refused	4	return true
-symbols.lsrk	202	1	base_validate(s)!=as_u64(s.len)	true	refused	4	if base_validate(s)!=as_u64(s.len): return -2
-symbols.lsrk	202	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len): return -2
-symbols.lsrk	202	1	base_validate(s)!=as_u64(s.len)	false	refused	4	if base_validate(s)!=as_u64(s.len): return -2
+symbols.lsrk	192	1	not at_less_symbol(s:,x: spans[i],y: spans[child])	false	refused	3	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
+symbols.lsrk	192	1	not at_less_symbol(s:,x: spans[i],y: spans[child])	true	refused	3	if not at_less_symbol(s:,x: spans[i],y: spans[child]): break
+symbols.lsrk	197	1	true	false	refused	3	return true
+symbols.lsrk	202	1	base_validate(s)!=as_u64(s.len)	true	refused	3	if base_validate(s)!=as_u64(s.len): return -2
+symbols.lsrk	202	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len): return -2
+symbols.lsrk	202	1	base_validate(s)!=as_u64(s.len)	false	refused	3	if base_validate(s)!=as_u64(s.len): return -2
 symbols.lsrk	202	2	-	+	refused	0	if base_validate(s)!=as_u64(s.len): return -2
-symbols.lsrk	202	3	2	1	refused	3	if base_validate(s)!=as_u64(s.len): return -2
+symbols.lsrk	202	3	2	1	refused	2	if base_validate(s)!=as_u64(s.len): return -2
 symbols.lsrk	202	3	2	3	refused	3	if base_validate(s)!=as_u64(s.len): return -2
-symbols.lsrk	203	3	0	1	refused	5	var n: u32=0
-symbols.lsrk	204	3	0	1	refused	6	var pos: u32=0
+symbols.lsrk	203	3	0	1	refused	2	var n: u32=0
+symbols.lsrk	204	3	0	1	refused	2	var pos: u32=0
 symbols.lsrk	205	1	pos<s.len	false	refused	3	while pos<s.len:
-symbols.lsrk	205	1	<	<=	SURVIVED	6	while pos<s.len:
-symbols.lsrk	207	2	-	+	refused	5	let x=at_token(s: s.tail(pos).take(stop-pos),start: 0)
-symbols.lsrk	207	3	0	1	refused	6	let x=at_token(s: s.tail(pos).take(stop-pos),start: 0)
-symbols.lsrk	208	2	>>	<<	refused	5	let a=as_u32(x>>32)
-symbols.lsrk	208	3	32	31	refused	4	let a=as_u32(x>>32)
-symbols.lsrk	208	3	32	33	refused	4	let a=as_u32(x>>32)
-symbols.lsrk	210	1	<	<=	refused	4	if a<b:
-symbols.lsrk	210	1	a<b	true	refused	5	if a<b:
-symbols.lsrk	210	1	a<b	false	refused	5	if a<b:
-symbols.lsrk	211	1	n>=spans.len	false	refused	4	if n>=spans.len: return -1
-symbols.lsrk	211	1	>=	>	refused	4	if n>=spans.len: return -1
+symbols.lsrk	205	1	<	<=	SURVIVED	4	while pos<s.len:
+symbols.lsrk	207	2	-	+	refused	3	let x=at_token(s: s.tail(pos).take(stop-pos),start: 0)
+symbols.lsrk	207	3	0	1	refused	3	let x=at_token(s: s.tail(pos).take(stop-pos),start: 0)
+symbols.lsrk	208	2	>>	<<	refused	3	let a=as_u32(x>>32)
+symbols.lsrk	208	3	32	31	refused	2	let a=as_u32(x>>32)
+symbols.lsrk	208	3	32	33	refused	3	let a=as_u32(x>>32)
+symbols.lsrk	210	1	<	<=	refused	3	if a<b:
+symbols.lsrk	210	1	a<b	true	refused	3	if a<b:
+symbols.lsrk	210	1	a<b	false	refused	3	if a<b:
+symbols.lsrk	211	1	n>=spans.len	false	refused	3	if n>=spans.len: return -1
+symbols.lsrk	211	1	>=	>	refused	3	if n>=spans.len: return -1
 symbols.lsrk	211	1	n>=spans.len	true	refused	4	if n>=spans.len: return -1
 symbols.lsrk	211	2	-	+	refused	0	if n>=spans.len: return -1
-symbols.lsrk	211	3	1	2	refused	3	if n>=spans.len: return -1
-symbols.lsrk	211	3	1	0	refused	5	if n>=spans.len: return -1
-symbols.lsrk	212	2	+	-	refused	5	spans[n]=at_span(start: pos+a,end: pos+b)
-symbols.lsrk	212	2	+	-	refused	4	spans[n]=at_span(start: pos+a,end: pos+b)
-symbols.lsrk	213	3	1	2	refused	4	n+=1
-symbols.lsrk	213	3	1	0	refused	4	n+=1
+symbols.lsrk	211	3	1	2	refused	2	if n>=spans.len: return -1
+symbols.lsrk	211	3	1	0	refused	3	if n>=spans.len: return -1
+symbols.lsrk	212	2	+	-	refused	3	spans[n]=at_span(start: pos+a,end: pos+b)
+symbols.lsrk	212	2	+	-	refused	2	spans[n]=at_span(start: pos+a,end: pos+b)
+symbols.lsrk	213	3	1	2	refused	3	n+=1
+symbols.lsrk	213	3	1	0	refused	3	n+=1
 symbols.lsrk	214	1	stop==s.len	true	refused	3	if stop==s.len: break
-symbols.lsrk	214	1	stop==s.len	false	SURVIVED	6	if stop==s.len: break
-symbols.lsrk	214	1	==	!=	refused	5	if stop==s.len: break
-symbols.lsrk	215	2	+	-	refused	5	pos=stop+1
-symbols.lsrk	215	3	1	0	refused	7	pos=stop+1
-symbols.lsrk	215	3	1	2	refused	3	pos=stop+1
-symbols.lsrk	216	3	2	3	refused	4	var i=n/2
-symbols.lsrk	216	3	2	1	SURVIVED	7	var i=n/2
-symbols.lsrk	217	1	i>0	false	refused	5	while i>0:
-symbols.lsrk	217	1	>	>=	refused	5	while i>0:
-symbols.lsrk	217	3	0	1	refused	4	while i>0:
-symbols.lsrk	218	3	1	2	refused	4	i-=1
-symbols.lsrk	218	3	1	0	refused	6	i-=1
-symbols.lsrk	219	1	not	(removed)	refused	4	if not at_sink(s:,root: i,n:,edit spans:): return -2
-symbols.lsrk	219	1	not at_sink(s:,root: i,n:,edit spans:)	true	refused	4	if not at_sink(s:,root: i,n:,edit spans:): return -2
-symbols.lsrk	219	1	not at_sink(s:,root: i,n:,edit spans:)	false	refused	5	if not at_sink(s:,root: i,n:,edit spans:): return -2
+symbols.lsrk	214	1	stop==s.len	false	SURVIVED	4	if stop==s.len: break
+symbols.lsrk	214	1	==	!=	refused	3	if stop==s.len: break
+symbols.lsrk	215	2	+	-	refused	3	pos=stop+1
+symbols.lsrk	215	3	1	0	refused	62	pos=stop+1
+symbols.lsrk	215	3	1	2	refused	2	pos=stop+1
+symbols.lsrk	216	3	2	3	refused	3	var i=n/2
+symbols.lsrk	216	3	2	1	SURVIVED	3	var i=n/2
+symbols.lsrk	217	1	i>0	false	refused	3	while i>0:
+symbols.lsrk	217	1	>	>=	refused	3	while i>0:
+symbols.lsrk	217	3	0	1	refused	3	while i>0:
+symbols.lsrk	218	3	1	2	refused	3	i-=1
+symbols.lsrk	218	3	1	0	refused	63	i-=1
+symbols.lsrk	219	1	not	(removed)	refused	3	if not at_sink(s:,root: i,n:,edit spans:): return -2
+symbols.lsrk	219	1	not at_sink(s:,root: i,n:,edit spans:)	true	refused	3	if not at_sink(s:,root: i,n:,edit spans:): return -2
+symbols.lsrk	219	1	not at_sink(s:,root: i,n:,edit spans:)	false	refused	3	if not at_sink(s:,root: i,n:,edit spans:): return -2
 symbols.lsrk	219	2	-	+	refused	0	if not at_sink(s:,root: i,n:,edit spans:): return -2
-symbols.lsrk	219	3	2	3	SURVIVED	6	if not at_sink(s:,root: i,n:,edit spans:): return -2
-symbols.lsrk	219	3	2	1	SURVIVED	7	if not at_sink(s:,root: i,n:,edit spans:): return -2
+symbols.lsrk	219	3	2	3	SURVIVED	3	if not at_sink(s:,root: i,n:,edit spans:): return -2
+symbols.lsrk	219	3	2	1	SURVIVED	4	if not at_sink(s:,root: i,n:,edit spans:): return -2
 symbols.lsrk	221	1	i>1	false	refused	3	while i>1:
-symbols.lsrk	221	1	>	>=	SURVIVED	6	while i>1:
-symbols.lsrk	221	3	1	0	SURVIVED	6	while i>1:
-symbols.lsrk	221	3	1	2	refused	5	while i>1:
+symbols.lsrk	221	1	>	>=	SURVIVED	5	while i>1:
+symbols.lsrk	221	3	1	0	SURVIVED	3	while i>1:
+symbols.lsrk	221	3	1	2	refused	3	while i>1:
 symbols.lsrk	222	3	1	0	refused	3	i-=1
-symbols.lsrk	222	3	1	2	refused	5	i-=1
-symbols.lsrk	223	3	0	1	refused	4	let top=spans[0]
-symbols.lsrk	224	3	0	1	refused	4	spans[0]=spans[i]
-symbols.lsrk	226	1	not	(removed)	refused	5	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	226	1	not at_sink(s:,root: 0,n: i,edit spans:)	false	refused	4	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	226	1	not at_sink(s:,root: 0,n: i,edit spans:)	true	refused	5	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	222	3	1	2	refused	3	i-=1
+symbols.lsrk	223	3	0	1	refused	3	let top=spans[0]
+symbols.lsrk	224	3	0	1	refused	2	spans[0]=spans[i]
+symbols.lsrk	226	1	not	(removed)	refused	3	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	226	1	not at_sink(s:,root: 0,n: i,edit spans:)	false	refused	3	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	226	1	not at_sink(s:,root: 0,n: i,edit spans:)	true	refused	3	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
 symbols.lsrk	226	2	-	+	refused	0	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	226	3	2	3	SURVIVED	5	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	226	3	2	1	SURVIVED	5	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	226	3	0	1	refused	5	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
-symbols.lsrk	231	1	delivery	true	refused	4	if delivery: return at_write(s: b"Java_dev_exact_core_ExactDelivery_nativeAbandon\x00Java_dev_exact_core_ExactDelivery_nativeActivate\x00Java_dev_exact_core_ExactDelivery_nativeApplyUpdate\x00Java_dev_exact_core_ExactDelivery_nativeDestroy\x00Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker\x00Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel\x00Java_dev_exact_core_ExactDelivery_nativeMarkHealthy\x00Java_dev_exact_core_ExactDelivery_nativeOpen\x00Java_dev_exact_core_ExactDelivery_nativeOpenApp\x00Java_dev_exact_core_ExactDelivery_nativeOpenAsset\x00Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap\x00Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy\x00Java_dev_exact_core_ExactDelivery_nativeResume\x00Java_dev_exact_core_ExactDelivery_nativeStageBlobFile\x00Java_dev_exact_core_ExactDelivery_nativeStageMetadata\x00Java_dev_exact_core_ExactDelivery_nativeStatus\x00Java_dev_exact_core_ExactDelivery_nativeSuspend\x00Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)
-symbols.lsrk	231	1	delivery	false	refused	6	if delivery: return at_write(s: b"Java_dev_exact_core_ExactDelivery_nativeAbandon\x00Java_dev_exact_core_ExactDelivery_nativeActivate\x00Java_dev_exact_core_ExactDelivery_nativeApplyUpdate\x00Java_dev_exact_core_ExactDelivery_nativeDestroy\x00Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker\x00Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel\x00Java_dev_exact_core_ExactDelivery_nativeMarkHealthy\x00Java_dev_exact_core_ExactDelivery_nativeOpen\x00Java_dev_exact_core_ExactDelivery_nativeOpenApp\x00Java_dev_exact_core_ExactDelivery_nativeOpenAsset\x00Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap\x00Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy\x00Java_dev_exact_core_ExactDelivery_nativeResume\x00Java_dev_exact_core_ExactDelivery_nativeStageBlobFile\x00Java_dev_exact_core_ExactDelivery_nativeStageMetadata\x00Java_dev_exact_core_ExactDelivery_nativeStatus\x00Java_dev_exact_core_ExactDelivery_nativeSuspend\x00Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)
+symbols.lsrk	226	3	2	3	SURVIVED	4	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	226	3	2	1	SURVIVED	4	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	226	3	0	1	refused	3	if not at_sink(s:,root: 0,n: i,edit spans:): return -2
+symbols.lsrk	231	1	delivery	true	refused	3	if delivery: return at_write(s: b"Java_dev_exact_core_ExactDelivery_nativeAbandon\x00Java_dev_exact_core_ExactDelivery_nativeActivate\x00Java_dev_exact_core_ExactDelivery_nativeApplyUpdate\x00Java_dev_exact_core_ExactDelivery_nativeDestroy\x00Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker\x00Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel\x00Java_dev_exact_core_ExactDelivery_nativeMarkHealthy\x00Java_dev_exact_core_ExactDelivery_nativeOpen\x00Java_dev_exact_core_ExactDelivery_nativeOpenApp\x00Java_dev_exact_core_ExactDelivery_nativeOpenAsset\x00Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap\x00Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy\x00Java_dev_exact_core_ExactDelivery_nativeResume\x00Java_dev_exact_core_ExactDelivery_nativeStageBlobFile\x00Java_dev_exact_core_ExactDelivery_nativeStageMetadata\x00Java_dev_exact_core_ExactDelivery_nativeStatus\x00Java_dev_exact_core_ExactDelivery_nativeSuspend\x00Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)
+symbols.lsrk	231	1	delivery	false	refused	4	if delivery: return at_write(s: b"Java_dev_exact_core_ExactDelivery_nativeAbandon\x00Java_dev_exact_core_ExactDelivery_nativeActivate\x00Java_dev_exact_core_ExactDelivery_nativeApplyUpdate\x00Java_dev_exact_core_ExactDelivery_nativeDestroy\x00Java_dev_exact_core_ExactDelivery_nativeMarkAbnormalExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCleanExit\x00Java_dev_exact_core_ExactDelivery_nativeMarkCrashMarker\x00Java_dev_exact_core_ExactDelivery_nativeMarkFirstPixel\x00Java_dev_exact_core_ExactDelivery_nativeMarkHealthy\x00Java_dev_exact_core_ExactDelivery_nativeOpen\x00Java_dev_exact_core_ExactDelivery_nativeOpenApp\x00Java_dev_exact_core_ExactDelivery_nativeOpenAsset\x00Java_dev_exact_core_ExactDelivery_nativeOpenBootstrap\x00Java_dev_exact_core_ExactDelivery_nativeReportUnhealthy\x00Java_dev_exact_core_ExactDelivery_nativeResume\x00Java_dev_exact_core_ExactDelivery_nativeStageBlobFile\x00Java_dev_exact_core_ExactDelivery_nativeStageMetadata\x00Java_dev_exact_core_ExactDelivery_nativeStatus\x00Java_dev_exact_core_ExactDelivery_nativeSuspend\x00Java_dev_exact_core_ExactJni_appCreate\x00Java_dev_exact_core_ExactJni_appDestroy\x00Java_dev_exact_core_ExactJni_sessionAcknowledge\x00Java_dev_exact_core_ExactJni_sessionCreate\x00Java_dev_exact_core_ExactJni_sessionDestroy\x00Java_dev_exact_core_ExactJni_sessionDrain\x00Java_dev_exact_core_ExactJni_sessionPostInput\x00Java_dev_exact_core_ExactJni_sessionRevisionRange\x00Java_dev_exact_core_SceneCatalogueJni_fingerprint",edit dst:)

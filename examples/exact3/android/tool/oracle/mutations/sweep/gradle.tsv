@@ -1,304 +1,304 @@
 file	line	class	was	became	result	seconds	source
-native_views/gradle.lsrk	5	1	request==0	true	refused	1	if request==0: return 1
-native_views/gradle.lsrk	5	1	==	!=	refused	1	if request==0: return 1
+native_views/gradle.lsrk	5	1	request==0	true	refused	0	if request==0: return 1
+native_views/gradle.lsrk	5	1	==	!=	refused	0	if request==0: return 1
 native_views/gradle.lsrk	5	1	request==0	false	refused	1	if request==0: return 1
-native_views/gradle.lsrk	5	3	1	2	refused	1	if request==0: return 1
-native_views/gradle.lsrk	5	3	0	1	refused	1	if request==0: return 1
+native_views/gradle.lsrk	5	3	1	2	refused	0	if request==0: return 1
+native_views/gradle.lsrk	5	3	0	1	refused	0	if request==0: return 1
 native_views/gradle.lsrk	5	3	1	0	refused	1	if request==0: return 1
-native_views/gradle.lsrk	6	1	request==3 and ok	true	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	1	and	or	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	1	request==3 and ok	false	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	1	==	!=	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	3	5	6	refused	1	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	1	request==3 and ok	true	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	1	and	or	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	1	request==3 and ok	false	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	1	==	!=	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	3	5	6	refused	0	if request==3 and ok: return 5
 native_views/gradle.lsrk	6	3	5	4	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	3	3	4	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	6	3	3	2	refused	1	if request==3 and ok: return 5
-native_views/gradle.lsrk	7	1	request==3	false	refused	1	if request==3: return 4
-native_views/gradle.lsrk	7	1	==	!=	refused	1	if request==3: return 4
-native_views/gradle.lsrk	7	1	request==3	true	refused	1	if request==3: return 4
-native_views/gradle.lsrk	7	3	4	3	refused	1	if request==3: return 4
-native_views/gradle.lsrk	7	3	3	2	refused	1	if request==3: return 4
+native_views/gradle.lsrk	6	3	3	4	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	6	3	3	2	refused	0	if request==3 and ok: return 5
+native_views/gradle.lsrk	7	1	request==3	false	refused	0	if request==3: return 4
+native_views/gradle.lsrk	7	1	==	!=	refused	0	if request==3: return 4
+native_views/gradle.lsrk	7	1	request==3	true	refused	0	if request==3: return 4
+native_views/gradle.lsrk	7	3	4	3	refused	0	if request==3: return 4
+native_views/gradle.lsrk	7	3	3	2	refused	0	if request==3: return 4
 native_views/gradle.lsrk	7	3	4	5	refused	1	if request==3: return 4
-native_views/gradle.lsrk	7	3	3	4	refused	1	if request==3: return 4
-native_views/gradle.lsrk	8	1	>	>=	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	1	request>7	false	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	1	request>7	true	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	3	7	8	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	3	7	6	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	3	18	19	refused	1	if request>7: return 18
-native_views/gradle.lsrk	8	3	18	17	refused	1	if request>7: return 18
-native_views/gradle.lsrk	9	1	not ok	true	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	9	1	not ok	false	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	9	1	not	(removed)	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	9	2	+	-	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	9	3	10	11	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	9	3	10	9	refused	1	if not ok: return request+10
-native_views/gradle.lsrk	10	1	request==7	true	refused	1	if request==7: return 0
-native_views/gradle.lsrk	10	1	==	!=	refused	1	if request==7: return 0
-native_views/gradle.lsrk	10	1	request==7	false	refused	1	if request==7: return 0
+native_views/gradle.lsrk	7	3	3	4	refused	0	if request==3: return 4
+native_views/gradle.lsrk	8	1	>	>=	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	1	request>7	false	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	1	request>7	true	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	3	7	8	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	3	7	6	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	3	18	19	refused	0	if request>7: return 18
+native_views/gradle.lsrk	8	3	18	17	refused	0	if request>7: return 18
+native_views/gradle.lsrk	9	1	not ok	true	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	9	1	not ok	false	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	9	1	not	(removed)	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	9	2	+	-	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	9	3	10	11	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	9	3	10	9	refused	0	if not ok: return request+10
+native_views/gradle.lsrk	10	1	request==7	true	refused	0	if request==7: return 0
+native_views/gradle.lsrk	10	1	==	!=	refused	0	if request==7: return 0
+native_views/gradle.lsrk	10	1	request==7	false	refused	0	if request==7: return 0
 native_views/gradle.lsrk	10	3	0	1	refused	1	if request==7: return 0
-native_views/gradle.lsrk	10	3	7	6	refused	1	if request==7: return 0
-native_views/gradle.lsrk	10	3	7	8	refused	1	if request==7: return 0
-native_views/gradle.lsrk	11	2	+	-	refused	1	return request+1
-native_views/gradle.lsrk	11	3	1	2	refused	1	return request+1
-native_views/gradle.lsrk	11	3	1	0	refused	1	return request+1
-native_views/gradle.lsrk	17	1	==	!=	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	pos==0 and path.len>0 and path[0]==47	true	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	pos==0 and path.len>0 and path[0]==47	false	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	and	or	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	and	or	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	==	!=	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	1	>	>=	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	47	48	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	0	1	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	0	1	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	1	2	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	47	46	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	0	1	refused	1	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	17	3	1	0	refused	3	if pos==0 and path.len>0 and path[0]==47: return 1
-native_views/gradle.lsrk	19	1	<	<=	refused	1	while i<path.len:
-native_views/gradle.lsrk	19	1	i<path.len	false	refused	1	while i<path.len:
-native_views/gradle.lsrk	20	1	path[i]==47	true	refused	1	if path[i]==47:
-native_views/gradle.lsrk	20	1	==	!=	refused	1	if path[i]==47:
-native_views/gradle.lsrk	20	1	path[i]==47	false	refused	4	if path[i]==47:
-native_views/gradle.lsrk	20	3	47	46	refused	4	if path[i]==47:
-native_views/gradle.lsrk	20	3	47	48	refused	3	if path[i]==47:
-native_views/gradle.lsrk	21	3	1	2	refused	1	i+=1
-native_views/gradle.lsrk	21	3	1	0	refused	3	i+=1
-native_views/gradle.lsrk	24	1	i<path.len and path[i]!=47	false	refused	3	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	1	!=	==	refused	3	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	1	<	<=	refused	1	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	1	and	or	refused	1	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	3	1	0	refused	3	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	3	1	2	refused	1	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	3	47	48	refused	1	while i<path.len and path[i]!=47: i+=1
-native_views/gradle.lsrk	24	3	47	46	refused	3	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	10	3	7	6	refused	0	if request==7: return 0
+native_views/gradle.lsrk	10	3	7	8	refused	0	if request==7: return 0
+native_views/gradle.lsrk	11	2	+	-	refused	0	return request+1
+native_views/gradle.lsrk	11	3	1	2	refused	0	return request+1
+native_views/gradle.lsrk	11	3	1	0	refused	0	return request+1
+native_views/gradle.lsrk	17	1	==	!=	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	pos==0 and path.len>0 and path[0]==47	true	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	pos==0 and path.len>0 and path[0]==47	false	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	and	or	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	and	or	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	==	!=	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	1	>	>=	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	47	48	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	0	1	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	0	1	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	1	2	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	47	46	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	0	1	refused	0	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	17	3	1	0	refused	60	if pos==0 and path.len>0 and path[0]==47: return 1
+native_views/gradle.lsrk	19	1	<	<=	refused	0	while i<path.len:
+native_views/gradle.lsrk	19	1	i<path.len	false	refused	0	while i<path.len:
+native_views/gradle.lsrk	20	1	path[i]==47	true	refused	0	if path[i]==47:
+native_views/gradle.lsrk	20	1	==	!=	refused	0	if path[i]==47:
+native_views/gradle.lsrk	20	1	path[i]==47	false	refused	60	if path[i]==47:
+native_views/gradle.lsrk	20	3	47	46	refused	60	if path[i]==47:
+native_views/gradle.lsrk	20	3	47	48	refused	60	if path[i]==47:
+native_views/gradle.lsrk	21	3	1	2	refused	0	i+=1
+native_views/gradle.lsrk	21	3	1	0	refused	60	i+=1
+native_views/gradle.lsrk	24	1	i<path.len and path[i]!=47	false	refused	60	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	1	!=	==	refused	60	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	1	<	<=	refused	0	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	1	and	or	refused	0	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	3	1	0	refused	60	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	3	1	2	refused	0	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	3	47	48	refused	0	while i<path.len and path[i]!=47: i+=1
+native_views/gradle.lsrk	24	3	47	46	refused	60	while i<path.len and path[i]!=47: i+=1
 native_views/gradle.lsrk	25	1	==	!=	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	1	and	or	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	1	!=	==	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	1	start!=0 and i-start==1 and path[start]==46	true	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	1	and	or	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	1	start!=0 and i-start==1 and path[start]==46	false	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	1	and	or	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	1	!=	==	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	1	start!=0 and i-start==1 and path[start]==46	true	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	1	and	or	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	1	start!=0 and i-start==1 and path[start]==46	false	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
 native_views/gradle.lsrk	25	1	==	!=	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	2	-	+	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	3	1	2	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	3	1	0	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	25	3	46	45	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	2	-	+	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	3	1	2	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	3	1	0	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
+native_views/gradle.lsrk	25	3	46	45	refused	0	if start!=0 and i-start==1 and path[start]==46: continue
 native_views/gradle.lsrk	25	3	0	1	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
 native_views/gradle.lsrk	25	3	46	47	refused	1	if start!=0 and i-start==1 and path[start]==46: continue
-native_views/gradle.lsrk	33	3	0	1	refused	1	var i: u32=0
-native_views/gradle.lsrk	34	3	0	1	refused	1	var j: u32=0
+native_views/gradle.lsrk	33	3	0	1	refused	0	var i: u32=0
+native_views/gradle.lsrk	34	3	0	1	refused	0	var j: u32=0
 native_views/gradle.lsrk	35	1	true	false	refused	1	while true:
-native_views/gradle.lsrk	35	1	true	false	refused	1	while true:
-native_views/gradle.lsrk	37	2	>>	<<	refused	1	let start=as_u32(a>>32)
-native_views/gradle.lsrk	37	3	32	33	refused	1	let start=as_u32(a>>32)
-native_views/gradle.lsrk	37	3	32	31	refused	1	let start=as_u32(a>>32)
-native_views/gradle.lsrk	38	1	==	!=	refused	4	if start==sdk.len: break
-native_views/gradle.lsrk	38	1	start==sdk.len	true	refused	1	if start==sdk.len: break
-native_views/gradle.lsrk	38	1	start==sdk.len	false	refused	4	if start==sdk.len: break
-native_views/gradle.lsrk	42	2	>>	<<	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	42	2	-	+	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	42	2	>>	<<	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	35	1	true	false	refused	0	while true:
+native_views/gradle.lsrk	37	2	>>	<<	refused	0	let start=as_u32(a>>32)
+native_views/gradle.lsrk	37	3	32	33	refused	0	let start=as_u32(a>>32)
+native_views/gradle.lsrk	37	3	32	31	refused	0	let start=as_u32(a>>32)
+native_views/gradle.lsrk	38	1	==	!=	refused	60	if start==sdk.len: break
+native_views/gradle.lsrk	38	1	start==sdk.len	true	refused	0	if start==sdk.len: break
+native_views/gradle.lsrk	38	1	start==sdk.len	false	refused	60	if start==sdk.len: break
+native_views/gradle.lsrk	42	2	>>	<<	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	42	2	-	+	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	42	2	>>	<<	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	42	3	32	33	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
 native_views/gradle.lsrk	42	3	32	33	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	42	3	32	33	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	42	3	32	31	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	42	3	32	31	refused	1	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
-native_views/gradle.lsrk	43	1	not at_eq(a: sdk.tail(start).take(i-start),b: segment)	false	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
-native_views/gradle.lsrk	43	1	not	(removed)	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
-native_views/gradle.lsrk	43	1	not at_eq(a: sdk.tail(start).take(i-start),b: segment)	true	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
-native_views/gradle.lsrk	43	2	-	+	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+native_views/gradle.lsrk	42	3	32	31	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	42	3	32	31	refused	0	let segment=path.tail(as_u32(b>>32)).take(j-as_u32(b>>32))
+native_views/gradle.lsrk	43	1	not at_eq(a: sdk.tail(start).take(i-start),b: segment)	false	refused	0	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+native_views/gradle.lsrk	43	1	not	(removed)	refused	0	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+native_views/gradle.lsrk	43	1	not at_eq(a: sdk.tail(start).take(i-start),b: segment)	true	refused	0	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+native_views/gradle.lsrk	43	2	-	+	refused	0	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
 native_views/gradle.lsrk	43	3	0x100000000	0xffffffff	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
-native_views/gradle.lsrk	43	3	0x100000000	0x100000001	refused	1	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
-native_views/gradle.lsrk	45	2	>>	<<	refused	1	let begin=as_u32(head>>32)
+native_views/gradle.lsrk	43	3	0x100000000	0x100000001	refused	0	if not at_eq(a: sdk.tail(start).take(i-start),b: segment): return 0x100000000
+native_views/gradle.lsrk	45	2	>>	<<	refused	0	let begin=as_u32(head>>32)
 native_views/gradle.lsrk	45	3	32	33	refused	1	let begin=as_u32(head>>32)
-native_views/gradle.lsrk	45	3	32	31	refused	1	let begin=as_u32(head>>32)
-native_views/gradle.lsrk	47	1	<	<=	SURVIVED	1	while j<path.len:
-native_views/gradle.lsrk	47	1	j<path.len	false	refused	1	while j<path.len:
-native_views/gradle.lsrk	49	1	as_u32(part>>32)==path.len	true	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	49	1	==	!=	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	49	1	as_u32(part>>32)==path.len	false	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	49	2	>>	<<	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	49	3	32	33	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	49	3	32	31	refused	1	if as_u32(part>>32)==path.len: break
-native_views/gradle.lsrk	58	2	>>	<<	refused	1	let i=as_u32(state>>32)
+native_views/gradle.lsrk	45	3	32	31	refused	0	let begin=as_u32(head>>32)
+native_views/gradle.lsrk	47	1	<	<=	SURVIVED	0	while j<path.len:
+native_views/gradle.lsrk	47	1	j<path.len	false	refused	0	while j<path.len:
+native_views/gradle.lsrk	49	1	as_u32(part>>32)==path.len	true	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	49	1	==	!=	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	49	1	as_u32(part>>32)==path.len	false	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	49	2	>>	<<	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	49	3	32	33	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	49	3	32	31	refused	0	if as_u32(part>>32)==path.len: break
+native_views/gradle.lsrk	58	2	>>	<<	refused	0	let i=as_u32(state>>32)
 native_views/gradle.lsrk	58	3	32	33	refused	1	let i=as_u32(state>>32)
-native_views/gradle.lsrk	58	3	32	31	refused	1	let i=as_u32(state>>32)
-native_views/gradle.lsrk	59	1	==	!=	refused	1	if op==0:
-native_views/gradle.lsrk	59	1	op==0	false	refused	1	if op==0:
-native_views/gradle.lsrk	59	1	op==0	true	refused	1	if op==0:
-native_views/gradle.lsrk	59	3	0	1	refused	1	if op==0:
+native_views/gradle.lsrk	58	3	32	31	refused	0	let i=as_u32(state>>32)
+native_views/gradle.lsrk	59	1	==	!=	refused	0	if op==0:
+native_views/gradle.lsrk	59	1	op==0	false	refused	0	if op==0:
+native_views/gradle.lsrk	59	1	op==0	true	refused	0	if op==0:
+native_views/gradle.lsrk	59	3	0	1	refused	0	if op==0:
 native_views/gradle.lsrk	60	1	count==0	false	refused	1	if count==0: return 1
-native_views/gradle.lsrk	60	1	count==0	true	refused	1	if count==0: return 1
-native_views/gradle.lsrk	60	1	==	!=	refused	1	if count==0: return 1
-native_views/gradle.lsrk	60	3	1	0	refused	1	if count==0: return 1
-native_views/gradle.lsrk	60	3	0	1	refused	1	if count==0: return 1
-native_views/gradle.lsrk	60	3	1	2	refused	1	if count==0: return 1
-native_views/gradle.lsrk	61	3	20	21	refused	1	return 20
-native_views/gradle.lsrk	61	3	20	19	refused	1	return 20
-native_views/gradle.lsrk	62	1	<=	<	refused	1	if op<=7:
-native_views/gradle.lsrk	62	1	op<=7	true	refused	1	if op<=7:
-native_views/gradle.lsrk	62	1	op<=7	false	refused	1	if op<=7:
-native_views/gradle.lsrk	62	3	7	8	SURVIVED	1	if op<=7:
-native_views/gradle.lsrk	62	3	7	6	refused	1	if op<=7:
-native_views/gradle.lsrk	63	1	op==6 and completion==2	true	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	1	==	!=	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	1	and	or	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	1	==	!=	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	1	op==6 and completion==2	false	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	3	19	20	refused	1	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	60	1	count==0	true	refused	0	if count==0: return 1
+native_views/gradle.lsrk	60	1	==	!=	refused	0	if count==0: return 1
+native_views/gradle.lsrk	60	3	1	0	refused	0	if count==0: return 1
+native_views/gradle.lsrk	60	3	0	1	refused	0	if count==0: return 1
+native_views/gradle.lsrk	60	3	1	2	refused	0	if count==0: return 1
+native_views/gradle.lsrk	61	3	20	21	refused	0	return 20
+native_views/gradle.lsrk	61	3	20	19	refused	0	return 20
+native_views/gradle.lsrk	62	1	<=	<	refused	0	if op<=7:
+native_views/gradle.lsrk	62	1	op<=7	true	refused	0	if op<=7:
+native_views/gradle.lsrk	62	1	op<=7	false	refused	0	if op<=7:
+native_views/gradle.lsrk	62	3	7	8	SURVIVED	0	if op<=7:
+native_views/gradle.lsrk	62	3	7	6	refused	0	if op<=7:
+native_views/gradle.lsrk	63	1	op==6 and completion==2	true	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	1	==	!=	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	1	and	or	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	1	==	!=	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	1	op==6 and completion==2	false	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	3	19	20	refused	0	if op==6 and completion==2: return 19
 native_views/gradle.lsrk	63	3	6	5	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	3	6	7	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	3	2	1	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	3	2	3	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	63	3	19	18	refused	1	if op==6 and completion==2: return 19
-native_views/gradle.lsrk	64	1	==	!=	refused	1	return as_u64(at_gradle(request: op,ok: completion==1))
-native_views/gradle.lsrk	64	3	1	2	refused	1	return as_u64(at_gradle(request: op,ok: completion==1))
+native_views/gradle.lsrk	63	3	6	7	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	3	2	1	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	3	2	3	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	63	3	19	18	refused	0	if op==6 and completion==2: return 19
+native_views/gradle.lsrk	64	1	==	!=	refused	0	return as_u64(at_gradle(request: op,ok: completion==1))
+native_views/gradle.lsrk	64	3	1	2	refused	0	return as_u64(at_gradle(request: op,ok: completion==1))
 native_views/gradle.lsrk	64	3	1	0	refused	1	return as_u64(at_gradle(request: op,ok: completion==1))
 native_views/gradle.lsrk	65	1	or	and	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	or	and	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	i>=count or op<20 or op>22	true	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	>	>=	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	<	<=	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	i>=count or op<20 or op>22	false	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	1	>=	>	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	3	20	19	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	3	18	19	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	3	18	17	refused	1	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	or	and	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	i>=count or op<20 or op>22	true	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	>	>=	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	<	<=	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	i>=count or op<20 or op>22	false	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	1	>=	>	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	3	20	19	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	3	18	19	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	3	18	17	refused	0	if i>=count or op<20 or op>22: return 18
 native_views/gradle.lsrk	65	3	22	23	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	3	22	21	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	65	3	20	21	refused	1	if i>=count or op<20 or op>22: return 18
-native_views/gradle.lsrk	66	1	op==20 and completion==1	false	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	1	and	or	refused	1	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	65	3	22	21	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	65	3	20	21	refused	0	if i>=count or op<20 or op>22: return 18
+native_views/gradle.lsrk	66	1	op==20 and completion==1	false	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	1	and	or	refused	0	if op==20 and completion==1: return state+1
 native_views/gradle.lsrk	66	1	==	!=	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	1	op==20 and completion==1	true	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	1	==	!=	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	2	+	-	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	3	1	0	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	3	1	0	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	3	20	19	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	66	3	20	21	refused	1	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	1	op==20 and completion==1	true	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	1	==	!=	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	2	+	-	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	3	1	0	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	3	1	0	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	3	20	19	refused	0	if op==20 and completion==1: return state+1
+native_views/gradle.lsrk	66	3	20	21	refused	0	if op==20 and completion==1: return state+1
 native_views/gradle.lsrk	66	3	1	2	refused	1	if op==20 and completion==1: return state+1
 native_views/gradle.lsrk	66	3	1	2	refused	1	if op==20 and completion==1: return state+1
-native_views/gradle.lsrk	67	1	==	!=	refused	1	if op==21:
-native_views/gradle.lsrk	67	1	op==21	false	refused	1	if op==21:
+native_views/gradle.lsrk	67	1	==	!=	refused	0	if op==21:
+native_views/gradle.lsrk	67	1	op==21	false	refused	0	if op==21:
 native_views/gradle.lsrk	67	1	op==21	true	refused	1	if op==21:
 native_views/gradle.lsrk	67	3	21	20	refused	1	if op==21:
 native_views/gradle.lsrk	67	3	21	22	refused	1	if op==21:
-native_views/gradle.lsrk	68	1	completion==2	true	refused	1	if completion==2: return 24
-native_views/gradle.lsrk	68	1	==	!=	refused	1	if completion==2: return 24
-native_views/gradle.lsrk	68	1	completion==2	false	refused	1	if completion==2: return 24
+native_views/gradle.lsrk	68	1	completion==2	true	refused	0	if completion==2: return 24
+native_views/gradle.lsrk	68	1	==	!=	refused	0	if completion==2: return 24
+native_views/gradle.lsrk	68	1	completion==2	false	refused	0	if completion==2: return 24
 native_views/gradle.lsrk	68	3	24	25	refused	1	if completion==2: return 24
-native_views/gradle.lsrk	68	3	2	1	refused	1	if completion==2: return 24
-native_views/gradle.lsrk	68	3	24	23	refused	1	if completion==2: return 24
-native_views/gradle.lsrk	68	3	2	3	refused	1	if completion==2: return 24
+native_views/gradle.lsrk	68	3	2	1	refused	0	if completion==2: return 24
+native_views/gradle.lsrk	68	3	24	23	refused	0	if completion==2: return 24
+native_views/gradle.lsrk	68	3	2	3	refused	0	if completion==2: return 24
 native_views/gradle.lsrk	69	1	==	!=	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	1	completion==1	false	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	1	completion==1	true	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	2	+	-	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	3	1	0	refused	1	if completion==1: return state+1
+native_views/gradle.lsrk	69	1	completion==1	false	refused	0	if completion==1: return state+1
+native_views/gradle.lsrk	69	1	completion==1	true	refused	0	if completion==1: return state+1
+native_views/gradle.lsrk	69	2	+	-	refused	0	if completion==1: return state+1
+native_views/gradle.lsrk	69	3	1	0	refused	0	if completion==1: return state+1
 native_views/gradle.lsrk	69	3	1	2	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	3	1	2	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	69	3	1	0	refused	1	if completion==1: return state+1
-native_views/gradle.lsrk	70	3	23	24	refused	1	return at_span(start: i,end: 23)
-native_views/gradle.lsrk	70	3	23	22	refused	1	return at_span(start: i,end: 23)
+native_views/gradle.lsrk	69	3	1	2	refused	0	if completion==1: return state+1
+native_views/gradle.lsrk	69	3	1	0	refused	0	if completion==1: return state+1
+native_views/gradle.lsrk	70	3	23	24	refused	0	return at_span(start: i,end: 23)
+native_views/gradle.lsrk	70	3	23	22	refused	0	return at_span(start: i,end: 23)
 native_views/gradle.lsrk	71	1	op==22 and completion!=1	false	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	1	==	!=	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	1	and	or	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	1	!=	==	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	1	op==22 and completion!=1	true	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	3	23	22	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	3	23	24	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	1	==	!=	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	1	and	or	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	1	!=	==	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	1	op==22 and completion!=1	true	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	3	23	22	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	3	23	24	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
 native_views/gradle.lsrk	71	3	22	23	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	3	22	21	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	3	1	2	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	71	3	1	0	refused	1	if op==22 and completion!=1: return at_span(start: i,end: 23)
-native_views/gradle.lsrk	72	1	i+1==count	false	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	1	==	!=	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	1	i+1==count	true	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	2	+	-	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	3	1	2	refused	1	if i+1==count: return 1
+native_views/gradle.lsrk	71	3	22	21	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	3	1	2	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	71	3	1	0	refused	0	if op==22 and completion!=1: return at_span(start: i,end: 23)
+native_views/gradle.lsrk	72	1	i+1==count	false	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	72	1	==	!=	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	72	1	i+1==count	true	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	72	2	+	-	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	72	3	1	2	refused	0	if i+1==count: return 1
 native_views/gradle.lsrk	72	3	1	0	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	3	1	2	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	72	3	1	0	refused	1	if i+1==count: return 1
-native_views/gradle.lsrk	73	2	+	-	refused	1	return at_span(start: i+1,end: 20)
-native_views/gradle.lsrk	73	3	1	2	refused	1	return at_span(start: i+1,end: 20)
-native_views/gradle.lsrk	73	3	20	21	refused	1	return at_span(start: i+1,end: 20)
-native_views/gradle.lsrk	73	3	1	0	refused	1	return at_span(start: i+1,end: 20)
-native_views/gradle.lsrk	73	3	20	19	refused	1	return at_span(start: i+1,end: 20)
-native_views/gradle.lsrk	77	1	==	!=	refused	1	if id==0: return at_write(s: b"SDK",edit dst:)
-native_views/gradle.lsrk	77	1	id==0	true	refused	1	if id==0: return at_write(s: b"SDK",edit dst:)
-native_views/gradle.lsrk	77	1	id==0	false	refused	1	if id==0: return at_write(s: b"SDK",edit dst:)
-native_views/gradle.lsrk	77	3	0	1	refused	1	if id==0: return at_write(s: b"SDK",edit dst:)
-native_views/gradle.lsrk	78	1	id==1	false	refused	1	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
-native_views/gradle.lsrk	78	1	id==1	true	refused	1	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
-native_views/gradle.lsrk	78	1	==	!=	refused	1	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
-native_views/gradle.lsrk	78	3	1	2	refused	1	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
+native_views/gradle.lsrk	72	3	1	2	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	72	3	1	0	refused	0	if i+1==count: return 1
+native_views/gradle.lsrk	73	2	+	-	refused	0	return at_span(start: i+1,end: 20)
+native_views/gradle.lsrk	73	3	1	2	refused	0	return at_span(start: i+1,end: 20)
+native_views/gradle.lsrk	73	3	20	21	refused	0	return at_span(start: i+1,end: 20)
+native_views/gradle.lsrk	73	3	1	0	refused	0	return at_span(start: i+1,end: 20)
+native_views/gradle.lsrk	73	3	20	19	refused	0	return at_span(start: i+1,end: 20)
+native_views/gradle.lsrk	77	1	==	!=	refused	0	if id==0: return at_write(s: b"SDK",edit dst:)
+native_views/gradle.lsrk	77	1	id==0	true	refused	0	if id==0: return at_write(s: b"SDK",edit dst:)
+native_views/gradle.lsrk	77	1	id==0	false	refused	0	if id==0: return at_write(s: b"SDK",edit dst:)
+native_views/gradle.lsrk	77	3	0	1	refused	0	if id==0: return at_write(s: b"SDK",edit dst:)
+native_views/gradle.lsrk	78	1	id==1	false	refused	0	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
+native_views/gradle.lsrk	78	1	id==1	true	refused	0	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
+native_views/gradle.lsrk	78	1	==	!=	refused	0	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
+native_views/gradle.lsrk	78	3	1	2	refused	0	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
 native_views/gradle.lsrk	78	3	1	0	refused	1	if id==1: return at_write(s: b"gradle.lockfile",edit dst:)
-native_views/gradle.lsrk	79	1	id==2	false	refused	1	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
-native_views/gradle.lsrk	79	1	==	!=	refused	1	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
-native_views/gradle.lsrk	79	1	id==2	true	refused	1	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
+native_views/gradle.lsrk	79	1	id==2	false	refused	0	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
+native_views/gradle.lsrk	79	1	==	!=	refused	0	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
+native_views/gradle.lsrk	79	1	id==2	true	refused	0	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
 native_views/gradle.lsrk	79	3	2	1	refused	1	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
-native_views/gradle.lsrk	79	3	2	3	refused	1	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
+native_views/gradle.lsrk	79	3	2	3	refused	0	if id==2: return at_write(s: b"gradle/verification-metadata.xml",edit dst:)
 native_views/gradle.lsrk	80	1	==	!=	refused	1	if id==3: return at_write(s: b"build.gradle",edit dst:)
-native_views/gradle.lsrk	80	1	id==3	false	refused	1	if id==3: return at_write(s: b"build.gradle",edit dst:)
-native_views/gradle.lsrk	80	1	id==3	true	refused	1	if id==3: return at_write(s: b"build.gradle",edit dst:)
-native_views/gradle.lsrk	80	3	3	4	refused	1	if id==3: return at_write(s: b"build.gradle",edit dst:)
-native_views/gradle.lsrk	80	3	3	2	refused	1	if id==3: return at_write(s: b"build.gradle",edit dst:)
-native_views/gradle.lsrk	81	1	id==4	true	refused	1	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
-native_views/gradle.lsrk	81	1	id==4	false	refused	1	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
-native_views/gradle.lsrk	81	1	==	!=	refused	1	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
-native_views/gradle.lsrk	81	3	4	5	refused	1	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
-native_views/gradle.lsrk	81	3	4	3	refused	1	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
-native_views/gradle.lsrk	82	1	id==5	false	refused	1	if id==5: return at_write(s: b"export.gradle",edit dst:)
-native_views/gradle.lsrk	82	1	==	!=	refused	1	if id==5: return at_write(s: b"export.gradle",edit dst:)
-native_views/gradle.lsrk	82	1	id==5	true	refused	1	if id==5: return at_write(s: b"export.gradle",edit dst:)
-native_views/gradle.lsrk	82	3	5	6	refused	1	if id==5: return at_write(s: b"export.gradle",edit dst:)
+native_views/gradle.lsrk	80	1	id==3	false	refused	0	if id==3: return at_write(s: b"build.gradle",edit dst:)
+native_views/gradle.lsrk	80	1	id==3	true	refused	0	if id==3: return at_write(s: b"build.gradle",edit dst:)
+native_views/gradle.lsrk	80	3	3	4	refused	0	if id==3: return at_write(s: b"build.gradle",edit dst:)
+native_views/gradle.lsrk	80	3	3	2	refused	0	if id==3: return at_write(s: b"build.gradle",edit dst:)
+native_views/gradle.lsrk	81	1	id==4	true	refused	0	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+native_views/gradle.lsrk	81	1	id==4	false	refused	0	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+native_views/gradle.lsrk	81	1	==	!=	refused	0	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+native_views/gradle.lsrk	81	3	4	5	refused	0	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+native_views/gradle.lsrk	81	3	4	3	refused	0	if id==4: return at_write(s: b"build.gradle.kts",edit dst:)
+native_views/gradle.lsrk	82	1	id==5	false	refused	0	if id==5: return at_write(s: b"export.gradle",edit dst:)
+native_views/gradle.lsrk	82	1	==	!=	refused	0	if id==5: return at_write(s: b"export.gradle",edit dst:)
+native_views/gradle.lsrk	82	1	id==5	true	refused	0	if id==5: return at_write(s: b"export.gradle",edit dst:)
+native_views/gradle.lsrk	82	3	5	6	refused	0	if id==5: return at_write(s: b"export.gradle",edit dst:)
 native_views/gradle.lsrk	82	3	5	4	refused	1	if id==5: return at_write(s: b"export.gradle",edit dst:)
-native_views/gradle.lsrk	83	1	id==6	false	refused	1	if id==6: return at_write(s: b"graph.json",edit dst:)
-native_views/gradle.lsrk	83	1	==	!=	refused	1	if id==6: return at_write(s: b"graph.json",edit dst:)
-native_views/gradle.lsrk	83	1	id==6	true	refused	1	if id==6: return at_write(s: b"graph.json",edit dst:)
+native_views/gradle.lsrk	83	1	id==6	false	refused	0	if id==6: return at_write(s: b"graph.json",edit dst:)
+native_views/gradle.lsrk	83	1	==	!=	refused	0	if id==6: return at_write(s: b"graph.json",edit dst:)
+native_views/gradle.lsrk	83	1	id==6	true	refused	0	if id==6: return at_write(s: b"graph.json",edit dst:)
 native_views/gradle.lsrk	83	3	6	5	refused	1	if id==6: return at_write(s: b"graph.json",edit dst:)
-native_views/gradle.lsrk	83	3	6	7	refused	1	if id==6: return at_write(s: b"graph.json",edit dst:)
+native_views/gradle.lsrk	83	3	6	7	refused	0	if id==6: return at_write(s: b"graph.json",edit dst:)
 native_views/gradle.lsrk	84	1	id==7	true	refused	1	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
-native_views/gradle.lsrk	84	1	id==7	false	refused	1	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
-native_views/gradle.lsrk	84	1	==	!=	refused	1	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
-native_views/gradle.lsrk	84	3	7	8	refused	1	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
+native_views/gradle.lsrk	84	1	id==7	false	refused	0	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
+native_views/gradle.lsrk	84	1	==	!=	refused	0	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
+native_views/gradle.lsrk	84	3	7	8	refused	0	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
 native_views/gradle.lsrk	84	3	7	6	refused	1	if id==7: return at_write(s: b"\x0aimport groovy.json.JsonOutput\x0aimport org.gradle.api.artifacts.component.ModuleComponentIdentifier\x0aimport org.gradle.api.artifacts.result.ResolvedDependencyResult\x0aimport org.gradle.api.artifacts.dsl.LockMode\x0a\x0agradle.projectsEvaluated {\x0a    def p = gradle.rootProject\x0a    def android = p.plugins.hasPlugin('com.android.library')\x0a    def cp = p.configurations.getByName(android ? 'releaseRuntimeClasspath' : 'runtimeClasspath')\x0a    p.dependencyLocking.lockMode.set(LockMode.STRICT)\x0a    cp.resolutionStrategy.activateDependencyLocking()\x0a    def product = p.tasks.named(android ? 'bundleReleaseAar' : 'jar')\x0a    p.tasks.register('exactExport') {\x0a        dependsOn product\x0a        doLast {\x0a            def routes = [:]\x0a            def visit\x0a            visit = { node, route ->\x0a                node.dependencies.each { dep ->\x0a                    if (dep instanceof ResolvedDependencyResult && !dep.constraint && !routes.containsKey(dep.selected.id)) {\x0a                        def next = route + [dep.requested.displayName]\x0a                        routes[dep.selected.id] = next.join(' -> ')\x0a                        visit(dep.selected, next)\x0a                    }\x0a                }\x0a            }\x0a            visit(cp.incoming.resolutionResult.root, [])\x0a            def dependencies = cp.incoming.artifacts.artifacts.collect { artifact ->\x0a                def id = artifact.id.componentIdentifier\x0a                if (!(id instanceof ModuleComponentIdentifier)) {\x0a                    throw new GradleException(\"Expected a locked Maven dependency for $id. Put local binaries beside the Kotlin provider.\")\x0a                }\x0a                [module: id.group + ':' + id.module, version: id.version,\x0a                 via: routes[id] ?: id.displayName, file: artifact.file.path]\x0a            }\x0a            def files = product.get().outputs.files.files.findAll {\x0a                it.name.endsWith(android ? '.aar' : '.jar')\x0a            }\x0a            if (files.size() != 1) throw new GradleException(\"Expected one SDK library product, got $files\")\x0a            new File(p.projectDir.parentFile, 'graph.json').text = JsonOutput.toJson(\x0a                [product: files.first().path, dependencies: dependencies])\x0a        }\x0a    }\x0a}\x0a",edit dst:)
-native_views/gradle.lsrk	85	1	id==8	true	refused	1	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
-native_views/gradle.lsrk	85	1	==	!=	refused	1	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
-native_views/gradle.lsrk	85	1	id==8	false	refused	1	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
-native_views/gradle.lsrk	85	3	8	7	refused	1	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
-native_views/gradle.lsrk	85	3	8	9	refused	1	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
-native_views/gradle.lsrk	86	1	id==9	true	refused	1	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
-native_views/gradle.lsrk	86	1	==	!=	refused	1	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
-native_views/gradle.lsrk	86	1	id==9	false	refused	1	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
-native_views/gradle.lsrk	86	3	9	10	refused	1	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
-native_views/gradle.lsrk	86	3	9	8	refused	1	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
-native_views/gradle.lsrk	87	1	==	!=	refused	1	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
-native_views/gradle.lsrk	87	1	id==10	true	refused	1	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
+native_views/gradle.lsrk	85	1	id==8	true	refused	0	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+native_views/gradle.lsrk	85	1	==	!=	refused	0	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+native_views/gradle.lsrk	85	1	id==8	false	refused	0	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+native_views/gradle.lsrk	85	3	8	7	refused	0	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+native_views/gradle.lsrk	85	3	8	9	refused	0	if id==8: return at_write(s: b"gradle\x00--offline\x00--build-cache\x00--no-daemon\x00--max-workers=2\x00--console=plain\x00--dependency-verification=strict\x00--init-script\x00:exactExport",edit dst:)
+native_views/gradle.lsrk	86	1	id==9	true	refused	0	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+native_views/gradle.lsrk	86	1	==	!=	refused	0	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+native_views/gradle.lsrk	86	1	id==9	false	refused	0	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+native_views/gradle.lsrk	86	3	9	10	refused	0	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+native_views/gradle.lsrk	86	3	9	8	refused	0	if id==9: return at_write(s: b"android/SDK needs {}. Run Gradle with --write-locks --write-verification-metadata sha256.",edit dst:)
+native_views/gradle.lsrk	87	1	==	!=	refused	0	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
+native_views/gradle.lsrk	87	1	id==10	true	refused	0	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
 native_views/gradle.lsrk	87	1	id==10	false	refused	1	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
-native_views/gradle.lsrk	87	3	10	11	refused	1	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
+native_views/gradle.lsrk	87	3	10	11	refused	0	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
 native_views/gradle.lsrk	87	3	10	9	refused	1	if id==10: return at_write(s: b"android/SDK needs a Gradle library build",edit dst:)
-native_views/gradle.lsrk	88	1	id==11	true	refused	1	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
-native_views/gradle.lsrk	88	1	id==11	false	refused	1	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
-native_views/gradle.lsrk	88	1	==	!=	refused	1	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
-native_views/gradle.lsrk	88	3	11	10	refused	1	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
-native_views/gradle.lsrk	88	3	11	12	refused	1	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
-native_views/gradle.lsrk	89	1	==	!=	refused	1	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
-native_views/gradle.lsrk	89	1	id==12	false	refused	1	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
-native_views/gradle.lsrk	89	1	id==12	true	refused	1	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
+native_views/gradle.lsrk	88	1	id==11	true	refused	0	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+native_views/gradle.lsrk	88	1	id==11	false	refused	0	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+native_views/gradle.lsrk	88	1	==	!=	refused	0	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+native_views/gradle.lsrk	88	3	11	10	refused	0	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+native_views/gradle.lsrk	88	3	11	12	refused	0	if id==11: return at_write(s: b"Gradle did not export android/SDK's locked runtime classpath",edit dst:)
+native_views/gradle.lsrk	89	1	==	!=	refused	0	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
+native_views/gradle.lsrk	89	1	id==12	false	refused	0	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
+native_views/gradle.lsrk	89	1	id==12	true	refused	0	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
 native_views/gradle.lsrk	89	3	12	11	refused	1	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
-native_views/gradle.lsrk	89	3	12	13	refused	1	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
-native_views/gradle.lsrk	90	1	id==13	false	refused	1	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
+native_views/gradle.lsrk	89	3	12	13	refused	0	if id==12: return at_write(s: b"android/SDK offline Gradle build failed: ",edit dst:)
+native_views/gradle.lsrk	90	1	id==13	false	refused	0	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
 native_views/gradle.lsrk	90	1	id==13	true	refused	1	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
-native_views/gradle.lsrk	90	1	==	!=	refused	1	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
-native_views/gradle.lsrk	90	3	13	12	refused	1	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
+native_views/gradle.lsrk	90	1	==	!=	refused	0	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
+native_views/gradle.lsrk	90	3	13	12	refused	0	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
 native_views/gradle.lsrk	90	3	13	14	refused	1	if id==13: return at_write(s: b"android/SDK requires Gradle on PATH: ",edit dst:)
-native_views/gradle.lsrk	91	1	id==14	true	refused	1	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
-native_views/gradle.lsrk	91	1	id==14	false	refused	1	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
+native_views/gradle.lsrk	91	1	id==14	true	refused	0	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
+native_views/gradle.lsrk	91	1	id==14	false	refused	0	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
 native_views/gradle.lsrk	91	1	==	!=	refused	1	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
-native_views/gradle.lsrk	91	3	14	13	refused	1	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
-native_views/gradle.lsrk	91	3	14	15	refused	1	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
+native_views/gradle.lsrk	91	3	14	13	refused	0	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
+native_views/gradle.lsrk	91	3	14	15	refused	0	if id==14: return at_write(s: b"invalid Android SDK input",edit dst:)
 native_views/gradle.lsrk	92	2	-	+	refused	0	return -2
-native_views/gradle.lsrk	92	3	2	1	refused	1	return -2
-native_views/gradle.lsrk	92	3	2	3	refused	1	return -2
+native_views/gradle.lsrk	92	3	2	1	refused	0	return -2
+native_views/gradle.lsrk	92	3	2	3	refused	0	return -2
