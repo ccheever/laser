@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/scope_review.rs,1234,test,untouched,0,,warning_cases
-contract/cli/tests/it/stack_depth.rs,629,test,untouched,0,,warning_cases
-contract/cli/tests/it/warnings.rs,1381,test,untouched,0,,warning_cases
-contract/cli/tests/it/warnings_role_keys.rs,184,test,untouched,0,,warning_cases
-contract/cli/tests/it/warnings_screens.rs,396,test,untouched,0,,warning_cases
-contract/cli/tests/it/warnings_time.rs,224,test,untouched,0,,warning_cases
+contract/cli/tests/it/scope_review.rs,1234,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"62 original cases, 230 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/stack_depth.rs,629,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/depth.in,"14 original cases, 51 source calls. 1 separate probes cover 1 calls. The normally ignored manual probe runs with 24 levels and 2048 KiB. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/warnings.rs,1381,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"32 original cases, 257 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/warnings_role_keys.rs,184,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 45 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/warnings_screens.rs,396,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"12 original cases, 53 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/warnings_time.rs,224,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 50 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
