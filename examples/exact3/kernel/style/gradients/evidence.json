@@ -54,7 +54,7 @@
     "import_tests": 2
   },
   "rung1": {
-    "sha256": "4f9b4dbc5aee5c0d0de354b066bd8e70d846ccecdd869eac9ade3d4aca3a6b63",
+    "sha256": "a977f2eb513ee9cb6dc61b4e50cbacb38b1a1275d8afa3d9cbcf8fef519dc855",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
@@ -63,16 +63,16 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 2019,
+      "approved": 2022,
       "residual": 834,
-      "functions": 402,
-      "verified": 243
+      "functions": 404,
+      "verified": 245
     },
     "wasm32": {
-      "approved": 2019,
+      "approved": 2022,
       "residual": 834,
-      "functions": 402,
-      "verified": 243
+      "functions": 404,
+      "verified": 245
     },
     "tests_sha256": "2ecd1d1d04f90078d8c112c66839ca4f40d2a6aeb83ffdac25d5488e08e5082d"
   },
@@ -130,7 +130,9 @@
         "split": 972511,
         "refused": 311375,
         "header": 57851,
-        "stop": 305866
+        "stop": 305866,
+        "parse": 99024,
+        "ink": 147090
       }
     },
     "arms": [
@@ -138,7 +140,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 156,
+    "passed": 158,
     "faults": {
       "core": {
         "tests": 82,
@@ -377,6 +379,15 @@
         "sha256": "f4c674d6fcc8d86be9f4e291f113846ea833e354a4c1a7bee9df7dbedabac233",
         "command": "kmutate gradients/session.lsrk --root . --fast 'python3 -B gradients/oracle/bridge.py session fast' --run 'python3 -B gradients/oracle/bridge.py session test' --jobs 2 --max 40",
         "rechecked": "1"
+      },
+      "placement.lsrk": {
+        "file": "placement.lsrk",
+        "seeded": "31",
+        "refused": "31",
+        "equivalent": "0",
+        "sha256": "6107188b3776500ab46a672da7680ff36a2cc44309dc3b6ed8f1dbb52df6ce25",
+        "command": "kmutate gradients/placement.lsrk --root . --fast 'python3 -B gradients/oracle/bridge.py placement fast' --run 'python3 -B gradients/oracle/bridge.py placement test' --jobs 2 --max 40",
+        "rechecked": "0"
       }
     },
     "fault_command": "$LASER test <focused-control-or-fault>.lsrk --json"
@@ -412,6 +423,7 @@
         "ks_grad_pixel",
         "ks_grad_pixels",
         "ks_grad_place",
+        "ks_grad_placed_layer",
         "ks_grad_premultiply",
         "ks_grad_publish",
         "ks_grad_reference",
@@ -450,6 +462,8 @@
       "ks_grad_pixel",
       "ks_grad_pixels",
       "ks_grad_place",
+      "ks_grad_place_positions",
+      "ks_grad_placed_layer",
       "ks_grad_premultiply",
       "ks_grad_publish",
       "ks_grad_reference",
@@ -480,6 +494,8 @@
       "ks_grad_pixel",
       "ks_grad_pixels",
       "ks_grad_place",
+      "ks_grad_place_positions",
+      "ks_grad_placed_layer",
       "ks_grad_premultiply",
       "ks_grad_publish",
       "ks_grad_reference",
@@ -510,6 +526,8 @@
       "ks_grad_pixel",
       "ks_grad_pixels",
       "ks_grad_place",
+      "ks_grad_place_positions",
+      "ks_grad_placed_layer",
       "ks_grad_premultiply",
       "ks_grad_publish",
       "ks_grad_reference",
@@ -541,6 +559,8 @@
       "ks_grad_pixel",
       "ks_grad_pixels",
       "ks_grad_place",
+      "ks_grad_place_positions",
+      "ks_grad_placed_layer",
       "ks_grad_premultiply",
       "ks_grad_publish",
       "ks_grad_reference",
@@ -559,7 +579,7 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
-    "approved": 2656,
+    "approved": 2690,
     "residual": 1123,
     "tests": [
       "laser_test_ks_gradient_limits",
@@ -717,7 +737,9 @@
       "laser_test_ks_session_inputs",
       "laser_test_ks_session_paint",
       "laser_test_ks_session_limits",
-      "laser_test_ks_session_independent_guards"
+      "laser_test_ks_session_independent_guards",
+      "laser_test_ks_grad_placed_pixels",
+      "laser_test_ks_grad_placed_layer"
     ]
   },
   "crate_rung3": false,

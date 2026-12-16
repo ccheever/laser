@@ -39,7 +39,9 @@ for the current parent ledger and callback boundaries.
 The focused harness compares [fixed records](oracle/vectors.txt),
 including provider traces, refusals, text, geometry, authored colors
 and every channel and position of sampled ramps. It also compares
-one million generated inputs per parser entry. The geometry oracle
+one million generated inputs each for image checks, mask checks,
+splitting, unsupported functions, headers, stops, linked image parsing
+and color parsing. The geometry oracle
 uses libm 0.2.16 and records platform differences separately. NaNs
 are compared by class in the math statistics. Fixed records compare
 bytes including signed zero. The unchanged style tests include patch
@@ -50,7 +52,7 @@ K exports. The Rust Wasm loader is outside that test.
 [Manual faults](oracle/mutations.tsv) and [sweep results](oracle/sweeps.tsv)
 are bound to the compiler and exact replay sources, including all
 selected providers and vector bytes. The manual check reruns changed
-inputs. For a changed sweep run the command in the last column from
+inputs. For a changed sweep run the command in the command column from
 the parent with `--out gradients/oracle/sweeps/NAME.tsv`, replacing
 NAME with the module stem. Inspect every survivor and record proven
 equivalences in [the ledger](mutation-survivors.tsv). After refreshing
@@ -74,7 +76,7 @@ to the group ABI.
 |---|---|---|
 | MAX_STOPS, MAX_LAYERS | ks_grad_finish (64), ks_grad_layers (4) | grammar |
 | REFUSED, refused_function, split_top | ks_grad_diagnostic, ks_grad_refused, ks_grad_split | grammar borrows UTF-8 |
-| link, BackgroundImage::parse | ks_gradient_link, ks_grad_open_image, ks_gradient_linked | artifact link state |
+| link, BackgroundImage::parse | ks_gradient_link, ks_background_image_parse, ks_grad_open_image, ks_gradient_linked | artifact link state |
 | BackgroundImage, check, check_mask, gradient, layers | ks_grad_layers, ks_gradient_step, ks_grad_mask, ks_background_image_gradient, ks_background_image_layers | snapshot retains ordered layers |
 | Gradient, Stop, StopUnit | ks_grad_stop, ks_grad_result, ks_grad_append, ks_grad_finish, ks_color_set | snapshot retains positions, authored colors and interpolation |
 | GradientKind, Direction, Extent, RadialSize, Length | ks_grad_header words 0–7 for shape, angle, extent and lengths | layer owns descriptor |

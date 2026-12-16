@@ -211,3 +211,35 @@ averaging. The focused K replay checks short and exact capacities,
 the two stop orderings and the interpolation and repeat fields of the
 published descriptor. All 31 available placement mutations were refused
 by the Wasm replay.
+
+[observed] The reference and candidate agreed on one million inputs
+to each of the six earlier grammar paths, linked image parsing and
+the shared color parser. Of the latter two, the accepted counts were
+99,024 and 147,090. Each entry checks the result or refusal directly.
+
+[observed] The nine new ordered timing pairs in baseline.json measured
+2.2785 times the Rust duration at the median. Both paths peaked at
+2,359,296 bytes. The measurements were taken on a shared Linux x86-64
+host with concurrent builds. They support retaining the Rust shipping
+path. They do not predict frame latency or a different target.
+
+## Archive verification after both source rows
+
+[observed] The clean archive of 3e9fa0e20a passed 158 tests on native
+O3, ASan/UBSan, Pilot and Node Wasm. Two sibling import cases passed on
+the first three targets. Native and Wasm builds retained 834 runtime
+checks each, with 2,022 sites approved by Lean on each target. Building
+without a Rust tree produced the same K source hash as the replay and
+benchmark. The original and integrated suites both passed 153 style and
+30 SVG file tests. Style reached 25 distinct bindings. The dependent
+linked the overlay without a direct gradient call. The fixed oracle
+reached 30, and each individual skip and result replacement changed
+the outcome. The 3,264 records matched for both implementations.
+
+[observed] During the first session check I edited the replay helper
+while it was in use. The process reported `AttributeError: module 'run'
+has no attribute 'isolated'`. Restarting with consistent sources passed.
+The clean archive verified the recorded sweeps for the ten unchanged
+files and the two new files. Across 471 mutations, 458 failed initially,
+one failed on recheck and 12 were equivalent. This Linux run provides
+no macOS results. The parent ledger issue is recorded in NOTES.md.
