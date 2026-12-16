@@ -121,9 +121,9 @@ and publishes the complete copy. The offset is added before narrowing
 to points. The all-ones binary32 payload is valid on admission. A
 probe for that NaN exposed an untested equality boundary.
 
-[observed] The final sampled sweeps tried 383 changes in ten files.
-369 failed, 14 were equivalent and none timed out. The [raw
-records](oracle/sweep-results.tsv) preserve the last run per file.
+[observed] The first ten-file sweeps tried 383 changes in ten files.
+369 failed, 14 were equivalent and none timed out. The [raw records](oracle/sweep-results.tsv) track the latest run per file
+and are updated when a file changes.
 [Reasons](mutation-survivors.tsv) include the EOF cursor in browser
 comments and the second range check on font reads. Earlier browser
 runs exposed missing cases at token ends and a non-advancing cursor
@@ -133,7 +133,7 @@ samples, separate from the required deterministic negatives.
 
 ## Release baseline after snapshot integration
 
-[observed] The [nine pairs](baseline.json) use 7,000 warm-up calls
+[observed] The [nine pairs](oracle/pre-shared-baseline.json) use 7,000 warm-up calls
 and 140,000 measured calls per process. Each batch produces the same
 seven answer words and checksum 108296929400000. Stock Rust took a
 median 49.02 ms, the second Rust process 41.33 ms and the integrated
@@ -144,7 +144,7 @@ synchronization and crossing the ABI. It does not isolate those costs.
 The Rust control ranged from 39.40 to 97.82 ms. The shared host and a
 small process footprint limit the precision of both comparisons.
 
-## Current build and limits
+## Build and limits before the shared type update
 
 [observed] Pointing RUST_TREE to a nonexistent directory and using
 a new target directory, `./check.sh build` produced both a native
@@ -187,10 +187,10 @@ in caller scratch which is discarded before retry. The ABI uses
 u32 slice lengths. The overlay cannot provide Rust compile-time
 construction of Rect and Env through the foreign runtime ABI.
 
-## Group verification
+## Group verification before the shared type update
 
 [observed] With Rust 1.100.1, compiler 3214567e and base 007,
-[the full run](evidence.json) reproduced all 5,241 fixed records.
+the pre-handoff check reproduced all 5,241 fixed records.
 The three arms and Wasm passed 104 tests each. Both production
 targets reported 7,152 approved sites and 3,067 residual checks.
 All 109 named changes failed an actual test. The optimized generated
@@ -288,3 +288,17 @@ range test handles equality. Including unchanged file results,
 [the current ledger](oracle/sweeps.tsv) accounts for 423 samples,
 407 refusals and 16 equivalent changes. All named seeded mutations
 are checked separately in the full group run.
+
+## Release baseline after the shared type update
+
+The prior nine-pair run is preserved in
+[pre-shared-baseline.json](oracle/pre-shared-baseline.json). The
+[new measurement](baseline.json) uses the same workload and checksum.
+Stock median time was 81.99 ms for 140,000 calls, integrated median
+time 395.52 ms and control median time 89.81 ms. The median paired
+change was +441.14%. Each process peaked at 3 MiB RSS. The second
+stock process ranged from 46.05 to 168.38 ms. There is substantial
+shared-machine variation. Each call now carries the typed snapshot
+across the boundary and the adapter allocates scratch to project it.
+These measurements include that transport. They cannot establish
+the cost of each K operation in isolation.
