@@ -34,6 +34,7 @@ def bypass(tree,stage):
     file=tree/pkg/'routes-k/lib.rs'
     original=file.read_text()
     probes=[
+        ('ce_routes_publication','false','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
         ('ce_routes_index','false','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
         ('ce_routes_apply','1','a_hundred_refused_repeats_are_a_hundred_turns_each_with_its_diagnostic',''),
         ('ce_routes_cover','0','a_scrolls_answer_is_the_whole_rule_over_the_live_scene',''),

@@ -1,0 +1,55 @@
+// The tree owns physical node indices. A free slot may retain a stale
+// leaf, so only the root and links reached through live branches are
+// entry points. Neither free-list nor leaf-directory words enter a row.
+pub record P3TreeNodeRow:
+	lo_x: f32
+	lo_y: f32
+	lo_z: f32
+	hi_x: f32
+	hi_y: f32
+	hi_z: f32
+	parent: u32
+	left: u32
+	right: u32
+	height: u32
+	first: u32
+
+pub fn p3_node_create(words: Slice[u32], at: u32) -> P3TreeNodeRow:
+	requires at<=words.len and words.len-at>=11
+	return P3TreeNodeRow(lo_x: f32_from_bits(words[at]), lo_y: f32_from_bits(words[at+1]), lo_z: f32_from_bits(words[at+2]), hi_x: f32_from_bits(words[at+3]), hi_y: f32_from_bits(words[at+4]), hi_z: f32_from_bits(words[at+5]), parent: words[at+6], left: words[at+7], right: words[at+8], height: words[at+9], first: words[at+10])
+
+pub fn p3_node_store(edit nodes: Arena[P3TreeNodeRow], slot: u32, row: P3TreeNodeRow) -> bool:
+	requires slot<=nodes.len
+	if slot==nodes.len: return nodes.push(row)
+	nodes[slot]=row
+	return true
+
+// A cursor must agree with the expected parent when descending.
+pub fn p3_node_find(nodes: Arena[P3TreeNodeRow], slot, parent: u32) -> u32:
+	if slot>=nodes.len: return nodes.len
+	let row=nodes.at(slot)
+	if row.parent!=parent: return nodes.len
+	return slot
+
+pub fn p3_node_parent(edit nodes: Arena[P3TreeNodeRow], slot, old, parent: u32) -> bool:
+	requires slot<nodes.len
+	if p3_node_find(nodes:, slot:, parent: old)==nodes.len: return false
+	var row=nodes.at(slot)
+	row.parent=parent
+	nodes[slot]=row
+	return true
+
+// Import one snapshot in physical order. Each group of 25 words has
+// two eleven-word nodes, each followed by a free-list word, then the
+// leaf directory cell. A partially grown snapshot is never published.
+pub fn p3_node_load(edit nodes: Arena[P3TreeNodeRow], words: Slice[u32], count: u32) -> bool:
+	facets fuel
+	requires nodes.len==0
+	if count>(words.len/25)*2: return false
+	for i in 0..<count:
+		let at=(i/2)*25+(i%2)*12
+		let row=p3_node_create(words:, at:)
+		if not p3_node_store(edit nodes:, slot: i, row:):
+			nodes.clear()
+			return false
+	return true

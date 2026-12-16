@@ -1,0 +1,32 @@
+// The private contact kernel keeps its checked sum and provider vectors.
+// Copy only live witnesses into the shareable, oriented snapshot.
+@export_abi
+fn p3_patch_capture(p: P3Patch, a, b: u64, ai, bi: u32) -> P3PatchRow:
+	facets fuel
+	requires p.count<=4
+	var row=p3_patch_create(a:, b:, ai:, bi:, nx: p.n.x, ny: p.n.y, nz: p.n.z)
+	if p.degraded: row.degraded=1
+	if p.has_lower: row.has_lower=1
+	row.lower=p.lower
+	for k in 0..<p.count:
+		let w=p3_geo_witness(p:, i: k)
+		let point=P3PatchPoint(ax: w.a.x, ay: w.a.y, az: w.a.z, bx: w.b.x, by: w.b.y, bz: w.b.z, i: w.i, j: w.j)
+		if not p3_patch_append(edit row:, point:): break
+	return row
+
+fn p3_patch_witness(hit: P3PatchPoint) -> P3Witness:
+	return P3Witness(a: GMV3(x: hit.ax, y: hit.ay, z: hit.az), b: GMV3(x: hit.bx, y: hit.by, z: hit.bz), i: hit.i, j: hit.j)
+
+@export_abi
+fn p3_patch_nearest(row: P3PatchRow) -> P3GeoNearest:
+	facets fuel
+	requires row.count<=4
+	var keys: FixedArray[u32, 4]=fixed_new()
+	let n=GMV3(x: row.nx, y: row.ny, z: row.nz)
+	for i in 0..<row.count:
+		let w=p3_patch_witness(p3_patch_point(row:, slot: i))
+		keys[i]=p3_convex_key(p3_convex_depth(w:, n:))
+	let best=p3_patch_pick(row:, keys: keys.as_slice())
+	if best==row.count: return P3GeoNearest(found: false, gap: 0.0, hit: p3_convex_blank())
+	let hit=p3_patch_witness(p3_patch_point(row:, slot: best))
+	return P3GeoNearest(found: true, gap: p3_convex_depth(w: hit, n:), hit:)

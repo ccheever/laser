@@ -4,6 +4,7 @@ se_append
 se_capacity
 se_capture
 se_capture_need
+se_changed
 se_checkpoint
 se_clear
 se_copy
@@ -13,16 +14,17 @@ se_directory
 se_disposition
 se_drain
 se_error
-se_find
 se_finish
-se_live
+se_header
 se_needs
 se_note
+se_payload
 se_preimage
 se_present
 se_probe
 se_read
 se_read_error
+se_remint
 se_reopen
 se_row
 se_slice

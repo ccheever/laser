@@ -11,71 +11,72 @@ highest evidenced rung for the behavior named in coverage.csv.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The source row is complete at the host request boundary (402 lines).
-K owns parsing, span selection, the live address index, diagnostics,
-private staging, retries, cleanup and argument frames. Rust drives
-the calls, projects public Rust values and executes file, environment
-and process ticket requests. Three Rust test files (404 lines) are
-replayed. There are no unfinished rows or shipping changes.
+One source file (402 lines) is complete at the host request boundary.
+All three Rust test files (404 lines) are replayed. No partial or
+untouched rows remain. The lead aggregate matches all four rows.
 
-## What moved
+## Audit changes
 
-The 191-line launch_link_tests.rs moved from partial to replayed.
-K now reads manifest and schema bytes. It owns launch decisions and
-the refusal before source compilation, ordered world keys and values,
-scheme derivation and deduplication, plist options and rendering,
-multi-window checks and the Swift declarations these four cases observe.
-The Rust oracle provides the unchanged private methods, compiled plan
-inputs and filesystem access. This is test coverage only. The production
-Swift emitter and app build pipeline remain with their owners.
+K interns each requested name once and checks each original position.
+For oversized projections it accepts bounded windows, keeps u64 offsets
+and decides addresses and errors. K also selects the diagnostic path
+and supplies the zero-write and index-unavailable text. The host lends
+buffers, projects public values and executes I/O and ticket requests.
+See [the audit response](AUDIT-RESPONSE.md) for the fixes and limits.
 
-## Checks on 335a4d45
+## Verification on 3214567e49
 
-* The full pre-change run passed 86 ordering and 40 fixture tests
-  on each of optimized native, ASan/UBSan, Pilot and Wasm. The wider
-  library check failed as described below.
-* After the changes, 86 ordering and 142 fixture tests passed on each
-  target, including 126 launch vectors. Standalone build passed with
-  both live dependency graph cases omitted. Lean approved 317 of 455
-  native ordering sites and 1,110 of 1,811 launch harness sites.
-* One million order parses and one million link maps agreed with Rust.
-  The new tests matched a million JSON inputs, including 50,553 refused
-  inputs, and a million scene comparisons. The 15 ordering and three
-  launch bypasses and all 29 named fixture mutations were detected.
-  Of 72 sampled K edits, 69 were rejected. Three equivalent edits are
-  explained in mutation-survivors.tsv.
-* All 12 assigned Cargo tests passed before and after the change.
-  Four inline tests call the ordering adapter. The other eight use Rust
-  and have separate K replays. The exact-macos dependent passed 128
-  with 77 ignored. Four original and four adapter standalone tests passed.
-* Post-change checks ran in stages. The checker retains the pre-change
-  library, dependent and stock-control results. The production archive,
-  bindings and test inputs were checked against the unchanged sources.
-  The new launch archive, generated tests, committed vectors, mutation
-  sweeps and standalone build ran again. See evidence.json.
+* Optimized native, ASan/UBSan, Pilot and Wasm each passed 104 ordering
+  tests and 142 fixtures, including 126 launch cases. Without a Rust
+  tree the build passed all 104 ordering and 140 committed fixture tests.
+  The full check adds the two live dependency graphs.
+* Lean approved 355 of 512 production sites and 1,148 of 1,868 launch
+  harness sites. The Wasm runs approved 903 of 1,192 ordering and
+  1,317 of 2,035 fixture sites. Remaining checks stay at runtime.
+* The Rust comparison passed one million parses and a million maps on
+  each of the indexed and windowed paths. A sparse 4 GiB map, nine
+  reduced projection limits and three large duplicate workloads passed.
+  The launch oracle checked a million JSON inputs (50,553 refused) and
+  a million scene comparisons.
+* All 16 ordering and three launch bypasses failed as intended. The
+  auditor's header edit failed three named cases. The fixture tests
+  detected all 29 targeted edits. The refreshed and retained sweeps
+  rejected 81 of 84 sampled edits. The three equivalents are explained
+  in mutation-survivors.tsv.
+* Eight standalone Rust tests passed. All 12 assigned Cargo tests passed.
+  Four inline tests call the adapter directly. The other eight have
+  separate K replays. No claim is made for production Swift emission.
+* The dependent exact-macos suite passed 128 tests across 14 suites
+  with 77 ignored. A fresh copy passed `./check.sh differential`.
+  [Evidence](evidence.json) uses that run for rungs 1 and 2 and the
+  full check for integration. Both runs had identical production hashes.
+  Only the ordering Wasm approvals changed after the last test edits.
+* The 60-second npm check timed out. All four components passed
+  separately, including 22 cap tests and 2,288 checked references.
+  The run used macOS arm64. Linux was not tested.
 
-## Blockers and remaining work
+## Why rung 3 is open
 
 The library reported 423 passed, one failed, 43 ignored and one
-filtered. Stock Rust reproduced the failure in an exact-case run.
-Both Cargo commands exited 101. The checker preserves the failure
-and exits nonzero.
+filtered. The stock Rust control failed the identical case, with 467
+filtered. Both Cargo commands returned 101. The default group command
+writes both results and exits nonzero.
 
     ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result
     Swift has 23066 lines, ceiling 23000; reduce its source
 
-The library test at lib_tests.rs line 123 targets PID 1 with SIGTERM.
-The process fence required excluding it. Other groups' external suites
-were outside this run. Rung 3 remains open. The lane forbids reviewers,
-so the Astra 6.3, Fable and Neon seats remain open. No compiler
-capability holds back any assigned file. No shared type changes
-requested. See the lane BLOCKERS.md for the process-level atomic
-ticket and other friction.
+The excluded lib_tests.rs case sends SIGTERM to PID 1. The lane
+permits signaling only processes it started. Other groups' external
+suites were outside this run. The lane also prohibited reviewers, so
+Astra 6.3, Fable and Neon seats remain open. No shared type changes
+or compiler fixes are required for the assigned rows.
 
-The prior npm run check exceeded its 60-second budget. The separate
-component results and timeout output are in research.md.
+## Performance decision
 
-Keep optimized Rust. The updated eleven paired batches gave median
-K/Rust ratios of 3.91 for parse, 2.82 for map and 3.15 combined
-(95% interval 2.94–3.22). Combined peak process RSS medians were
-2,883,584 bytes for K and 2,818,048 for Rust. No full Swift-link timing.
+Keep shipping Rust. Eleven paired samples gave median K/Rust ratios
+of 3.70 for parse, 3.15 for map, 3.47 combined and 0.96 for 100,000
+repeated names against 100,000 live lines. The last 95% interval was
+0.68–1.36. The ordinary workloads regressed and the repeat result is
+unresolved. See [research.md](research.md#audit-paired-measurements)
+for memory, uncertainty and the limits of the comparison. No Swift
+link was timed.

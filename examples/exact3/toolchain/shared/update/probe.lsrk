@@ -1,0 +1,77 @@
+from "types.lsrk" import XtcUpdate
+from "xtc_update.lsrk" import xtc_update_make, XtcSavedReceipt, xtc_saved_receipt_make, XtcSavedRelease, xtc_saved_release_make, xtc_update_time, xtc_update_applied, xtc_saved_slot
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let high0=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if high0.status!=2: return false
+	let edge1=xtc_update_make(status: 2,previous: 1,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if edge1.previous!=1: return false
+	let edge2=xtc_update_make(status: 2,previous: 3,toolchain: 1,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if edge2.toolchain!=1: return false
+	let edge3=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: 1,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if edge3.commit!=1: return false
+	let high4=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if high4.head_age_warning!=1: return false
+	let rupdate=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+	if rupdate.status!=2 or rupdate.previous!=3 or rupdate.toolchain!=4 or rupdate.commit!=5 or rupdate.sequence!=0x100000005 or rupdate.head_age_seconds!=0x100000006 or rupdate.head_future_seconds!=0x100000007 or rupdate.head_age_warning!=1: return false
+	let edge5=xtc_saved_receipt_make(sequence: 0x100000001,head_sha256: 1,dated: 1,signed_at: 0x100000004)
+	if edge5.head_sha256!=1: return false
+	let high6=xtc_saved_receipt_make(sequence: 0x100000001,head_sha256: 3,dated: 1,signed_at: 0x100000004)
+	if high6.dated!=1: return false
+	let rsavedreceipt=xtc_saved_receipt_make(sequence: 0x100000001,head_sha256: 3,dated: 1,signed_at: 0x100000004)
+	if rsavedreceipt.sequence!=0x100000001 or rsavedreceipt.head_sha256!=3 or rsavedreceipt.dated!=1 or rsavedreceipt.signed_at!=0x100000004: return false
+	let rsavedrelease=xtc_saved_release_make(applied: 2,verified: 3)
+	if rsavedrelease.applied!=2 or rsavedrelease.verified!=3: return false
+	return true
+
+pub fn test_update() -> bool:
+	facets no_gc, fuel
+	for i in 0..<3:
+		var r=xtc_update_make(status: i,previous: 1,toolchain: 2,commit: 3,sequence: 4,head_age_seconds: 5,head_future_seconds: 6,head_age_warning: 1)
+		let w0=xtc_update_time(edit row: r,now: 0,signed: 0xffffffffffffffff)
+		if r.head_future_seconds!=0xffffffffffffffff or r.head_age_seconds!=0 or r.head_age_warning!=0: return false
+		let w1=xtc_update_time(edit row: r,now: 259201,signed: 0)
+		if r.head_future_seconds!=0 or r.head_age_seconds!=259201 or r.head_age_warning!=1: return false
+		let w2=xtc_update_time(edit row: r,now: 259201,signed: 1)
+		if r.head_age_seconds!=259200 or r.head_age_warning!=0: return false
+		let w3=xtc_update_time(edit row: r,now: 5,signed: 5)
+		if r.head_age_seconds!=0 or r.head_future_seconds!=0: return false
+		if w0!=0 or w1!=1 or w2!=0 or w3!=0: return false
+		if xtc_update_applied(edit row: r)!=(i==1): return false
+		if (r.status==2)!=(i!=0) or xtc_update_applied(edit row: r): return false
+	let s=xtc_saved_release_make(applied: 8,verified: 0)
+	return xtc_saved_slot(row: s,verified: false)==8 and xtc_saved_slot(row: s,verified: true)==0
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_update(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_update_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_update_make(status: v,previous: 3,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+		return z.status
+	if op==1:
+		let z=xtc_update_make(status: 2,previous: v,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+		return z.previous
+	if op==2:
+		let z=xtc_update_make(status: 2,previous: 3,toolchain: v,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+		return z.toolchain
+	if op==3:
+		let z=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: v,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: 1)
+		return z.commit
+	if op==4:
+		let z=xtc_update_make(status: 2,previous: 3,toolchain: 4,commit: 5,sequence: 0x100000005,head_age_seconds: 0x100000006,head_future_seconds: 0x100000007,head_age_warning: v)
+		return z.head_age_warning
+	if op==5:
+		let z=xtc_saved_receipt_make(sequence: 0x100000001,head_sha256: v,dated: 1,signed_at: 0x100000004)
+		return z.head_sha256
+	if op==6:
+		let z=xtc_saved_receipt_make(sequence: 0x100000001,head_sha256: 3,dated: v,signed_at: 0x100000004)
+		return z.dated
+	return 255

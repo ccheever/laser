@@ -35,10 +35,14 @@ fn cl_assets_ranges(s: Slice[u8], edit pairs: Slice[u32]) -> u32:
 
 // Four slots in ClAxes field order. Only pairs selected by the mask
 // (1 weight, 2 width) are published. A short buffer returns 4 unchanged.
+// A file wider than one ABI slice lends the directory prefix first.
+// Return 5 requests a separate table loan (offset, size) in pairs[0..2].
+// A complete sfnt directory and any individual fvar each fit in u32.
 @export_abi
-pub fn cl_font_axes_read(s: Slice[u8], edit pairs: Slice[u32]) -> u32:
+pub fn cl_font_axes_read(s: Slice[u8], length: u64, table: bool, edit pairs: Slice[u32]) -> u32:
   facets no_gc, fuel
   if pairs.len<4: return 4
+  if table: return cl_assets_ranges(s:,edit pairs:)
   if s.len<6: return 0
   let count=cl_assets_be16(s:, i: 4)
   for i in 0..<count:
@@ -49,4 +53,8 @@ pub fn cl_font_axes_read(s: Slice[u8], edit pairs: Slice[u32]) -> u32:
     let size=cl_assets_be32(s:, i: at+12)
     if start<=s.len and size<=s.len-start:
       return cl_assets_ranges(s: s.tail(start).take(size), edit pairs:)
+    if as_u64(start)+as_u64(size)<=length:
+      pairs[0]=start
+      pairs[1]=size
+      return 5
   return 0

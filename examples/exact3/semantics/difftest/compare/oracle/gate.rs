@@ -72,6 +72,7 @@ fn main(){
     let _=std::fs::remove_dir_all("copy");
     assert_eq!(original::check_checksum(path,&baseline),adapted::check_checksum(path,&baseline));
     adapted::write_record(path,&baseline).unwrap();
+    assert!(path.is_file());
     assert_eq!(std::fs::read(path).unwrap(),baseline);
     assert_eq!(std::fs::read(path.with_extension("sha256")).unwrap(),checksum);
     for data in [&baseline[..],&baseline[..baseline.len()/2],b"bad"] {

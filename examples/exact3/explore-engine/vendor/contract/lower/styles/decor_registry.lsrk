@@ -1,0 +1,96 @@
+// The index holds live entries sorted by name. Each locator points
+// into an append-only arena of counted names and counted row bytes.
+// Like atoms, the header records live names and total bytes appended.
+fn cl_decor_valid(packed: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let end=cl_atom_part_end(packed:, pos: 0)
+  if end==CL_NONE or not cl_text(packed.tail(4).take(end-4)): return false
+  let last=cl_atom_part_end(packed:, pos: end)
+  return last!=CL_NONE and last==packed.len
+
+@export_abi
+pub fn cl_styles_decor_insert(name, rows: Slice[u8], edit index: Slice[u64], edit data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_atom_bounds(index:, capacity: data.len): return CL_NONE
+  let total=as_u32(index[0])
+  let start=as_u32(index[1])
+  let length=as_u64(name.len)+as_u64(rows.len)+8
+  if length>as_u64(data.len-start) or length>=as_u64(CL_NONE-start): return CL_NONE
+  var slot: u32=0
+  var replaced=false
+  while slot<total:
+    let locator=index[2+slot]
+    let saved=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_decor_valid(packed: saved): return CL_NONE
+    let cmp=base_compare(a: saved.tail(4).take(saved.read_u32_le(0)), b: name)
+    if cmp==0: replaced=true
+    if cmp>=0: break
+    slot+=1
+  if not replaced and total==index.len-2: return CL_NONE
+  let next=cl_atom_piece(text: name, n: start, edit dst: data)
+  let end=cl_atom_piece(text: rows, n: next, edit dst: data)
+  if end==CL_NONE: return CL_NONE
+  if not replaced:
+    var j=total
+    while j>slot:
+      index[j+2]=index[j+1]
+      j-=1
+    index[0]=as_u64(total+1)
+  index[1]=as_u64(end)
+  index[slot+2]=(length<<32)|as_u64(start)
+  if replaced: return 7
+  return 6
+
+@export_abi
+pub fn cl_styles_decor_keys(index: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_atom_bounds(index:, capacity: data.len): return CL_NONE
+  var n: u32=0
+  for i in 0..<as_u32(index[0]):
+    let locator=index[i+2]
+    let packed=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_decor_valid(packed:): return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: packed.take(4+packed.read_u32_le(0)))
+    if n==CL_NONE: return CL_NONE
+  return n
+
+fn cl_decor_gather(measure: bool, keys: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_atom_bounds(index:, capacity: data.len) or plan.len%2!=0: return CL_TAGS_BAD
+  var n: u32=0
+  for i in 0..<plan.len/2:
+    let offset=plan[2*i]
+    let ordinal=plan[2*i+1]
+    let end=cl_atom_part_end(packed: keys, pos: offset)
+    if end==CL_NONE or ordinal>=as_u32(index[0]): return CL_TAGS_BAD
+    let locator=index[2+ordinal]
+    let packed=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_decor_valid(packed:): return CL_TAGS_BAD
+    if measure:
+      let tail=packed.len-4-packed.read_u32_le(0)
+      let next=as_u64(n)+as_u64(end-offset)+as_u64(tail)
+      if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+      n=as_u32(next)
+      continue
+    n=cl_put(edit dst: selected, pos: n, part: keys.tail(offset).take(end-offset))
+    n=cl_put(edit dst: selected, pos: n, part: packed.tail(4+packed.read_u32_le(0)))
+    if n==CL_NONE: return as_u64(CL_NONE)
+  return as_u64(n)
+
+fn cl_decor_visible(measure: bool, keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32], edit selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let used=cl_styles_decor_table(names: keys, aliases:, scoped: scopes!=0, source:, edit plan:)
+  if used==CL_NONE: return CL_TAGS_BAD
+  if scopes==0: return cl_decor_gather(measure:, keys:, plan: plan.take(used), index:, data:, edit selected:)
+  return cl_decor_gather(measure:, keys: aliases, plan: plan.take(used), index:, data:, edit selected:)
+
+@export_abi
+pub fn cl_styles_decor_size(keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,1]=fixed_new()
+  return cl_decor_visible(measure: true, keys:, aliases:, scopes:, source:, index:, data:, edit plan:, edit selected: scratch.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_decor_select(keys, aliases: Slice[u8], scopes, source: u32, index: Slice[u64], data: Slice[u8], edit plan: Slice[u32], edit selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_decor_visible(measure: false, keys:, aliases:, scopes:, source:, index:, data:, edit plan:, edit selected:)

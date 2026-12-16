@@ -128,3 +128,131 @@ pub fn test_cp_clocks_zero_capacity() -> bool:
 	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 1, present: false, bits: 0, text: b"")!=0: return false
 	if cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 0, present: true, bits: 0, text: b"div")!=0: return false
 	return cp_live_times_write(edit rows: a.as_mut_slice(), edit bytes: b.as_mut_slice(), id: 1, op: 0, present: true, bits: 0, text: b"time")==1
+
+pub fn test_cp_clocks_tag_clear() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 14]=fixed_new()
+	var data: FixedArray[u8, 320]=fixed_new()
+	var effects: FixedArray[u64, 7]=fixed_new()
+	for i in 0..<4:
+		if i>=2:
+			if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+		if i!=2:
+			if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 1, present: true, bits: 0, text: b"")!=0: return false
+		if i>=2:
+			if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+			if rows[0]!=1 or (rows[10]!=0)!=(i==3): return false
+		if i>0:
+			if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), id: 5, op: 0, present: true, bits: 0, text: b"span")!=0: return false
+		if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: data.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 1.0, epoch: 0.0, offset: 0.0, changed: false)!=0 or rows[0]!=0: return false
+		var cursor: FixedArray[u64, 5]=fixed_new()
+		let cmd=cp_clocks_advance(rows: rows.as_slice(), effects: effects.as_slice(), edit cursor: cursor.as_mut_slice(), role: false, failed: false)
+		if i<3:
+			if effects[0]!=0 or cmd!=0: return false
+		else:
+			if effects[0]!=1 or cmd!=1 or cursor[2]!=5: return false
+			if cp_clocks_advance(rows: rows.as_slice(), effects: effects.as_slice(), edit cursor: cursor.as_mut_slice(), role: false, failed: false)!=11: return false
+	return true
+
+pub fn test_cp_clocks_exact_context() -> bool:
+	var meta: FixedArray[u64, 4]=fixed_new()
+	var buf: FixedArray[u8, 10]=fixed_new()
+	for i in 8..<11:
+		let status=cp_time_context(defaults: false, epoch: 5, offset: 6, locale: b"en-US", zone: b"UTC", edit meta: meta.as_mut_slice(), edit text: buf.as_mut_slice().take_mut(i))
+		if i==8:
+			if status!=1 or meta[3]!=0 or buf[0]!=0: return false
+		else:
+			if status!=0 or meta[0]!=5 or meta[1]!=6 or meta[2]!=5 or meta[3]!=9 or not buf.as_slice().eq_at(0,b"en-US/UTC"): return false
+	if cp_time_context(defaults: false, epoch: 0, offset: 0, locale: b"", zone: b"", edit meta: meta.as_mut_slice(), edit text: buf.as_mut_slice().take_mut(0))!=1: return false
+	return cp_time_context(defaults: false, epoch: 0, offset: 0, locale: b"", zone: b"", edit meta: meta.as_mut_slice(), edit text: buf.as_mut_slice().take_mut(1))==0 and buf[0]==47 and meta[3]==1
+
+pub fn test_cp_clocks_context_stream() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var tail: FixedArray[u8, 704]=fixed_new()
+	if cp_clocks_context_chunk(a: b"a", b: b"a", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice().take_mut(703))!=2: return false
+	if cp_clocks_context_chunk(a: b"a", b: b"a", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0: return false
+	if state[0]!=0 or state[1]!=0: return false
+	if cp_clocks_context_chunk(a: b"UTC/0", b: b"UTC", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0: return false
+	if cp_clocks_context_chunk(a: b"/0", b: b"", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0: return false
+	if state[0]!=4 or state[1]!=0 or not tail.as_slice().eq_at(0,b"/0/0"): return false
+	state[0]=703
+	if cp_clocks_context_chunk(a: b"xy", b: b"", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0 or state[0]!=704 or tail[703]!=120: return false
+	state[0]=0
+	if cp_clocks_context_chunk(a: b"old", b: b"new", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0 or state[1]!=1: return false
+	state[1]=0
+	return cp_clocks_context_chunk(a: b"old", b: b"older", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())==0 and state[1]==1
+
+pub fn test_cp_clocks_same_text() -> bool:
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	if not cp_clocks_replace(edit bytes: bytes.as_mut_slice(), start: 1, length: 0, fresh: b"aa"): return false
+	if cp_clocks_replace(edit bytes: bytes.as_mut_slice(), start: 1, length: 2, fresh: b"aa"): return false
+	if not cp_clocks_replace(edit bytes: bytes.as_mut_slice(), start: 1, length: 2, fresh: b"ab"): return false
+	return bytes.as_slice().eq_at(1,b"ab")
+
+pub fn test_cp_clocks_compact_after_drop() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 27]=fixed_new()
+	var bytes: FixedArray[u8, 640]=fixed_new()
+	var effects: FixedArray[u64, 13]=fixed_new()
+	var cursor: FixedArray[u64, 3]=fixed_new()
+	rows[0]=2
+	rows[1]=7
+	rows[14]=8
+	rows[15]=1
+	cursor[0]=2
+	cursor[2]=7
+	if cp_clocks_prune(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit cursor: cursor.as_mut_slice(), live: true)!=2: return false
+	if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	return rows[0]==1 and rows[1]==8 and rows[2]==1 and effects[0]==0
+
+pub fn test_cp_clocks_stream_mismatch() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 2]=fixed_new()
+	var tail: FixedArray[u8, 704]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	var rows: FixedArray[u64, 1]=fixed_new()
+	var effects: FixedArray[u64, 1]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	state[1]=1
+	if cp_clocks_context_chunk(a: b"more", b: b"", edit state: state.as_mut_slice(), edit tail: tail.as_mut_slice())!=0 or state[0]!=0: return false
+	for i in 0..<3:
+		state[1]=i
+		let status=cp_clocks_stage_stream(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 0.0, a: meta.as_slice(), b: meta.as_slice(), state: state.as_slice(), tail: tail.as_slice(), checked: false)
+		if i<2 and status!=0: return false
+		if i==2 and status!=2: return false
+	return true
+
+pub fn test_cp_clocks_boot_error() -> bool:
+	var buf: FixedArray[u8, 25]=fixed_new()
+	if cp_clocks_boot_error(detail: b"MissingRouter", edit dst: buf.as_mut_slice().take_mut(24))!=25 or buf[0]!=0: return false
+	if cp_clocks_boot_error(detail: b"MissingRouter", edit dst: buf.as_mut_slice())!=25 or not buf.as_slice().eq_at(0,b"timer boot: MissingRouter"): return false
+	return cp_clocks_boot_error(detail: b"", edit dst: buf.as_mut_slice())==12
+
+pub fn test_cp_clocks_direct() -> bool:
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=4
+	ids[1]=7
+	ids[2]=4
+	return cp_clocks_direct(id: 4, ids: ids.as_slice())==0 and cp_clocks_direct(id: 7, ids: ids.as_slice())==1 and cp_clocks_direct(id: 0, ids: ids.as_slice())==3 and cp_clocks_direct(id: 8, ids: ids.as_slice())==4
+
+pub fn test_cp_clocks_timer_boundaries() -> bool:
+	facets fuel
+	let negative=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(cp_clocks_later(a: negative, b: 0.0))!=0x8000000000000000: return false
+	if f64_to_bits(cp_clocks_later(a: 0.0, b: negative))!=0: return false
+	if cp_clocks_eval(flags: 31, phase: 2, gate_tag: 3, gate_bits: 1, failed: false)!=259: return false
+	if cp_clocks_eval(flags: 31, phase: 3, gate_tag: 3, gate_bits: 1, failed: false)!=5: return false
+	var before: FixedArray[u64,7]=fixed_new()
+	var after: FixedArray[u64,7]=fixed_new()
+	before[5]=1
+	after[5]=1
+	before[0]=1
+	after[0]=1
+	after[3]=f64_to_bits(14.0)
+	for i in 0..<4:
+		var flags: u32=0
+		if i==2: flags=2
+		if i==3: after[0]=0
+		if cp_clocks_finish(flags:, ms: 10, live: i!=0, ok: i!=1, nominal: 0.0, done: 50.0, cutoff: 100.0, advanced: before.as_slice(), old: b"", current: b"", edit slot: after.as_mut_slice())!=0: return false
+		if after[3]!=f64_to_bits(14.0) or after[6]!=0: return false
+	return true

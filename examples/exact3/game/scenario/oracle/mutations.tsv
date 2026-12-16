@@ -176,3 +176,5 @@ tree	if right>left: d=1	if right>left: d=0
 tree	if inner!=0: t[4*inner+2]=x	if false: t[4*inner+2]=x
 tree	ids[used]=next-1	ids[used]=next
 tree	src: b"FeedbackCoverageeventsresponses"	src: b"FeedbackCoverageeventsinternalx"
+shrink	times[trial[j]]>=base+st[7]	times[trial[j]]>base+st[7]
+resim	start+%offset	start+offset

@@ -1,0 +1,142 @@
+pub fn test_ses_resident_actor() -> bool:
+	var a=ses_state_new(7)
+	if ses_resident_turns(a)!=0: return false
+	let s=a.state
+	let tip=a.tip
+	if s.engine!=7 or s.generation!=1 or s.between!=0 or a.schema!=0 or a.edits!=0: return false
+	if tip.turns!=0 or tip.digest!=14695981039346656037: return false
+	let bad=ses_state_handle(edit actor: a, session: 8, op: 41, payload: 1, hosted: false, capacity: 10)
+	if bad.serial!=0: return false
+	let r=ses_state_handle(edit actor: a, session: 8, op: 21, payload: 4, hosted: false, capacity: 10)
+	if r.serial!=1 or r.session!=8 or r.epoch!=1 or r.payload!=4 or r.resource!=7 or r.op!=21 or r.capacity!=10: return false
+	let busy=ses_state_handle(edit actor: a, session: 8, op: 21, payload: 9, hosted: false, capacity: 1)
+	if busy.serial!=0: return false
+	var result=SesCompletion(session: 8, epoch: 1, serial: 1, status: 0, resource: 7, payload: 3, count: 10)
+	for i in 0..<5:
+		var invalid=result
+		if i==0: invalid.session=9
+		if i==1: invalid.epoch=2
+		if i==2: invalid.serial=0
+		if i==3: invalid.count=11
+		if i==4: invalid.status=6
+		let stale=ses_resident_complete(edit actor: a, request: r, answer: invalid)
+		if stale.status!=2 or stale.remaining!=10 or stale.published!=0 or a.pending!=1: return false
+	let ok=ses_resident_complete(edit actor: a, request: r, answer: result)
+	if ok.status!=0 or ok.attempts!=1 or ok.remaining!=0 or ok.published!=3 or a.pending!=0: return false
+	let duplicate=ses_resident_complete(edit actor: a, request: r, answer: result)
+	if duplicate.status!=2: return false
+	let next=ses_state_handle(edit actor: a, session: 8, op: 0, payload: 6, hosted: false, capacity: 11)
+	if next.serial!=2: return false
+	result.status=5
+	result.serial=2
+	let refused=ses_resident_complete(edit actor: a, request: next, answer: result)
+	return refused.status==5 and refused.published==0 and refused.remaining==1 and refused.detail==7
+
+pub fn test_ses_resident_routes() -> bool:
+	for i in 0..<49:
+		var a=ses_state_new(1)
+		let r=ses_state_handle(edit actor: a, session: 0, op: i, payload: 1, hosted: false, capacity: 9)
+		let other=i==22 or i==23 or i==24 or i==25 or i==31 or i==37 or i==38 or i==39 or i==40 or i==41 or i==48
+		if (r.serial==0)!=other: return false
+		if ses_resident_run_input(i)!=(i==1): return false
+		let host=i==17 or i==18 or i==19 or i==20
+		if ses_resident_retain(op: i, token: false, answered: true, accepted: true)!=host: return false
+		if ses_resident_retain(op: i, token: true, answered: true, accepted: false)!=(i==8 or i==17): return false
+		if ses_resident_retain(op: i, token: true, answered: false, accepted: false)!=(i==17): return false
+	var a=ses_state_new(1)
+	let hosted=ses_state_handle(edit actor: a, session: 0, op: 35, payload: 1, hosted: true, capacity: 0)
+	if hosted.serial!=0: return false
+	a.serial=18446744073709551615
+	let end=ses_state_handle(edit actor: a, session: 0, op: 35, payload: 1, hosted: false, capacity: 0)
+	return end.serial==0
+
+pub fn test_ses_resident_absorb() -> bool:
+	var a=ses_state_new(5)
+	var rows: FixedArray[SesResidentTurn,3]=fixed_new()
+	var reply: u32=42
+	let event=SesEntry(tag: 1, payload: 6, arrival: 8)
+	let deliver=SesEntry(tag: 3, payload: 7, arrival: 0)
+	let m=SesMounts(added: 1, removed: 0, ended: 1)
+	if ses_resident_absorb(edit actor: a, edit journal: rows.as_mut_slice(), entry: event, ticket: 3, admitted: 3, edit reply:, clock: false, refused: true, data: b"x", mounts: m)!=0: return false
+	let original=a.tip
+	if original.turns!=0 or original.digest!=14695981039346656037 or reply!=42: return false
+	if ses_resident_absorb(edit actor: a, edit journal: rows.as_mut_slice(), entry: event, ticket: 3, admitted: 3, edit reply:, clock: true, refused: true, data: b"x", mounts: m)!=0: return false
+	let clock=a.tip
+	if clock.turns!=1 or clock.digest!=ses_resident_digest(prefix: 0, data: b"x"): return false
+	if ses_resident_absorb(edit actor: a, edit journal: rows.as_mut_slice(), entry: deliver, ticket: 3, admitted: 3, edit reply:, clock: false, refused: true, data: b"y", mounts: m)!=0: return false
+	let last=rows[2]
+	let point=last.point
+	if last.ticket!=3 or last.reply!=42 or point.turns!=2 or reply!=0: return false
+	reply=3
+	if ses_resident_absorb(edit actor: a, edit journal: rows.as_mut_slice(), entry: deliver, ticket: 3, admitted: 3, edit reply:, clock: false, refused: false, data: b"z", mounts: m)!=1: return false
+	return reply==3 and ses_resident_turns(a)==3
+
+pub fn test_ses_resident_locate() -> bool:
+	var calls: FixedArray[SesResidentCall,3]=fixed_new()
+	var points: FixedArray[SesCheckpoint,4]=fixed_new()
+	for i in 0..<4:
+		points[i]=SesCheckpoint(turns: as_u64(i), digest: as_u64(i)+1)
+	var a=ses_state_new(7)
+	var s=a.state
+	s.journal=1
+	a.state=s
+	var e=SesBetween(turn: 1, tag: 0, payload: 2, arrival: 0, edit: 0, source: 0)
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 5, start: 0, size: 1, token: false)!=0: return false
+	e.tag=2
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 0, start: 0, size: 0, token: false)!=0: return false
+	e.turn=2
+	e.tag=0
+	s=a.state
+	s.journal=2
+	a.state=s
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 34, start: 1, size: 1, token: false)!=0: return false
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 8, start: 1, size: 1, token: true)!=1: return false
+	if a.edits!=1: return false
+	let point=ses_resident_checkpoint(moved: 1, prefix: 2, calls: calls.as_slice(), cursor: 2, data: b"AB")
+	if point.turns!=2 or point.digest!=ses_resident_digest(prefix: 2, data: b"A"): return false
+	let first=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"AB", wanted: 2, extra: 1, resume: false, from_n: 0, from_cursor: 0)
+	if first.found!=1 or first.n!=1 or first.cursor!=2 or first.selected!=0: return false
+	let prev=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"AB", wanted: 2, extra: 1, resume: true, from_n: 1, from_cursor: 2)
+	if prev.n!=1 or prev.cursor!=1 or prev.selected!=0: return false
+	let next=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"AB", wanted: 2, extra: 1, resume: true, from_n: 1, from_cursor: 0)
+	if next.n!=2 or next.cursor!=0 or next.selected!=0: return false
+	let missing=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"AB", wanted: 2, extra: 1, resume: true, from_n: 2, from_cursor: 0)
+	return missing.found==0
+
+pub fn test_ses_resident_reject_unsolicited() -> bool:
+	var a=ses_state_new(1)
+	let request=SesRequest(session: 1, epoch: 1, serial: 0, op: 3, resource: 1, payload: 0, capacity: 0)
+	let answer=SesCompletion(session: 1, epoch: 1, serial: 0, status: 0, resource: 1, payload: 1, count: 0)
+	let invalid=ses_resident_complete(edit actor: a, request:, answer:)
+	if invalid.status!=2 or invalid.published!=0: return false
+	let issued=ses_state_handle(edit actor: a, session: 1, op: 3, payload: 0, hosted: false, capacity: 0)
+	let wrong=ses_resident_complete(edit actor: a, request:, answer:)
+	return wrong.status==2 and issued.serial==1 and a.pending==1
+
+pub fn test_ses_resident_prefix_limits() -> bool:
+	var a=ses_state_new(1)
+	var calls: FixedArray[SesResidentCall,4]=fixed_new()
+	var e=SesBetween(turn: 0, tag: 0, payload: 1, arrival: 0, edit: 0, source: 0)
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 8, start: 0, size: 1, token: false)!=0: return false
+	if a.edits!=0: return false
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 8, start: 0, size: 1, token: true)!=0: return false
+	if a.edits!=1: return false
+	a.edits=18446744073709551615
+	if ses_resident_journal_call(edit actor: a, edit between: calls.as_mut_slice(), entry: e, op: 34, start: 0, size: 0, token: false)!=5: return false
+	e.tag=2
+	calls[0]=SesResidentCall(entry: e, op: 5, start: 7, size: 3, serial: 0)
+	let skipped=ses_resident_checkpoint(moved: 0, prefix: 8, calls: calls.as_slice(), cursor: 1, data: b"")
+	if skipped.turns!=0 or skipped.digest!=8: return false
+	for i in 0..<3:
+		e.tag=0
+		var start: u32=0
+		var size: u32=0
+		if i==0: e.tag=3
+		if i==1: start=1
+		if i==2: size=1
+		calls[0]=SesResidentCall(entry: e, op: 5, start:, size:, serial: 0)
+		let bad=ses_resident_checkpoint(moved: 0, prefix: 8, calls: calls.as_slice(), cursor: 1, data: b"")
+		if bad.turns!=18446744073709551615 or bad.digest!=0: return false
+	var points: FixedArray[SesCheckpoint,1]=fixed_new()
+	let large=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"", wanted: 4294967296, extra: 4294967296, resume: false, from_n: 0, from_cursor: 0)
+	return large.found==0

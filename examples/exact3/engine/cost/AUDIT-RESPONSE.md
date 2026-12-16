@@ -1,8 +1,8 @@
 # Response to the engine-cost audit
 
-The review covered revision 513a16a27. The rerun uses the compiler and
-Lean checker from Update 5. [Evidence](evidence.json) records their
-identities, the Rust pin and toolchain, the host and every suite result.
+The review covered revision 513a16a27. The original response below
+records the Update 5 run. [Evidence](evidence.json) and
+[research](research.md) give the current Update 7 counts and pins.
 The audit confirmed counter.rs and resident.rs at rung 2. The remaining
 two source files stay partial. No row was promoted on the basis of the
 review alone.
@@ -118,9 +118,9 @@ rows, in all three edit modes, with exact storage and one byte less.
 ## Remaining ownership and integration
 
 The Scene dependency still lacks complete incremental Snapshot storage
-and side tables. Rust projects revisions, compares opaque Tables and
-materializes Sample. The JSON writer is K. Rust still parses its bytes
-into the returned serde_json Value. Contract CLI's driver is untouched.
+and side tables. As of Update 7, Rust lends raw facts, compares opaque
+Tables and materializes Sample. K projects the keys and both writes and
+decodes the report. Rust constructs Value from typed records. Contract CLI's driver is untouched.
 The specialized 1,581-byte Rows plan does not implement a general
 compiler. The pinned virtualized Rows test still searches for a line
 without its colon. No assertion, threshold or fixture was changed.

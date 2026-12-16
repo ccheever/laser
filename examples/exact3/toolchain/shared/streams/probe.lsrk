@@ -1,0 +1,110 @@
+from "xtc_streams.lsrk" import XtcGzipWriter, xtc_gzip_writer_make, XtcTarReader, xtc_tar_reader_make, XtcBootstrapCommand, xtc_bootstrap_command_make, xtc_gzip_advance, xtc_tar_next, xtc_command_airgap
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_gzip_writer_make(source: 1,output: 3,cursor: 0x100000003,length: 0x100000004,phase: 4)
+	if edge0.source!=1: return false
+	let edge1=xtc_gzip_writer_make(source: 2,output: 1,cursor: 0x100000003,length: 0x100000004,phase: 4)
+	if edge1.output!=1: return false
+	let edge2=xtc_gzip_writer_make(source: 2,output: 3,cursor: 0x100000003,length: 0x100000004,phase: 1)
+	if edge2.phase!=1: return false
+	let high2=xtc_gzip_writer_make(source: 2,output: 3,cursor: 0x100000003,length: 0x100000004,phase: 4)
+	if high2.phase!=4: return false
+	let rgzipwriter=xtc_gzip_writer_make(source: 2,output: 3,cursor: 0x100000003,length: 0x100000004,phase: 4)
+	if rgzipwriter.source!=2 or rgzipwriter.output!=3 or rgzipwriter.cursor!=0x100000003 or rgzipwriter.length!=0x100000004 or rgzipwriter.phase!=4: return false
+	let edge4=xtc_tar_reader_make(source: 1,offset: 0x100000002,limit: 0x100000003)
+	if edge4.source!=1: return false
+	let rtarreader=xtc_tar_reader_make(source: 2,offset: 0x100000002,limit: 0x100000003)
+	if rtarreader.source!=2 or rtarreader.offset!=0x100000002 or rtarreader.limit!=0x100000003: return false
+	let edge5=xtc_bootstrap_command_make(entry: 1,args: 3,app: 4,path: 5,root: 6,cache: 7,origin: 8)
+	if edge5.entry!=1: return false
+	let edge6=xtc_bootstrap_command_make(entry: 2,args: 1,app: 4,path: 5,root: 6,cache: 7,origin: 8)
+	if edge6.args!=1: return false
+	let edge7=xtc_bootstrap_command_make(entry: 2,args: 3,app: 1,path: 5,root: 6,cache: 7,origin: 8)
+	if edge7.app!=1: return false
+	let edge8=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 1,root: 6,cache: 7,origin: 8)
+	if edge8.path!=1: return false
+	let edge9=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 1,cache: 7,origin: 8)
+	if edge9.root!=1: return false
+	let edge10=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 6,cache: 1,origin: 8)
+	if edge10.cache!=1: return false
+	let edge11=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 6,cache: 7,origin: 1)
+	if edge11.origin!=1: return false
+	let rbootstrapcommand=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 6,cache: 7,origin: 8)
+	if rbootstrapcommand.entry!=2 or rbootstrapcommand.args!=3 or rbootstrapcommand.app!=4 or rbootstrapcommand.path!=5 or rbootstrapcommand.root!=6 or rbootstrapcommand.cache!=7 or rbootstrapcommand.origin!=8: return false
+	return true
+
+pub fn test_streams() -> bool:
+	facets no_gc, fuel
+	for n in 0..<4:
+		var w=xtc_gzip_writer_make(source: 1,output: 2,cursor: 0,length: as_u64(n),phase: 1)
+		if xtc_gzip_advance(edit row: w,op: 2,n: 0,ok: true)!=255: return false
+		if xtc_gzip_advance(edit row: w,op: 1,n: as_u64(n)+1,ok: true)!=255: return false
+		if n>0:
+			if xtc_gzip_advance(edit row: w,op: 1,n: 0,ok: true)!=255: return false
+		if n>1:
+			if xtc_gzip_advance(edit row: w,op: 1,n: 1,ok: true)!=1: return false
+		let left=w.length-w.cursor
+		if xtc_gzip_advance(edit row: w,op: 1,n: left,ok: true)!=2: return false
+		if xtc_gzip_advance(edit row: w,op: 2,n: 1,ok: true)!=255: return false
+		if xtc_gzip_advance(edit row: w,op: 2,n: 0,ok: n!=0)!=3 and n!=0: return false
+		if (w.phase==4)!=(n==0): return false
+		let op=w.phase
+		if xtc_gzip_advance(edit row: w,op:,n: 0,ok: false)!=255: return false
+		let c=xtc_bootstrap_command_make(entry: 1,args: 2,app: 3,path: 4,root: 5,cache: 6,origin: 7)
+		if (xtc_command_airgap(row: c,airgapped: n>=2,location: n%2==1)==7)!=(n==2): return false
+	for i in 0..<1026:
+		let size=as_u64(i)
+		let want=((size+511)/512+1)*512
+		var t=xtc_tar_reader_make(source: 1,offset: 0,limit: want-1)
+		if xtc_tar_next(edit row: t,size:) or t.offset!=0: return false
+		t.limit=want
+		if not xtc_tar_next(edit row: t,size:) or t.offset!=want: return false
+		if xtc_tar_next(edit row: t,size: 0): return false
+	var t=xtc_tar_reader_make(source: 1,offset: 0,limit: 0xffffffffffffffff)
+	return not xtc_tar_next(edit row: t,size: 0xffffffffffffffff)
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_streams(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_streams_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_gzip_writer_make(source: v,output: 3,cursor: 0x100000003,length: 0x100000004,phase: 4)
+		return z.source
+	if op==1:
+		let z=xtc_gzip_writer_make(source: 2,output: v,cursor: 0x100000003,length: 0x100000004,phase: 4)
+		return z.output
+	if op==2:
+		let z=xtc_gzip_writer_make(source: 2,output: 3,cursor: 0x100000003,length: 0x100000004,phase: v)
+		return z.phase
+	if op==4:
+		let z=xtc_tar_reader_make(source: v,offset: 0x100000002,limit: 0x100000003)
+		return z.source
+	if op==5:
+		let z=xtc_bootstrap_command_make(entry: v,args: 3,app: 4,path: 5,root: 6,cache: 7,origin: 8)
+		return z.entry
+	if op==6:
+		let z=xtc_bootstrap_command_make(entry: 2,args: v,app: 4,path: 5,root: 6,cache: 7,origin: 8)
+		return z.args
+	if op==7:
+		let z=xtc_bootstrap_command_make(entry: 2,args: 3,app: v,path: 5,root: 6,cache: 7,origin: 8)
+		return z.app
+	if op==8:
+		let z=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: v,root: 6,cache: 7,origin: 8)
+		return z.path
+	if op==9:
+		let z=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: v,cache: 7,origin: 8)
+		return z.root
+	if op==10:
+		let z=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 6,cache: v,origin: 8)
+		return z.cache
+	if op==11:
+		let z=xtc_bootstrap_command_make(entry: 2,args: 3,app: 4,path: 5,root: 6,cache: 7,origin: v)
+		return z.origin
+	return 255

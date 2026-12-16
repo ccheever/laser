@@ -55,7 +55,7 @@ fn main() {
         Results::default(),
         Results::default(),
     );
-    let doc = json!({"g":{"x":"U32","str":{"str":123},"b":"Bool","opt":{"option":"U64"},"rows":{"seq":"I32"},"bad":null,"":{"record":[["x","F64"]]},"nested":{"array":[3,{"seq":"I16"}]},"wide":"I64"}});
+    let doc = json!({"g":{"x":"U32","str":{"str":123},"b":"Bool","opt":{"option":"U64"},"rows":{"seq":"I32"},"bad":null,"object":{"record":{}},"empty":{"record":[]},"":{"record":[["x","F64"]]},"nested":{"array":[3,{"seq":"I16"}]},"wide":"I64"}});
     let plan = program(&doc);
     let canonical = doc.to_string();
     let types: Vec<u32> = plan
@@ -104,6 +104,10 @@ fn main() {
             "xn--bcher-kva",
             "bücher.test",
             "東京.example",
+            "مثال.example",
+            "हिन्दी.example",
+            "aا.example",
+            "िह.example",
             "a。b",
             "b%C3%BCcher",
             "[::1]",
@@ -208,7 +212,7 @@ fn main() {
             "null",
         ]);
         let topic = r.word(&[
-            "x", "b", "str", "opt", "rows", "bad", "", "nested", "wide", "missing",
+            "x", "b", "str", "opt", "rows", "bad", "", "nested", "wide", "missing", "object", "empty",
         ]);
         let literal = match r.draw(12) {
             0 => format!("\"{topic}{control}\""),
@@ -237,6 +241,7 @@ fn main() {
                 "rows" => "5",
                 "nested" => "13",
                 "" => "14",
+                "object" | "empty" => "12",
                 _ => "3",
             }
             .to_owned(),

@@ -1,32 +1,44 @@
-// Binding rows precede exactly the operand over which they bind. A
-// binder is active until its containing scope ends, including shadowing.
-fn cl_g_bound(x: Slice[u8], root, ident: u32) -> bool:
+record ClGroupsBinding:
+  name: u32
+  finish: u32
+
+// Preorder places the binders before their operand. Remove a scope
+// before visiting the first occurrence in its next sibling.
+fn cl_g_collect(x: Slice[u8], root: u32, edit reads: Arena[u32]) -> bool:
+  var active:Arena[ClGroupsBinding]=arena_new(0)
   var i=root
-  let word=x.tail(ident+9).take(cl_g_body(x:, p: ident)-ident-9)
-  while i<ident:
-    let end=cl_g_end(x:, p: i)
-    if end<=ident:
-      i=end
-    else:
-      if cl_g_kind(x:, p: i)==21:
-        var j=cl_g_body(x:, p: i)
-        while j<ident:
-          if cl_g_kind(x:, p: j)!=22: break
-          if cl_g_is(x:, p: j, s: word): return true
-          j=cl_g_end(x:, p: j)
-      i=cl_g_body(x:, p: i)
-  return false
+  let end=cl_g_end(x:, p: root)
+  while i<end:
+    while active.len>0 and active.at(active.len-1).finish<=i:
+      active.pop()
+    let kind=cl_g_kind(x:, p: i)
+    let next=cl_g_body(x:, p: i)
+    if kind==21:
+      let finish=cl_g_end(x:, p: i)
+      i=next
+      while i<finish and cl_g_kind(x:, p: i)==22:
+        if not active.push(ClGroupsBinding(name: i, finish:)): return false
+        i=cl_g_end(x:, p: i)
+      continue
+    if kind==13:
+      var free=true
+      for j in 0..<active.len:
+        if cl_g_same_name(x:, a: active.at(j).name, b: i):
+          free=false
+          break
+      if free and not reads.push(i): return false
+    i=next
+  return true
 
 pub fn cl_disabled_look_free_reads(x: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
-  let end=cl_g_end(x:, p: root)
+  var reads:Arena[u32]=arena_new(0)
+  if not cl_g_collect(x:, root:, edit reads:): return CL_NONE-2
   var pos:u32=0
-  var i=root
-  while i<end:
-    if cl_g_kind(x:, p: i)==13 and not cl_g_bound(x:, root:, ident: i):
-      let name=x.tail(i+9).take(cl_g_body(x:, p: i)-i-9)
-      pos=cl_g_put(edit dst:, pos:, v: name.len)
-      pos=cl_put(edit dst:, pos:, part: name)
-    i=cl_g_body(x:, p: i)
+  for j in 0..<reads.len:
+    let i=reads.at(j)
+    let name=x.tail(i+9).take(cl_g_body(x:, p: i)-i-9)
+    pos=cl_g_put(edit dst:, pos:, v: name.len)
+    pos=cl_put(edit dst:, pos:, part: name)
   return pos
 
 const CL_GROUPS_PAINT: Slice[u8]=b"color\x00background\x00background-color\x00background-image\x00border\x00border-top\x00border-right\x00border-bottom\x00border-left\x00border-color\x00border-top-color\x00border-right-color\x00border-bottom-color\x00border-left-color\x00filter\x00"
@@ -41,27 +53,39 @@ fn cl_g_member(x: Slice[u8], p: u32, names: Slice[u8]) -> bool:
       a=i+1
   return false
 
-fn cl_g_reads(x: Slice[u8], root: u32, name: Slice[u8]) -> bool:
-  var i=root
-  let end=cl_g_end(x:, p: root)
-  while i<end:
-    if cl_g_kind(x:, p: i)==13 and cl_g_is(x:, p: i, s: name) and not cl_g_bound(x:, root:, ident: i): return true
-    i=cl_g_body(x:, p: i)
-  return false
+// At most one entry per free occurrence and more than twice as many
+// slots. Compare the complete spelling even on a hash collision.
+fn cl_g_read_slot(x: Slice[u8], p: u32, slots: Arena[u32]) -> u32:
+  let name=x.tail(p+9).take(cl_g_body(x:, p:)-p-9)
+  var i=as_u32(base_fnv64(prior: 0xcbf29ce484222325, s: name))%slots.len
+  while slots.at(i)!=CL_NONE:
+    if cl_g_is(x:, p: slots.at(i), s: name): break
+    i+=1
+    if i==slots.len: i=0
+  return i
 
-pub fn cl_disabled_look_styled(x: Slice[u8], attrs: u32) -> bool:
+pub fn cl_disabled_look_styled(x: Slice[u8], attrs: u32) -> u32:
   let e=cl_g_value(x:, attrs:, key: b"disabled")
-  if e==CL_NONE: return false
-  if cl_g_has(x:, attrs:, key: b"opacity"): return true
-  var i=e
-  let end=cl_g_end(x:, p: e)
-  while i<end:
-    let next=cl_g_body(x:, p: i)
-    if cl_g_kind(x:, p: i)==13 and not cl_g_bound(x:, root: e, ident: i):
-      let name=x.tail(i+9).take(next-i-9)
-      var a=cl_g_body(x:, p: attrs)
-      while a<cl_g_end(x:, p: attrs):
-        if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT) and cl_g_reads(x:, root: a, name:): return true
-        a=cl_g_end(x:, p: a)
-    i=next
-  return false
+  if e==CL_NONE: return 0
+  if cl_g_has(x:, attrs:, key: b"opacity"): return 1
+  var reads:Arena[u32]=arena_new(0)
+  if not cl_g_collect(x:, root: e, edit reads:): return CL_NONE-2
+  if reads.len==0: return 0
+  var slots:Arena[u32]=arena_new(0)
+  let capacity=reads.len*2+1
+  for i in 0..<capacity:
+    if not slots.push(CL_NONE): return CL_NONE-2
+  for i in 0..<reads.len:
+    let p=reads.at(i)
+    let at=cl_g_read_slot(x:, p:, slots:)
+    slots[at]=p
+  var a=cl_g_body(x:, p: attrs)
+  while a<cl_g_end(x:, p: attrs):
+    if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT):
+      let start=reads.len
+      if not cl_g_collect(x:, root: a, edit reads:): return CL_NONE-2
+      for i in start..<reads.len:
+        let at=cl_g_read_slot(x:, p: reads.at(i), slots:)
+        if slots.at(at)!=CL_NONE: return 1
+    a=cl_g_end(x:, p: a)
+  return 0

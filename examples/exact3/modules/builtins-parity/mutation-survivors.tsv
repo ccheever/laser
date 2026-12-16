@@ -5,3 +5,4 @@ codec.lsrk	489	or	and	bi_scan already proved the key ends at a colon after skipp
 codec.lsrk	225	<	<=	The extra EOF attempt calls bi_unit with at equal to s.len. Its immediate zero produces the same BI_BAD as falling out of the loop.
 codec.lsrk	491	>=	>	The successful syntax pass requires a value after the colon. Its first byte precedes the closing brace.
 codec.lsrk	511	p>=s.len	false	After a complete array or map value a comma or closing delimiter remains. Both syntax passes enforce this before projection.
+pages.lsrk	12	>	>=	Only n=0x7fffffff changes branches. The other branch computes 2*n+1, also 0xffffffff at that input.

@@ -1,0 +1,53 @@
+// Rectangles are stored in status, navigation, caption, cutout order.
+@export_abi
+pub fn ash_union(a,b: u32) -> u32:
+	if b>a: return b
+	return a
+
+@export_abi
+pub fn ash_extent(w,h: u32) -> bool:
+	return w>=1 and w<=8192 and h>=1 and h<=8192
+
+fn ash_finite(v: f32) -> bool:
+	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+
+@export_abi
+pub fn ash_density(bits: u32) -> bool:
+	if bits==0 or bits>=0x7f800000: return false
+	return true
+
+fn ash_project(px: u32, density: f32) -> f32:
+	return f64_to_f32(u32_to_f64(px))/density
+
+fn ash_rounds_to(back, n: f64) -> bool:
+	return back>=n-0.5 and back<n+0.5
+
+// Publish all nine fields only after both axes and every inset pass.
+// A positive f32 rounds to the requested integer in [n-0.5,n+0.5).
+@export_abi
+pub fn ash_derive(w,h,bits: u32, rects: Slice[u32], edit dest: Slice[u32]) -> bool:
+	facets fuel
+	if rects.len!=16 or dest.len!=9: return false
+	if not ash_density(bits): return false
+	if not ash_extent(w: w, h: h): return false
+	let density=f32_from_bits(bits)
+	var tmp: FixedArray[u32, 9]=fixed_new()
+	tmp[0]=w
+	tmp[1]=h
+	tmp[2]=bits
+	for i in 0..<2:
+		let px=tmp[i]
+		let points=ash_project(px: px, density: density)
+		let back=f32_to_f64(points*density)
+		let n=u32_to_f64(px)
+		if not ash_rounds_to(back: back, n: n): return false
+		tmp[i+3]=f32_to_bits(points)
+	for i in 0..<4:
+		let bars=ash_union(a: rects[i], b: rects[i+4])
+		let rest=ash_union(a: rects[i+8], b: rects[i+12])
+		let side=ash_project(px: ash_union(a: bars, b: rest), density: density)
+		if not ash_finite(side): return false
+		tmp[i+5]=f32_to_bits(side)
+	for i in 0..<9:
+		dest[i]=tmp[i]
+	return true
