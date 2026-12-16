@@ -60,24 +60,18 @@ retention and lowering projections have portable differential evidence.
 ## Audit scope
 
 The run used macOS arm64. Linux x86-64 was unavailable here.
-The generated bindings guard the u32 slice bound. The scratch
-facade caps growth there. No end-to-end result covers streaming
-a field of 2^32 bytes or more. The group owns no production panic
-or state recovery path. Testing refusal at the public boundary
-does not establish portability of every provider.
+Long bytecode and its linked text now use bounded K calls with
+wide program counters and jump lookup across page boundaries.
+The checks cover small pages, real 4096-step boundaries and wide
+offsets. They do not allocate a multi-gigabyte wire. The separate
+value, stack and schema scratch buffers still have an ABI ceiling.
+This group claims no production panic or state recovery path.
 
-A runtime early return at a reached binding is tested separately
-from dropping its trace from a passing case. The latter experiment
-covers a missing receipt. It does not install a second implementation
-which calls K and then replaces the answer with Rust.
-
-At aa4e82d684, the all-group ledger check stops in the clocks group.
-The same script accepts this group alongside the index in isolation.
-See NOTES.md for the cross-group path issue.
-
-```text
-AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))
-```
+The negative control substitutes the original Rust one_nan after
+calling K. Other bindings are challenged with a default or an error
+after a successful K return. This tests that each witness depends
+on that result. It cannot prove use of every field of every result.
+The all-group ledger issue reported at aa4e82d684 is resolved.
 
 ## Friction
 
@@ -105,3 +99,10 @@ patch or change to the shared schema is requested.
   probe checked the current thread. A static name filter in the
   generated modules fixes this. Defining that filter outside ffi
   failed with E0425 during the standalone build.
+- LSR0105 in ce_dec_inverse came from the selector truncating the
+  joined function at an internal blank line. Keeping the indented
+  continuation preserves the original final return. No K change to
+  ce_dec_inverse was necessary.
+- The refreshed redirect graph initially failed with LSR0102 for
+  loc_check_table, loc_reply and base_validate. Following the route
+  order through declarations and joining the shared text fixed it.
