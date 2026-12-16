@@ -1,0 +1,106 @@
+from "svg_core.lsrk" import SvgPath, SvgSeg, SvgTransform, SvgBox, SvgAffine, svg_segment, svg_get_transform, svg_view_box_transform
+
+// One cursor per caller-owned word slice. Offsets survive a copy of the used prefix.
+pub record SvgStorage:
+	used: u32
+
+pub record SvgPathRef:
+	first: u32
+	segments: u32
+	commands: u32
+	whole: u32
+
+pub record SvgCommand:
+	verb: u32
+	first: u32
+	end: u32
+	a: f32
+	b: f32
+	c: f32
+	d: f32
+	e: f32
+	f: f32
+	g: f32
+
+pub record SvgTransformList:
+	first: u32
+	count: u32
+
+// Commit both runs together, only after checking both input and output lengths.
+// An empty command run is valid for caller-built geometry.
+pub fn svg_retain_path(p: SvgPath,rows,cmds: Slice[u32],edit pool: SvgStorage,edit words: Slice[u32]) -> SvgPathRef:
+	certify no_alloc
+	let bad=SvgPathRef(first: 0,segments: 0xffffffff,commands: 0,whole: 0)
+	let first=pool.used
+	if p.full or first>words.len: return bad
+	if p.segments>rows.len/7 or p.commands>cmds.len/9: return bad
+	let n=p.segments*7
+	let m=p.commands*9
+	if n>words.len-first or m>words.len-first-n: return bad
+	let start=first+n
+	for i in 0..<n: words[first+i]=rows[i]
+	for i in 0..<m: words[start+i]=cmds[i]
+	pool.used=start+m
+	var whole: u32=0
+	if p.whole: whole=1
+	return SvgPathRef(first:,segments: p.segments,commands: p.commands,whole:)
+
+pub fn svg_path_segment(p: SvgPathRef,words: Slice[u32],index: u32) -> SvgSeg:
+	certify no_alloc
+	if index>=p.segments or p.first>words.len or p.segments>(words.len-p.first)/7:
+		return SvgSeg(kind: 0,x1: 0.0,y1: 0.0,x2: 0.0,y2: 0.0,x: 0.0,y: 0.0)
+	return svg_segment(rows: words,i: p.first+index*7)
+
+// The half-open range counts segments relative to this path. Equal ends
+// preserve authored commands which emitted no segment.
+pub fn svg_path_command(p: SvgPathRef,words: Slice[u32],index: u32) -> SvgCommand:
+	certify no_alloc
+	let bad=SvgCommand(verb: 0,first: 0,end: 0,a: 0.0,b: 0.0,c: 0.0,d: 0.0,e: 0.0,f: 0.0,g: 0.0)
+	if index>=p.commands or p.first>words.len or p.segments>(words.len-p.first)/7: return bad
+	let start=p.first+p.segments*7
+	if p.commands>(words.len-start)/9: return bad
+	let i=start+index*9
+	var first: u32=0
+	if index!=0: first=words[i-1]
+	let end=words[i+8]
+	if first>end or end>p.segments: return bad
+	return SvgCommand(verb: words[i],first:,end:,a: f32_from_bits(words[i+1]),b: f32_from_bits(words[i+2]),c: f32_from_bits(words[i+3]),d: f32_from_bits(words[i+4]),e: f32_from_bits(words[i+5]),f: f32_from_bits(words[i+6]),g: f32_from_bits(words[i+7]))
+
+pub fn svg_retain_transforms(rows: Slice[u32],n: u32,edit pool: SvgStorage,edit words: Slice[u32]) -> SvgTransformList:
+	certify no_alloc
+	let first=pool.used
+	if first>words.len or n>rows.len/7 or n>(words.len-first)/7:
+		return SvgTransformList(first: 0,count: 0xffffffff)
+	let size=n*7
+	for i in 0..<size: words[first+i]=rows[i]
+	pool.used=first+size
+	return SvgTransformList(first:,count: n)
+
+// Build or replace a transform in a row buffer. The index counts rows.
+pub fn svg_write_transform(edit rows: Slice[u32],index: u32,t: SvgTransform) -> bool:
+	certify no_alloc
+	if index>=rows.len/7 or t.kind<1 or t.kind>5: return false
+	let i=index*7
+	rows[i]=t.kind
+	rows[i+1]=f32_to_bits(t.x)
+	rows[i+2]=f32_to_bits(t.y)
+	rows[i+3]=f32_to_bits(t.z)
+	rows[i+4]=f32_to_bits(t.d)
+	rows[i+5]=f32_to_bits(t.e)
+	rows[i+6]=f32_to_bits(t.f)
+	return true
+
+pub fn svg_transform_at(list: SvgTransformList,words: Slice[u32],index: u32) -> SvgTransform:
+	certify no_alloc
+	if index>=list.count or list.first>words.len or list.count>(words.len-list.first)/7:
+		return SvgTransform(kind: 0,x: 0.0,y: 0.0,z: 0.0,d: 0.0,e: 0.0,f: 0.0)
+	return svg_get_transform(rows: words,i: list.first+index*7)
+
+pub fn svg_view_box_rect(v,dst: SvgBox,s: Slice[u8]) -> SvgAffine:
+	certify no_alloc
+	var m=svg_view_box_transform(v:,s:,width: dst.width,height: dst.height)
+	if not dst.ok: m.ok=false
+	if not m.ok: return m
+	if dst.x!=0.0: m.e=m.e+dst.x
+	if dst.y!=0.0: m.f=m.f+dst.y
+	return m

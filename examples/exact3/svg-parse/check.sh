@@ -19,6 +19,7 @@ before=$(tool_digest)
 (cd "$R" && cargo test --offline --locked --release -p exact-svg-parse) 2>&1 | tee "$D/stock.log"
 bash oracle/reference.sh 2>&1 | tee "$D/reference.log"
 bash oracle/run.sh 2>&1 | tee "$D/svg.log"
+bash oracle/shared.sh 2>&1 | tee "$D/shared.log"
 python3 oracle/mutate.py 2>&1 | tee "$D/mutations.log"
 bash oracle/integrate.sh 2>&1 | tee "$D/integration.log"
 "$D/arcs" >"$D/rust-arcs.txt" 2>"$D/arcs.log" || { cat "$D/arcs.log"; exit 1; }

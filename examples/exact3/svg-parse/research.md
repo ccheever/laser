@@ -345,3 +345,38 @@ Compiler 2f0700f0 diagnosed the optional embedded-schema development
 Wasm probe. Its 65,712-byte frame exceeded the 65,536-byte default.
 Using `--wasm-ld-arg=-zstack-size=131072` passed the probe (1/1).
 The exported generator uses caller storage and needs no larger stack.
+
+## Public imports for kernel/style
+
+The four requests in style's NEEDS.md overlap on shape.rs and
+transform.rs. The provider's [exports](EXPORTS.md) cover the existing
+types plus a K storage cursor, two numeric references and a typed
+command projection. No style code or SVG coverage rows changed.
+A path and a transform list can share the same u32 buffer. Reads use
+word offsets after growth. An unsuccessful append publishes no words.
+
+The original parser, mathematical kernels and numeric conversions
+remain the source for the generated public modules. The publisher
+selects dependencies from committed K, adds module boundaries and
+declares the public contracts. The consumer runs on the published
+files. Its check also regenerates both platform options and compares
+them byte for byte with the distributed modules. The handwritten
+storage operations are in shared/svg_storage.lsrk.
+
+During development the first import probe lacked the svg_is helper
+and reported LSR0102. It also imported an unused SvgBox (LSR0202).
+The publisher now includes the helper. An early test used the unknown
+conversion as_f64 and now increments an f32 value. A release check of
+the split graph initially failed with `svg_rotate failed certify no_alloc`
+and similar messages. After a probe without the affected annotations,
+a two-module example showed that the imported callee must declare the
+contract too. All exported K functions now declare it. This change
+preserves the implementation bodies and the original joined checks.
+
+The first 40 edits from kmutate on the new storage code left seven
+survivors. Shortening just one source while providing sufficient
+destination space isolates the two input guards. Checking a refused
+rectangle's translation and the sign of both zero translations catches
+three further faults. The three [equivalent edits](mutation-survivors.tsv)
+only reject views which already have too few words for a result.
+The earlier discovery run on unchanged canonical code remains separate.

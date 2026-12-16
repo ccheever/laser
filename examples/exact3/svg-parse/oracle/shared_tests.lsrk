@@ -1,0 +1,175 @@
+from "svg_core.lsrk" import SvgPath, SvgSeg, SvgAffine, SvgBox, SvgPoint, SvgTransform, svg_parse_d, svg_store, svg_length, svg_bounds, svg_transformed, svg_parse_transforms, svg_matrix, svg_is_finite, svg_css, svg_parse_view_box, svg_apply, svg_identity, svg_is_identity, svg_mul, svg_invert, svg_translate, svg_scale, svg_rotate
+from "svg_storage.lsrk" import SvgStorage, SvgPathRef, SvgCommand, SvgTransformList, svg_retain_path, svg_path_segment, svg_path_command, svg_retain_transforms, svg_transform_at, svg_write_transform, svg_view_box_rect
+
+@export_abi
+fn test_svg_shared_storage() -> bool:
+	var rows: FixedArray[u32,21]=fixed_new()
+	var cmds: FixedArray[u32,36]=fixed_new()
+	var words: FixedArray[u32,72]=fixed_new()
+	var pool=SvgStorage(used: 1)
+	words[0]=123
+	let p=svg_parse_d(s: b"M0 0l3 4ZZ",edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice())
+	let path=svg_retain_path(p:,rows: rows.as_slice(),cmds: cmds.as_slice(),edit pool:,edit words: words.as_mut_slice().take_mut(58))
+	if path.first!=1 or path.segments!=3 or path.commands!=4 or path.whole!=1 or pool.used!=58: return false
+	let n=svg_parse_transforms(s: b"translate(3,4) scale(2)",edit rows: rows.as_mut_slice())
+	let list=svg_retain_transforms(rows: rows.as_slice(),n:,edit pool:,edit words: words.as_mut_slice())
+	if list.first!=58 or list.count!=2 or pool.used!=72 or words[0]!=123: return false
+	for i in 0..<21: rows[i]=0
+	for i in 0..<36: cmds[i]=0
+	let all=words.as_slice()
+	let line=svg_path_segment(p: path,words: all,index: 1)
+	if line.kind!=2 or line.x!=3.0 or line.y!=4.0: return false
+	let start=svg_path_command(p: path,words: all,index: 0)
+	if start.verb!=77 or start.first!=0 or start.end!=1: return false
+	let cmd=svg_path_command(p: path,words: all,index: 1)
+	if cmd.verb!=76 or cmd.first!=1 or cmd.end!=2 or cmd.a!=3.0 or cmd.b!=4.0: return false
+	let close=svg_path_command(p: path,words: all,index: 3)
+	if close.verb!=90 or close.first!=3 or close.end!=3: return false
+	let segs=all.tail(path.first)
+	if svg_length(rows: segs,n: path.segments)!=10.0: return false
+	let b=svg_bounds(rows: segs,n: path.segments)
+	if not b.ok or b.width!=3.0 or b.height!=4.0: return false
+	let functions=all.tail(list.first)
+	let t=svg_transform_at(list:,words: all,index: 1)
+	if t.kind!=3 or t.x!=2.0 or t.y!=2.0: return false
+	if not svg_is_finite(rows: functions,n: list.count): return false
+	let m=svg_matrix(rows: functions,n: list.count)
+	if not m.ok or svg_transformed(rows: segs,n: path.segments,m:,edit dst: rows.as_mut_slice())!=3: return false
+	if rows[12]!=f32_to_bits(9.0) or rows[13]!=f32_to_bits(12.0): return false
+	var css: FixedArray[u8,64]=fixed_new()
+	let end=svg_css(rows: functions,n: list.count,edit dst: css.as_mut_slice())
+	let expected=b"translate(3px, 4px) scale(2, 2)"
+	return end==expected.len and css.as_slice().eq_at(0,b"translate(3px, 4px) scale(2, 2)")
+
+@export_abi
+fn test_svg_shared_projection() -> bool:
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmds: FixedArray[u32,9]=fixed_new()
+	var words: FixedArray[u32,17]=fixed_new()
+	let seg=SvgSeg(kind: 3,x1: 1.0,y1: 2.0,x2: 3.0,y2: 4.0,x: 5.0,y: 6.0)
+	if not svg_store(edit rows: rows.as_mut_slice(),i: 0,v: seg): return false
+	cmds[0]=65
+	var x: f32=1.0
+	for i in 1..<8:
+		cmds[i]=f32_to_bits(x)
+		x=x+1.0
+	cmds[8]=1
+	var pool=SvgStorage(used: 1)
+	let p=SvgPath(segments: 1,commands: 1,whole: false,full: false)
+	let saved=svg_retain_path(p:,rows: rows.as_slice(),cmds: cmds.as_slice(),edit pool:,edit words: words.as_mut_slice())
+	if saved.whole!=0 or pool.used!=17: return false
+	let c=svg_path_command(p: saved,words: words.as_slice(),index: 0)
+	if c.verb!=65 or c.a!=1.0 or c.b!=2.0 or c.c!=3.0 or c.d!=4.0 or c.e!=5.0 or c.f!=6.0 or c.g!=7.0: return false
+	let v=svg_path_segment(p: saved,words: words.as_slice(),index: 0)
+	if v.x1!=1.0 or v.y1!=2.0 or v.x2!=3.0 or v.y2!=4.0 or v.x!=5.0 or v.y!=6.0: return false
+	return v.kind==3
+
+@export_abi
+fn test_svg_shared_affine() -> bool:
+	if not svg_is_identity(svg_identity()): return false
+	let a=svg_translate(x: 1.0,y: 2.0)
+	let m=svg_mul(a:,b: svg_scale(x: 2.0,y: 4.0))
+	let inv=svg_invert(m)
+	if not inv.ok or not svg_is_identity(svg_mul(a: inv,b: m)): return false
+	if not svg_is_identity(svg_rotate(0.0)): return false
+	let v=svg_parse_view_box(b"1 2 10 5")
+	var dst=SvgBox(x: 10.0,y: 20.0,width: 30.0,height: 30.0,ok: true)
+	let fit=svg_view_box_rect(v:,dst:,s: b"xMidYMid meet")
+	let p=svg_apply(m: fit,x: 1.0,y: 2.0)
+	if not fit.ok or fit.a!=3.0 or fit.d!=3.0 or p.x!=10.0 or p.y!=27.5: return false
+	dst.ok=false
+	let invalid=svg_view_box_rect(v:,dst:,s: b"none")
+	if invalid.ok or invalid.e!= -3.0 or invalid.f!= -12.0: return false
+	let origin=svg_parse_view_box(b"0 0 1 1")
+	let zeros=svg_view_box_rect(v: origin,dst: origin,s: b"none")
+	if f32_to_bits(zeros.e)!=0x80000000 or f32_to_bits(zeros.f)!=0x80000000: return false
+	dst.ok=true
+	return not svg_view_box_rect(v: svg_parse_view_box(b"0 0 0 5"),dst:,s: b"").ok
+
+@export_abi
+fn test_svg_shared_transform() -> bool:
+	var rows: FixedArray[u32,14]=fixed_new()
+	var words: FixedArray[u32,15]=fixed_new()
+	var t=SvgTransform(kind: 1,x: 1.0,y: 2.0,z: 3.0,d: 4.0,e: 5.0,f: 6.0)
+	if not svg_write_transform(edit rows: rows.as_mut_slice(),index: 1,t:): return false
+	if svg_write_transform(edit rows: rows.as_mut_slice(),index: 2,t:): return false
+	t.kind=0
+	if svg_write_transform(edit rows: rows.as_mut_slice(),index: 0,t:): return false
+	t.kind=6
+	if svg_write_transform(edit rows: rows.as_mut_slice(),index: 0,t:): return false
+	t.kind=5
+	if not svg_write_transform(edit rows: rows.as_mut_slice(),index: 0,t:): return false
+	var pool=SvgStorage(used: 1)
+	let list=svg_retain_transforms(rows: rows.as_slice(),n: 2,edit pool:,edit words: words.as_mut_slice())
+	let a=svg_transform_at(list:,words: words.as_slice(),index: 0)
+	let b=svg_transform_at(list:,words: words.as_slice(),index: 1)
+	if a.kind!=5 or b.kind!=1 or b.x!=1.0 or b.y!=2.0 or b.z!=3.0 or b.d!=4.0 or b.e!=5.0 or b.f!=6.0: return false
+	if svg_transform_at(list:,words: words.as_slice(),index: 2).kind!=0: return false
+	if svg_transform_at(list:,words: words.as_slice().take(14),index: 0).kind!=0: return false
+	let bad=SvgTransformList(first: 0xffffffff,count: 1)
+	return svg_transform_at(list: bad,words: words.as_slice(),index: 0).kind==0
+
+@export_abi
+fn test_svg_shared_refusals() -> bool:
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmds: FixedArray[u32,9]=fixed_new()
+	var words: FixedArray[u32,17]=fixed_new()
+	rows[0]=1
+	cmds[0]=77
+	cmds[8]=1
+	let p=SvgPath(segments: 1,commands: 1,whole: true,full: false)
+	for i in 0..<6:
+		var pool=SvgStorage(used: 1)
+		var r=p
+		if i==0: r.full=true
+		if i==1: pool.used=0xffffffff
+		if i==2:
+			r.commands=0
+			r.segments=2
+		if i==3: r.segments=0
+		var cap: u32=17
+		if i==4: cap=7
+		if i==5: cap=16
+		let before=pool.used
+		var loan: u32=9
+		if i==3: loan=8
+		let failed=svg_retain_path(p: r,rows: rows.as_slice(),cmds: cmds.as_slice().take(loan),edit pool:,edit words: words.as_mut_slice().take_mut(cap))
+		if failed.segments!=0xffffffff or pool.used!=before or words[1]!=0 or words[8]!=0: return false
+	var pool=SvgStorage(used: 1)
+	let path=svg_retain_path(p:,rows: rows.as_slice(),cmds: cmds.as_slice(),edit pool:,edit words: words.as_mut_slice())
+	if svg_path_segment(p: path,words: words.as_slice().take(8),index: 0).kind!=1: return false
+	if svg_path_segment(p: path,words: words.as_slice().take(7),index: 0).kind!=0: return false
+	if svg_path_segment(p: path,words: words.as_slice(),index: 1).kind!=0: return false
+	if svg_path_command(p: path,words: words.as_slice().take(16),index: 0).verb!=0: return false
+	if svg_path_command(p: path,words: words.as_slice().take(7),index: 0).verb!=0: return false
+	if svg_path_command(p: path,words: words.as_slice(),index: 1).verb!=0: return false
+	words[16]=2
+	if svg_path_command(p: path,words: words.as_slice(),index: 0).verb!=0: return false
+	let bad=SvgPathRef(first: 0xffffffff,segments: 1,commands: 1,whole: 1)
+	if svg_path_command(p: bad,words: words.as_slice(),index: 0).verb!=0: return false
+	if svg_path_segment(p: bad,words: words.as_slice(),index: 0).kind!=0: return false
+	let prefix=SvgPath(segments: 0,commands: 0,whole: false,full: false)
+	let empty=svg_retain_path(p: prefix,rows: rows.as_slice(),cmds: cmds.as_slice(),edit pool:,edit words: words.as_mut_slice())
+	if empty.segments!=0 or empty.first!=17: return false
+	for i in 0..<3:
+		pool.used=1
+		var count: u32=1
+		if i==0: pool.used=18
+		if i==1: count=2
+		if i==2: pool.used=11
+		let before=pool.used
+		let badlist=svg_retain_transforms(rows: rows.as_slice(),n: count,edit pool:,edit words: words.as_mut_slice())
+		if badlist.count!=0xffffffff or before!=pool.used: return false
+	pool.used=17
+	let none=svg_retain_transforms(rows: rows.as_slice(),n: 0,edit pool:,edit words: words.as_mut_slice())
+	return none.count==0 and none.first==17
+
+@export_abi
+fn test_svg_shared_ranges() -> bool:
+	var words: FixedArray[u32,25]=fixed_new()
+	let path=SvgPathRef(first: 0,segments: 1,commands: 2,whole: 1)
+	words[15]=1
+	words[16]=90
+	if svg_path_command(p: path,words: words.as_slice(),index: 1).verb!=0: return false
+	words[24]=1
+	return svg_path_command(p: path,words: words.as_slice(),index: 1).verb==90
