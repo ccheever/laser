@@ -572,3 +572,12 @@ toolchain can change ipnsort, and the vectors will then fail rather
 than drift silently, because check.py regenerates them from the pinned
 toolchain. A stable contract for the observed spelling, such as the
 first-encountered one, would need a Rust change outside this lane.
+
+[observed] The full check for this change exited 0 in 24 minutes. The
+integrated run passed 2,292 contract tests, including all eight
+incremental cases, plus 19 exact-agent-mcp tests. 118 failed and one
+small-stack case aborted. The stock control compared 2,413 outcomes
+by name and all matched, with the 119 shared failures at identical
+panic locations. The source rows stay partial at rung 2 and the test
+file at rung 0. Rung 3 remains blocked by failures present at the
+Exact3 pin.
