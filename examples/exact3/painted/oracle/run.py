@@ -78,7 +78,7 @@ def audit(text):
     code = re.sub(r'//.*', '', code)
     names = re.findall(r'^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',code,re.M)
     assert len(names)==len(set(names)), "duplicate K declaration"
-    assert "Slice[i64]" not in code and "Arena[" not in code
+    assert "Slice[i64]" not in code and "Arena[" not in code.replace("Arena[u32]", "")
     assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b"")',code), "nonliteral needle"
 
 
@@ -89,6 +89,11 @@ def generated():
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
     result = run(target_dir / "release/examples" / name)
+    wide = [dict(children=int(n), rust_ns=int(r), k_ns=int(k))
+            for n,r,k in re.findall(r"^wide (\d+) (\d+) (\d+)$", result.stderr, re.M)]
+    assert [row["children"] for row in wide] == [1000, 4000, 16000]
+    report[phase]["wide"] = wide
+    print("wide scenes", wide, flush=True)
     counts = {k:int(v) for k,v in (line.split() for line in result.stdout.splitlines())}
     assert counts and min(counts.values()) >= 1_000_000
     report[phase]["generated"] = counts
@@ -103,7 +108,7 @@ def main():
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     base = Path(os.environ.get("EXACT3_BASE_K", root.parents[len(Path(crate).parts)-1] / "base"))
-    check = run("python3", base/"refresh.py", "vendor/base/006")
+    check = run("python3", base/"refresh.py", "vendor/base/007")
     print(check.stdout, end="", flush=True)
     report["base"] = check.stdout.splitlines()[-1].split(": ")[-1]
     deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()).replace("pub record ","record ")

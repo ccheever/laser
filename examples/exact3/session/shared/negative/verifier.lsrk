@@ -1,0 +1,4 @@
+from "verifier.lsrk" import SesVerifyCall, ses_verify_call
+pub fn test_bad_bounds_flags() -> bool:
+	let a=ses_verify_call(verifier: 1,app: 1,flags: 4,depth: 0,states: 0,merge: 0)
+	return a.state==0

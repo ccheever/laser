@@ -64,6 +64,10 @@ def rust():
     if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
+        run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=history','-o',work/'wide')
+        phase['wide']=json.loads(run(work/'wide'))
+        assert phase['wide']['bytes']>=1<<32
+        print(phase['wide'],flush=True)
         run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
         table=run(work/'unicode')
         assert table in Path('settings_shape.lsrk').read_text()
@@ -82,6 +86,8 @@ def rust():
             rows.append(pair)
         print(json.dumps(dict(workload='first acceptance x 10000',units=['ns','peak RSS bytes'],pairs=rows),indent=2))
         return
+    from control import boundaries
+    env['BOUNDARIES']=boundaries(work,root)
     run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
     from tree import collect,generated_plans
     generate=mode in ('check','generated','differential')

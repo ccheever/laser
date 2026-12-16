@@ -1,0 +1,18 @@
+pub fn test_ses_reader() -> bool:
+	let locations=SesLocations(development: 2,components: 3)
+	var r=ses_reader_new(snapshot: 7,engine: 8,locations:)
+	if r.locations.components!=3 or r.engine!=8: return false
+	if ses_reader_ask(edit r:,method: 0,argument: 0,column_present: true)!=0: return false
+	if ses_reader_ask(edit r:,method: 13,argument: 0,column_present: true)!=0: return false
+	if ses_reader_ask(edit r:,method: 5,argument: 0,column_present: false)!=0 or r.serial!=0: return false
+	for i in 1..<13:
+		let action=ses_reader_ask(edit r:,method: i,argument: 4294967297,column_present: i==5)
+		if (i==11 and action!=2) or (i!=11 and action!=1): return false
+		if r.method!=i or r.argument!=4294967297 or r.serial!=as_u64(i) or r.answer!=0: return false
+		if ses_reader_ask(edit r:,method: 1,argument: 1,column_present: true)!=0: return false
+		if ses_reader_result(edit r:,snapshot: 8,serial: as_u64(i),answer: i): return false
+		if ses_reader_result(edit r:,snapshot: 7,serial: 0,answer: i): return false
+		if not ses_reader_result(edit r:,snapshot: 7,serial: as_u64(i),answer: i) or r.answer!=i: return false
+		if ses_reader_result(edit r:,snapshot: 7,serial: as_u64(i),answer: 0): return false
+	r.serial=18446744073709551615
+	return ses_reader_ask(edit r:,method: 12,argument: 1,column_present: true)==0

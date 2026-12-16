@@ -359,15 +359,44 @@ fn bi_scan_stack(s: Slice[u8],edit stack: Slice[u8]) -> u64:
       if c==102: p+=1
   return 0
 
-@export_abi
-pub fn bi_parse_backend(s: Slice[u8]) -> u32:
+// The selected K operation writes the field or variant name for an
+// ordinal. Both the JSON path and the generic Serde visitor use this map.
+fn bi_lookup(s: Slice[u8],count: u32,label: fn(tag: u32,edit dst: Slice[u8]) -> u32) -> u32:
   facets no_gc, fuel
   if base_validate(s)!=as_u64(s.len): return BI_BAD
   var buf: FixedArray[u8,32]=fixed_new()
-  for i in 0..<5:
-    let n=bi_backend(tag: i,edit dst: buf.as_mut_slice())
+  for i in 0..<count:
+    let n=label(tag: i,edit dst: buf.as_mut_slice())
     if bi_equal(a: s,b: buf.as_slice().take(n)): return i
   return BI_BAD
+
+@export_abi
+pub fn bi_parse_backend(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return bi_lookup(s,5,bi_backend)
+
+@export_abi
+pub fn bi_field_name(tag: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if tag==0: return bi_put(edit dst:,p: 0,s: b"title")
+  if tag==1: return bi_put(edit dst:,p: 0,s: b"text")
+  if tag==2: return bi_put(edit dst:,p: 0,s: b"url")
+  if tag==3: return bi_put(edit dst:,p: 0,s: b"png_bytes")
+  return BI_BAD
+
+@export_abi
+pub fn bi_field_index(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return bi_lookup(s,4,bi_field_name)
+
+// Missing options default to None. An unknown field is ignored. The
+// high word carries the new seen mask, low word 0..3, 4 skip, 5 repeat.
+@export_abi
+pub fn bi_field_step(seen: u32,index: u64) -> u64:
+  if index>=4: return (as_u64(seen)<<32)|4
+  let bit: u32=1<<as_u32(index)
+  if (seen&bit)!=0: return (as_u64(seen)<<32)|5
+  return (as_u64(seen|bit)<<32)|index
 
 fn bi_optional(edit dst: Slice[u8],p: u32,mask: u32,s: Slice[u8]) -> u32:
   facets no_gc, fuel
@@ -449,19 +478,13 @@ pub fn bi_unpack(s: Slice[u8],edit spans: Slice[u32],edit dst: Slice[u8]) -> u32
       if s[p]!=34: return BI_BAD
       let n=bi_unquote(s:,start: p,edit dst: key.as_mut_slice())
       if n<=16:
-        let name=key.as_slice().take(n)
-        if bi_equal(a: name,b: b"title"): bit=4
-        if bi_equal(a: name,b: b"text"):
-          bit=8
-          slot=2
-        if bi_equal(a: name,b: b"url"):
-          bit=1
-          slot=4
-        if bi_equal(a: name,b: b"png_bytes"):
-          bit=2
-          slot=6
-      if (seen&bit)!=0: return BI_BAD
-      seen=seen|bit
+        let idx=bi_field_index(key.as_slice().take(n))
+        let step=bi_field_step(seen:,index: as_u64(idx))
+        if as_u32(step)==5: return BI_BAD
+        seen=as_u32(step>>32)
+        if idx<4:
+          bit=1<<((idx+2)%4)
+          slot=idx*2
       p=bi_ws(s:,start: bi_end(s:,start: p))
       if p>=s.len or s[p]!=58: return BI_BAD
       p=bi_ws(s:,start: p+1)

@@ -1,0 +1,47 @@
+from "xtc_signatures.lsrk" import XtcSignatureIndex, xtc_signatures_new, xtc_signature_find, xtc_signature_put
+
+pub fn test_key_order() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,321]=fixed_new()
+	data[63]=2
+	data[127]=1
+	data[128]=1
+	data[255]=2
+	data[319]=3
+	let keys=data.as_slice().take(320)
+	var table: FixedArray[u32,3]=fixed_new()
+	var row=xtc_signatures_new()
+	if xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys:,id: 6,replace: true)!=0xffffffff: return false
+	if xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys: data.as_slice(),id: 1,replace: true)!=0xffffffff: return false
+	for i in 1..<4:
+		if xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys:,id: i,replace: false)!=0: return false
+	if row.count!=3 or table[0]!=2 or table[1]!=1 or table[2]!=3: return false
+	for i in 0..<3:
+		let key=keys.tail(i*64).take(64)
+		if xtc_signature_find(row:,order: table.as_slice(),keys:,key:)!=i+1: return false
+	if xtc_signature_find(row:,order: table.as_slice(),keys:,key: keys.tail(256))!=0: return false
+	for i in 0..<2:
+		if xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys:,id: 4,replace: i==1)!=1: return false
+		if table[1]!=1+3*i or row.count!=3: return false
+	if xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys:,id: 5,replace: true)!=0xffffffff: return false
+	if table[0]!=2 or table[1]!=4 or table[2]!=3 or row.count!=3: return false
+	table[1]=6
+	if xtc_signature_find(row:,order: table.as_slice(),keys:,key: keys.take(64))!=0xffffffff: return false
+	table[1]=0
+	return xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys:,id: 1,replace: false)==0xffffffff
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_key_order(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_signatures_contract(op,count,n: u32) -> u32:
+	facets no_gc, fuel
+	var table: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u8,65]=fixed_new()
+	var row=xtc_signatures_new()
+	row.count=count
+	if op==0: return xtc_signature_find(row:,order: table.as_slice(),keys: b"",key: keys.as_slice().take(n))
+	return xtc_signature_put(edit row:,edit order: table.as_mut_slice(),keys: b"",id: n,replace: false)

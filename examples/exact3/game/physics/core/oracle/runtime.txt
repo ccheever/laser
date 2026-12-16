@@ -123,6 +123,10 @@ pc_movers
 pc_nearest
 pc_observation
 pc_owed_accept_request
+pc_owed_copy
+pc_owed_decode
+pc_owed_encode
+pc_owed_evolved
 pc_owed_restore
 pc_owed_space
 pc_owes_impact

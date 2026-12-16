@@ -1,0 +1,13 @@
+pub fn test_ses_wait_sender() -> bool:
+	var w=ses_sender_new(seq: 0,sender: 3)
+	if ses_sender_take(edit wait: w,kind: 0,current: 4,observed: 1,result: 2)!=0: return false
+	if ses_sender_take(edit wait: w,kind: 4,current: 4,observed: 1,result: 2)!=0: return false
+	if ses_sender_take(edit wait: w,kind: 1,current: 4,observed: 1,result: 0)!=0: return false
+	if ses_sender_take(edit wait: w,kind: 1,current: 4,observed: 1,result: 2)!=3 or w.checkpoint!=4: return false
+	if ses_sender_take(edit wait: w,kind: 1,current: 5,observed: 1,result: 7)!=0 or w.result!=2: return false
+	for k in 2..<4:
+		w=ses_sender_new(seq: 8,sender: 5)
+		if ses_sender_take(edit wait: w,kind: k,current: 6,observed: 9,result: 3)!=5 or w.checkpoint!=9 or w.kind!=k: return false
+		w=ses_sender_new(seq: 7,sender: 1)
+		if ses_sender_take(edit wait: w,kind: k,current: 6,observed: 0,result: 4)!=1 or w.checkpoint!=6: return false
+	return w.seq==7 and w.sender==0

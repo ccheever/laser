@@ -13,6 +13,20 @@ assert adapter.startswith((reference/'game/core/src/lib.rs').read_text())
 adapter=adapter.replace('name = "tree"', 'name = "combined"').replace('env!("TREE_ABI")','env!("VIEWS_ABI")')
 lib.write_text(adapter+"""
 #[doc(hidden)]
+pub mod views_word;
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod layer {
+    #[link(name = "layer", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/layer-tracked.rs"));
+}
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod snapshot {
+    #[link(name = "snapshot", kind = "static")]
+    extern "C" {}
+    include!(concat!(env!("TMPDIR"), "/snapshot-tracked.rs"));
+}
+#[doc(hidden)]
 pub mod kv {
     pub use crate::tree_abi::*;
     include!(env!("VIEWS_TRACK"));
@@ -35,6 +49,11 @@ def sub(text,a,b):
     assert text.count(a)==1,a
     return text.replace(a,b)
 
+(src/'views_word.rs').write_text((here/'token.rs').read_text())
+with (src/'looks.rs').open('a') as f:
+    f.write('\n'+(here/'layer.rs').read_text())
+from borrow import install
+install(dest/'game',here)
 p=src/'around.rs'
 p.write_text(method(p.read_text(),'pub fn advance_around(', 'around.rs'))
 # Lend only the raw revision and stale flag. Frames supplies the K decision.
@@ -179,6 +198,21 @@ s=sub(s,'kept.tick = None;\n            kept.shot = None;', 'kept.forget_project
 s=sub(s,'self.view.kept.tick = None;\n        self.view.kept.shot = None;', 'self.view.kept.forget_projection(false);')
 s=sub(s,"self.ordered.wrapping_add(1)","crate::kv::gc_views_ordinal(self.ordered).unwrap()")
 s=sub(s,"std::mem::replace(&mut self.unfinished, true) && !keeps","crate::kv::gc_views_recover(std::mem::replace(&mut self.unfinished,true),keeps).unwrap()")
+s=sub(s,'    looks: Looks,','    looks: Looks,\n    layer: Option<crate::layer::host::Session>,')
+s=sub(s,'            self.rows.clear();','            self.rows.clear();\n            self.layer=None;')
+s=replace(s,'        let mut delta = Delta::default();','\n    }\n}', '''
+        self.looks.begin(Vec::new());
+        let layer=self.layer.get_or_insert_with(|| {
+            let mut layer=crate::layer::host::Session::new(1).unwrap();
+            layer.create(0).unwrap();
+            layer
+        });
+        let (keys,report)=self.looks.views_replace(layer,&self.rows,run.rows);
+        self.rows=keys;
+        self.unfinished=false;
+        report''')
+s=sub(s,'{Delta, Looks, Owner, RowKey}', '{Looks, Owner, RowKey}')
+s=sub(s,'{Lifetime, Read, Revision, Settings, Sim, Tick}', '{Lifetime, Read, Settings, Sim, Tick}')
 assert s.split('mod reframing_tests {')[1]==p.read_text().split('mod reframing_tests {')[1]
 p.write_text(s)
 for file in (dest/'game').rglob('*.rs'):

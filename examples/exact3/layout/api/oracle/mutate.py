@@ -1,10 +1,10 @@
 """Refuse each executable mutant with a mismatch against a Rust answer."""
 from concurrent.futures import ThreadPoolExecutor
-import json
 import os
 import re
 import subprocess
-from run import API, LASER, OUT, RUST, build, join, run
+from laser_tests import laser_test
+from run import API, OUT, RUST, build, join, run
 
 # Each source span must occur exactly once. A failed build never counts.
 seeds = [
@@ -226,11 +226,10 @@ def check_cases(wire, cases, folder):
         assert source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new))
         if (name,old,new) in private:
-            p=subprocess.run([LASER,"test",path,"--target=native64","--json"],capture_output=True,text=True)
-            data=json.loads(p.stdout)
+            data=laser_test(path, expect_failure=True)
             # A missing arm can make every test appear to fail. Require
             # at least one passing control in the same three-arm run.
-            assert p.returncode>0 and data["failed"]>0 and data["passed"]>0,(name,data)
+            assert data["failed"]>0 and data["passed"]>0,(name,data)
             assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"},(name,data)
             assert data["passed"]+data["failed"]==source.count("fn test_"),(name,data)
             result[name]={"failed_private_tests":data["failed"]}

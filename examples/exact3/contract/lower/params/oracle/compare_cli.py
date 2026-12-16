@@ -9,20 +9,29 @@ def read(path):
     observed = {}
     target = None
     targets = []
+    completed = []
+    statuses = ['ok','FAILED','ignored']
     for line in log.splitlines():
-        m = re.match(r'\s*Running (\S+)', line)
+        m = re.match(r'\s*(?:Running (?:unittests )?|Doc-tests )(\S+)', line)
         if m:
             target = m[1]
-        result = re.match(r'test (\S+) \.\.\. (ok|FAILED|ignored)(?:, .*)?$', line)
+        summary = re.match(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',line)
+        if summary:
+            expected = list(map(int,summary.groups()))
+            results = [value for (suite,_),value in observed.items() if suite==target]
+            assert [results.count(k) for k in statuses]==expected, (path,target,expected,len(results))
+            completed.append(expected)
+        result = re.match(r'test (.+?) \.\.\. (ok|FAILED|ignored)(?:, .*)?$', line)
         if result:
             observed[(target, result[1])] = result[2]
         if line.startswith('error: test failed, to rerun pass'):
             targets.append(line.split('pass ')[1].strip('`'))
-    assert observed
-    return observed, dict(failed_targets=targets,
+    totals=[sum(col) for col in zip(*completed)]
+    assert observed and completed
+    return observed, dict(failed_targets=targets,completed_summaries=len(completed),summary_totals=totals,
         stack_abort='fatal runtime error: stack overflow' in log,
         notes=re.findall(r'apps/notes/app.contract: (\d+ instructions exceed \d+)',log),
-        reported={k:list(observed.values()).count(k) for k in ['ok','FAILED','ignored']})
+        reported={k:list(observed.values()).count(k) for k in statuses})
 
 a,reference = read(sys.argv[1])
 b,adapter = read(sys.argv[2])

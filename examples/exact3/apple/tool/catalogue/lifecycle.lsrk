@@ -1,0 +1,122 @@
+from "types.lsrk" import AtStore, AtCataloguePublication, AtBuilding
+
+// The Rust interface lends storage for three store words and two
+// publication words. Only K interprets or changes their state.
+fn at_store_unpack(state: Slice[u64]) -> AtStore:
+	requires state.len>=3
+	return AtStore(root: as_u32(state[0]), bytes: state[1], disabled: as_u32(state[2]))
+
+fn at_store_token(token: Slice[u32]) -> AtCataloguePublication:
+	requires token.len>=2
+	return AtCataloguePublication(store: token[0], builder: token[1])
+
+// Start, create the root, take the stripe lock. Result 3 requests
+// disablement after either I/O failure. Every path publishes a token,
+// including a disabled store or a missing builder loan.
+@export_abi
+pub fn at_store_publish(state: Slice[u64], step, file: u32, ok: bool, edit token: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<3 or token.len<2 or step>2: return 4
+	let store=at_store_unpack(state:)
+	var publication=at_publication_new(store:)
+	var result: u32=0
+	if step==0:
+		if store.disabled==0: result=1
+	else if not ok: result=3
+	else if step==1: result=2
+	else:
+		if file==4294967295: return 4
+		let _=at_publication_attach(edit publication:, file:)
+	token[0]=publication.store
+	token[1]=publication.builder
+	return result
+
+@export_abi
+pub fn at_store_release(edit token: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if token.len<2: return 4294967295
+	var publication=AtCataloguePublication(store: token[0], builder: token[1])
+	let file=at_publication_release(edit publication:)
+	token[1]=publication.builder
+	return file
+
+// The action is the completion tag, or zero on entry. Empty state
+// and token are the build_into entry point, without any store.
+@export_abi
+pub fn at_store_restore(state: Slice[u64], token: Slice[u32], action, status, archive: u32, edit words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if words.len<5: return false
+	var job=at_restore_begin(ready: false, build: 0, destination: 1)
+	if action==0:
+		if words[3]!=0 or words[4]!=0: return false
+		if state.len!=0 or token.len!=0:
+			if state.len<3 or token.len<2: return false
+			let ready=at_publication_ready(publication: at_store_token(token:), store: at_store_unpack(state:))
+			job=at_restore_begin(ready:, build: 0, destination: 1)
+	else:
+		job=AtStoreRestore(build: words[0], destination: words[1], archive: words[2], action: words[3], outcome: words[4])
+		if job.action>4: return false
+		if not at_restore_advance(edit job:, action:, status:, archive:): return false
+	words[0]=job.build
+	words[1]=job.destination
+	words[2]=job.archive
+	words[3]=job.action
+	words[4]=job.outcome
+	return true
+
+// 1 lock, 2 verify old entry, 3 digest, 4 remove conflicting entry.
+// 5 size, 6 remove pending, 7 mkdir, 8 transfer, 9 write checksum,
+// 10 remove old entry, 11 prune, 12 rename, 13/14 best-effort cleanup.
+// Results 15 disable, 16 staged digest error, 17 mismatch, 18 misuse.
+@export_abi
+pub fn at_store_commit(state: Slice[u64], token: Slice[u32], hit: bool, step: u32, ok: bool, size: u64, before, after: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<3 or token.len<2 or step>14: return 18
+	let store=at_store_unpack(state:)
+	if step==0:
+		if hit or not at_publication_ready(publication: at_store_token(token:), store:): return 0
+		return 1
+	if step==4: return 17
+	if step==13: return 0
+	if step==14: return 15
+	if not ok:
+		if step==3: return 16
+		if step>=8: return 14
+		return 15
+	if step==1 and store.disabled!=0: return 0
+	if step==3:
+		if before.len!=0:
+			if before.len==after.len and before.eq_at(0,after): return 0
+			return 4
+		if store.disabled!=0: return 0
+		return 5
+	if step==5 and size>store.bytes: return 0
+	return step+1
+
+@export_abi
+pub fn at_store_cleanup(edit guard: Slice[u32], arm: bool) -> u32:
+	facets no_gc
+	if guard.len==0: return 4294967295
+	if arm:
+		let pending=at_building_new(path: 1)
+		guard[0]=pending.path
+		return guard[0]
+	var pending=AtBuilding(path: guard[0])
+	let path=at_building_release(edit guard: pending)
+	guard[0]=pending.path
+	return path
+
+// The locked read never treats a missing directory as corruption.
+@export_abi
+pub fn at_store_read(step: u32, answer: bool) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2:
+		if answer: return 3
+		return 6
+	if step==3:
+		if answer: return 4
+		return 5
+	if step==4: return 7
+	if step==5: return 6
+	return 0

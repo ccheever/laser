@@ -1,0 +1,28 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// Keep Cargo's full node sequence for locked_packages. Index lookup
+// uses the last entry for each ID, as in load_from's collected map.
+pub record AtCargoNode:
+	id: u32
+	deps: AtCargoRange
+	features: AtCargoRange
+
+pub fn at_cargo_node_new(id: u32, deps, features: AtCargoRange) -> AtCargoNode:
+	requires id!=4294967295
+	return AtCargoNode(id:, deps:, features:)
+
+pub fn at_cargo_node_append(edit rows: Arena[AtCargoNode], row: AtCargoNode, deps, features: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: row.deps, length: deps): return false
+	if not at_cargo_fits(range: row.features, length: features): return false
+	return rows.push(row)
+
+pub fn at_cargo_node_find(rows: Arena[AtCargoNode], nodes: AtCargoRange, id: u32) -> u32:
+	facets no_gc, fuel
+	requires id!=4294967295
+	if not at_cargo_fits(range: nodes, length: rows.len): return 4294967295
+	var found: u32=4294967295
+	for i in 0..<nodes.count:
+		let slot=nodes.first+i
+		if rows.at(slot).id==id: found=slot
+	return found

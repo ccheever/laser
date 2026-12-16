@@ -1380,3 +1380,102 @@ consumer in oracle/storage/layout_cli_tests.lsrk supplies focused test
 providers for the two-leaf cases. Use the block, flex and grid owners'
 full providers for unrestricted styles. Monospace measurement remains
 with kernel/style. This release does not change the CLI ledger.
+
+## Field undo and removed rows for tree and txn
+
+In tree/undo.lsrk hand the live slot, tree identity and current turn
+to la_fields_capture when building the Fields journal entry. Pair it
+with the leaves.lsrk save ticket. For rollback take la_tree_before
+before restoring either payload. Apply la_fields_restore, restore the
+leaf table, retire the styles it displaced and start la_tree_refresh.
+Discard on commit drains only the journal holds. Keep the two epochs
+separate. Source membership 1 is awaiting and 2 is ready.
+
+In la_simple_tree_remove_one_capturing allocate the same 56+4*n words,
+then bind the saved row with the original ordinal and parent epoch.
+Drive la_removed_child for each child from the existing 64-child
+orphan and rewind loops. On refusal keep progress at the first
+unprocessed child. Before consuming the restored row reserve its
+parent position, check the free head and copy the saved ordinal and
+parent epoch. Take the row in restore mode and reuse the existing
+reattach and drop path. Commit takes the completed row in discard
+mode, then drops its fields, child list and heap row. The txn undo
+records carry LaFieldSave or LaRemovedSave and their leaf tickets
+until the corresponding take. See oracle/storage/fields_tests.lsrk.
+
+## Page construction
+
+For fixed-width values reserve capacity before asking the page directory
+for the slot. On op 21 reuse the handle on a hit. For LA_PAGE_MAKE
+reserve the new handle with op 20. Use op 22 for insert_fresh_with.
+Pass the slot to la_page_make_with and hold exclusive access to both
+arenas and the directory through completion. If a new handle's maker
+refuses, remove just that key with op 23 before returning the refusal.
+On replacement, retire the displaced value in the loan. The stock
+triple replay in oracle/storage/slots.lsrk supplies a concrete maker.
+Rust's arbitrary V and escaping mutable loan remain in the adapter.
+
+## Key operations and typed entries
+
+The two lib.rs entry points are in shared/entries.lsrk. In a concrete
+owner bind la_key_with to its named hash and la_entry_with to equality.
+Pass the key arena as context for borrowed comparisons. Use action 2
+with a unit payload for set insert. Use action 0 for get and action 1
+with the same query to commit a changed value. Retire only transferred
+handles. Do not retain tokens across deletion or use map order for
+stable output. The tests in oracle/storage/entries_tests.lsrk exercise
+the same slots as the stock map and set traces. Arbitrary Rust traits
+and escaping mutable references remain in the generic adapter.
+
+## Rechecks with 335a4d45 at b155f91e1b
+
+### Tree
+
+The unmodified group check exits 1 in tree/oracle/run_tree.py:169.
+tree/oracle/compiler-pin records 91ed8193. Recheck with the current
+compiler and regenerate the group's own evidence. A disposable tree
+copy using 335a4d45 in that file passed ./tree/check.sh trial on both
+targets, including 161 three-arm tests, eight order traces, one
+million valid text cases and 62,500 invalid UTF-8 cases. The trial
+omits the later seeds, adapters and limits. It grants no coverage.
+
+### Graph
+
+Both K targets passed 85 replay batches. All 54 seeded faults and
+38 standalone binding substitutions were rejected. The generated
+crate still fails cargo test --offline --locked -p exact-layout
+-- --include-ignored with E0425 at child_list.rs:410:41 and
+lanes.rs:165:41. Both paths use crate::debug_sink(f).
+
+In graph/oracle/adapter/peers.py install the formatter when appending
+mod list_wire to lib.rs. In the merged lists/oracle/adapter/private.rs
+the complete helper is the attributed debug_sink function on lines
+41 through 57. Copy just that definition, including its allow attribute.
+The rest of private.rs includes list-only test code. Keep the existing
+caller-side formatter flags and UTF-8 fill. Rerun the group check
+including the final binding substitutions before updating evidence.
+
+With only the helper installed in the generated Rust crate, the
+adapter passed 115 layout, 22 columns, 68 flex, 65 grid and 12 private
+publication and reuse tests. The trial also matched 41 refusals and
+1,048,576 token offers. These results isolate the failure. They do
+not replace the unmodified graph gate.
+
+### Lists
+
+The full lists/check.sh passed unchanged in a disposable copy of
+a7cdd4ba59. Its production SHA-256 matches the b155f91e1b join of
+the lists sources and core. The 130 three-arm and Wasm cases passed.
+The adapter matched all eight Rust streams and passed 112 layout,
+65 grid and six publication cases. All 73 seeded faults and 27 skipped
+calls were detected. This result clears the earlier lists pin failure.
+Keep the existing ledger until the writer finishes the child_list audit.
+
+## Merge e8e8008207 and compiler 3214567e
+
+GROUPS.tsv is unchanged. The twelve assignments still account for
+all 61 paths once. All eleven group directories have landed and core
+remains with the lead. Lists and scene changed check inputs in this
+merge. No group changed its NOTES.md. The lead now checks version 2
+laser test reports, including the requested file, complete status
+and every test outcome, for positive and seeded negative runs.

@@ -86,33 +86,48 @@ pub fn ps_lowest(x, y, z: f32, heights: Slice[f64], edit dst: Slice[f64]) -> u32
 	facets fuel
 	var height=f64_from_bits(0x7ff0000000000000)
 	for i in 0..<heights.len:
-		if heights[i]<height: height=heights[i]
+		let v=heights[i]
+		if v<height: height=v
+		else if v==height: height=f64_from_bits(f64_to_bits(v)|f64_to_bits(height))
 	dst[0]=f32_to_f64(x)*height
 	dst[1]=f32_to_f64(y)*height
 	dst[2]=f32_to_f64(z)*height
 	return 3
 
-// Insert into the live prefix and compact duplicates before publication.
+fn ps_id_sift(start, n: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var at=start
+	let v=ids[at]
+	while at<n/2:
+		var child=at*2+1
+		if child+1<n and ids[child]<ids[child+1]: child=child+1
+		if v>=ids[child]: break
+		ids[at]=ids[child]
+		at=child
+	ids[at]=v
+	return at
+
 @export_abi
 pub fn ps_unique(edit ids: Slice[u32]) -> u32:
 	facets fuel
-	var n: u32=0
-	for i in 0..<ids.len:
-		let id=ids[i]
-		var lo: u32=0
-		var hi=n
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			if ids[mid]<id: lo=mid+1
-			else: hi=mid
-		if lo<n and ids[lo]==id: continue
-		var j=n
-		while j>lo:
-			ids[j]=ids[j-1]
-			j=j-1
-		ids[lo]=id
-		n=n+1
-	return n
+	let n=ids.len
+	var parent=n/2
+	while parent>0:
+		parent=parent-1
+		let _=ps_id_sift(start: parent, n:, edit ids:)
+	var end=n
+	while end>1:
+		end=end-1
+		let v=ids[0]
+		ids[0]=ids[end]
+		ids[end]=v
+		let _=ps_id_sift(start: 0, n: end, edit ids:)
+	var used: u32=0
+	for i in 0..<n:
+		if used==0 or ids[i]!=ids[used-1]:
+			ids[used]=ids[i]
+			used=used+1
+	return used
 
 // Each row carries the two entity keys of a canonical pair. The same
 // order applies to candidates, prescribed meetings and invalidations.
@@ -131,23 +146,27 @@ pub fn ps_pair_index(rows: Slice[u64], low, high: u64) -> u32:
 	if lo<rows.len/2 and rows[lo*2]==low and rows[lo*2+1]==high: return lo
 	return rows.len/2
 
-// The caller applies these swaps in increasing row order to its opaque
-// payloads. Keys are reordered here, independently of payload width.
+// Apply a stable destination-to-source permutation in cycles. Each pair
+// occupies two words, so the high bit of a row index is free for visitation.
 @export_abi
 pub fn ps_pair_swaps(edit rows: Slice[u64], edit swaps: Slice[u32]) -> u32:
 	facets fuel
-	let n=rows.len/2
+	let n=ps_sort(keys: rows, width: 2, edit ids: swaps)
 	for i in 0..<n:
-		var j=i
-		while j>0 and ps_precedes(rows:, i: j, low: rows[j*2-2], high: rows[j*2-1]):
-			let a=rows[j*2]
-			let b=rows[j*2+1]
-			rows[j*2]=rows[j*2-2]
-			rows[j*2+1]=rows[j*2-1]
-			rows[j*2-2]=a
-			rows[j*2-1]=b
-			j=j-1
-		swaps[i]=j
+		if swaps[i]>=n: continue
+		let low=rows[i*2]
+		let high=rows[i*2+1]
+		var at=i
+		while swaps[at]!=i:
+			let src=swaps[at]
+			rows[at*2]=rows[src*2]
+			rows[at*2+1]=rows[src*2+1]
+			swaps[at]=src|0x80000000
+			at=src
+		rows[at*2]=low
+		rows[at*2+1]=high
+		swaps[at]=i|0x80000000
+	for i in 0..<n: swaps[i]=swaps[i]&0x7fffffff
 	return n
 
 @export_abi
@@ -170,8 +189,13 @@ pub fn ps_retry(edit grew: Slice[u32]) -> bool:
 @export_abi
 pub fn ps_first(ids: Slice[u32], id: u32) -> u32:
 	facets fuel
-	for i in 0..<ids.len:
-		if ids[i]==id: return i
+	var lo: u32=0
+	var hi=ids.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ids[mid]<id: lo=mid+1
+		else: hi=mid
+	if lo<ids.len and ids[lo]==id: return lo
 	return ids.len
 
 // The first pair of ends is the only published support for a nonempty

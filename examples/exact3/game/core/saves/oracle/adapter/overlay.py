@@ -71,6 +71,18 @@ s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves,
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
+s=replace(s,'        p.args_shape.evolved(&(calls.args_shape)()', '        #[cfg(debug_assertions)]', '''
+        let shape=(calls.args_shape)();
+        p.args_shape.evolved(&shape,0,&mut wire)?;
+        let mut words=[0;16];
+        let (current,setup)=saved_words(&shape,p.args,p.content_args,&mut words);
+        let args=(calls.args)(current,&wire)?;
+        let content_args=(calls.args)(setup,&wire)?;
+''')
+s=replace(s,'        for queued in pending.arguments() {','        sim.input.pending = pending;', '''
+        sim.queued=saved_queue(&sim,calls,&shape,&wire,&mut pending,p.tick,keep)?;
+''')
+s+=(here/'staging.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
 install(src/'save/migration.rs',report(plan(routes((stock/'save/migration.rs').read_text()))))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

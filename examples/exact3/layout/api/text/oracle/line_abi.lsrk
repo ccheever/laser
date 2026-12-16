@@ -92,8 +92,7 @@ pub fn la_text_line_op(op, id: u32, edit tree: Slice[u32], edit store: Slice[u32
 		return retired
 	if op==8:
 		let job=la_line_intern_of(0)
-		let saved=la_text_save_lookup(edit s:, q: job)
-		return 0
+		return la_text_bit(la_text_save_lookup(edit s:, q: job))
 	if op==6: return la_interned_lines_read(tree:, edit store:, id:)
 	if op==7: return la_text_bit(la_interned_lines_end_read(edit store:, p: id))
 	return 0

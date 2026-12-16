@@ -2,9 +2,10 @@
 from pathlib import Path
 from contextlib import contextmanager
 import csv,fcntl,hashlib,json,os,re,shutil
+from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import PLAN_ROWS, shared_checks
+from shared import PLAN_ROWS, CHECKED_MODULES, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -74,7 +75,7 @@ def assemble():
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
-    deps=list(PLAN_ROWS)
+    deps=[*PLAN_ROWS,*CHECKED_MODULES]
     for folder in groups():
         for module in vendor_deps.get(folder.name,[]):
             if module not in deps:
@@ -246,7 +247,8 @@ def build_join(run,work,laser,source,paths):
     services=shared_checks(run,src,work,laser)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
-    output=run(laser,'test','records.lsrk',log='records').stdout
+    names=re.findall(r'^pub fn (test_cl_import_\w+)\(', (work/'records.lsrk').read_text(), re.M)
+    output=parity_report(run(laser,'test','--json','records.lsrk',log='records').stdout,'records.lsrk',names)
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
     print(portable(run,work,laser,records).strip(),flush=True)
