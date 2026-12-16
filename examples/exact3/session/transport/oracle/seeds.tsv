@@ -7,7 +7,7 @@ if op==6 and c.status==2	if op==6 and c.status==1
 dst[0]=42	dst[0]=41
 if op==5 and c.status==1	if op==5 and c.status==2
 span.count==2	span.count==3
-if d.count!=p.count	if d.count==p.count
+if got+1!=scan.pending	if got+1==scan.pending
 q.serial+=1	q.serial+=2
 if op!=11: return 2	if op!=10: return 2
 line.seq+=1	line.seq+=2
@@ -38,3 +38,15 @@ return line.refusals	return 0
 return row.size	return 0
 rows.clear()	saved.clear()
 if result==3: return 99	if result==3: return 0
+if scan.retried!=0	if scan.retried==0
+if not available: return 0	if not available: return 1
+if leading: return 258	if leading: return 259
+if not last: return 257	if not last: return 256
+cursor.at+=1	cursor.at+=2
+if first: return ses_transport_hash	if not first: return ses_transport_hash
+return length+28	return length+27
+first[2]!=47	first[2]==47
+if state.phase==1:	if state.phase==0:
+cannot make an empty path	cannot make a blank path
+if last and page.len!=0	if not last and page.len!=0
+if cwd[n-1]==47	if cwd[n-1]!=47

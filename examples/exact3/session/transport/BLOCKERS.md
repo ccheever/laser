@@ -24,14 +24,6 @@ These paths are outside the transport assignment. See the exact names
 and output under stock in evidence.json. This blocks rung 3 even with
 a passing dependent. No test or fixture was changed.
 
-## Remaining ownership
-
-An aggregate log above the u32 slice range would need paging. The
-adapter owns OS handles, buffered reads, the allocation of loans and
-Engine and session API projections. The session API is a separate
-writer and its typed codec still uses Rust. No separate compiler change
-was required for the implemented state machines.
-
 ## Comparison and follow-up
 
 With the two transport modules replaced, the unfiltered suite returned
@@ -40,13 +32,6 @@ the library (3), fixtures (1), hosts_cli (1), notes_cli (1),
 origin_module (1) and record_cli (4). Both complete sets of diagnostics
 are in evidence.json in the transport directory. The dependent and all
 assigned tests pass. Rung 3 requires the whole unfiltered package.
-
-Rust also orchestrates the canonical-root short circuit, turns Debug
-and platform errors into text and lends the growable storage. The
-shared API and host boundaries are defined by the session plan. A
-future change to storage ownership must cover growth beyond a single
-u32 slice while preserving the ordered error history. No compiler
-failure prevents the current portable tests or the linked build.
 
 ## client.rs, 180 lines still partial
 

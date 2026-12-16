@@ -9,8 +9,8 @@ published prefix. Snapshot 007 supplies FNV-1a and radix padding.
 The Cargo examples match on both stock and linked builds.
 
 The shared SesClient descriptor and request types cross the generated
-interface without duplicating declarations. K records byte ranges over
-host loans, so directory and client logic join in that order. The
+interface without duplicating declarations. The first version recorded byte ranges over
+host loans. The persistent owner below replaces those loans. The
 private state checks cover repeated completions, clone cleanup, buffer
 shortage and retirement. Session API send and receive are calls into the
 existing API boundary. This group does not replace the foreign serde
@@ -39,10 +39,9 @@ Directory capacity and client message capacity are bounded by a u32
 slice. The reference can express a larger aggregate refusal log on a
 64-bit machine. A line with that much retained text would require
 paging and a different loan interface. No claim is made for that case.
-The filesystem provides absolute and canonical names, including symlink
-semantics. K selects the fallback, prefix walk and suffix reconstruction.
-The adapter performs the short-circuit transition to a canonical root
-after K rejects a lexical match.
+The initial adapter supplied absolute and canonical names and made
+the short-circuit transition after a lexical miss. The directory
+revision below moves normalization and that transition to K.
 
 ## Reference boundaries
 
@@ -90,16 +89,16 @@ integration tests.
 
 ## Baseline and mutations
 
-In bench.json, nine runs of 8,192 checked absent-path lookups gave
+In the first benchmark, nine runs of 8,192 checked absent-path lookups gave
 medians of 78.63 ms in Rust, 74.54 ms with K and 54.76 ms in the extra
 Rust control. The median of the paired differences was +10.58% for K
 with quartiles of -34.89% and +34.99%. Both process peaks were
 1,572,864 bytes. The noisy results and control preclude a speed claim.
 
-All 30 targeted mutations failed. The default kmutate samples rejected
+The first 30 targeted mutations failed. The first kmutate samples rejected
 39 of 40 changes to client.lsrk and 38 of 40 changes to directories.lsrk.
 The three survivors change strict checks on a length that cannot be
-zero. See mutation-survivors.tsv and the two sweep tables under oracle.
+zero. The original sweep tables are in commit fe4fb68ab8.
 Each sample is a subset of possible edits. The initial directory sweep
 also tested an extra iteration at the terminal prefix. That iteration
 always found a zero-length component and broke without reading a byte.
@@ -126,8 +125,8 @@ All four cases passed there, including reading a lease written by the
 resident. This extra executable substitutes the test's registry only.
 The CLI retains the original host provider.
 
-I ran the stages separately to overlap Cargo builds and portable checks
-on the shared machine. The recorded commands, results and failure text
+I initially ran the stages separately to overlap Cargo builds and
+portable checks on the shared machine. The recorded commands, results and failure text
 come from those runs. The selected browser summary has three filtered
 cases and is counted as a parent when invoked explicitly. I recomputed
 the counts from both Cargo logs after correcting this distinction.
@@ -161,3 +160,30 @@ empty and shorter replacements, multibyte and control characters,
 large strings, mismatched successes, mismatched refusals, malformed
 answers and sequence values up to u64::MAX. No floating point crosses
 the transport interface. The protocol is the existing typed API.
+
+## Directory ownership on update 7
+
+The original short circuit has moved into ses_under_root. Each path
+has its own position and component phase, so a dot split from the next
+byte remains undecided until that byte arrives. The pair of cursors
+crosses the ABI as one nested numeric record. A failed canonical lookup
+is a terminal miss. Leading double slash, empty input, trailing slash,
+cwd, embedded NUL, parent components and dot removal are exercised
+against std::path::absolute. A fresh lexical match needs no filesystem
+access.
+
+The new generator ran one million seeded pairs for each of ten entries.
+It compares the normalized spellings as raw Unix bytes, including
+invalid UTF-8. Fragmented scans use different window sizes on the two
+sides. There were 335,122 component prefix matches. The 29 filesystem
+fixtures include sizes on both sides of 64 KiB and 128 KiB. A K test
+starts both cursors one byte below the 32-bit boundary. No multi-GiB
+filesystem allocation was attempted. The zero-prefix lookup on an
+overlong Unix name depends on the platform's pathname limit. Host
+calls retain the original io::Error.
+
+The current bench.json contains nine checked pairs of 8,192 absent
+socket names. Median elapsed times are 36.19 ms in Rust, 35.41 ms in K
+and 36.42 ms for the Rust control. The median paired difference is
+-2.10% with quartiles of -2.64% and -1.89%. Both process maxima are
+1,572,864 bytes. These measurements cover the socket workload only.

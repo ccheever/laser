@@ -6,11 +6,11 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 
 | Rust | K | State and lifetime |
 |---|---|---|
-| socket, socket_at | ses_socket, ses_directory | K chooses canonical or original input and writes a temporary-directory socket path |
+| socket, socket_at | ses_socket_feed, ses_socket, ses_directory | K chooses canonical or original input and writes a temporary-directory socket path |
 | id, default_dir | ses_id, ses_default_dir | K hashes canonical bytes and retains the original app spelling for the directory |
 | under_session_root | ses_under_root | K compares components, requesting a resolved fallback only on a miss |
 | ignore_session_root | ses_ignore | K requests exclusive creation, write and release |
-| canonical_destination | ses_destination | K retries shorter prefixes and applies the remaining components in order |
+| canonical_destination | ses_absolute_start, ses_absolute_page, ses_destination | K retries shorter prefixes and applies the remaining components in order |
 | Client, Line, connect, over | SesTransportLine, SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
 | call | ses_client_call, ses_client_reply | K spends one sequence before sending. A mismatched success cannot publish. A refused reply can still publish its nonempty checkpoint |
 | checkpoint, refusals | ses_client_checkpoint, ses_client_refusal | K owns the current bytes and ordered error ranges until detach. Callers receive independent copies |
@@ -35,8 +35,8 @@ no parity conclusion from shared-machine samples.
 ## Calls and data
 
 Stage text, checksum and radix from vendor/base alongside the unchanged session
-types.lsrk. The session build combines directories.lsrk and client.lsrk
-in sources.order and moves imports to the top. No Rust source is
+types.lsrk. The session build combines absolute.lsrk, directories.lsrk
+and client.lsrk in sources.order and moves imports to the top. No Rust source is
 needed for the library or the frozen replay.
 
 Each operation has its own synchronous context. Resource 1 is the
@@ -49,6 +49,19 @@ absolute path and its longest resolvable prefix. Operations 6 through 8
 exclusively create the ignore file, write its body and drop the file.
 The host supplies an error kind and keeps the original error for return.
 A failed write survives the close.
+
+The directory adapter projects Unix paths into 64 KiB windows. K
+compares components with a pair of 64-bit cursors. It requests a
+canonical lookup once on a lexical miss. The absolute path builder
+requests the working directory only for relative input, preserves
+two initial slashes and retains parent components for the prefix
+walk. The kernel performs canonicalization, exclusive file creation,
+writes and descriptor release. Rust supplies temporary and working
+directories, preserves OS errors and materializes PathBuf results.
+For a path wider than the lookup ABI, a zero prefix requests the
+original full path from the OS. Unix rejects an overlong lookup before
+a resolved suffix would need to cross the ABI. Socket hashing and root
+comparisons can still process the original spelling in pages.
 
 The client requests connect, clone, send, receive and the two drops as
 operations 10 through 15. SesClient.stream names the reader while
@@ -73,7 +86,7 @@ Rust performs Unix operations, maintains the BufReader and projects
 Engine and API values including the API wire methods, foreign Debug
 output and platform error text. It allocates public return values.
 The static recovery hint has a checked Rust projection. Rust implements
-the Engine trait and converts enum tags. These remain partial rows.
+the Engine trait and converts enum tags. These keep client.rs partial.
 
 ## Reproduction
 
@@ -91,7 +104,7 @@ can link the exact cached TypeScript tools into scratch.
 - `./check.sh differential` also compares optimized directory code
   with the original module. It writes transport_k/portable.json in
   the target. Only the full invocation runs the linked package checks.
-- `./oracle/sweep.sh client directories` runs the default seeded
+- `./oracle/sweep.sh client directories absolute` runs the default seeded
   kmutate sample for each implementation and saves TSV files in the
   target. Use one job per sweep.
 - `./check.sh` includes the controls, the installed adapter, the five
@@ -105,15 +118,19 @@ scratch. It removes its temporary capture target before the unfiltered
 package runs. The installed adapter replaces both Rust modules. The
 binding probe uses separate test-only copies with one early return
 each. They include all generated owner methods used by the adapter.
-These probes are excluded from the linked suite.
+These probes are excluded from the linked suite. The generated
+client example writes a binary transcript with length-prefixed UTF-8
+fields. A byte comparison checks the full result of one million calls
+against stock before reporting the digest. The directory generator
+runs a million seeded pairs across ten operations.
 
 ## Size
 
-The two implementation files total 337 lines of K. The Rust adapter
-has 573 lines across two files. The oracle's other Rust sources,
-including the binding probe and benchmark, total 520 lines. These
+The three implementation files total 552 lines of K. The Rust adapter
+has 619 lines across three files. The oracle's other Rust sources,
+including the binding probe and benchmark, total 723 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. Test helpers use 252 K lines, 707 Python lines, 15
+Rust fixtures. Test helpers use 387 K lines, 753 Python lines, 17
 JavaScript lines and 43 shell lines including the entry points.
 The supplementary registry test vendors the host group's unchanged
 354-line installer and 195-line Rust lease adapter. It uses only the

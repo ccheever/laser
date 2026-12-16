@@ -1,4 +1,3 @@
 file	line	change	reason
-directories.lsrk	29	start < 0 to start <= 0	The only nonnegative result of joining the socket leaf is at least 11.
-client.lsrk	161	mid < 0 to mid <= 0	The decimal request number follows a nonempty prefix and is followed by ten more bytes. A successful end is positive.
-directories.lsrk	36	result < 0 to result <= 0	The id writer returns either minus one or eight. It never returns zero.
+client.lsrk	225	n<0 to false	The only negative return is minus one. Its u32 projection is the maximum offset. The nonempty suffix cannot fit there and returns minus one without writing.
+client.lsrk	225	n<0 to n<=0	A successful decimal write follows a nonempty prefix so its end is positive.
