@@ -4,19 +4,115 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
-    "$LASER --version",
-    "rustc --version",
-    "cargo build --release --offline --locked -p exact-module-registry",
-    "rustc $ROOT/oracle/cli.rs -o capture",
-    "./capture $CARGO_TARGET_DIR/release/export-declarations",
-    "$LASER test cases.lsrk --json",
-    "$LASER verify registry.lsrk --lean --json"
+    "cargo run --offline --locked --release -p exact-module-registry --example capture",
+    "laser build registry.lsrk --release --lean --target=native64 --emit-abi . --static-lib libregistry.a",
+    "laser test all.lsrk --pilot-fuel 1000000000 --json",
+    "laser build all.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=4194304 -o all.wasm",
+    "node oracle/wasm.js all.wasm",
+    "kmutate FILE.lsrk --root . --max 1 --seed 1 --run \"python3 -B oracle/fault.py FILE\"",
+    "cargo test --offline --locked -p exact-module-registry"
   ],
   "rung2": {
-    "passed": 4
+    "passed": 135,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "generated": {
+      "invalid_utf8": 128,
+      "manifest_errors": 999776,
+      "manifest_ok": 224,
+      "sanitize": 1000000
+    },
+    "kmutate": [
+      {
+        "file": "declaration.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "39",
+        "source": "if not ms_open(tag: 6, edit dst:, edit n:): return -1"
+      },
+      {
+        "file": "filesystem.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "next==MR_DONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if next==MR_DONE:"
+      },
+      {
+        "file": "main.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "not ms_write(edit dst:, edit n:, s:, p:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not ms_write(edit dst:, edit n:, s:, p:): return -1"
+      },
+      {
+        "file": "manifest.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "not ms_copy_row(s:, p: ms_at(s:, p:, i: 2), edit dst:, edit n:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "21",
+        "source": "if not ms_copy_row(s:, p: ms_at(s:, p:, i: 2), edit dst:, edit n:): return -1"
+      },
+      {
+        "file": "release.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if key.len!=0 and key.len<=s.len-p and s.eq_at(p,key):"
+      },
+      {
+        "file": "roster.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "not mr_tags(i:, edit dst:, edit n:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "36",
+        "source": "if not mr_tags(i:, edit dst:, edit n:): return -1"
+      }
+    ]
   },
   "rung1": {
-    "approved": 8,
-    "residual": 1
+    "native_lean": "1716/3105 CheckIr sites approved by Lean, 1389 residual, output writes completed"
+  },
+  "integration": {
+    "reference": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 23
+    },
+    "adapter": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 23
+    },
+    "test_calls": [
+      "main",
+      "manifest",
+      "plan",
+      "roster",
+      "sanitize",
+      "schemas",
+      "step",
+      "support"
+    ],
+    "dependent": null
   }
 }
