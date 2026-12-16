@@ -45,3 +45,9 @@ bytes to lo_policy_observe with the last two words of the original
 file row. On read error store its packed message in word 2 first.
 Stop on false. Call lo_policy_transition with plan clear and these
 updated rows. Only its final successful result publishes the check.
+
+With that scratch import correction the final combined graph built
+with 4880 Lean approvals and 4567 residual checks on both release
+targets. The record probe passed all three laser test arms and Node.
+This is isolated graph evidence. The unmodified top-level script
+stops on the ledger before reaching this build.

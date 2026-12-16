@@ -132,11 +132,14 @@ def metadata():
     return dict(command=' '.join(cmd),packages=len(packages),dependents=deps)
 
 source=stage()
+if mode=='build':
+    print(build())
+    sys.exit()
 if mode=='fault':
     print(wasm(source))
     sys.exit()
-ev=dict(host=platform.platform(),laser=run([laser,'--version']).strip(),
-        rustc=run(['rustc','--version']).strip(), exact3=os.environ.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip())
+ev=dict(group='policy',host=platform.platform(),laser=run([laser,'--version']).strip(),
+        rustc=run(['rustc','--version']).strip(), exact3=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN'])
 assert os.getenv('K_PIN','') in ev['laser'] and ev['rustc'].startswith('rustc 1.100.1 ')
 assert ev['exact3']=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
 run(['rustc','--edition=2021','-O',root/'oracle/escapes.rs'])
@@ -149,7 +152,7 @@ ev['lean']=build()
 print(ev['lean'],flush=True)
 if mode=='full':
     result=suite.complete()
-    Path('oracle/full.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(result)
     sys.exit(int(any(result[k]['exit'] for k in ('stock','adapter'))))
 if mode=='generate':
     print(rows(True))
@@ -181,5 +184,12 @@ for key,(a,b) in mutations.faults.items():
     wasm(source.replace(a,b),True)
     ev['refused'].append(key)
     print('refused',key,flush=True)
+if mode!='k':
+    import audit
+    ev['saved_kmutate']=audit.sample()
+    ev['coverage']=audit.coverage(tree)
+    ev['passed']=True
+    ev['rung3']=dict(claimed=False, separate_command='bash check.sh full',
+                     reason='No dependent in the pinned workspace. Full suite results are separate.')
 out=work/'k.json' if mode=='k' else Path('evidence.json')
 out.write_text(json.dumps(ev,indent=2)+'\n')

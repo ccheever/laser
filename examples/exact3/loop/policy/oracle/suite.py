@@ -106,17 +106,13 @@ def complete():
     base.mkdir(exist_ok=True)
     cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--','--test-threads=1']
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))
-    result={'command':' '.join(cmd)}
+    import full
+    statuses={}
     for kind in ['stock','adapter']:
         install(kind)
         log=base/(kind+'-full.log')
         with log.open('w') as stream:
             status=subprocess.run(cmd,cwd=dest,env=env,stdout=stream,stderr=subprocess.STDOUT)
-        data=log.read_text()
-        cases=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',data,re.M)
-        assert cases,data[-1200:]
-        result[kind]=dict(exit=status.returncode,pass_count=sum(v=='ok' for k,v in cases),
-            failures=[k for k,v in cases if v=='FAILED'],ignored=sum(v=='ignored' for k,v in cases))
-        print(kind,result[kind],flush=True)
-    (base/'full.json').write_text(json.dumps(result,indent=2)+'\n')
-    return result
+        statuses[kind]=status.returncode
+        print(kind,status.returncode,flush=True)
+    return full.summarize(base,' '.join(cmd),statuses)

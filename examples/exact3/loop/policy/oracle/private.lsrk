@@ -206,7 +206,40 @@ pub fn test_lo_policy_long_source() -> bool:
 pub fn test_lo_policy_retirement_capacity() -> bool:
 	facets no_gc, fuel
 	var changes: FixedArray[u64,1]=fixed_new()
-	let name=b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02/x"
-	changes[0]=as_u64(name.len)
-	let s=b"[[piece]]\npath=\"\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\\u0002\"\nceiling=1\n"
-	return lo_policy_test_plan(before: s, after: b"", data: name, files: changes.as_slice().take(0), changed: changes.as_slice())==~as_u64(0)
+	changes[0]=6
+	var t: FixedArray[u64,512]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var p=pt_state()
+	var w=pt_writer()
+	if not pt_init(edit t: t.as_mut_slice()): return false
+	let old=pt_validate(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"[[piece]]\npath='leaf'\nceiling=1", edit w:, edit dst: dst.as_mut_slice())
+	if old==0: return false
+	for i in 0..<6:
+		let n=lo_policy_retired(t: t.as_slice(), b: b.as_slice(), old:, data: b"leaf/x", files: changes.as_slice().take(0), changed: changes.as_slice(), edit raw: raw.as_mut_slice().take_mut(i))
+		if i<5 and n!=LO_POLICY_NONE: return false
+		if i==5 and n!=5: return false
+	return raw.as_slice().eq_at(0,b"leaf\x00")
+
+pub fn test_lo_policy_diagnostic_space() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let s=b"["
+	let code=base_toml(s:, edit events: events.as_mut_slice(), edit text: raw.as_mut_slice())
+	if code>=0: return false
+	var w=pt_writer()
+	w.full=true
+	if lo_policy_result(w)!=~as_u64(0): return false
+	if lo_policy_syntax(s:, events: events.as_slice(), edit w:, edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	if w.pos!=0 or dst[0]!=0: return false
+	w.full=false
+	if lo_policy_syntax(s:, events: events.as_slice().take(0), edit w:, edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	let n=base_toml_diagnostic(s:, events: events.as_slice(), full: true, edit dst: dst.as_mut_slice())
+	if n==0 or n>dst.as_slice().len: return false
+	if lo_policy_syntax(s:, events: events.as_slice(), edit w:, edit dst: dst.as_mut_slice().take_mut(n-1))!=~as_u64(0): return false
+	if w.pos!=0: return false
+	return lo_policy_syntax(s:, events: events.as_slice(), edit w:, edit dst: dst.as_mut_slice().take_mut(n))==LO_POLICY_ERROR+as_u64(n)

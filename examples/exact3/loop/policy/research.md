@@ -101,3 +101,19 @@ including shared fields or ceiling values. Every Unicode scalar
 slash, comparing the complete invalid-path error with Owners::parse.
 This covers Unicode formatting on the native build. It does not
 exercise all combinations of malformed TOML on all targets.
+
+## Sensitivity
+
+Named source changes run one at a time through the same Wasm vectors.
+The independent kmutate run samples ten candidates from each of the
+nine local implementation files. It excludes unchanged vendor data.
+This is sampling. It does not show exhaustive branch sensitivity.
+One intermediate loop reversal timed out when the first empty table
+hit the broken traversal. Visiting a captured over-limit file first
+and reporting the first mismatch made that same mutation fail on
+the wrong answer. Subsequent samples also exercised short buffers,
+empty tables, invalid tags, missing storage for projection, and a
+diagnostic that fits exactly. One retirement capacity check is
+redundant for tables decoded into the same loan. See the derivation
+in mutation-survivors.tsv and the smaller post-parse loans in the
+private tests.
