@@ -532,3 +532,44 @@ Sub-RFCs A and B above still apply. The three borrowed provider examples
 and the retained arena still fail at the same export boundaries on this
 pin. Local nested row arrays cannot outlive the call. No new syntax is
 needed for the one-call batch.
+
+### Timings for the shared map and audit vectors
+
+[observed] The [section](baseline.txt) and [publication](publication.txt)
+samples, no-Rust build and correctness check used identical transaction
+source bytes. See [evidence](evidence.json) for the compiler and production
+digest. The old patch result had ten successful inputs per iteration.
+The new corpus has 22, so the elapsed totals measure different work.
+Each series uses eight alternating pairs and a second Rust control.
+The intervals are percentile bootstrap estimates for the median paired
+ratio, sampling eight pairs with replacement 20,000 times with seed
+261215. The ranges include every observation.
+
+| Elapsed time | Median K / optimized Rust | 95% interval | Range | Repeated Rust median |
+|---|---:|---:|---:|---:|
+| 2,000 longest-script searches | 1.312 | 1.018–1.886 | 0.521–2.018 | 1.046 |
+| 2,200 owned cold patches | 1.504 | 0.387–3.414 | 0.352–6.404 | 1.011 |
+| Storefront and browser publication | 1.123 | 1.066–1.573 | 0.724–1.693 | 0.883 |
+
+[observed] Searching against shipping Rust, which receives a valid str,
+gave 0.864 (0.290–1.289). No heap workspace was required. Patch uses the
+shipping implementation as the matched Rust reference. Reusing K scratch
+and omitting the owned result conversion gave 1.000 (0.732–2.643). K
+reserved up to 15,246 bytes across its three drafts. The largest returned
+Rust capacity was 4,674 bytes. Capacity of the final Rust result excludes
+intermediate allocations.
+
+[observed] The first publication link lost a dependency while a second
+release build shared the target. That attempt produced no samples. The
+separate retry used uninstrumented bindings. The two warmups and 24 timed
+runs matched all 39 file hashes. Median process peak RSS was 59,097,088
+bytes with K and 56,639,488 bytes for stock Rust. The median paired RSS
+ratio was 1.021 (1.009–1.072). Largest peaks were 60,669,952 and
+58,982,400 bytes respectively. The repeated Rust elapsed time varied
+from 0.690 to 1.906 times the first measurement.
+
+[decision] Retain Rust. The publication comparison favors Rust in this
+run. Section measurements are noisy and do not establish parity. The
+host load, eight-pair sample and partial provider boundary limit the
+inference. An optimization pass needs a profile of the integrated
+publication and a repeat of every affected comparison.

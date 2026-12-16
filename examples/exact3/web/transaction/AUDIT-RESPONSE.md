@@ -39,7 +39,8 @@ join order, shared types and WebFile sources, the runner, tests and vectors.
 The hash must stay stable during the run. Each implementation gets a
 fresh kmutate control and seed 1. The two audited writers get twelve
 edits each and the other implementations four each. These are samples.
-Each mutation faces the optimized native replay. Only unmodified K runs
+The final sweep refused 128 of 128 edits in all 28 implementations
+with no timeout. Each mutation faces the optimized native replay. Only unmodified K runs
 the full generated Rust comparison. An earlier lazy_files mutation
 accepted failure to insert a document. The one-byte arena case in
 [lazy_files_tests.lsrk](oracle/lazy_files_tests.lsrk) now detects it.

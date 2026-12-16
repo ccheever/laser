@@ -77,3 +77,13 @@ reported declaration is motion_easing_validate. A separate diagnostic
 omitting CSS as well assembled 486 source paths in 38 groups and passed
 laser check. The 39-group join remains blocked. No hold or shared file
 was changed here.
+
+## Verification after the publication changes
+
+At integration revision 03cc742837 plus the transaction changes, the
+lead's join.build selected 42 groups and the shared modules. Its existing
+hold excluded motion. All 30 transaction sources were in the 688-source
+join. Native and Wasm each approved 43,935 sites and kept 19,138 checks
+under 3214567e. The scratch join used the published group order. This is
+a build result only. The integrated Cargo comparison uses the transaction
+adapter, with the other groups' shipping Rust bodies.
