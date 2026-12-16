@@ -29,3 +29,6 @@ if bytes!=expected: return 9	if bytes<expected: return 9
 let y=row+top	let y=row
 let x=col+left	let x=col
 if count>limit: count=limit	if count>limit: count=limit-1
+ or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	: return 0
+for i in 0..<11:	for i in 0..<10:
+handles[i]=base+%i	handles[i]=base+i

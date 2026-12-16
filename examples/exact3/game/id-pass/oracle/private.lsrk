@@ -526,3 +526,29 @@ fn audit_envelope() -> bool:
 	if r.used!=170 or r.insert!=3 or dst[0]!=69 or dst[1]!=71 or dst[2]!=80 or dst[3]!=85 or dst[4]!=5: return false
 	if dst[5]!=0 or dst[6]!=0 or dst[7]!=0 or dst[8]!=5 or dst[16]!=1 or dst[52]!=2 or dst[72]!=12 or dst[130]!=23 or dst[134]!=24: return false
 	return dst.as_slice().read_u64_le(146)==11 and dst.as_slice().read_u64_le(162)==gd_checksum(src: dst.as_slice(), n: 162)
+
+fn audit_embedded_payload() -> bool:
+	let spec=IdpTargetSpec(width: 1, height: 1, texture: 3, view: 4, readback: 5)
+	var frame: FixedArray[u8, 35]=fixed_new()
+	var dst: FixedArray[u8, 173]=fixed_new()
+	frame[16]=3
+	frame[24]=17
+	frame[25]=18
+	frame[26]=19
+	if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 3, edit dst: dst.as_mut_slice())!=173: return false
+	if dst[162]!=17 or dst[163]!=18 or dst[164]!=19: return false
+	for i in 0..<8:
+		frame[16+i]=frame[16+i]^1
+		if idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 3, edit dst: dst.as_mut_slice())!=0: return false
+		frame[16+i]=frame[16+i]^1
+	frame[16]=4
+	return idp_build_id_readback_frame(spec:, frame: frame.as_slice(), payload: 3, edit dst: dst.as_mut_slice())==0
+
+fn audit_wrapped_handles() -> bool:
+	var ops: FixedArray[u8, 18]=fixed_new()
+	var handles: FixedArray[u32, 11]=fixed_new()
+	let s=idp_frame_begin(base: 4294967293, baked: false, supplied: true, edit ops: ops.as_mut_slice(), edit handles: handles.as_mut_slice())
+	if s.status!=0 or s.next!=8: return false
+	for i in 0..<11:
+		if handles[i]!=4294967293+%i: return false
+	return true

@@ -44,3 +44,10 @@ if penetrating: return x>y	if penetrating: return x<y
 if a.part!=b.part: return a.part<b.part	if a.part!=b.part: return a.part>b.part
 row.sequence=i	row.sequence=0
 if not penetrating:	if true:
+ or not gm_finite(c.skin): return 320	: return 320
+args[11]=as_u64(raw.at(8))	args[11]=as_u64(raw.at(7))
+r.float_mask=252	r.float_mask=248
+r.fragment=326	r.fragment=327
+r.fragment=327	r.fragment=326
+r.nested=3	r.nested=2
+r.count=10	r.count=9

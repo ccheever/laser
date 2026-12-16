@@ -23,14 +23,19 @@ mod fixtures {
     include!(concat!(env!("S"),"/fixture.rs"));
     fn refusals() {
         use std::panic::{catch_unwind,AssertUnwindSafe};
-        for case in 0..15 {
+        for case in 0..19 {
             let mut c=Character::new(0.5,2.0);
             let mut motion=Vec3::ZERO;
             match case {
                 0=>c.radius=0.0, 1=>c.height=0.99, 2=>c.slope=std::f32::consts::FRAC_PI_2,
                 3=>c.step=-1.0, 4=>c.snap=-1.0, 5=>c.skin=0.0, 6=>c.skin=c.radius,
                 7=>c=c.in_plane(Vec3::ZERO), 8=>c=c.in_plane(Vec3::new(f32::INFINITY,0.0,0.0)),
-                9=>motion.x=f32::NAN, 10=>c.radius=f32::INFINITY, 11=>c.height=1.0, _=>{}
+                9=>motion.x=f32::NAN, 10=>c.radius=f32::INFINITY, 11=>c.height=1.0,
+                15=>c.skin=f32::NAN,
+                16=>{c.height=1.0f32.next_down();c=c.in_plane(Vec3::new(0.,0.6,0.8));},
+                17=>c=c.in_plane(Vec3::new(0.,0.6,0.8)),
+                18=>c.skin=c.radius.next_down(),
+                _=>{}
             }
             let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
             let mut who=(0,0);
@@ -58,6 +63,8 @@ mod fixtures {
                 else if msg.contains("has no Transform"){324}
                 else {panic!("{msg}")}
             });
+            if case==15 || case==16 {assert_eq!(code,320,"{message}");}
+            if case==17 || case==18 {assert_eq!(code,0,"{message}");}
             let (nx,ny,nz)=c.plane.map_or((0.,0.,0.),|v|(v.x,v.y,v.z));
             let bits=[c.radius,c.height,c.slope,c.step,c.snap,c.skin,nx,ny,nz,motion.x]
                 .into_iter().flat_map(f32::to_le_bytes).map(|n|format!("\\x{n:02x}")).collect::<String>();

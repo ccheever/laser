@@ -201,46 +201,6 @@ mover.lsrk	179	1	<	<=	refused	1	if depth<other: return 1	9d7587d8ff26367b49c573e
 mover.lsrk	181	1	>	>=	refused	1	if entity>second: return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 mover.lsrk	181	1	entity>second	true	refused	1	if entity>second: return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 mover.lsrk	181	1	entity>second	false	refused	1	if entity>second: return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	6	1	not present	true	refused	1	if not present: return 321	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	8	1	not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin)	false	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	8	1	not	(removed)	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	9	1	<	<=	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	10	1	or	and	refused	1	if c.step<v_kin_zero or c.snap<v_kin_zero or c.skin<=v_kin_zero or c.skin>=c.radius: return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	11	1	!=	==	refused	1	if c.planar!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	11	1	c.planar!=0	false	refused	1	if c.planar!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	true	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	12	1	or	and	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	12	1	not	(removed)	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	false	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	13	1	not	(removed)	refused	1	if not gm_finite3(motion): return 322	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	15	1	not	(removed)	refused	1	if not transform: return 324	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	>	>=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	seed or raw.len<12 or args.len<12 or code<320 or code>325	true	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	29	1	code==322	false	refused	1	if code==322:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	46	1	planar	false	refused	1	if planar:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	46	1	planar	true	refused	1	if planar:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	56	1	code<320 or code>327 or dst.len<5	true	refused	1	if code<320 or code>327 or dst.len<5: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	56	1	<	<=	refused	1	if code<320 or code>327 or dst.len<5: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	56	1	>	>=	refused	1	if code<320 or code>327 or dst.len<5: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	67	1	r.fragment==326	false	refused	1	if r.fragment==326:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	85	1	==	!=	refused	1	if r.code==320:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	85	1	r.code==320	true	refused	1	if r.code==320:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	109	1	r.code==321	false	refused	1	if r.code==321:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	109	1	==	!=	refused	1	if r.code==321:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	114	1	r.code==322	true	refused	1	if r.code==322:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	128	1	r.code==323	false	refused	1	if r.code==323:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	134	1	r.code==324	false	refused	1	if r.code==324:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	140	1	==	!=	refused	1	if r.code==325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-refusal.lsrk	140	1	r.code==325	false	refused	1	if r.code==325:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 touching.lsrk	5	1	<	<=	SURVIVED	1	if a<b: return a	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 touching.lsrk	11	1	sensor_a==sensor_b	true	refused	1	if sensor_a==sensor_b: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 touching.lsrk	11	1	false	true	refused	1	if sensor_a==sensor_b: return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
@@ -519,3 +479,43 @@ bench_constants.lsrk	3	3	64	65	refused	0	const kin_grid_coarse: u32=64	3214567e4
 bench_constants.lsrk	3	3	64	63	refused	0	const kin_grid_coarse: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
 bench_constants.lsrk	4	3	64	63	refused	0	const kin_grid_pairs: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
 bench_constants.lsrk	4	3	64	65	refused	0	const kin_grid_pairs: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	6	1	not present	true	refused	1	if not present: return 321	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	7	1	not	(removed)	refused	1	if not gm_finite(c.radius) or not gm_finite(c.height) or not gm_finite(c.slope): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	8	1	not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin)	false	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	8	1	not	(removed)	refused	1	if not gm_finite(c.step) or not gm_finite(c.snap) or not gm_finite(c.skin): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	9	1	<	<=	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	9	1	or	and	refused	1	if c.radius<=v_kin_zero or c.height<c.radius+c.radius or c.slope<v_kin_zero or c.slope>=v_kin_right: return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	10	1	or	and	refused	1	if c.step<v_kin_zero or c.snap<v_kin_zero or c.skin<=v_kin_zero or c.skin>=c.radius: return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	11	1	!=	==	refused	1	if c.planar!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	11	1	c.planar!=0	false	refused	1	if c.planar!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	true	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	12	1	or	and	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	12	1	not	(removed)	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	12	1	not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero())	false	refused	1	if not gm_finite3(c.plane) or gm_v3_eq(a: gm_v3_unit(c.plane), b: gm_v3_zero()): return 320	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	13	1	not	(removed)	refused	1	if not gm_finite3(motion): return 322	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	15	1	not	(removed)	refused	1	if not transform: return 324	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	>	>=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	or	and	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	seed or raw.len<12 or args.len<12 or code<320 or code>325	true	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	24	1	<	<=	refused	1	if seed or raw.len<12 or args.len<12 or code<320 or code>325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	29	1	code==322	false	refused	1	if code==322:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	46	1	planar	false	refused	1	if planar:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	46	1	planar	true	refused	1	if planar:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	56	1	code<320 or code>327 or dst.len<5	true	refused	1	if code<320 or code>327 or dst.len<5: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	56	1	<	<=	refused	1	if code<320 or code>327 or dst.len<5: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	56	1	>	>=	refused	1	if code<320 or code>327 or dst.len<5: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	67	1	r.fragment==326	false	refused	1	if r.fragment==326:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	85	1	==	!=	refused	1	if r.code==320:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	85	1	r.code==320	true	refused	1	if r.code==320:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	109	1	r.code==321	false	refused	1	if r.code==321:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	109	1	==	!=	refused	1	if r.code==321:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	114	1	r.code==322	true	refused	1	if r.code==322:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	128	1	r.code==323	false	refused	1	if r.code==323:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	134	1	r.code==324	false	refused	1	if r.code==324:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	140	1	==	!=	refused	1	if r.code==325:	3214567e49a7c269f30b969994aa3e2fde1541a2
+refusal.lsrk	140	1	r.code==325	false	refused	1	if r.code==325:	3214567e49a7c269f30b969994aa3e2fde1541a2

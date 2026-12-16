@@ -592,3 +592,23 @@ fn audit_negative_median() -> bool:
 	if f64_to_bits(kin_median(samples: data.as_slice()))!=0x8000000000000000: return false
 	data[15]=0xbff0000000000000
 	return f64_to_bits(kin_median(samples: data.as_slice()))==0xbff0000000000000
+
+fn audit_delivery_arguments() -> bool:
+	var raw: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<12:
+		raw[i]=0x3f000000+i
+	raw[5]=0x7fc00000
+	raw[6]=0
+	raw[7]=0x3f19999a
+	raw[8]=0x3f4ccccd
+	var args: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<2:
+		let r=kin_reason(code: 320, a: 17, b: 12, raw: raw.as_slice(), touches: 0xffff00ff, planar: i!=0, seed: false, edit args: args.as_mut_slice())
+		if r.code!=320 or r.count!=10 or r.float_mask!=252 or r.fragment!=326+i or r.nested!=3*i: return false
+		if args[0]!=17 or args[1]!=12 or args[8]!=0xffff00ff: return false
+		for j in 0..<6:
+			if args[2+j]!=as_u64(raw[j]): return false
+		for j in 0..<r.nested:
+			if args[9+j]!=as_u64(raw[6+j]): return false
+	let short=kin_reason(code: 320, a: 1, b: 2, raw: raw.as_slice(), touches: 0, planar: true, seed: false, edit args: args.as_mut_slice().take_mut(11))
+	return short.count==0

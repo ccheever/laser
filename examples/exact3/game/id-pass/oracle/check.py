@@ -53,7 +53,8 @@ def check_base():
         editions=['007']
         if published.is_dir():
             editions=[d.name for d in sorted(published.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==data]
-        assert "007" in editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
+        latest=max((d.name for d in published.iterdir() if d.is_dir() and d.name.isdigit()),default=None) if published.is_dir() else None
+        assert (latest is None or latest in editions) and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
         print(path,'matches base snapshot',','.join(editions))
         result[rel]=editions
     return result
@@ -118,6 +119,11 @@ def make_suite(vectors):
     assert names
     e['private_cases']=names
     vectors.extend(name+'()' for name in names)
+    if sys.argv[1:]==['mutant'] and os.getenv('K_FOCUS')=='1':
+        prefixes=tuple('idp_frame_ audit_frame_ audit_scene_wire audit_envelope audit_wire_limits audit_embedded_payload audit_wrapped_handles audit_payload audit_packed_length audit_layout'.split())
+        vectors[:]=[v for v in vectors if v.startswith(prefixes)]
+        assert vectors
+
     suite=Path('oracle/replay.lsrk').read_text()+'\n'+private+'\n'
     for i,expr in enumerate(vectors):
         suite+=f'pub fn test_vector_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n'
@@ -134,7 +140,7 @@ if sys.argv[1:] in (['replay'],['mutant']):
         tests=Path(tmp)/'suite.lsrk'
         tests.write_text(body+'\n'+make_suite(vectors))
         if sys.argv[1:]==['mutant']:
-            # Zero is returned only after all committed comparisons run.
+            # Zero follows every selected comparison, including the last one.
             result=run(laser,'run',tests,'--entry','run_vectors',cwd=tmp)
             if result.strip()!='0': raise SystemExit('vector failure: '+result)
             sys.exit()
@@ -144,6 +150,8 @@ if sys.argv[1:] in (['replay'],['mutant']):
     sys.exit()
 if sys.argv[1:]!=['build']:
     e['laser']=revision('LASER_PIN',Path(laser).resolve().parent,'compiler-pin')
+    from sweep import verify
+    e['sweep']=verify(e['laser'])
     e['rust']=revision('RUST_PIN',game,'exact3-pin')
     e['rustc']=run('rustc','--version',cwd=game).strip()
     assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
@@ -237,9 +245,18 @@ e['mutations']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
     assert before in body
-    r=test(body.replace(before,after,1),True)
-    assert r.get('failed',0)>0,(line,str(r)[:500])
-    e['mutations'].append([before,after,r['failed']])
+    mutated=body.replace(before,after,1)
+    tests.write_text(mutated+'\n'+suite)
+    out=run(laser,'run',tests,'--entry','run_vectors',negative=True,cwd=s).strip()
+    if e['commands'][-1]['exit']==0 and out.isdecimal() and 1<=int(out)<=len(vectors):
+        failure=dict(stage='run_vectors',first_vector=int(out))
+    elif e['commands'][-1]['exit'] and 'trap' in out.lower():
+        failure=dict(stage='run_vectors',trap=True)
+    else:
+        r=test(mutated,True)
+        assert r['failed']>0,(line,str(r)[:500])
+        failure=dict(stage='test',failed=r['failed'])
+    e['mutations'].append([before,after,failure])
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')
