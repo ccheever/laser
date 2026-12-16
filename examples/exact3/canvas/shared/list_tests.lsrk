@@ -1,0 +1,101 @@
+from "list.lsrk" import CanvasListRecord, canvas_shared_op_arity, canvas_shared_op_name, canvas_shared_records, canvas_shared_operand, canvas_shared_operands, canvas_shared_finite, canvas_shared_text, canvas_shared_records_error
+
+// An importing client: decode a list, read rows in place, take the text
+// of a FillText record and the message of each refusal.
+fn same(a: Slice[u8],b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn error_is(bytes: Slice[u8],status: u64,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=canvas_shared_records_error(bytes:,status:,edit dst: dst.as_mut_slice())
+	if n>128: return false
+	return same(a: dst.as_slice().take(n),b: want)
+
+@export_abi
+pub fn test_canvas_shared_op_table() -> bool:
+	facets fuel
+	var name: FixedArray[u8,16]=fixed_new()
+	if canvas_shared_op_arity(code: 1)!=0 or canvas_shared_op_arity(code: 4)!=6 or canvas_shared_op_arity(code: 61)!=254: return false
+	if canvas_shared_op_arity(code: 0)!=255 or canvas_shared_op_arity(code: 88)!=255 or canvas_shared_op_arity(code: 4294967295)!=255: return false
+	if canvas_shared_op_arity(code: 87)!=1 or canvas_shared_op_arity(code: 71)!=9: return false
+	let n=canvas_shared_op_name(code: 72,edit dst: name.as_mut_slice())
+	if not same(a: name.as_slice().take(n),b: b"PutImageData"): return false
+	let m=canvas_shared_op_name(code: 87,edit dst: name.as_mut_slice())
+	if not same(a: name.as_slice().take(m),b: b"ClipPath"): return false
+	if canvas_shared_op_name(code: 1,edit dst: name.as_mut_slice())!=4 or name[3]!=101: return false
+	if canvas_shared_op_name(code: 5,edit dst: name.as_mut_slice())!=0 or canvas_shared_op_name(code: 88,edit dst: name.as_mut_slice())!=0: return false
+	var short: FixedArray[u8,11]=fixed_new()
+	return canvas_shared_op_name(code: 72,edit dst: short.as_mut_slice())==0
+
+@export_abi
+pub fn test_canvas_shared_records() -> bool:
+	facets fuel
+	// MoveTo(1,2); FillText(x 3, y 4, scaleX 1, rtl 0, 'h' NaN -1 0x110000 0xd800 'i'); Save
+	let list=b"\x45\x43\x32\x44\x01\x00\x00\x00\x29\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x40\x3d\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x40\x00\x00\x00\x00\x00\x00\x10\x40\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x5a\x40\x00\x00\x00\x00\x00\x00\xf8\x7f\x00\x00\x00\x00\x00\x00\xf0\xbf\x00\x00\x00\x00\x00\x00\x31\x41\x00\x00\x00\x00\x00\x00\xeb\x40\x00\x00\x00\x00\x00\x40\x5a\x40\x01\x00\x00\x00\x00\x00\x00\x00"
+	var rows: Arena[CanvasListRecord]=arena_new(0)
+	if canvas_shared_records(bytes: list,edit rows:)!=(as_u64(3)<<32) or rows.len!=3: return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	let c=rows.at(2)
+	if a.op!=41 or a.count!=2 or a.at!=16 or b.op!=61 or b.count!=10 or b.at!=40 or c.op!=1 or c.count!=0 or c.at!=128: return false
+	if canvas_shared_operand(bytes: list,row: a,i: 1)!=2.0 or canvas_shared_operand(bytes: list,row: b,i: 0)!=3.0: return false
+	let past=canvas_shared_operand(bytes: list,row: a,i: 2)
+	if past==past: return false
+	var ops: FixedArray[f64,6]=fixed_new()
+	if canvas_shared_operands(bytes: list,row: b,edit dst: ops.as_mut_slice())!=6 or ops[1]!=4.0 or ops[4]!=104.0 or ops[5]==ops[5]: return false
+	if canvas_shared_operands(bytes: list,row: c,edit dst: ops.as_mut_slice())!=0 or ops[0]!=3.0: return false
+	if not canvas_shared_finite(bytes: list,row: a) or canvas_shared_finite(bytes: list,row: b) or not canvas_shared_finite(bytes: list,row: c): return false
+	// 'h', NaN as 0, -1 as 0, 105.0 'i': the invalid scalars are dropped.
+	var text: FixedArray[u32,8]=fixed_new()
+	if canvas_shared_text(bytes: list,row: b,from: 4,edit dst: text.as_mut_slice())!=4: return false
+	if text[0]!=104 or text[1]!=0 or text[2]!=0 or text[3]!=105: return false
+	var one: FixedArray[u32,1]=fixed_new()
+	if canvas_shared_text(bytes: list,row: b,from: 4,edit dst: one.as_mut_slice())!=4 or one[0]!=104: return false
+	if canvas_shared_text(bytes: list,row: b,from: 10,edit dst: text.as_mut_slice())!=0: return false
+	// A row read against a shorter list reads nothing.
+	let cut=list.take(100)
+	if canvas_shared_operands(bytes: cut,row: b,edit dst: ops.as_mut_slice())!=0 or canvas_shared_finite(bytes: cut,row: b): return false
+	if canvas_shared_text(bytes: cut,row: b,from: 0,edit dst: text.as_mut_slice())!=0: return false
+	// A full arena is refused at the record that did not fit.
+	var tiny: Arena[CanvasListRecord]=arena_new(1)
+	let full=canvas_shared_records(bytes: list,edit rows: tiny)
+	if as_u32(full)!=8 or (full>>32)!=8: return false
+	return error_is(bytes: list,status: full,want: b"")
+
+@export_abi
+pub fn test_canvas_shared_refusals() -> bool:
+	facets fuel
+	var rows: Arena[CanvasListRecord]=arena_new(0)
+	let short=b"\x45\x43\x32\x44\x01\x00\x00"
+	let s1=canvas_shared_records(bytes: short,edit rows:)
+	if s1!=1 or not error_is(bytes: short,status: s1,want: b"malformed canvas list: shorter than its header"): return false
+	let magic=b"\x45\x43\x32\x45\x01\x00\x00\x00"
+	let s2=canvas_shared_records(bytes: magic,edit rows:)
+	if s2!=2 or not error_is(bytes: magic,status: s2,want: b"malformed canvas list: not a canvas list"): return false
+	let version=b"\x45\x43\x32\x44\xff\xff\xff\xff"
+	let s3=canvas_shared_records(bytes: version,edit rows:)
+	if s3!=3 or not error_is(bytes: version,status: s3,want: b"malformed canvas list: version 4294967295, this host reads 1"): return false
+	let head=b"\x45\x43\x32\x44\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"
+	let s4=canvas_shared_records(bytes: head,edit rows:)
+	if s4!=((as_u64(16)<<32)|4) or not error_is(bytes: head,status: s4,want: b"malformed canvas list: record at byte 16 is truncated"): return false
+	let unknown=b"\x45\x43\x32\x44\x01\x00\x00\x00\x58\x00\x00\x00\x00\x00\x00\x00"
+	let s5=canvas_shared_records(bytes: unknown,edit rows:)
+	if s5!=((as_u64(8)<<32)|5) or not error_is(bytes: unknown,status: s5,want: b"malformed canvas list: unknown opcode 88 at byte 8"): return false
+	let arity=b"\x45\x43\x32\x44\x01\x00\x00\x00\x47\x00\x00\x00\xff\xff\xff\xff"
+	let s6=canvas_shared_records(bytes: arity,edit rows:)
+	if s6!=((as_u64(8)<<32)|6) or not error_is(bytes: arity,status: s6,want: b"malformed canvas list: DrawImage with 4294967295 operands at byte 8"): return false
+	let cut=b"\x45\x43\x32\x44\x01\x00\x00\x00\x3d\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let s7=canvas_shared_records(bytes: cut,edit rows:)
+	if s7!=((as_u64(8)<<32)|7) or not error_is(bytes: cut,status: s7,want: b"malformed canvas list: FillText at byte 8 is truncated"): return false
+	if canvas_shared_records(bytes: b"\x45\x43\x32\x44\x01\x00\x00\x00",edit rows:)!=0: return false
+	// A status that does not fit the bytes writes nothing.
+	if not error_is(bytes: short,status: (as_u64(16)<<32)|4,want: b"") or not error_is(bytes: cut,status: 0,want: b""): return false
+	var small: FixedArray[u8,36]=fixed_new()
+	if canvas_shared_records_error(bytes: arity,status: s6,edit dst: small.as_mut_slice())!=4294967295: return false
+	// Only the Save before the truncated record header was pushed.
+	return rows.len==1 and rows.at(0).op==1 and rows.at(0).at==16

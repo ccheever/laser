@@ -149,6 +149,37 @@ fn structural(b: &[u8], initial: &[u32]) {
         }
     }
     emit("list", b, &answer);
+    lend(b);
+}
+// The shared rows (shared/list.lsrk): list::records with each record's
+// opcode, operand count and operand offset, text_at(record, 0) as scalars
+// and whether every operand is finite; or Malformed's Display.
+fn lend(b: &[u8]) {
+    let mut answer = Vec::new();
+    match records(b) {
+        Ok(records) => {
+            answer.push(0);
+            let mut at = HEADER;
+            for r in records {
+                let n = r.len();
+                answer.extend((r.op as u32).to_le_bytes());
+                answer.extend((n as u32).to_le_bytes());
+                answer.extend(((at + 8) as u32).to_le_bytes());
+                let text: Vec<u32> = text_at(&r, 0).chars().map(|c| c as u32).collect();
+                answer.extend((text.len() as u32).to_le_bytes());
+                for c in text {
+                    answer.extend(c.to_le_bytes());
+                }
+                answer.push(r.operands().all(f64::is_finite) as u8);
+                at += 8 + 8 * n;
+            }
+        }
+        Err(e) => {
+            answer.push(1);
+            answer.extend(e.to_string().as_bytes());
+        }
+    }
+    emit("lend", b, &answer);
 }
 fn lists() {
     for (code, n) in [
@@ -243,6 +274,41 @@ fn lists() {
             }
         }
     }
+    // An unknown object for each operation that names one, IDs that are
+    // equal only after Rust's saturating conversion, zero-pixel images.
+    for op in [Op::FillGradient, Op::StrokeGradient, Op::ColorStop, Op::PatternTransform,
+        Op::FillPattern, Op::StrokePattern, Op::DrawImage] {
+        let mut args = vec![0.; op.arity().unwrap()];
+        args[0] = 7.;
+        let mut w = Writer::new();
+        w.op(Op::Image, &[5.]);
+        w.op(op, &args);
+        structural(&w.finish(), &[]);
+    }
+    for (made, named) in [(0., -5.), (0., -0.5), (4294967295., 1e10), (4294967295., 4294967296.), (3., 3.75)] {
+        let mut w = Writer::new();
+        w.op(Op::Image, &[made]);
+        w.op(Op::DrawImage, &[named, 0., 0., 0., 0., 0., 0., 0., 0.]);
+        structural(&w.finish(), &[]);
+    }
+    for args in [vec![0., 0., 0., 0.], vec![0., 0., 0., 5.], vec![0., 0., -1., -1.], vec![0., 0., 2., 0.5, 9.], vec![0., 0., 1.]] {
+        let mut w = Writer::new();
+        w.op(Op::PutImageData, &args);
+        structural(&w.finish(), &[]);
+    }
+    // Header failures keep the IDs of earlier lists.
+    let mut version = Writer::new().finish();
+    version[4] = 2;
+    for bytes in [vec![], b"nope".to_vec(), b"nope!!!!".to_vec(), version] {
+        structural(&bytes, &[3, 4]);
+    }
+    // A text record with no operands as the last eight bytes.
+    for code in [61u32, 62] {
+        let mut bytes = Writer::new().finish();
+        bytes.extend(code.to_le_bytes());
+        bytes.extend(0u32.to_le_bytes());
+        scan(&bytes);
+    }
     let bad_cases = include!(env!("BAD_CASES"));
     for (ops, seed_ids) in bad_cases {
         let mut w = Writer::new();
@@ -335,6 +401,12 @@ fn seam() {
         r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":tru}"#,
         r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":nul}"#,
         r#"{"frame":false,"notes":["a","b","c"],"error":nul}"#,
+        r#"{"error":null"#,
+        r#"{"error":nul"#,
+        r#"{"frame":true"#,
+        r#"{"frame":tru"#,
+        r#"{"frame":false"#,
+        r#"{"frame":fals"#,
     ] {
         inputs.push(s.to_owned());
     }

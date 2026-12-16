@@ -1,0 +1,180 @@
+// The records of an EC2D canvas list (Rust exact_canvas::list::Op and
+// list::Record), lent to other crates. A row names its operation, its
+// operand count and the byte offset of its first operand in the list the
+// caller owns. Rows stay valid until that list is edited or released:
+// they are decoded once and then read in place, with no copy of the
+// operands. Self-contained: vendor this file alone.
+
+// One record: Rust's Record { op, raw }, with raw as bytes at..at+8*count.
+pub record CanvasListRecord:
+	op: u32
+	count: u32
+	at: u32
+
+// Arity per opcode: 254 variable, 255 not an operation of version 1.
+const canvas_shared_ARITY: Slice[u8]=b"\xff\x00\x00\x00\x06\xff\xff\xff\xff\xff\x04\x01\x04\x01\x01\x01\x01\x01\xfe\x01\x01\x01\x04\x01\x02\x02\xff\xff\xff\xff\x05\x07\x06\x04\x03\x07\x01\x01\xff\xff\x00\x02\x02\x04\x06\x00\x01\xff\xff\xff\x01\x00\x01\x04\x04\x04\xff\xff\xff\xff\xfe\xfe\xfe\xff\xff\xff\xff\xff\xff\xff\xfe\x09\xfe\xff\xff\xff\xff\xff\xff\xff\x02\x02\x04\x06\x00\x01\x00\x01"
+const canvas_shared_NAMES: Slice[u8]=b"- Save Restore Reset SetTransform - - - - - FillColor FillGradient StrokeColor StrokeGradient LineWidth LineCap LineJoin MiterLimit LineDash LineDashOffset GlobalAlpha Composite ShadowColor ShadowBlur ShadowOffset ImageSmoothing - - - - LinearGradient RadialGradient ColorStop ConicGradient Pattern PatternTransform FillPattern StrokePattern - - BeginPath MoveTo LineTo QuadTo CubicTo ClosePath AxisRectangle - - - Fill Stroke Clip FillRect StrokeRect ClearRect - - - - Font FillText StrokeText - - - - - - - Image DrawImage PutImageData - - - - - - - PathMoveTo PathLineTo PathQuadTo PathCubicTo PathClose FillPath StrokePath ClipPath"
+
+// Op::arity: the fixed operand count, 254 when variable, 255 when code is
+// not an operation (Op::from_code is None).
+pub fn canvas_shared_op_arity(code: u32) -> u32:
+	if code>=canvas_shared_ARITY.len: return 255
+	return as_u32(canvas_shared_ARITY[code])
+
+// Op::name into dst; the byte count, or 0 for a code that is not an
+// operation or a dst shorter than the name (16 bytes always suffice).
+pub fn canvas_shared_op_name(code: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if canvas_shared_op_arity(code)==255: return 0
+	var start=0
+	var k=0
+	let end=canvas_shared_NAMES.len+1
+	for j in 0..<end:
+		if j==canvas_shared_NAMES.len or canvas_shared_NAMES[j]==32:
+			if k==code:
+				let n=j-start
+				if n>dst.len: return 0
+				for i in 0..<n:
+					dst[i]=canvas_shared_NAMES[start+i]
+				return n
+			k+=1
+			start=j+1
+	return 0
+
+// list::records: decode bytes into rows appended to rows. The low word is
+// 0 and the high word the record count when the list is well formed.
+// Otherwise the low word says why, as Rust's Malformed does: 1 shorter
+// than its header, 2 not a canvas list, 3 version, 4 a record header is
+// truncated, 5 unknown opcode, 6 wrong operand count, 7 operands are
+// truncated; 8 means rows is full (Rust's Vec would grow). The high word
+// is then the byte offset of the failing record (0 for 1 to 3). On
+// failure the rows pushed so far stay in rows, and none is valid to use.
+pub fn canvas_shared_records(bytes: Slice[u8],edit rows: Arena[CanvasListRecord]) -> u64:
+	facets fuel
+	if bytes.len<8: return 1
+	if bytes.read_u32_le(0)!=0x44324345: return 2
+	if bytes.read_u32_le(4)!=1: return 3
+	var count: u64=0
+	var pos=8
+	while pos<bytes.len:
+		let failing=as_u64(pos)<<32
+		if bytes.len-pos<8: return failing|4
+		let op=bytes.read_u32_le(pos)
+		let n=bytes.read_u32_le(pos+4)
+		let arity=canvas_shared_op_arity(op)
+		if arity==255: return failing|5
+		if arity!=254 and n!=arity: return failing|6
+		if n>(bytes.len-pos-8)/8: return failing|7
+		if not rows.push(CanvasListRecord(op:, count: n, at: pos+8)): return failing|8
+		pos+=8+n*8
+		count+=1
+	return count<<32
+
+// Record::at: operand i as Rust reads it. A row that no longer fits the
+// list (the list changed after decoding) reads as a quiet NaN.
+pub fn canvas_shared_operand(bytes: Slice[u8],row: CanvasListRecord,i: u32) -> f64:
+	if i>=row.count or row.at>bytes.len or row.count>(bytes.len-row.at)/8: return f64_from_bits(0x7ff8000000000000)
+	let p=row.at+8*i
+	return f64_from_bits(as_u64(bytes.read_u32_le(p))|(as_u64(bytes.read_u32_le(p+4))<<32))
+
+// Every operand in order into dst, as many as fit; the number written.
+pub fn canvas_shared_operands(bytes: Slice[u8],row: CanvasListRecord,edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if row.at>bytes.len or row.count>(bytes.len-row.at)/8: return 0
+	var n=0
+	for i in 0..<row.count:
+		if n>=dst.len: return n
+		dst[n]=canvas_shared_operand(bytes:,row:,i:)
+		n+=1
+	return n
+
+// Whether every operand is finite (record.operands().all(f64::is_finite)).
+pub fn canvas_shared_finite(bytes: Slice[u8],row: CanvasListRecord) -> bool:
+	facets no_gc, fuel
+	if row.at>bytes.len or row.count>(bytes.len-row.at)/8: return false
+	for i in 0..<row.count:
+		let bits=f64_to_bits(canvas_shared_operand(bytes:,row:,i:))
+		if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+	return true
+
+// list::text_at: the Unicode scalar values of operands from.. (each
+// operand converted as Rust's f64 as u32, then kept when it is a scalar
+// value). Writes as many as fit in dst; the number of scalars in the text
+// is the return value, so a short dst can be grown and the call repeated.
+pub fn canvas_shared_text(bytes: Slice[u8],row: CanvasListRecord,from: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if row.at>bytes.len or row.count>(bytes.len-row.at)/8: return 0
+	var n=0
+	var i=from
+	while i<row.count:
+		let x=canvas_shared_operand(bytes:,row:,i:)
+		var c: u32=0
+		if x>=4294967295.0: c=4294967295
+		if x>=1.0 and x<4294967295.0: c=as_u32(f64_to_i64_sat(x))
+		if c<0x110000 and (c<0xd800 or c>0xdfff):
+			if n<dst.len:
+				dst[n]=c
+			n+=1
+		i+=1
+	return n
+
+fn canvas_shared_put(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or s.len>dst.len-pos: return 0xffffffff
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn canvas_shared_decimal(edit dst: Slice[u8],pos,v: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var n=0
+	var x=v
+	while n==0 or x>0:
+		digits[n]=as_u8(48+x%10)
+		x=x/10
+		n+=1
+	if pos>dst.len or n>dst.len-pos: return 0xffffffff
+	for i in 0..<n:
+		dst[pos+i]=digits[n-1-i]
+	return pos+n
+
+// Malformed's Display ("malformed canvas list: ...") for the status that
+// canvas_shared_records returned on bytes; the byte count. 0 for status 0
+// and 8, which Rust does not refuse; 0xffffffff when dst is too short
+// (128 bytes always suffice).
+pub fn canvas_shared_records_error(bytes: Slice[u8],status: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let why=as_u32(status)
+	let at=as_u32(status>>32)
+	if why==0 or why>7 or (why>=4 and (at<8 or at>=bytes.len)): return 0
+	var p=canvas_shared_put(edit dst:,pos: 0,s: b"malformed canvas list: ")
+	if why==1: return canvas_shared_put(edit dst:,pos: p,s: b"shorter than its header")
+	if why==2: return canvas_shared_put(edit dst:,pos: p,s: b"not a canvas list")
+	if why==3:
+		p=canvas_shared_put(edit dst:,pos: p,s: b"version ")
+		p=canvas_shared_decimal(edit dst:,pos: p,v: bytes.read_u32_le(4))
+		return canvas_shared_put(edit dst:,pos: p,s: b", this host reads 1")
+	if why==4:
+		p=canvas_shared_put(edit dst:,pos: p,s: b"record at byte ")
+		p=canvas_shared_decimal(edit dst:,pos: p,v: at)
+		return canvas_shared_put(edit dst:,pos: p,s: b" is truncated")
+	if bytes.len-at<8: return 0
+	let op=bytes.read_u32_le(at)
+	if why==5:
+		p=canvas_shared_put(edit dst:,pos: p,s: b"unknown opcode ")
+		p=canvas_shared_decimal(edit dst:,pos: p,v: op)
+		p=canvas_shared_put(edit dst:,pos: p,s: b" at byte ")
+		return canvas_shared_decimal(edit dst:,pos: p,v: at)
+	if p==0xffffffff: return p
+	let size=canvas_shared_op_name(code: op,edit dst: dst.tail_mut(p))
+	if size==0: return 0xffffffff
+	p+=size
+	if why==6:
+		p=canvas_shared_put(edit dst:,pos: p,s: b" with ")
+		p=canvas_shared_decimal(edit dst:,pos: p,v: bytes.read_u32_le(at+4))
+		p=canvas_shared_put(edit dst:,pos: p,s: b" operands at byte ")
+		return canvas_shared_decimal(edit dst:,pos: p,v: at)
+	p=canvas_shared_put(edit dst:,pos: p,s: b" at byte ")
+	p=canvas_shared_decimal(edit dst:,pos: p,v: at)
+	return canvas_shared_put(edit dst:,pos: p,s: b" is truncated")

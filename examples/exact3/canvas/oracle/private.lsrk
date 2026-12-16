@@ -505,3 +505,58 @@ fn test_canvas_private_reply_part_guards() -> bool:
 	if canvas_reply_part(s: spaces.take(11),key: b"",offset: 0,last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	if canvas_reply_part(s: spaces,key: b"",offset: 0,last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
 	return state[0]==0 and state[1]==12
+
+// ABI guards of the list entry points: capacity statuses, short buffers
+// and writer limits, which the adapter never trips.
+@export_abi
+fn test_canvas_private_list_abi_guards() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var v: FixedArray[u64,3]=fixed_new()
+	var name: FixedArray[u8,16]=fixed_new()
+	var m: FixedArray[u8,40]=fixed_new()
+	if canvas_opcode(code: 40,edit dst: name.as_mut_slice().take_mut(2))!=0: return false
+	if canvas_opcode(code: 40,edit dst: name.as_mut_slice())!=10: return false
+	if canvas_malformed(message: b"\xff",edit dst: m.as_mut_slice())!=0: return false
+	if canvas_malformed(message: b"x",edit dst: m.as_mut_slice().take_mut(10))!=0: return false
+	if canvas_malformed(message: b"x",edit dst: m.as_mut_slice().take_mut(24))!=24: return false
+	if canvas_writer_capacity(requested: 7)!=8 or canvas_writer_capacity(requested: 8)!=8: return false
+	if canvas_writer_capacity(requested: 100)!=100 or canvas_writer_capacity(requested: 1048576)!=1048576: return false
+	if canvas_writer_capacity(requested: 1048577)!=1048576: return false
+	if canvas_writer_new(edit dst: b.as_mut_slice())!=8: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(32),pos: 8,code: 42,values: v.as_slice().take(2))!=32: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(31),pos: 8,code: 42,values: v.as_slice().take(2))!=0: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(32),pos: 7,code: 42,values: v.as_slice().take(2))!=0: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(32),pos: 33,code: 42,values: v.as_slice().take(2))!=0: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(32),pos: 24,code: 1,values: v.as_slice().take(0))!=32: return false
+	if canvas_writer_op(edit dst: b.as_mut_slice().take_mut(32),pos: 25,code: 1,values: v.as_slice().take(0))!=0: return false
+	if canvas_writer_push(edit dst: b.as_mut_slice(),state: 4294967304,code: 1,values: v.as_slice().take(0))!=8589934608: return false
+	if canvas_writer_push(edit dst: b.as_mut_slice(),state: 8589934600,code: 1,values: v.as_slice().take(0))!=0: return false
+	if canvas_writer_push(edit dst: b.as_mut_slice(),state: 8,code: 99,values: v.as_slice().take(0))!=0: return false
+	var one: FixedArray[u32,1]=fixed_new()
+	var used=1
+	var ops: FixedArray[u8,8]=fixed_new()
+	if canvas_operands(s: ops.as_slice(),code: 70,edit ids: one.as_mut_slice(),edit used:)!=13: return false
+	// A list of two Save records, and one with an unknown opcode.
+	var l: FixedArray[u8,24]=fixed_new()
+	let _=canvas_writer_new(edit dst: l.as_mut_slice())
+	let _=canvas_writer_op(edit dst: l.as_mut_slice(),pos: 8,code: 1,values: v.as_slice().take(0))
+	let _=canvas_writer_op(edit dst: l.as_mut_slice(),pos: 16,code: 1,values: v.as_slice().take(0))
+	var bad: FixedArray[u8,16]=fixed_new()
+	let _=canvas_writer_new(edit dst: bad.as_mut_slice())
+	let _=canvas_le(edit dst: bad.as_mut_slice(),at: 8,v: 99)
+	var ids: FixedArray[u32,2]=fixed_new()
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var msg: FixedArray[u8,64]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var meta1: FixedArray[u32,1]=fixed_new()
+	if canvas_check(s: l.as_slice(),check_ids: true,edit ids: ids.as_mut_slice(),initial: 3)!=15032385549: return false
+	if canvas_check(s: l.as_slice(),check_ids: true,edit ids: ids.as_mut_slice(),initial: 2)!=8589934594: return false
+	if canvas_index(s: l.as_slice(),check_ids: false,edit ids: ids.as_mut_slice(),initial: 0,edit offsets: offsets.as_mut_slice().take_mut(1),edit message: msg.as_mut_slice(),edit meta: meta.as_mut_slice())!=0x8000000d: return false
+	if meta[1]!=0: return false
+	if canvas_index(s: l.as_slice(),check_ids: false,edit ids: ids.as_mut_slice(),initial: 0,edit offsets: offsets.as_mut_slice(),edit message: msg.as_mut_slice(),edit meta: meta.as_mut_slice())!=2: return false
+	if canvas_index(s: l.as_slice(),check_ids: true,edit ids: ids.as_mut_slice(),initial: 2,edit offsets: offsets.as_mut_slice(),edit message: msg.as_mut_slice(),edit meta: meta1.as_mut_slice())!=10737418253: return false
+	ids[0]=7
+	if canvas_index(s: bad.as_slice(),check_ids: true,edit ids: ids.as_mut_slice(),initial: 1,edit offsets: offsets.as_mut_slice(),edit message: msg.as_mut_slice().take_mut(4),edit meta: meta.as_mut_slice())!=6442450957: return false
+	if canvas_index(s: bad.as_slice(),check_ids: true,edit ids: ids.as_mut_slice(),initial: 1,edit offsets: offsets.as_mut_slice(),edit message: msg.as_mut_slice().take_mut(27),edit meta: meta.as_mut_slice())!=6442450949: return false
+	return meta[1]==27

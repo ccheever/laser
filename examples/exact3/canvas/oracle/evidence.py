@@ -58,4 +58,8 @@ integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in
 integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
 evidence['private_regressions']=regressions(src,work,k)
+sweep=(work/'sweep.log').read_text().splitlines()[-1].split()
+evidence['mutation_sweep']={'command':'python3 oracle/sweep_hash.py verify','rows':int(sweep[0]),'hashes_current':int(sweep[3]),'problems':int(sweep[6])}
+shared=re.search(r'(\d+)/\1 passed',(work/'shared.log').read_text())
+evidence['shared']={'command':'laser test shared/list_tests.lsrk','three_arm_tests':int(shared[1]),'lend_vectors':counts['lend']}
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

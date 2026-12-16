@@ -101,4 +101,5 @@ fi
 python3 "$src/oracle/capture.py" check | tee "$work/diff.log"
 "$work/check" probe > "$work/probe.txt"
 source "$src/oracle/adapter/run.sh"
+python3 "$src/oracle/sweep_hash.py" verify | tee "$work/sweep.log"
 python3 "$src/oracle/evidence.py" "$src" "$work"

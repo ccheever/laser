@@ -27,3 +27,26 @@ window.lsrk	46	not (w>0.0)	false	h is clamped to a nonnegative value or 0 on the
 window.lsrk	47	not (h>0.0)	false	w is already clamped to a nonnegative value, so a negative or NaN h gives a nonpositive or NaN product, which canvas_id maps to 0.
 window.lsrk	47	>	>=	h=-0 instead of +0: the product is a zero or NaN, mapped to 0.
 window.lsrk	51	1	2	The caller tests info[3] only for nonzero.
+stream.lsrk	14	0	1	Every branch that follows assigns value or returns.
+stream.lsrk	21	0	1	canvas_diagnostic reads only err and detail for a base64 error, not at or used (both fields).
+stream.lsrk	25	8	7	bits is 0, 2, 4 or 6 before each digit adds 6, so it is never 7 at this test.
+stream.lsrk	45	0	1	The surviving change is detail: canvas_eat writes detail together with err 2, and no other error reads it.
+stream.lsrk	72	>	>=	Unreachable for UTF-8 input: a part starts at a character boundary, so a string never begins a character with a continuation byte.
+stream.lsrk	77	>=	>	A lead byte here is 0xC0 or above. 0xC0 never occurs in UTF-8, so b>192 and b>=192 select the same bytes.
+stream.lsrk	77	192	191	Bytes 0x80 to 0xBF are handled by the branch above, so b>=191 and b>=192 select the same bytes here.
+stream.lsrk	77	192	193	Differs only at 0xC0, which never occurs in UTF-8.
+stream.lsrk	80	len-1>s.len-c.at	false	Unreachable: outside the last part 12 bytes of lookahead hold any character, and the last part ends with a whole character because the input is a Rust str.
+stream.lsrk	80	-	+	As above, the guard never fires.
+stream.lsrk	80	0	1	As above, the guard never fires.
+stream.lsrk	88	12	11	Outside strings the longest token is false, 5 bytes. Strings start in phase 10 or 11, which keep their own 12-byte lookahead.
+stream.lsrk	115	>=	>	Only at the end of input can fewer bytes remain. A reply ending in true then fails with bad object either way: after the keyword, or at its first byte.
+stream.lsrk	115	-	+	eq_at returns false when the needle runs past the end, so the length test only short-cuts; the vectors ending in tru and true agree.
+stream.lsrk	115	4	5	As for >=: exactly true at the end of input gives bad object either way.
+stream.lsrk	115	4	3	eq_at returns false past the end, so a 3-byte remainder fails the comparison as before.
+stream.lsrk	116	>=	>	At the end of input a reply ending in false fails with bad object either way.
+stream.lsrk	116	-	+	eq_at returns false past the end.
+stream.lsrk	116	5	6	As for >=.
+stream.lsrk	121	-	+	eq_at returns false past the end.
+stream.lsrk	145	phase==8	true	Phases are 0 to 8, 10 and 11, all handled above, so the final else never runs.
+stream.lsrk	154	0	1	The final else never runs (see line 145).
+css.lsrk	211	last>s.len	last>=s.len	The peeked token after oblique ending at the end of the string leaves no room for the size and family a font needs, so Rust and the mutant both answer None.
