@@ -5,13 +5,12 @@ pub fn test_cl_expressions_service_refusals() -> bool:
   var events: FixedArray[u32,3]=fixed_new()
   var table: FixedArray[u64,5]=fixed_new()
   events[0]=4294967295
-  events[2]=4294967295
-  if cl_expr_occurrences(generation: 990, events: events.as_slice(), edit table: table.as_mut_slice()): return false
-  if cl_expr_occurrences(generation: 991, events: events.as_slice(), edit table: table.as_mut_slice()): return false
   events[2]=0
-  if not cl_expr_occurrences(generation: 992, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if cl_expressions_trace(generation: 990, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if cl_expressions_trace(generation: 991, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 992, events: events.as_slice(), edit table: table.as_mut_slice()): return false
   if cl_expr_clear_visits(generation: 992, edit table: table.as_mut_slice()): return false
-  if not cl_expr_occurrences(generation: 993, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 993, events: events.as_slice(), edit table: table.as_mut_slice()): return false
   if cl_expr_clear_visits(generation: 993, edit table: table.as_mut_slice()): return false
-  if not cl_expr_occurrences(generation: 994, events: events.as_slice(), edit table: table.as_mut_slice()): return false
+  if not cl_expressions_trace(generation: 994, events: events.as_slice(), edit table: table.as_mut_slice()): return false
   return cl_expr_clear_visits(generation: 994, edit table: table.as_mut_slice())

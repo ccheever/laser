@@ -6,7 +6,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def stage(root,work,source):
-    for name in ('functions','occurrences','typed'):
+    shared=('functions','occurrences','typed','locals','scope_walk','facts','checked_job','syntax_index')
+    types=('lexical','checked','checked_shapes','inferred','ternaries')
+    for name in types+('document',):
+        group='syntax' if name=='document' else 'types'
+        src=root.parent/'vendor/contract'/group/'shared'/(name+'.lsrk')
+        assert src.read_bytes()==(root.parents[1]/group/'shared'/src.name).read_bytes(),src
+        shutil.copyfile(src,work/src.name)
+    for name in shared:
         shutil.copyfile(root.parent/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     shutil.copyfile(root.parent/'vendor/base/table.lsrk',work/'table.lsrk')
     table=(work/'table.lsrk').read_text().expandtabs(2)
@@ -15,7 +22,7 @@ def stage(root,work,source):
     (work/'expressions.lsrk').write_text(source)
     shutil.copyfile(root/'visits.lsrk',work/'visits.lsrk')
     return {name+'.lsrk':digest(work/(name+'.lsrk')) for name in
-            ('visits','typed','occurrences','functions','expressions','types','table')}
+            shared+types+('document','visits','expressions','types','table')}
 
 def test_visits(root,work,laser,run,wasm):
     code=(work/'visits.lsrk').read_text()+(root/'oracle/visits_test.lsrk').read_text()
@@ -65,7 +72,22 @@ def mutations(root,work,graph):
     directory.mkdir(exist_ok=True)
     for name in graph: shutil.copyfile(work/name,directory/name)
     fault_cases(root,directory)
-    replay='if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; cat visits.lsrk visits_test.lsrk > trial.lsrk && "$LASER" test trial.lsrk'
+    # Build the edited consumer in the production release profile.
+    # Reuse compiled dependencies. Execute every test through its
+    # generated ABI, checking the status separately from the answer.
+    tests=directory/'visits_test.lsrk'
+    text=tests.read_text()
+    names=re.findall(r'^pub fn (test_cl_expressions_\w+)\(',text,re.M)
+    tests.write_text(text.replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_'))
+    assert names and len(names)==len(set(names))
+    runner=['#include "abi/trial.h"', 'int main(void) {', '    bool ok;']
+    for name in names:
+        runner.extend(['    ok = false;',f'    if (laser_{name}(&ok) || !ok) return 1;'])
+    (directory/'trial_main.c').write_text('\n'.join(runner+['    return 0;', '}', '']))
+    replay=('if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; '
+            'cat visits.lsrk visits_test.lsrk > trial.lsrk && '
+            '"$LASER" build trial.lsrk --release --lean --static-lib libtrial.a --emit-abi abi && '
+            'cc trial_main.c libtrial.a -lm -o replay && ./replay')
     for suffix,flags in [('', ['--max','4','--seed','1243']),('_default',[])]:
         key='visits.lsrk'+suffix
         dest=work/(key+'.tsv')
