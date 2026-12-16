@@ -1,6 +1,7 @@
 """Use the same profile, same dependencies and no return instrumentation."""
 from pathlib import Path
 from statistics import median
+import re
 import json
 import os
 import platform
@@ -25,8 +26,11 @@ run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
 # No unobserved K heap traffic. The driver uses stack records and slices.
 assert not any(name in (scratch/"native/engine.c").read_text()
                for name in ("malloc(", "realloc(", "calloc("))
-result = dict(workload="measure and solve four widths 100 times", order=["Rust","K","Rust repeat"],
-              compiler_pin=compiler_pin(),rust_pin=rust_pin,rustc=run("rustc","--version").strip(),
+version = run(laser, "--version").strip()
+pin = re.search(r"git=([0-9a-f]{40})", version)[1]
+assert pin == compiler_pin()
+result = dict(compiler_version=version, workload="measure and solve four widths 100 times", order=["Rust","K","Rust repeat"],
+              compiler_pin=pin,rust_pin=rust_pin,rustc=run("rustc","--version").strip(),
               host=platform.platform(), ns=[], peak_live_bytes=[])
 for side in ("stock","walk"):
     root = prepare(side)

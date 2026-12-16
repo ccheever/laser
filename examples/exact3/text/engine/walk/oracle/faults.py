@@ -10,6 +10,18 @@ scratch = Path(os.environ["TMPDIR"])
 def check(run, commands, staged, flags):
     path = staged / "text/engine/src/lines/walk.rs"
     source = path.read_text()
+    limits = {}
+    for workspace, options in [(scratch/"stock", {}), (staged, flags)]:
+        target = workspace / "text/engine/src/lines/walk.rs"
+        original = target.read_text()
+        try:
+            target.write_text(original + (folder/"limits.rs").read_text())
+            log = run("cargo","test","--offline","--locked","-p","exact-text","--lib","te_walk_limit_probe",
+                      cwd=workspace,env=dict(os.environ,**options))
+            assert "1 passed" in log
+            limits[workspace.name] = "passed"
+        finally:
+            target.write_text(original)
     anchor = "            let status ="
     assert source.count(anchor) == 1
     probe = source.replace(anchor, "            #[cfg(test)] record_reply(j, &r, line);\n"+anchor)
@@ -19,11 +31,19 @@ def check(run, commands, staged, flags):
 fn te_driver_trace() {
     let mut data=Vec::new();
     let mut emit=|row:&[u32]| {
-        data.extend((row.len() as u32).to_le_bytes());
+        data.extend(u32::try_from(row.len()).unwrap().to_le_bytes());
         for x in row { data.extend(x.to_le_bytes()); }
     };
 """ + (folder / "driver.rs").read_text() + """
-    std::fs::write(std::path::Path::new(env!("TMPDIR")).join("observed.bin"),data).unwrap();
+    assert!(data.as_slice() == include_bytes!(concat!(env!("TMPDIR"),"/driver.bin")));
+    std::fs::write(std::path::Path::new(env!("TMPDIR")).join("observed.bin"),&data).unwrap();
+    data.clear();
+    let mut emit=|row:&[u32]| {
+        data.extend(u32::try_from(row.len()).unwrap().to_le_bytes());
+        for x in row { data.extend(x.to_le_bytes()); }
+    };
+""" + (folder / "advance.rs").read_text() + """
+    assert!(data.as_slice() == include_bytes!(concat!(env!("TMPDIR"),"/advance.bin")));
 }
 """
     # Exercise the solver in the negative controls as well as both single-line APIs.
@@ -45,7 +65,7 @@ fn te_driver_trace() {
     assert got == (scratch/"driver.bin").read_bytes(), "line results or provider transcript changed"
     import runpy
     corpus = runpy.run_path(str(folder/"corpus.py"))["capture"](run,commands,flags)
-    return dict(driver_sha256=hashlib.sha256(got).hexdigest(), refused=refused, corpus=corpus)
+    return dict(limits=limits, driver_sha256=hashlib.sha256(got).hexdigest(), refused=refused, corpus=corpus)
 
 
 def controls(run, commands, root, flags):
@@ -58,6 +78,14 @@ def controls(run, commands, root, flags):
         p.read_text() for p in (folder/"adapter").glob("*.rs"))))
     assert used == names, (used-names, names-used)
     binding = (scratch/"native/engine.rs").read_text()
+    corrupt = {
+        "te_walk_advance": "out_ret.at = 0; out_ret.more = 0;",
+        "te_walk_settings": "out_ret.direction = 2;",
+        "te_walk_outcome_is_exact": "out_ret = !out_ret;",
+        "te_walk_outcome_into_inner": "out_ret = 1;",
+        "te_walk_step": "out_ret.tag = 3;",
+        "te_prepared_core_tight_width_exact": "out_ret = 2;",
+    }
     for name in sorted(names):
         control = """
     if std::env::var("TE_MISSING").as_deref()==Ok("NAME") {
@@ -67,6 +95,17 @@ def controls(run, commands, root, flags):
 """.replace("NAME", name)
         binding, count = re.subn(r"(?m)^pub fn "+name+r"\(.*\{\n", lambda m:m[0]+control, binding)
         assert count==1
+        # A stock fallback after a successful K call would hide the changed
+        # answer. Require the ordinary comparison to notice every such fault.
+        fault = """
+    if std::env::var("TE_CORRUPT").as_deref()==Ok("NAME") {
+        eprintln!("CORRUPTED NAME");
+        CHANGE
+    }
+""".replace("NAME", name).replace("CHANGE", corrupt.get(name, "out_ret.phase = 0;"))
+        pattern = r"(?ms)^pub fn "+name+r"\(.*?LaserError::from_status\(st\)\?;"
+        binding, count = re.subn(pattern, lambda m:m[0]+fault, binding)
+        assert count == 1
     (scratch/"negative.rs").write_text(binding)
     run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
         "-L","native=.","-l","static=engine","negative.rs","-o","libnegative.rlib")
@@ -77,8 +116,12 @@ def controls(run, commands, root, flags):
     exe, = [Path(m["executable"]) for m in entries if m.get("executable") and m["profile"]["test"]]
     args=[exe,"te_driver_trace","--nocapture"]
     assert "1 passed" in run(*args,cwd=root,env=env)
-    for name in sorted(names):
-        attempt=run(*args,cwd=root,env=dict(env,TE_MISSING=name),probe=True)
-        commands[-1]=commands[-1].replace("&& ", "&& TE_MISSING="+name+" ")
-        assert attempt.returncode and "BYPASSED "+name in attempt.stdout and "FAILED" in attempt.stdout, (name,attempt.stdout[-600:])
-    return sorted(names)
+    refused = {}
+    for key, marker in [("TE_MISSING","BYPASSED "), ("TE_CORRUPT","CORRUPTED ")]:
+        refused[key] = []
+        for name in sorted(names):
+            attempt=run(*args,cwd=root,env=dict(env,**{key:name}),probe=True)
+            commands[-1]=commands[-1].replace("&& ", "&& "+key+"="+name+" ")
+            assert attempt.returncode and marker+name in attempt.stdout and "FAILED" in attempt.stdout, (name,attempt.stdout[-600:])
+            refused[key].append(name)
+    return refused

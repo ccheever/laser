@@ -142,6 +142,7 @@ fn te_walk_publish(edit j: TeWalkJob, h: TeWalkInput, line: TeLineRange, exact: 
 fn te_walk_resolve(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> u32:
 	let phase=j.phase
 	if phase==TE_WALK_WINNER:
+		if r.b==4: return TE_WALK_FILTERED
 		if r.b>3 or j.cell<=j.start or j.cell>h.cells: return 3
 		j.byte=r.a
 		j.kind=r.b
@@ -167,6 +168,7 @@ fn te_walk_resolve(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, q: Slice[u
 	if phase==TE_WALK_JOB or phase==TE_WALK_POLL:
 		if r.a==1: return TE_WALK_POLL
 		if r.a==2 and j.mode==0: return 0
+		if r.a==2: return TE_WALK_NO_LINE
 		if r.a!=0: return 3
 		return TE_WALK_INDEX
 	if phase==TE_WALK_INDEX:
@@ -174,8 +176,14 @@ fn te_walk_resolve(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, q: Slice[u
 		line.cell_end=r.b
 		line.next=r.b
 		return te_walk_publish(edit j:, h:, line:, exact: true, edit metrics:)
-	if phase!=TE_WALK_SOURCE or not te_walk_range(j:, r:, edit line:): return 3
+	if phase!=TE_WALK_SOURCE: return 3
+	if not te_walk_range(j:, r:, edit line:): return TE_WALK_NAN
 	return te_walk_publish(edit j:, h:, line:, exact: j.via_prefix==1, edit metrics:)
+
+// Rust quantizes uniform extents before asking for shaper capabilities.
+fn te_walk_defined(j: TeWalkJob) -> bool:
+	let height=j.cached_above+j.cached_below
+	return height==height
 
 fn te_walk_next(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalkReply, edit q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> u32:
 	let phase=j.phase
@@ -195,10 +203,12 @@ fn te_walk_next(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalk
 		j.cached_above=r.x
 		j.cached_below=r.y
 		if h.metrics!=0 and h.runs==1: return TE_WALK_UNIFORM
+		if h.metrics==0 and not te_walk_defined(j): return TE_WALK_NAN
 		return te_walk_enable(edit j:, h:, offer:, edit q:)
 	if phase==TE_WALK_UNIFORM:
 		j.cached_above=te_walk_max(a: j.root_above, b: r.x)
 		j.cached_below=te_walk_max(a: j.root_below, b: r.y)
+		if not te_walk_defined(j): return TE_WALK_NAN
 		return te_walk_enable(edit j:, h:, offer:, edit q:)
 	if phase==TE_WALK_CAPS:
 		j.prefix=r.a
@@ -212,11 +222,15 @@ fn te_walk_next(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalk
 pub fn te_walk_step(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalkReply, edit q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> TeStatus:
 	var tag: u32=3
 	if j.phase==4: tag=4
-	if j.phase!=0 and j.phase!=3 and j.phase!=4 and j.phase<=TE_WALK_INDEX and j.serial==r.serial and j.phase==r.phase and q.len>=12:
+	if j.phase!=0 and j.phase!=3 and j.phase!=4 and j.phase<=TE_WALK_INDEX and j.serial==r.serial and j.serial!=0xffffffffffffffff and j.phase==r.phase and q.len>=12:
 		let next=te_walk_next(edit j:, h:, offer:, r:, edit q:, edit line:, edit metrics:)
 		j.serial+=1
 		j.phase=next
-		if next==TE_WALK_BREAK and j.index>=h.breaks: j.phase=3
+		if next==TE_WALK_BREAK and j.index>=h.breaks: j.phase=TE_WALK_NO_BREAK
+		if j.phase>TE_WALK_INDEX:
+			let reason=j.phase
+			j.phase=3
+			return TeStatus(tag: 3, detail: reason, written: metrics.line_count, remaining: 0xffffffff)
 		if j.phase==TE_WALK_SOURCE and j.cell<=j.start: j.phase=3
 		if j.phase==2 and j.mode==3:
 			if j.start==h.cells: j.phase=0

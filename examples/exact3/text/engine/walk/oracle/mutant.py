@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 root = Path.cwd()
-scratch = root / "trial"
+scratch = root / ("trial_" + sys.argv[1])
 scratch.mkdir()
 os.environ["TMPDIR"] = str(scratch)
 sys.path.insert(0, os.environ["WALK_SUPPORT"])
@@ -27,6 +27,10 @@ if os.environ.get("WALK_ARENA")=="arena":
     source += fragment(root/"arena.lsrk")
     body = (root/"oracle/arena_test.lsrk").read_text()
 (scratch/"trial.lsrk").write_text(link_contracts(source)+body)
+if sys.argv[1] == "native":
+    from run import test
+    test((scratch/"trial.lsrk").read_text(), "trial")
+    sys.exit(0)
 subprocess.run([os.environ["LASER"],"build","trial.lsrk","--release","--lean",
                 "--target=wasm32","-o","replay.wasm"],check=True,cwd=scratch)
 subprocess.run(["node", here/"oracle/wasm.mjs"],check=True,cwd=scratch)

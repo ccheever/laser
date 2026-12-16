@@ -1,3 +1,6 @@
 file	line	change	reason
-walk.lsrk	105	< to <=	At equality the two possible values target and cells are identical.
-scan.lsrk	158	>= to >	te_walk_advance returns a u32 or 2^32 plus cursor+1 where cursor<cells. Exactly 2^32 cannot occur.
+walk.lsrk	88	phase==5 to true	Only a failed phase 3 or 4 can also fall through. Each already has the lower bound in q[7], so assigning q[5] again has no effect.
+walk.lsrk	110	< to <=	The target and count are identical at equality. Both return that value with more zero.
+scan.lsrk	129	false to true	This branch has a fit or a prior candidate. A fit ignores both flags and a miss with a prior candidate stops before reading either.
+scan.lsrk	180	> to >=	The extra assignment copies j.cell to j.fit only when the two are already equal.
+resolve.lsrk	81	> to >=	The extra assignment copies j.cell to j.measure only when the two are already equal.

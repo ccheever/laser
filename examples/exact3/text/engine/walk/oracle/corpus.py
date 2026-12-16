@@ -27,7 +27,7 @@ def capture(run, commands, flags):
             source = source.replace("."+method+"(", "."+replacement+"(")
         for mark in ("self.shape_calls += 1;", "self.calls += 1;"):
             assert source.count(mark)==1
-            source=source.replace(mark,mark+"\ntrace_row(&[7,request.target.start as u32,request.target.end as u32]);")
+            source=source.replace(mark,mark+"\ntrace_row(&[7,u32::try_from(request.target.start).unwrap(),u32::try_from(request.target.end).unwrap()]);")
         (tests/"walk_trace.rs").write_text(source+"\n"+(folder/"corpus.rs").read_text())
         try:
             log = run("cargo","test","--offline","--locked","-p","exact-text","--release",

@@ -1,8 +1,8 @@
 fn words(r: LineRange) -> [u32; 11] {
     [
-        r.cells.0 as u32, r.cells.1 as u32, r.bytes.0 as u32, r.bytes.1 as u32,
-        r.source.0 as u32, r.source.1 as u32, r.used.raw() as u32, r.height.raw() as u32,
-        r.baseline.raw() as u32, r.forced as u32, r.next.cell as u32,
+        u32::try_from(r.cells.0).unwrap(), u32::try_from(r.cells.1).unwrap(), u32::try_from(r.bytes.0).unwrap(), u32::try_from(r.bytes.1).unwrap(),
+        u32::try_from(r.source.0).unwrap(), u32::try_from(r.source.1).unwrap(), r.used.raw() as u32, r.height.raw() as u32,
+        r.baseline.raw() as u32, r.forced as u32, u32::try_from(r.next.cell).unwrap(),
     ]
 }
 let mut seed = 0x53454edu32;
@@ -44,11 +44,11 @@ for (n, (text, em, width, mode)) in cases.into_iter().enumerate() {
     let with = mode == 0 || (mode >= 2 && n % 2 == 0);
     let mut cursor = LineCursor { cell: match n { 13 | 14 => 2, 17 => usize::MAX, _ => 0 } };
     let mut row = vec![
-        mode, with as u32, cursor.cell as u32, offer.width.raw() as u32, offer.indent.raw() as u32,
-        offer.filter as u32, p.flow.cells.len() as u32, p.flow.text.len() as u32,
-        p.breaks.len() as u32, p.runs.len() as u32, p.metrics.len() as u32, p.tabs().len() as u32,
-        p.edge_prefix().len() as u32, p.spaced_hyphens().len() as u32, p.flow.has_place as u32,
-        p.itemization.boxes.len() as u32, p.plain_prefix_header as u32, p.soft_breaks_prefix_exact as u32,
+        mode, with as u32, u32::try_from(cursor.cell).unwrap_or(u32::MAX), offer.width.raw() as u32, offer.indent.raw() as u32,
+        offer.filter as u32, u32::try_from(p.flow.cells.len()).unwrap(), u32::try_from(p.flow.text.len()).unwrap(),
+        u32::try_from(p.breaks.len()).unwrap(), u32::try_from(p.runs.len()).unwrap(), u32::try_from(p.metrics.len()).unwrap(), u32::try_from(p.tabs().len()).unwrap(),
+        u32::try_from(p.edge_prefix().len()).unwrap(), u32::try_from(p.spaced_hyphens().len()).unwrap(), p.flow.has_place as u32,
+        u32::try_from(p.itemization.boxes.len()).unwrap(), p.plain_prefix_header as u32, p.soft_breaks_prefix_exact as u32,
     ];
     let mut output = vec![];
     let mut add = |l| output.extend(words(l));
@@ -79,8 +79,8 @@ for (n, (text, em, width, mode)) in cases.into_iter().enumerate() {
             (!o.is_exact(), o.into_inner())
         }
     };
-    row.extend([estimated as u32, metrics.line_count as u32, metrics.height.raw() as u32,
-                metrics.max_line_width.raw() as u32, output.len() as u32]);
+    row.extend([estimated as u32, u32::try_from(metrics.line_count).unwrap(), metrics.height.raw() as u32,
+                metrics.max_line_width.raw() as u32, u32::try_from(output.len()).unwrap()]);
     row.extend(output);
     row.extend(te_walk_tape(n));
     emit(&row);

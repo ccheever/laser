@@ -97,6 +97,14 @@ const TE_WALK_POLL: u32=29
 const TE_WALK_SOURCE: u32=30
 const TE_WALK_INDEX: u32=31
 
+// Refusal details are outside the request range. Only phase 3 persists.
+const TE_WALK_NO_BREAK: u32=32
+const TE_WALK_NO_BUDGET: u32=33
+const TE_WALK_NO_CHOICE: u32=34
+const TE_WALK_FILTERED: u32=35
+const TE_WALK_NO_LINE: u32=36
+const TE_WALK_NAN: u32=37
+
 fn te_walk_search(edit j: TeWalkJob) -> u32:
 	if j.low==j.high:
 		j.index=j.low
@@ -107,7 +115,7 @@ fn te_walk_search(edit j: TeWalkJob) -> u32:
 fn te_walk_choice(edit j: TeWalkJob, edit q: Slice[u64], hang, wrap: bool) -> u32:
 	let tag=te_candidate(kind: j.kind, any: q[4]!=0 or q[9]!=0, fits: j.fits_line!=0, hang:, wrap:)
 	let status=te_scan_choice(edit q:, tag:, index: j.index, end: j.cell, used: j.used)
-	if status<0: return 3
+	if status<0: return TE_WALK_NO_CHOICE
 	if status==0:
 		j.index+=1
 		return TE_WALK_BREAK
@@ -153,9 +161,9 @@ fn te_walk_scan(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, edit q: Slice
 		return TE_WALK_OFFSET
 	if phase==TE_WALK_OFFSET:
 		let slot=te_slot(index: j.cell, byte: r.a, packed: 0)
-		let answer=te_walk_advance(cells: h.cells, bytes: h.bytes, cursor: slot.index, offset: slot.byte, target: j.byte)
-		j.cell=as_u32(answer)
-		if answer>=4294967296: return TE_WALK_OFFSET
+		let answer=te_walk_advance(cells: h.cells, bytes: h.bytes, cursor: as_u64(slot.index), offset: slot.byte, target: as_u64(j.byte))
+		j.cell=as_u32(answer.at)
+		if answer.more!=0: return TE_WALK_OFFSET
 		if j.cell<=j.leading and j.soft==1:
 			j.index+=1
 			return TE_WALK_BREAK
@@ -171,6 +179,7 @@ fn te_walk_scan(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, edit q: Slice
 		if j.fit<j.measure: j.fit=j.measure
 		if j.fit>j.cell: j.fit=j.cell
 		return TE_WALK_PREFIX
+	if phase==TE_WALK_THROUGH and r.a!=0: return TE_WALK_NO_BUDGET
 	if phase==TE_WALK_PREFIX or phase==TE_WALK_THROUGH:
 		j.used=r.x
 		if phase==TE_WALK_PREFIX: j.used=(j.origin+(r.x-j.base))-j.origin

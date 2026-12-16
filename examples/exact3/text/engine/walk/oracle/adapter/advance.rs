@@ -1,16 +1,16 @@
-    let mut at = u32::try_from(*cursor).unwrap();
+    let mut at = *cursor;
     loop {
         let result = engine_k::te_walk_advance(
-            flow.cells.len().try_into().unwrap(),
-            flow.text.len().try_into().unwrap(),
-            at,
-            flow.byte(at as usize).try_into().unwrap(),
+            index(flow.cells.len()),
+            index(flow.text.len()),
+            at.try_into().unwrap(),
+            index(flow.byte(at)),
             byte.try_into().unwrap(),
         ).unwrap();
-        at = result as u32;
-        if result >> 32 == 0 {
-            *cursor = at as usize;
-            return *cursor;
+        at = result.at.try_into().unwrap();
+        if result.more == 0 {
+            *cursor = at;
+            return at;
         }
     }
 }

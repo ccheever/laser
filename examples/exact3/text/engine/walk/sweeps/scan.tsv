@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-scan.lsrk	108	1	!=	==	refused	1	let tag=te_candidate(kind: j.kind, any: q[4]!=0 or q[9]!=0, fits: j.fits_line!=0, hang:, wrap:)
-scan.lsrk	120	1	j.fits_line==0 and q[4]==0 and q[9]==0	false	refused	1	if j.fits_line==0 and q[4]==0 and q[9]==0: return TE_WALK_HANG
-scan.lsrk	120	1	==	!=	refused	1	if j.fits_line==0 and q[4]==0 and q[9]==0: return TE_WALK_HANG
-scan.lsrk	125	1	==	!=	refused	1	if phase==TE_WALK_BEGIN:
-scan.lsrk	134	1	<	<=	refused	1	if j.hint<h.breaks:
-scan.lsrk	134	1	j.hint<h.breaks	true	refused	1	if j.hint<h.breaks:
-scan.lsrk	138	1	phase==TE_WALK_HINT	true	refused	1	if phase==TE_WALK_HINT:
-scan.lsrk	138	1	==	!=	refused	1	if phase==TE_WALK_HINT:
-scan.lsrk	138	1	phase==TE_WALK_HINT	false	refused	1	if phase==TE_WALK_HINT:
-scan.lsrk	139	1	<=	<	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
-scan.lsrk	139	1	>	>=	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
-scan.lsrk	141	1	phase==TE_WALK_SEARCH	false	refused	1	if phase==TE_WALK_SEARCH:
-scan.lsrk	142	1	r.a<=j.first_byte	true	refused	1	if r.a<=j.first_byte: j.low=j.index+1
-scan.lsrk	145	1	phase==TE_WALK_BREAK	true	refused	1	if phase==TE_WALK_BREAK:
-scan.lsrk	145	1	==	!=	refused	1	if phase==TE_WALK_BREAK:
-scan.lsrk	145	1	phase==TE_WALK_BREAK	false	refused	1	if phase==TE_WALK_BREAK:
-scan.lsrk	146	1	==	!=	refused	1	if r.b==4:
-scan.lsrk	146	1	r.b==4	false	refused	1	if r.b==4:
-scan.lsrk	152	1	==	!=	refused	1	j.soft=as_u32(r.b==0 or r.b==2)
-scan.lsrk	158	1	answer>=4294967296	false	refused	1	if answer>=4294967296: return TE_WALK_OFFSET
-scan.lsrk	158	1	>=	>	SURVIVED	1	if answer>=4294967296: return TE_WALK_OFFSET
-scan.lsrk	159	1	<=	<	refused	1	if j.cell<=j.leading and j.soft==1:
-scan.lsrk	159	1	==	!=	refused	1	if j.cell<=j.leading and j.soft==1:
-scan.lsrk	163	1	phase==TE_WALK_ALLOWED	false	refused	1	if phase==TE_WALK_ALLOWED:
-scan.lsrk	163	1	phase==TE_WALK_ALLOWED	true	refused	1	if phase==TE_WALK_ALLOWED:
-scan.lsrk	164	1	r.a==0	true	refused	1	if r.a==0:
-scan.lsrk	164	1	r.a==0	false	refused	1	if r.a==0:
-scan.lsrk	164	1	==	!=	refused	1	if r.a==0:
-scan.lsrk	169	1	phase==TE_WALK_TRIM	true	refused	1	if phase==TE_WALK_TRIM:
-scan.lsrk	171	1	j.fit<j.measure	true	refused	1	if j.fit<j.measure: j.fit=j.measure
-scan.lsrk	172	1	j.fit>j.cell	true	refused	1	if j.fit>j.cell: j.fit=j.cell
-scan.lsrk	174	1	==	!=	refused	1	if phase==TE_WALK_PREFIX or phase==TE_WALK_THROUGH:
-scan.lsrk	178	1	==	!=	refused	1	if j.fits_line==1 and j.soft==1 and j.plain==0: return TE_WALK_CLOSING
-scan.lsrk	178	1	and	or	refused	1	if j.fits_line==1 and j.soft==1 and j.plain==0: return TE_WALK_CLOSING
-scan.lsrk	178	1	==	!=	refused	1	if j.fits_line==1 and j.soft==1 and j.plain==0: return TE_WALK_CLOSING
-scan.lsrk	180	1	phase==TE_WALK_CLOSING	true	refused	1	if phase==TE_WALK_CLOSING:
-scan.lsrk	183	1	phase==TE_WALK_HANG	true	refused	1	if phase==TE_WALK_HANG:
-scan.lsrk	184	1	and	or	refused	1	if r.a==0 and j.kind==1: return TE_WALK_WRAP
-scan.lsrk	186	1	phase==TE_WALK_WRAP	false	refused	1	if phase==TE_WALK_WRAP:
-scan.lsrk	187	1	!=	==	refused	1	return te_walk_choice(edit j:, edit q:, hang: false, wrap: r.a!=0)
+scan.lsrk	116	1	!=	==	refused	1	let tag=te_candidate(kind: j.kind, any: q[4]!=0 or q[9]!=0, fits: j.fits_line!=0, hang:, wrap:)
+scan.lsrk	128	1	j.fits_line==0 and q[4]==0 and q[9]==0	false	refused	1	if j.fits_line==0 and q[4]==0 and q[9]==0: return TE_WALK_HANG
+scan.lsrk	128	1	==	!=	refused	1	if j.fits_line==0 and q[4]==0 and q[9]==0: return TE_WALK_HANG
+scan.lsrk	129	1	false	true	SURVIVED	2	return te_walk_choice(edit j:, edit q:, hang: false, wrap: false)
+scan.lsrk	133	1	phase==TE_WALK_BEGIN	false	refused	1	if phase==TE_WALK_BEGIN:
+scan.lsrk	133	1	==	!=	refused	1	if phase==TE_WALK_BEGIN:
+scan.lsrk	142	1	j.hint<h.breaks	true	refused	1	if j.hint<h.breaks:
+scan.lsrk	142	1	<	<=	refused	1	if j.hint<h.breaks:
+scan.lsrk	146	1	==	!=	refused	1	if phase==TE_WALK_HINT:
+scan.lsrk	147	1	<=	<	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
+scan.lsrk	147	1	==	!=	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
+scan.lsrk	147	1	r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte)	true	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
+scan.lsrk	147	1	and	or	refused	1	if r.a>j.first_byte and (j.hint==0 or r.b<=j.first_byte): return TE_WALK_BREAK
+scan.lsrk	149	1	phase==TE_WALK_SEARCH	false	refused	1	if phase==TE_WALK_SEARCH:
+scan.lsrk	150	1	r.a<=j.first_byte	true	refused	1	if r.a<=j.first_byte: j.low=j.index+1
+scan.lsrk	153	1	==	!=	refused	1	if phase==TE_WALK_BREAK:
+scan.lsrk	153	1	phase==TE_WALK_BREAK	false	refused	1	if phase==TE_WALK_BREAK:
+scan.lsrk	154	1	==	!=	refused	1	if r.b==4:
+scan.lsrk	162	1	phase==TE_WALK_OFFSET	false	refused	1	if phase==TE_WALK_OFFSET:
+scan.lsrk	166	1	!=	==	refused	1	if answer.more!=0: return TE_WALK_OFFSET
+scan.lsrk	167	1	<=	<	refused	1	if j.cell<=j.leading and j.soft==1:
+scan.lsrk	167	1	j.cell<=j.leading and j.soft==1	false	refused	1	if j.cell<=j.leading and j.soft==1:
+scan.lsrk	167	1	==	!=	refused	1	if j.cell<=j.leading and j.soft==1:
+scan.lsrk	171	1	phase==TE_WALK_ALLOWED	true	refused	1	if phase==TE_WALK_ALLOWED:
+scan.lsrk	172	1	==	!=	refused	1	if r.a==0:
+scan.lsrk	172	1	r.a==0	false	refused	1	if r.a==0:
+scan.lsrk	177	1	phase==TE_WALK_TRIM	false	refused	1	if phase==TE_WALK_TRIM:
+scan.lsrk	179	1	j.fit<j.measure	true	refused	1	if j.fit<j.measure: j.fit=j.measure
+scan.lsrk	180	1	>	>=	SURVIVED	2	if j.fit>j.cell: j.fit=j.cell
+scan.lsrk	182	1	!=	==	refused	1	if phase==TE_WALK_THROUGH and r.a!=0: return TE_WALK_NO_BUDGET
+scan.lsrk	182	1	and	or	refused	1	if phase==TE_WALK_THROUGH and r.a!=0: return TE_WALK_NO_BUDGET
+scan.lsrk	183	1	==	!=	refused	1	if phase==TE_WALK_PREFIX or phase==TE_WALK_THROUGH:
+scan.lsrk	183	1	==	!=	refused	1	if phase==TE_WALK_PREFIX or phase==TE_WALK_THROUGH:
+scan.lsrk	185	1	==	!=	refused	1	if phase==TE_WALK_PREFIX: j.used=(j.origin+(r.x-j.base))-j.origin
+scan.lsrk	185	1	phase==TE_WALK_PREFIX	true	refused	1	if phase==TE_WALK_PREFIX: j.used=(j.origin+(r.x-j.base))-j.origin
+scan.lsrk	187	1	==	!=	refused	1	if j.fits_line==1 and j.soft==1 and j.plain==0: return TE_WALK_CLOSING
+scan.lsrk	192	1	phase==TE_WALK_HANG	true	refused	1	if phase==TE_WALK_HANG:
+scan.lsrk	195	1	phase==TE_WALK_WRAP	false	refused	1	if phase==TE_WALK_WRAP:
+scan.lsrk	195	1	phase==TE_WALK_WRAP	true	refused	1	if phase==TE_WALK_WRAP:
+scan.lsrk	196	1	!=	==	refused	1	return te_walk_choice(edit j:, edit q:, hang: false, wrap: r.a!=0)

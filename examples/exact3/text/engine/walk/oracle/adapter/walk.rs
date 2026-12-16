@@ -199,11 +199,14 @@ impl PreparedCore {
                 14 => r.a = index(p.trim_end_at(end)),
                 15 => r.x = self.prefix[j.fit as usize],
                 16 => {
-                    r.x = measure
+                    match measure
                         .as_mut()
                         .unwrap()
                         .through(p, end, j.soft != 0, &mut Budget::new(u32::MAX))
-                        .expect("unlimited budget")
+                    {
+                        Some(used) => r.x = used,
+                        None => r.a = 1,
+                    }
                 }
                 17 => r.a = closing_edge_overflows_before_atomic(p, end, j.used, j.closing) as u32,
                 18 => r.a = p.after_hanging_space_with(end, &settings) as u32,
@@ -296,7 +299,18 @@ impl PreparedCore {
             }
             let status =
                 k::te_walk_step(j, &h, input, &r, &mut q, &mut line, &mut metrics).unwrap();
-            assert!(status.tag < 3, "walk refused after {}", r.phase);
+            if status.tag == 3 {
+                match status.detail {
+                    32 => panic!("index out of bounds: the len is {} but the index is {}", h.breaks, j.index),
+                    33 => panic!("unlimited budget"),
+                    34 => panic!("at least one break candidate"),
+                    35 => panic!("called `Option::unwrap()` on a `None` value"),
+                    36 => unreachable!("non-empty line"),
+                    37 => panic!("defined layout length: NanInput"),
+                    _ => panic!("walk refused after {}", r.phase),
+                }
+            }
+            assert!(status.tag < 3);
         }
     }
 

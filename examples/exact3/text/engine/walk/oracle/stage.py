@@ -23,13 +23,13 @@ def observe(engine):
     manifest.write_text(manifest.read_text()+'\n[dev-dependencies]\nlibm = "=0.2.16"\n')
     s=s.replace("        match classify_candidate(p, start, end, b, used, width, has_any, fits_line) {","""        let action=classify_candidate(p,start,end,b,used,width,has_any,fits_line);
         let tag=match action{CandidateAction::Skip=>0,CandidateAction::Stop=>1,CandidateAction::Push{emergency,stop,wrap_newline}=>2+4*emergency as u32+8*stop as u32+16*wrap_newline as u32};
-        TE_ACTIONS.with_borrow_mut(|rows|rows.extend([tag,i as u32,end as u32,used.to_bits()as u32,(used.to_bits()>>32) as u32]));
+        TE_ACTIONS.with_borrow_mut(|rows|rows.extend([tag,u32::try_from(i).unwrap(),u32::try_from(end).unwrap(),used.to_bits()as u32,(used.to_bits()>>32) as u32]));
         match action {""")
     a=s.index("        match self.measure_block(")
     b=s.index("\n    }",a)
     s=s[:a]+"        let measured="+s[a+8:b]+""";
         TE_PROBES.with_borrow_mut(|rows|{
-            let (n,m)=measured.map_or((u32::MAX,0),|m|(m.line_count as u32,m.max_line_width.raw()));
+            let (n,m)=measured.map_or((u32::MAX,0),|m|(u32::try_from(m.line_count).unwrap(),m.max_line_width.raw()));
             rows.extend([w.raw() as u32,n,m as u32]);
         });
         measured"""+s[b:]
@@ -90,8 +90,8 @@ mutations=[
     ("edge","byte==first or byte==last","byte==first and byte==last"),
     ("tag","j.serial==r.serial","j.serial!=r.serial"),
     ("cancel","j.phase=4\n","j.phase=3\n"),
-    ("multibyte","offset>=target","offset>target"),
-    ("ascii","target<cells","target>cells"),
+    ("multibyte","as_u64(offset)>=target","as_u64(offset)>target"),
+    ("ascii","target<count","target>count"),
     ("earlier","q[5]<q[0]","q[5]>q[0]"),
     ("emergency","if q[4]==0:","if q[4]!=0:"),
     ("last","q[base+1]=as_u64(index)","q[base+1]=as_u64(end)"),

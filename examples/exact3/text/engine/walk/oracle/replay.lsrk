@@ -56,14 +56,14 @@ fn te_check_advance(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let cells=row.read_u32_le(0)
 	let bytes=row.read_u32_le(4)
-	var cursor=row.read_u32_le(8)
-	let target=row.read_u32_le(12)
+	var cursor=row.read_u64_le(8)
+	let target=row.read_u64_le(16)
 	while true:
 		var offset=bytes
-		if cursor<cells: offset=row.read_u32_le(20+4*cursor)
+		if cursor<as_u64(cells): offset=row.read_u32_le(32+4*as_u32(cursor))
 		let answer=te_walk_advance(cells:, bytes:, cursor:, offset:, target:)
-		if answer<4294967296: return answer==as_u64(row.read_u32_le(16))
-		if answer!=4294967297+as_u64(cursor): return false
+		if answer.more==0: return answer.at==row.read_u64_le(24)
+		if answer.at!=1+cursor: return false
 		cursor+=1
 	return false
 
@@ -233,7 +233,7 @@ fn test_te_walk_private_scan() -> bool:
 	if te_walk_resolve(edit j:, h:, r: yes, q: q.as_slice(), edit line: l, edit metrics: m)!=29: return false
 	j.phase=29
 	let empty=te_walk_reply(j:, a: 2, b: 0)
-	if te_walk_resolve(edit j:, h:, r: empty, q: q.as_slice(), edit line: l, edit metrics: m)!=3: return false
+	if te_walk_resolve(edit j:, h:, r: empty, q: q.as_slice(), edit line: l, edit metrics: m)!=36: return false
 	j.mode=0
 	return te_walk_resolve(edit j:, h:, r: empty, q: q.as_slice(), edit line: l, edit metrics: m)==0
 
@@ -307,7 +307,7 @@ fn test_te_walk_ties() -> bool:
 	m.max_line_width=120
 	if te_prepared_core_tight_width_exact(edit q: q.as_mut_slice(), empty: false, outcome: exact, metrics: m)!=0 or q[7]!=120: return false
 	if te_tight(edit q: q.as_mut_slice(), empty: false, lines: 2, used: 100)!=0 or q[7]!=86: return false
-	return te_walk_advance(cells: 3, bytes: 4, cursor: 3, offset: 4, target: 5)==3
+	return te_walk_advance(cells: 3, bytes: 4, cursor: 3, offset: 4, target: 5).at==3
 
 @export_abi
 fn test_te_walk_boundaries() -> bool:
@@ -348,3 +348,136 @@ fn test_te_walk_boundaries() -> bool:
 	let offer=TeLineOffer(width: 0, indent: 0, filter: 0)
 	let status=te_walk_step(edit j:, h:, offer:, r:, edit q: q.as_mut_slice(), edit line: l, edit metrics: m)
 	return status.tag==3 and status.written==0
+
+fn te_walk_refuses(j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, code: u32) -> bool:
+	var job=j
+	var q: FixedArray[u64,12]=fixed_new()
+	var m=TeTextBlockMetrics(line_count: 0, height: 0, max_line_width: 0)
+	var l=te_walk_read_line(b"01234567890123456789012345678901234567890123")
+	let offer=TeLineOffer(width: 0, indent: 0, filter: 0)
+	let s=te_walk_step(edit j: job, h:, offer:, r:, edit q: q.as_mut_slice(), edit line: l, edit metrics: m)
+	if s.tag!=3 or s.detail!=code or s.written!=0 or job.start!=j.start: return false
+	if code<32 or j.phase>31: return job.serial==j.serial and job.phase==j.phase
+	return job.phase==3 and job.serial==j.serial+1
+
+@export_abi
+fn test_te_walk_refusals() -> bool:
+	var h=te_walk_fixture()
+	var j=te_prepared_core_walk_line_ranges(h:, shaper: true)
+	h.breaks=0
+	j.phase=8
+	var r=te_walk_reply(j:, a: 0, b: 0)
+	if not te_walk_refuses(j:, h:, r:, code: 32): return false
+	r.serial=1
+	if not te_walk_refuses(j:, h:, r:, code: 8): return false
+	j.serial=0xffffffffffffffff
+	r.serial=j.serial
+	if not te_walk_refuses(j:, h:, r:, code: 8): return false
+	j.serial-=1
+	r.serial=j.serial
+	if not te_walk_refuses(j:, h:, r:, code: 32): return false
+	j.serial=0
+	j.phase=16
+	r=te_walk_reply(j:, a: 1, b: 0)
+	if not te_walk_refuses(j:, h:, r:, code: 33): return false
+	j.phase=20
+	r=te_walk_reply(j:, a: 0, b: 4)
+	if not te_walk_refuses(j:, h:, r:, code: 35): return false
+	j.phase=28
+	r=te_walk_reply(j:, a: 2, b: 0)
+	if not te_walk_refuses(j:, h:, r:, code: 36): return false
+	j.phase=30
+	j.used=f64_from_bits(0x7ff8000000000001)
+	r=te_walk_reply(j:, a: 0, b: 0)
+	if not te_walk_refuses(j:, h:, r:, code: 37): return false
+	j.phase=5
+	h.metrics=0
+	r.phase=5
+	r.x=j.used
+	if not te_walk_refuses(j:, h:, r:, code: 37): return false
+	j.phase=6
+	r.phase=6
+	j.root_above=j.used
+	if not te_walk_refuses(j:, h:, r:, code: 37): return false
+	j.phase=32
+	r.phase=32
+	if not te_walk_refuses(j:, h:, r:, code: 32): return false
+	return true
+
+@export_abi
+fn test_te_walk_limits() -> bool:
+	var q: FixedArray[i64,8]=fixed_new()
+	q[0]=-1
+	if te_tight(edit q: q.as_mut_slice(), empty: true, lines: -1, used: 0)!=-1: return false
+	q[0]=0
+	q[1]=-2147483648
+	q[2]=0
+	if te_tight(edit q: q.as_mut_slice(), empty: true, lines: -1, used: 0)!=1 or q[1]!=-2147483648: return false
+	q[0]=0
+	if te_tight(edit q: q.as_mut_slice(), empty: false, lines: -1, used: 0)!=0 or q[1]!=0 or q[2]!=1: return false
+	if te_tight(edit q: q.as_mut_slice(), empty: false, lines: -1, used: 0)!=2: return false
+	var state: FixedArray[u64,12]=fixed_new()
+	let h=te_walk_fixture()
+	var j=te_prepared_core_measure_block(h:, shaper: true)
+	state[10]=1
+	if te_walk_choice(edit j:, edit q: state.as_mut_slice(), hang: false, wrap: false)!=34: return false
+	var m=TeTextBlockMetrics(line_count: 0xfffffffe, height: 0, max_line_width: 0)
+	var line=te_walk_read_line(b"01234567890123456789012345678901234567890123")
+	line.cell_start=0
+	line.cell_end=h.cells
+	line.next=h.cells+1
+	if te_walk_publish(edit j:, h:, line:, exact: true, edit metrics: m)!=3: return false
+	line.next=h.cells
+	line.cell_start=1
+	if te_walk_publish(edit j:, h:, line:, exact: true, edit metrics: m)!=3: return false
+	line.cell_start=0
+	line.cell_end-=1
+	if te_walk_publish(edit j:, h:, line:, exact: true, edit metrics: m)!=3: return false
+	line.cell_end=h.cells
+	if te_walk_publish(edit j:, h:, line:, exact: true, edit metrics: m)!=2 or m.line_count!=0xffffffff: return false
+	j.start=0
+	if te_walk_publish(edit j:, h:, line:, exact: true, edit metrics: m)!=3 or j.start!=0: return false
+	let last=te_walk_advance(cells: 0xffffffff, bytes: 0, cursor: 0xfffffffe, offset: 0, target: 1)
+	return last.more==0 and last.at==0xffffffff
+
+@export_abi
+fn test_te_walk_mutation_edges() -> bool:
+	let h=te_walk_fixture()
+	var j=te_prepared_core_walk_line_ranges(h:, shaper: true)
+	var q: FixedArray[u64,12]=fixed_new()
+	var r=te_walk_reply(j:, a: 2, b: 5)
+	// The private scanner rejects phases belonging to the resolver.
+	j.phase=20
+	if te_walk_scan(edit j:, h:, r:, edit q: q.as_mut_slice())!=3: return false
+	j.phase=23
+	j.run_hint=h.runs
+	if te_walk_prefix_check(edit j:, h:, r:, q: q.as_slice())!=27: return false
+	j.phase=24
+	j.run=h.runs-1
+	r.b=j.first_byte
+	if te_walk_prefix_check(edit j:, h:, r:, q: q.as_slice())!=27: return false
+	j.phase=26
+	j.run=0
+	r.a=j.last_byte
+	r.b=r.a+1
+	if te_walk_prefix_check(edit j:, h:, r:, q: q.as_slice())!=30 or j.run!=0: return false
+	let negative=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(te_walk_max(a: negative, b: 0.0))!=0x8000000000000000: return false
+	var m=TeTextBlockMetrics(line_count: 0, height: 0, max_line_width: 0)
+	var l=te_walk_read_line(b"01234567890123456789012345678901234567890123")
+	j.phase=27
+	r.a=1
+	j.width=0.0
+	q[4]=1
+	q[0]=1
+	if te_walk_resolve(edit j:, h:, r:, q: q.as_slice(), edit line: l, edit metrics: m)!=28: return false
+	q[4]=2
+	q[0]=0
+	if te_walk_resolve(edit j:, h:, r:, q: q.as_slice(), edit line: l, edit metrics: m)!=28: return false
+	var tight: FixedArray[i64,8]=fixed_new()
+	tight[1]=7
+	tight[2]=2
+	if te_tight(edit q: tight.as_mut_slice(), empty: false, lines: 0, used: 0)!=0: return false
+	if te_tight(edit q: tight.as_mut_slice(), empty: false, lines: 1, used: 7)!=0 or tight[7]!=-57: return false
+	if te_tight(edit q: tight.as_mut_slice(), empty: false, lines: 2, used: 7)!=0 or tight[7]!=-25: return false
+	return tight[0]==5 and tight[5]==-57 and tight[6]==7

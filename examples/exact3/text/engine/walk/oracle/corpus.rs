@@ -42,7 +42,7 @@ fn trace_metrics(tag: u32, o: WalkOutcome<TextBlockMetrics>) {
     trace_row(&[
         tag,
         o.is_exact() as u32,
-        m.line_count as u32,
+        u32::try_from(m.line_count).unwrap(),
         m.height.raw() as u32,
         m.max_line_width.raw() as u32,
     ]);
@@ -65,17 +65,17 @@ impl TraceWalk for PreparedCore {
         let o = self.walk_line_ranges(offer, shaper, |r| {
             trace_row(&[
                 1,
-                r.cells.0 as u32,
-                r.cells.1 as u32,
-                r.bytes.0 as u32,
-                r.bytes.1 as u32,
-                r.source.0 as u32,
-                r.source.1 as u32,
+                u32::try_from(r.cells.0).unwrap(),
+                u32::try_from(r.cells.1).unwrap(),
+                u32::try_from(r.bytes.0).unwrap(),
+                u32::try_from(r.bytes.1).unwrap(),
+                u32::try_from(r.source.0).unwrap(),
+                u32::try_from(r.source.1).unwrap(),
                 r.used.raw() as u32,
                 r.height.raw() as u32,
                 r.baseline.raw() as u32,
                 r.forced as u32,
-                r.next.cell as u32,
+                u32::try_from(r.next.cell).unwrap(),
             ]);
             cb(r);
         });

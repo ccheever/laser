@@ -1,9 +1,9 @@
 """Check group-specific proofs and invalidate a sweep if any replay input changes."""
+import os
 import csv
 import hashlib
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import groups
@@ -23,7 +23,7 @@ def checksum(path):
 def inputs(arena):
     paths = [here / name for name in stage.support] + groups.members("walk")
     paths += [oracle / name for name in ("stage.py","mutant.py","sweep.sh","replay.lsrk")]
-    paths += [here/"oracle"/name for name in ("section.py","assemble.py","groups.py","run.py","wasm.mjs")]
+    paths += [here/"oracle"/name for name in ("section.py","assemble.py","groups.py","run.py","wasm.mjs","test_report.py")]
     paths += [root/"join.txt"] + [here/name/"join.txt" for name in stage.dependencies]
     paths += [oracle/"vectors"/(name+".bin") for name in stage.probes]
     if arena:
@@ -32,7 +32,7 @@ def inputs(arena):
     return {str(p.relative_to(here)):checksum(p) for p in paths}
 
 
-def sweeps(pin):
+def sweeps(pin, refresh=()):
     folder = root/"sweeps"
     receipt = folder/"inputs.json"
     old = json.loads(receipt.read_text()) if receipt.exists() else {}
@@ -44,9 +44,15 @@ def sweeps(pin):
         path=folder/(name+".tsv")
         data=dict(compiler=pin,inputs=inputs(name=="arena"))
         if path.exists(): data["report"]=checksum(path)
-        if data!=old.get(name):
-            subprocess.run(["bash","oracle/sweep.sh",name],check=True,cwd=root)
-        data["report"]=checksum(path)
+        if name == "arena" and name not in refresh:
+            # This earlier sweep ran only the retained visitor test. Preserve
+            # the original pin and full input manifest, including its join.
+            data = old[name]
+            assert checksum(path) == data["report"]
+            for item in ["walk/arena.lsrk", "walk/oracle/arena_test.lsrk", *stage.arena_support]:
+                assert checksum(here/item) == data["inputs"][item], item
+        elif name not in refresh:
+            assert data == old[name], "refresh mutated inputs for " + name
         with path.open() as f:
             rows=list(csv.DictReader(f, delimiter="\t"))
         assert len(rows)==40 and all(r["file"]==file.name and r["result"] in ("refused","SURVIVED") for r in rows)
@@ -56,7 +62,7 @@ def sweeps(pin):
                 survivors.add((file.name,row["line"],row["was"]+" to "+row["became"]))
         new[name]=data
         result[name]=dict(refused=sum(r["result"]=="refused" for r in rows),
-                          total=len(rows),sha256=data["report"], command="bash oracle/sweep.sh "+name)
+                          total=len(rows),sha256=data["report"], compiler=data["compiler"], command="bash oracle/sweep.sh "+name)
     with (root/"mutation-survivors.tsv").open() as f:
         expected={(r["file"],r["line"],r["change"]) for r in csv.DictReader(f,delimiter="\t") if r["reason"]}
     assert expected==survivors,(expected,survivors)
@@ -88,9 +94,22 @@ def main():
     assert data["ok"] and data["compiler_pin"]==pin
     path.write_text('{"ok":false}\n')
     data["compiler_version"]=version
+    data["compiler_pin"]=pin
+    assert data["rungs"]["1"]["wasm"] == data["rungs"]["2"]["passed_per_arm"]
+    data["rungs"]["1"]["source_sha256"]=checksum(scratch/"engine.lsrk")
+    assert data["rustc"] == run("rustc","--version").strip()
+    with (root/"coverage.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 2
+    data["coverage"] = {}
+    for row in rows:
+        rust_file = Path(os.environ["RUST_TREE"]) / row["rust_path"]
+        assert int(row["rust_lines"]) == rust_file.read_bytes().count(b"\n")
+        data["coverage"][row["rust_path"]] = dict(lines=int(row["rust_lines"]), sha256=checksum(rust_file))
+        assert row["status"] == ("replayed" if row["kind"] == "test" else "complete")
     for tag, digest in data["rungs"]["2"]["sha256"].items():
         assert checksum(oracle/"vectors"/(tag+".bin"))==digest,(tag,digest)
-    snapshot=here.parents[1]/"base/snapshot"
+    snapshot=Path(os.environ["WALK_BASE"])
     if snapshot.is_dir():
         newest=max(p.name for p in snapshot.iterdir() if p.is_dir() and p.name.isdigit())
         for f in stage.support:
@@ -112,4 +131,8 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import sys
+    if sys.argv[1:2] == ["--record"]:
+        sweeps(compiler_pin(), sys.argv[2:])
+    else:
+        main()

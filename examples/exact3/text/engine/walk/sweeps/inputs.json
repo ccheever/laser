@@ -53,6 +53,7 @@
       "oracle/groups.py": "db180022a6612074f074a5222ad3927f8194baef35e0ddb88dc8b82b3352db45",
       "oracle/run.py": "afdcc8bb31a26f6d13562e8ff0ac9d1b5f29b36b2c9f36fc50b5a505f98372a3",
       "oracle/section.py": "3cf2a984720b36b8d352d0ab41a30900499fca4a7a09bfa529e912aea8d9bffe",
+      "oracle/test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
       "oracle/wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b",
       "paint/alignment.lsrk": "fbed58307e7ec9c5e0e175153d2c3d1ee9e326184fbec6f5c700afb0a564a21b",
       "paint/ends.lsrk": "dae3c07df44697f50f2fb19fa571173b152928e339f8cc48315df4c944da2361",
@@ -74,18 +75,18 @@
       "vendor/layout/unit/lib.lsrk": "68d98e0a9bab98052803e04922d5bb11021be4805b195d911427e5c61c193622",
       "vendor/layout/unit/types.lsrk": "7d718cd2b83f8ec769f54c129464bec88d5297622aaff6eea4ac58c9510ff07d",
       "walk/join.txt": "2414447df078dd223bc63c29204c07dc9a4e748ae05715fbf51956823f47d99f",
-      "walk/oracle/mutant.py": "16ec87f4c02125849e2c1aef77ac078a7286d7226917e139addfcbc1c1433d71",
-      "walk/oracle/replay.lsrk": "d5491f4b00e0b41d01433adac97c3be1fb7c32193886bdc04fc6eaffacc05ad7",
-      "walk/oracle/stage.py": "0681f44141954cc66a0f004f5c41946a319248a6ebf8e67c43bc19339133a093",
-      "walk/oracle/sweep.sh": "a806d927b819b2eb9149aa704505e04efa0aa1239b40bdfd9f8fe34f22c78185",
-      "walk/oracle/vectors/advance.bin": "15226b85a0042a6abb750d29e8d068a34e4517499c6c875f275709b22daf084d",
+      "walk/oracle/mutant.py": "dceb30a8340ef7c49e9ff9f4da628289f59cb5927ed7a7a2624b55ff80cb0708",
+      "walk/oracle/replay.lsrk": "43b5e634bba7207454ba8d235a7263fbe3e0bb973f633482c406b7a54a113451",
+      "walk/oracle/stage.py": "0a187bf5bd13f89bf60cb1790529f281509280c4edea3d2920e432f52bcb8d9a",
+      "walk/oracle/sweep.sh": "7fd776da8b3a09bb7f727b890eb06e27d857c960246deb4615d334addcccf3f2",
+      "walk/oracle/vectors/advance.bin": "b2d565d235d091f4bc4626c094a1c0fc145df484442c13ad4e6eba55189cc3d7",
       "walk/oracle/vectors/driver.bin": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
       "walk/oracle/vectors/width.bin": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5",
-      "walk/resolve.lsrk": "ec0a8629874f1564c0d784bffbd292a2821c053aad20ff242ca5714bc15e5df6",
-      "walk/scan.lsrk": "f3d21f2f529b70ca406f4343a109ee31b0cb9572efa90c778cd336f1949a6135",
-      "walk/walk.lsrk": "c168487c8dfb400f6a3d24c2d862e116255cddece369e708bbb8de2b1e24bbee"
+      "walk/resolve.lsrk": "eac2d029e20fad54e9beb7e1742d00e6bf084f69df3e385f37c27a20dce2106b",
+      "walk/scan.lsrk": "404a257e57382789f689a64f95bb2bc6c257525848f03724a4a50a54e12dcf49",
+      "walk/walk.lsrk": "116e9db3c178b6e5a3e1a4a396c86d987bd58c2623cab606347403bd77cb39de"
     },
-    "report": "3455d986b73606af716de4df4fc4c00dcea94a1f0d4fd0e44e1be1b0a877fe21"
+    "report": "9f9da6e57e5932a00e6d6bb17ee76716d38c4fae79ee794849f3a705b04decd8"
   },
   "scan": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -94,6 +95,7 @@
       "oracle/groups.py": "db180022a6612074f074a5222ad3927f8194baef35e0ddb88dc8b82b3352db45",
       "oracle/run.py": "afdcc8bb31a26f6d13562e8ff0ac9d1b5f29b36b2c9f36fc50b5a505f98372a3",
       "oracle/section.py": "3cf2a984720b36b8d352d0ab41a30900499fca4a7a09bfa529e912aea8d9bffe",
+      "oracle/test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
       "oracle/wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b",
       "paint/alignment.lsrk": "fbed58307e7ec9c5e0e175153d2c3d1ee9e326184fbec6f5c700afb0a564a21b",
       "paint/ends.lsrk": "dae3c07df44697f50f2fb19fa571173b152928e339f8cc48315df4c944da2361",
@@ -115,18 +117,18 @@
       "vendor/layout/unit/lib.lsrk": "68d98e0a9bab98052803e04922d5bb11021be4805b195d911427e5c61c193622",
       "vendor/layout/unit/types.lsrk": "7d718cd2b83f8ec769f54c129464bec88d5297622aaff6eea4ac58c9510ff07d",
       "walk/join.txt": "2414447df078dd223bc63c29204c07dc9a4e748ae05715fbf51956823f47d99f",
-      "walk/oracle/mutant.py": "16ec87f4c02125849e2c1aef77ac078a7286d7226917e139addfcbc1c1433d71",
-      "walk/oracle/replay.lsrk": "d5491f4b00e0b41d01433adac97c3be1fb7c32193886bdc04fc6eaffacc05ad7",
-      "walk/oracle/stage.py": "0681f44141954cc66a0f004f5c41946a319248a6ebf8e67c43bc19339133a093",
-      "walk/oracle/sweep.sh": "a806d927b819b2eb9149aa704505e04efa0aa1239b40bdfd9f8fe34f22c78185",
-      "walk/oracle/vectors/advance.bin": "15226b85a0042a6abb750d29e8d068a34e4517499c6c875f275709b22daf084d",
+      "walk/oracle/mutant.py": "dceb30a8340ef7c49e9ff9f4da628289f59cb5927ed7a7a2624b55ff80cb0708",
+      "walk/oracle/replay.lsrk": "43b5e634bba7207454ba8d235a7263fbe3e0bb973f633482c406b7a54a113451",
+      "walk/oracle/stage.py": "0a187bf5bd13f89bf60cb1790529f281509280c4edea3d2920e432f52bcb8d9a",
+      "walk/oracle/sweep.sh": "7fd776da8b3a09bb7f727b890eb06e27d857c960246deb4615d334addcccf3f2",
+      "walk/oracle/vectors/advance.bin": "b2d565d235d091f4bc4626c094a1c0fc145df484442c13ad4e6eba55189cc3d7",
       "walk/oracle/vectors/driver.bin": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
       "walk/oracle/vectors/width.bin": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5",
-      "walk/resolve.lsrk": "ec0a8629874f1564c0d784bffbd292a2821c053aad20ff242ca5714bc15e5df6",
-      "walk/scan.lsrk": "f3d21f2f529b70ca406f4343a109ee31b0cb9572efa90c778cd336f1949a6135",
-      "walk/walk.lsrk": "c168487c8dfb400f6a3d24c2d862e116255cddece369e708bbb8de2b1e24bbee"
+      "walk/resolve.lsrk": "eac2d029e20fad54e9beb7e1742d00e6bf084f69df3e385f37c27a20dce2106b",
+      "walk/scan.lsrk": "404a257e57382789f689a64f95bb2bc6c257525848f03724a4a50a54e12dcf49",
+      "walk/walk.lsrk": "116e9db3c178b6e5a3e1a4a396c86d987bd58c2623cab606347403bd77cb39de"
     },
-    "report": "bc86632605d483346f93b4d9b9c9bea41afc5ec3d1185be2e7a996bf9e2bdd28"
+    "report": "fb16676e98ce1122b3ae712e8afbb1f58e9d6c876d5d749bd13e4d68ac8b9360"
   },
   "walk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -135,6 +137,7 @@
       "oracle/groups.py": "db180022a6612074f074a5222ad3927f8194baef35e0ddb88dc8b82b3352db45",
       "oracle/run.py": "afdcc8bb31a26f6d13562e8ff0ac9d1b5f29b36b2c9f36fc50b5a505f98372a3",
       "oracle/section.py": "3cf2a984720b36b8d352d0ab41a30900499fca4a7a09bfa529e912aea8d9bffe",
+      "oracle/test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
       "oracle/wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b",
       "paint/alignment.lsrk": "fbed58307e7ec9c5e0e175153d2c3d1ee9e326184fbec6f5c700afb0a564a21b",
       "paint/ends.lsrk": "dae3c07df44697f50f2fb19fa571173b152928e339f8cc48315df4c944da2361",
@@ -156,17 +159,17 @@
       "vendor/layout/unit/lib.lsrk": "68d98e0a9bab98052803e04922d5bb11021be4805b195d911427e5c61c193622",
       "vendor/layout/unit/types.lsrk": "7d718cd2b83f8ec769f54c129464bec88d5297622aaff6eea4ac58c9510ff07d",
       "walk/join.txt": "2414447df078dd223bc63c29204c07dc9a4e748ae05715fbf51956823f47d99f",
-      "walk/oracle/mutant.py": "16ec87f4c02125849e2c1aef77ac078a7286d7226917e139addfcbc1c1433d71",
-      "walk/oracle/replay.lsrk": "d5491f4b00e0b41d01433adac97c3be1fb7c32193886bdc04fc6eaffacc05ad7",
-      "walk/oracle/stage.py": "0681f44141954cc66a0f004f5c41946a319248a6ebf8e67c43bc19339133a093",
-      "walk/oracle/sweep.sh": "a806d927b819b2eb9149aa704505e04efa0aa1239b40bdfd9f8fe34f22c78185",
-      "walk/oracle/vectors/advance.bin": "15226b85a0042a6abb750d29e8d068a34e4517499c6c875f275709b22daf084d",
+      "walk/oracle/mutant.py": "dceb30a8340ef7c49e9ff9f4da628289f59cb5927ed7a7a2624b55ff80cb0708",
+      "walk/oracle/replay.lsrk": "43b5e634bba7207454ba8d235a7263fbe3e0bb973f633482c406b7a54a113451",
+      "walk/oracle/stage.py": "0a187bf5bd13f89bf60cb1790529f281509280c4edea3d2920e432f52bcb8d9a",
+      "walk/oracle/sweep.sh": "7fd776da8b3a09bb7f727b890eb06e27d857c960246deb4615d334addcccf3f2",
+      "walk/oracle/vectors/advance.bin": "b2d565d235d091f4bc4626c094a1c0fc145df484442c13ad4e6eba55189cc3d7",
       "walk/oracle/vectors/driver.bin": "ba51161a7f8b9744cbe68332376169f6ba1b76b9cb9e68da7fee0fbc5ad3b3f9",
       "walk/oracle/vectors/width.bin": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5",
-      "walk/resolve.lsrk": "ec0a8629874f1564c0d784bffbd292a2821c053aad20ff242ca5714bc15e5df6",
-      "walk/scan.lsrk": "f3d21f2f529b70ca406f4343a109ee31b0cb9572efa90c778cd336f1949a6135",
-      "walk/walk.lsrk": "c168487c8dfb400f6a3d24c2d862e116255cddece369e708bbb8de2b1e24bbee"
+      "walk/resolve.lsrk": "eac2d029e20fad54e9beb7e1742d00e6bf084f69df3e385f37c27a20dce2106b",
+      "walk/scan.lsrk": "404a257e57382789f689a64f95bb2bc6c257525848f03724a4a50a54e12dcf49",
+      "walk/walk.lsrk": "116e9db3c178b6e5a3e1a4a396c86d987bd58c2623cab606347403bd77cb39de"
     },
-    "report": "df7753c99257fd7d6c77ebec5f2cb462687a28cf894f4329c7a3ff2cef203d45"
+    "report": "54b0c1725317fe092df8d8c1d26b78bbf61349624c88bfd63b0d9808d6b5ab66"
   }
 }
