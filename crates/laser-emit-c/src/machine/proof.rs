@@ -9,6 +9,7 @@ use std::path::Path;
 use std::process::Command;
 
 const MODEL: &str = include_str!("../../../../lean/LaserCheck/LaserCheck/MachineResult.lean");
+const LEMMAS: &str = include_str!("../../../../lean/LaserCheck/LaserCheck/MachineLemmas.lean");
 const PIN: &str = include_str!("../../../../lean/LaserCheck/lean-toolchain");
 const CLAIM: &str = r#"
 namespace Laser.Machine
@@ -61,9 +62,9 @@ pub struct Selection {
     pub guarded_sites: Vec<u32>,
     pub bytes: u16,
     pub layout: Vec<laser_syntax::compact::MachineInput>,
-    pub registers: Vec<usize>,
+    pub registers: Vec<laser_syntax::compact::MachineLocation>,
     pub site_inputs: Vec<usize>,
-    pub outputs: Vec<laser_syntax::compact::MachineOutput>,
+    pub outputs: Vec<laser_syntax::compact::MachineLocation>,
     pub stores: Option<laser_syntax::compact::ResultStores>,
 }
 
@@ -222,7 +223,7 @@ impl<'a> Proved<'a> {
                 .leaf
                 .output_registers()
                 .iter()
-                .any(|r| matches!(r, laser_syntax::compact::MachineOutput::Lane(..)));
+                .any(|r| matches!(r, laser_syntax::compact::MachineLocation::Lane(..)));
             for &(_, word) in block.leaf.code() {
                 loops |= word & 0xfffffc00 == 0x4e205800;
                 maximum |= word & 0xfffffc00 == 0x6e30a800;
@@ -230,9 +231,10 @@ impl<'a> Proved<'a> {
                     || matches!(word & 0xffe0fc00, 0x4ea01c00 | 0x4e601c00 | 0x6e201c00);
             }
         }
-        let (core, extra) = MODEL
-            .split_once("-- Recurrence lemmas.")
-            .ok_or("missing model boundary")?;
+        // @ref LLP 0046.038#revision — embed the decoder exactly once.
+        let extra = LEMMAS
+            .strip_prefix("import LaserCheck.MachineResult\n")
+            .ok_or("unexpected machine lemma imports")?;
         let (counts, extra) = extra
             .split_once("-- Maximum lemmas.")
             .ok_or("missing maximum proofs")?;
@@ -242,7 +244,7 @@ impl<'a> Proved<'a> {
         let proof = PROOF
             .replace("@LOOP@", if loops { LOOP_PROOF } else { "" })
             .replace("@MAXIMUM@", if maximum { ", peak_lt" } else { "" });
-        let mut script = String::from(core);
+        let mut script = String::from(MODEL);
         if loops {
             script.push_str(counts)
         }
@@ -284,7 +286,11 @@ impl<'a> Proved<'a> {
                 .map(|p| (p.unit, p.bytes))
                 .collect::<Vec<_>>();
             let k = portable::extract(f, leaf, row).map_err(|e| format!("{name}: {e}"))?;
-            let inputs = leaf.input_registers();
+            let inputs = leaf
+                .input_registers()
+                .iter()
+                .map(|r| r.proof_code())
+                .collect::<Vec<_>>();
             let outputs = match row {
                 Some(row) => row
                     .fields
@@ -358,7 +364,7 @@ impl<'a> Proved<'a> {
                 guarded_sites,
                 bytes,
                 layout: leaf.layout().to_vec(),
-                registers: inputs.to_vec(),
+                registers: leaf.input_registers().to_vec(),
                 site_inputs,
                 outputs,
                 stores: leaf.stores(),

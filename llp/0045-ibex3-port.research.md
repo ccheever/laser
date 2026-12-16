@@ -309,3 +309,20 @@ than tuned Rust and emission parity remains unresolved.
 production Rust. The direct [XOR](0046.036-vector-exclusive-or.rfc.md)
 block worked but lost to portable K. Prioritize register
 reuse across rows and evidence for validated indices.
+
+## Carry through joins
+
+[observed] The [broader traversal](0046.039-register-carry.rfc.md#measurements)
+matched all 249 original pass boundaries and both generated
+C outputs. Four-chain K used 7–10% less solver time than
+narrow K. It used 19–21% less liveness time than the original
+rebuild, 4–5% more than checked Rust and 9–10% more than
+compact Rust. Analysis was 4–5% slower than compact Rust.
+The flat variants and compact Rust shared the 98,400-byte
+liveness peak. Emission parity remains unresolved.
+
+[inferred] Keep production Rust. Retain the simpler ordinary
+K control. Selected vector inputs worked on uninterrupted
+runs but the compiler reconstructed them at the graph join.
+[The next trial](0046.040-maximum-control.research.md#execution-order)
+must include the actual caller and the stopping reduction.

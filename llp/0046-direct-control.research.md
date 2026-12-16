@@ -1558,3 +1558,72 @@ is the ability to retain a checked vector value across
 iterations. Test that alongside reusable bounds on immutable
 rows. Measure the complete caller and preserve a checked
 fallback for paths outside the proof.
+
+## Bringing values into vector registers
+
+[observed] At cae9942e the [block parser](../crates/laser-syntax/src/compact/machine.rs)
+allows each u64 output in X or either D lane of a complete
+vector. Inputs still arrive in X or via a view. An author
+who has just produced two full vectors cannot feed them
+directly to the next block. The [bridge](../crates/laser-emit-c/src/machine.rs)
+unpacks lanes into a copy record. The [proof](../lean/LaserCheck/LaserCheck/MachineResult.lean)
+starts each vector empty. [Ibex3](0046.037-reverse-traversal.rfc.md#measurements)
+has 14,287 fallthrough visits among 17,306. This counts
+visits eligible for reuse, not adjacent runs.
+
+[inferred] Try naming both lanes of each input vector with
+ordinary u64 parameters. Keep the portable signature. Four
+parameters could carry the previous incoming row, two more
+could borrow definitions and uses. Bind the next incoming
+row to those same vector registers, returning the reduced
+row separately. Leaving the difference calculation outside
+the block preserves the current result limit. A small
+executable loop can isolate this control from graph checks.
+
+[inferred] This would control both ends of an instruction
+sequence. Clang can still move values on a loop back edge.
+Inspect the linked path. Compare scalar carry, portable
+execution of the same helper, checked vector carry and
+compact optimized Rust. Separate physical placement, proof
+of the arithmetic and observed persistence. Alternatives
+include authoring the entire counted loop, using a new
+vector type, or leaving register choice to Clang. A useful
+trial must expose extra loads, packing, spills and guards.
+Keep the lifecycle of any live value inside ordinary K.
+
+## Carry review
+
+[observed] [Astra](reviews/0046-carrystudy61.astra.md)
+and [Fable](reviews/0046-carrystudy61.fable.md) asked for
+run lengths. Replaying the unchanged 3b2d0647 Rust loop
+with counters on consecutive eligible visits gives 974
+runs on mini-react-runtime and 710 on sloppy-react-dashboard.
+Median lengths were 3 and 4, longest 133 and 130. There
+were 6,838 and 5,765 transitions inside runs. A temporary
+Clang 22 prototype of an unbranched body with two tied
+vector arguments and two output vectors emitted two paired
+stores and no moves around its back edge at -O3.
+
+[observed] [Neon](reviews/0046-carrystudy61.neon.md)
+and Fable question whether Clang can preserve vector values
+given scalar K parameters, a merge and scalar differences.
+Astra and Neon identified reuse at handlers and joins and
+asked for the compact Rust control. All three distinguish
+the arithmetic result from linked placement.
+
+[inferred] Test [paired inputs](0046.038-vector-arguments.rfc.md)
+and [carry](0046.039-register-carry.rfc.md). Compare a
+continuous typed vector in a small native control. Keep
+the interface portable for now. If decomposition loses
+persistence, pursue a compiler representation that keeps
+both words together and then an authored loop region.
+General bounds reuse needs independent evidence tied to
+the immutable graph and lengths. No assertion on a hot
+path can justify removing a safety check.
+
+## From selected blocks to complete functions
+
+[observed] [The maximum control audit](0046.040-maximum-control.research.md)
+compares the current mechanisms with an author-controlled
+native implementation from entry through exit. It links the
+reviewed proposals by capability and records their dependencies.

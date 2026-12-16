@@ -65,7 +65,7 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         .zip(leaf.layout())
         .map(|(r, p)| {
             let kind = if p.unit == 0 { "u64" } else { "base" };
-            format!("x{r}:{kind}")
+            format!("{r}:{kind}")
         })
         .collect::<Vec<_>>();
     let output = if let Some(row) = row {

@@ -45,8 +45,32 @@ def variants():
                 replay=src.replace("  certify no_alloc\n", ""))
 
 
-def build(w):
-    sources = variants()
+def carry_sources():
+    # @ref LLP 0046.039#revision — keep the branch, prepared graph,
+    # checked views and stores identical when changing only the helper.
+    src = (HERE/"carry.lsrk").read_text()
+    start = src.index("        let row=step(")
+    end = src.index("      else:", start)
+    scalar = "".join(f"        m{j}={x}&(defs[i+{j}]^ALL)\n" for j,x in enumerate("pqrs"))
+    scalar += "".join(f"        {x}=m{j}|uses[i+{j}]\n" for j,x in enumerate("pqrs"))
+    plain = src[src.index("const NONE:"):start]+scalar+src[end:]
+    serial = plain
+    for j in range(1,4):
+        serial = serial.replace(f"    var diff{j}:u64=0\n","").replace(f"diff{j}=diff{j}|","diff=diff|")
+    serial = serial.replace("((diff|diff1)|(diff2|diff3))==0","diff==0")
+    require("diff1" not in serial and "step(" not in plain, "carry template")
+    return dict(plain=serial, carry=plain, portable=src, exact=src,
+                replay=src.replace("  certify no_alloc\n",""))
+
+
+def check_clobbers(start):
+    expected = (' : "+&w"(kv0), "+&w"(kv1), "=&w"(kv2), "=&w"(kv3)'
+                ' : "r"(kr9), "r"(kr10) : "memory", "v4", "v5");')
+    require(expected in start.split("\n}",1)[0], "step ties and clobbers")
+
+
+def build(w, broad=False):
+    sources = carry_sources() if broad else variants()
     require(tuple(sources) == K, "variant list")
     packet = None
     for name, src in sources.items():
@@ -65,22 +89,33 @@ def build(w):
                 first = identity
             else:
                 require(identity == first, "portable evidence changed")
-                packet = json.loads(subprocess.check_output([LASER,"query","machine",f,"changed","--proof-input"]))
+                packet = json.loads(subprocess.check_output([LASER,"query","machine",f,"step" if broad else "changed","--proof-input"]))
                 [sel] = r["assembly"]["selections"]
                 require(sel["words"] == encoding(src) == [c["expected_word"] for c in packet["code"]], "words")
-                require(r["prefix_guards"]==3 and r["displaced_prefix_sites"]==12 and
+                views = 2 if broad else 3
+                require(r["prefix_guards"]==views and r["displaced_prefix_sites"]==4*views and
                         all(v["prefix_elements"]==4 for v in sel["views"]), "input guards")
                 c = (d/"walk.c").read_text()
-                bridge = c.split("static LASER_ALWAYS_INLINE uint32_t exact_changed(")[-1]
+                helper = "step" if broad else "changed"
+                bridge = c.split(f"static LASER_ALWAYS_INLINE uint32_t exact_{helper}(")[-1]
                 start = bridge.split(" {\n",1)[1]
                 guards = "".join(f'    _Static_assert(sizeof(*l_{j}.ptr) == 8, "machine input width");\n'
-                                 f'    if (l_{j}.len < 4u) return LASER_TRAP_BOUNDS;\n' for j in range(3))
+                                 f'    if (l_{j}.len < 4u) return LASER_TRAP_BOUNDS;\n' for j in (range(4,6) if broad else range(3)))
                 require(start.startswith(guards), "unconditional guards before loads")
+                if broad:
+                    check_clobbers(start)
         print(name, r.get("lean_ir", r.get("lean_approved")), r.get("checks_emitted"),
               r.get("proof_ms"), r.get("elapsed_ms"), sum(x.stat().st_size for x in d.iterdir()),
               (d/lib).stat().st_size, flush=True)
         (d/lib).rename(w/lib)
         (d/"walk.rs").rename(w/(name+".rs"))
+    if broad:
+        f.write_text(variants()["carry"])
+        d = w/"prior"
+        subprocess.run([LASER,"build",f,"--release","--symbol-prefix","prior_","--emit-abi",d,
+                        "--static-lib",d/"libprior.a","--json"],check=True,stdout=subprocess.PIPE)
+        (d/"libprior.a").rename(w/"libprior.a")
+        (d/"walk.rs").rename(w/"prior.rs")
     return packet
 
 
@@ -122,7 +157,7 @@ CALL = """selected::solve(g.rows.as_flattened(),g.edges.as_flattened(),
     incoming.as_flattened_mut(),after.as_flattened_mut(),bound).unwrap()"""
 
 
-def analyzer(text, name):
+def analyzer(text, name, broad=False):
     i = text.index("fn compute_liveness(")
     j = text.index("#[cfg(test)]",i)
     header,loop = text[i:j].split("    let n = insts.len();")
@@ -140,17 +175,21 @@ def analyzer(text, name):
             let (insts,handlers,num_regs)=(&f.insts,&f.handlers,f.meta.num_regs);
             """+prep+"(pc_to_idx,uses,defs,succs,exc_targets)\n}\n"
     if name=="tuned":
+        if broad:
+            compact = (HERE/"walk_compact.rs").read_text()
+            return body[:i]+compact+body[j:]+"\n"+text[i:j].replace("fn compute_liveness(","fn original_liveness(")
         return body[:i]+(HERE/"walk_tuned.rs").read_text()+body[j:]
     body += "\n"+text[i:j].replace("fn compute_liveness(","fn original_liveness(")
     if name in RUST:
-        call = f"flow::solve::<{RUST[name]}>(&g,&mut state,bound)"
+        mode = "true,false" if broad and name == "prepared" else RUST[name]
+        call = f"flow::solve::<{mode}>(&g,&mut state,bound)"
     else:
         body += f'\n#[allow(unused_imports)] #[path="../../{name[1:]}.rs"] mod selected;\n'
         call = "{let [incoming,after]=&mut state;"+CALL+"}"
     return body[:i]+header+REPLACE.replace("RUN",call)+body[j:]
 
 
-def compile_engines(root, w, libs):
+def compile_engines(root, w, libs, broad=False):
     src = w/"ibex-aot/src"
     shutil.copytree(root/"crates/ibex-aot/src",src)
     (w/"ibex-vm").symlink_to(root/"crates/ibex-vm",target_is_directory=True)
@@ -163,19 +202,23 @@ def compile_engines(root, w, libs):
     for file in ("walk_graph.rs","pairs.rs","walk.rs"):
         shutil.copy(HERE/file,w)
     for name in CRATES:
-        path.write_text(analyzer(text,name))
+        path.write_text(analyzer(text,name,broad))
         args = FLAGS+["--crate-name",name,"--crate-type=rlib","-C","linker-plugin-lto",
                      "-L",f"dependency={deps}","--extern","libc="+str(libc),
                      "--extern","ibex_bc="+str(libs["ibex_bc"])]
+        if broad:
+            args += ["--cfg", 'feature="broad"']
         subprocess.run(args+[src/"lib.rs"],cwd=w,check=True)
         libs[name]=w/f"lib{name}.rlib"
         print("built",name,flush=True)
 
 
-def link(w, libs, order):
+def link(w, libs, order, broad=False):
     cmd = FLAGS + ["-C", "lto=fat", "-L", f"dependency={libs['ibex_aot'].parent}", "-L", "."]
     if order == "memory":
         cmd += ["--cfg", 'feature="memory"']
+    if broad:
+        cmd += ["--cfg", 'feature="broad"', "--cfg", 'feature="raw_batches"', "-l", "static=prior"]
     crates = ["ibex_bc", "ibex_aot", *CRATES]
     for k in (crates[::-1] if order == "reverse" else crates):
         cmd += ["--extern", f"{k}={libs[k]}"]
@@ -218,6 +261,37 @@ fn rebuild(row:[u64;4])->RegSet {
     out
 }
 """ + normal + original.replace("fn compute_liveness(", "fn original_liveness(")
+    # Check every column in the real applications against the original
+    # separate successor arrays, even where dead bits hide a bad edge.
+    shutil.copy(HERE/"walk_graph.rs",w/"unaltered.rs")
+    source += """
+mod unaltered;
+fn compare_columns(insts:&[Inst], handlers:&[ExceptionHandler], num_regs:u16, counts:&mut BTreeMap<usize,usize>) {
+""" + original[len(header):original.index("    let mut live_in")] + """
+    let (g,map)=unaltered::prepare(insts,handlers,num_regs).unwrap();
+    assert_eq!(pc_to_idx,map);
+    assert!(g.valid());
+    assert_eq!(g.rows.len(),n);
+    for i in 0..n {
+        let [a,b,lo,hi]=g.rows[i];
+        let decode=|s:u32| (s!=u32::MAX).then_some(s as usize/4);
+        assert_eq!(succs[i],[decode(a),decode(b)]);
+        let exc=g.edges[lo as usize/2..hi as usize/2].iter()
+            .map(|[t,r]| (decode(*t).unwrap(), u16::try_from(*r).unwrap())).collect::<Vec<_>>();
+        assert_eq!(exc_targets[i],exc);
+        assert_eq!((defs[i].words(),uses[i].words()),(g.defs[i],g.uses[i]));
+    }
+    let mut passes=0usize;
+""" + original[original.index("    let mut live_in"):original.index("    (live_in, live_after, pc_to_idx)")].replace(
+        "let mut changed = false;", "passes+=1; let mut changed = false;") + """
+    let mut run=0;
+    for i in (0..n).rev() {
+        if succs[i] == [Some(i+1),None] && exc_targets[i].is_empty() {run+=1;}
+        else if run>0 {*counts.entry(run).or_default()+=passes; run=0;}
+    }
+    if run>0 {*counts.entry(run).or_default()+=passes;}
+}
+"""
     for name,width in [("rows",4),("edges",2)]:
         graph = (HERE/"walk_graph.rs").read_text()
         anchor = "    u32::try_from(n).ok()?.checked_mul(width)"
@@ -231,22 +305,31 @@ fn rebuild(row:[u64;4])->RegSet {
         source += header.replace("fn compute_liveness(","pub fn run(") + REPLACE.replace(".map(RegSet)",".map(rebuild)").replace("RUN",
             "flow::solve::<false,true>(&g,&mut state,bound)").replace(
                 "return original_liveness", "HITS.fetch_add(1,std::sync::atomic::Ordering::Relaxed); return original_liveness")
-        source += """pub static HITS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+        compact = (HERE/"walk_compact.rs").read_text().replace("fn compute_liveness(", "pub fn compact_run(")
+        fallback = "|| original_liveness(insts, handlers, regs)"
+        require(compact.count(fallback)==1,"instrument compact fallback")
+        source += compact.replace(fallback, "|| {COMPACT.fetch_add(1,std::sync::atomic::Ordering::Relaxed); original_liveness(insts,handlers,regs)}")
+        source += """pub static COMPACT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+pub static HITS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 }
 """
     source += """
 fn main(){
     for path in std::env::args().skip(1){
-        let input=std::fs::read(path).unwrap();
+        let input=std::fs::read(&path).unwrap();
+        let mut counts=BTreeMap::new();
         let m=ibex_bc::verify_module_header(&input).unwrap();
         for id in 0..m.header.num_functions {
             let f=analyze_function(&m,id).unwrap();
-            for run in [rows::run,edges::run] {
+            compare_columns(&f.insts,&f.handlers,f.meta.num_regs,&mut counts);
+            for run in [rows::run,edges::run,rows::compact_run,edges::compact_run] {
                 let (x,y,map)=run(&f.insts,&f.handlers,f.meta.num_regs);
                 assert_eq!((&x,&y,&map),(&f.live_in,&f.live_after,&f.pc_to_idx));
             }
         }
-        for which in [&rows::HITS,&edges::HITS] {
+        let app=std::path::Path::new(&path).file_stem().unwrap().to_str().unwrap();
+        for (len,count) in counts { println!("{app},{len},{count}"); }
+        for which in [&rows::HITS,&edges::HITS,&rows::COMPACT,&edges::COMPACT] {
             let hits=which.swap(0,std::sync::atomic::Ordering::Relaxed);
             assert!(hits>0);
             println!("forced fallback {hits}");
@@ -259,7 +342,12 @@ fn main(){
     for lib in ("ibex_bc","ibex_aot"):
         cmd += ["--extern", f"{lib}={libs[lib]}"]
     subprocess.run(cmd+["fallback.rs"],cwd=w,check=True)
-    subprocess.run([w/"fallback",*apps],check=True)
+    report = subprocess.check_output([w/"fallback",*apps],text=True).splitlines()
+    for s in report:
+        if s.startswith("forced fallback "):
+            print(s)
+    counts = [s for s in report if not s.startswith("forced fallback ")]
+    require(sorted(counts)==sorted((HERE/"runs.csv").read_text().splitlines()[1:]), "run lengths")
 
 
 def inspect(exe, packet):
@@ -286,7 +374,7 @@ def inspect(exe, packet):
     return addresses
 
 
-def memory(exe, apps):
+def memory(exe, apps, comparisons):
     records = {}
     for line in subprocess.check_output([exe,"memory",*apps],text=True).splitlines():
         tag,app,case,side,count,peak = line.split()
@@ -297,7 +385,7 @@ def memory(exe, apps):
             require(records[key]==(0,0),line)
         if case.startswith("rows_") or "_direct_" in case:
             require(records[key]==records[app,case,"Rust"],line)
-    require(len(records)==78*2*2,"memory coverage")
+    require(len(records)==comparisons*2*2,"memory coverage")
     for app,case,side in records:
         if side=="Rust":
             print("memory",app,case,*[records[app,case,s] for s in ("Rust","K")])
@@ -312,16 +400,17 @@ def run(args,w):
         subprocess.run([libs["ibex3c"],root/f"bench/apps/{app}.tsx","-o",output],check=True)
         apps.append(output)
     check_model()
-    packet = build(w)
-    compile_engines(root,w,libs)
+    count = 80 if args.carry else 78
+    packet = build(w,args.carry)
+    compile_engines(root,w,libs,args.carry)
     check_fallback(root,w,libs,apps)
     layouts = {}
     for order in ("memory","normal","reverse"):
-        exe = link(w,libs,order)
+        exe = link(w,libs,order,args.carry)
         layouts[order] = inspect(exe,packet)
         subprocess.run([exe,"check",*apps],check=True)
         if order=="memory":
-            memory(exe,apps)
+            memory(exe,apps,count)
     require(all(a != b for a,b in zip(layouts["normal"], layouts["reverse"])),
             "a K solver did not move")
     if args.csv:
@@ -333,7 +422,7 @@ def run(args,w):
                     require(tag=="ns" and parts[2]==str(i),line)
                     rows.append([order,*parts])
                 print("timed",order,i,flush=True)
-        require(len(rows)==78*2*2*9*12,"time pairs")
+        require(len(rows)==count*2*2*9*12,"time pairs")
         retain(args.csv,rows)
         summary(rows)
 
@@ -342,5 +431,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
     parser.add_argument("--csv",type=Path)
+    parser.add_argument("--carry", action="store_true", help="run LLP 0046.039 with paired input registers")
     with tempfile.TemporaryDirectory() as wd:
         run(parser.parse_args(),Path(wd))

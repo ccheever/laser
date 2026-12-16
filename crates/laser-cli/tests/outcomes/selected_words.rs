@@ -731,3 +731,100 @@ int main(void){
     t.run("clang", &["-O3", "host.c", "-o", "host"], true);
     t.run("./host", &[], true);
 }
+
+// @ref LLP 0046.038#revision — cross the boundary through X and memory.
+// A matching lane swap on entry and exit would mask a lowering error.
+#[test]
+fn paired_lane_inputs_match_external_values() {
+    let t = Trial::new("lane-abi");
+    let src = include_str!("../../../../examples/direct/arguments.lsrk");
+    let bad = src.replacen("v7.d[1] x7 v7.d[0]", "v7.d[0] x7 v7.d[1]", 1);
+    assert!(reject(&t, &bad, &[]).contains("Lean did not prove"));
+    t.write("entry.lsrk", src);
+    let log = t.run(LASER, &args("out", "out/lib.a"), true);
+    assert!(log.contains(r#""input_locations":["v7.d[1]", "x7", "v7.d[0]", "x6"]"#));
+    let code = fs::read_to_string(t.0.join("out/entry.c")).unwrap();
+    for operand in [
+        r#""+&w"(kv7)"#,
+        r#""+&w"(kv5)"#,
+        r#""+&w"(kv6)"#,
+        r#""w"(kv1)"#,
+    ] {
+        assert_eq!(code.matches(operand).count(), 1);
+    }
+    for line in code.lines().filter(|l| l.contains("__asm__ volatile")) {
+        assert!(
+            !["\"v7\"", "\"v5\"", "\"v6\"", "\"v1\""]
+                .iter()
+                .any(|r| line.contains(r))
+        );
+    }
+    t.write("host.c",r#"#include "out/entry.c"
+int main(void) {
+    uint64_t a[]={0x5555555555555555ULL,0xf010203040506070ULL};
+    for(unsigned i=0;i<64;++i) {
+        uint64_t h=(uint64_t)1<<i,l=~h,b=0xb7549422,u;
+        Pair p={17,19};
+        if(laser_scatter(h,(LaserSliceU64){a,1},l,b,&p)!=LASER_TRAP_BOUNDS || p.lo!=17 || p.hi!=19) return 1;
+        if(laser_scatter(h,(LaserSliceU64){a,2},l,b,&p) || p.lo!=(l^a[0]) || p.hi!=(h^a[1]^b)) return 2;
+        if(laser_save(h,l,&p) || p.lo!=l || p.hi!=h) return 3;
+        if(laser_reuse(l,h,&p) || p.lo!=l || p.hi!=h) return 4;
+        if(laser_discard(l,h,&u) || u!=h) return 5;
+    }
+    return 0;
+}"#);
+    for level in ["-O0", "-O2", "-O3"] {
+        t.run("clang", &[level, "host.c", "-o", "host"], true);
+        t.run("./host", &[], true);
+    }
+    let wrong = code.replace("(kpair){l_2, l_0}", "(kpair){l_0, l_2}");
+    assert_ne!(wrong, code);
+    t.write("out/entry.c", &wrong);
+    t.run("clang", &["-O3", "host.c", "-o", "host"], true);
+    t.run("./host", &[], false);
+}
+
+// @ref LLP 0046.039#revision — independently check every vector
+// input and all four output registers through the real inline caller.
+#[test]
+fn paired_lane_run_matches_scalar_steps() {
+    let t = Trial::new("lane-run");
+    let src = include_str!("../../../../examples/ibex3/bytecode/carry.lsrk");
+    t.write("entry.lsrk", src);
+    t.run(LASER, &args("out", "out/lib.a"), true);
+    t.write(
+        "host.c",
+        r#"#include "out/entry.c"
+#include <string.h>
+int main(void) {
+    uint64_t source[33], x[32], y[32], expected[4];
+    for (unsigned i=0;i<33;i++) source[i]=0x9e3779b97f4a7c15ULL*(i+1);
+    for (unsigned offset=0;offset<2;offset++) for(unsigned n=0;n<=32;n++) {
+        for(unsigned z=0;z<5;z++) {
+            memset(x,0x55,sizeof x); memset(y,0x77,sizeof y);
+            uint64_t ok=9;
+            uint32_t status=laser_run((LaserSliceU64){source,n+(z==1)},
+                (LaserSliceU64){source+offset,n+(z==2)},
+                (LaserMutSliceU64){x,n-(z==3 && n>0)},
+                (LaserMutSliceU64){y,n-(z==4 && n>0)},&ok);
+            if(status || ok!=(!(n%4) && (z==0 || (n==0 && z>=3)))) return 1;
+            for(unsigned j=ok?n:0;j<32;j++)
+                if(x[j]!=0x5555555555555555ULL || y[j]!=0x7777777777777777ULL) return 2;
+            if(!ok) continue;
+            memset(expected,0,sizeof expected);
+            for(unsigned i=n;i>0;i-=4) for(unsigned j=0;j<4;j++) {
+                unsigned k=i-4+j;
+                uint64_t bits=expected[j]&~source[k];
+                expected[j]=bits|source[k+offset];
+                if(y[k]!=bits || x[k]!=expected[j]) return 3;
+            }
+        }
+    }
+    return 0;
+}"#,
+    );
+    for level in ["-O0", "-O2", "-O3"] {
+        t.run("clang", &[level, "host.c", "-o", "host"], true);
+        t.run("./host", &[], true);
+    }
+}

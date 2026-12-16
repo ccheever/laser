@@ -1,0 +1,30 @@
+// @ref LLP 0046.038#revision — both lanes are defined before the first instruction.
+record Pair size 16 align 8:
+  lo:u64 at 0
+  hi:u64 at 8
+
+@export_abi
+pub fn scatter(high:u64, view:Slice[u64], low:u64, bias:u64) -> Pair:
+  unsafe asm arm64 block inputs v7.d[1] x7 v7.d[0] x6 outputs lo x7 hi x6 "ldr q0, [x7]" "eor v7.16b, v7.16b, v0.16b" "umov x7, v7.d[0]" "umov x5, v7.d[1]" "eor x6, x5, x6"
+  facets no_gc, fuel
+  let a=view[0]
+  let b=view[1]
+  return Pair(lo:low^a,hi:(high^b)^bias)
+
+@export_abi
+pub fn save(high,low:u64) -> Pair:
+  unsafe asm arm64 block inputs v1.d[1] v1.d[0] stores x1 "str q1, [x1]"
+  facets no_gc, fuel
+  return Pair(lo:low,hi:high)
+
+@export_abi
+pub fn reuse(low,high:u64) -> Pair:
+  unsafe asm arm64 block inputs v6.d[0] v6.d[1] outputs lo v6.d[0] hi x4 "umov x4, v6.d[1]"
+  facets no_gc, fuel
+  return Pair(lo:low,hi:high)
+
+@export_abi
+pub fn discard(low,high:u64) -> u64:
+  unsafe asm arm64 block inputs v5.d[0] v5.d[1] output x4 "umov x4, v5.d[1]" "eor v5.16b, v5.16b, v5.16b"
+  facets no_gc, fuel
+  return high

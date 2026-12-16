@@ -18,11 +18,11 @@ impl MachineInput {
 // @ref LLP 0046.034#revision — two distinct lanes can share one
 // physical register. Neither aliases an integer with the same number.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum MachineOutput {
+pub enum MachineLocation {
     X(usize),
     Lane(usize, usize),
 }
-impl MachineOutput {
+impl MachineLocation {
     pub fn proof_code(self) -> usize {
         match self {
             Self::X(r) => r,
@@ -30,7 +30,7 @@ impl MachineOutput {
         }
     }
 }
-impl std::fmt::Display for MachineOutput {
+impl std::fmt::Display for MachineLocation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::X(r) => write!(f, "x{r}"),
@@ -55,8 +55,8 @@ pub struct MachineLeaf {
     pinned: bool,
     block: bool,
     inline: bool,
-    inputs: Vec<usize>,
-    outputs: Vec<MachineOutput>,
+    inputs: Vec<MachineLocation>,
+    outputs: Vec<MachineLocation>,
     stores: Option<ResultStores>,
     fields: Vec<String>,
 }
@@ -108,6 +108,17 @@ fn reg(arg: &str, class: char, suffix: &str) -> Result<usize> {
     number(id, if matches!(class, 'x' | 'w') { 16 } else { 8 })
 }
 
+fn location<'a>(register: &str, ops: &'a [&'a str]) -> Result<(MachineLocation, &'a [&'a str])> {
+    if let [".", "d", "[", i, "]", tail @ ..] = ops {
+        Ok((
+            MachineLocation::Lane(reg(register, 'v', "")?, number(i, 2)?),
+            tail,
+        ))
+    } else {
+        Ok((MachineLocation::X(reg(register, 'x', "")?), ops))
+    }
+}
+
 impl State {
     fn source(&self, s: &str) -> Result<usize> {
         let r = reg(s, 'x', "")?;
@@ -157,7 +168,7 @@ impl State {
             .leaf
             .inputs
             .iter()
-            .position(|&r| r == base)
+            .position(|&r| r == MachineLocation::X(base))
             .ok_or(invalid)?;
         if self.leaf.layout[index].unit == 0 || self.integer[base] {
             return Err("load needs a live view base for the declared view".into());
@@ -205,7 +216,7 @@ impl State {
     fn store(
         &mut self,
         text: &str,
-        slots: &mut [Option<MachineOutput>; 8],
+        slots: &mut [Option<MachineLocation>; 8],
     ) -> Result<(String, u32)> {
         let plan = self.leaf.stores.as_mut().ok_or("unexpected store")?;
         let (op, tail) = text.split_once(' ').ok_or("expected result store")?;
@@ -242,9 +253,9 @@ impl State {
             bits |= (r as u32) << (j * 10);
             for i in 0..unit / 8 {
                 let place = if vector {
-                    MachineOutput::Lane(r, i)
+                    MachineLocation::Lane(r, i)
                 } else {
-                    MachineOutput::X(r)
+                    MachineLocation::X(r)
                 };
                 if slots[(offset + j * unit) / 8 + i].replace(place).is_some() {
                     return Err("overlapping result stores".into());
@@ -485,13 +496,13 @@ impl MachineLeaf {
     pub fn inline_requested(&self) -> bool {
         self.inline
     }
-    pub fn input_registers(&self) -> &[usize] {
+    pub fn input_registers(&self) -> &[MachineLocation] {
         &self.inputs
     }
-    pub fn output_registers(&self) -> &[MachineOutput] {
+    pub fn output_registers(&self) -> &[MachineLocation] {
         &self.outputs
     }
-    pub fn field_register(&self, index: usize, name: &str) -> Option<MachineOutput> {
+    pub fn field_register(&self, index: usize, name: &str) -> Option<MachineLocation> {
         let slot = if self.stores.is_some() {
             index
         } else {
@@ -537,25 +548,39 @@ impl MachineLeaf {
             if !block {
                 return Err("register maps require an Arm64 block".into());
             }
-            let Some((names, suffix)) = rest.split_at_checked(inputs) else {
-                return Err(format!("expected {inputs} input registers then output xN"));
-            };
+            // @ref LLP 0046.038#revision — consume one location per
+            // formal before pairing lanes. A view needs a live X base.
             let mut mapped = Vec::with_capacity(inputs);
-            for name in names {
-                let r = reg(name, 'x', "")
+            let mut suffix = rest;
+            for &unit in units {
+                let Some((&name, tail)) = suffix.split_first() else {
+                    return Err(format!("expected {inputs} input registers then output xN"));
+                };
+                let (r, rest) = location(name, tail)
                     .map_err(|e| format!("expected {inputs} input registers: {e}"))?;
+                if unit != 0 && !matches!(r, MachineLocation::X(_)) {
+                    return Err("view inputs require X registers".into());
+                }
                 if mapped.contains(&r) {
-                    return Err(format!("duplicate input register x{r}"));
+                    return Err(format!("duplicate input register {r}"));
                 }
                 mapped.push(r);
+                suffix = rest;
+            }
+            for &r in &mapped {
+                if let MachineLocation::Lane(v, i) = r
+                    && !mapped.contains(&MachineLocation::Lane(v, 1 - i))
+                {
+                    return Err(format!("both D lanes of v{v} are required as inputs"));
+                }
             }
             match suffix {
                 ["output", result, ops @ ..] => {
-                    (mapped, vec![MachineOutput::X(reg(result, 'x', "")?)], ops)
+                    (mapped, vec![MachineLocation::X(reg(result, 'x', "")?)], ops)
                 }
                 ["stores", name, ops @ ..] => {
                     let base = reg(name, 'x', "")?;
-                    if mapped.contains(&base) {
+                    if mapped.contains(&MachineLocation::X(base)) {
                         return Err("result base must be distinct from every input".into());
                     }
                     stores = Some(ResultStores { base, count: 0 });
@@ -580,14 +605,7 @@ impl MachineLeaf {
                         if !super::expressions::name(field) || fields.iter().any(|f| f == *field) {
                             return Err(format!("invalid or repeated result field {field}"));
                         }
-                        let (r, ops) = if let [".", "d", "[", i, "]", tail @ ..] = ops {
-                            (
-                                MachineOutput::Lane(reg(register, 'v', "")?, number(i, 2)?),
-                                tail,
-                            )
-                        } else {
-                            (MachineOutput::X(reg(register, 'x', "")?), ops)
-                        };
+                        let (r, ops) = location(register, ops)?;
                         if results.contains(&r) {
                             return Err(format!("duplicate output register {r}"));
                         }
@@ -607,7 +625,11 @@ impl MachineLeaf {
                 }
             }
         } else {
-            ((0..inputs).collect(), vec![MachineOutput::X(0)], body)
+            (
+                (0..inputs).map(MachineLocation::X).collect(),
+                vec![MachineLocation::X(0)],
+                body,
+            )
         };
         let (ops, pins) = match body.iter().position(|t| *t == "words") {
             Some(i) => (&body[..i], Some(&body[i + 1..])),
@@ -639,7 +661,10 @@ impl MachineLeaf {
             },
         };
         for (&r, &unit) in state.leaf.inputs.iter().zip(units) {
-            state.integer[r] = unit == 0;
+            match r {
+                MachineLocation::X(i) => state.integer[i] = unit == 0,
+                MachineLocation::Lane(v, _) => state.vector[v] = Vector::Bytes,
+            }
         }
         let mut slots = [None; 8];
         for token in &ops[..ops.len() - usize::from(!block)] {
@@ -681,8 +706,8 @@ impl MachineLeaf {
         }
         for &place in &state.leaf.outputs {
             let initialized = match place {
-                MachineOutput::X(r) => state.integer[r],
-                MachineOutput::Lane(v, _) => state.vector[v] == Vector::Bytes,
+                MachineLocation::X(r) => state.integer[r],
+                MachineLocation::Lane(v, _) => state.vector[v] == Vector::Bytes,
             };
             if !initialized {
                 return Err(format!(

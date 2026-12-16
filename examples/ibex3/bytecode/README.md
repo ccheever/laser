@@ -641,3 +641,57 @@ allocation counts and peak live bytes for the reference and candidate
 in each pair. Solver measurements exclude preallocated inputs and
 scratch. The [assessment](../../../llp/0046.037-reverse-traversal.rfc.md#measurements)
 includes their sizes and the time intervals.
+
+## Carry across iterations
+
+Use the same setup and Ibex3 revision as the whole traversal. The
+contiguous trial additionally pins the complete symbol listing from
+Clang 22.1.8 on Darwin Arm64. A change in that output calls for
+inspection of the first difference. Regenerating the expected list
+from the current output would defeat the test.
+
+```sh
+python3 -B examples/ibex3/bytecode/walk.py "$IBEX" --carry --csv /tmp/carry.csv
+python3 -B examples/ibex3/bytecode/chain.py --csv /tmp/chain.csv
+```
+
+[The graph trial](carry.csv) uses [carry.lsrk](carry.lsrk).
+All new solvers reuse an adjacent first successor even at joins,
+apply definitions to normal successors and walk handlers once.
+The trailing names in the comparison key above change as follows.
+
+| Implementation | In the carry trial |
+| --- | --- |
+| `flat`, `kplain` | One change accumulator |
+| `carried`, `kcarry` | Four independent change accumulators |
+| `prepared` | Four accumulators on internally prepared input, skipping external validation |
+| `tuned` | [Native Rust sets](walk_compact.rs), compact row indices, first-use detection during construction, no external validation or conversion |
+| `kportable`, `kexact` | Four accumulators, with portable or selected `step` for simple fallthrough |
+
+`rows_plain` pairs the one-accumulator versions. The other K to
+checked Rust pairs including `rows_exact` use four accumulators.
+`rows_internal` uses prepared Rust. `rows_rust` and `rows_local`
+compare four against one within Rust and K respectively. `rows_broad`
+compares `kcarry` with the previous narrow K traversal. `rows_body`
+compares `kportable` with `kcarry`. `rows_words` compares `kexact`
+with `kportable`. `rows_replay` is a differential development build
+without the allocation certificate. The same `direct_`, `internal_`
+and `tuned_` conventions apply to the integrated comparisons.
+The driver prints [memory measurements](carry-memory.csv) for both
+sides independently. It checks the [run counts](runs.csv) from the
+original Rust pass loop and checks flat graph preparation separately.
+
+[The small trial](chain.csv) measures individual lengths three and
+four and the combined, shuffled run lengths with synthetic values
+and zero initial carry. `scalar`, `portable`, `exact`, `authored`
+(hand-written assembly in Rust) and `vector` (Clang vectors) use
+a safe Rust reference. `stores` compares exact K with the same
+instructions and indexed stores. `schedule` compares exact K with
+hand-written assembly. `words` compares exact with portable K.
+
+Both new CSVs retain nanoseconds for the entire batch per side.
+Divide by 120 for a single small trial workload or `prep_flat`,
+12 for `rows_` and 2 for `live_`, `analysis_` and `emit_`.
+The `runs` workload includes all 1,684 runs per repetition. See
+[LLP 0046.039](../../../llp/0046.039-register-carry.rfc.md#measurements)
+for the difference between matching a listing and proving a loop.

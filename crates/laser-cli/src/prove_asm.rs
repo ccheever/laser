@@ -16,7 +16,7 @@ use std::{fs, path::Path, process::Command, time::Instant};
 // each guard. Mixed units never appear as one aggregate element count.
 pub(crate) fn describe_views(
     layout: &[laser_syntax::compact::MachineInput],
-    registers: &[usize],
+    registers: &[laser_syntax::compact::MachineLocation],
     sites: Option<(&[u32], &[usize])>,
     json: bool,
 ) -> String {
@@ -24,12 +24,12 @@ pub(crate) fn describe_views(
         .map(|(i,(p,r))|{
             let n=p.elements();
             let unit=p.unit;
-            if !json {return format!("arg {i} x{r} {n} elements of {unit} bytes")}
+            if !json {return format!("arg {i} {r} {n} elements of {unit} bytes")}
             let ids=sites.map(|(all,params)|{
                 let selected=all.iter().zip(params).filter_map(|(&id,&a)|(a==i).then_some(id)).collect::<Vec<_>>();
                 format!(r#","guarded_sites":{selected:?}"#)
             }).unwrap_or_default();
-            format!(r#"{{"parameter":{i},"register":"x{r}","element_bytes":{unit},"prefix_elements":{n},"prefix_bytes":{}{ids}}}"#,p.bytes)
+            format!(r#"{{"parameter":{i},"register":"{r}","element_bytes":{unit},"prefix_elements":{n},"prefix_bytes":{}{ids}}}"#,p.bytes)
         }).collect::<Vec<_>>().join(", ");
     if json {
         format!(r#","views":[{views}]"#)
@@ -174,7 +174,11 @@ pub(crate) fn build(
         } else {
             format!(r#","element_bytes":{},"prefix_elements":{}"#, f.layout[0].unit, f.layout[0].elements())
         };
-        let outputs=if f.stores.is_some() || f.outputs.iter().any(|p|matches!(p,laser_syntax::compact::MachineOutput::Lane(..))){
+        let inputs=if f.registers.iter().any(|r| matches!(r,laser_syntax::compact::MachineLocation::Lane(..))){
+            let locations=f.registers.iter().map(ToString::to_string).collect::<Vec<_>>();
+            format!(r#","input_locations":{locations:?}"#)
+        } else {String::new()};
+        let outputs=if f.stores.is_some() || f.outputs.iter().any(|p|matches!(p,laser_syntax::compact::MachineLocation::Lane(..))){
             let locations=f.outputs.iter().map(ToString::to_string).collect::<Vec<_>>();
             let stores=f.stores.map(|s|format!(r#","result_base":"x{}","result_stores":{},"write_bytes":{},"store_target":"result","exclusive_result":"caller_obligation""#,s.base,s.count,f.outputs.len()*8)).unwrap_or_default();
             format!(r#""output_locations":{locations:?}{stores}"#)
@@ -182,7 +186,7 @@ pub(crate) fn build(
             let regs=f.outputs.iter().map(|p|p.proof_code()).collect::<Vec<_>>();
             format!(r#""output_registers":{regs:?}"#)
         };
-        format!(r#"{{"function":{},"words":[{words}],{outputs},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
+        format!(r#"{{"function":{},"words":[{words}]{inputs},{outputs},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
             jstr(&f.function), f.bytes, f.guarded_sites)
     }).collect::<Vec<_>>().join(",");
     let portable_json = portable

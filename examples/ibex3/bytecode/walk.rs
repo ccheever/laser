@@ -5,6 +5,8 @@ mod exact;
 mod pairs;
 mod plain;
 mod portable;
+#[cfg(feature = "broad")]
+mod prior;
 mod replay;
 mod walk_checks;
 
@@ -37,7 +39,11 @@ solver!(carry);
 solver!(portable);
 solver!(exact);
 solver!(replay);
-const SOLVERS: [Solver; 7] = [
+#[cfg(feature = "broad")]
+solver!(prior);
+const SOLVERS: &[Solver] = &[
+    #[cfg(feature = "broad")]
+    prior,
     plain,
     carry,
     portable,
@@ -133,17 +139,31 @@ fn main() {
         }
         let flat = flow::solve::<false, true>;
         let carried = flow::solve::<true, true>;
+        let vector_ref: Solver = if cfg!(feature = "broad") {
+            carried
+        } else {
+            flat
+        };
+        let prepared: Solver = if cfg!(feature = "broad") {
+            flow::solve::<true, false>
+        } else {
+            flow::solve::<false, false>
+        };
         for (label, left, right) in [
+            #[cfg(feature = "broad")]
+            ("rows_broad", prior as Solver, carry as Solver),
+            #[cfg(feature = "broad")]
+            ("rows_body", carry as Solver, portable as Solver),
             ("rows_noise", flat as Solver, flat as Solver),
             ("rows_plain", flat, plain),
             ("rows_carry", carried, carry),
-            ("rows_portable", flat, portable),
-            ("rows_exact", flat, exact),
-            ("rows_replay", flat, replay),
+            ("rows_portable", vector_ref, portable),
+            ("rows_exact", vector_ref, exact),
+            ("rows_replay", vector_ref, replay),
             ("rows_words", portable, exact),
             ("rows_local", plain, carry),
             ("rows_rust", flat, carried),
-            ("rows_internal", flow::solve::<false, false>, exact),
+            ("rows_internal", prepared, exact),
         ] {
             measure!(label, repeat(&graphs, left), repeat(&graphs, right));
         }
@@ -241,7 +261,15 @@ fn main() {
         evaluate!(prepared);
         evaluate!(kplain, flat);
         evaluate!(kcarry, carried);
-        evaluate!(kportable, flat);
-        evaluate!(kexact, flat);
+        #[cfg(not(feature = "broad"))]
+        {
+            evaluate!(kportable, flat);
+            evaluate!(kexact, flat);
+        }
+        #[cfg(feature = "broad")]
+        {
+            evaluate!(kportable, carried);
+            evaluate!(kexact, carried);
+        }
     }
 }

@@ -33,6 +33,13 @@ def require(test, msg):
         raise ValueError(msg)
 
 
+def model_text():
+    header = "import LaserCheck.MachineResult\n"
+    lemmas = MODEL.with_name("MachineLemmas.lean").read_text()
+    require(lemmas.startswith(header), "unexpected machine lemma imports")
+    return MODEL.read_text() + lemmas[len(header):]
+
+
 def nat(n, bound=1 << 64):
     require(type(n) is int and 0 <= n < bound, "invalid numeric field")
     return str(n)
@@ -77,6 +84,15 @@ def words(p):
     return values
 
 
+def place(s):
+    lane = re.fullmatch(r"v([0-7])\.d\[([01])\]", s)
+    if lane:
+        return 16 + 2*int(lane[1]) + int(lane[2])
+    r = reg(s,"x")
+    require(s == f"x{r}", "noncanonical register")
+    return r
+
+
 def results(p, ref):
     if ref["version"] == 1:
         r = reg(p["output"].removesuffix(":u64"), "x")
@@ -95,13 +111,6 @@ def results(p, ref):
             and len(fields) == len(set(fields)) == len(ref["results"])
             and [out["field"] for out in p["outputs"]] == fields
             and all(out["type"] == "u64" for out in p["outputs"]), "record outputs mismatch")
-    def place(s):
-        lane = re.fullmatch(r"v([0-7])\.d\[([01])\]",s)
-        if lane:
-            return 16 + 2*int(lane[1]) + int(lane[2])
-        r = reg(s,"x")
-        require(s == f"x{r}", "noncanonical register")
-        return r
     return [place(out["register"]) for out in p["outputs"]], ref["results"]
 
 
@@ -134,7 +143,8 @@ def literal(p):
     loops = [row for row in ref["nodes"] if row[0] == "loop"]
     require(len(loops) <= 1 and len(ref["nodes"]) +
             sum(len(arg) for row in loops for arg in row[2:]) <= 256, "unsupported proof size")
-    registers = [reg(arg.split(":")[0], "x") for arg in p["inputs"]]
+    locations = [arg.split(":")[0] for arg in p["inputs"]]
+    registers = [place(name) for name in locations]
     count = len(registers)
     require(1 <= count <= 6, "input count")
     size = int(nat(p["read_bytes"], 385))
@@ -144,7 +154,7 @@ def literal(p):
         seen = []
         for view in p["views"]:
             i = int(nat(view["parameter"], count))
-            require(view["register"] == f"x{registers[i]}", "view register")
+            require(registers[i] < 16 and view["register"] == f"x{registers[i]}", "view register")
             unit = int(nat(view["element_bytes"], 9))
             extent = int(nat(view["prefix_bytes"], 65))
             require(unit in (1, 8) and extent in (16, 32, 48, 64)
@@ -160,8 +170,8 @@ def literal(p):
         layout[0] = unit, size
     kinds = {0: "u64", 1: "Slice[u8]", 8: "Slice[u64]"}
     require(ref["params"] == [kinds[u] for u, _ in layout], "K signature mismatch")
-    require(p["inputs"] == [f"x{r}:" + ("base" if u else "u64")
-                            for r, (u, _) in zip(registers, layout)], "input type mismatch")
+    require(p["inputs"] == [name + ":" + ("base" if u else "u64")
+                            for name, (u, _) in zip(locations, layout)], "input type mismatch")
     def encode(row):
         if row[0] == "read" and count == 1:
             require(len(row) == 2, "invalid single-view index")
@@ -260,7 +270,7 @@ def check_axioms(output, count):
 def proof(packets, witness=None):
     require(1 <= len(packets) <= 32, "request 1 to 32 proofs")
     require(len({p["source_blake3"] for p in packets}) == 1, "inconsistent source snapshots")
-    model = MODEL.read_text()
+    model = model_text()
     src = script(model, packets, witness)
     version = subprocess.check_output(["lean", "--version"], cwd=LEAN, text=True, timeout=15).strip()
     out = subprocess.run(["lean", "-M", "2048", "-DwarningAsError=true", "--stdin"], input=src, text=True,
@@ -285,21 +295,11 @@ def proof(packets, witness=None):
             "linked_observation": None, "caller_verified": False}
 
 
-def observe(data, packets, symbol):
-    # llvm-objdump reads the same snapshot whose digest is reported. Require
-    # contiguous instruction addresses. Inlining can create multiple sites.
+def linked_words(data, labels):
+    # The caller supplies function symbols in this exact snapshot.
     require(data[:8] == bytes.fromhex("cffaedfe0c000001") and data[12:16] == bytes([2, 0, 0, 0]),
             "expected a thin Arm64 Mach-O executable")
-    labels = []
-    for p in packets:
-        if p["scope"] == "leaf":
-            label = "_laser___k_fixed_" + p["function"]
-        elif symbol:
-            label = symbol
-        else:
-            label = "_laser_" + p["function"]
-        require(re.fullmatch(r"[A-Za-z_]\w*", label), "expected a symbol name")
-        labels.append(label)
+    require(labels and all(re.fullmatch(r"[A-Za-z_]\w*", s) for s in labels), "expected symbol names")
     text = subprocess.check_output(["llvm-objdump", "--disassemble-zeroes", "--section=__text",
                                     "--disassemble-symbols=" + ",".join(sorted(set(labels))), "-"],
                                    input=data, timeout=30).decode()
@@ -314,6 +314,33 @@ def observe(data, packets, symbol):
             body.append("0x" + m[2])
         rows[name] = (int(start, 16), body)
     require(set(rows) == set(labels), "missing or unexpected symbol")
+    return rows
+
+
+def require_body(data, symbol, expected):
+    # @ref LLP 0046.040.007#implementation — a fixed symbol with
+    # no relocation allowance. Reject missing and additional words.
+    require(expected and all(re.fullmatch("0x[0-9a-f]{8}", w) for w in expected),
+            "expected canonical pinned words")
+    start, actual = linked_words(data, [symbol])[symbol]
+    for i, (want, got) in enumerate(zip(expected, actual)):
+        require(want == got, f"{symbol}+{4*i}: expected {want}, found {got}")
+    require(len(actual)==len(expected), f"{symbol}: expected {len(expected)} words, found {len(actual)}")
+    return {"symbol":symbol, "address":hex(start), "bytes":len(actual)*4,
+            "image_sha256":hashlib.sha256(data).hexdigest(), "evidence":"symbol_words_only"}
+
+
+def observe(data, packets, symbol):
+    labels = []
+    for p in packets:
+        if p["scope"] == "leaf":
+            label = "_laser___k_fixed_" + p["function"]
+        elif symbol:
+            label = symbol
+        else:
+            label = "_laser_" + p["function"]
+        labels.append(label)
+    rows = linked_words(data, labels)
     sites = []
     for name, packet in zip(labels, packets):
         start, body = rows[name]
@@ -342,7 +369,7 @@ def main():
     packets = [query(args.source, fn) for fn in args.functions]
     require(len({p["source_blake3"] for p in packets}) == 1, "source changed between queries")
     if args.emit_lean:
-        print(script(MODEL.read_text(), packets, args.witness), end="")
+        print(script(model_text(), packets, args.witness), end="")
         return
     report = proof(packets, args.witness)
     if args.exe:

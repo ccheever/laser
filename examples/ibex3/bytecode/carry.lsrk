@@ -1,0 +1,202 @@
+// @ref LLP 0046.038#revision — tied vector inputs are ordinary u64s in K.
+record Row:
+  a: u64
+  b: u64
+  c: u64
+  d: u64
+  w: u64
+  x: u64
+  y: u64
+  z: u64
+
+fn step(p,q,r,s:u64, kill:Slice[u64], usebits:Slice[u64]) -> Row:
+  unsafe asm arm64 block inline inputs v0.d[0] v0.d[1] v1.d[0] v1.d[1] x9 x10 outputs a v2.d[0] b v2.d[1] c v3.d[0] d v3.d[1] w v0.d[0] x v0.d[1] y v1.d[0] z v1.d[1] "ldp q2, q3, [x9]" "ldp q4, q5, [x10]" "bic v2.16b, v0.16b, v2.16b" "bic v3.16b, v1.16b, v3.16b" "orr v0.16b, v2.16b, v4.16b" "orr v1.16b, v3.16b, v5.16b"
+  facets no_gc, fuel
+  certify no_alloc
+  let k0=kill[0]
+  let k1=kill[1]
+  let k2=kill[2]
+  let k3=kill[3]
+  let u0=usebits[0]
+  let u1=usebits[1]
+  let u2=usebits[2]
+  let u3=usebits[3]
+  let a=p&(k0^0xffffffffffffffff)
+  let b=q&(k1^0xffffffffffffffff)
+  let c=r&(k2^0xffffffffffffffff)
+  let d=s&(k3^0xffffffffffffffff)
+  return Row(a:,b:,c:,d:,w:a|u0,x:b|u1,y:c|u2,z:d|u3)
+
+@export_abi
+pub fn run(defs,uses:Slice[u64], edit incoming, edit after:Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=defs.len
+  if (n&3)!=0 or uses.len!=n or incoming.len!=n or after.len!=n: return 0
+  var p:u64=0
+  var q:u64=0
+  var r:u64=0
+  var s:u64=0
+  var i=n
+  while i>=4:
+    invariant i<=n
+    i=i-4
+    let row=step(p:,q:,r:,s:,kill:defs.tail(i),usebits:uses.tail(i))
+    let afterRow=after.tail_mut(i)
+    let incomingRow=incoming.tail_mut(i)
+    afterRow[0]=row.a
+    afterRow[1]=row.b
+    afterRow[2]=row.c
+    afterRow[3]=row.d
+    p=row.w
+    q=row.x
+    r=row.y
+    s=row.z
+    incomingRow[0]=p
+    incomingRow[1]=q
+    incomingRow[2]=r
+    incomingRow[3]=s
+  return 1
+
+const NONE: u32=0xffffffff
+const ALL: u64=0xffffffffffffffff
+
+fn valid(graph, edges: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if (n&3)!=0 or (edges.len&1)!=0: return false
+  var end:u32=0
+  var i:u32=0
+  while n-i>=4:
+    invariant i<=n
+    let a=graph[i]
+    let b=graph[i+1]
+    if a!=NONE and (a>=n or (a&3)!=0): return false
+    if b!=NONE and (b>=n or (b&3)!=0): return false
+    if graph[i+2]!=end: return false
+    let next=graph[i+3]
+    if next<end or (next&1)!=0 or next>edges.len: return false
+    end=next
+    i=i+4
+  if end!=edges.len: return false
+  var k:u32=0
+  while end-k>=2:
+    invariant k<=end
+    let h=edges[k]
+    if h>=n or (h&3)!=0: return false
+    k=k+%2
+  return true
+
+// A valid fixed point returns its pass count. Zero means exhausted,
+// ALL means invalid input. Discard scratch on an internal trap.
+@export_abi
+pub fn solve(graph,edges: Slice[u32], defs,uses: Slice[u64], edit incoming, edit after: Slice[u64], limit: u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let n=graph.len
+  if limit==ALL or defs.len!=n or uses.len!=n or incoming.len!=n or after.len!=n: return ALL
+  if not valid(graph:,edges:): return ALL
+  // Empty start makes any use sufficient to require a second pass.
+  var first:u64=0
+  for p in 0..<n:
+    first=first|uses[p]
+    if (incoming[p]|after[p])!=0: return ALL
+  var passes:u64=0
+  while passes<limit:
+    passes=passes+%1
+    var diff=first
+    first=0
+    // @ref LLP 0046.039#revision — read every successor before editing either row.
+    var diff1:u64=0
+    var diff2:u64=0
+    var diff3:u64=0
+    var p:u64=0
+    var q:u64=0
+    var r:u64=0
+    var s:u64=0
+    var i=n
+    while i>=4:
+      invariant i<=n
+      i=i-4
+      let a=graph[i]
+      let b=graph[i+1]
+      let start=graph[i+2]
+      let end=graph[i+3]
+      var m0:u64=0
+      var m1:u64=0
+      var m2:u64=0
+      var m3:u64=0
+      if a==i+4 and b==NONE and start==end:
+        let row=step(p:,q:,r:,s:,kill:defs.tail(i),usebits:uses.tail(i))
+        m0=row.a
+        m1=row.b
+        m2=row.c
+        m3=row.d
+        p=row.w
+        q=row.x
+        r=row.y
+        s=row.z
+      else:
+        if a==i+4:
+          m0=p
+          m1=q
+          m2=r
+          m3=s
+        else:
+          if a!=NONE:
+            let left=incoming.tail(a)
+            m0=left[0]
+            m1=left[1]
+            m2=left[2]
+            m3=left[3]
+        if b!=NONE:
+          let right=incoming.tail(b)
+          m0=m0|right[0]
+          m1=m1|right[1]
+          m2=m2|right[2]
+          m3=m3|right[3]
+        m0=m0&(defs[i]^ALL)
+        m1=m1&(defs[i+1]^ALL)
+        m2=m2&(defs[i+2]^ALL)
+        m3=m3&(defs[i+3]^ALL)
+        var k=start
+        while end-k>=2:
+          invariant k<=end
+          let h=edges[k]
+          let reg=edges[k+1]
+          let exc=incoming.tail(h)
+          let mask=(as_u64(1)<<(reg&63))^ALL
+          var e0=exc[0]
+          var e1=exc[1]
+          var e2=exc[2]
+          var e3=exc[3]
+          if (reg>>6)==0: e0=e0&mask
+          if (reg>>6)==1: e1=e1&mask
+          if (reg>>6)==2: e2=e2&mask
+          if (reg>>6)==3: e3=e3&mask
+          m0=m0|e0
+          m1=m1|e1
+          m2=m2|e2
+          m3=m3|e3
+          k=k+2
+        p=m0|uses[i]
+        q=m1|uses[i+1]
+        r=m2|uses[i+2]
+        s=m3|uses[i+3]
+      let old=after.tail_mut(i)
+      diff=diff|(old[0]^m0)
+      diff1=diff1|(old[1]^m1)
+      diff2=diff2|(old[2]^m2)
+      diff3=diff3|(old[3]^m3)
+      old[0]=m0
+      old[1]=m1
+      old[2]=m2
+      old[3]=m3
+      let current=incoming.tail_mut(i)
+      current[0]=p
+      current[1]=q
+      current[2]=r
+      current[3]=s
+    if ((diff|diff1)|(diff2|diff3))==0: return passes
+  return 0

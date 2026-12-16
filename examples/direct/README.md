@@ -74,8 +74,9 @@ sequence in its C bridge. Optional word pins cover the full sequence.
 Use at most 64 instructions. `query machine` shows the expected words.
 
 - Use one to six arguments, mixing u64s with immutable byte or word
-  views. Each occupies one register. The default map starts in x0
-  and returns a u64 in x0.
+  views. Each view uses an X register. A u64 uses an X register
+  or one mapped D lane. The default map starts in x0 and returns
+  a u64 in x0.
   Use x0 through x15. The permitted operations are `rev`, `rbit`, `clz`,
   `add`, `sub`, `mul`, `and`, `orr`, `eor` and `bic`. Bit clear computes
   `a&(b^0xffffffffffffffff)`. Neither clear form changes the flags.
@@ -141,12 +142,24 @@ fn low_bits(word:u64) -> u64:
   return word&15
 ```
 
-Supply the whole map or omit it. Inputs must be distinct within x0
-through x15. The output can reuse an input. A view uses one input
-register for its base. A write through its w or x name ends that
-register's permission to address memory. The compiler still arranges
+Supply the whole map or omit it. View bases and scalar inputs may
+use distinct registers x0 through x15. Blocks can also place u64
+parameters in the D lanes of v0 through v7. Both lanes of every
+input vector must be present exactly once. The output can reuse
+an input. A write through the w or x name of a view base ends
+that register's permission to address memory. The compiler still arranges
 call arguments and checks. The map is local to the block. The source
 query reports the request. Inspect the linked caller to check placement.
+
+In [arguments.lsrk](arguments.lsrk), `inputs v7.d[1] x7 v7.d[0] x6`
+takes the high word, a view, the low word and a scalar. The high
+word is the first parameter. x7 and v7 are separate. An overwritten
+vector uses one tied read/write operand even when discarded.
+A partial write can invalidate later reads of either lane.
+[The carry example](../ibex3/bytecode/carry.lsrk) reuses v0 and v1
+as outputs. The placement request covers the selected instructions.
+[The linked check](../ibex3/bytecode/chain.py) separately pins a
+whole symbol for one toolchain. See [LLP 0046.038](../../llp/0046.038-vector-arguments.rfc.md).
 
 Pilot and normal builds retain the portable implementation. Native
 selection is explicit. `--check-asm` compares on each call. `--asm`

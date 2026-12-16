@@ -112,7 +112,11 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             return u64::MAX;
         }
     }
+    // @ref LLP 0046.039#revision — both controls carry across joins.
+    // The second has four independent change accumulators.
+    let broad = cfg!(feature = "broad");
     for pass in 1..=limit {
+        let mut changes = [0; 4];
         let mut diff = first;
         first = 0;
         let mut previous = [0; 4];
@@ -127,13 +131,14 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             };
             let mut bits;
             let single = a != u32::MAX && b == u32::MAX && lo == hi;
-            if single && (!CARRY || a as usize == 4 * (i + 1)) {
-                bits = if CARRY { previous } else { get(a) };
+            let adjacent = a as usize == 4 * (i + 1);
+            if single && (!(CARRY || broad) || adjacent) {
+                bits = if CARRY || broad { previous } else { get(a) };
                 for j in 0..4 {
                     bits[j] &= !g.defs[i][j];
                 }
             } else {
-                bits = get(a);
+                bits = if broad && adjacent { previous } else { get(a) };
                 if b != u32::MAX {
                     let other = get(b);
                     for j in 0..4 {
@@ -155,12 +160,16 @@ pub fn solve<const CARRY: bool, const CHECK: bool>(
             }
             for j in 0..4 {
                 previous[j] = bits[j] | g.uses[i][j];
-                diff |= bits[j] ^ after[i][j];
+                if broad && CARRY {
+                    changes[j] |= bits[j] ^ after[i][j];
+                } else {
+                    diff |= bits[j] ^ after[i][j];
+                }
             }
             after[i] = bits;
             incoming[i] = previous;
         }
-        if diff == 0 {
+        if diff == 0 && changes == [0; 4] {
             return pass;
         }
     }

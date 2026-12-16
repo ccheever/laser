@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from prove import LASER, LEAN, MODEL, check_axioms, literal, observe, proof, query, require, script
+from prove import LASER, LEAN, model_text, check_axioms, literal, observe, proof, query, require, script
 
 HERE = Path(__file__).resolve().parent
 
@@ -72,7 +72,7 @@ def edits(work):
 
 def negative(p, high):
     # Compare the public conclusion with deliberately weaker predicates.
-    model = MODEL.read_text()
+    model = model_text()
     for old, new in (("agree (portable p) (machine p)", "True"),
                      ("k.map (eval w) = a.map (eval w)", "k.map (eval w) = k.map (eval w)"),
                      ("| _, _ => False", "| _, _ => True")):
@@ -158,7 +158,7 @@ fn main() {
     population = query(HERE/"bits.lsrk", "population")
     reverse = query(HERE/"bits.lsrk", "reverse")
     rejects("invalid register write", literal, dict(reverse, register_writes=[""]))
-    program = MODEL.read_text() + """
+    program = model_text() + """
 namespace Laser.Machine
 def answers (side : Program → Option (List Value)) (p : Program) (ws : List Word) :=
   (side p).map (List.map (eval (fun i => ws[i]?.getD 0)))
@@ -389,6 +389,30 @@ theorem result{i} (w : Nat → Word) :
     (active : 4 ≤ n - i) : i + 4 ≤ n ∧ i + 4 < 2^32 ∧ 8*4 ≤ 8*(n-i) := by omega
 #print axioms result{i}
 """)
+    # @ref LLP 0046.038#revision — the high lane precedes a two-word
+    # view and the low lane follows it. Use independent parameter values.
+    arguments = [query(HERE/"arguments.lsrk", f) for f in ("scatter","save","reuse","discard")]
+    proof(arguments)
+    rejects("invalid numeric field", literal, dict(arguments[1], inputs=["x19:u64","x18:u64"]))
+    # The last argument is intentionally unused in this closed program.
+    # One missing peer must fail even when no instruction reads the vector.
+    for regs in ([2,16],[2,2],[2,32]):
+        add(f"(machine {{ ({literal(reverse)} : Program) with registers := {regs}, "
+            f"layout := [(0,0),(0,0)], leaf := false, code := [0xdac00c40], "
+            f"outputs := [0], xWrites := 1 }}).isNone = true")
+    add(f"(machine {{ ({literal(reverse)} : Program) with registers := [2,3], "
+        f"layout := [(0,0),(0,0)], leaf := false, code := [0xdac00c40], "
+        f"outputs := [0], xWrites := 1 }}).isSome = true")
+    paired = arguments[0]
+    for side in ("machine", "portable"):
+        add(f"answers {side} {literal(paired)} [128,4,2,8,1] = some [12,131]")
+    diff(dict(paired, inputs=["v7.d[0]:u64","x7:base","v7.d[1]:u64","x6:u64"]),[1,2,4,8,16])
+    add(f"(machine {{ ({literal(paired)} : Program) with leaf := true }}).isNone = true")
+    for regs in ([30,7,30,6], [31,7,29,6], [32,7,30,6], [31,7,6,5],
+                 [31,30,1,6], [31,7,30,16], [31,7,30,7]):
+        add(f"(machine {{ ({literal(paired)} : Program) with registers := {regs} }}).isNone = true")
+    add(f"(machine {{ ({literal(paired)} : Program) with vWrites := 1 }}).isNone = true")
+    add(f"(machine {{ ({literal(arguments[1])} : Program) with vWrites := 2 }}).isNone = true")
     # Mutate portable subtraction only. Ordered's first result differs by two.
     ordered = query(HERE/"bits.lsrk", "ordered")
     mutated = program.replace("| .sub => a - b", "| .sub => a + b")

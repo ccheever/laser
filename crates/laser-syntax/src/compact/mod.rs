@@ -4,7 +4,7 @@
 mod assembly;
 mod layout;
 mod machine;
-pub use machine::{MachineInput, MachineLeaf, MachineOutput, ResultStores};
+pub use machine::{MachineInput, MachineLeaf, MachineLocation, ResultStores};
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod choices;
 mod expressions;

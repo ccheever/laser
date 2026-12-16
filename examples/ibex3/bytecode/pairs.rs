@@ -73,7 +73,12 @@ pub(crate) fn pair(
             for _ in 0..rounds {
                 job();
             }
-            start.elapsed().as_nanos() / rounds
+            let batch = start.elapsed().as_nanos();
+            if cfg!(feature = "raw_batches") {
+                batch
+            } else {
+                batch / rounds
+            }
         };
         let mut order = [true, false].repeat(6);
         let mut seed = process + 37;

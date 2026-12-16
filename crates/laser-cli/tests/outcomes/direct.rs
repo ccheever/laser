@@ -1228,3 +1228,43 @@ fn vector_eor_leaves_scalar_xor_and_live_loans_intact() {
     t.write("entry.lsrk", &format!("{good}\n{bad}"));
     assert!(t.run(LASER, &query, false).contains("LSR1003"));
 }
+
+// @ref LLP 0046.038#revision — lane order follows parameters, not register numbers.
+#[test]
+fn paired_lane_inputs_require_complete_distinct_values() {
+    let t = Trial::new("paired-arguments");
+    let src = include_str!("../../../../examples/direct/arguments.lsrk");
+    let query = ["query", "machine", "args.lsrk", "scatter", "--proof-input"];
+    t.write("args.lsrk", src);
+    let proof = t.run(LASER, &query, true);
+    assert!(proof.contains(r#""inputs":["v7.d[1]:u64", "x7:base", "v7.d[0]:u64", "x6:u64"]"#));
+    assert!(proof.contains(r#""parameter":1,"register":"x7""#));
+    for (old, new, error) in [
+        ("inputs v7.d[1]", "inputs v7.d[0]", "duplicate input"),
+        ("inputs v7.d[1]", "inputs x1", "both D lanes"),
+        ("inputs v7.d[1]", "inputs v8.d[1]", "0..8"),
+        ("inputs v7.d[1]", "inputs v7.d[2]", "0..2"),
+        ("inputs v7.d[1]", "inputs v7.b[1]", "input registers"),
+        ("x7 v7.d[0]", "v2.d[1] v7.d[0]", "view inputs"),
+        ("inputs v7.d[1]", "inputs v6.d[1]", "both D lanes"),
+        (
+            r#""umov x7,"#,
+            r#""umaxv b7, v7.16b" "umov x7,"#,
+            "undefined doubleword lane",
+        ),
+        ("[x7]", "[x6]", "live view"),
+    ] {
+        t.write("args.lsrk", &src.replacen(old, new, 1));
+        let log = t.run(LASER, &query, false);
+        assert!(log.contains(error), "{new} {log}");
+    }
+    let carry = include_str!("../../../../examples/ibex3/bytecode/carry.lsrk");
+    t.write(
+        "args.lsrk",
+        &carry.replace("incoming.tail_mut(i)", "after.tail_mut(i)"),
+    );
+    assert!(
+        t.run(LASER, &["check", "args.lsrk"], false)
+            .contains("LSR1003")
+    );
+}

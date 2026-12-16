@@ -38,6 +38,38 @@ fn closure(g: &Graph) -> State {
     [inside, after]
 }
 
+// Bit-at-a-time snapshot oracle for small graphs. A self edge sees the
+// old input until every contribution for that row has been evaluated.
+fn snapshots(g: &Graph) -> Vec<State> {
+    let mut s = g.empty();
+    let mut log = vec![];
+    for _ in 0..g.budget() {
+        let old = s.clone();
+        for (i, &[a, b, start, end]) in g.rows.iter().enumerate().rev() {
+            for bit in 0..256u32 {
+                let j = (bit / 64) as usize;
+                let mask = 1u64 << (bit % 64);
+                let has = |t: u32| t != u32::MAX && s[0][t as usize / 4][j] & mask != 0;
+                let normal = (has(a) || has(b)) && g.defs[i][j] & mask == 0;
+                let exception = g.edges[start as usize / 2..end as usize / 2]
+                    .iter()
+                    .any(|&[h, r]| r != bit && has(h));
+                if normal || exception {
+                    s[1][i][j] |= mask;
+                }
+                if normal || exception || g.uses[i][j] & mask != 0 {
+                    s[0][i][j] |= mask;
+                }
+            }
+        }
+        log.push(s.clone());
+        if s == old {
+            return log;
+        }
+    }
+    panic!("snapshot oracle did not converge");
+}
+
 pub fn check(g: &Graph, trace: Option<&[State]>) {
     let want = closure(g);
     let mut state = g.empty();
@@ -100,7 +132,14 @@ pub fn cases() {
     g.defs[0] = [u64::MAX; 4];
     g.uses[2] = [1, 2, 3, 1 << 63];
     g.uses[1] = [0, 4, 5, 1 << 63];
-    check(&g, None);
+    check(&g, Some(&snapshots(&g)));
+    let mut joins = graph(3);
+    joins.rows = vec![[4, 0, 0, 4], [8, 4, 4, 6], [u32::MAX, u32::MAX, 6, 10]];
+    joins.edges = vec![[0, 63], [0, 64], [4, 64], [0, 255], [8, 256]];
+    joins.uses[0] = [1 << 63, 1, 0, 1 << 63];
+    joins.uses[2][3] = 1 << 63;
+    joins.defs[0] = [u64::MAX; 4];
+    check(&joins, Some(&snapshots(&joins)));
     for solve in super::SOLVERS {
         let mut s = g.empty();
         assert_eq!(solve(&g, &mut s, u64::MAX), u64::MAX);
@@ -192,7 +231,9 @@ pub fn cases() {
             }
             x.rows[i][2] = 2 * x.edges.len() as u32;
             if random() % 5 == 0 {
-                x.edges.push([target(random()), (random() % 270) as u32]);
+                for _ in 0..=random() % 3 {
+                    x.edges.push([target(random()), (random() % 270) as u32]);
+                }
             }
             x.rows[i][3] = 2 * x.edges.len() as u32;
         }

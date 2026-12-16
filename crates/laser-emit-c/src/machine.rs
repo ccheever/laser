@@ -6,7 +6,7 @@ use crate::{assembly::NativeBody, names::c_field};
 use laser_ir::*;
 use laser_syntax::{
     BinOp, ParamMode,
-    compact::{AsmVariant, MachineInput, MachineLeaf, MachineOutput},
+    compact::{AsmVariant, MachineInput, MachineLeaf, MachineLocation},
 };
 use std::fmt::Write;
 
@@ -288,7 +288,12 @@ fn register_block(
     } else {
         leaf.output_registers()
     };
-    for (&i, arg) in leaf.input_registers().iter().zip(args) {
+    let places = leaf.input_registers();
+    let mut pairs = std::collections::BTreeSet::new();
+    for (&place, arg) in places.iter().zip(args) {
+        let MachineLocation::X(i) = place else {
+            continue;
+        };
         let reg = format!("x{i}");
         let written = clobbers.remove(&reg);
         writeln!(
@@ -296,10 +301,45 @@ fn register_block(
             r#"    register uint64_t kr{i} __asm__("{reg}") = (uint64_t)(uintptr_t){arg};"#
         )
         .unwrap();
-        if written || results.contains(&MachineOutput::X(i)) {
+        if written || results.contains(&MachineLocation::X(i)) {
             outputs.push(format!(r#""+&r"(kr{i})"#));
         } else {
             inputs.push(format!(r#""r"(kr{i})"#));
+        }
+    }
+    // @ref LLP 0046.038#revision — initialize in lane order, from
+    // already evaluated scalar locals. Tied writes include dead results.
+    let has_vectors = places
+        .iter()
+        .chain(results)
+        .any(|r| matches!(r, MachineLocation::Lane(..)));
+    if has_vectors {
+        body.push_str("    typedef uint64_t kpair __attribute__((vector_size(16)));\n");
+    }
+    for (low, place) in places.iter().enumerate() {
+        let MachineLocation::Lane(v, 0) = *place else {
+            continue;
+        };
+        let high = places
+            .iter()
+            .position(|&r| r == MachineLocation::Lane(v, 1))
+            .unwrap();
+        pairs.insert(v);
+        writeln!(
+            body,
+            r#"    register kpair kv{v} __asm__("v{v}") = (kpair){{{}, {}}};"#,
+            args[low], args[high]
+        )
+        .unwrap();
+        let written = clobbers.remove(&format!("v{v}"));
+        if written
+            || results
+                .iter()
+                .any(|r| matches!(*r, MachineLocation::Lane(i, _) if i == v))
+        {
+            outputs.push(format!(r#""+&w"(kv{v})"#));
+        } else {
+            inputs.push(format!(r#""w"(kv{v})"#));
         }
     }
     // @ref LLP 0046.034#revision — one early output per physical
@@ -307,8 +347,8 @@ fn register_block(
     let mut vectors = std::collections::BTreeSet::new();
     for &place in results {
         match place {
-            MachineOutput::X(r) => {
-                if leaf.input_registers().contains(&r) {
+            MachineLocation::X(r) => {
+                if places.contains(&place) {
                     continue;
                 }
                 let reg = format!("x{r}");
@@ -316,9 +356,9 @@ fn register_block(
                 writeln!(body, r#"    register uint64_t kr{r} __asm__("{reg}");"#).unwrap();
                 outputs.push(format!(r#""=&r"(kr{r})"#));
             }
-            MachineOutput::Lane(v, _) if vectors.insert(v) => {
-                if vectors.len() == 1 {
-                    body.push_str("    typedef uint64_t kpair __attribute__((vector_size(16)));\n");
+            MachineLocation::Lane(v, _) if vectors.insert(v) => {
+                if pairs.contains(&v) {
+                    continue;
                 }
                 clobbers.remove(&format!("v{v}"));
                 writeln!(body, r#"    register kpair kv{v} __asm__("v{v}");"#).unwrap();
@@ -350,11 +390,11 @@ fn register_block(
         outputs.join(", ")
     )
     .unwrap();
-    if let [MachineOutput::X(result)] = results {
+    if let [MachineLocation::X(result)] = results {
         writeln!(body, "    uint64_t result = kr{result};").unwrap();
     } else {
         for &place in results {
-            if let MachineOutput::X(r) = place {
+            if let MachineLocation::X(r) = place {
                 writeln!(body, "    uint64_t saved{r} = kr{r};").unwrap();
             }
         }
@@ -488,8 +528,8 @@ pub(super) fn render(
             let member = c_field(row, i);
             if leaf.stores().is_none() {
                 let saved = match leaf.field_register(i, &field.name).unwrap() {
-                    MachineOutput::X(r) => format!("saved{r}"),
-                    MachineOutput::Lane(v, k) => format!("savedv{v}[{k}]"),
+                    MachineLocation::X(r) => format!("saved{r}"),
+                    MachineLocation::Lane(v, k) => format!("savedv{v}[{k}]"),
                 };
                 writeln!(body, "    result.{member} = {saved};").unwrap();
             }
