@@ -1,0 +1,9 @@
+// Negative controls. Each test must trap on the named precondition.
+from "coverage.lsrk" import GdCoverageLine, gd_coverage_line, gd_coverage_reply
+pub fn test_gd_bad_axis() -> bool:
+	let key=gd_coverage_line(axis: 2,line: 1)
+	return key.axis==2
+
+pub fn test_gd_empty_reply() -> bool:
+	var dst: FixedArray[i64,1]=fixed_new()
+	return gd_coverage_reply(found: true,value: 9,edit dst: dst.as_mut_slice().tail_mut(1))==2

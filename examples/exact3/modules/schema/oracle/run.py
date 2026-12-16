@@ -236,7 +236,7 @@ if not bench:
         outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
     for file in changed:
         with (out/(file+'.tsv')).open() as f:
-            rows=list(csv.DictReader(f,delimiter='\\t'))
+            rows=list(csv.DictReader(f,delimiter='\t'))
         row,=rows
         assert row['file']==file and row['result']=='refused',row
         record=outcomes[file]

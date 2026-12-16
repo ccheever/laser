@@ -48,8 +48,8 @@ for name, path in modules.items():
         folder = Path(directory) / "input"
         (folder / group).mkdir(parents=True)
         if group.name=="shared":
-            import shutil
-            shutil.copytree(group,folder/group,dirs_exist_ok=True)
+            from vendor import stage
+            stage(folder / group, tests=True)
             cmd=source+'"$LASER" test shared/test_'+name+'.lsrk'
         elif probe.count(module) == 1:
             before, after = probe.split(module)

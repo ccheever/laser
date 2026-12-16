@@ -1,5 +1,6 @@
 """Replace scheduling and charging, retaining the provider calls at the boundary."""
 from workspace import method
+from pathlib import Path
 
 def span(s,start,end,body):
     left=s.index(start)
@@ -50,10 +51,7 @@ def install(text):
             q.solver=Solver::Columns;
         }
 ''')
-    s=span(s,"if remaining == budget.remaining {","        next\n",'''let mut b=[budget.remaining,budget.spent];
-        jobs_k::ffi::la_jobs_frame_charge(&mut b,remaining).unwrap();
-        [budget.remaining,budget.spent]=b;
-''')
+    s=method(s,"step_frame",body=Path(__file__).with_name("step.rs").read_text())
     s=span(s,"while budget.remaining > 0 {","                let mut w = self.state.current.take().unwrap();",'''loop {
             let state=&self.state;
             let w=state.current.as_ref();
@@ -151,17 +149,30 @@ def install(text):
             _=>unreachable!()
         }
 """)
+    s=method(s,"is_default",body="""
+        let present=self.configured.is_some();
+        let active=present && self.configured_active.as_ref().is_some_and(|f|f());
+        jobs_k::ffi::la_jobs_default(present,self.configured_active.is_some(),active).unwrap()
+    """)
     s=method(s,"factory",body="""
         [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance]
-          [jobs_k::ffi::la_jobs_factory(solver as u32,false,false).unwrap() as usize]
+          [jobs_k::ffi::la_jobs_factory(0,solver as u32,0,false,false,false,0).unwrap() as usize]
     """)
+    s=s.replace("let Some(leaf) = self.registry.leaf else {","""let node=u64::from(q.node.index)|(u64::from(q.node.generation)<<32);
+            let selected=jobs_k::ffi::la_jobs_factory(node,q.solver as u32,question_tag(&q.kind),
+                self.registry.configured.is_some(),true,self.registry.leaf.is_some(),0).unwrap();
+            let leaf=match selected {9=>self.registry.leaf.unwrap(),11=>{""")
+    s=s.replace('return Err(LayoutRefusal::UnlinkedSolver("measured leaf"));\n            };',
+                'return Err(LayoutRefusal::UnlinkedSolver("measured leaf"));\n            },_=>unreachable!()};')
     s=method(s,"frame_non_leaf",body="""
-        let mut configured=self.configured.as_ref();
+        let mut response=0;
         let mut answer=None;
+        let node=u64::from(question.node.index)|(u64::from(question.node.generation)<<32);
         loop {
-            match jobs_k::ffi::la_jobs_factory(question.solver as u32,configured.is_some()||answer.is_some(),answer.is_some()).unwrap(){
-                8=>answer=configured.take().unwrap()(question),
-                9=>return answer.unwrap(),
+            match jobs_k::ffi::la_jobs_factory(node,question.solver as u32,question_tag(&question.kind),self.configured.is_some(),false,false,response).unwrap(){
+                8=>{answer=self.configured.as_ref().unwrap()(question);
+                    response=match answer{None=>1,Some(Ok(_))=>2,Some(Err(_))=>3};},
+                10=>return answer.unwrap(),
                 slot=>return [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance][slot as usize](question.node,&question.kind)
             }
         }
@@ -184,5 +195,8 @@ def install(text):
     body=body.replace("(FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))","(1|2,FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))",1)
     body=body.replace("(FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))","(3|4,FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))",1)
     body=body.replace("if provisional.is_none() {","if route==1 {",1).replace("if provisional.is_none() {","if route==3 {",1)
+    body=span(body,"                    if let Some(parent) = w.stack.last_mut() {","                    if self.registry.configured.is_none() {","""
+                    answer=publish_frame(w.stack.last_mut(),frame.input,answer,proof,provisional);
+""")
     s=s[:pos]+body
     return s.replace("const WRITES_A_CALL: usize = 64;","").replace("const MAX_POOLED_FRAMES: usize = 4;","")

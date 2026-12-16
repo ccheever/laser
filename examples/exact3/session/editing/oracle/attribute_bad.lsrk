@@ -1,0 +1,18 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty
+from "source_files.lsrk" import SesSourceFile
+from "attribute.lsrk" import ses_edit_written
+
+fn ses_bad_attr(rank, size: u32) -> bool:
+	var files: Arena[SesSourceFile]=arena_new(0)
+	var entries: Arena[CsAstEntry]=arena_new(0)
+	var links: Arena[CsAstEdge]=arena_new(0)
+	var cells: FixedArray[u64,1]=fixed_new()
+	var ranges: FixedArray[u32,1]=fixed_new()
+	var name: FixedArray[u8,3]=fixed_new()
+	return ses_edit_written(edit files:,rank:,revision: 1,node: 0,line: 1,col: 1,lease: cs_ast_empty(),edit entries:,edit links:,cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"",text: b"",property: b"gap",edit name: name.as_mut_slice().take_mut(size))==4294967295
+
+pub fn test_bad_attr_rank() -> bool:
+	return ses_bad_attr(rank: 0,size: 3)
+
+pub fn test_bad_attr_buffer() -> bool:
+	return ses_bad_attr(rank: 1,size: 2)

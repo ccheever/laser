@@ -2051,3 +2051,227 @@ a draw before returning the record. The first chance run rejected
 three-byte leading value and every zero field on both error paths.
 The revised sweep rejected all 160 edits with zero timeouts. The
 clock survivor is recorded in base/mutation-survivors.tsv.
+
+## Setup and tick through the queued argument record
+
+[observed] Scene from examples/physics_baseline.rs, Field from
+tests/present_cost.rs, Ordinary from tests/content.rs and Example
+from tests/scratch.rs select four closed implementations. A persistent
+tag selects the game. A named operation creates Field rows and Blob
+words and another updates the Field values. Only the prefix selected
+by the K count is active. The Blob representation trades memory for
+a uniform row type. It takes eight bytes per logical byte here.
+
+[observed] Eleven simulations, twelve observations of four fields
+each, gave 528 words identical to the Rust games on native and Wasm.
+The harness rejected both omitting the call and replacing a returned
+word. All three K tests passed every native arm and Wasm with 37/80
+approved on both targets and 43 residual checks. The first automatic
+run rejected 180/181. A small arena and a low configured limit can
+both reject a setup. Give the arena room while setting the limit to
+zero so omitting the policy check becomes observable.
+The new test distinguished those paths. All 181 changes were
+refused on the repeat sweep, with no timeouts. This addresses one
+dependency on eight partial files totaling 4,597 lines. The exact
+group changes are in LEAD-NOTES.md. No group row was promoted.
+The joined build at core.qoH2H3m4 approved 7,014/12,697 on native
+and Wasm with 5,683 residual checks per target. The 542,358-byte
+module exported all 825 public entries. This shared provider has no
+host-facing production entry. Use it through the simulation root.
+
+## Game registration and argument shape
+
+[observed] The four closed games bind to a core list followed by
+at most one game list. Select the list and shape from the same
+game tag used for setup. The game's actual module path determines
+the second list ID. Binding stores list IDs and counts. Consumers
+still need the underlying schema and its typed column descriptors.
+
+[observed] The Game Data encoder takes preorder nodes, including a
+zero-length byte array for unit. A standalone registration import
+uses the same Game Data files as the joined build. The shape module
+is generated from K sources alone. The three tests passed on all
+native arms and Wasm with 304/451 approvals, 147 residual checks.
+All 128 words from the four Rust games matched both targets. The
+native comparison refused a skipped call and a replaced answer.
+
+[observed] The registration sweep rejected 127/135 with no timeout.
+The first missing-name test had insufficient storage for two lists.
+Two mutations survived because both reached the same allocation
+refusal. Preallocate both slots and verify that neither changes
+on a bad name. Replaying those exact edits now fails the new test
+on all three arms. Rebuilt both targets and compared all 128 words
+again, including the native skip and replacement checks. The six
+equivalent mutations are in shared/mutation-survivors.tsv. The
+standalone World source with the extended prelude also verified
+on both targets, with 1,280/2,399 approved on each.
+The production build in core.PBYYJp3T approved 7,031/12,717 checks
+on native and Wasm with 5,686 residual checks. The module exported
+825 public functions in 542,358 bytes. The subsequent two assertions
+changed only the standalone test. The complete comparison ran again
+against that driver. The waiting list has five overlapping rows
+totaling 4,449 Rust lines.
+The two new assertions brought the standalone result to 304/453
+approved with 149 residual checks on each target.
+
+## Derived column dispatch
+
+[observed] The registration owns a stored tag. Each materializing
+body supplies a named K predicate to a private writer. Its four
+boolean inputs need labels in the signature and the call. A saved
+column has no callback and retains its prefix. A derived column
+clears before its body runs. On a failed write the prefix stays
+empty and the destination can be retried. Tree still owns frame
+calculation and must retain that storage until consumers finish.
+
+[observed] Public WorldPose queries include the Transform fallback.
+Counting these alone returns the same total after detachment. Moving
+the root to x=1 distinguishes children that really inherit a pose
+from unparented local transforms. The original scratch-boundary game
+also verifies a clean scratch epoch inside its Cache rebuild. Six
+child counts before and after detaching alternate children and
+loading the save gave 72 matching observations on each target.
+The native comparison refused the skipped call and a substituted
+answer. The 17-child case retained eight inherited poses after
+detachment and eight after load. The three tests passed on every
+native arm and Wasm at 33/55 approved, 22 residual. The automatic
+sweep rejected all 82 changes with no timeouts.
+The production build in core.43kKiTUR approved 7,044/12,739 checks
+per target with 5,695 residual checks. It exported the same 825 public
+Wasm functions in 542,358 bytes. The affected five files account for
+4,422 lines already present in the union of waiting paths.
+
+## Closed presentation and view callbacks
+
+[observed] The Field game from tests/present_cost.rs has a fixed
+dense prefix with one Seen value per entity. Its retained row is
+directly addressable. Prepare the arena before writing any active
+values. In a combined loop the standalone native tests passed but
+Wasm reported a Lean cutpoint failure in gc_calls_present. Separating
+reservation from publication allowed both targets to verify at
+52/102 with 50 residual checks. The resize Scene in tests/view_resize.rs
+has one numeric overlay. A missing anchor or bad safe area leaves
+both the old overlay and the old camera intact.
+
+[observed] Three imported tests passed on native and Wasm. Six Field
+sizes including 1,000 and 64,000, nine presentation frames and three
+view callbacks produced 228 matching Rust words per target. The test
+counts actual reads of retained rows and checks no new rows appeared.
+It does not measure allocator calls or the ignored 120-frame timing
+test. Frames owns those checks. Both skip and replacement were refused.
+The sweep rejected 96/101 with no timeouts. Two changes affect a tag
+handled by an earlier return, and three alter the spare row fields
+overwritten on first publication. See shared/mutation-survivors.tsv.
+The joined module in core.2WLftmuY approved 7,051/12,750 on
+both targets with 5,699 residual checks per target. The Wasm
+module exposed 825 public entries in 542,358 bytes. The affected
+six rows total 4,157 lines. The fixed-prefix proof is limited to
+the Field game. Views with a rig and dynamic declarations retain
+their own validation and lifetime requirements.
+
+## Pending input and held moves
+
+[observed] The pending and held directories each own a dense active
+prefix of GcPendingRow. The payload is a nonzero token in a separately
+retained immutable event batch. A directory can be copied without
+assuming that events or their payloads have addresses stable across
+arena growth. An insertion reserves before consuming held moves and
+reports the number of earlier argument changes. Primary pointers
+ignore the unused contact field. Contact pointers match it.
+
+[observed] The first automatic sweep rejected 146 of 151 changes.
+One change stalled a decrementing loop, so the final traversal uses
+a bounded offset. An exact-capacity copy and two additional event
+shapes exercised the remaining four changes. The second sweep refused
+150/150 with zero timeouts. Four tests passed native parity and Wasm
+at 29/64 approved per target with 35 residual. The original held
+move code produced 72 matching observations on each target. Both
+skip and replacement failed the comparison. The four paths account
+for 4,057 lines and still require an owning event batch at their calls.
+The joined build in core.TUowIL72 passed on both targets with
+7,056/12,775 checks approved and 5,719 residual checks per target.
+The production Wasm module occupies 542,358 bytes.
+This build and sweep used compiler 335a4d45. The coordinator
+advanced the pin to 3214567e during final Wasm compilation. The
+build's frozen pair stayed unchanged throughout.
+
+## Closed scalar argument dispatch
+
+[observed] The evolving argument reader applies no field plan to a
+scalar. The decoder dispatches on the registered body. GDReader.ty
+returns the decoded word, keeping the read bits of noncanonical NaNs.
+Encoding uses Game Data's canonical bits. The import helper extracts
+the existing reader and codec from Delivery and the number and
+description functions from History. The flat World join includes the
+two helpers because it has no History module. Core links each once.
+The import probe supplied dependencies for all 49 layouts and accepted
+37 on 3214567e. Both standalone World targets verified with 1,339
+checks approved out of 2,492. The isolated codec passed two native
+parity and Wasm tests at 174/209, with 35 residual checks.
+
+[observed] The sweep rejected 106 of 109 changes, with no timeouts.
+One widened a precondition beyond every registered game. Both other
+edits changed the unused size parameter of the end-of-input operation.
+See shared/mutation-survivors.tsv. The seam applies to five remaining
+paths with 3,842 lines. Aggregate codecs, named shapes and migrations
+still need separate operations.
+
+[observed] Seed 0x46edc70abe60752f produced 1,000,008 scalar inputs
+including every one-byte bool, truncations, trailing bytes, signed
+zero and multiple NaN payloads. Native and Wasm each matched the
+original Reader and Writer for all 257,061 accepted values, 240,988
+early ends and 501,959 invalid inputs. The comparison includes payload
+bits, canonical output, error variant, byte position and complete
+display bytes. Both bypass controls failed at input zero. The twelve
+shared suites passed 42 tests on all native arms and Wasm.
+The joined build in core.zQPBreNT passed on both targets with
+7,279/13,090 checks approved and 5,811 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
+
+## Typed look reads
+
+[observed] An erased committed box can be empty, contain the requested
+type or hold a different type. The original implementation evaluates
+both as_any calls before attempting the typed read when the previous
+value is visible. An empty previous value can therefore fail even on
+a current type miss. Hidden previous boxes stay unread.
+
+[observed] The test compiles the original Buffer and typed helpers for
+two game types. Three current states, three prior states, two visibility
+choices and two requested types give 36 cases. All 144 words matched
+on native and Wasm. Empty boxes gave the original message. Short
+destinations and mismatched handles were also tested. Both bypass
+controls failed. Two tests passed on every arm at 37/64 approved and
+27 residual per target. The sweep refused 52/52 with no timeouts.
+Four waiting paths account for 3,734 lines.
+The joined build in core.pcJnFR46 passed on both targets with
+7,284/13,095 checks approved and 5,811 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
+
+## Instance key storage
+
+[observed] For Owner::Instance the scope tuple sorts before the
+canonical byte key. In particular an empty key is valid, a prefix
+sorts before a longer spelling and byte 255 is unsigned. The handle
+is stable through payload compaction. Each registration and pending
+declaration must keep its own claim while retaining the token.
+
+[observed] On compiler 335a4d45 the unchanged implementation rejected
+98 of 100 edits in the initial sweep with no timeouts. Removing the
+early occupied-destination check still reaches the same refusal in
+both downstream claim operations. A stale token check was missing
+after a slot had been reused. With the new assertion, the edit
+suppressing the live-claim guard failed test_gc_key_retire on all
+three arms of 3214567e. The four waiting files contain 3,723 lines.
+
+[observed] All 576 ordered pairs of 24 Rust Owner values matched
+on native and Wasm, including both extreme scopes, duplicate keys
+and embedded zero bytes. Skipping and replacing the K answer both
+failed. The shared harness requires a completed version 2 report for
+each named file, all three arms, exact test names without duplicates,
+all statuses passed and no entry errors. Six malformed or incomplete
+reports were refused. Every Wasm test count is checked against the
+corresponding native count. The join passed all 46 shared tests.
+The joined build in core.JqxcjymQ passed on both targets with
+7,290/13,111 checks approved and 5,821 residual checks per target.
+The production Wasm module occupies 572,062 bytes.

@@ -57,3 +57,8 @@ first-frame release. These replace the vector of owned names and optional
 times, the per-lookup name concatenation and the host release loop in
 [the clock adapter](oracle/adapter/engine_clock.rs). Playback still
 exposes the node's borrowed name through `animation_clock`.
+
+Clock verification on 335a4d45 passed the joined check. All 55 tests
+and three precondition failures were verified on each native mode and
+wasm32. All 656 mutations, 410 individual omissions and ten
+answer substitutions were detected. Both [seams](SEAMS.tsv) are adopted.

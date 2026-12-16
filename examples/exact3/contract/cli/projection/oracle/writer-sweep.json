@@ -1,0 +1,29 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "seed": 1,
+  "tried_per_file": 10,
+  "refused": {
+    "debug": 10,
+    "debug_layouts": 10,
+    "layouts": 10,
+    "quote": 9,
+    "tests_json": 10
+  },
+  "equivalent": [
+    [
+      "quote.lsrk",
+      "19",
+      "<",
+      "<="
+    ]
+  ],
+  "sha256": {
+    "debug.lsrk": "73231baf6fb675c1690b26e0340e9c1526c63e6c06bcaa2f144d8af66ec389a5",
+    "debug_layouts.lsrk": "5aad8ce15987d8b241583fc1558d0c93b0b9ea28c69e9c7ddec5f02938763f6b",
+    "layouts.lsrk": "682b36bf3e78ab2e2f4c2562417b1eaf8de7000bedcc9d58e9b8dff54a20c8c7",
+    "quote.lsrk": "429860b50275d75434bfec805217b71413d7138792c8fc12ed2d569068fc0c75",
+    "tests_json.lsrk": "e9df40625466b04abcc5e964c5b5718d32aae35289c030e8ece72f32737e7900",
+    "oracle/json.tsv": "5333046be5a99effdb8d3db6c0552113f5b8d8e42636f26164cb3e85493711dd",
+    "oracle/quote.tsv": "1eda15f523c996bcc993f66d52ed52ac5c6903d41207663e7afd4e3c8b4adb37"
+  }
+}

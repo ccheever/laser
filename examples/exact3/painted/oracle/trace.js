@@ -9,7 +9,7 @@ const p = w.memory.grow(1) * 65536
 for (const name of tests) {
   const result = new Uint8Array(w.memory.buffer)
   result[p] = 0
-  if (w[name](p) || result[p] !== 1) throw Error(name)
+  if (w[name](p) || new Uint8Array(w.memory.buffer)[p] !== 1) throw Error(name)
 }
 const missing = flags.filter(name => w[name].value !== 1)
 if (missing.length) throw Error("unvisited functions " + missing.join(", "))

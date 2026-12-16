@@ -41,7 +41,7 @@ pub fn at_haptics_for_value(cells: Slice[u32], text, log: Slice[u8], edit dst: S
 pub fn at_haptics_cue(selection, name: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if at_haptics_cue_end(selection)==0: return 0
-	let id=plan_semantics_words(s: name, words: AT_HAPTICS_KINDS, fold: false)
+	let id=plan_semantics_words(s: name, words: PLAN_HAPTIC_KINDS, fold: false)
 	var p: u32=2
 	for i in 0..<as_u32(selection[1]):
 		let n=selection.read_u32_le(p+1)

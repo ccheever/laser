@@ -1,0 +1,8 @@
+file	line	was	became	edit	reason
+geometry/owned.lsrk	6	536870911	536870912	limit	p3_scratch_create checks the same bound before using the limit. The direct probe returns status 4 at 536870912 for both versions.
+geometry/owned.lsrk	10	0	1	key	The lease is local and private to a single call. No keyed lookup and no returned field can observe this value.
+geometry/owned.lsrk	14	32	31	attempts	Eight through 2^28 take 26 growths. One clamp and one refusal still fit 31 iterations.
+geometry/owned.lsrk	14	32	33	attempts	The 33rd iteration is unreachable after the cap or refusal.
+geometry/owned.lsrk	33	32	31	attempts	The mesh path also starts with zero capacity and can grow at most 27 times.
+geometry/owned.lsrk	33	32	33	attempts	At least four iterations remain unused even at the maximum allowed limit.
+geometry/owned.lsrk	37	result.status==0	true	charge	Mesh contact returns only 0 and 8. An unsuccessful growth exits from the loop before the charge. A 32nd iteration that exhausts retries is unreachable.
