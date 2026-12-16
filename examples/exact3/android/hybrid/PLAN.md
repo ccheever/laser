@@ -121,6 +121,13 @@ An unavailable dependency needs a named local K implementation, replaced
 with an unchanged vendor copy when available. Delta now supplies the RGBA
 rotation to the field writer from `delta/rgba.lsrk`.
 
+The navigation manifest contributes `shared/visits_api.lsrk` to the
+joined build. After flight installs its adapter, the lead connects
+its snapshot publication and reset to `ah_popped_publish` and the
+entry encoder's input to `ah_popped_view`. K owns the published
+count and sequence. Session supplies the backing words and releases
+them at teardown.
+
 ## Queue extensions
 
 The effects release uses the current contiguous stores. For the

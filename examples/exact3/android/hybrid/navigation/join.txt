@@ -5,3 +5,4 @@
 vendor/route/project.lsrk
 wire.lsrk
 entries.lsrk
+../shared/visits_api.lsrk

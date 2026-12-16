@@ -48,11 +48,15 @@ def integration(root, work, flags, features, record, jvm=False):
     env = dict(os.environ, RUSTFLAGS=flags, AH_ADAPTER=str(work), AH_ABI=str(work / "abi"), RUST_TEST_THREADS="2")
     cargo = ["cargo","test","--offline","--locked","-p","exact-android",*features]
     cmd = [*cargo,"--no-fail-fast"]
+    if not jvm:
+        original_visit = navigation.check_visits(
+            root, tree, work, cargo, dict(os.environ, RUSTFLAGS=flags), record, suite, False)
     path.write_text(adapter)
     nav_path, nav_src = navigation.install(root, package)
     import bridge
     import combined
     bridge.install(root,package,combined.groups(),work)
+    navigation.install_visits(root, package)
     if jvm:
         env["RUST_TEST_THREADS"]="1"
         cmd.extend(["--test","jvm_regressions","--test","native_views",
@@ -110,7 +114,10 @@ def integration(root, work, flags, features, record, jvm=False):
     finally:
         path.write_text(adapter)
         nav_path.write_text(nav_src)
+    adapted_visit = navigation.check_visits(root, tree, work, cargo, env, record, suite, True)
+    refused.extend(navigation.VISIT_CALLS)
     tabs = [*cargo, "--features", "back-to-first-tab", "--test", "predictive_back"]
     record.append(" ".join(tabs))
     tab_result = suite(tree,tabs,env,work/"back_to_first_tab.log")
-    return dict(result, bypass_refused=refused, back_to_first_tab=tab_result)
+    return dict(result, bypass_refused=refused, back_to_first_tab=tab_result,
+                popped_visits=dict(reference=original_visit, adapter=adapted_visit))

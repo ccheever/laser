@@ -38,8 +38,9 @@ directory. Colours use the traversal stack, row directory and
 reverse subscription index. Delta stores sent generations, ordered
 roots, child sequences, quiet bounds and identifier bytes. Effects
 uses K clocks and deadlines, ticket directories, continuation slots
-and HTTP queues. In total 33 of the 41 shared interfaces have an
-integrated consumer. The [shared index](shared/README.md) lists the
+and HTTP queues. Navigation retains the popped visits from flight
+for the delta encoder. In total 34 of the 41 shared interfaces have
+an integrated consumer. The [shared index](shared/README.md) lists the
 imports. The [segmented operations](EXPORTS.md#segmented-effects-queues)
 are ready for the effects adapter. Until that adapter uses them,
 aggregate queue size and ID rollover remain open.

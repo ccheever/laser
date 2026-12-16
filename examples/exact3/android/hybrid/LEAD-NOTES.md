@@ -585,6 +585,13 @@ of zero is present.
 
 ## Popped visits
 
+The joined package now installs these operations after the flight,
+session and delta adapters. Navigation supplies both exports through
+its manifest. The substitution points are in
+[oracle/navigation.py](oracle/navigation.py). Keep the engine call
+and cache clearing points in the flight template. The standalone
+groups still build against the reference session when run alone.
+
 ### Flight
 
 Import `shared/visits_api.lsrk` for flight.rs. On operation 25

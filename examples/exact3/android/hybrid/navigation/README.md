@@ -24,12 +24,30 @@ pair the first item is the low half. The final word stores low bytes
 in wire order. The placeholder bit is derived from the visit whenever
 needed and is absent from stored flags. There is no retained slice.
 
+## Back visits in the joined package
+
+The group manifest includes the [shared visit operations](../shared/visits_api.lsrk).
+After all adapters are installed, flight publishes the engine's ordered
+visits to the session's bank or clears it with an empty publication.
+Delta lends the prefix from K to `mark_back_incoming`. The bridge
+only supplies capacity and passes the returned slice between calls.
+The engine continues to choose which visits Back will remove.
+
+The parent check runs a supplemental session test against Rust and
+the adapted package. It pushes a detail route and compares the
+incoming visit in the encoded frame with the visit actually revealed
+by Back. Omitting either publication or the read must fail that
+comparison. The check restores the original predictive Back test
+file before each unmodified suite.
+
 ## Reproduction and limits
 
 Run `./check.sh` here to harvest, replay, build both targets, execute
 wasm32, compare generated inputs with Rust and seed K mutations.
-Use `./check.sh audit` to repeat both 64-edit mechanical samples.
-A missing sample is regenerated even in the default check. Run
+Use `./check.sh mutant` to replay the same fixed answers on Wasm
+alone. The default check verifies two archived samples of 64 edits.
+When K or vectors change, `./check.sh audit` limits new samples to
+40 edits per file with two jobs. It tries the Wasm replay first. Run
 `../check.sh` for the integrated Rust suite, adapter bypass trials and
 second Back-to-first-tab configuration. The pinned Rust entry bodies
 supply all expected results. The recorder forwards test imports in a
