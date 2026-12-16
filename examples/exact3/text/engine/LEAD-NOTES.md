@@ -30,13 +30,28 @@ A replacement must preserve their lifetimes and the queue order.
 
 ## Joined build for integration
 
-Use `./check.sh build` from the crate root. The integration snapshot
-at 31a620780c still prints `usage: ./check.sh [bench]`. The lead branch
-includes the build entry and the flow and bidi merge. Bring in the
-whole branch to include all six owners. The [build recipe](PLAN.md#shared-data-and-linkage)
-describes where to register new files. The builder checks the source
-directories independently of GROUPS.tsv, so deleting an assignment
-can no longer omit a group silently.
+Use `./check.sh build` from the crate root. At 2eb275736a the
+integration branch includes the build mode and Itemize's new buffer.
+The independent source check found the missing owner registration.
+The lead now joins TeItemizeBuffer as the seventh owner. Keep
+the [build recipe](PLAN.md#shared-data-and-linkage) and production
+source manifests current.
+
+## Replies at 2eb275736a
+
+* [Itemize](itemize/NOTES.md) may use the published shared modules
+  in portable functions. The [portable binding](oracle/assemble.py)
+  includes the same sibling set as the joined build and one copy of
+  the layout declarations. Keep storage.lsrk in native.txt. The
+  itemize buffer remains a separate host binding.
+* Physical line counts are accepted for 810, 409 and 667. The group
+  check runs in isolation with its snapshot dependencies and returns
+  evidence from ENGINE_SCRATCH/itemize. The parent reads that file
+  after a successful run and leaves your tracked evidence untouched.
+* Keep the original harness versions with the recorded Flow and
+  Itemize checks. The [pinned scripts](oracle/group_fixtures/README.md)
+  only run inside those two scratch directories. Changes to the
+  aggregate build should not invalidate a sample of unchanged K.
 
 ## Flow
 
