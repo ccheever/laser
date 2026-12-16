@@ -26,6 +26,8 @@ edit to cover both arguments. Explicit edits are workable.
 ## Integration
 
 Stock and adapted Exact3 both stop with status 101 on the contract test.
+The audit gate compares the two compile failures by test and diagnostic.
+It rejects differences and records the stock failure on a match.
 
 ```text
 error[E0063]: missing field `clipboard` in initializer of `Links`
@@ -102,16 +104,16 @@ laser_ce_fence_store and laser_ce_fence_read. The second owner archive
 now uses `--symbol-prefix ce_projection_epoch_`. A joint native owner
 build could expose both sessions with a single copy of the helpers.
 
-The full production manifest at 03cc742837 fails before the projection
+The full production manifest at 03cc742837 failed before the projection
 group is added. The lead assembly reports the following error.
 
 ```text
 ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
 ```
 
-The snapshot owner has the same name as the shared record. Both are
-outside this group's paths. The 225-input diagnostic assembly without
-snapshot passed. This gives no full-join credit.
+Resolved in the lead's join by renaming the private owner. The
+253-input production assembly at aa4e82d684 passed laser check.
+Linking and running all adapters is a separate integration step.
 
 ## Remaining ownership by file
 

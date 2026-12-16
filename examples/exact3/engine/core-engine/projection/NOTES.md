@@ -2,12 +2,9 @@
 
 ## For the lead
 
-At 03cc742837 the whole combined assembly stops before projection.
-The snapshot owner in snapshot/mount.lsrk line 9 is named CeProjection,
-which collides with the public record in types.lsrk. Please coordinate
-a rename of that owner and its generated binding. Assembly omitting
-only snapshot passed laser check with 225 inputs. No other group's
-files were edited.
+The private snapshot owner rename in the lead's join resolves the
+CeProjection collision reported at 03cc742837. At aa4e82d684 the
+253-input production graph passed laser check with zero diagnostics.
 
 ### Publication
 

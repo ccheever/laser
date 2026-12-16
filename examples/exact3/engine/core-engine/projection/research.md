@@ -363,3 +363,69 @@ test. The epoch bypass failed 14, the empty visit result failed four
 and the zero reader token failed three. The stock contract and the
 adapted full package both stopped at the same missing clipboard field.
 The group check therefore returned 1 even after all nine controls ran.
+
+## Independent audit at 03cc742837
+
+The audit covered the prior nine-file implementation. The next
+integration already included the visit, epoch, keyed builder and media
+checks. At aa4e82d684 the production manifest assembled 253 inputs
+and laser check accepted it without diagnostics. The earlier private
+owner collision is resolved. The open scene storage and Session
+dependencies in the lead inventory still prevent a complete row.
+
+I reproduced the synthetic overflow comparison first. The raw helper
+returned code 2 while the optimized pin returned [true, false] for
+weights [u64::MAX, 1]. The production weights, one or one plus the new
+child count, cannot reach this sum. The helper now uses wrapping addition
+on the release path. The test-only probe also exercises checked addition.
+The two rustc invocations exchange the settings for overflow checks
+and debug assertions. The checked Rust function panics in the addition
+before returning a vector. The checked probe returns status 2 with the
+two original marks unchanged. No adapter path relies on catching a K
+trap here.
+
+The four independent audit changes now fail the K replay. The large
+walk also exposed a JS harness issue. Wasm growth detaches an earlier
+DataView, so the runner reads the result through a new view after each
+call. I first compiled the new export probes against stale scratch
+archives, which correctly failed to link against new owner symbols.
+Using the matching bindings and archives fixed that. The first probe
+for the epoch span then reported a missing call. The generated u64
+method returns through a pointer. The observer now handles this form
+as well as packed results and ordinary scalar returns.
+
+The five changed K implementations or K replays were sampled again
+on 3214567e. The other eight Wasm experiments retain their original
+compiler and mode. Native Rust component comparisons are a separate
+check. The sample digests cover the component K file, rendered replay
+including generated cases, raw input vectors, all vendor bytes, mode
+and original compiler. The old structure timeouts and equivalent
+prefix assignment belong to a superseded sample. The new structure
+sample initially refused 33 changes. The expanded tests refused 40
+of 40. Across the five new samples 197 of 200 failed, with the three
+equivalent candidate changes described in mutation-survivors.tsv.
+The full ledger has 514 rejections, six equivalents and no timeouts.
+
+The new order planner packs the secondary and tertiary keys into one
+u64 and uses the existing stable rank helper. Run and offset are each
+u32, so numeric order agrees with Rust's tuple comparison. The major
+key distinguishes an insertion at 2*i from a parent at 2*i+1. Merging
+takes held rows only while their key is strictly smaller than the
+fresh boundary. A repeated key within the held list retains its input
+ordinal. The release benchmark compared identical index permutations
+and checked the result on each iteration. The timings include output
+allocation. The Rust comparison sorts indices by their update key.
+It does not construct engine payloads.
+
+| Input | Rust median ns | K median ns | Rust median peak bytes | K median peak bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Child order, 256 calls | 7,551,896 | 15,907,153 | 2,740,224 | 2,781,184 |
+| Reverse 20,000 | 66,856 | 2,045,428 | 2,756,608 | 3,145,728 |
+| Reverse 40,000 | 122,781 | 5,261,127 | 2,777,088 | 3,747,840 |
+| Reverse 65,536 | 259,448 | 8,814,472 | 2,965,504 | 4,521,984 |
+| Reverse 80,000 | 262,273 | 11,542,313 | 2,949,120 | 5,095,424 |
+
+Five pairs per input, alternating the first arm. On this shared
+machine the first 65,536-row measurement had a 14.3 ms median in K.
+The repeat on the final archive gave 8.8 ms. These are local baselines.
+The audit timed a different build on a different host.

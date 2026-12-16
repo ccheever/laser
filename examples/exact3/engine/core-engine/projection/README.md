@@ -26,7 +26,7 @@ which share the preceding owner's lifetime.
 
 Run `./check.sh` with the port environment and RUST_TREE pointing at the
 pinned workspace. `./check.sh bench` will compare the weighted child order
-on identical permutations with allocation included, using paired elapsed
+and reversed update lists with allocation included, using paired elapsed
 nanoseconds and peak resident memory. No shipping performance claim.
 
 ## Implemented boundary
@@ -73,15 +73,41 @@ Use a separate output directory per concurrent invocation.
   byte equality with the vectors, builds with Lean, runs the K suites,
   exercises the adapted engine and dependent, and writes evidence.json.
   `./check.sh --serial` defers Cargo until after K replay to bound load.
-  The contract compile failure at this pin makes both commands exit 1.
+  Stock and adapted whole-package runs must have the same failure set.
+  At this pin both stop compiling contract on the same missing field.
+  This comparison can pass while the package itself remains blocked.
 * `./check.sh k` runs the same K checks using the committed vectors and
-  generated bindings. `./check.sh quick walk` runs one suite with laser test.
+  generated bindings without reading a Rust source tree. It omits Rust
+  comparisons and does not write full evidence. `./check.sh quick walk`
+  runs one suite with laser test.
 * `./oracle/sweep.sh order structure walk publication companion image_sizes intrinsics candidate gaps ledger visits built media`
   samples kmutate on the Wasm replay. Inspect the TSV under
   CARGO_TARGET_DIR/ce-projection/sweep. A timeout is inconclusive.
+* `./check.sh samples` verifies the saved Wasm samples against the K file,
+  generated replay cases, committed input vectors, vendor files, mode and
+  original compiler pin. It never replaces an execution of the main check.
 * `./check.sh bench` prints paired timings and peak process RSS.
 
-The thirteen implementation files contain 1,502 lines. The adapter contains
-940 lines, and the remaining executable oracle and test sources contain
-1,979 lines, excluding check.sh, data, generated bindings and vendor code.
-These counts are separate from Rust file coverage.
+## Audit comparisons
+
+The export test is compiled in the private package. It reads the pin's
+plan and scene constants, computes independent Rust expectations and
+compares the K return value and relevant output buffers. See
+oracle/exports.rs and AUDIT-RESPONSE.md for the distinction between
+these component references and the harvested engine results.
+The per-entry controls discover binding calls in the installed adapter
+and require the set in oracle/adapter-entries.txt. Each trial returns
+the Rust scalar at one binding in place of the foreign call. The test
+requires that the generated binding actually called that K function.
+The nine engine-level controls separately exercise the Rust call sites.
+
+Node equality uses Rust f32 semantics. Zeroes of either sign compare
+equal and every NaN compares unequal, including a signalling NaN.
+The frame fields and dimensions that cross the ABI are copied bit
+patterns, so their bits must survive unchanged. There is no computed
+NaN payload in this API. A computed NaN would be compared by class.
+
+The benchmark reports the 2,048-child order run and reversed updates
+at 20,000, 40,000, 65,536 and 80,000 rows. The last size is a synthetic
+stress input above the engine slot limit. The change planner sorts
+held keys with a heap and streams the merge with fresh runs.

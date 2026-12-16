@@ -730,6 +730,85 @@ fn loans() {
     );
 }
 
+// The shared reader boundary also accepts a byte pool. Compare that
+// entry itself, including offsets and malformed names, for both modes.
+fn media_bytes() {
+    let mut seed = 0x61bb27a5u32;
+    let mut draw = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed
+    };
+    let mut buf = [0u8; 32];
+    for i in 0..1_000_000 {
+        let n = (draw() % 33) as usize;
+        for b in &mut buf[..n] {
+            *b = (draw() >> 24) as u8;
+            if i % 3 == 0 {
+                *b &= 127;
+            }
+        }
+        let pool = &buf[..n];
+        let at = match i % 6 {
+            0 | 1 => 0,
+            2 => n,
+            3 => u32::MAX as usize,
+            _ => (draw() % 32) as usize,
+        };
+        let len = match i % 5 {
+            0 => 0,
+            1 | 2 => n.saturating_sub(at),
+            3 => u32::MAX as usize,
+            _ => (draw() % 32) as usize,
+        };
+        let source = pool
+            .get(at..)
+            .and_then(|s| s.get(..len))
+            .and_then(|s| std::str::from_utf8(s).ok());
+        let span = at as u64 | ((len as u64) << 32);
+        let packet = [
+            5,
+            5,
+            1,
+            1,
+            (i % 2) as u64,
+            1,
+            0,
+            5,
+            1,
+            9,
+            7,
+            span,
+            1,
+            1,
+            7,
+            7,
+            u64::MAX,
+            1,
+            1,
+            span,
+            0,
+            0,
+            0,
+        ];
+        let mut result = [0; 10];
+        let verdict = if source.is_some_and(|s| !s.is_empty()) {
+            0
+        } else {
+            16
+        };
+        let got =
+            k::ce_projection_media_batch(true, 7, 7, &[2, 2], &packet, pool, &mut result).unwrap();
+        assert_eq!(got, verdict, "media {i} {at} {len} {pool:?}");
+        if got == 0 {
+            assert_eq!(result, [1, 5, 1, 1, 9, 7, 5, 3, 0, 1], "media {i} {pool:?}");
+        }
+        CALLS.with_borrow_mut(|c| {
+            assert_eq!(c.last.take(), Some("ce_projection_media_batch"));
+            *c.counts.entry("ce_projection_media_batch").or_default() += 1;
+        });
+    }
+}
+
 #[test]
 fn compare_projection_exports() {
     CALLS.with_borrow_mut(|c| c.skip = std::env::var("SKIP_EXPORT").unwrap_or_default());
@@ -738,6 +817,7 @@ fn compare_projection_exports() {
     walk();
     structure();
     loans();
+    media_bytes();
     CALLS.with_borrow(|c| {
         for (name, count) in &c.counts {
             println!("compared {name} {count}");
