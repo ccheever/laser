@@ -185,6 +185,17 @@ def install(src):
     data=s[s.index("#[derive(Clone, Debug, PartialEq, Eq)]"):s.index("pub fn is_host_resource")]
     data=data.replace('"embedded".into()', 'cd_default(4)').replace('"en-US".into()', 'cd_default(0)',1).replace('"en-US".into()', 'cd_default(2)').replace('"UTC".into()', 'cd_default(3)').replace("String::new()","cd_default(1)")
     p.write_text(s[:s.index("pub fn plan_reads_surface")]+data+Path("oracle/adapter/host.rs").read_text())
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/sample_rows.rs").read_text())
+    for module,var,book_arg in [("host_facts","host_samples","h"),("viewport","samples","v")]:
+        replace(module+".rs","pub rows: Vec<usize>","pub rows: crate::SampleRows")
+        replace("lib.rs",f"Box::new({module}::Samples {{\n                        rows: Vec::new(),",
+                f"Box::new({module}::Samples {{\n                        rows: SampleRows::default(),")
+        before="    Ok(Box::new(Data::<SENDS, CALLS, MEMBERS, PAGINATED> {"
+        replace("lib.rs",before,f"    if let Some(group)={var}.as_mut() {{group.rows.publish();}}\n"+before)
+        replace("book.rs",book_arg+".rows.binary_search(&index).is_ok()",book_arg+".rows.contains(index)")
+    replace("book.rs","|view| &view.rows)","|view| &view.rows.published)")
+    replace("book.rs","|h| &h.rows)","|h| &h.rows.published)")
     body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
     with (src/"kept.rs").open("a") as f:
         f.write(Path("oracle/adapter/request.rs").read_text())
