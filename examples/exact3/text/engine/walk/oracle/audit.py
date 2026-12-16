@@ -2,10 +2,8 @@
 import csv
 import hashlib
 import json
-import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 import groups
@@ -46,7 +44,7 @@ def sweeps(pin):
         path=folder/(name+".tsv")
         data=dict(compiler=pin,inputs=inputs(name=="arena"))
         if path.exists(): data["report"]=checksum(path)
-        if data!=old.get(name) and "--record" not in sys.argv:
+        if data!=old.get(name):
             subprocess.run(["bash","oracle/sweep.sh",name],check=True,cwd=root)
         data["report"]=checksum(path)
         with path.open() as f:
@@ -85,12 +83,6 @@ def main():
     version=run(laser,"--version").strip()
     pin=re.search(r"git=([0-9a-f]{40})",version)[1]
     assert pin==compiler_pin()
-    if "--record" in sys.argv:
-        print(sweeps(pin))
-        return
-    if "--arena" in sys.argv:
-        print(arena_checks())
-        return
     path=root/"evidence.json"
     data=json.loads(path.read_text())
     assert data["ok"] and data["compiler_pin"]==pin
@@ -111,7 +103,7 @@ def main():
     with (here/"GROUPS.tsv").open() as f:
         order=[r["group"] for r in csv.DictReader(f,delimiter="\t")]
     joined=groups.joined(order)
-    joined["proof"]=seams.verify(run,laser,"joined.lsrk","native64")
+    joined["proof"]={t:seams.verify(run,laser,"joined.lsrk",t) for t in ("native64","wasm32")}
     data["rungs"]["1"]["joined"]=joined
     data["rungs"]["1"]["commands"].extend(commands)
     assert compiler_pin()==pin

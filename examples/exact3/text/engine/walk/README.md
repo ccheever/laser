@@ -58,11 +58,13 @@ ABI claim.
   the committed data, arena consumer and joint build. The extra capture
   runs all five walk cases in a separate test binary. The original test
   files stay unchanged. Repeated captures must equal the committed data.
+- `./check.sh test` runs the focused recordings from the committed
+  vectors without rebuilding Rust. The full audit requires the reference.
 - `./check.sh bench` writes raw paired measurements to bench.json.
 - `bash oracle/sweep.sh walk scan resolve arena` repeats the seeded Wasm
   sweeps. The check validates saved inputs and reruns changed sweeps.
 
 Scaffolding counts exclude production K, the lead's shared harness and
 generated bindings. The adapter has 409 Rust lines. The local oracle and
-benchmark have 376 Rust lines, 470 Python lines, 412 K test lines and
+benchmark have 376 Rust lines, 462 Python lines, 412 K test lines and
 16 shell lines under oracle/. None count as ported Rust.

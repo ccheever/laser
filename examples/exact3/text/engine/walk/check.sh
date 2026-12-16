@@ -7,6 +7,10 @@ if [[ -n "${LANE_ROOT:-}" ]]; then
 else
     export TMPDIR="$CARGO_TARGET_DIR/exact-text-walk"
 fi
+if [[ -z "${K_PIN:-}" ]]; then
+    K_PIN=$("$LASER" --version | sed -n 's/.*git=\([0-9a-f]*\).*/\1/p')
+    export K_PIN
+fi
 mkdir -p "$TMPDIR"
 export CARGO_TARGET_DIR="$TMPDIR/target" CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1
@@ -17,6 +21,9 @@ if [[ "${1:-}" == bench ]]; then
     mkdir -p "$TMPDIR"
     export CARGO_TARGET_DIR="$TMPDIR/target"
     exec python3 oracle/baseline.py
+fi
+if [[ "${1:-}" == test ]]; then
+    cp oracle/vectors/{advance,driver,width}.bin "$TMPDIR/"
 fi
 # A killed capture must never enter the ordinary Cargo suite.
 for tree in stock integrated; do

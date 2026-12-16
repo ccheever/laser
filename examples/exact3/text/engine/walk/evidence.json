@@ -31,7 +31,8 @@
         "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER build retained.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
-        "$LASER verify joined.lsrk --lean --target=native64 --json"
+        "$LASER verify joined.lsrk --lean --target=native64 --json",
+        "$LASER verify joined.lsrk --lean --target=wasm32 --json"
       ],
       "retained": {
         "proof": {
@@ -87,8 +88,14 @@
         "symbols": 1544,
         "sha256": "b6bc6acff9d1c64d9f73411d1f435a86c4ac7604cd5ab353a31f6fa980b7471b",
         "proof": {
-          "approved": 1784,
-          "residual": 1103
+          "native64": {
+            "approved": 1784,
+            "residual": 1103
+          },
+          "wasm32": {
+            "approved": 1784,
+            "residual": 1103
+          }
         }
       }
     },
