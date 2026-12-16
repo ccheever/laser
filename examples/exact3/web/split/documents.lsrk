@@ -162,3 +162,13 @@ pub fn web_split_route_rows(store: Slice[u8], routes, matches: Slice[u32], edit 
 		docs[p+1]=routes[q]
 		if web_pages_static(build: routes[q+1]==1, pages: pages): docs[p+2]=1
 	return as_i64(matches.len)
+
+// share checks each module immediately before reading its syntax. Do
+// not inspect the next module until the current parse has succeeded.
+@export_abi
+pub fn web_split_share_input(count: u32, module: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count<2: return 0
+	if base_validate(module)!=as_u64(module.len): return -2
+	if module.len<WEB_SPLIT_HEAD.len or not module.eq_at(0,WEB_SPLIT_HEAD): return -3
+	return 1

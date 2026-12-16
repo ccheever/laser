@@ -19,13 +19,19 @@ def runtime_case():
 fn adapter_document(){
     let page=b"A<script>(()=>{f()})();</script>Z";
     let mut dst=[0;4];
-    assert_eq!(split_k::web_split_document(page,1,page.len() as u32-1,b"M",b"B",&mut dst).unwrap(),4);
+    let n=split_k::web_split_document(page,1,page.len() as u32-1,b"M",b"B",&mut dst).unwrap();
+    if std::env::var("SPLIT_RUST").as_deref()==Ok("web_split_document"){
+        eprintln!("SPLIT-RUST web_split_document");
+        let mut html=page.to_vec();
+        html.splice(1..page.len()-1,"M".bytes().chain("B".bytes()));
+        dst.copy_from_slice(&html);
+    } else { assert_eq!(n,4); }
     assert_eq!(&dst,b"AMBZ");
 }
 """
-    return probe+'\n#[test]\nfn adapter_loader(){assert_eq!(runtime(None),'+json.dumps(expected)+');}\n'
+    return Path('oracle/adapter_limits.rs').read_text()+probe+'\n#[test]\nfn adapter_loader(){assert_eq!(runtime(None),'+json.dumps(expected)+');}\n'
 
-def verify(calls):
+def verify(calls,owners):
     log=(work/'traced.log').read_text()
     runner=re.search(r'Running unittests [^\n]+ \((.+)\)',log)[1]
     prefix='regions::data_split::tests::'
@@ -37,11 +43,19 @@ def verify(calls):
             candidates[name].append(prefix+case)
     candidates['web_split_runtime']=['regions::data_split::adapter_loader']
     candidates['web_split_document']=['regions::data_split::adapter_document']
-    def run(case,name):
+    assert expected==owners.keys(),(expected^owners.keys())
+    def run(case,name='',poison='',rust=''):
         return subprocess.run([runner,'--exact',case,'--nocapture','--test-threads=1'],
-            cwd=tree/'web',env=dict(os.environ,SPLIT_EARLY=name),text=True,
+            cwd=tree/'web',env=dict(os.environ,SPLIT_EARLY=name,SPLIT_POISON=poison,SPLIT_RUST=rust),text=True,
             stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     result={}
+    substitutions={}
+    def passed(record):
+        return record.returncode==0 and '1 passed' in record.stdout
+    def refused(record,name):
+        return record.returncode!=0 and '1 failed' in record.stdout and 'SPLIT-POISON '+name in record.stdout
+    limits=run('regions::data_split::adapter_limits')
+    assert passed(limits),limits.stdout[-900:]
     with (work/'skipped.log').open('w') as output:
         for name,tests in sorted(candidates.items()):
             # First try a counterexample with a complete site or an explicit gate.
@@ -54,7 +68,22 @@ def verify(calls):
                 good=run(case,'')
                 output.write(good.stdout)
                 assert good.returncode==0 and '1 passed' in good.stdout and ' '+name+'\n' in good.stdout,(case,name)
+                # Poison a completed K answer. The original test must
+                # detect it. Calling K and discarding its result in favor
+                # of Rust must defeat that sensitivity check.
+                poison=run(case,poison=name)
+                output.write(poison.stdout)
+                if not refused(poison,name): continue
+                rust=run(case,poison=name,rust=name)
+                output.write(rust.stdout)
+                assert passed(rust) and not refused(rust,name),(name,rust.stdout[-1300:])
+                assert all(tag+name in rust.stdout for tag in ('SPLIT-RUST ','SPLIT-POISON ')),name
+                substitutions[name]=dict(entry=owners[name],test=case,returned_rust=passed(rust),
+                                         rejected=not refused(rust,name))
                 result[name]=case
                 break
             assert name in result,('No failed Rust witness for bypass',name,tests)
-    return result
+    assert result.keys()==substitutions.keys()==expected
+    return dict(adapter_bypasses=result,rust_substitutions=substitutions,
+                rust_substitution_count=len(owners),rust_substitutions_rejected=sum(
+                    e['rejected'] for e in substitutions.values()),adapter_limits=passed(limits))

@@ -76,6 +76,18 @@ fn web_split_policies() {
         let routes=[("-->",path)];
         cases.push(json!(["boot",routes,runtime,boot(runtime,&routes)]));
     }
+    // No angle brackets in these inputs. The UTF-8 lead byte is the
+    // only reason to inspect the quoted import for line separators.
+    for (runtime,name,path) in [
+        ("\u{2029}\u{1}\u{1f}\u{7f}", "\u{8}\u{c}", "\"\\/"),
+        ("r.js", "name", "a\u{2028}b.js"),
+        ("\u{2027}\u{202a}", "name", "a\u{2026}€b.js"),
+        ("r.js", "name", "a\u{2029}b.js"),
+        ("\u{2028}", "name", "p.js"),
+    ] {
+        let routes=[(name,path)];
+        cases.push(json!(["boot",routes,runtime,boot(runtime,&routes)]));
+    }
     let mut seen=BTreeSet::new();
     cases.retain(|row|seen.insert(row.to_string()));
     assert!(cases.iter().any(|r|r[0]=="tab" && r[1]=="" && r[2]==1 && r[3].as_str().unwrap().len()==108));

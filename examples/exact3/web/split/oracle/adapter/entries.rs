@@ -5,11 +5,14 @@
     assert!(result>=0);
     (result>0).then(|| plan.str(plan.routes[result as usize-1].name))
 // data_library share
-    if modules.len()<2 {return Ok(None)}
+    let count=u32::try_from(modules.len()).map_err(|_|"split module count")?;
     let mut inputs=vec![];
     for (route,module) in modules {
-        if !module.starts_with(HEAD) {
-            return Err(format!("The {route} module does not open as an activation"));
+        match split_k::web_split_share_input(count,module.as_bytes()).map_err(|e|format!("{e:?}"))? {
+            0=>return Ok(None),
+            1=>{},
+            -3=>return Err(format!("The {route} module does not open as an activation")),
+            n=>return Err(format!("split module error {n}")),
         }
         inputs.push(read(module)?);
     }
@@ -72,8 +75,10 @@
     let parents=plan.routes.iter().map(|r|r.parent.map_or(u32::MAX,|i|i.0)).collect::<Vec<_>>();
     let fallback=plan.routes.iter().map(|r|r.notfound as u8).collect::<Vec<_>>();
     let mut ids=vec![0;parents.len()];
-    let n=split_k::web_split_chain(&parents,&fallback,route as u32,&mut ids).unwrap();
-    ids[..usize::try_from(n).unwrap()].iter().map(|&i|plan.str(plan.routes[i as usize].name)).collect()
+    let n=split_k::web_split_chain(&parents,&fallback,u32::try_from(route).map_err(|_|"split route")?,&mut ids)
+        .map_err(|e|format!("{e:?}"))?;
+    let n=usize::try_from(n).map_err(|_|format!("split chain error {n}"))?;
+    Ok(ids[..n].iter().map(|&i|plan.str(plan.routes[i as usize].name)).collect())
 // data_split tab_panel_active_expr
     let (_,depth)=crate::route_scroll::entry_frame(plan,region_id).flatten()?;
     let row=plan.region(region_id);

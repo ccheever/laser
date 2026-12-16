@@ -1,5 +1,5 @@
 """Exercise the two pure regions admission cases using the owner's adapter."""
-import os,re,subprocess,skip
+import os,re,subprocess,skip,substitute
 from pathlib import Path
 from prepare import work,regions
 from integrate import suite
@@ -16,6 +16,10 @@ def trace():
     # Count only completed safe calls. No test or expected output changes.
     def record(m):
         return m[1]+'''    eprintln!("SPLIT-CALL {} '''+m[2]+'''",std::thread::current().name().unwrap_or(""));
+    if std::env::var("SPLIT_POISON").as_deref()==Ok("'''+m[2]+'''") {
+        eprintln!("SPLIT-POISON '''+m[2]+'''");
+        return Ok(Default::default());
+    }
     Ok(out_ret)'''
     code=re.sub(r'(pub fn (web_\w+)\([^\n]*\{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;\n)    Ok\(out_ret\)',record,bindings,flags=re.S|re.M)
     assert code.count('SPLIT-CALL')==len(re.findall(r'^pub fn web_',bindings,re.M))
@@ -36,9 +40,11 @@ def trace():
     saved=data.read_text()
     i=original.index('{',original.index('fn data_eligible('))+1
     j=original.index('\n}',i)
+    staged={}
     try:
         ref.write_text(original[:i]+'\n'+body.replace('regions_k::','split_k::')+original[j:]+'\n'+helper)
         data.write_text(saved+skip.runtime_case())
+        staged,owners=substitute.install()
         result=suite('traced',['-p','exact-static-web','--lib','regions::data_split::tests::','--','--nocapture','--test-threads=1'])
         calls={}
         for case,fn in re.findall(r'SPLIT-CALL regions::data_split::tests::(\w+) (web_\w+)',(work/'traced.log').read_text()):
@@ -46,8 +52,9 @@ def trace():
         result['calls']={k:sorted(v) for k,v in sorted(calls.items())}
         if not result['code']:
             assert len(calls)==result['passed']>0
-            result['adapter_bypasses']=skip.verify(result['calls'])
+            result.update(skip.verify(result['calls'],owners))
         return result
     finally:
+        for path,text in staged.items(): path.write_text(text)
         ref.write_text(original)
         data.write_text(saved)

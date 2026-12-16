@@ -10,11 +10,17 @@ fn split_pairs<'a>(pairs:impl Iterator<Item=(&'a str,&'a str)>)->(Vec<u8>,Vec<u3
     (store,rows)
 }
 
+fn split_growth(current:usize)->Result<usize,String> {
+    let next=current.saturating_mul(2).min(u32::MAX as usize);
+    if next<=current {return Err("split size".into())}
+    Ok(next)
+}
+
 fn split_write(cap:usize,mut f:impl FnMut(&mut [u8])->Result<i64,split_k::LaserError>)->Result<String,String> {
-    let mut bytes=vec![0;cap.max(64)];
+    let mut bytes=vec![0;cap.clamp(64,u32::MAX as usize)];
     loop {
         match f(&mut bytes).map_err(|e|format!("{e:?}"))? {
-            -1=>bytes.resize(bytes.len().checked_mul(2).ok_or("split size")?,0),
+            -1=>bytes.resize(split_growth(bytes.len())?,0),
             n if n<0=>return Err(format!("split error {n}")),
             n=>{
                 bytes.truncate(n as usize);

@@ -151,6 +151,29 @@ fn main() {
         tabs[class]+=1;
     }
     let maps=map_cases(&mut next);
-    let reads=activation_cases(next);
-    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?},{reads:?}]",classes[0],classes[1]);
+    let reads=activation_cases(&mut next);
+    let mut guard=[0usize;4];
+    for i in 0..1_000_000 {
+        let count=[0,1,2,3,u32::MAX][next()%5];
+        let mut bytes=MODULE_HEAD.as_bytes().to_vec();
+        match i%6 {
+            0=>bytes.truncate(next()%bytes.len()),
+            1=>{let j=next()%bytes.len();bytes[j]^=1},
+            2=>bytes.push(255),
+            3=>bytes.push((i/6) as u8),
+            4=>for _ in 0..next()%16 {bytes.extend_from_slice(atoms[next()%atoms.len()])},
+            _=>{}
+        }
+        let (class,want)=if count<2 {(0,0)} else {
+            match std::str::from_utf8(&bytes) {
+                Err(_)=>(1,-2),
+                Ok(s) if !s.starts_with(MODULE_HEAD)=>(2,-3),
+                _=>(3,1)
+            }
+        };
+        let got=ffi::web_split_share_input(count,&bytes).unwrap();
+        assert_eq!(got,want,"share input {i}: {count} {bytes:?}");
+        guard[class]+=1;
+    }
+    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?},{reads:?},{guard:?}]",classes[0],classes[1]);
 }
