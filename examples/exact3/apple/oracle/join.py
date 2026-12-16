@@ -31,7 +31,10 @@ def providers():
         read('vendor/apple/tool/selection/rows')])
 
 def registry():
-    return take('shared/hooks','apple_shared_hook_settings apple_shared_hook_row_pairs')+'\n'+read('registry')
+    # The gesture owner also links the public hook module. The registry
+    # needs two local bodies, never a second pair of exported ABI symbols.
+    hooks=take('shared/hooks','apple_shared_hook_settings apple_shared_hook_row_pairs')
+    return re.sub(r'^pub fn ', 'fn ', hooks, flags=re.M)+'\n'+read('registry')
 
 def portable():
     return '\n'.join([providers(),registry(),read('accessibility'),read('revision'),read('identifier_io'),
