@@ -48,4 +48,4 @@ def main(files):
 
 if __name__=='__main__':
     if sys.argv[1:]==['trial']: trial()
-    else: sys.exit(main(sys.argv[1:] or Path('order').read_text().splitlines()))
+    else: sys.exit(main(sys.argv[1:] or Path('seams.order').read_text().splitlines()))

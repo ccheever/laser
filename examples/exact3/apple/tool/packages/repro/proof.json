@@ -1,0 +1,76 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "resolve": {
+    "command": "laser check resolve.lsrk",
+    "exit": 0,
+    "output": "check resolve.lsrk (2 modules): OK (9.44 ms, 0 diags, 2/2 checks deleted)\n"
+  },
+  "simulator": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 4503.858,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "simulator.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_at_no_simulator",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "tree": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 5874.511,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "tree.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_at_source_lists",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "sha256": {
+    "resolve.lsrk": "98621f3b3c6bbb7ce30241088b6a3c529211b99c97d800df85ab9690e0a8d713",
+    "simulator.lsrk": "fbc63bf5768462e2d6bf261be6e6468820e28662caba63d4b40f2286697eb0f7",
+    "tree.lsrk": "09e072732178ba3c057b428c2ba9132cdecd8346f39c99c6b3016c48221cc638",
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+  }
+}

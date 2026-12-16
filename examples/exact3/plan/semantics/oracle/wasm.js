@@ -26,3 +26,13 @@ for (const [,s,expr] of words.matchAll(/let w=b"([^"]*)"\n\s+return (.+)/g))
     for (const [,name,want] of expr.matchAll(/(plan_\w+)\(w\)==(\w+)/g))
         check(name,hex(s),number(want));
 console.log(checks);
+
+// An arena allocation in Wasm used to fail during translation.
+const probe = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("arena.wasm"))).exports;
+const slot = probe.__heap_base.value;
+probe.memory.grow(1);
+for (const value of [7, 0xffffffff]) {
+    if (probe.laser_plan_probe(value, slot) !== 0 ||
+        new DataView(probe.memory.buffer).getUint32(slot, true) !== value)
+        throw new Error("arena round trip");
+}

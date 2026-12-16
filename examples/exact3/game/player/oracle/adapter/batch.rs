@@ -14,16 +14,11 @@ impl BatchQueue {
         status(0,bytes.len())?;
         let mut lock=self.0.lock().unwrap_or_else(|e|e.into_inner());
         let q=&mut *lock;
-        let plan=laser_k::ply_plan(&q.state,u32::try_from(q.data.len()).expect("K packet offset exceeds u32"),bytes.len() as u64).unwrap();
-        let next=laser_k::ply_admit(&q.state,bytes.len() as u64,0).unwrap();
-        if plan.status!=0 && next.status==0 {return status(plan.status,bytes.len());}
-        if next.status==0 {
-            let start=q.data.len();
-            q.data.resize(plan.need as usize,0);
-            laser_k::ply_packet_write(&mut q.meta,&mut q.data,plan.index,u32::try_from(start).expect("K packet offset exceeds u32"),arrived,bytes).unwrap();
-        }
-        q.state=next;
-        status(next.status,bytes.len())
+        let used=u32::try_from(q.data.len()).expect("K packet offset exceeds u32");
+        let plan=laser_k::ply_plan(&q.state,used,bytes.len() as u64).unwrap();
+        q.data.resize(plan.need as usize,0);
+        q.state=laser_k::ply_enqueue(&q.state,&mut q.meta,&mut q.data,used,arrived,bytes).unwrap();
+        status(q.state.status,bytes.len())
     }
     pub fn drain_into(&self,player:&mut Player)->usize{
         let (count,meta,data)={
@@ -35,8 +30,8 @@ impl BatchQueue {
         let mut d=laser_k::ply_drain(&meta,count,0,0,0).unwrap();
         while d.request!=0 {
             let p=d.packet;
-            player.input.clear();
-            player.input.extend_from_slice(&data[p.start as usize..p.end as usize]);
+            player.input.resize((p.end-p.start) as usize,0);
+            assert!(laser_k::ply_transfer(&data,p.start,&mut player.input).unwrap());
             let result=player.push(p.arrived);
             d=laser_k::ply_drain(&meta,d.count,d.index,d.applied,result).unwrap();
         }

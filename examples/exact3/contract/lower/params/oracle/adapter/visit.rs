@@ -42,31 +42,38 @@ fn texts(e: &mut Expr, value: bool, f: &mut Visit<'_>) {
     walk(e, value, false, f, &mut p, u32::MAX);
     assert_eq!(p.cursor, p.ids.len());
 }
+fn source_projection(
+    e: &mut Expr,
+    f: &mut dyn FnMut(&mut Expr, Part),
+    actions: &mut impl Iterator<Item = u32>,
+) {
+    match actions.next().unwrap() {
+        0 => f(e, Part::Data),
+        1 => f(e, Part::Url),
+        2 => f(e, Part::Symbol),
+        3 => match e {
+            Expr::Ternary(c, a, b, _)
+            | Expr::Match {
+                subject: c,
+                some: a,
+                none: b,
+                ..
+            } => {
+                source_projection(c, f, actions);
+                source_projection(a, f, actions);
+                source_projection(b, f, actions);
+            }
+            Expr::Let { value, body, .. } => {
+                source_projection(value, f, actions);
+                source_projection(body, f, actions);
+            }
+            _ => unreachable!(),
+        },
+        _ => unreachable!(),
+    }
+}
 fn source_parts(e: &mut Expr, f: &mut dyn FnMut(&mut Expr, Part)) {
-    let mut p = ParamVisits::default();
-    source_projection(e, &mut |x, part| {
-        let scope = x.span().source_id;
-        let role = match part {
-            Part::Data => 0,
-            Part::Url => 1,
-            Part::Symbol => 3,
-        };
-        let id = p.node(u32::MAX, scope, role);
-        p.edits.extend([id, scope]);
-    });
-    p.check();
-    source_projection(e, &mut |x, _| {
-        let id = p.ids[p.cursor] as usize;
-        p.cursor += 1;
-        assert_eq!(p.tree[3 * id + 1], x.span().source_id);
-        f(
-            x,
-            match p.flags[id] {
-                0 => Part::Data,
-                1 => Part::Url,
-                3 => Part::Symbol,
-                _ => unreachable!(),
-            },
-        );
-    });
+    let mut actions = live::parts(e).into_iter();
+    source_projection(e, f, &mut actions);
+    assert!(actions.next().is_none());
 }

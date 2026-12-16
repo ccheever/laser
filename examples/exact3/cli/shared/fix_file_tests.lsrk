@@ -1,0 +1,39 @@
+from "fix_file.lsrk" import XcliFixFile, xcli_fix_file_start, xcli_fix_file_save, xcli_fix_file_find
+
+pub fn test_fix_file_extents() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,24]=fixed_new()
+	var f=xcli_fix_file_start(at: 1)
+	buf[0]=38
+	buf[1]=48
+	for i in 1..<15:
+		if xcli_fix_file_save(edit file: f,identity: b"\xff/.",written: b"./x",edit dst: buf.as_mut_slice().take_mut(i)): return false
+		if f.end!=1 or f.identity!=1 or f.written!=1 or buf[0]!=38 or buf[1]!=48: return false
+	if not xcli_fix_file_save(edit file: f,identity: b"\xff/.",written: b"./x",edit dst: buf.as_mut_slice().take_mut(15)): return false
+	if f.identity!=1 or f.written!=8 or f.end!=15: return false
+	if not buf.as_slice().eq_at(0,b"&\x03\x00\x00\x00\xff/.\x03\x00\x00\x00./x"): return false
+	for i in 0..<15:
+		let v=xcli_fix_file_find(data: buf.as_slice().take(i),at: 1)
+		if v.identity!=1 or v.written!=1 or v.end!=1: return false
+	if not xcli_fix_file_save(edit file: f,identity: b"",written: b"",edit dst: buf.as_mut_slice().take_mut(23)): return false
+	if f.identity!=15 or f.written!=19 or f.end!=23: return false
+	let x=xcli_fix_file_find(data: buf.as_slice(),at: 1)
+	let y=xcli_fix_file_find(data: buf.as_slice().take(23),at: 15)
+	return x.identity==1 and x.written==8 and x.end==15 and y.identity==15 and y.written==19 and y.end==23
+
+pub fn test_fix_file_overflow() -> bool:
+	facets fuel
+	let a=xcli_fix_file_find(data: b"\xff\xff\xff\xffabab",at: 0)
+	let b=xcli_fix_file_find(data: b"\x00\x00\x00\x00\xff\xff\xff\xff",at: 0)
+	let c=xcli_fix_file_find(data: b"",at: 4294967295)
+	if a.end!=0 or b.end!=0 or c.end!=4294967295: return false
+	var buf: FixedArray[u8,535]=fixed_new()
+	var s: FixedArray[u8,261]=fixed_new()
+	s[260]=39
+	var f=xcli_fix_file_start(at: 5)
+	if not xcli_fix_file_save(edit file: f,identity: s.as_slice(),written: s.as_slice(),edit dst: buf.as_mut_slice()): return false
+	return buf[5]==5 and buf[6]==1 and buf[7]==0 and buf[8]==0 and buf[269]==39 and buf[534]==39 and f.end==535
+
+@export_abi
+pub fn xcli_test_fix_file() -> bool:
+	return test_fix_file_extents() and test_fix_file_overflow()

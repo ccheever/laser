@@ -30,15 +30,24 @@
         let mut next=match ce_bindings::ce_data_fact_source(host.is_some(),session.is_some()).unwrap(){
             0=>host.unwrap().clone(),1=>session.unwrap().clone(),_=>Default::default()
         };
-        update(&mut next);
-        let c=self.session.as_mut().map_or(0,|s|ce_completion(s.update_host_facts(next.clone())));
-        match ce_bindings::ce_update_host_facts(false,true,c).unwrap(){
+        let mut job=ce_bindings::ce_facts_start(1,2,if self.session.is_some(){3}else{0}).unwrap();
+        match ce_bindings::ce_data_host_request(&mut job).unwrap(){
+            1=>update(&mut next),
+            _=>return Verdict::CommitRefused,
+        }
+        let c=match ce_bindings::ce_data_host_updated(&mut job,2).unwrap(){
+            0=>0,
+            3=>ce_completion(self.session.as_mut().unwrap().update_host_facts(next.clone())),
+            _=>return Verdict::CommitRefused,
+        };
+        match ce_bindings::ce_data_host_commit(&mut job,2,c).unwrap(){
             op @ (44|45)=>{
                 self.host.facts=Some(Box::new(next));
                 if op==45{self.view.status.changed(false);}
                 Verdict::Accepted
             }
-            v=>Verdict::ALL[v as usize]
+            // Only a completed K publication can accept the candidate.
+            _=>Verdict::CommitRefused
         }
     }
 

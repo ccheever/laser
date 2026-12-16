@@ -39,8 +39,11 @@ dispatch numbers. For JSON entries the K kind is mode minus four.
 | ToolEntry::to_json | cli_to_json (9) | Value writer |
 
 The K writer stages the five cursor words, appends into the unpublished
-tail and extracts a CliToolEntry before commit. A failed append leaves the
-published prefix live. The caller can enlarge its loans and retry the same
+tail and extracts a CliToolEntry before commit. Shared cli_tool_extract
+adds each row with cli_tools_add. The checked writer finds the row by
+its name handle, verifies digest presence and compares the exclusive
+tuple end with the staged row count. Only then can cli_tools_commit
+publish the five words. A failed append leaves the published prefix live. The caller can enlarge its loans and retry the same
 ordinal. The short-lived typed batch ends before any backing loan changes.
 
 ## Faces
@@ -141,7 +144,14 @@ The only test-specific Rust code is in the oracle and scratch copies.
 The mutation pass runs the same generated cases on Wasm with Lean.
 It hashes the compiler, source closure, vendor files, transcripts, runner
 and result table before reuse. Set CLI_FRESH_MUTATIONS=1 for a fresh
-sample. The final step runs the lead's isolated Cargo comparison and
+sample. When merging other lanes, CLI_AUDIT_BASE can name the full
+commit of a previous sample. For an unchanged K file the runner verifies
+the earlier hash against that commit's vendor tree and imports, today's
+test and vectors, the compiler, runner and original result table. It
+records the source revision and any changed imports on retained samples.
+With no prior evidence the runner measures the current build.
+
+The final step runs the lead's isolated Cargo comparison and
 retains both exit codes and named failures. Added failures, missing
 cases and changes in suite size or ignored counts fail the group check.
 
@@ -156,9 +166,9 @@ failing baseline establishes only differential agreement.
 
 ## Scope and sizes
 
-The group has 1,633 K lines. Excluding TSV data, oracle/ contains 2,814
+The group has 1,641 K lines. Excluding TSV data, oracle/ contains 3,009
 lines of harness and replay templates. Its adapter subdirectory adds
-791 lines including the installer and the binding list. Neither count
+793 lines including the installer and the binding list. Neither count
 contributes to port coverage.
 
 The K inputs are compiler-validated Plan tables or typed Rust values.

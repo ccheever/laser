@@ -103,7 +103,7 @@ data and recordings stay in that directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build both native owners. |
+| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the three native owners. |
 | `./check.sh replay` | Build, harvest the pinned Rust cases, compare with oracle/vectors and run all checks on native, sanitized native, Pilot and wasm. |
 | `./check.sh adapter` | Build and run the unchanged core and camera suites against the combined native library. Require a baseline, one failed bypass per tracked entry and a native trace for every render case. |
 | `./check.sh` | Run both replay and adapter, then write evidence.json. |
@@ -120,9 +120,9 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 5,672 physical lines in
-oracle/ (2,383 driver and recorder lines, 1,805 K test lines and
-1,484 data lines). The adapter directory adds 1,347 lines including
+The harness outside oracle/adapter has 5,826 physical lines in
+oracle/ (2,430 driver and recorder lines, 1,871 K test lines and
+1,525 data lines). The adapter directory adds 1,510 lines including
 the probes and site contract. The top-level check.sh adds 41 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
@@ -204,25 +204,54 @@ scope store and uses gc_frames_since to select the reported value.
 
 ## Shared look owners
 
-[GcViewsLayer](layer.lsrk) and [GcViewsSnapshot](snapshot.lsrk) are
+[GcViewsLayer](layer.lsrk), [GcViewsSnapshot](snapshot.lsrk) and
+[GcViewsScene](scene.lsrk) are
 separate native sessions. Keep them out of the flat join per the
 [Core plan](../PLAN.md). They import the lead's providers directly.
 For the sibling tests [graph.sh](oracle/graph.sh) stages the original
 provider files unchanged in scratch. For native sessions the compiler
 requires an entry with all executable bodies. [owners.py](oracle/owners.py)
 uses Core's shared.internal projection in import order to build this
-entry and its generated Rust binding. Neither entry redeclares a look
+entry and its generated Rust binding. No entry redeclares a look
 record. The standalone library keeps the earlier immutable-token
 operations for consumers of the portable join.
+
+### Scene registration
+
+The [resize binding](oracle/adapter/resize.rs) compiles the original
+view_resize.rs in a probe module so it can name the private Overlay
+constructor. In the native probe a local Sim constructor registers
+the view and presentation bindings on the real simulation. The
+reference probe uses the original Game callbacks. Both run the
+original check with resize and reconstruction, then run a live
+presentation, a proof and three resizes. The assertions cover the
+numeric zero key, value, identity pose and raw lens height bits.
+The normal Cargo target runs the same test file without the extra
+registration. It uses the original producer and K overlay machinery.
+
+The view callback passes anchor presence and the two f32 words to
+gc_calls_view under tag 4. A per-view GcResizeView keeps the previous
+state on refusal. On success the Rust converter supplies the game's
+typed constructor and projects the identity camera at the returned
+height. Both presentation passes use gc_calls_present under the same
+tag. This Scene has no world declarations. The registered callback
+does not run setup or tick with tag 4. Arbitrary games still supply
+their own executable bodies. See [the requests](NOTES.md).
 
 ### View::apply
 
 Each view owns a session with its own value pool, physical slots,
-retained declarations, serial stamps and two declaration orders. A
-borrowed RowKey carries the insertion epoch of its Rust projection.
-This is unique within one overlay because Looks prepares each new
-key at a fresh epoch. Use that birth and the look id to find the
-retained declaration. Do not share a token between sessions.
+retained declarations, serial stamps and two declaration orders.
+Entity owners borrow the birth of their projected RowKey. For
+instances pass the scope and the whole Key::write encoding to
+instance. For ordered keys this includes both the channel and the
+ordinal. The K table keeps one claim per owner and look, sorted by
+gc_instance_order and look id. It retains the original birth until
+removal and releases stale claims only after the overlay commits.
+The converter copies the resolved bytes to the public Rc before
+any later release can move storage. gc_owner_ordered_ordinal reads
+that stable copy. No borrowed payload offset escapes a call.
+The staging Run, byte writer and borrowed Rust index remain live.
 
 Call put once per declaration in order. A successful call returns
 5 for insertion, 6 for equality and 7 for replacement. It supplies
@@ -243,8 +272,13 @@ The owner resumes at the pending row. On an open comparison panic
 the next live visit resets the unfinished layer and Rust projection
 while retaining the completed shot.
 
-The integrated closed producer is [Token](oracle/adapter/token.rs),
-a lossless u32 word. Both builds use the same component definition.
+The integrated closed producers are [Token](oracle/adapter/token.rs)
+and the explicitly bound resize Overlay. Both have reversible u32
+projections. After publication the read method uses gc_look_typed
+against the view's own pool. Status 0 means absence and status 2
+reports an empty committed value. A prior value is visible only
+when its claim exists and the change serial is current. The Rust
+converter reconstructs the public references from these words.
 Other game types take the open path. The game performs its original
 equality and clone operations. K stores a revision for an opaque
 value, retains the slot and produces the report. Rust maintains
@@ -295,8 +329,9 @@ The generated game compares 1,024 frames with the unmodified crate.
 Two views interleave additions, substitutions, reuse, reordering and
 removal. Every frame also runs present_all. The trace compares reports,
 serials, owners, present and previous values and the proof outcome.
-The check suppresses each native owner operation separately, then
-corrupts each result after the native call succeeds.
+The check suppresses each integrated owner operation separately.
+It also corrupts the results of those operations and the ordered
+ordinal decoder after the actual calls return.
 
 The [site contract](oracle/adapter/sites.tsv) pins each expected
 entry and its number of call sites per file. The baseline uses Rust

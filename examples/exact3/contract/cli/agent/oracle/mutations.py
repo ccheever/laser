@@ -1,6 +1,10 @@
 """Replay the same generated tests for each kmutate fault under Node."""
 import csv
 import hashlib
+import functools
+import io
+import subprocess
+import tarfile
 import json
 import os
 from pathlib import Path
@@ -11,6 +15,37 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import clean, evidence, failures, oracle, repo, run, work
 from samples import digest
+
+
+@functools.lru_cache(maxsize=1)
+def recorded_sources(base):
+    # A coordinated merge may change unrelated vendor directories. Rebuild
+    # the precise historical key instead of relabeling a sample as current.
+    assert re.fullmatch('[a-f0-9]{40}',base)
+    archive = subprocess.check_output(['git','archive','--format=tar',base,'vendor','agent'],
+                                      cwd=repo.parent)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
+        return {p.name:hashlib.sha256(tree.extractfile(p).read()).hexdigest()
+                for p in tree if p.isfile() and p.name.endswith('.lsrk')}
+
+
+def retained_sample(module, files, prior, base):
+    source=recorded_sources(base)
+    if source.get('agent/'+module+'.lsrk')!=files[module+'.lsrk']:
+        return False
+    # Retain only the original result, stamped with its own inputs. Check
+    # today's actual test text, vectors, toolchain, runners and K under test.
+    previous={k:v for k,v in files.items() if not k.startswith('vendor/')}
+    previous.update({k:v for k,v in source.items() if k.startswith('vendor/')})
+    changed=[]
+    for name in files:
+        if 'agent/'+name in source and previous[name]!=source['agent/'+name]:
+            changed.append(name)
+            previous[name]=source['agent/'+name]
+    if prior.get('inputs_sha256')!=hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest():
+        return False
+    prior.update(retained_at=base,changed_imports=sorted(changed))
+    return True
 
 
 def audit(module):
@@ -51,8 +86,10 @@ def audit(module):
                  kmutate=digest(Path(shutil.which('kmutate'))), command=clean(str(args)))
     key = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
     prior = json.loads(cache.read_text()) if cache.exists() else {}
-    if (prior.get('inputs_sha256') == key and table.exists()
-            and prior['table_sha256'] == digest(table) and not os.getenv('CLI_FRESH_MUTATIONS')):
+    base=os.getenv('CLI_AUDIT_BASE')
+    if (prior and table.exists() and prior['table_sha256']==digest(table)
+            and not os.getenv('CLI_FRESH_MUTATIONS')
+            and (prior.get('inputs_sha256')==key or (base and retained_sample(module,files,prior,base)))):
         print('verified mutation inputs',module,flush=True)
         step = dict(prior, reused=True)
         evidence['rungs']['2'].append(step)

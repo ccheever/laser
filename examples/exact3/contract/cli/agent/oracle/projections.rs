@@ -212,6 +212,14 @@ fn main() {
         row(10, manifest(&public), &body);
         let (words, data) = pack(&v);
         let encoded: Vec<u8> = words.iter().flat_map(|x| x.to_le_bytes()).collect();
+        let mut tuple = manifest(&public);
+        tuple[2] = Value::String(String::new());
+        println!(
+            "selected\t{}\t{}\t{}",
+            hex(&encoded),
+            hex(&data),
+            hex(original::canonical(&tuple).as_bytes())
+        );
         let tools: Vec<u8> = m
             .tools
             .iter()
@@ -295,6 +303,14 @@ fn probe() {
         (
             "project_apple_intents",
             bypass::project_apple_intents(&m) == reference::project_apple_intents(&m),
+        ),
+        (
+            "skip_web_call",
+            bypass::public_web_manifest(&m) == public,
+        ),
+        (
+            "replace_web_result",
+            bypass::public_web_manifest(&m) == public,
         ),
         (
             "public_web_manifest",

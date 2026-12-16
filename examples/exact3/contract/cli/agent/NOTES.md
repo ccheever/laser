@@ -1,8 +1,17 @@
 ## For the lead
 
 The agent group uses the shared tool batch and typed extraction interfaces.
-The current v1 input range needs no change. The three physical line counts follow the
-lane brief and wc -l, excluding the terminal empty segment.
+The current v1 input range needs no change. The lane reports physical
+line counts per the brief. The manifest row has 848 physical lines or
+849 including the final empty segment counted by SEAMS.tsv.
+
+Both seams are adopted. In the merged group, cli_append_tool and
+cli_commit_checked in agent_manifest.lsrk cover the lead's commit.lsrk
+operation. cli_web_manifest in web.lsrk covers web_rows.lsrk. The
+adapter links one implementation of each. The two extra public web
+faults, the three commit faults, the upstream whole-tuple transcript
+and the malformed transaction checks run against those same functions.
+The platform and web consumers also use the typed shared rows.
 
 Both unmodified Contract runs abort in the it target. The agent group
 runs the complete target by partition after that abort. For the aggregate

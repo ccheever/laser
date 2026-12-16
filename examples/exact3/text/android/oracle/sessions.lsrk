@@ -1,0 +1,28 @@
+fn ta_trace(data: Slice[u8]) -> u32:
+	facets fuel
+	var a: TaSession=TaSession()
+	var v: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u32, 2048]=fixed_new()
+	var p: u32=0
+	var row: u32=0
+	while p<data.len:
+		row+=1
+		let n=data.read_u32_le(p)
+		let t=data.read_u32_le(p+4)
+		let k=data.read_u32_le(p+8)
+		let r=data.read_u32_le(p+12)
+		p+=16
+		for j in 0..<n:
+			v[j]=data.read_u32_le(p)
+			p+=4
+		let text=data.tail(p)
+		p+=t
+		let keys=data.tail(p)
+		p+=k
+		let actual=a.step(v: v.as_slice().take(n), text: text.take(t), keys: keys.take(k))
+		if actual!=r: return row
+		if not a.read(edit dst: dst.as_mut_slice().take_mut(r)): return row
+		for j in 0..<r:
+			if dst[j]!=data.read_u32_le(p): return row
+			p+=4
+	return 0

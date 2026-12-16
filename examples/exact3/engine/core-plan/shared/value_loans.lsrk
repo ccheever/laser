@@ -1,0 +1,51 @@
+from "records.lsrk" import PlanValue, PlanValuesSlot
+from "values.lsrk" import plan_value_unit, plan_value_retain, plan_value_release
+from "value_loan_types.lsrk" import CpValueLoan
+
+// All values belong to the same caller-owned plan store. Retaining
+// first makes a self assignment valid even with a sole live holder.
+pub fn cp_loan_write(edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], index, slot: u32, present: bool, value: PlanValue) -> bool:
+	facets no_gc, fuel
+	if index>loans.len: return false
+	if index<loans.len and loans.at(index).slot!=slot: return false
+	var next=CpValueLoan(slot:, present:, value: plan_value_unit())
+	if present:
+		if not plan_value_retain(edit slots:, v: value): return false
+		next.value=value
+	var accepted=false
+	if index==loans.len:
+		accepted=loans.push(next)
+	else:
+		let old=loans.at(index)
+		if not old.present or plan_value_release(edit slots:, cells:, v: old.value):
+			loans[index]=next
+			accepted=true
+	if not accepted and present:
+		let released=plan_value_release(edit slots:, cells:, v: value)
+	return accepted
+
+// A borrowed descriptor is valid until replacement or clear. Retain
+// before crossing either boundary or publishing into another owner.
+pub fn cp_loan_get(loans: Arena[CpValueLoan], index, slot: u32, edit value: PlanValue) -> bool:
+	facets no_gc
+	if index>=loans.len: return false
+	let row=loans.at(index)
+	if not row.present or row.slot!=slot: return false
+	value=row.value
+	return true
+
+pub fn cp_loan_clone(loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], index, slot: u32, edit value: PlanValue) -> bool:
+	facets no_gc
+	var payload=plan_value_unit()
+	if not cp_loan_get(loans:, index:, slot:, edit value: payload): return false
+	if not plan_value_retain(edit slots:, v: payload): return false
+	value=payload
+	return true
+
+pub fn cp_loans_clear(edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue]) -> bool:
+	facets no_gc, fuel
+	while loans.len>0:
+		let row=loans.at(loans.len-1)
+		if row.present and not plan_value_release(edit slots:, cells:, v: row.value): return false
+		loans.pop()
+	return true

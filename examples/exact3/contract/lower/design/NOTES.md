@@ -8,7 +8,22 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
-On e8e8008207, design imports occurrences, expansion, design and
+### Scan visits on 03cc742837
+
+The three Node::walk consumers use cl_view_next with lists off.
+The adapter lends actual child lists breadth first, including empty
+arms. Each call builds a distinct forest. Source IDs are indices
+within that forest. The untyped walks have no frame changes. Named
+class reads use cl_filter_declare and cl_filter_class on the raw
+pre-bind declaration. Explicit names suppress every matching row.
+Supply the checked component and expansion handles with lexical
+frames, inferred type IDs and the shapes for each scoped visit.
+The view rows cannot infer Each and Match bindings or synthesize
+the compiled child. The checked file must outlive these visits.
+The class owner must supply ternary pairing, side defaults and
+refusals. The SVG and grouped-style checks still need typed values.
+
+The design group imports occurrences, expansion, design and
 theme through imports.txt. Stage shared/design.lsrk as design_state
 to leave the root module name available. The shared occurrence and
 expansion indices now distinguish visits and first owners. For
@@ -19,6 +34,19 @@ only deduplicate the collected literals. They cannot stand in for
 syntax equality. The standalone read receives a merged declaration
 list and no motion result. Entry must supply the original source
 handles and an actual motion completion for cross-pass reuse.
+
+### File, attribute and expression projection
+
+cl_theme_document accepts the syntax document lease inputs with
+a final File row. The design projection contains fields 15, 16,
+17 and 19, the inline theme, app design, package designs and library
+packages. It indexes attributes in declaration order, allocates
+distinct visits and emits only string-valued entries. All authored
+names shadow role aliases, including a later or skipped entry.
+The ordinal includes skips. The syntax owner must lend the full
+published revision with original expression IDs before an expanded
+visit can obtain checked facts. This projection is deliberately
+restricted to the fields read by the design consumers.
 
 ### Declaration and lint handoff
 
@@ -32,6 +60,9 @@ typeface entry creation and binding.
 
 ### Package handoff
 
+cl_theme_document reads the File package declarations in source order
+and matches the optional package string against the library list by
+exact bytes. The output feeds both API checks and package_sources.
 The merged source packet identifies a band and preserves the initial
 app token and icon names across every package. K remaps all name,
 value and when lines and suppresses whole overrides. Please lend the
@@ -42,6 +73,7 @@ that band order. Source IDs alone cannot supply those element bodies.
 
 Pass admitted rows in declaration order with name, role, default,
 kind, inherited bit and tuple end. Every identity uses one text pool.
+cl_measures_add stores defaults first and removes repeated CSS IDs.
 The output triples carry target, default and distinct end. The job
 needs the original checked generation across scale and typeface
 requests and the final Plan writer. The shared store holds text IDs,
@@ -49,6 +81,7 @@ so entry must retain the rendered CSS pool through that last request.
 
 ### Scheme handoff
 
+The scheme caller reads the same indexed File fields as the app.
 The K job uses the app prefix and first package position in the
 merged token list. It selects aliases and modes with the original
 alpha bits and returns both name and CSS IDs from the shared store.
@@ -57,6 +90,22 @@ checked Forma value and CSS tables in the same generation. A phase or
 a name cache cannot determine the color of a folded expression.
 
 ### Retained handoff
+
+In the standalone ABI lend six intent words through the actual bind.
+The last three carry mismatches for declared observations, views and
+carried rows. cl_theme_commit_scan reconstitutes the offered scan,
+checks the action with cl_scan_request, admits a bound result through
+cl_scan_bind and returns the read and publication handles before
+dropping the local loan. No output is published on a failed bind.
+The Rust caller owns the long-lived payloads, including the old and
+fresh typing slots. The private fields of rows::Typing and
+rows::Declared do not expose a checked file, scope or font directory.
+Have entry lend one live ClScanOwner and the matching checked
+generation across requests, with a different one for before.
+See oracle/loans.lsrk for the checked file, lexical and local type
+lookups, private builder, captured typing and font stack handoff.
+Those two cases are K-only. They do not recover the Rust tables.
+
 
 An offer now lends ordered carried rows, each with a shared name,
 positional span equality class, written bit and expression equality
@@ -71,13 +120,13 @@ still invokes the pinned rows provider for that grouped scan.
 
 ### Combined build
 
-At e8e8008207 the parent groups.assemble() stops in canonical_vendor
-on controls/vendor/color/common.lsrk versus vendor/color/common.lsrk.
-Please reconcile these copies or review the difference in the parent.
-The design group has no local vendor override. Its two private capture
-helpers are now cl_design_snapshot_equal and cl_design_capture_slots.
-The shared cl_design_reuse and cl_design_publish calls must retain
-their original names in the aggregate.
+The parent resolved the earlier vendor mismatch. The standalone
+graph stages scan_ops using the lead's production selector. The
+name cl_design_scan_policy distinguishes that sibling's copy of
+our decision from the root ABI entry. The matching call and import
+are qualified in scratch only. The flattened build keeps the
+published names. The params sibling includes the motion policy and
+reachable base functions, avoiding a second copy of the Forma types.
 
 No layout change requested. The group borrows the declared font, view,
 attribute and expansion generations. Intern structurally equal payloads
@@ -201,3 +250,27 @@ packets with lengths, props, required keys and events. K compares
 them and writes the retained read slot followed by published rows and
 the read that supplies left. Zero publication slots preserve both
 caller fields. The opaque snapshots must stay valid through bind.
+
+For cl_theme_document lend the syntax row, cell, range, kind, edge
+and UTF-8 arrays from the same projection. Reserve four header words,
+two per package and four per inline entry. Return CL_NONE on refusal.
+Otherwise the result counts emitted strings. The header carries app
+and theme row IDs, app source ID and package count. Package pairs
+hold source ID and library membership. Token rows hold one-based
+declaration ordinal, name range ID and half-open CSS byte bounds.
+The standalone caller reserves input text length plus 256 bytes per
+syntax row for CSS. Discard the output on refusal.
+
+For cl_theme_view_walk encode one kind and child count per provider
+row in breadth-first order including a list root. Reserve one output
+word per row. The result counts returned source ordinals in preorder,
+omitting lists and optionally all non-elements. cl_theme_class_rows
+uses one shared name interner for the class and explicit names. For n
+class entries lend n raw, 4n projection, n kept and n output words.
+The result counts surviving ordinals. CL_NONE refuses either request.
+
+A committing caller lends six intent words to cl_theme_retained_inputs.
+Keep the five-word offer or empty slice unchanged for cl_theme_commit_scan.
+Pass the action, bound result handle and three writable capture words.
+On success the result is the bound handle. Keep the original read and
+grouped payloads live across both calls. CL_NONE invalidates all output.

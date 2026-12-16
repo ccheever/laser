@@ -15,8 +15,7 @@ mcp.lsrk	152	false	true	The previous close of item132 has rejected a short loan.
 tool_schema.lsrk	55	<	<=	A successful parameter schema includes at least its root node. Its returned word cursor cannot be zero.
 tool_schema.lsrk	117	<	<=	A successful result schema includes at least its root node. Its returned word cursor cannot be zero.
 routes.lsrk	129	end==pattern.len	false	At the last segment, advancing past its end exits the loop with the same arguments. No later code reads pos. An admitted result includes both the original pattern and a template at least as long, so the pattern fits twice in a u32-sized byte loan and end+1 cannot overflow.
-agent_manifest.lsrk	71	false	true	A failed field copy sets used[2]. The enclosing tool close tests the same flag and returns -1 without committing either cursor.
-agent_manifest.lsrk	98	id==4294967295	false	Successful extraction appends one row with name at start+6. Its handle is exactly the lookup key in the fresh batch.
-agent_manifest.lsrk	105	<	<=	A directory of eight words cannot contain a tool. Both paths reject ordinal zero.
-agent_manifest.lsrk	135	<	<=	Even the absent-return schema writes a nonempty object and returns a positive word cursor.
+agent_manifest.lsrk	50	<	<=	A successful cli_tool_signature closes a root object with six fields. The word count is positive. Every failure returns a negative value.
+agent_manifest.lsrk	52	<	<=	A successful cli_face_digest hex-encodes a 32-byte hash into 64 bytes. Errors return a negative value and zero is unreachable.
+agent_manifest.lsrk	106	id==4294967295	false	Successful extraction appends one row with name at start+6. Its handle is exactly the lookup key in the fresh batch.
 web.lsrk	83	<	<=	The extra node is the tools array header immediately after shapes. Only shape children can be marked. Its mark is zero and its next offset exits the loop. The extra index increment is dead.

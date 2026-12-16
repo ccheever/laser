@@ -43,11 +43,18 @@ def check_projects():
     rustc('projections','projections','-L','native=.','-l','static=web','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
     rows=run(2,'projection_answers',['./projections'])
+    selected=''.join(v for v in rows.splitlines(True) if v.startswith('selected\t'))
+    rows=''.join(v for v in rows.splitlines(True) if not v.startswith('selected\t'))
+    assert selected==(oracle/'web_rows/tuples.tsv').read_text() and selected, 'changed public web tuples'
+    (work/'web_rows.tsv').write_text(selected)
+    evidence['rungs']['2'][-1]['public_tuples']=len(selected.splitlines())
     assert rows==(oracle/'projections.tsv').read_text() and rows, 'changed Rust projections'
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()))
     run(2,'generate_projects',['python3','projection_replay.py'])
     for module in ('manifest_value','projection','web','mcp'):
         replay(module)
+    run(2,'generate_web_rows',['python3',oracle/'web_replay.py'])
+    replay('web_rows')
     run(2,'control_projects',['./projections','control'])
     for name in (work/'project_entries.txt').read_text().splitlines():
         response=run(2,'bypass_'+name,['./projections',name],exits=(7,))
@@ -66,7 +73,7 @@ def replay(module):
     assert [test['name'] for test in entry['tests'] if test['status']=='passed']==tests
     assert report['passed']==len(tests)
     evidence['rungs']['2'][-1].update(passed=len(tests),tests=len(tests),arms=report['arms'])
-    builder=arena_commands if module in ('web','projection','agent_manifest') else commands
+    builder=arena_commands if module in ('web','web_rows','projection','agent_manifest') else commands
     build,execute=builder(str(work/module),'--release')
     run(1,'wasm_build_'+module,build)
     names=run(2,'wasm_replay_'+module,execute)
@@ -127,7 +134,10 @@ def check_manifest():
     assert response.strip()=='mismatch agent_manifest'
     evidence['rungs']['2'][-1]['refused']=True
 
-
+    for probe in ('skip_commit','replace_commit','replace_tool'):
+        refusal=run(2,probe,['./manifest_cases',probe],exits=(7,))
+        assert refusal.strip()=='mismatch '+probe
+        evidence['rungs']['2'][-1]['refused']=True
     text=run(2,"generated_manifests",["./manifest_cases","sweep"])
     match=re.search(r"seed (\w+) manifests (\d+) errors (\d+) sends (\d+)",text)
     assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2])

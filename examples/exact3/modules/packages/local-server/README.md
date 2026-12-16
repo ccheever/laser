@@ -84,7 +84,7 @@ a limitation for very large inputs. Malformed row counts, short reads
 and exhausted counters have direct boundary tests. These functions are
 internal kernels with caller capacity requirements.
 
-Build order is the doubles admission predicate, base 006 radix, ASCII,
+Build order is the doubles admission predicate, base 007 radix, ASCII,
 text and codec, then local files in lexical order. The full top-level
 door, schema and doubles K snapshots are vendored unchanged. The Rust
 suites own the live dependencies in integration. No local stand-in
@@ -124,13 +124,15 @@ Host information, test paths and thread scheduling can differ.
   untested.
   A separate example compares the two reducer overflow panics, nearby
   successes and host refusal in the reference and the K overlay.
-  On a Mac with xcrun, the gate also invokes the normally ignored Swift
-  test separately against the same integrated auth-session test binary.
+  On macOS the Swift case must pass separately against the integrated
+  auth-session test binary. Missing xcrun on macOS fails the check.
+  On other systems the runner prints SKIP with the test name and reason
+  and records them in dependent_hourly.
 * `./check.sh integrate` builds the library and runs the original Rust
   suites, the reducer limit example and the adapter controls. It also
   substitutes a correct Rust answer for nativeListenerPort in scratch.
   The JNI test must still pass and the per-invocation check must reject
-  the substitution. A separate binary tests 26 individual changes to K
+  the substitution. A separate binary tests 47 individual changes to K
   results across all 15 FFI and wake bindings, including the indirect
   session lookup. Every named test must pass first, reach the changed
   result and then fail. See [the audit response](AUDIT-RESPONSE.md).
@@ -142,6 +144,12 @@ Host information, test paths and thread scheduling can differ.
   reports. It checks the compiler pin and binary digest, sample size, hash of the selected
   program and each affected line. Every survivor needs an explanation.
   The sample is 40 faults each for wake and FFI, up to five elsewhere. Use the default command for a clean audit.
+* `./check.sh reuse` repeats the build and all comparisons and controls.
+  It verifies the archived sweep in oracle/scan.json against the joined
+  K digest, every local K file, vectors, replay tests, mutation driver,
+  Wasm runner, report and exception ledger. It checks each selected
+  program hash and refusal count. The sweep retains its own compiler pin
+  and executable digest. Use the default command for fresh sampling.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
   alternating elapsed times per call with process peak RSS. The output directory receives baseline.json.
 
@@ -167,14 +175,14 @@ also have distinct counts under `wake_arguments`.
 ## Physical source lines
 
 The local implementation has 1,070 K lines. Unchanged vendor files add
-10,932 K lines. Scaffolding is excluded from coverage.
+11,319 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
 | Rust adapter in oracle/adapter | 1,933 |
-| Rust oracle, generator, traces, controls and benchmark | 1,197 |
+| Rust oracle, generator, traces, controls and benchmark | 1,301 |
 | K comparison and private tests | 573 |
-| Python drivers, including integration | 719 |
+| Python drivers, including integration | 794 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 

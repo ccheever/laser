@@ -130,6 +130,12 @@ fn marker_error(context: &str, id: u32, missing: bool) -> String {
     }
 }
 
+// ICU names the request kind: the marker is present, the entry is not.
+fn identifier_error(context: &str, id: u32) -> String {
+    let [a, b, c, d] = id.to_be_bytes();
+    format!("{context}: ICU4X data error: Missing data for identifier (marker: DataMarkerId {{ hash: [116, 100, 109, 104, {a}, {b}, {c}, {d}] }})")
+}
+
 fn status(
     n: i64,
     tag: &str,
@@ -211,6 +217,8 @@ impl IntlCatalogue {
                     rc == 4,
                 ))
             }
+            7 => return Err(identifier_error("load IanaParser from icu.postcard", 3297959133)),
+            8 => return Err(identifier_error("load CaseMapper from icu.postcard", 4057191413)),
             6 => return Err("load IanaParser from icu.postcard: ICU4X data error (marker: DataMarkerId { hash: [116, 100, 109, 104, 196, 146, 220, 221] }): Missing checksum".into()),
             2 | 5 => {
                 return Err(marker_error(

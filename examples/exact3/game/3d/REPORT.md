@@ -1834,3 +1834,51 @@ at the last mutation batch and stopped the first provider refresh
 during clusters. Both exited 143. Neither establishes a pass. The
 replacement checks use the compiler merged at e8e8008207, the same
 provider manifest and the same base snapshot for each revision.
+
+## Initial model work result and the version 2 audit
+
+The first model check finished at 15:58 with exit 0. Across 13 groups
+it counted 368 batches, 1,517 directed edits and 441 early returns.
+The three suppressed K calls failed the original stand-in comparison.
+The native library and the Wasm suite predate the compiler switch,
+but the last mutation batches ran across it. This is a diagnostic
+result only. Adoption uses the replacement run.
+
+Compiler 3214567e reports each entry and test status. All test calls
+here name one file. The new validator rejected a missing entry, a
+wrong path, a skipped test, an invalidated entry, a mismatched count,
+an entry error, a false success flag and a rejected entry. The first
+geometry check on this compiler ran 45 tests plus 158 directed edits.
+Lean approved 1,202 sites with 415 residuals on each target. This
+is one more approval than the earlier geometry run.
+
+## Unfiltered development and timing on 3214567e
+
+At 16:09 the unfiltered 3D and sky development run against the refreshed
+library exited 101 again. The eight programs reported 354 passes, 44
+ignores, one failure and zero filters. The same 293 distinct producer
+callers were observed. The selected release run is separate.
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 84.86s
+```
+
+All four benchmark commands passed. The [timing table](research.md)
+links to eleven pairs per workload on this compiler. The shader,
+cascade and local-light timings regressed against Rust. The boulder
+sample had a large change in the repeated Rust control. Only this
+workload showed a difference in peak resident bytes.
+
+## Provider comparison at 16:39
+
+The 16:38 merge added 30 unmodified modules and updated four more.
+The [comparison](oracle/provider-refresh.json) pins both manifests.
+The combined check compiled against the 383-file manifest. After
+refreshing to 413 files I composed all 13 production units and their
+13 replay suites again. Every one was byte-identical to the input
+of its original compiler invocation. The three schema inputs also
+matched. The new vendor and assignment audit, including 91 record
+round trips and edits on both targets, passed on the refreshed tree.
+The combined receipt keeps the count from the original invocation.

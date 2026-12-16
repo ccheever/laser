@@ -1,0 +1,110 @@
+record GDSip:
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	tail: u64
+	count: u64
+
+record GDReader:
+	absolute: u64
+	pos: u32
+	code: u32
+	at: u32
+	why: u32
+	ty: u64
+	tag: u32
+	steps: u64
+	fault: u32
+	reads: u32
+	written: u32
+
+record GDSeq:
+	len: u32
+	empty: u64
+
+record GDHint:
+	extent: bool
+	low: u64
+	high: u64
+	has_step: bool
+	step: u64
+	group: u32
+	kind: u32
+
+record GDTold:
+	default_bytes: u32
+	unit_name: u32
+	about: u32
+
+record GDFields:
+	form: u32
+	first: u32
+	count: u32
+	marked: bool
+
+record GDAbout:
+	kind: u32
+	name: u32
+	cap: u32
+	child: u32
+	count: u32
+	hint: u32
+
+record GDRow:
+	name: u32
+	shape: u32
+	kind: u32
+	keys: u32
+	count: u32
+	bake: u32
+	inline_value: bool
+	owned: bool
+	copyable: bool
+
+record GDFragment:
+	code: u32
+	text: u32
+	first: u32
+	count: u32
+
+record GDClamp:
+	bits: u64
+	code: u32
+
+record GDTree:
+	root: u32
+	free: u32
+	used: u32
+	len: u32
+	limit: u32
+	comparisons: u64
+	moves: u64
+	visited: u64
+	code: u32
+	old: u64
+	found: bool
+
+record GDMigration:
+	source: u64
+	destination: u64
+	keep: bool
+	typed: bool
+	old: u32
+	current: u32
+
+record GDReport:
+	records: u32
+	fields: u32
+	work: u64
+	code: u32
+
+record GDOrder:
+	width: u32
+	start: u32
+	a: u32
+	b: u32
+	at: u32
+	left: u32
+	right: u32
+	request: u32

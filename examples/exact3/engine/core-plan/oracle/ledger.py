@@ -26,8 +26,11 @@ def render(rust):
         assigned.update(owned)
         for path in owned:
             paths[path].update(status="untouched", rung="0", k_paths="", notes=name)
-        # The lead's index harness and its ledger live at the crate root.
-        ledger = Path("coverage.csv") if name == "index" else Path(name, "coverage.csv")
+        # The original index ledger predates the handoff. A group
+        # ledger replaces it atomically, never combining two claims.
+        ledger = Path(name, "coverage.csv")
+        if name == "index" and not ledger.exists():
+            ledger = Path("coverage.csv")
         if not ledger.exists():
             assert not Path(name).is_dir(), f"missing {ledger}"
             continue
@@ -48,8 +51,13 @@ def render(rust):
                 locations.append(entry.as_posix())
             record["k_paths"] = ";".join(locations)
             paths[path].update(record)
+        if name == "index":
+            assert seen == owned, (ledger, owned - seen)
     assert assigned == paths.keys()
-    assert claims == {Path("coverage.csv"), *Path(".").glob("*/coverage.csv")}
+    expected = set(Path(".").glob("*/coverage.csv"))
+    if Path("index/coverage.csv") not in expected:
+        expected.add(Path("coverage.csv"))
+    assert claims == expected
     output = io.StringIO()
     writer = csv.DictWriter(output, rows[0].keys(), lineterminator="\n")
     writer.writeheader()

@@ -1,0 +1,91 @@
+from "text.lsrk" import base_validate
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+// Keys can contain escapes. Decode only enough bytes for app or id.
+fn ses_origin_key(s: Slice[u8], at: u32, key: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: buf.as_mut_slice())
+	return n==as_i64(key.len) and buf.as_slice().eq_at(0,key)
+
+// Serde Value retains the last occurrence of each decoded key. Defer
+// copying the ID until the entire document including its suffix passed.
+// 0 missing or empty, -1 short loan, -2 invalid UTF-8, -16..-35 JSON.
+// The one-word cursor gives the serde error byte position.
+@export_abi
+pub fn ses_origin_manifest(s: Slice[u8], edit cursor: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if cursor.len==0: return -1
+	cursor[0]=0
+	if base_validate(s)!=as_u64(s.len): return -2
+	var state: FixedArray[u32,135]=fixed_new()
+	var want_app=false
+	var inside=false
+	var want_id=false
+	var found=s.len
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0: break
+		if tag>=16:
+			cursor[0]=state[0]
+			return 0-as_i64(tag)
+		let depth=state[1]
+		let at=state[3]
+		if want_app:
+			inside=tag==3
+			found=s.len
+			want_app=false
+		else if want_id:
+			found=s.len
+			if tag==6: found=at
+			want_id=false
+		else if tag==5:
+			if depth==1: want_app=ses_origin_key(s:, at:, key: b"app")
+			if depth==2 and inside: want_id=ses_origin_key(s:, at:, key: b"id")
+		else if depth==1 and tag==4: inside=false
+	if found==s.len: return 0
+	return base_unquote(s:, start: found, edit next: cursor, edit dst:)
+
+// 0 match, 1 missing, 2 conflict.
+@export_abi
+pub fn ses_origin_identity(authored, compiled: Slice[u8]) -> u32:
+	if authored.len==0 or compiled.len==0: return 1
+	if authored.len==compiled.len and authored.eq_at(0,compiled): return 0
+	return 2
+
+// A Path::components walk collapses redundant separators and interior
+// dots, preserving parent components even when they lead outside.
+@export_abi
+pub fn ses_origin_path(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if path.len==0 or path[0]!=47: return -2
+	if dst.len==0: return -1
+	dst[0]=47
+	var n: u32=1
+	var separated=true
+	for i in 1..<path.len:
+		if path[i]==47:
+			separated=true
+			continue
+		if separated:
+			if path[i]==46 and (i+1==path.len or path[i+1]==47): continue
+			if n>1:
+				if n>=dst.len: return -1
+				dst[n]=47
+				n+=1
+			separated=false
+		if n>=dst.len: return -1
+		dst[n]=path[i]
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn ses_origin_parent(path: Slice[u8]) -> u32:
+	facets fuel
+	var i=path.len
+	while i>1:
+		i-=1
+		if path[i]==47: return i
+	if path.len>1: return 1
+	return 0

@@ -9,9 +9,12 @@ callback interface requests the next key by index. Clocks return their
 next state by value. The owner of the sample loan keeps clip bytes alive.
 The delivery writer returns an unpublished prefix on insufficient space.
 
-The adapter retains Rust clip construction, contents and codecs, named
-channel and event dispatch, root transforms, World registration and
-queries, and the error display layer. Rust supplies the named sample
+K checks complete drafts and orders markers. It sorts clip and space
+directories, checks collisions and validates space membership and geometry.
+K requests marker indices, controls seam and turn behavior, and accumulates
+root motion. The host invokes the sink and applies changes to the World.
+Rust retains draft construction, content storage, codecs, cross-clip views,
+registration, queries and error display. Rust supplies the named sample
 table. For the separate indexed example, K reads an embedded model,
 samples the poses, adds the rotation words and drives the timing requests.
 The CLI still needs a host for clock reads and formatted output.
@@ -48,7 +51,7 @@ refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
 For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 24 --run 'python3 -B oracle/mutate.py'`
+`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
 for each top-level implementation file. For both indexed files append `indexed` to the Python command.
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
@@ -64,8 +67,8 @@ signed zeros, compare by bits. Wire data keeps every bit of a NaN payload.
 The seeded checks compare one million spring prefixes and one million
 model admission decisions with the unmodified Rust readers.
 
-The harness and replay contain 2022 lines, the adapter contains
-378 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
+The harness and replay contain 2574 lines, the adapter contains
+555 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 
@@ -80,8 +83,9 @@ unchecked Rust symbol remains external. The request interface
 The table covers the Rust surface, including planned names. Consult the
 [ledger](coverage.csv) for the implemented subset. A planned name alone
 does not imply a callable function. Shared core declarations are vendored
-unchanged. The production modules avoid imports so private types can cross
-the joined source and the same file can build for Wasm.
+unchanged. New numeric rows have one public definition and explicit imports.
+The harness expands them once into the ordered native and Wasm joins,
+which also contain private vendor types.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -116,3 +120,8 @@ the joined source and the same file can build for Wasm.
 | refusal | typed errors and fragments | gcx_receipt | String and child receipt ranges reference a separate payload. |
 | examples | clips_digest and main | gcx_digest, gcx_print_digest | Consume the sample words and render a hexadecimal line. |
 | examples | indexed_fixture, run, indexed_frames | gcx_fixture, gcx_indexed_frames, gcx_record_frames, gcx_reading, gcx_complete_reading | Static model bytes, local poses and value-state clock requests. |
+| clip | Draft.finish and decoded validation | gcx_markers, gcx_draft | Borrow numeric key and channel rows and a UTF-8 pool. Return the first error by channel and index. |
+| library | Library.of, id, clip, space_id, space | gcx_directory, gcx_duplicate, gcx_named, gcx_search | K orders both directories and checks the name on a hash match. Rust gathers the payloads in that order. |
+| library | Space.check | gcx_admit | K looks up each clip in the same sorted directory before checking lines or triangles. |
+| sample | Cursor.sample followed by one named read | gcx_named_sample | The host keeps the contiguous name and key loans alive. |
+| play | travel and emit | gcx_walk, gcx_stretch, gcx_emit_begin, gcx_emit_next, gcx_root_delta | K retains both distance words, sends ordered marker requests and sums the root deltas. |

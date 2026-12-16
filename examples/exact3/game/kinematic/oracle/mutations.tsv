@@ -41,4 +41,6 @@ if s.met>2: v=kin_crease(v:, m: s.c, n:)	if s.met>2: v=kin_crease(v:, m: s.b, n:
 if dst.len<24: return 0	if dst.len<23: return 0
 return distance>least or	return distance>=least or
 if penetrating: return x>y	if penetrating: return x<y
-if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)	if parts.at(i)!=parts.at(j): return parts.at(i)>parts.at(j)
+if a.part!=b.part: return a.part<b.part	if a.part!=b.part: return a.part>b.part
+row.sequence=i	row.sequence=0
+if not penetrating:	if true:

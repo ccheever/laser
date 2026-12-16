@@ -2,7 +2,8 @@ import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from build import libraries
 from join import join
-from replay import vectors, checked, packed, unpack
+from boundary import checked
+from replay import vectors, packed, unpack
 from queries import stage_queries,event_case
 from cases import cases
 from mutations import audit, semantic
@@ -38,6 +39,11 @@ def run(rung,name,args,refuse=False):
         data=json.loads(s)
         for key in ('passed','failed','arms','fuel_exhausted'):
             if key in data: entry[key]=data[key]
+        # An entry error or an invalidated native run leaves failed at 0.
+        # A refused fault must be a wrong result in a completed run.
+        states=[(e['path'],e['status']) for e in data['entries']]
+        assert data['test_report_version']==2 and data['entry_errors']==0 and states==[(args[2],'complete')],s[-900:]
+        assert data['ok']==(not refuse) and data['ok']==(result.returncode==0),s[-900:]
     if refuse:
         assert result.returncode!=0 and entry.get('failed',0)>0 and not entry['fuel_exhausted'],s[-900:]
         entry['refused']=True

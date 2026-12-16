@@ -124,7 +124,9 @@ pub fn agent_manifest(p: &Plan) -> Result<AgentManifest, String> {
             )
             .unwrap();
             if size != -1 {
-                assert!(size >= 0);
+                if size < 0 {
+                    return Err(String::from("invalid tool transaction"));
+                }
                 break;
             }
             cap = crate::agent_transport::grow(cap);

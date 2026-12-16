@@ -1,0 +1,72 @@
+// One packed request per outstanding loader start. The descriptor
+// bank has [ID, length count, byte count, lengths...] per request.
+// The payload bank concatenates method, URL, header pairs and body.
+pub record AhPacketBank:
+	words: u32
+	bytes: u32
+
+pub record AhPacketRange:
+	first: u32
+	after: u32
+	start: u32
+	end: u32
+	found: bool
+
+pub fn ah_packets_create() -> AhPacketBank:
+	return AhPacketBank(words:0,bytes:0)
+
+pub fn ah_packets_find(s: AhPacketBank,meta: Slice[u64],id: u64) -> AhPacketRange:
+	facets fuel
+	requires s.words<=meta.len
+	var first: u32=0
+	var start: u32=0
+	while first<s.words:
+		if s.words-first<3: break
+		let n=meta[first+1]
+		let size=meta[first+2]
+		if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+		let after=first+3+as_u32(n)
+		let end=start+as_u32(size)
+		if meta[first]==id: return AhPacketRange(first:,after:,start:,end:,found:true)
+		first=after
+		start=end
+	return AhPacketRange(first:,after:first,start:,end:start,found:false)
+
+pub fn ah_packets_fit(words,bytes: u64) -> u64:
+	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+	return (words<<32)|bytes
+
+pub fn ah_packets_extend(edit s: AhPacketBank,edit meta: Slice[u64],edit data: Slice[u8],id: u64,lengths: Slice[u64],src: Slice[u8]) -> u64:
+	facets fuel
+	requires s.words<=meta.len
+	requires s.bytes<=data.len
+	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+	var left=src.len
+	for i in 0..<lengths.len:
+		if i==2: continue
+		if lengths[i]>as_u64(left): return 0xffffffffffffffff
+		left-=as_u32(lengths[i])
+	if left!=0: return 0xffffffffffffffff
+	let words=as_u64(s.words)+3+as_u64(lengths.len)
+	let bytes=as_u64(s.bytes)+as_u64(src.len)
+	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+	meta[s.words]=id
+	meta[s.words+1]=as_u64(lengths.len)
+	meta[s.words+2]=as_u64(src.len)
+	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+	for i in 0..<src.len: data[s.bytes+i]=src[i]
+	s.words=as_u32(words)
+	s.bytes=as_u32(bytes)
+	return 0
+
+pub fn ah_packets_remove(edit s: AhPacketBank,edit meta: Slice[u64],edit data: Slice[u8],id: u64) -> bool:
+	facets fuel
+	requires s.words<=meta.len
+	requires s.bytes<=data.len
+	let r=ah_packets_find(s:,meta:,id:)
+	if not r.found: return false
+	for i in r.after..<s.words: meta[r.first+(i-r.after)]=meta[i]
+	for i in r.end..<s.bytes: data[r.start+(i-r.end)]=data[i]
+	s.words-=r.after-r.first
+	s.bytes-=r.end-r.start
+	return true
