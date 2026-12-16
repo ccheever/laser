@@ -24,6 +24,9 @@ mod probe;
 mod settle;
 #[path = "decision/static_page.rs"]
 mod static_page;
+pub fn batch(i: usize) {
+    settle::batch(i);
+}
 pub fn run() -> Counts {
     let mut c = Counts::new();
     for f in [

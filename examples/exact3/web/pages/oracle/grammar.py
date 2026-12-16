@@ -17,7 +17,7 @@ def build(work,run):
     log=run('cargo','build','--locked','--offline','--manifest-path',manifest,
             '--target-dir',work/'json-target','--release','-p','exact-diag','-p','exact-plan','-p','exact-route','--lib','--message-format=json')
     dirs=set()
-    lib=plan=route=None
+    lib=plan=route=serde=None
     for line in log.splitlines():
         item=json.loads(line)
         if item.get('reason')!='compiler-artifact': continue
@@ -26,6 +26,7 @@ def build(work,run):
             if file.suffix in ('.so','.dylib','.dll','.rlib'):
                 dirs.add(file.parent)
             if file.suffix=='.rlib':
+                if item['target']['name']=='serde': serde=file
                 if item['target']['name']=='exact_route': route=file
                 if item['target']['name']=='exact_plan': plan=file
                 if item['target']['name']=='serde_json':
@@ -34,8 +35,8 @@ def build(work,run):
                     # The web and diag crates use the sorted map encoding.
                     assert 'preserve_order' not in item['features']
                     lib=file
-    assert lib and plan and route
+    assert lib and plan and route and serde
     deps=[s for path in sorted(dirs) for s in ('-L','dependency='+str(path))]
     import controls
     run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/generated.rs','--extern','serde_json='+str(lib),
-        '--extern','exact_plan='+str(plan),'--extern','exact_route='+str(route),*deps,'-L',work,'-lstatic=pages','-o',work/'generated',env=controls.instrument(work))
+        '--extern','serde='+str(serde),'--extern','exact_plan='+str(plan),'--extern','exact_route='+str(route),*deps,'-L',work,'-lstatic=pages','-o',work/'generated',env=controls.instrument(work))

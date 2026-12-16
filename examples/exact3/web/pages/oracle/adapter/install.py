@@ -19,9 +19,18 @@ def head():
     s=lines('head')
     return part('head')+'\n'+part('query')+s(84,118)+part('documents')+s(311)
 
+def reason_types(original):
+    # Preserve Rust input types, remove every field attribute and derive
+    # used by the original serializer. Oracle and adapter use the same cut.
+    body=re.sub(r'(?m)^[ \t]*#\[serde\(.*\n','',original.replace(', Serialize)',')'))
+    return body.rstrip()[:-1]+'    Settled { code:u32 },\n}\n'+part('reason')
+
 def native():
     s=lines('native_route')
     types=s(1,126).replace('matches!(self, Self::Static)','k::web_pages_is_static(tag(Some(self))).unwrap()')
+    prefix=types[:types.index('#[derive(Clone, Debug, PartialEq, Eq, Serialize)]')]
+    end=types.index('/// What region splitting')
+    types=prefix+reason_types(types[len(prefix):end])+types[end:types.index('pub(crate) struct RouteRecord')]
     # Dependency services: source map, ordered opcode reads, engine
     # visibility and evaluation. Original proof scheduling remains explicit.
     visible=s(427,451)

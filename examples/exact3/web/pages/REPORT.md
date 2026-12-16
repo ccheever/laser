@@ -1,10 +1,9 @@
 # Web pages handoff
 
-**Partial port. The clean differential passed. Full comparison exited 1.**
-The linked web suite had an extra mechanism matrix failure on both
-attempts. The stock binary also exhibited the same class of failure in
-isolation. Rung 3 remains blocked. This round addresses the second
-independent audit on compiler 3214567e.
+**Partial port. The differential comparison passed. Rung 3 remains blocked.**
+The unchanged whole check ran first on compiler 3214567e.
+Subsequent full comparisons reused those stock logs in the same scratch
+directory with `./check.sh compare`. The suites still have stock failures.
 
 | Evidence rung | Files | Rust lines |
 |---|---:|---:|
@@ -23,91 +22,51 @@ the reference failure.
 
 ## Changes and verification
 
-The check compiles 26 decisions from the assigned Rust sources with
-fixture providers, checks drift in all vendored K groups and reuses
-mutation outcomes only with matching inputs. The new location sources
-feed the separate overlay and the linked route library. Long keys are
-ranked in fragments, publication rows are sent in bounded batches, and
-unrelated file bodies stay outside the routes.json update. Tiny fragment
-budgets exercise Unicode boundaries, equality, order, redirects, limits
-and publication bytes. No physical 4 GiB allocation was tested.
+K now groups shell sources and publication targets in a WebRouteRecord arena, requests missing proofs in source order and writes all 15 reason variants through base JSON. No source row was promoted.
 
-Both targets verified with 679 Lean approvals and 254 residual checks.
-The native location overlay verified with 2,685 approvals and 325 residual
-checks, up from 2,609 and 322 before the refresh. It passed the same four
-active tests with the same total of 6,671 calls.
-The Rust comparisons passed on 1,000,000 generated ids and 1,062,500
-grammar iterations. The latter include 1,000,000 publication inputs
-and 62,500 malformed UTF-8 inputs. There were 779,235 successful map
-comparisons and 220,765 matching refusals. Diagnostic escaping matched
-Rust on 1,112,064 Unicode scalar values. All 33 native bypass probes
-were detected. The decision comparators made 21,779 calls. The three provider examples passed.
+Both targets verified. Native had 795 Lean approvals and 299
+residual checks. Wasm had 795 and 299. All 352 tests passed
+on native-o3, ASan/UBSan and Pilot, with 352 passes on Wasm.
 
-All 348 tests passed on native-o3, ASan/UBSan, Pilot and Wasm.
-The replay refused 62 export changes, 62 default returns, nine audit
-changes and the root control. The current-pin mutation records comprise
-40 edits per implementation file. Of the 320 edits, 316 were refused
-and four were equivalent. Half the records reuse the unchanged sweeps
-from the first round on this pin. See [the audit response](AUDIT-RESPONSE.md)
-for the individual findings and the [equivalence ledger](mutation-survivors.tsv)
-for boundary arguments.
+Rust comparisons covered 1,000,000 generated ids, 1,000,000 valid
+grammar cases and 62,500 malformed UTF-8 inputs. The same stream
+exercised 1,062,500 reason packets and 1,062,500 route batches.
+Map comparisons returned 779,235 successes and 220,765 matching refusals.
+Diagnostic escaping matched 1,112,064 Unicode scalars. The extracted
+decision comparators made 21,779 comparisons across 26 entries.
+
+The check rejected 64 targeted export changes, 64 default returns,
+9 audit changes and 1 root change. It detected 35 native skips
+in the Rust comparators. All 64 generated scalar bindings rejected a
+skip and a Rust substitution under a changed native return. The latter
+test covers the binding boundary. Cargo exercises selected higher-level
+callers separately. The mutation records cover 400 edits on 10 files,
+with 395 refused and 5 documented equivalents.
+See [the ledger](mutation-survivors.tsv) and [the audit](AUDIT-RESPONSE.md).
 
 ## Rust integration
 
 | Run | Passed | Failed | Ignored | Linked calls |
 |---|---:|---:|---:|---:|
-| Assigned targets with stock observer | 29 | 1 | 1 | — |
-| Assigned targets linked | 29 | 1 | 1 | 746 |
-| Native location overlay | 4 | 0 | 1 | 6,671 |
-| First paint linked separately | 1 | 0 | 0 | 21 |
+| Assigned stock | 29 | 1 | 1 | — |
+| Assigned linked | 29 | 1 | 1 | 686 |
+| Location overlay | 4 | 0 | 1 | 6,671 |
+| First paint linked | 1 | 0 | 0 | 18 |
 | Stock dependent | 85 | 6 | 21 | — |
-| Linked dependent | 85 | 6 | 21 | 1,007 |
-| Stock web | 1,034 | 50 | 250 | — |
-| Linked web | 1,033 | 51 | 250 | 12,695 |
+| Linked dependent | 85 | 6 | 21 | 911 |
+| Stock web | 1,033 | 51 | 250 | — |
+| Linked web | 1,033 | 51 | 250 | 10,982 |
 
-The assigned and dependent results match by binary and failure name.
-The full web comparison differs in mechanism_matrix.rs.
-All eight head and native-route module tests passed on both sides.
-The observer collected 4,663 calls and regenerated 170 distinct rows.
-The assigned linked tests reached 50 distinct pages and dependency exports.
-The prior count was 51. An empty prefix now needs no prepend call in
-seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js.
-The separate differential tests still exercise nonempty prefixes, reversed
-batches and UTF-8 field fragments against the original single-call output.
-All 96 helper observations matched. Skipping the helper changed one
-result despite a passing Cargo test. The other seven integrated bypasses
-failed their selected tests. First paint and the location overlay repeat
-assigned cases. Traces count one return per entry per test thread except
-in the location overlay where each call is counted.
-
-The first full comparison exited 1 with one extra failure in the linked
-mechanism matrix. Two design-mode combinations reported BadColor.
-Running the same two matrix binaries separately gave ten passes each
-and identical records for all 2,701 cases. The variation remains
-unexplained. See [the failed comparison](oracle/failures/comparison-before-retry.json)
-and [paired retries](research.md#update-7-matrix-variation).
-
-The stock run and `./check.sh compare` shared a scratch directory.
-The full retry also exited 1. It reported BadColor with native-range
-and owned-delayed-state. The earlier pairings were native-range and
-native-checkbox. In a separate run with normal output capture, stock
-failed for head and the linked binary passed. No matrix exceptions or
-retry allowances were added to the gate. Six synthetic regressions
-also failed the gate as expected. The [evidence](evidence.json) records
-regression_free and complete as false. The compiler was 3214567e with Rust 1.100.1
-at Exact3 fa6a2bcc. The Rust trees and all test files stayed unchanged
-outside the disposable builds.
-
-A [clean differential run](oracle/clean-differential.json) used an archive
-of 2be2df69e3 with its required sibling files, a new target directory and
-no lane-specific PAGES_ENV or PYTHONPATH. The source hash and replay
-counts matched. All 320 mutation results were verified from the cache.
-The repository gate timed out at the reference check on the first attempt.
-The standalone reference check passed. Retrying `npm run check` passed
-in 53.89 seconds. The final run after adding invalidation tests passed
-in 52.25 seconds with 22 budget tests and 2,475 references across 337
-LLP documents. See [the command output](oracle/failures/repository.txt)
-and [the second-round misses](oracle/failures/round2.txt).
+The stock observer recorded 4,663 calls and 170 distinct vectors.
+Assigned tests reached 48 distinct entries. Native route and head
+module tests passed 8 on stock and 8 on linked.
+The helper comparison checked 96 outputs. All 9 integrated
+pages controls and the separate location control detected bypasses.
+The gate rejected 6 synthetic regressions. The [evidence](evidence.json)
+records failure names per binary, including the intermittent
+[mechanism matrix failure](research.md#update-7-matrix-variation).
+No fixture, byte ceiling or failure allowance was changed. We exercised
+segmented UTF-8 at small budgets. Physical 4 GiB allocations remain untested.
 
 ## Remaining work
 

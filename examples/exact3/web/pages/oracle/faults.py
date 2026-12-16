@@ -3,6 +3,8 @@ import json, re
 
 # Export suffix, test suffix, original source and replacement, one per line.
 seeds = r"""
+resolve resolution action==6 action==7
+reason_json reason_variants node>7 node>=7
 route_table route_fields rows.len%4!=0 rows.len%4==0
 issue refusals catalog[0]=4 catalog[0]=6
 routes tables dst[0]!=91 dst[0]==91
@@ -73,8 +75,10 @@ def check(text, tests, work, laser, run):
     prod=bodies(text)
     original=bodies(tests)
     changes={}
-    batch=[text]
-    bypass=[text]
+    # Witnesses may share a private capacity or byte comparator.
+    helpers=re.findall(r'(?m)^fn web_pages_\w+\(.*\n(?:\t.*\n?)+', tests+'\n')
+    batch=[text,*helpers]
+    bypass=[text,*helpers]
     for line in seeds.strip().splitlines():
         name,case,before,after=line.split()
         if not name.startswith('web_'): name='web_pages_'+name

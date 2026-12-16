@@ -27,13 +27,18 @@ enum Reason {
 struct Plan {
     candidate: bool,
     called: Cell<bool>,
+    requests: std::cell::RefCell<Vec<u32>>,
+    answer: u32,
 }
 fn is_candidate(p: &Plan, _: &str) -> bool {
     p.candidate
 }
-fn prove(p: &Plan, _: &contract::SourceMap, _: &Path, _: &str, _: Option<()>) -> Proof {
+fn prove(p: &Plan, _: &contract::SourceMap, _: &Path, url: &str, _: Option<()>) -> Proof {
     p.called.set(true);
-    Proof::Static
+    if url != "/" {
+        p.requests.borrow_mut().push(url.parse().unwrap());
+    }
+    proof(p.answer).unwrap()
 }
 include!(env!("SETTLE_SOURCE"));
 fn proof(id: u32) -> Option<Proof> {
@@ -82,6 +87,8 @@ fn observe(
     let p = Plan {
         candidate,
         called: Cell::new(false),
+        requests: Default::default(),
+        answer: 0,
     };
     let tabs = if tab {
         BTreeSet::from(["file".into()])
@@ -183,4 +190,127 @@ pub(super) fn exercise(counts: &mut Counts) {
             check!(counts, web_pages_settle(id, why, c, d, e, f), result);
         }
     }
+}
+
+// Compare the complete published map and the ordered proof requests.
+// Duplicates can arise in either the document or the shell namespace.
+pub(super) fn batch(i: usize) {
+    let mut x = (i as u32).wrapping_add(83771);
+    let mut pick = |n: usize| {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        (x >> 16) as usize % n
+    };
+    let names = ["", "index.html", "x", "c", "🦀", "a", "é\n", "é"];
+    let mut split = SplitOutcome::default();
+    let mut tabs = BTreeSet::new();
+    for name in names {
+        if pick(4) == 1 {
+            split.stripped.insert(name.into());
+        }
+        if pick(4) == 0 {
+            tabs.insert(name.into());
+        }
+    }
+    for _ in 0..pick(8) {
+        split
+            .shells
+            .push((names[pick(8)].into(), names[pick(8)].into()));
+    }
+    let mut records = Vec::new();
+    let mut facts = Vec::new();
+    let plan = Plan {
+        candidate: pick(5) != 0,
+        called: Cell::new(false),
+        requests: Default::default(),
+        answer: pick(3) as u32,
+    };
+    let literal = pick(2) != 0;
+    for j in 0..pick(12) {
+        let id = pick(4) as u32;
+        let why = if id == 3 { pick(3) as u32 } else { 0 };
+        let mask = pick(8) as u32;
+        let mut r = record(proof(id), why, mask & 4 != 0, mask & 1 != 0, mask & 2 != 0);
+        r.file = names[pick(8)].into();
+        r.url = j.to_string();
+        facts.extend([why + 4 * mask, id, u32::from(plan.candidate)]);
+        records.push(r);
+    }
+    let names = records
+        .iter()
+        .map(|r| r.file.clone())
+        .chain(split.shells.iter().map(|p| p.1.clone()))
+        .collect::<Vec<_>>();
+    let (s, ends) = crate::width::keys(
+        split
+            .shells
+            .iter()
+            .map(|p| p.0.as_str())
+            .chain(names.iter().map(String::as_str))
+            .chain(split.stripped.iter().map(String::as_str))
+            .chain(tabs.iter().map(String::as_str)),
+    );
+    let expected = settle_reasons(
+        &plan,
+        &contract::SourceMap,
+        Path::new("."),
+        records,
+        &split,
+        &tabs,
+        literal,
+    );
+    let mut files = vec![0; names.len()];
+    let mut owners = files.clone();
+    let mut actions = files.clone();
+    let mut requested = vec![];
+    let n = loop {
+        let n = crate::ffi::web_pages_resolve(
+            &s,
+            &ends,
+            &facts,
+            split.shells.len() as u32,
+            split.stripped.len() as u32,
+            literal,
+            &mut files,
+            &mut owners,
+            &mut actions,
+        )
+        .unwrap();
+        assert!(n >= 0, "case {i} {facts:?} {names:?}");
+        if n <= u32::MAX as i64 {
+            break n as usize;
+        }
+        assert!(requested.is_empty());
+        for &j in &owners[..n as u32 as usize] {
+            requested.push(j);
+            facts[j as usize * 3 + 1] = 4 + plan.answer;
+        }
+    };
+    assert_eq!(
+        &requested,
+        &*plan.requests.borrow(),
+        "case {i} {facts:?} {names:?}"
+    );
+    let got = (0..n)
+        .map(|j| {
+            let reason = match actions[j] {
+                1 => Reason::Refusal,
+                x => Reason::Unproved {
+                    why: match x {
+                        2 => "tab keys helper script",
+                        3 => "document helper script",
+                        4 => "route draws",
+                        5 => "window mode",
+                        7 => "scalar publisher kept script",
+                        _ => unreachable!(),
+                    },
+                },
+            };
+            (names[files[j] as usize].clone(), reason)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        got,
+        expected.into_iter().collect::<Vec<_>>(),
+        "case {i} {facts:?} {names:?}"
+    );
 }

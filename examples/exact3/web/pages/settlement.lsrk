@@ -1,0 +1,103 @@
+from "types.lsrk" import WebRouteRecord
+
+// Shell sources, files, shell destinations, sorted stripped keys, sorted
+// tab-script keys share one string domain. A route's url is its handle
+// in the caller's immutable proof-input table. File handles are zero based.
+// Proof is optional (0 absent), then Static, NotCandidate, Refused.
+// A reason is an action returned by web_pages_settle, 0 for unassigned.
+fn web_pages_bound(s: Slice[u8], ends: Slice[u32], start, count, file: u32) -> bool:
+	let key=web_pages_span(offsets: ends, i: file)
+	return web_pages_lookup(keys: s, ends: ends.tail(start).take(count+1), key: s.tail(key.start).take(key.count))!=0
+
+// One row per publication target. Handles that spell the same file are
+// coalesced in one sorted pass. Source order decides the last write,
+// independent of whether a target came from a file or a split shell.
+fn web_pages_emit_reasons(s: Slice[u8], ends: Slice[u32], table: Arena[WebRouteRecord], edit files: Slice[u32], edit owners: Slice[u32], edit reasons: Slice[u32]) -> i64:
+	facets fuel
+	var ids: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets: ends.take(table.len+1), edit ids:): return -1
+	var at: u32=0
+	var written: u32=0
+	while at<table.len:
+		let first=ids[at]
+		var best=table[first]
+		at+=1
+		while at<table.len:
+			let other=ids[at]
+			if web_pages_compare(s:, offsets: ends, a: first, b: other)!=0: break
+			let row=table[other]
+			if row.reason!=0 and (best.reason==0 or row.url>best.url): best=row
+			at+=1
+		if best.reason==0: continue
+		if written>=files.len or written>=owners.len or written>=reasons.len: return -1
+		files[written]=best.file
+		owners[written]=best.url
+		reasons[written]=best.reason
+		written+=1
+	return as_i64(written)
+
+// facts triples are record bits, proof tag (4..6 for a completed
+// provider call), and candidacy. A result 2^32+n requests n proofs
+// in source order through owners. Nothing has been published yet.
+@export_abi
+pub fn web_pages_resolve(s: Slice[u8], ends, facts: Slice[u32], shells, stripped: u32, literal: bool, edit files: Slice[u32], edit owners: Slice[u32], edit reasons: Slice[u32]) -> i64:
+	facets fuel
+	if not web_pages_table(s:, offsets: ends): return -2
+	let keys=ends.len-1
+	let n=facts.len/3
+	if facts.len%3!=0 or n>keys or shells>(keys-n)/2: return -3
+	let total=n+shells
+	let start=total+shells
+	if stripped>keys-start: return -3
+	let tabs=start+stripped
+	var table: Arena[WebRouteRecord]=arena_new(0)
+	for i in 0..<total:
+		if not table.push(WebRouteRecord(url: 0, file: i, proof: 0, reason: 0)): return -1
+	// In a stable source sort every shell precedes its records. Match
+	// each run once, even for many copies of one document and shell.
+	var ids: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets: ends.take(total+1), edit ids:): return -1
+	var pending: Arena[u8]=arena_new(0)
+	for i in 0..<n:
+		if not pending.push(0): return -1
+	var at: u32=0
+	while at<total:
+		let lo=at
+		let first=ids[lo]
+		while at<total and ids[at]<shells and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:
+			at+=1
+		let mid=at
+		var last=WebRouteRecord(url: 0, file: 0, proof: 0, reason: 0)
+		while at<total and web_pages_compare(s:, offsets: ends, a: first, b: ids[at])==0:
+			let key=ids[at]
+			let i=key-shells
+			at+=1
+			let bits=facts[3*i]
+			let raw=facts[3*i+1]
+			let candidate=facts[3*i+2]
+			if bits>=32 or (bits&3)==3 or raw>6 or candidate>1: return -3
+			if candidate==0: continue
+			let tab=web_pages_bound(s:, ends:, start: tabs, count: keys-tabs, file: key)
+			let removed=web_pages_bound(s:, ends:, start:, count: stripped, file: key)
+			let fixed=web_pages_split(fixed: (bits&16)!=0, tab:, activation: (bits&4)!=0, shape: (bits&8)!=0, stripped: removed, literal:)
+			let proof=raw%4
+			let action=web_pages_settle(proof:, skip: bits&3, candidate: true, targets: fixed or lo!=mid, tab:, fresh: raw>=4)
+			if action==0: continue
+			if action==6:
+				pending[i]=1
+				continue
+			last=WebRouteRecord(url: i, file: i, proof: proof+1, reason: action)
+			if fixed: table[i]=last
+		// A source run must consume at least its first key.
+		if at==lo: return -3
+		for j in lo..<mid:
+			let file=n+ids[j]
+			table[file]=WebRouteRecord(url: last.url, file:, proof: last.proof, reason: last.reason)
+	var needed: u32=0
+	for i in 0..<n:
+		if pending[i]==0: continue
+		if needed>=owners.len: return -1
+		owners[needed]=i
+		needed+=1
+	if needed!=0: return 4294967296+as_i64(needed)
+	return web_pages_emit_reasons(s:, ends: ends.tail(shells), table:, edit files:, edit owners:, edit reasons:)

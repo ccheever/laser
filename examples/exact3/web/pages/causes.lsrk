@@ -1,0 +1,80 @@
+// Enum declaration order is the wire tag. Bit zero carries a presence
+// or a two-way enum value. The next three bits are file, line, column.
+// The final tag is an unproved reason from the settlement table.
+fn web_pages_reason_kind(tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	if tag==0: return web_pages_write(edit dst:, edit n:, s: b"resource")
+	if tag==1: return web_pages_write(edit dst:, edit n:, s: b"mutation")
+	if tag==2: return web_pages_write(edit dst:, edit n:, s: b"slot")
+	if tag==3: return web_pages_write(edit dst:, edit n:, s: b"timer")
+	if tag==4: return web_pages_write(edit dst:, edit n:, s: b"pending_request")
+	if tag==5: return web_pages_write(edit dst:, edit n:, s: b"state_binding")
+	if tag==6: return web_pages_write(edit dst:, edit n:, s: b"url_input_binding")
+	if tag==7: return web_pages_write(edit dst:, edit n:, s: b"handler")
+	if tag==8: return web_pages_write(edit dst:, edit n:, s: b"link_effect")
+	if tag==9: return web_pages_write(edit dst:, edit n:, s: b"link_slot_write")
+	if tag==10: return web_pages_write(edit dst:, edit n:, s: b"link_failed")
+	if tag==11: return web_pages_write(edit dst:, edit n:, s: b"boot_failed")
+	if tag==12: return web_pages_write(edit dst:, edit n:, s: b"unmapped_node")
+	if tag==13: return web_pages_write(edit dst:, edit n:, s: b"missing_owner")
+	return web_pages_write(edit dst:, edit n:, s: b"unproved")
+
+fn web_pages_reason_field(key, value: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	return web_pages_write(edit dst:, edit n:, s: key) and web_pages_quoted(s: value, edit dst:, edit n:)
+
+fn web_pages_why(code: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	if code==2: return web_pages_quoted(s: b"tab keys helper script", edit dst:, edit n:)
+	if code==3: return web_pages_quoted(s: b"document helper script", edit dst:, edit n:)
+	if code==4: return web_pages_quoted(s: b"route draws", edit dst:, edit n:)
+	if code==5: return web_pages_quoted(s: b"window mode", edit dst:, edit n:)
+	return web_pages_quoted(s: b"scalar publisher kept script", edit dst:, edit n:)
+
+@export_abi
+pub fn web_pages_reason_json(tag, flags, node, line, column: u32, first, second, file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if tag==16:
+		if not web_pages_utf8(first): return -2
+		var size: u32=0
+		if not web_pages_quoted(s: first, edit dst:, edit n: size): return -1
+		return as_i64(size)
+	if tag>15 or flags>15: return -3
+	if tag==15 and (node<2 or node>7 or node==6): return -3
+	if not web_pages_utf8(first) or not web_pages_utf8(second) or not web_pages_utf8(file): return -2
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"{\"kind\":\""): return -1
+	if not web_pages_reason_kind(tag:, edit dst:, edit n:): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b"\""): return -1
+	let choice=(flags&1)!=0
+	let located=tag>=5 and tag<=7
+	if located or tag==13:
+		if not web_pages_write(edit dst:, edit n:, s: b",\"node\":") or not web_pages_decimal(value: as_u64(node), edit dst:, edit n:): return -1
+	if located:
+		if (flags&2)!=0 and not web_pages_reason_field(key: b",\"file\":", value: file, edit dst:, edit n:): return -1
+		if (flags&4)!=0:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"line\":") or not web_pages_decimal(value: as_u64(line), edit dst:, edit n:): return -1
+		if (flags&8)!=0:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"column\":") or not web_pages_decimal(value: as_u64(column), edit dst:, edit n:): return -1
+	if tag==0 or (tag==4 and choice):
+		if not web_pages_reason_field(key: b",\"resource\":", value: first, edit dst:, edit n:): return -1
+	if tag==1 and not web_pages_reason_field(key: b",\"mutation\":", value: first, edit dst:, edit n:): return -1
+	if tag==2 or tag==5:
+		if not web_pages_reason_field(key: b",\"slot\":", value: first, edit dst:, edit n:): return -1
+	if tag==2:
+		if choice:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"why\":\"persist\""): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"why\":\"owner\""): return -1
+	if tag==3 and choice and not web_pages_reason_field(key: b",\"task\":", value: first, edit dst:, edit n:): return -1
+	if tag==6 and not web_pages_reason_field(key: b",\"input\":", value: first, edit dst:, edit n:): return -1
+	if tag==7 and not web_pages_reason_field(key: b",\"action\":", value: first, edit dst:, edit n:): return -1
+	if tag>=8 and tag<=10:
+		if not web_pages_reason_field(key: b",\"target\":", value: first, edit dst:, edit n:): return -1
+	if tag==8:
+		if choice:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"effect\":\"command\""): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"effect\":\"request\""): return -1
+	if tag==9 and not web_pages_reason_field(key: b",\"slot\":", value: second, edit dst:, edit n:): return -1
+	if tag==14 and not web_pages_reason_field(key: b",\"why\":", value: first, edit dst:, edit n:): return -1
+	if tag==15:
+		if not web_pages_write(edit dst:, edit n:, s: b",\"why\":") or not web_pages_why(code: node, edit dst:, edit n:): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b"}"): return -1
+	return as_i64(n)

@@ -240,3 +240,34 @@ passed all ten tests. This establishes that the failure can appear
 without pages K. It does not establish why the linked suite failed.
 The diagnostic comes from style resolution outside the assigned source
 files. The full-suite differences remain in evidence.json.
+
+## Native route ownership on 3214567e
+
+The unchanged whole check returned 0 with 1,033 passes, 51 failures
+and 250 ignores on both web runs. The extra stock failure relative to
+the preceding audit was every_mechanism_and_pair_publishes. Both dependent
+runs had 85 passes, six failures and 21 ignores. We reused those stock
+logs with the documented compare mode. The merge updated the route
+owner’s codec and runner. The copies here are byte-identical.
+
+The settlement pass sorts sources and then destinations. Grouping lets
+all shells of one document share the latest applicable proof without a
+record-by-shell product. The provider sees fresh requests in original
+input order, including requests later overwritten. The Rust generator
+runs the original settle_reasons with a fixture for candidate and prove.
+It compares the request sequence and complete sorted map. A second
+oracle compares the K bytes with the original four derived types, then
+also checks the installed Value conversion and four-byte fragment path.
+The generator uses the same inputs as the grammar run.
+
+One initial mutation disabled a source loop and did not advance. We
+stopped that run and discarded its outcomes. A progress check and a
+same-source shell witness now cover it. Removing only the defensive
+progress check is equivalent on well-formed and rejected inputs, as
+explained in mutation-survivors.tsv. The first full fault build also
+identified a missing private test helper. The fault builder now includes
+the private helpers in both batches and checks all statuses as before.
+
+### Native route comparison
+
+Full comparison passed with 352 tests per arm, 64 targeted export faults, 64 substitution controls, 400 mutation outcomes and 1,062,500 generated batches. Stock web passed 1,033 and failed 51. Linked web passed 1,033 and failed 51. See the evidence at this commit for all individual results.

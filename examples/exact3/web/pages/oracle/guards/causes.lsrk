@@ -1,0 +1,57 @@
+fn web_pages_reason_vector(tag, flags, node: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	for i in 0..<expected.len:
+		if web_pages_reason_json(tag:, flags:, node:, line: 22, column: 0, first: b"x\"\\\n文", second: b"slot", file: b"文", edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	let n=web_pages_reason_json(tag:, flags:, node:, line: 22, column: 0, first: b"x\"\\\n文", second: b"slot", file: b"文", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_pages_reason_variants() -> bool:
+	if not web_pages_reason_vector(tag: 0, flags: 0, node: 4294967295, expected: b"{\"kind\":\"resource\",\"resource\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 1, flags: 0, node: 4294967295, expected: b"{\"kind\":\"mutation\",\"mutation\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 2, flags: 0, node: 4294967295, expected: b"{\"kind\":\"slot\",\"slot\":\"x\\\"\\\\\\n文\",\"why\":\"owner\"}"): return false
+	if not web_pages_reason_vector(tag: 2, flags: 1, node: 4294967295, expected: b"{\"kind\":\"slot\",\"slot\":\"x\\\"\\\\\\n文\",\"why\":\"persist\"}"): return false
+	if not web_pages_reason_vector(tag: 3, flags: 0, node: 4294967295, expected: b"{\"kind\":\"timer\"}"): return false
+	if not web_pages_reason_vector(tag: 3, flags: 1, node: 4294967295, expected: b"{\"kind\":\"timer\",\"task\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 4, flags: 0, node: 4294967295, expected: b"{\"kind\":\"pending_request\"}"): return false
+	if not web_pages_reason_vector(tag: 4, flags: 1, node: 4294967295, expected: b"{\"kind\":\"pending_request\",\"resource\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 5, flags: 0, node: 4294967295, expected: b"{\"kind\":\"state_binding\",\"node\":4294967295,\"slot\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 5, flags: 2, node: 4294967295, expected: b"{\"kind\":\"state_binding\",\"node\":4294967295,\"file\":\"文\",\"slot\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 5, flags: 4, node: 4294967295, expected: b"{\"kind\":\"state_binding\",\"node\":4294967295,\"line\":22,\"slot\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 5, flags: 8, node: 4294967295, expected: b"{\"kind\":\"state_binding\",\"node\":4294967295,\"column\":0,\"slot\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 5, flags: 14, node: 4294967295, expected: b"{\"kind\":\"state_binding\",\"node\":4294967295,\"file\":\"文\",\"line\":22,\"column\":0,\"slot\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 6, flags: 0, node: 4294967295, expected: b"{\"kind\":\"url_input_binding\",\"node\":4294967295,\"input\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 6, flags: 2, node: 4294967295, expected: b"{\"kind\":\"url_input_binding\",\"node\":4294967295,\"file\":\"文\",\"input\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 6, flags: 4, node: 4294967295, expected: b"{\"kind\":\"url_input_binding\",\"node\":4294967295,\"line\":22,\"input\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 6, flags: 8, node: 4294967295, expected: b"{\"kind\":\"url_input_binding\",\"node\":4294967295,\"column\":0,\"input\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 6, flags: 14, node: 4294967295, expected: b"{\"kind\":\"url_input_binding\",\"node\":4294967295,\"file\":\"文\",\"line\":22,\"column\":0,\"input\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 7, flags: 0, node: 4294967295, expected: b"{\"kind\":\"handler\",\"node\":4294967295,\"action\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 7, flags: 2, node: 4294967295, expected: b"{\"kind\":\"handler\",\"node\":4294967295,\"file\":\"文\",\"action\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 7, flags: 4, node: 4294967295, expected: b"{\"kind\":\"handler\",\"node\":4294967295,\"line\":22,\"action\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 7, flags: 8, node: 4294967295, expected: b"{\"kind\":\"handler\",\"node\":4294967295,\"column\":0,\"action\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 7, flags: 14, node: 4294967295, expected: b"{\"kind\":\"handler\",\"node\":4294967295,\"file\":\"文\",\"line\":22,\"column\":0,\"action\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 8, flags: 0, node: 4294967295, expected: b"{\"kind\":\"link_effect\",\"target\":\"x\\\"\\\\\\n文\",\"effect\":\"request\"}"): return false
+	if not web_pages_reason_vector(tag: 8, flags: 1, node: 4294967295, expected: b"{\"kind\":\"link_effect\",\"target\":\"x\\\"\\\\\\n文\",\"effect\":\"command\"}"): return false
+	if not web_pages_reason_vector(tag: 9, flags: 0, node: 4294967295, expected: b"{\"kind\":\"link_slot_write\",\"target\":\"x\\\"\\\\\\n文\",\"slot\":\"slot\"}"): return false
+	if not web_pages_reason_vector(tag: 10, flags: 0, node: 4294967295, expected: b"{\"kind\":\"link_failed\",\"target\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 11, flags: 0, node: 4294967295, expected: b"{\"kind\":\"boot_failed\"}"): return false
+	if not web_pages_reason_vector(tag: 12, flags: 0, node: 4294967295, expected: b"{\"kind\":\"unmapped_node\"}"): return false
+	if not web_pages_reason_vector(tag: 13, flags: 0, node: 4294967295, expected: b"{\"kind\":\"missing_owner\",\"node\":4294967295}"): return false
+	if not web_pages_reason_vector(tag: 14, flags: 0, node: 4294967295, expected: b"{\"kind\":\"unproved\",\"why\":\"x\\\"\\\\\\n文\"}"): return false
+	if not web_pages_reason_vector(tag: 15, flags: 0, node: 2, expected: b"{\"kind\":\"unproved\",\"why\":\"tab keys helper script\"}"): return false
+	if not web_pages_reason_vector(tag: 15, flags: 0, node: 3, expected: b"{\"kind\":\"unproved\",\"why\":\"document helper script\"}"): return false
+	if not web_pages_reason_vector(tag: 15, flags: 0, node: 4, expected: b"{\"kind\":\"unproved\",\"why\":\"route draws\"}"): return false
+	if not web_pages_reason_vector(tag: 15, flags: 0, node: 5, expected: b"{\"kind\":\"unproved\",\"why\":\"window mode\"}"): return false
+	if not web_pages_reason_vector(tag: 15, flags: 0, node: 7, expected: b"{\"kind\":\"unproved\",\"why\":\"scalar publisher kept script\"}"): return false
+	if not web_pages_reason_vector(tag: 16, flags: 0, node: 4294967295, expected: b"\"x\\\"\\\\\\n文\""): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_pages_reason_json(tag: 17, flags: 0, node: 0, line: 0, column: 0, first: b"", second: b"", file: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_reason_json(tag: 15, flags: 16, node: 2, line: 0, column: 0, first: b"", second: b"", file: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	for i in 0..<9:
+		if i<2 or i==6 or i==8:
+			if web_pages_reason_json(tag: 15, flags: 0, node: i, line: 0, column: 0, first: b"", second: b"", file: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_pages_reason_json(tag: 0, flags: 0, node: 0, line: 0, column: 0, first: b"\xff", second: b"", file: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_reason_json(tag: 0, flags: 0, node: 0, line: 0, column: 0, first: b"", second: b"\xff", file: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_reason_json(tag: 5, flags: 2, node: 0, line: 0, column: 0, first: b"", second: b"", file: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_reason_json(tag: 16, flags: 0, node: 0, line: 0, column: 0, first: b"\xff", second: b"", file: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	return web_pages_reason_json(tag: 15, flags: 15, node: 7, line: 0, column: 0, first: b"", second: b"", file: b"", edit dst: dst.as_mut_slice())>0

@@ -75,6 +75,8 @@ def compare(stage,run):
         ('web_pages_segments',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),
         ('web_static_pages_read',['--test','static_data_pages','in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles']),
         ('web_native_route_prove',['--test','root-static','static_route_reasons_cover_every_proof_stop']),
+        ('web_pages_resolve',['--test','root-static','static_route_reasons_cover_every_proof_stop']),
+        ('web_pages_reason_json',['--test','root-static','static_route_reasons_cover_every_proof_stop']),
         ('web_pages_patch',['--lib','head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors'])]:
         stage['bypass'][name]=record('skip-'+name,suite('skip-'+name,cargo+args,fault=name))
     for label,pkg in [('dependent','exact-web-routes-check'),('web','exact-static-web')]:

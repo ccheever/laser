@@ -4,6 +4,12 @@ include!(env!("LEAVES"));
 include!(env!("BINDINGS"));
 
 mod decisions;
+mod forward;
+mod ownership;
+#[allow(unreachable_code, unused_variables, clashing_extern_declarations)]
+mod forward_bindings {
+    include!(env!("FORWARD_BINDINGS"));
+}
 mod publication;
 mod table;
 
@@ -22,6 +28,18 @@ fn skip(name: &str) -> bool {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("forward") {
+        println!("{}", serde_json::to_string(&forward::run()).unwrap());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("ownership") {
+        for i in 0..512 {
+            ownership::reason(i, "x\\\"\\n文🦀");
+            decisions::batch(i);
+        }
+        println!("512 reasons and route batches passed");
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("decisions") {
         println!("{:?}", decisions::run());
         return;
@@ -84,6 +102,7 @@ fn main() {
         }
         return;
     }
+    let forwarding = serde_json::to_string(&forward::run()).unwrap();
     let decisions = serde_json::to_string(&decisions::run()).unwrap();
     let unicode = table::unicode();
     let mut accepted = 0;
@@ -119,6 +138,8 @@ fn main() {
     let mut dst = [0; 2048];
     let mut count = 0;
     let mut invalid = 0;
+    let mut reason_cases = 0;
+    let mut settlements = 0;
     let mut builder = exact_plan::builder::PlanBuilder::new(0, 0);
     builder.route("home", "/", None, false, false);
     let marker = builder.str(exact_plan::STATIC_PAGES);
@@ -130,6 +151,10 @@ fn main() {
         for _ in 0..next() % 10 {
             url.push_str(parts[next() as usize % parts.len()]);
         }
+        ownership::reason(i, &url);
+        reason_cases += 1;
+        decisions::batch(i);
+        settlements += 1;
         let mut bytes = url.as_bytes().to_vec();
         if i % 17 == 0 {
             bytes.push(0xff);
@@ -300,7 +325,7 @@ fn main() {
     }
     let absent = count + invalid - lists;
     println!(
-        r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent},"decisions":{decisions},"unicode":{unicode},"maps_ok":{accepted},"maps_refused":{refused}}}"#
+        r#"{{"native_substitution_refused":{forwarding},"reason_cases":{reason_cases},"settlements":{settlements},"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent},"decisions":{decisions},"unicode":{unicode},"maps_ok":{accepted},"maps_refused":{refused}}}"#
     );
 }
 

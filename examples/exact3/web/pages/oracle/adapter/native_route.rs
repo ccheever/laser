@@ -8,6 +8,13 @@ fn tag(proof: Option<&Proof>) -> u32 {
         None => 3,
     }
 }
+pub(crate) struct RouteRecord {
+    url: String,
+    file: String,
+    proof: Option<Proof>,
+    flags: u32,
+}
+
 impl RouteRecord {
     pub(crate) fn new(
         url: String,
@@ -34,14 +41,7 @@ impl RouteRecord {
             url,
             file,
             proof,
-            skip_why: match flags & 3 {
-                1 => Some("route draws"),
-                2 => Some("window mode"),
-                _ => None,
-            },
-            activation_script: flags & 4 != 0,
-            shape_script: flags & 8 != 0,
-            fixed_script: flags & 16 != 0,
+            flags,
         }
     }
 }
@@ -271,96 +271,72 @@ pub(crate) fn settle_reasons(
     tab_scripted: &BTreeSet<String>,
     literal: bool,
 ) -> BTreeMap<String, Reason> {
-    let mut assignments = Vec::new();
-    let (sources, ends) = crate::pages_bridge::keys(
+    let mut records = records;
+    let mut facts = Vec::with_capacity(3 * records.len());
+    for r in &records {
+        facts.extend([
+            r.flags,
+            tag(r.proof.as_ref()),
+            u32::from(is_candidate(plan, &r.url)),
+        ]);
+    }
+    let (store, ends) = crate::pages_bridge::keys(
         split
             .shells
             .iter()
             .map(|p| p.0.as_str())
-            .chain(records.iter().map(|r| r.file.as_str())),
+            .chain(records.iter().map(|r| r.file.as_str()))
+            .chain(split.shells.iter().map(|p| p.1.as_str()))
+            .chain(split.stripped.iter().map(String::as_str))
+            .chain(tab_scripted.iter().map(String::as_str)),
     );
-    let cut = split.shells.len();
-    for (index, record) in records.into_iter().enumerate() {
-        let i = cut + index;
-        let file = &sources[ends[i] as usize..ends[i + 1] as usize];
-        let tab = tab_scripted.contains(&record.file);
-        let fixed = k::web_pages_split(
-            record.fixed_script,
-            tab,
-            record.activation_script,
-            record.shape_script,
-            split.stripped.contains(&record.file),
-            literal,
-        )
-        .unwrap();
-        let mut targets = vec![0; split.shells.len() + 1];
-        let n = k::web_pages_destinations(
-            file,
-            fixed,
-            &sources[..ends[cut] as usize],
-            &ends[..=cut],
-            &mut targets,
-        )
-        .unwrap();
-        targets.truncate(usize::try_from(n).unwrap());
-        let mut proof = record.proof;
-        let skip = match record.skip_why {
-            Some("route draws") => 1,
-            Some("window mode") => 2,
-            _ => 0,
-        };
-        let candidate = is_candidate(plan, &record.url);
-        let mut fresh = false;
-        let why = loop {
-            let action = k::web_pages_settle(
-                tag(proof.as_ref()),
-                skip,
-                candidate,
-                !targets.is_empty(),
-                tab,
-                fresh,
+    let capacity = records.len() + split.shells.len();
+    let mut files = vec![0; capacity];
+    let mut owners = vec![0; capacity];
+    let mut reasons = vec![0; capacity];
+    let count = loop {
+        let count = usize::try_from(
+            k::web_pages_resolve(
+                &store,
+                &ends,
+                &facts,
+                split.shells.len().try_into().unwrap(),
+                split.stripped.len().try_into().unwrap(),
+                literal,
+                &mut files,
+                &mut owners,
+                &mut reasons,
             )
-            .unwrap();
-            let why = match action {
-                0 => break None,
-                1 => {
-                    let Some(Proof::Refused(reason)) = proof else {
-                        unreachable!()
-                    };
-                    break Some(reason);
-                }
-                2 => "tab keys helper script",
-                3 => "document helper script",
-                4 => "route draws",
-                5 => "window mode",
-                6 => {
-                    assert!(!fresh);
-                    proof = Some(prove(plan, map, app, &record.url, None));
-                    fresh = true;
-                    continue;
-                }
-                7 => "scalar publisher kept script",
-                _ => unreachable!(),
-            };
-            break Some(Reason::Unproved { why });
-        };
-        if let Some(reason) = why {
-            for target in targets {
-                let name = if target == 0 {
-                    &record.file
-                } else {
-                    &split.shells[target as usize - 1].1
-                };
-                assignments.push((name.clone(), reason.clone()));
-            }
+            .unwrap(),
+        )
+        .unwrap();
+        if count <= u32::MAX as usize {
+            break count;
         }
-    }
-    let (bytes, ends) = crate::pages_bridge::keys(assignments.iter().map(|p| p.0.as_str()));
-    let mut ids = vec![0; assignments.len()];
-    let n = k::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
-    ids[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&i| assignments[i as usize].clone())
+        for &index in &owners[..count - (1usize << 32)] {
+            let i = index as usize;
+            let r = &mut records[i];
+            r.proof = Some(prove(plan, map, app, &r.url, None));
+            facts[3 * i + 1] = 4 + tag(r.proof.as_ref());
+        }
+    };
+    (0..count)
+        .map(|i| {
+            let file = files[i] as usize;
+            let name = if file < records.len() {
+                &records[file].file
+            } else {
+                &split.shells[file - records.len()].1
+            };
+            let reason = match reasons[i] {
+                1 => match &records[owners[i] as usize].proof {
+                    Some(Proof::Refused(reason)) => reason.clone(),
+                    _ => unreachable!(),
+                },
+                code => Reason::Settled { code },
+            };
+            (name.clone(), reason)
+        })
         .collect()
 }
 

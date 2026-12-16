@@ -5,3 +5,4 @@ publication.lsrk	72	false	true	var redirect=false	The depth-one branch overwrite
 head.lsrk	256	serial+1	serial+%1	state[4]=serial+1	The maximum serial returns -4 before this increment. Checked and wrapping addition agree on the remaining u32 values.
 rows.lsrk	59	<	<=	if digits<0: return -1	The unsigned decimal writer emits at least one digit for every value, including zero, or a negative error. Zero cannot distinguish the branches.
 common.lsrk	51	<	<=	if width<n-lo: mid=lo+width	When width equals n-lo the computed mid equals its existing value n.
+settlement.lsrk	92	at==lo	false	if at==lo: return -3	At entry at equals lo and is less than total. The first sorted key equals itself. A shell advances the first loop and a document advances the second, before any continue. Thus the progress check can fire only if the traversal itself has also changed.
