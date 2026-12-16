@@ -47,7 +47,6 @@ dependencies and presentation roots of the same checkpoint. The
 current projection transports canonical values. It cannot restore
 an entire simulation or perform arbitrary authoring traversal.
 
-
 **Engine at 2eb275736a.** The Store probe returns K cursor order
 from each sealed primary and fallback word. To retain it across
 calls, supply a cache owner for each Store column, the actual
@@ -63,7 +62,6 @@ closed K operations. Publish the binding tag on PagedHash at
 registration with the map roots, value view or canonical nested
 loan, memo and metering on that slot. An opaque function pointer
 does not identify the body. Preserve custom callbacks separately.
-
 
 **Registry at 2eb275736a.** The current projection and the original
 gd_describe wrapper now pass the fixture check. The earlier stale
@@ -82,15 +80,9 @@ reader position and returning the next position without rejecting
 a suffix. Custom readers and the final Store installation still
 need their registered bodies and ownership transfer.
 
-
-**Joined check at 31a620780c.** The stock provider gate reports
-shared/lerp.lsrk differs from its provider. Game Math has changed
-tie handling. A separate byte comparison also finds differences in
-shared/fields.lsrk, fields_test.lsrk, sort.lsrk and sort_test.lsrk
-relative to Game Data. Please refresh the published copies. The
-shared check stops at the resourcewire sweep because its generated
-shared/data_codec.lsrk has changed. Please rerun that sweep against
-the current codec. Schema uses the published Core projection.
+**Earlier provider requests.** The stale Math, Game Data and
+resourcewire sweep findings at 31a620780c are resolved in the
+current Core build. The requests below for live ownership remain.
 
 **Data at 31a620780c.** The Camp probe now checks both save forms
 against the pinned Parsed reader. For exact-shape loads use
