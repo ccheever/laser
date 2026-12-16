@@ -202,6 +202,7 @@ def integrated(run,build):
               'dt_exp_verdict','dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
               'dt_launch_key','dt_mutation_clock','dt_script_holds','dt_script_delivered',
               'dt_observe_value','dt_oracle_hash','dt_gen_choice','dt_gen_names',
+              'dt_gen_nav_table','dt_gen_nav_derive','dt_gen_nav_step','dt_gen_nav_render',
               'dt_gen_note','dt_gen_wrote','dt_gen_join','dt_gen_stale','dt_gen_readable','dt_gen_lets',
               'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
               'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',

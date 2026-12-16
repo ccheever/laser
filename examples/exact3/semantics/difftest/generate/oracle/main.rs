@@ -27,13 +27,15 @@ fn hex(s:&str)->String{s.bytes().map(|b|format!("{b:02x}")).collect()}
 fn main(){
     BYPASS.set(std::env::args().nth(1).unwrap_or_default()).unwrap();
     if BYPASS.get().unwrap()=="names" {gen::examples();}
-    let sequences=if skip("choice") {0} else {gen::sequences()};
+    let sequences=if skip("choice") || BYPASS.get().unwrap().starts_with("nav_") {0} else {gen::sequences()};
     let programs=gen::exercise();
     let scanned=gen::scan();
+    let navigation=gen::nav_comparison();
     TABLE.with_borrow(|(n,table)|{
-        println!("{programs} {n} {scanned} {sequences}");
+        println!("{programs} {n} {scanned} {sequences} {navigation}");
         for ((k,f,e),(s,a)) in table { println!("C {k} {f} {e} {s} {a}"); }
     });
     gen::examples();
     gen::vectors();
+    gen::nav_samples();
 }

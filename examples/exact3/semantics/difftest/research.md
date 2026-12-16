@@ -79,7 +79,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 1,996 Lean-approved and 1,558 residual sites.
+build has 2,155 Lean-approved and 1,610 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -337,3 +337,28 @@ million strings, with control characters, empty strings and multibyte
 text. The adapter only converts and retries a short loan. The checked
 emitter requires a typed document and selector results. Building those
 documents from real programs still requires the live Rust frontend.
+
+## Update 7 and generator navigation
+
+At 3214567e the test report records a status per file and per test.
+The six runners use [the same checks](oracle/test_report.py) for one
+complete file per invocation. Both native mutation paths also require
+a complete entry with a failed test. A bad file, missing name or
+invalidated run cannot count as a caught fault.
+
+Core moved CoreStyleValue into its own shared style file. Joining the
+owner's unmodified [style module](vendor/engine/core/shared/style.lsrk)
+before the new type file restores the mirror's dependency order. The
+first joined build had 2,063 approved and 1,571 residual sites on each
+target before adding navigation. The final library added 92 approved
+sites and 39 residual checks on each target.
+
+The [navigation probe](generate/research.md) compares a million live
+statements plus complete generated programs. In the focused Cargo run,
+both original generator tests passed and reached all twelve generator
+bindings. Each skipped call failed its own comparison. The first
+mutation sample exposed insufficient coverage of the short-buffer
+branches in the string argument writer and the inclusive capacity
+guard in the parameter helper. A new private replay covers every
+insufficient length, exact fit, a full buffer with no further arguments
+and a full buffer with an outstanding argument.

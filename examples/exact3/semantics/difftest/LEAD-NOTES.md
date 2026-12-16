@@ -47,6 +47,11 @@ new map key can shift ranks, so look up the key again after an insertion.
 
 ### generate
 
+Navigation uses `generate/nav.lsrk` for the table, declarations,
+verb, argument jobs and statement rendering. The `gen/nav.rs` entries
+below record the initial dependency inventory. Its K job uses opaque
+external argument slots and requires no Rust navigation state.
+
 For `gen/reads.rs`, `gen/mod.rs`, `gen/action.rs`, `gen/root.rs`,
 `gen/expr.rs` and `gen/view.rs`, replace `Gen.reads` with nested
 `DtStrings` via `shared/strings.lsrk`. Use `dt_gen_names` and
