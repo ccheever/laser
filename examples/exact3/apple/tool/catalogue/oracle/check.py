@@ -324,6 +324,8 @@ def fingerprint(unit):
             "../catalogue_inputs/recipe.lsrk"]
     deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
     if unit=="configuration.lsrk": deps.extend(["hourly.lsrk","dependency_path.lsrk"])
+    if unit=="arguments.lsrk": deps.extend(["compile.lsrk","audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="prune.lsrk": deps.append("store.lsrk")
     if unit=="compile.lsrk": deps.extend(["arguments.lsrk","audit_location.lsrk","dependency_path.lsrk"])
     if unit=="wrapper.lsrk": deps.extend(["../shared/device_wrapper.lsrk","audit_location.lsrk","dependency_path.lsrk"])
     if unit=="tier.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
@@ -353,7 +355,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
-        if unit in ("wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk","wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",

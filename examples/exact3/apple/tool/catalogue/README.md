@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,080 Rust reference and probe lines, 1,203 Rust adapter lines and 3,653 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,080 Rust reference and probe lines, 1,203 Rust adapter lines and 3,676 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 

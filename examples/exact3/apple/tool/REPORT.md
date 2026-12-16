@@ -1555,3 +1555,7 @@ The complete audit module passed 57 pinned trace replays and 28 private checks o
 The joined 488-source graph passed native and Wasm checks with 15,833 approved and 8,970 residual sites. Wasm exported 846 entries and the smoke run called five. The standalone suite passed 1,001 cases plus 85 planner and 60 receipt checks per native arm and on Wasm. The wrapper's 26 reference traces and one private check refused 163 of 164 seeded faults. The final change is unreachable after the cleanup return.
 
 The full linked audit passed 56 skip or replace controls and all 56 stock substitutions across 25 entries. Twelve ordinary invocations passed with the Rust audit bodies removed, including the stale-mtime test. The original device test proved that changing a wrapper changes the archive and repeating the same wrapper leaves it fresh. Generated receipts and compiler input streams each matched Rust on a million inputs. See catalogue/oracle/wrapper-check.json and joined-wrapper.json.
+
+## Rechecking store state and catalogue arguments on 3214567e
+
+The store machine rejected 290 of 302 faults, the remote entry rejected 21 of 21 and command arguments rejected 207 of 208. The remaining 13 changes match the reviewed equivalent rows exactly. The narrower runners reuse the same comparisons as the full replay. Argument tests include compile traces and the fingerprint now includes those providers. Pruning and store primitives are still running separately.

@@ -13,6 +13,27 @@ import native_report
 
 
 def focused(unit):
+    if unit in ("remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk"):
+        from check import cases
+        from projections import selected
+        # Use the same test selection as fingerprint, including calls
+        # embedded in the observed compile_archive traces.
+        program=Path(unit).read_text()
+        names=re.findall(r"^pub fn (at_\w+)\(",program,re.M)
+        blocks=re.split(r"(?=^pub fn test_at_)",cases()[0],flags=re.M)
+        checks=[b for b in blocks if any(symbol+"(" in b for symbol in names)]
+        pieces=[program]
+        if unit=="arguments.lsrk":
+            pieces.extend([selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+                           selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),Path("compile.lsrk").read_text()])
+        if unit=="store.lsrk":
+            pieces=[Path("../vendor/base/"+part+".lsrk").read_text() for part in ("digest","radix")]+pieces
+        if unit=="prune.lsrk":
+            pieces=[Path("../vendor/base/merge.lsrk").read_text(),
+                    selected(Path("../vendor/base/radix.lsrk").read_text(),"base_nibble"),
+                    selected(Path("store.lsrk").read_text(),"at_store_entry_key")]+pieces
+        assert checks
+        return replay(checks,pieces)
     if unit=="wrapper.lsrk":
         import wrapper_tests
         from projections import selected
