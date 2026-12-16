@@ -1,0 +1,77 @@
+{
+  "group_sha256": "8b6c369feb313d3e404a0a2aaea2bdbb3a414571c353bed57121802f26cf7c8f",
+  "driver_sha256": "e08191bc3eb41809f67777b46e901dcc28d5c01d3513da2c234c1ddd9e503e8d",
+  "trace_sha256": "3f8f45815d9f0f079c38856ae338d85e4a84ea6ad88e104c35e21b29e1d80fb9",
+  "tests": [
+    "a_store_of_500_run_files_fills_reads_and_reopens_under_a_limit_of_64",
+    "store_of_500_run_files_under_a_limit_of_64"
+  ],
+  "modes": [
+    "cap",
+    "limit",
+    "exhausted",
+    "none",
+    "create",
+    "create-none"
+  ],
+  "children": {
+    "cap": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "limit": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "exhausted": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "none": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire"
+    ],
+    "create": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "create-none": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire"
+    ]
+  },
+  "observations": 12,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "tests_passed": 2,
+  "commands": [
+    "cargo test --offline --locked --release -p exact-store-file-host --features observe --test descriptors -- --include-ignored --nocapture",
+    "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+    "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured",
+    "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/descriptor_limits.lsrk --json --native-timeout-ms 3600000"
+  ]
+}

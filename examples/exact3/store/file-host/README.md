@@ -261,6 +261,15 @@ toolchain. On macOS it also uses xcrun for the system linker.
   files and descriptors targets with observe enabled. It writes
   overlay.json and requires a successful held slice bound call in the
   strict fill test. Pass `preflight` to check just the source splices.
+* The root and handles checks include `checks/descriptor_limits.py`.
+  It runs the original parent with all six child modes and requires
+  each child to call K. See [limits.json](handles/limits.json).
+  The [extended run](handles/extended.json) also checks the ignored
+  gather workload and the checked and read_work tests under observe.
+* `python3 -B checks/trace.py log` checks the recovery window across
+  the log and volume adapters. The same command with `identity`
+  verifies all 56 account and successor tests against identity,
+  native and volume. Run these after their standalone group checks.
 * `python3 -B checks/trace.py native` joins the six direct R4 cases
   with the volume trace. Run it after both standalone checks and
   before the summary. It records the actual lengths and layout
