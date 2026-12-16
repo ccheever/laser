@@ -17,8 +17,8 @@ The first run matched 30 names on three native arms and Wasm. A separate
 test refused malformed UTF-8. Base 007 supplies validation and decimal
 formatting. For 60,000 names each arm made 60,000 allocations. K requested
 2,100,000 bytes and Rust 2,400,000. The first run's medians were 2.48 ms K and
-2.65 ms Rust. With the final local archive, K took 1.904 ms against 1.720
-ms for Rust, with 1.720 ms for the repeat Rust control. The comparison
+2.65 ms Rust. The audit run took 3.870 ms for K, 3.675 ms for Rust
+and 3.719 ms for the repeat Rust control. The comparison
 changed direction and does not establish parity. The raw pairs are in
 initial-baseline.json and baseline.json.
 
@@ -64,30 +64,57 @@ error. The probe does not measure UIKit, XCTest or a CLI session.
 
 ## Evidence and limitations
 
-There are 168 fixed vectors and eight private tests. Each of the visit,
-post and work readers also ran on one million generated inputs. The
-generator uses seed 1267183, varies separators, repeated and missing
-keys, signs, count bounds, Unicode, NUL, inserted and deleted rows and
-wrong phases. It compares the optimized K ABI with Rust. The much smaller
-fixed set supplies three-arm and Wasm evidence. A BTreeMap is unnecessary
-for the test's individual lookups. K scans the first matching diagnostic
-for each requested key. Repeated queries therefore trade storage for
-scanning. This is not a full map or iteration API.
+The fixed corpus contains 267 observations and 13 private tests. The
+status reader now takes the Rust arithmetic mode explicitly. A wrapped
+sum below an operand identifies overflow in the row or running total.
+Checked execution refuses with code 7 before publishing anything.
+The limit oracle runs the same 30 inputs with overflow checks on and
+debug assertions off, then the reverse. It compares both panic and
+success outcomes, including an earlier scope error suppressing overflow
+and a later invalid field losing to an earlier panic. Of the checked
+inputs, 14 panic. The other mode wraps. The generated Rust binding
+checks slice lengths before narrowing. Inputs larger than a u32 window
+are outside this test adapter's interface.
 
-The first 60 seeded changes left six survivors. A missing parent with a
-nonzero unused slot, a poisoned header, a truncated anchor and a report
-starting with an empty list distinguished four. The remaining two are
-equivalent on these interfaces. See mutation-survivors.tsv. Each trial
-rebuilds only that file and its dependencies and tests as Wasm. Its cache
-key includes source bytes, emitted cases, runner, compiler and dependencies.
-No survey of the other writers' internals is credited here.
+The generator uses seed 1267183. It compares the optimized K ABI with
+Rust on one million constructed inputs apiece for visits, posts, work,
+socket names and Swift seeds. The inputs vary separators, repeated and
+missing keys, signs, count bounds, Unicode, NUL, inserted and deleted
+rows, wrong phases and partial or multiple anchors. For valid Swift
+input the original Rust helper supplies the bytes. Where the anchor
+count differs from one, the generator checks the helper's assertion
+condition and samples the original panic. Separate invalid UTF-8 probes
+use std::str::from_utf8 at the string boundary. The fixture helpers
+themselves accept only valid Rust text.
 
-Runtime probes use the action-duplicates Contract and the original
-fake-xcrun panic test. Each of six bypasses returns the same answer
-as the control and loses a required call marker. The two lifecycle
-bypasses replay job words captured in the control. The probes are
-additional tests and do not replace any original assertion. They check
-six specific routes, not every function in the joined archive.
+K scans the first matching diagnostic for each requested key. Repeated
+queries trade storage for scanning. It does not expose map iteration.
+The cursor now advances in a counted loop with one step per input byte
+and the trim loop uses the byte count as an upper bound. This permits
+an unterminated last line without ever advancing past u32::MAX.
+
+The first audit sweep showed that removing the marker-order check went
+undetected with only deletions and extra markers. Keeping nine phases
+and swapping or misspelling one caught it. A diagnostic lacking an
+equals sign and an empty first report before a valid second one exposed
+additional blind spots. Two corrupt cursors led to nonterminating Wasm
+trials in the exploratory sweep. Those trials were stopped and discarded.
+Running the offset-zero anchor first and bounding the visit walk let the
+revised sweeps finish. No interrupted trial is counted. The final sweeps
+refused 187 of 195 changes. See mutation-survivors.tsv for eight
+equivalences. Each cache key covers the compiler, file, emitted cases,
+runner and all joined vendor code. The Wasm stage runs first and only
+survivors run the native, sanitizer and Pilot stages.
+
+Each generated local ABI entry gets an independent bypass build. It
+returns a recorded result that passes the comparison while losing the
+required call. For the counted scene the compared result is the sum
+over the entire fixture. The separate provider probes use the
+action-duplicates Contract and the original fake-xcrun panic test. They
+exercise six routes in the shared archive. The two lifecycle bypasses
+replay job words captured in the control. These additional checks leave
+the original assertions intact. No claim extends to unexercised symbols
+in other writers' adapters.
 
 ## Additional controls
 

@@ -46,7 +46,7 @@ def run():
         print(fn,match[1])
         results.append(dict(function=fn,was=old,became=new,refused_by=match[1]))
     assert check.compiler==subprocess.check_output([check.laser,"--version"],text=True).strip()
-    record.write_text(json.dumps(dict(identity=key,compiler=check.compiler,refused=results,
+    (check.work/record).write_text(json.dumps(dict(identity=key,compiler=check.compiler,refused=results,
                                    control=total,command="./check.sh faults"),indent=2)+"\n")
 
 if __name__=="__main__": run()

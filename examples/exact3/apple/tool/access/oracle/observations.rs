@@ -42,6 +42,27 @@ fn receipts_and_seeds() {
         test.push(extra);
         receipt(&test);
     }
+    // Keep all nine markers while changing their order or spelling.
+    for (i,label) in rows.iter().enumerate() {
+        if !label.starts_with("phase ") { continue; }
+        let mut test=rows.clone();
+        test[i]="phase ";
+        receipt(&test);
+        let mut extra=rows.clone();
+        extra.insert(i+1,"post ");
+        receipt(&extra);
+    }
+    let mut swapped=rows.clone();
+    swapped.swap(0,2);
+    receipt(&swapped);
+    swapped.insert(0,"post early");
+    receipt(&swapped);
+    for extra in ["work ","work","work 1 1 1 1 1 1","work 1 1 1 1 1 18446744073709551616",
+                  "work 1 1 1 1 1 +","work 1 0 2 0 3","post","phase "] {
+        let mut test=rows.clone();
+        test.push(extra);
+        receipt(&test);
+    }
     let mut before=vec!["post early"];
     before.extend(rows);
     receipt(&before);
@@ -56,7 +77,17 @@ fn receipts_and_seeds() {
             visits(&output,group);
         }
     }
-    for line in ["","DUPLICATE_AUTOMATION_VISITS: a=0, a=2, a=-1, b= +5, =0, x=1=1",
+    for line in ["","DUPLICATE_AUTOMATION_VISITS: a, b, c", "DUPLICATE_AUTOMATION_VISITS: a=2,missing",
+                 "DUPLICATE_AUTOMATION_VISITS: ,=1, =,a=,b=1,",
+                 "DUPLICATE_AUTOMATION_VISITS: a =0 (b=9, a=2",
+                 "DUPLICATE_AUTOMATION_VISITS:a=8, b=7, a= +12, a=oops",
+                 "DUPLICATE_AUTOMATION_VISITS:\nDUPLICATE_AUTOMATION_VISITS:a=1",
+                 "DUPLICATE_AUTOMATION_VISITS:a=1\r\nDUPLICATE_AUTOMATION_VISITS:a=4",
+                 "DUPLICATE_AUTOMATION_VISITS:a=71, b=12, x=43 (a=2",
+                 "DUPLICATE_AUTOMATION_VISITS:a=71, b=12, x=43 (",
+                 "DUPLICATE_AUTOMATION_VISITS: (b=9, a=2",
+                 "DUPLICATE_AUTOMATION_VISITS:",
+                 "DUPLICATE_AUTOMATION_VISITS: a=0, a=2, a=-1, b= +5, =0, x=1=1",
                  " DUPLICATE_AUTOMATION_VISITS: a=18446744073709551615,b=18446744073709551616",
                  "DUPLICATE_AUTOMATION_VISITS: \u{3000}a\u{a0}= +3\nDUPLICATE_AUTOMATION_VISITS:a=4",
                  "bad DUPLICATE_AUTOMATION_VISITS:a=1\r\nDUPLICATE_AUTOMATION_VISITS:a=10 (ignored, b=4"] {

@@ -4,7 +4,8 @@ fn at_access_trim(s: Slice[u8]) -> u64:
 	var lo=s.len
 	var hi=s.len
 	var i: u32=0
-	while i<s.len:
+	for step in 0..<s.len:
+		if i==s.len: break
 		let pair=base_scalar(s:, at: i)
 		let next=as_u32(pair>>32)
 		if not base_whitespace(as_u32(pair)):
@@ -32,9 +33,10 @@ pub fn at_access_visits(log,key: Slice[u8], edit dst: Slice[u64]) -> u32:
 	if dst.len==0 or base_validate(log)!=as_u64(log.len) or base_validate(key)!=as_u64(key.len): return 2
 	let marker=b"DUPLICATE_AUTOMATION_VISITS:"
 	var start: u32=0
-	while start<log.len:
-		var end=start
-		while end<log.len and log[end]!=10: end+=1
+	for i in 0..<log.len:
+		if log[i]!=10 and i+1<log.len: continue
+		var end=i
+		if log[i]!=10: end=i+1
 		let line=log.tail(start).take(end-start)
 		let span=at_access_trim(line)
 		let text=line.tail(as_u32(span>>32)).take(as_u32(span))
@@ -52,6 +54,5 @@ pub fn at_access_visits(log,key: Slice[u8], edit dst: Slice[u64]) -> u32:
 				if hi==limit: break
 				lo=hi+1
 			return found
-		if end==log.len: break
-		start=end+1
+		start=i+1
 	return 0

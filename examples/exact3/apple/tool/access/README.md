@@ -25,14 +25,20 @@ from an admitted plan. A trap discards the private result.
 
 ## Reproduction
 
-Source the lane environment. Elsewhere supply LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN, the pinned Rust toolchain
-and RUST_TREE. Use a private target directory. The driver creates the
-disposable checkout and all generated products under AT_WORK, defaulting
-to the at_access subdirectory of the original CARGO_TARGET_DIR. Set
-ACCESS_WORK to select another private directory. Cargo uses the offline
-registry and lockfile. The checker needs Python 3, Node, Clang, a Wasm
-linker or rust-lld, Git and kmutate.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN and RUSTUP_TOOLCHAIN from the coordinator environment.
+For a full comparison, point RUST_TREE at the pinned Exact3 checkout.
+The driver needs Python 3.9 or newer, Node, Clang, a Wasm linker or
+rust-lld, Git and the pinned Rust toolchain. A changed sweep also needs
+kmutate. Cargo uses its offline registry and the original lockfile.
+
+Run from the directory containing this README or invoke the script by
+path. Use a dedicated target directory. Reports, logs, the disposable
+Rust checkout and all build products go under ACCESS_WORK, defaulting
+to the at_access subdirectory of CARGO_TARGET_DIR. The driver leaves
+the source tree unchanged. The JSON files beside this README record
+the last run. Compare new reports in the work directory with those
+files before committing an update.
 
 * `./check.sh build` builds and verifies the local K archive from the
   committed sources without the Rust tree.
@@ -44,11 +50,17 @@ linker or rust-lld, Git and kmutate.
   or refreshes mutation evidence, and runs the stock and linked tests and
   bypass probes. The exit status checks differential agreement. Individual
   platform failures retain their exit status and output in evidence.json.
-  Matching failures leave rung3 false.
+  Matching failures leave rung3 false. The stock and linked runs must
+  have the same totals, exit status and failed test names for each target.
+  A missing test report or an unexplained nonzero exit fails the check.
+* `./check.sh mutations` verifies the local sweep hashes, running
+  kmutate only for changed inputs. The fast pass runs the individual
+  file's Wasm vectors. A survivor must also pass native, sanitizer and
+  Pilot. Updated records go to mutations.json in the work directory.
 * `./check.sh faults` tests five additional shared-owner mutations in
   scratch. It compares the unchanged Wasm replay first. The committed
   owner-mutations.json is reused only for the same graph, tests, runner,
-  shared types and compiler.
+  shared types and compiler. New records go to the work directory.
 * `./check.sh graph` audits the pinned package inventory and builds every
   landed group with the lead's join on native and Wasm. The five Wasm
   smoke calls are the lead's catalogue checks. See whole-join.json.
@@ -71,11 +83,17 @@ marker order, 2 for premature observations, or 11 through 19 for the
 first wrong posting phase. Work publishes the cold count on success.
 Errors 1 through 3 denote invalid digits, overflow and field count.
 Errors 4 through 6 publish the over-budget triple, cold attempt count
-or pair of ordinary totals. Code 255 rejects framing, encoding or short
+or pair of ordinary totals. Pass the Rust overflow-checks setting as
+the checked argument. Code 7 denotes a checked overflow in either the
+per-row sum or its accumulation. The wrapping mode keeps the low 64 bits.
+Code 255 rejects framing, encoding or short
 work storage. These private outcomes are narrower than full Rust debug
 messages. Counts use the pinned 64-bit Rust host's range on both targets.
-The ordinary work accumulator assumes representable totals like the
-debug fixture. The caller discards work on a checked arithmetic trap.
+The oracle turns code 7 back into a panic and checks that the output
+window is untouched. For valid Swift strings, zero means a missing or
+repeated anchor. The seed control restores the assertion on this result.
+The generated ABI refuses lengths outside u32 before the call. There
+is no chunked API for larger inputs. These private helpers use no floats.
 
 The assigned Rust files stay byte-identical in both host suites. The
 stock library is the oracle. Its temporary recording modules and copied
@@ -87,9 +105,10 @@ Rust also owns Contract compilation, the engine, plan projections, fixture
 construction, command execution, Swift compilation and system effects.
 External observations and complete product builds remain unavailable.
 
-The five local implementation files total 236 K lines. Scaffolding includes
-292 Rust lines in the oracle and benchmark, 12 Rust lines in the adapter
-probe, 127 Python lines in the adapter, 579 other Python lines, 64 K lines
-of private tests and 9 shell lines. These counts exclude generated code,
-shared scripts from the lead and other groups, immutable vendor copies
-and original test sources.
+## Source counts
+
+The five local implementation files total 241 K lines. Scaffolding covers
+412 Rust lines in the oracle and benchmark, 12 Rust lines in the adapter
+probe, 211 Python lines in the adapter, 637 other Python lines, 120 K lines
+of private tests and 20 shell lines. Counts use wc -l and exclude generated
+code, shared scripts, immutable vendor copies and original test sources.

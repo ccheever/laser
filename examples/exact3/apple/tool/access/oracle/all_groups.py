@@ -12,4 +12,4 @@ assert "access" in groups
 report=dict(compiler=subprocess.check_output([os.environ["LASER"],"--version"],text=True).strip(),
             inventory=inventory.audit(),native=combined.build(groups),wasm=combined.wasm_build())
 print(report["wasm"])
-(root/"whole-join.json").write_text(json.dumps(report,indent=2)+"\n")
+(combined.WORK/"whole-join.json").write_text(json.dumps(report,indent=2)+"\n")

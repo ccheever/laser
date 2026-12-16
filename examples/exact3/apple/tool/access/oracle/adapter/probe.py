@@ -3,7 +3,7 @@ import json,os,re
 from pathlib import Path
 
 def exercise(ctx):
-    from suites import isolation
+    from adapter.host import isolation
     abi=ctx.work/"abi/apple_tool.rs"
     lib=ctx.tool/"src/lib.rs"
     original=abi.read_text()
@@ -15,7 +15,7 @@ def exercise(ctx):
         "at_selection_alerts":"return Ok(true);",
         "at_selection_test_identifiers":"return Ok(true);",
         "at_check_ios_plan":"return Ok(0);",
-        "at_simulator_tree":"d[..name.len()].copy_from_slice(name);return Ok(name.len() as u32);",
+        "at_simulator_tree":"d[..name.len()].copy_from_slice(name);return Ok(u32::try_from(name.len()).unwrap());",
         "at_simulator_fresh_named":None,
         "at_simulator_delete":None
     }
@@ -39,7 +39,7 @@ def exercise(ctx):
                 ("accessibility","status::status_device_is_deleted_when_body_panics",list(entries)[4:])]
         for target,test,names in groups:
             for skip in ["",*names]:
-                env=isolation()
+                env=isolation(ctx)
                 env.update(ACCESS_BYPASS=skip,TMPDIR=str(ctx.work))
                 if not skip: env["ACCESS_CAPTURE"]="1"
                 env.pop("EXACT_STATUS_PANIC_DELETE_CHILD",None)
@@ -51,7 +51,7 @@ def exercise(ctx):
                 missing={name for name,hits in called.items() if not hits}
                 assert missing==({skip} if skip else set()),(skip,called)
                 row.update(calls=called,skipped=skip,passed=1,command="ACCESS_BYPASS="+skip+" $TEST_BINARY --exact "+test+" --nocapture")
-        ctx.report["refused_bypasses"]=len(entries)
+        ctx.report.update(provider_entries=list(entries),refused_bypasses=sum(bool(r.get("skipped")) for r in ctx.report["checks"]))
     finally:
         lib.write_text(before)
         abi.write_text(original)

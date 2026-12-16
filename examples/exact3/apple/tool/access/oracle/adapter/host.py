@@ -32,15 +32,30 @@ def install(ctx):
 def verify_tests(ctx):
     import csv
     rust=Path(os.environ["RUST_TREE"])
-    for row in csv.DictReader(Path("coverage.csv").read_text().splitlines()):
+    manifest=csv.DictReader((ctx.parent/"GROUPS.tsv").read_text().splitlines(),delimiter="\t")
+    expected,=[r["paths"].split(",") for r in manifest if r["group"]=="access"]
+    rows=list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    assert sorted(r["rust_path"] for r in rows)==sorted(expected)
+    ctx.report["coverage"]=dict(files=len(rows),lines=sum(int(r["rust_lines"]) for r in rows))
+    for row in rows:
+        assert (row["kind"],row["status"],row["rung"])==("test","partial","1")
         f=row["rust_path"]
         assert (ctx.tree/f).read_bytes()==(rust/f).read_bytes()
-        assert len((rust/f).read_bytes().splitlines())==int(row["rust_lines"])
+        assert (rust/f).read_bytes().count(b"\n")==int(row["rust_lines"])
+
+def isolation(ctx):
+    env=os.environ.copy()
+    home=ctx.work/"home"
+    home.mkdir(exist_ok=True)
+    env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+    env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+    env.update(HOME=str(home),TMPDIR=str(ctx.work),CLANG_MODULE_CACHE_PATH=str(ctx.work/"clang"),
+               SWIFT_MODULECACHE_PATH=str(ctx.work/"swift"))
+    return env
 
 def suites(ctx,prefix):
     verify_tests(ctx)
-    from suites import isolation
-    env=isolation()
+    env=isolation(ctx)
     env["TMPDIR"]=str(ctx.work)
     env.pop("EXACT_TEST_BOOTED_SIMULATOR",None)
     env.pop("EXACT_STATUS_PANIC_DELETE_CHILD",None)
@@ -62,6 +77,8 @@ def suites(ctx,prefix):
         row.update(zip(("passed","failed","ignored","filtered"),totals))
         row.update(suites=len(summary),failures=sorted(re.findall(r"^---- (.+) stdout ----$",log,re.M)))
         assert row["failed"]==len(row["failures"])
+        assert bool(row["exit"])==bool(row["failed"]),row
+        assert sum(totals)>0,row
         if row["exit"]:
             lines=[x for x in log.splitlines() if "Swift has" in x or "Metal tool " in x or "xcrun: error:" in x or x.startswith(("Error: ","ld: ","thread "))]
             row["diagnostics"]=ctx.clean("\n".join(lines))
