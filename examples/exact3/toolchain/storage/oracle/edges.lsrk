@@ -31,7 +31,7 @@ pub fn test_xtc_storage_edges() -> bool:
 	var ids: FixedArray[u64,8194]=fixed_new()
 	if not xtc_edge_link(words: 8192,edit ids: ids.as_mut_slice()): return false
 	if not xtc_edge_link(words: 8194,edit ids: ids.as_mut_slice()): return false
-	return xtc_edge_room() and xtc_edge_reply() and xtc_edge_message() and xtc_edge_stamp()
+	return xtc_edge_room() and xtc_edge_reply() and xtc_edge_message() and xtc_edge_stamp() and xtc_edge_nt_write()
 
 // A rejected completion must leave the ticket live. Compare the I/O
 // error of an optional lock with the absence case, then reject a count
@@ -92,3 +92,19 @@ fn xtc_edge_stamp() -> bool:
 	var row: FixedArray[u64,10]=fixed_new()
 	var scratch: FixedArray[u8,32]=fixed_new()
 	return not xtc_marker_entry(s: b"[1,493,[5],[6,7],8,9]",edit st: st.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit row: row.as_mut_slice())
+
+// Reject a changed input count, invalid action or short completion
+// before allocating a lease. The valid completion must still work.
+fn xtc_edge_nt_write() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	if xtc_winwrite_step(action: 0,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	r[0]=1
+	r[2]=3
+	if xtc_winwrite_step(action: 1,count: 2,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_winwrite_step(action: 3,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_winwrite_step(action: 1,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice().take(2))!=255: return false
+	if j[1]!=1 or j[26]!=0: return false
+	if xtc_winwrite_step(action: 1,count: 1,name: b"x",size: 7,edit j: j.as_mut_slice(),reply: r.as_slice())!=2: return false
+	return j[26]==3 and j[27]==1

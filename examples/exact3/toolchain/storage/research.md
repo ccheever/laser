@@ -169,3 +169,17 @@ the two cap diagnostics, the record prefix limit and early rejection
 of a short timestamp pair inside the stamp visitor. The outer decoder
 can reject trailing tokens after a defective visitor reports success.
 The extra test therefore checks the private return value directly.
+
+The Windows writes sweep also let a changed input count and a malformed
+reply pass. The edge suite now checks both, then supplies a valid reply
+on the original ticket. The repeat sweeps of local, confined,
+marker_read and winwrite refused all 24 changes. Over the nine edited
+implementation files the last samples refused 53 of 54. The only
+survivor weakens the private identity precondition to include zero.
+Neither call supplies zero. The shared constructor independently
+requires a positive identity. The ten unchanged files retain their
+prior samples. The combined ledger has 112 refused and two equivalent
+changes in 114 trials. The second equivalent change tests a zero
+quoted-string length. See mutation-survivors.tsv and oracle/sweep.json
+for the two rationales and the list of retained samples. Sampling six
+sites per file does not establish exhaustive branch coverage.

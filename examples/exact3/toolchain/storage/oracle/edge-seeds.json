@@ -1,4 +1,6 @@
 [
+ ["if op==0 or op>8 or count!=j[15]","if false"],
+ ["if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255\n\tlet token=j[3]", "if action!=1 and reply.len!=3 or reply[0]!=j[1]: return 255\n\tlet token=j[3]"],
  ["edit dst: row.tail_mut(2*field)): return false","edit dst: row.tail_mut(2*field)): return true"],
  ["if kind==9: j[19]=65536","if false: j[19]=65536"],
  ["if off>as_u64(ids.len) or n>","if off>=as_u64(ids.len) or n>"],
