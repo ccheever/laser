@@ -6,3 +6,4 @@ fields.lsrk
 snapshot.lsrk
 relative.lsrk
 resolved.lsrk
+file.lsrk

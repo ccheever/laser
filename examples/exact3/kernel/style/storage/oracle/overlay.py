@@ -10,6 +10,23 @@ def apply(dest):
     # This file is also run by the lead via run_path, outside our sys.path.
     import runpy
     sizes=runpy.run_path(str(here/'limits.py'))
+    entry=root/'k_build.rs'
+    text=entry.read_text()
+    start=text.index('    loop {')
+    end=text.index('        match task.op',start)
+    step="""    let mut buffer = vec![0u8; 8];
+    loop {
+        let n = laser_style::ks_storage_file(
+            u32::from(failure.is_some()), &mut task, &mut buffer,
+        ).unwrap();
+        if n < -1 {
+            buffer.resize(usize::try_from(-2 - n).unwrap(), 0);
+            continue;
+        }
+        let first = task.first as usize;
+        let path = std::str::from_utf8(&buffer[first..first + usize::try_from(n).unwrap()]).unwrap();
+"""
+    entry.write_text(text[:start]+step+text[end:].replace('path(key)','path'))
     for dest in (build/'host.rs',root/'examples/raw.inc'):
         sizes['raw_adapter'](dest)
     for dest in (build/'cold.rs',build/'validate.rs',build/'defaults.rs',root/'examples/driver.inc'):
@@ -66,24 +83,3 @@ def bind_resolved(dest):
             _ => unreachable!(),
         }"""
     path.write_text(text[:start]+body+text[end:]+'\n'+(here/'resolve.inc').read_text())
-
-
-def bind_flattened(dest):
-    # At 9103dc16d5 the calc provider accepts the already resolved node
-    # alone. Two callers in the environment overlay use its old signature.
-    style=dest/'kernel/style/src/style'
-    if 'fn flattened(n: &Node) -> Vec<u64>' not in (style/'calc/bridge.rs').read_text():
-        return []
-    edits=[]
-    for name,before,after in [
-        ('env.rs','super::calc::bridge::flattened(n, None)','super::calc::bridge::flattened(n)'),
-        ('cells.rs','c.node().expect("resolved comparison tree"),\n                Some(env),',
-                    'c.node().expect("resolved comparison tree"),'),
-    ]:
-        path=style/name
-        text=path.read_text()
-        if before in text:
-            assert text.count(before)==1
-            path.write_text(text.replace(before,after))
-            edits.append(name)
-    return edits

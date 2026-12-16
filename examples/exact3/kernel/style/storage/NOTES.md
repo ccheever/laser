@@ -1,21 +1,19 @@
 ## For the lead
 
-The root ledger is now the sole source for the twelve storage paths.
-Keep the storage owner at the crate root in oracle/groups.py and
-oracle/shared.py. The storage CSV holds only a header for the loop in
-oracle/check.py that opens every writer's file. The storage check
-rejects duplicate paths. Please use newline counts for the root rows
-when next editing them. The pin has 2,231 newlines across all twelve.
+The twelve paths now live in storage/coverage.csv. The aggregate
+collector uses that source. Please regenerate the parent CSV after
+taking the new group rows. The runner verifies the 2,231 newlines
+against Rust and checks all group ledgers for repeated claims.
 
-For build/validate.rs, the K generator emits the entire Rust method.
-In the storage overlay, the generated method is replaced with the
-domain.inc dispatcher. K decides the masked rule order and first error
-in ks_style_props_validate_domain. Finite checks, typed child calls
-and error construction are runtime responsibilities under the partial
-src/generated.rs row. Please distinguish that runtime boundary from
-the completed generator when next editing the root note. Include the
-storage sources from SOURCES.txt in the generated and viewport path
-lists as appropriate.
+### build.rs
+
+The K host entry now calls ks_build_file_start and ks_build_file_requests
+from build_files. It publishes the path and request together only after
+the path fits. The Rust host executes the requested I/O and retries the
+same completion on short space. The published file protocol still has
+no way to transport the parser's first error offset, expected kind,
+field and reason. Those must be preserved while skipping unknown values.
+A rejected raw schema currently has just one failure code.
 
 Use the checked build sizes in storage/oracle/space.inc before allocating
 the schema image. At a source length of 429,496,728 the image still
