@@ -25,8 +25,6 @@ def adapt(src):
     for name in ['readers','index','runs']:
         shutil.copyfile(here/(name+'.rs'),src/'rows'/(name+'.rs'))
     with (src/'rows/runs.rs').open('a') as out:out.write((here/'key.rs').read_text())
-    f=src/'rows/runs.rs'
-    f.write_text(replace(replace(f.read_text(),'&v.key)','&v.key())'),'&v.item,item','&v.item(),item'))
     for path in [src/'rows.rs', *[src/'rows'/(n+'.rs') for n in ('remade','install')]]:
         s=path.read_text()
         # The K interface returns copied positions. Borrow the local copy

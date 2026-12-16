@@ -88,3 +88,11 @@ with child changes, swap the live graph and its corresponding rows
 together, and retire or discard their slot, nested row and read handles
 on the same commit or rollback. The shared kept functions release the
 value loans but have no access to the staged graph.
+
+### rows/runs.rs
+
+Recurring::identity and stands resolve the original key, item, own
+flag and key charge from the published CpKept. The direct comparison
+uses the same batch bridge as the product overlay. identity_index
+keeps using the joined position owner. No extra kept operation is
+needed for this row. Its existing rung 2 status is unchanged.

@@ -40,6 +40,8 @@ def apply(s,name,replace):
         s=replace(s,'key: kept.key.clone(),','key: kept.key(),')
         s=replace(s,'item: kept.item.clone(),','item: kept.item(),')
     if name in ('rows.rs','remade.rs'):
+        s=replace(s,'.payload.key_bytes()', '.batch.row()[2] as usize')
+        s=replace(s,'.payload.own()', '.batch.row()[3]!=0')
         s=replace(s,'found: Vec::new(),','batch: Batch::new(), found: Vec::new(),')
         batch='batch' if name=='rows.rs' else 'hook.batch'
         nested='nested' if name=='rows.rs' else 'hook.found'

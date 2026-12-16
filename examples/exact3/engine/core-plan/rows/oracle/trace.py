@@ -37,7 +37,11 @@ def prepare(src,work):
             Moves::Moved{after,..}=>(3,after.capacity()),
         }
     }'''+Path('oracle/transfers.rs').read_text())
-    adapter=Path('oracle/adapter/cohort.rs').read_text().split('impl Kept{')[0]+Path('oracle/adapter/enclosing.rs').read_text()
+    adapter,access=Path('oracle/adapter/cohort.rs').read_text().split('impl Kept{')
+    (work/'batch_kept.rs').write_text('impl Kept{'+access)
+    adapter=adapter.replace('struct Batch {','pub(super) struct Batch {')
+    adapter=re.sub(r'    fn (new|publish|row|value)\(',r'    pub(super) fn \1(',adapter)
+    adapter+=Path('oracle/adapter/enclosing.rs').read_text()
     (work/'batch_adapter.rs').write_text(adapter.replace('concat!(env!("OUT_DIR"),"/cohort.rs")','"abi/cohort.rs"'))
     shutil.copy('oracle/cohort_trace.rs',work)
     wrappers(work)

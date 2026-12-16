@@ -5,14 +5,14 @@ mod adapted {
     #[allow(unused_imports)] mod storage {include!("abi/store.rs");}
     mod index {include!("adapted_index.rs");}
     mod runs {include!("adapted_runs.rs");}
-    struct Payload(usize,usize);
+    struct Payload(usize);
     impl Payload {
         fn slots(&self)->Vec<usize>{vec![self.0]}
         fn slot(&self,i:usize)->usize{assert_eq!(i,0);self.0}
-        fn own(&self)->bool{true}
-        fn key_bytes(&self)->usize{self.1}
     }
-    struct Kept{identity:String,key:Value,item:Value,payload:Payload}
+    use super::batches::Batch;
+    struct Kept{identity:String,batch:alloc::rc::Rc<Batch>,payload:Payload}
+    include!("batch_kept.rs");
     struct Rows{at:index::PositionMap,kept:Vec<Kept>,width:Option<usize>,duplicates:bool,positions:bool,path:String}
     struct Patch{runs:Option<runs::RunPatch>,kept:Vec<(String,Option<Kept>)>,dropped:Vec<usize>,replaced:Vec<String>}
     struct Recurring<'a>(&'a Rows,std::cell::Cell<u64>);
@@ -23,7 +23,8 @@ mod adapted {
         let mut at=index::PositionMap::default();
         let kept=old.kept.iter().enumerate().map(|(i,k)|{
             at.insert(&k.identity,i);
-            Kept{identity:k.identity.clone(),key:k.key.clone(),item:k.item.clone(),payload:Payload(i,k.key_bytes)}
+            Kept{identity:k.identity.clone(),batch:Batch::new().publish(
+                k.key.clone(),k.item.clone(),k.key_bytes,k.bytes,k.own,k.nested.len()),payload:Payload(i)}
         }).collect();
         let r=Rows{at,kept,width:old.width,duplicates:old.duplicates,positions:old.positions,path:old.path.clone()};
         let mut p=Patch{runs:None,kept:vec![],dropped:vec![],replaced:vec![]};
