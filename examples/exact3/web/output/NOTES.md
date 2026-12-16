@@ -2,6 +2,13 @@
 
 ## For the lead
 
+LEAD-NOTES at 7602c1a53b says no group imports shared/file_map.lsrk yet.
+This group does: publication_files.lsrk, signed_files.lsrk and
+sidecar_files.lsrk import WebFile and the web_files_* functions from it.
+oracle/stage.py hard-links the lead's file into the staged build unchanged,
+and shared/adapter/file_map.rs is the host converter. Please stage
+file_map.lsrk as a side module for output in the joined unit.
+
 Use the shared file_map.lsrk module and shared/adapter/file_map.rs.
 web_output_publication takes flat(files) and the packed published paths
 in authored-key order. Each six-word row gives one-based file and

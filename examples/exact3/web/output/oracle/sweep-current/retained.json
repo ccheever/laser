@@ -2,11 +2,17 @@
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "max": {
   "local_delivery": 80,
-  "local_parts": 80
+  "local_parts": 80,
+  "publication_files": 40,
+  "signed_files": 40,
+  "sidecar_files": 40
  },
  "sources": {
   "local_delivery": "986cdcc5d9e54b2465f13ece88857597cdc6c733bf869c201b5a29400fafebce",
-  "local_parts": "7cf956070446426017d5c57d61f4e08c4a31faad43fa03c97934fcd34441f00c"
+  "local_parts": "7cf956070446426017d5c57d61f4e08c4a31faad43fa03c97934fcd34441f00c",
+  "publication_files": "a02607f25de368300f6345ce6e7eabde3d8a69c785c833e93ec7f5e5378270b6",
+  "signed_files": "89b6c0da24271146c204a9614a5584c146adffc80159bf9691b09a673bf3007f",
+  "sidecar_files": "4a81d59d1f8bb947e4f7710ba439c681a6c31cf1c003c8cee1e6f0f1a6741386"
  },
  "vendor": {
   "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
@@ -1059,5 +1065,5 @@
   "ffae8679503d486fe538419616784a86c303db766be2edf5d4923682105dcf02",
   "ffbafa6a21c2f1ec60a02989fc3d1c63e308ad503bd9fd57fd1e000e8686ccb5"
  ],
- "tsv": "aa874952836c07b5136c6ce83c89e89dd1a42a7a01b5c0317146bbfd9eacfd39"
+ "tsv": "19674a605e834bad290027fd8bd92895aada70c8358860eff211bf1ada5f2d09"
 }
