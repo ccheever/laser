@@ -1843,3 +1843,17 @@ for names, causes, hashes and the exact graph from joined-handover.json.
 This receipt predates the new read cursors. The linked publisher used
 independent verified copies of 100 stock entries. Its restoration time
 is not a cold build measurement.
+
+## Catalogue audit after disk recovery
+
+The complete audit finished on the 519-source graph in
+joined-31a620780c.json. The linked K providers passed a million compiler
+input comparisons and a million freshness comparisons. The audit also
+recorded 20 fallback, 33 Darwin and 31 Linux watch traces. Its receipt is
+catalogue/oracle/audit-31a620780c.json. The two host-specific error strings
+use $HOME for the home path. The later read cursors are covered separately
+in the file handoff above.
+
+The full check on the later graph reproduced the existing Swift ceiling
+failure at ratchets_tests.rs:119. The lib run passed 423 tests, failed
+one, ignored 43 and filtered the process-termination test.
