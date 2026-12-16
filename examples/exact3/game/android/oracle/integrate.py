@@ -1,3 +1,4 @@
+from collections import Counter
 import os
 import platform
 import re
@@ -25,9 +26,15 @@ def integrated(work, evidence):
         counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
         assert counts and sum(int(c[0]) for c in counts)
         results[features]=dict(passed=sum(int(c[0]) for c in counts),ignored=sum(int(c[2]) for c in counts),
-                                not_run=[s.strip() for s in output.splitlines() if 'not run' in s])
+                                not_run=Counter(s[s.index('not run'):] for s in output.splitlines() if 'not run' in s),
+                                passed_by_binary=[int(c[0]) for c in counts])
         if (work/'reference.trace').exists():
             from cli import capture, cases
+            # Re-select this workspace's executable after the reference build.
+            cmd=['cargo','build','--offline','--locked',features,'-p','exact-game-android','--example','bake_shaders']
+            evidence['commands'].append(' '.join(cmd))
+            with log.open('a') as stream:
+                subprocess.run(cmd,cwd=game,stdout=stream,stderr=subprocess.STDOUT,check=True)
             assert capture(work,features)==(work/'bake.bin').read_bytes()
             assert (work/(features+'.trace')).read_bytes()==(work/'reference.trace').read_bytes()
             results[features]['example']=len(cases)

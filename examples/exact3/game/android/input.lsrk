@@ -16,9 +16,7 @@ pub fn ga_holds(s: GaInput) -> u32:
 	return n
 
 fn ga_spare(s: GaInput) -> u32:
-	let used=s.n+ga_holds(s)
-	if used>=64: return 0
-	return 64-used
+	return ash_spare(queued: s.n, pointers: ga_holds(s), keys: 0, pads: 0)
 
 @export_abi
 pub fn ga_derived(s: GaInput) -> bool:

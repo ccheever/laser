@@ -105,3 +105,11 @@ record GaBake:
 	meta: u32
 	next: u32
 	error: u32
+
+record GaCarrier:
+	next: u64
+	saves: u64
+	dropped: u64
+	posted: u32
+	stopped: bool
+	destroyed: bool

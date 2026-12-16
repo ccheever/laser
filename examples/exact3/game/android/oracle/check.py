@@ -18,9 +18,11 @@ evidence = {'host': platform.platform(), 'commands': []}
 dependencies = {'hosted':['vendor/base/text','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest','vendor/game/session/data'],'input':['vendor/base/libm/roots','vendor/android/shell/view','vendor/android/shell/input'],'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
 dependencies['hosted']+=dependencies['save']
 dependencies['readings']=dependencies['save']+['vendor/base/text','vendor/game/data/text']
+dependencies['pump']=['carrier']
+dependencies['carrier']=['pump']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host','input','hosted','readings','bake']
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','host','input','hosted','readings','bake']
 vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212}
 
 def run(*args, cwd=work, refusal=False):
@@ -33,10 +35,19 @@ def run(*args, cwd=work, refusal=False):
         raise RuntimeError(display + ' exited ' + str(p.returncode))
     return p.stdout
 
-def rust():
+def rust(mixed=False):
     tree = Path(env['RUST_TREE']).resolve()
+    if mixed:
+        target=Path(env['CARGO_TARGET_DIR']).resolve()
+        game=target/'ga-overlay/game'
+        directory=work/'mixed'
+        directory.mkdir()
+        evidence['commands'].append('Run the same Rust oracle in the mixed workspace and compare all library vector bytes')
+    else:
+        directory=work
+        game=tree/'game'
     artifacts = run('cargo','build','--offline','--locked',*(['--release'] if mode=='bench' else ['--features','readings']),'-p','exact-game-android',
-                    '--message-format=json', cwd=tree/'game')
+                    '--message-format=json', cwd=game)
     libs = {}
     for line in artifacts.splitlines():
         msg = json.loads(line)
@@ -47,7 +58,7 @@ def rust():
     options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
-    if mode!='bench':
+    if mode!='bench' and not mixed:
         from probes import check_calls
         check_calls(work,oracle,options,evidence)
     env['GA_API']=str(work/'abi/api.rs')
@@ -56,13 +67,19 @@ def rust():
         a=code.index(start)
         (work/key).write_text(code[a:code.index(end,a)])
         env[key]=str(work/key)
-    env['TMPDIR']=str(work)
+    env['TMPDIR']=str(directory)
     program='bench' if mode=='bench' else 'answers'
-    subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=work,check=True)
+    subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=directory,check=True)
     evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/'+program+'.rs with Cargo artifacts and libga.a')
-    answers=run('./'+program)
+    answers=run('./'+program,cwd=directory)
     print(answers)
-    evidence['native_oracle']=answers.splitlines()
+    if mixed:
+        for name in vectors:
+            if name=='bake': continue
+            assert (directory/(name+'.bin')).read_bytes()==(work/(name+'.bin')).read_bytes(),name
+        evidence['mixed_library_vectors']=sum(v for k,v in evidence['vectors'].items() if k!='bake')
+    else:
+        evidence['native_oracle']=answers.splitlines()
 
 def join(names):
     return ''.join(re.sub('^from "fields.lsrk" import .*','',(root/(name+'.lsrk')).read_text())+'\n' for name in names)
@@ -93,6 +110,20 @@ print(work,flush=True)
 if mode=='replay':
     print(test(replay(parts(sys.argv[2]))))
     sys.exit()
+def vendor():
+    seen=[]
+    for path in sorted((root/'vendor').rglob('*')):
+        if not path.is_file(): continue
+        rel=path.relative_to(root/'vendor')
+        source=root.parents[1]/rel
+        if rel.parent==Path('base'):
+            source=source.parent/'snapshot/007'/source.name
+        assert source.read_bytes()==path.read_bytes(),rel
+        seen.append(str(rel))
+    return seen
+
+evidence['vendor']=vendor()
+evidence['base_snapshot']='007'
 api=join(modules)
 (work/'api.lsrk').write_text(api)
 evidence['laser']=run(laser,'--version').strip()
@@ -100,6 +131,7 @@ assert env['LASER_PIN'] in evidence['laser']
 run(laser,'build','api.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libga.a')
 if mode not in ['k','integrate']:
     evidence.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    assert evidence['rustc'].startswith('rustc 1.100.1 '),evidence['rustc']
     rust()
     if mode!='bench':
         from cli import capture
@@ -107,6 +139,7 @@ if mode not in ['k','integrate']:
         if platform.system()=='Linux': audio(Path(env['CARGO_TARGET_DIR'])/'alsa')
         run('cargo','build','--offline','--locked','--example','bake_shaders','-p','exact-game-android','--features','readings',cwd=Path(env['RUST_TREE']).resolve()/'game')
         (work/'bake.bin').write_bytes(capture(work,'reference'))
+        evidence['example_successful_write']=(work/'reference/drift.meta').is_file()
     if mode=='bench': sys.exit()
     for name in vectors:
         path=name+'.bin'
@@ -129,11 +162,37 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total')}
+    rust(mixed=True)
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
     test(source.replace(a,b),True)
 evidence['mutants_refused']=list(mutants)
+evidence['rungs']={
+    '1':dict(verified=['native64','wasm32'],functions=evidence['native64']['functions']),
+    '2':dict(rows=sum(evidence['vectors'].values()),tests=evidence['three_arm_tests'],
+             builds=['optimized','sanitizer with forced checks','Pilot'],mutants=len(mutants)),
+    '3':dict(achieved=False, mixed='mixed_tests' in evidence,
+             reason='Android dependents have zero tests and the overlay retains Rust bodies.'),
+}
+if mode=='all':
+    import csv
+    import collections
+    sweeps={}
+    for name in mutants:
+        with (oracle/'sweeps'/(name+'.tsv')).open() as f:
+            entries=list(csv.DictReader(f,delimiter='\t'))
+        assert entries
+        counts=collections.Counter(entry['result'] for entry in entries)
+        assert not counts.keys()-{'refused','SURVIVED'},counts
+        for row in entries:
+            assert row['source'].strip() in (root/row['file']).read_text().splitlines()[int(row['line'])-1],row
+            if row['result']=='SURVIVED':
+                reason=row['file']+'\t'+row['line']+'\t'
+                assert reason in (root/'mutation-survivors.tsv').read_text(),row
+        sweeps[name]=counts
+    evidence['archived_kmutate_sweeps']=sweeps
+    evidence['sweep_recipe']='kmutate FILE.lsrk --root . --run "./check.sh replay FILE" --out FILE.tsv'
 print(evidence['vectors'],evidence['native64'])
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

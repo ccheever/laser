@@ -37,3 +37,36 @@ pub fn test_ga_wake() -> bool:
 	if ga_wait(sleep: true, at: 8, now: 9, audio: true, retry: 4, waiting: true)!=0: return false
 	if ga_wait(sleep: true, at: 9, now: 9, audio: false, retry: 0, waiting: false)!=0: return false
 	return ga_room(127) and not ga_room(128)
+
+pub fn test_ga_carrier() -> bool:
+	facets fuel
+	var s=ga_carrier(state: GaCarrier(next: 9, saves: 2, dropped: 1, posted: 1, stopped: true, destroyed: true), op: 0)
+	if ga_carrier(state: s, op: 11).stopped: return false
+	if s.next!=0 or s.saves!=0 or s.posted!=0 or s.dropped!=0 or s.stopped or s.destroyed: return false
+	s=ga_carrier(state: s, op: 1)
+	if s.next!=1 or s.saves!=0: return false
+	for i in 0..<3:
+		s=ga_carrier(state: s, op: 2)
+		if s.saves!=as_u64(i+1) or s.destroyed: return false
+	s=ga_carrier(state: s, op: 3)
+	if not s.destroyed or s.saves!=4: return false
+	s=ga_carrier(state: s, op: 4)
+	if s.posted!=1 or s.dropped!=0: return false
+	s=ga_carrier(state: s, op: 5)
+	if s.dropped!=1 or s.posted!=1: return false
+	s=ga_carrier(state: s, op: 6)
+	if s.saves!=3 or s.stopped: return false
+	s=ga_carrier(state: s, op: 10)
+	if not s.stopped: return false
+	s=ga_carrier(state: s, op: 9)
+	if s.stopped: return false
+	s=ga_carrier(state: s, op: 7)
+	if s.saves!=0 or s.posted!=1: return false
+	s=ga_carrier(state: s, op: 8)
+	if s.posted!=0 or s.dropped!=1 or not s.destroyed or s.next!=1: return false
+	for i in 0..<16:
+		var want: u32=0
+		if i>=8: want=1
+		else if i==4: want=2
+		if ga_resume(ended: i>=8, waiting: (i&4)!=0, asked: (i&2)!=0, woken: (i&1)!=0)!=want: return false
+	return true

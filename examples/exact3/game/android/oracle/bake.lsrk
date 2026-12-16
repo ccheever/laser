@@ -15,7 +15,14 @@ pub fn test_ga_bake() -> bool:
 			tag=10
 			if s.mode==1:
 				tag=8
-				if n==2: tag=7
+				// These fixtures use bare filenames with the .shaders suffix.
+				for k in 1..<n:
+					let off=p+2+21*k
+					let size=as_u32(d[off])
+					if size<8 or not d.eq_at(off+1+size-8,b".shaders"): return false
+					if ga_game(d.tail(off+1).take(size-8))==0:
+						tag=7
+						break
 			if s.mode==2:
 				let a=p+2+21*(s.game-1)
 				let game=ga_game(d.tail(a+1).take(as_u32(d[a])))
@@ -31,6 +38,8 @@ pub fn test_ga_argument_state() -> bool:
 	let dir=ga_bake(state: s, arg: b"dir", i: 0, total: 1)
 	if dir.error!=0 or dir.next!=0: return false
 	let first=ga_bake(state: s, arg: b"--game", i: 0, total: 4)
+	let stopped=ga_bake(state: first, arg: b"bad", i: 2, total: 4)
+	if ga_bake(state: stopped, arg: b"--out", i: 2, total: 4).path!=0: return false
 	if ga_bake(state: first, arg: b"drift", i: 1, total: 4).next!=2: return false
 	if ga_bake(state: first, arg: b"--ouz", i: 2, total: 4).error!=3: return false
 	return ga_bake(state: first, arg: b"--metz", i: 2, total: 4).error==3

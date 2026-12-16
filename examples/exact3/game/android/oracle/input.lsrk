@@ -86,3 +86,19 @@ pub fn test_ga_focus_credit() -> bool:
 	var current: FixedArray[GaSample,1]=fixed_new()
 	ga_touch(edit s:, edit q: q.as_mut_slice(), history: history.as_slice(), current: current.as_slice(), past: 2, size: 0, action: 1, index: 0, time: 4, replacement: 4)
 	return s.n==2 and q[1].time==2 and q[1].x==4.0
+
+pub fn test_ga_first_down_credit() -> bool:
+	facets fuel
+	var s=ga_input(1.0)
+	var q: FixedArray[GaEvent,65]=fixed_new()
+	var visits: u32=0
+	if ga_tail(edit q: q.as_mut_slice(), n: 0, ox: 0.0, oy: 0.0, x: 1.0, y: 1.0, full: true, edit visits:)!=3: return false
+	if visits!=0: return false
+	s.resumed=true
+	s.window=true
+	s.n=63
+	var h: FixedArray[GaSample,1]=fixed_new()
+	var c: FixedArray[GaSample,1]=fixed_new()
+	c[0]=GaSample(time: 1, id: 2, x: 3.0, y: 1.0)
+	ga_touch(edit s:, edit q: q.as_mut_slice(), history: h.as_slice(), current: c.as_slice(), past: 0, size: 1, action: 0, index: 0, time: 1, replacement: 4)
+	return s.active== -1 and s.n==63 and s.drops==1

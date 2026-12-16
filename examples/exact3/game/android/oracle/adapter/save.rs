@@ -46,26 +46,43 @@ impl AtomicSaveWriter {
     fn path(&self, suffix: &str) -> PathBuf {
         self.dir.join(format!("{}.{suffix}", self.game_name))
     }
-    fn lock(&self) -> Result<fs::File, Refusal> {
-        let file = fs::File::options()
+    fn lock_file(&self) -> io::Result<fs::File> {
+        fs::File::options()
             .create(true)
             .truncate(false)
             .write(true)
             .open(self.path("lock"))
+    }
+    #[cfg(test)]
+    fn lock(&self) -> Result<fs::File, Refusal> {
+        let file = self
+            .lock_file()
             .map_err(|e| Refusal(format!("open Android save lock failed: {e}")))?;
-        lock_exclusive(&file).map_err(|e| Refusal(format!("lock Android save failed: {e}")))?;
-        Ok(file)
+        let mut state = k::ga_begin(1, &Default::default(), &Default::default()).unwrap();
+        loop {
+            let code = match lock_once(&file) {
+                Ok(()) => 0,
+                Err(e) if e.kind() == ErrorKind::Interrupted => 3,
+                Err(e) => return Err(Refusal(format!("lock Android save failed: {e}"))),
+            };
+            state = k::ga_save(&state, code, &Default::default()).unwrap();
+            if state.request != 1 {
+                return Ok(file);
+            }
+        }
     }
     pub fn open(dir: impl AsRef<Path>, game_name: impl Into<String>) -> Result<Self, Refusal> {
-        fs::create_dir_all(dir.as_ref())
-            .map_err(|e| Refusal(format!("create Android save dir failed: {e}")))?;
         let mut writer = Self {
             dir: dir.as_ref().into(),
             game_name: game_name.into(),
             last_written: SaveSeq::default(),
         };
-        let _lock = writer.lock()?;
-        writer.last_written = writer.persisted(read_header)?;
+        writer.last_written = sequence(
+            writer
+                .drive(4, SaveSeq::default(), &[], read_header)?
+                .0
+                .latest,
+        );
         Ok(writer)
     }
     pub fn open_mount(
@@ -83,6 +100,7 @@ impl AtomicSaveWriter {
             },
         ))
     }
+    #[cfg(test)]
     fn persisted(
         &self,
         read: impl FnOnce(fs::File) -> io::Result<Vec<u8>>,
@@ -99,6 +117,7 @@ impl AtomicSaveWriter {
     fn rename(&self) -> io::Result<()> {
         fs::rename(self.path("envelope.tmp"), self.path("envelope"))
     }
+    #[cfg(test)]
     fn publish(&self, seq: SaveSeq, bytes: &[u8]) -> Result<(), Refusal> {
         self.temp(seq, bytes)
             .map_err(|e| Refusal(format!("write temp save failed: {e}")))?;
@@ -122,9 +141,15 @@ impl AtomicSaveWriter {
             let q = s.request;
             let mut value = k::GaSeq::default();
             let result = match q {
+                17 => fs::create_dir_all(&self.dir),
                 1 => {
-                    lock = Some(self.lock()?);
-                    Ok(())
+                    if lock.is_none() {
+                        lock =
+                            Some(self.lock_file().map_err(|e| {
+                                Refusal(format!("open Android save lock failed: {e}"))
+                            })?);
+                    }
+                    lock_once(lock.as_ref().unwrap())
                 }
                 2 => fs::File::open(self.path("envelope"))
                     .and_then(header.take().unwrap())
@@ -133,9 +158,8 @@ impl AtomicSaveWriter {
                     .map(|v| value = k::ga_number(v.as_bytes(), q == 3).unwrap()),
                 4 => fs::metadata(self.path("save")).map(drop),
                 5 => fs::read(self.path("save")).map(|v| old = v),
-                6 => self
-                    .publish(sequence(s.latest), &old)
-                    .map_err(|e| io::Error::other(e.0)),
+                6 => self.temp(sequence(s.latest), &old),
+                18 => self.rename(),
                 7 | 8 => fs::remove_file(self.path(if q == 7 { "seq" } else { "save" })),
                 9 => {
                     kept = self.read_latest();
@@ -159,6 +183,7 @@ impl AtomicSaveWriter {
             };
             let reply = match result {
                 Ok(()) => 0,
+                Err(e) if q == 1 && e.kind() == ErrorKind::Interrupted => 3,
                 Err(e)
                     if matches!(q, 2 | 3 | 4 | 7 | 8 | 10) && e.kind() == ErrorKind::NotFound =>
                 {
@@ -202,12 +227,13 @@ impl AtomicSaveWriter {
                         };
                         return Err(Refusal(format!("read {} failed: {e}", path(suffix))));
                     }
-                    6 => return Err(Refusal(e.to_string())),
+                    1 => "lock Android save",
+                    17 => "create Android save dir",
                     7 | 8 => "remove the migrated legacy save",
                     11 => "write the mount reservation",
                     12 => "rename the mount reservation",
-                    13 => "write temp save",
-                    14 => "rename save",
+                    6 | 13 => "write temp save",
+                    14 | 18 => "rename save",
                     15 => "write aside temp save",
                     16 => "rename aside save",
                     _ => unreachable!(),
@@ -236,9 +262,7 @@ impl AtomicSaveWriter {
         read: impl FnOnce(fs::File) -> io::Result<Vec<u8>>,
     ) -> Result<(), Refusal> {
         let (s, _) = self.drive(2 + u32::from(aside.is_some()), seq, bytes, read)?;
-        if s.mode == 2 {
-            self.last_written = sequence(s.latest);
-        }
+        self.last_written = sequence(s.local);
         Ok(())
     }
     pub fn read_latest(&self) -> Option<Vec<u8>> {
@@ -248,4 +272,13 @@ impl AtomicSaveWriter {
             .valid
             .then(|| bytes.split_off(HEADER_LEN))
     }
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn lock_once(file: &fs::File) -> io::Result<()> {
+    rustix::fs::flock(file, rustix::fs::FlockOperation::LockExclusive).map_err(io::Error::from)
+}
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+fn lock_once(file: &fs::File) -> io::Result<()> {
+    file.lock()
 }

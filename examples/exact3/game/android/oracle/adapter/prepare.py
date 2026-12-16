@@ -63,7 +63,7 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
 ''')
     save=src/'save.rs'
     original=(tree/'game/android/src/save.rs').read_text()
-    save.write_text(save.read_text()+original[original.index('#[cfg(any(target_os'):])
+    save.write_text(save.read_text()+original[original.rindex('#[cfg(test)]'):])
     path=src/'input.rs'
     original=(tree/'game/android/src/input.rs').read_text()
     prefix=original[:original.index('#[derive(Clone, Copy, Debug)]\nstruct ActivePointer')]
@@ -151,7 +151,7 @@ impl Pictured {''')
                 audio_retry.map_or(0,|d|d.as_nanos().min(u64::MAX as u128) as u64),waiting).unwrap();
             if !sleep && audio_retry.is_none() && !waiting {std::thread::park();}
             else {std::thread::park_timeout(Duration::from_nanos(wait));}'''+code[b:]
-    path.write_text(code)
+    path.write_text(counters(code))
 
 def hosted():
     path=src/'hosted.rs'
@@ -267,3 +267,48 @@ def example():
     a=code.index('    if args.len() != 1')
     b=code.index('    let directory',a)
     path.write_text(code[:a]+code[b:])
+
+def counters(code):
+    import re
+    a=code.index('    /// Notices posted since')
+    b=code.index('    /// Set by every wake',a)
+    code=code[:a]+code[b:]
+    code=swap(code,'    next: u64,','    state: crate::k::GaCarrier,')
+    a=code.index('            posted: 0,')
+    b=code.index('            woken:',a)
+    code=code[:a]+code[b:]
+    code=swap(code,'            next: 0,','            state: crate::k::ga_carrier(&Default::default(),0).unwrap(),')
+    code=swap(code,'    /// `api_level` chooses','''    fn charge(&mut self,op:u32) {
+        self.state=crate::k::ga_carrier(&self.state,op).unwrap();
+    }
+    /// `api_level` chooses''')
+    for old,new in [
+        ('self.destroyed = true;\n                self.saves += 1;', 'self.charge(3);'),
+        ('self.next += 1;', 'self.charge(1);'),
+        ('self.saves += 1;', 'self.charge(2);'),
+        ('self.posted += 1;', 'self.charge(4);'),
+        ('self.dropped += 1;', 'self.charge(5);'),
+        ('self.saves -= loss;', 'if loss!=0 {self.charge(6);}'),
+        ('self.saves -= 1;', 'self.charge(6);'),
+        ('self.saves = 0;', 'self.charge(7);'),
+        ('self.posted = 0;', 'self.charge(8);'),
+        ('self.stopped = false;', 'self.charge(9);'),
+        ('self.stopped = true;', 'self.charge(10);')
+    ]:
+        assert old in code,old
+        code=code.replace(old,new)
+    code=re.sub(r'self\.(next|saves|posted|destroyed|stopped|dropped)\b',r'self.state.\1',code)
+    a=code.index('            let Turn::Wait(next) = turn else {')
+    b=code.index('            let audio_retry',a)
+    return code[:a]+'''            let waiting=matches!(turn,Turn::Wait(_));
+            let woken=waiting && !asked && self.woken.load(Ordering::SeqCst);
+            match crate::k::ga_resume(matches!(turn,Turn::Ended),waiting,asked,woken).unwrap(){
+                0=>continue,
+                1=>{
+                    if let Some(ctrl)=audio.as_deref_mut(){ctrl.stop();}
+                    return Ok(());
+                }
+                _=>{}
+            }
+            let Turn::Wait(next)=turn else{unreachable!()};
+'''+code[b:]

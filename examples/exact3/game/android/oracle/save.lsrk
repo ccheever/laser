@@ -46,7 +46,7 @@ pub fn test_ga_save_refusals() -> bool:
 	var s=ga_begin(mode: 1, local: no, offer: no)
 	s=ga_save(state: s, reply: 3, value: no)
 	if s.request!=1: return false
-	for i in 1..<17:
+	for i in 1..<19:
 		s.request=i
 		let err=ga_save(state: s, reply: 2, value: no)
 		if err.error!=i or err.request!=0: return false
@@ -59,6 +59,9 @@ pub fn test_ga_save_refusals() -> bool:
 	for i in 5..<10:
 		if i!=s.request: return false
 		s=ga_save(state: s, reply: 0, value: no)
+		if i==6:
+			if s.request!=18: return false
+			s=ga_save(state: s, reply: 0, value: no)
 	if s.request!=10: return false
 	if ga_save(state: s, reply: 0, value: no).error!=23: return false
 	if ga_save(state: s, reply: 0, value: max).error!=24: return false
@@ -77,6 +80,7 @@ pub fn test_ga_save_refusals() -> bool:
 	if s.request!=2: return false
 	s.request=4
 	if ga_save(state: s, reply: 0, value: no).request!=5: return false
+	if not ga_save(state: s, reply: 0, value: no).latest.valid: return false
 	s.latest=seq
 	if ga_save(state: s, reply: 0, value: no).request!=7: return false
 	s.request=3
@@ -94,3 +98,17 @@ pub fn test_ga_short_header() -> bool:
 	if ga_save(state: s, reply: 0, value: zero).request!=5: return false
 	s.request=16
 	return ga_save(state: s, reply: 0, value: no).request==0
+
+pub fn test_ga_open() -> bool:
+	let no=ga_none()
+	var s=ga_begin(mode: 4, local: no, offer: no)
+	if s.request!=17: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=1: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=2: return false
+	let seq=GaSeq(mount: 5, serial: 3, valid: true)
+	s=ga_begin(mode: 2, local: no, offer: seq)
+	s.request=14
+	if ga_save(state: s, reply: 2, value: no).local.valid: return false
+	return ga_save(state: s, reply: 0, value: no).local.mount==5
