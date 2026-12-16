@@ -1480,3 +1480,15 @@ references. The unmodified npm gate then passed in 36.81 seconds.
 Parsing the Rust logs initially missed four expected panics and the
 case with codesign output. The ledger now checks all three status
 counts after accounting for nested Cargo suites and these lines.
+
+The 111 bypasses all changed the recorded results. Both builds passed
+the same 73 filtered tests and 423 Apple library tests, and failed
+the same Swift source ratchet and explicit ignored suspension assertion.
+The first stock dependent failed AppKit navigation at the resting
+offset precondition, including a repeat of its navigation binary.
+The K build passed 128. A new stock workspace passed the same 128,
+including navigation. The Swift fixture concatenates host sources
+without a selection call. Keep the initial outcome difference and
+the matching second control, with no claim about the cause. The
+receipt retains the failed comparison. See [REPORT.md](REPORT.md),
+[BLOCKERS.md](BLOCKERS.md) and the [earlier runs](oracle/previous.json).

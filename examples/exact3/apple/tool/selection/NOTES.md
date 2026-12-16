@@ -25,3 +25,9 @@ the selection module. The stock dependent failed the AppKit resting
 offset check, including a repeat of the stock navigation binary. Keep
 the Swift source ratchet, missing suspension registry, host restrictions
 and release archive results visible in the combined report.
+
+The fresh independent stock macOS run matched all 128 linked passes
+and 77 ignored cases. The original mismatch remains in the receipt.
+Both Apple library runs passed 423 and failed the same Swift ratchet.
+The timing of the initial AppKit failure is insufficient to attribute
+it to selection. No new production request.
