@@ -1,0 +1,27 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "8bce461dc5319ff1a85fc72ad1cf6176a383d1176fe3e824ada78cbab87664a6",
+  "rung1": {
+    "approved": 7,
+    "residual": 1,
+    "commands": [
+      "laser --version",
+      "laser build elements.lsrk --lean --release --static-lib libelements.a --emit-abi abi"
+    ]
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "reference": "b6c5f5e8f37c194245fe6958af655731964d3f51d2db14c988e0dcc7ca827d7d",
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "cargo test --offline --locked -p contract-lower --test elements -- --nocapture",
+      "laser test suite.lsrk --json",
+      "laser test fault.lsrk --json"
+    ],
+    "vectors": 30,
+    "tests": 1,
+    "rejected": 1
+  }
+}

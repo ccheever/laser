@@ -1,0 +1,10 @@
+// Inputs are interned syntax strings lent by the checked generation.
+fn cl_elements_eq(a,b: Slice[u8]) -> bool:
+  return a.len==b.len and a.eq_at(0,b)
+
+fn cl_elements_run(tag: Slice[u8]) -> bool:
+  return cl_elements_eq(a: tag,b: b"text") or cl_elements_eq(a: tag,b: b"strong") or cl_elements_eq(a: tag,b: b"em") or cl_elements_eq(a: tag,b: b"time")
+
+@export_abi
+pub fn cl_elements_inline(tag,parent: Slice[u8]) -> bool:
+  return cl_elements_run(tag) and (cl_elements_run(parent) or cl_elements_eq(a: parent,b: b"p"))
