@@ -48,14 +48,16 @@ pub(crate) fn undrawn(
                     item[1] += base;
                     item[2] += base;
                 }
-                attrs.extend(push(&mut text, &attr.name));
+                let (source, row) = crate::dataset::project_row(std::iter::once(attr));
+                let name = std::str::from_utf8(&source[row[0] as usize..row[1] as usize]).unwrap();
+                attrs.extend(push(&mut text, name));
                 attrs.push(u32::try_from(exprs.len()).unwrap());
                 exprs.extend(projection);
                 attrs.extend([
                     u32::try_from(exprs.len()).unwrap(),
                     u32::try_from(span).unwrap(),
                     attr.span.line,
-                    attr.written as u32,
+                    row[5],
                 ]);
             }
             tag.as_str()

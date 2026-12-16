@@ -1,32 +1,28 @@
-fn project_row<'a>(attrs: impl Iterator<Item = &'a Attr>) -> (Vec<u8>, Vec<u32>) {
-    let mut text = Vec::new();
-    let mut rows = Vec::new();
+pub(crate) fn project_row<'a>(attrs: impl Iterator<Item = &'a Attr>) -> (Vec<u8>, Vec<u32>) {
+    let mut d = Document::default();
+    let mut ids = Vec::new();
     for a in attrs {
-        let start = u32::try_from(text.len()).unwrap();
-        text.extend_from_slice(a.name.as_bytes());
-        let end = u32::try_from(text.len()).unwrap();
-        let kind = match &a.value {
-            Expr::Str(s, _) => {
-                text.extend_from_slice(s.as_bytes());
-                1
-            }
-            Expr::Number(n, _) => {
-                text.extend_from_slice(n.to_string().as_bytes());
-                2
-            }
-            _ => 0,
-        };
-        rows.extend([
-            start,
-            end,
-            end,
-            u32::try_from(text.len()).unwrap(),
-            kind,
-            a.written as u32,
-            2,
-        ]);
+        let id = d.attr(a);
+        let start = u32::try_from(d.text.len()).unwrap();
+        if let Expr::Number(n, _) = &a.value {
+            d.text.extend(n.to_string().as_bytes());
+        }
+        ids.extend([id, start, u32::try_from(d.text.len()).unwrap()]);
     }
-    (text, rows)
+    let mut rows = vec![0; ids.len() / 3 * 7];
+    let mut scratch = vec![0; d.text.len()];
+    assert!(crate::cl_ffi::cl_dataset_project(
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.text,
+        &ids,
+        &mut scratch,
+        &mut rows
+    )
+    .unwrap());
+    (d.text, rows)
 }
 
 fn decode_error(text: &[u8], span: Span) -> LowerError {
