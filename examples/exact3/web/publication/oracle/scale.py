@@ -33,4 +33,4 @@ assert len(result['bypasses_refused'])==18
 result['generated_warning_pairs_and_roots']=int(skips.splitlines()[-1].split()[-1])
 assert result['generated_warning_pairs_and_roots']==1000000
 print(result)
-Path('scale.json').write_text(json.dumps(result,indent=2)+'\n')
+(work/'scale.json').write_text(json.dumps(result,indent=2)+'\n')
