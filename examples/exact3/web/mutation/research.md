@@ -117,7 +117,8 @@ by comparing the patched and original Rust. Its runtime switches
 restore each original function in turn. Each unmodified test still
 passed and the trace check rejected all 20 substitutions. Discarding
 each of the 28 actual FFI results after the call made all 28 selected
-cases fail, as did the pre-call bypass. The harness also changes the result of each of 50 K entries
+cases fail, as did the pre-call bypass. The harness also changes the result of each of 50 K
+entries
 and requires all altered cases to fail with every original control
 still passing. This detects omissions and wrong results on the exercised
 paths. It cannot prove ownership of a callback never reached by a test.
@@ -134,9 +135,11 @@ decoder advanced within the current span. A collision case checks the
 pending queue directly. Two gate mutants were rejected before execution,
 one for an invalid range operator and one for an unused import.
 All 15 changes in the three edited files were rejected, 13 by tests and
-two at compile time. Results for 18 untouched K files are Update 6 history only. The
+two at compile time. Results for 18 untouched K files are archived
+under Update 6. The
 current count covers the three changed files. The cache key now
-includes the exact compiler pin and the individual vendor hashes. mutation-survivors.tsv
+includes the exact compiler pin and the individual vendor hashes.
+The earlier mutation-survivors.tsv
 documents four equivalent changes, including a suffix self-copy at
 equal endpoints. The audit is sampled. It does not prove both sides of
 every guard or general absence of panics. The two old column operations
@@ -182,6 +185,26 @@ seven times at mode_pins.rs:43. The outcomes differ in direction.
 The test rewrites app.forma repeatedly. These observations do not
 identify the cause. They do rule out treating the two builds as
 interchangeable on this workload. No retry overwrites the first run.
+
+The ignored publication product produced identical reports in order
+after excluding elapsed times. Both sides processed 320 batches, 20,431
+schedules and 400,077 checkpoints with 2,916 failed schedules. The K
+bridge recorded 3,335 calls in the linked product. The stock product
+recorded none. Neither original test passed.
+
+After merging 0f568db698 both group compositions checked. The larger
+composition lists 13 groups and imports shared as a peer. Both targets
+built with 17,078 approved and 7,644 residual sites. All three tests
+passed on the three arms. The older fixed expectation of two tests was
+wrong once test_ce_order joined the two mutation tests. The harness
+now compares the declared and completed sets of names.
+
+The integration record in evidence.json combines the strict resume run
+with the later stock-body controls and the paired reruns. The checks
+used the same K archive. The integration-output.txt file preserves
+the failure diagnostics. The linked-only parser failure keeps the
+stock differential red. The ordered report comparison does not erase
+any fixture failures.
 
 ## Gate latency and memory
 

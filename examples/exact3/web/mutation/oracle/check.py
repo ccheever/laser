@@ -249,11 +249,12 @@ def main():
         stamp=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
         stamp.update(limit=5)
         root=work/'audit'
-        reused=mode=='resume' and resume.verify(root,stamp)
+        reused=resume.verify(root,stamp)
         rerun=[]
-        if not reused and mode=='resume' and regressions:
+        if not reused and regressions:
             prior=dict(stamp,cases=resume.digest(base_cases.encode()))
             if resume.verify(root,prior):
+                (root/'source_logs.json').unlink(missing_ok=True)
                 rerun=[p.stem for p in regressions]
                 env['AUDIT_ONLY']=','.join(rerun)
                 results=mutants.audit(source,cases,5)
@@ -264,9 +265,10 @@ def main():
         if not reused:
             if mode=='resume' and env.get('MUTATION_REQUIRE_SAMPLE'):
                 raise RuntimeError('Current inputs do not match the selected mutation results')
+            (root/'source_logs.json').unlink(missing_ok=True)
             mutants.audit(source,cases,5)
         audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
-        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin)
+        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin,inputs=stamp)
         if reused and (root/'source_logs.json').exists():
             report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
         (work/'dep-retry.log').unlink(missing_ok=True)

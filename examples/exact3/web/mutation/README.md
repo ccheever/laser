@@ -126,7 +126,8 @@ publication outside these functions still enter the upstream Rust owners.
   before a full sweep can start. The evidence records each file, vector
   and sample hash. Resume also accepts a recorded untouched history run only when
   its pin, fixture, test sources, log, alias and range digests match.
-  A regular run always seeds new faults and reruns both history tests.
+  The default run also verifies matching sweep inputs before reuse.
+  It runs both history tests fresh. Explicit mutate requests a new sweep.
 
 The linked manifest tracks completed ABI calls by entry and test.
 The bypass check reruns one linked test per observed entry and requires
@@ -149,7 +150,7 @@ supplement the original integration result.
 
 The adapter has 497 physical source lines in 10 files, including 269
 lines of Python for scratch instrumentation. The rest of oracle has
-3,947 source lines across 60 Rust, Python, JavaScript and K files.
+3,954 source lines across 60 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
 generated bindings. The 18 production K files in this group contain
 1,422 lines excluding vendor. No harness, adapter or vendor lines
