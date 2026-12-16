@@ -20,6 +20,12 @@ def replay(name):
             emit(f'var d: FixedArray[u8,{len(out)}]=fixed_new()')
             emit(f'let result=at_prebuilt_metadata(raw: {check.lit(raw.encode())},workspace: b"/w",{args},edit d: d.as_mut_slice())')
             emit(f'return result=={(tag<<32)+len(out)} and d.as_slice().eq_at(0,{check.lit(out)})')
+        elif name=='diagnostic':
+            raw,out=(s.encode() for s in case)
+            emit(f'var d: FixedArray[u8,{len(out)}]=fixed_new()')
+            emit(f'if at_prebuilt_commit_error(s: {check.lit(raw)},edit dst: d.as_mut_slice().take_mut({len(out)-1}))!=-{len(out)}: return false')
+            emit(f'let n=at_prebuilt_commit_error(s: {check.lit(raw)},edit dst: d.as_mut_slice())')
+            emit(f'return n=={len(out)} and d.as_slice().eq_at(0,{check.lit(out)})')
         elif name=='holder':
             raw,tag,pid,out=case
             emit('var pid: FixedArray[u32,1]=fixed_new()')

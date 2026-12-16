@@ -52,6 +52,17 @@ fn main(){
     let n=std::env::args().nth(1).unwrap().parse::<u64>().unwrap();
     let which=std::env::args().nth(2).unwrap();
     let mut state=17;
+    if which=="pack" || which=="all" {
+        let mut invalid=0;
+        let mut count=0;
+        while invalid<n {
+            invalid+=generated_pack(count,rnd(&mut state)) as u64;
+            count+=1;
+        }
+        println!("commit_error {invalid}");
+        for name in ["commit","xcode","observation","ledger"] {println!("{name} {count}")}
+    }
+    let mut state=17;
     if which=="holder" || which=="all" {
         for i in 0..n {let v=rnd(&mut state); holder(i,v); inspection::run(i,v)}
         println!("holder {n}\ndecode_holder {n}\nrunning {n}");

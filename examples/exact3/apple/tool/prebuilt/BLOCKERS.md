@@ -3,8 +3,8 @@
 ## Providers and tests
 
 * dev_host.rs still obtains a prepared simulator host or a device
-  product and recursive copy through Rust. The invalid commit error
-  uses Rust debug formatting. Both JSON writers and request ordering
+  product and recursive copy through Rust. K formats the invalid commit
+  error. Both JSON writers and request ordering
   run in K. The SDK and build replies in pack_trace.rs are controlled.
 * The local and general prebuilt tests need those full paths to count
   as replayed. The resident specimen passed with both product builders in Rust. Two
@@ -94,3 +94,7 @@ repro uses a concrete public wrapper. There is no capture across the ABI.
   See repro/launch.lsrk. The two ignored launches install and start
   an app and terminate its process on a shared simulator. The lane
   can neither reserve that device nor terminate another process.
+* dev_host.rs (187) needs the published host provider in
+  repro/prepare.lsrk. K decides whether to request the prepared host
+  or core device product, but Rust still supplies their paths and
+  copies the bundle. The invalid commit diagnostic now uses K.

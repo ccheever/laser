@@ -40,6 +40,12 @@ fn reference(raw:&str,workspace:&Path,names:&[&str])->Result<(Vec<String>,Vec<u8
     parts.extend(['#[derive(Debug,PartialEq)]',between(local,'#[derive(serde::Serialize','impl BuilderIdentity'),
         Path('oracle/adapter/holder.rs').read_text(),Path('oracle/holder_cases.rs').read_text()])
     serde=max(Path(os.environ["CARGO_TARGET_DIR"]).glob("debug/**/libserde-*.rlib"),key=lambda p:p.stat().st_mtime)
+    dev=(source/'dev_host.rs').read_text()
+    (w/'sdk_reference.rs').write_text(between(Path('oracle/sdk.rs').read_text(),'struct SdkMetadata','fn strings')+
+        between(dev,'fn detect_sdk_metadata','fn validate_commit')+function(dev,'validate_commit')+
+        'pub fn reference_commit(s:&str)->Result<String>{validate_commit(s)}')
+    (w/'observe.rs').write_text('pub(super) '+function(s,'status_observation'))
+    parts.append(Path('oracle/pack_cases.rs').read_text())
     (w/'generated.rs').write_text('\n'.join(parts))
     subprocess.run(pack.compile_cmd("generated")+['--extern','serde='+str(serde),'-O','-L.','-lstatic=prebuilt'],cwd=w,check=True)
     out=subprocess.check_output(['./generated',str(count),which],cwd=w,text=True)
