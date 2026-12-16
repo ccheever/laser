@@ -27,8 +27,9 @@ operations. Put each module beside its imported siblings in scratch.
 Run ../check.sh seam from here to check the published modules on native
 O3, ASan/UBSan, Pilot and Node Wasm. That mode uses cached contracts
 only for the identical compiler, Rust pin, host and input hashes.
-The normal crate check rebuilds every published module and exercises
-the linked consumer. ./check.sh rows mutate followed by module names
+The normal crate check also verifies those hashes. It always rebuilds
+the joined program and exercises the linked consumer. Each changed
+contract runs separately on all arms before its evidence is refreshed. ./check.sh rows mutate followed by module names
 renews only those modules' mutation samples.
 
 The sample TSV files retain kmutate's first verdict. If changing a

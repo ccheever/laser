@@ -33,36 +33,6 @@
       "exit": 0
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "start=8",
-      "after": "start=7"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "if kind==1:",
-      "after": "if kind==0:"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "amount>limit-base",
-      "after": "amount>=limit-base"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "let notify=s[2]==0",
-      "after": "let notify=s[2]!=0"
-    },
-    {
-      "command": "laser test $TMPDIR/changed.lsrk --json",
-      "exit": 1,
-      "before": "if (flags&4)!=0:",
-      "after": "if (flags&4)==0:"
-    },
-    {
       "command": "rustc --edition=2024 -O --cfg linked $TMPDIR/probe.rs -L $TMPDIR -lstatic=tui -o $TMPDIR/linked",
       "exit": 0
     },
@@ -97,6 +67,91 @@
   "rung1": {
     "approved": 142,
     "residual": 60
+  },
+  "seeded_faults": {
+    "serve/serve.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "62eeceee875c71fb529704980724c66f5e1e5826b36a4b52de8892b1fc7e539a",
+        "joined": "00ae6adc3bb3e9edfc2894c78a8c459cdc6ccd7531c7d3ec83ae862da0fbedf5",
+        "tests": "1b02795f5821024904806ea205637063473bdeb7f780db857d9173a4626c71e4",
+        "edits": [
+          [
+            "start=8",
+            "start=7"
+          ],
+          [
+            "if kind==1:",
+            "if kind==0:"
+          ],
+          [
+            "amount>limit-base",
+            "amount>=limit-base"
+          ],
+          [
+            "let notify=s[2]==0",
+            "let notify=s[2]!=0"
+          ],
+          [
+            "if (flags&4)!=0:",
+            "if (flags&4)==0:"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/owner.py": "5a9853655ee0febc1d234015ba14bec792bd3e56b691fc7d4df8b773b08d4fa1",
+          "oracle/groups.py": "6236217b1da7b39cf9930eddf357422e0bb57a0e5f3a1eb784775c87c561dc0e",
+          "serve/oracle/reference.py": "0a9a62e65446b32a0b55b1f980c6d44ac04e2849d8768d162d26b57f1257bfdf"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "start=8",
+            "start=7"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if kind==1:",
+            "if kind==0:"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "amount>limit-base",
+            "amount>=limit-base"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "let notify=s[2]==0",
+            "let notify=s[2]!=0"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if (flags&4)!=0:",
+            "if (flags&4)==0:"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        }
+      ]
+    }
   },
   "rung2": {
     "arms": [

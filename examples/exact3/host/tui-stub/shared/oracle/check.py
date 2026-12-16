@@ -89,4 +89,4 @@ for name,files in jobs.items():
     print(name,n)
 Path("shared/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 import rows
-rows.verify()
+rows.verify(incremental=True)

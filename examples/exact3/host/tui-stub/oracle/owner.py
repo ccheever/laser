@@ -136,12 +136,18 @@ wasm=scratch/"cases.wasm"
 run(laser,"build",entry,"--release","--lean","--target=wasm32","-o",wasm)
 n=int(run("node","../oracle/wasm.js",wasm))
 assert n==r["passed"]
-for old,new in config["faults"]:
-    assert code.count(old)==1,old
-    mutant=scratch/"changed.lsrk"
-    mutant.write_text(before+code.replace(old,new)+after)
-    run(laser,"test",mutant,"--json",expected=True)
-    data["commands"][-1].update(before=old,after=new)
+from refusals import verify
+
+
+def run_fault(program, old, new):
+    mutant = scratch / "changed.lsrk"
+    mutant.write_text(program)
+    run(laser, "test", mutant, "--json", expected=True)
+    data["commands"][-1].update(before=old, after=new)
+
+
+verify(data, impl, before, after, config["faults"],
+       ("oracle/owner.py", "oracle/groups.py", f"{group}/oracle/reference.py"), run_fault)
 required=audit.instrument(scratch)
 run("rustc","--edition=2024","-O","--cfg","linked",ref,"-L",scratch,"-lstatic=tui","-o",scratch/"linked")
 audit.start(scratch)
