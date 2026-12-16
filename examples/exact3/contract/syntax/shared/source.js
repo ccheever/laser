@@ -2,6 +2,22 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'routes nav:\n  tab home "/"\n  notfound\n',
+  'routes nav\n  a "/a"\n    b "/b" split modalOnCompact Child\n  c "/c"\n',
+  'routes nav:\n  home "/home"\n  redirect "/old" -> home status=301\n',
+  'routes nav:\n  redirect "/old/:id: int" -> newer\n',
+  'routes nav:\n  post "/post/:id: uint" ?show:bool=true & count:int=-5\n',
+  'routes nav:\n  post "/post/:kind: Color/:id: string" ?order:Sort identity=Asc\n',
+  'routes nav:\n  post "/post" ?sort="ascending"\n    ?num:int=2\n',
+  'routes nav:\n  home "/" Home\n    when active else redirect login\n  login "/login"\n',
+  'routes nav title="bar":\n  home "/" name="Home"\n',
+  'routes nav:\n  home "/" split split\n',
+  'routes nav:\n  redirect "/old" home\n',
+  'routes nav:\n  home "a" modal fullscreen\n',
+  'routes nav:\n  broken\n',
+  'routes nav:\n  a "/"\nroutes other:\n  b "/b"\n',
+  '/- routes nav:\n  a "/"\nroutes other:\n  b "/b"\n',
+  'routes nav:\n  post "/post/:id: "\n',
   'component Foo:\n  view:\n    if true:\n      div\n',
   'component App:\n  view:\n    if flag:\n      text "yes"\n    else:\n      text "no"\n',
   'component App:\n  view:\n    for row in rows key=row.id:\n      text row.name\n',
@@ -167,7 +183,7 @@ function run(input,mode=0) {
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,17,24,27,29,30,33].map(i=>s[i])].join(" ")
+  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -178,7 +194,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 -")
 assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

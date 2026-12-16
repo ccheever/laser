@@ -2106,3 +2106,19 @@ Six storage or component controls, six expansion controls, 14
 operand paths, six ordered errors and 16 action probes brought
 the native and Wasm byte comparison to 326 results. The separate
 consumer log check and the 152-source ledger both passed.
+
+## Route declarations on the document lease
+
+The reader answers the declaration parser's expression and attribute
+requests with document IDs and resumes at its checkpoint. The first
+driver needed an explicit final return. The first release test hit
+the Lean cutpoint limit in the probe, so the route comparison now
+lives in a separate function. Two cases initially returned 2.
+Parent indices are optional usize rows (kind 180). Resuming by
+resetting the entire parser also reused expression occurrence
+numbers across attribute lists. Resetting the cursor alone and
+publishing parent rows fixed both. All 294 Wasm projections passed
+in scratch/fresh/route3, including 16 route inputs. The oracle checks
+path bytes, counts of rows, table fields, parameters and guards,
+redirect status totals, name and extent counts and the first error.
+It does not compare the spelling of every field.

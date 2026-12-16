@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(dir=out) as work:
                     "lex","tree","members","walk","cursor","expr","decl","view","steps","normalize"],check=True)
     joined = (Path(work)/"joined.lsrk").read_text()
 body=joined+(src/"cursor/assembly.lsrk").read_text()
-for part in ("calls", "duplicates", "functions", "slate", "members", "nodes", "kernel"):
+for part in ("calls", "duplicates", "functions", "slate", "members", "nodes", "routes", "kernel"):
     body+=(shared/f"source_{part}.lsrk").read_text()
 # Keep the transitive closure of these two functions. None of the
 # intermediate modules exposes an arena to the host ABI.

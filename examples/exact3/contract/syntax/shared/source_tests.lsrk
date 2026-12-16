@@ -140,6 +140,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if i==15 or i==16 or i==27: continue
     let id=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: i))
     summary[4+i]=spans[2*id+1]-spans[2*id]
+  let status=cs_probe_routes(b:, edit right:, payload:, spans: spans.as_slice(), types: types.as_slice(), items: items.as_slice(), bytes: bytes.as_slice(), edit summary:, edit output:)
+  if status!=0: return status
   summary[34]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 5, count: summary[9])
   summary[35]=cs_probe_fields(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans.as_slice(), field: 6, count: summary[10])
   return 0
@@ -295,3 +297,35 @@ fn test_cs_source_declarations() -> bool:
   let duplicate=b"type User = {name: string, name: string}\n"
   let error=cs_probe_small(src: duplicate, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return error==1 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-duplicate-declaration")
+
+fn cs_probe_routes(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans: Slice[u32], types: Slice[u8], items: Slice[u32], bytes: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  summary[4]=0
+  summary[5]=0
+  summary[19]=0
+  summary[20]=0
+  summary[31]=0
+  if routes<b.rows:
+    let table=right.at(routes)
+    for i in 0..<3:
+      let seq=as_u32(payload[table.start+1+i])
+      let start=spans[2*seq]
+      let end=spans[2*seq+1]
+      if i==0: summary[19]=end-start
+      if i==1:
+        summary[4]=end-start
+        for j in start..<end:
+          let row=right.at(items[j])
+          let path=as_u32(payload[row.start+1])
+          let size=cs_ast_text(lease: b, id: path, ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(summary[31]))
+          if size>output.len-summary[31]: return 32
+          summary[31]=summary[31]+size
+          for k in 8..<10:
+            let params=as_u32(payload[row.start+k])
+            summary[20]=summary[20]+(spans[2*params+1]-spans[2*params])
+          if payload[row.start+10]!=4294967295: summary[20]=summary[20]+1
+      if i==2:
+        for j in start..<end:
+          let redirect=right.at(items[j])
+          summary[5]=summary[5]+%as_u32(payload[redirect.start+3])
+  return 0

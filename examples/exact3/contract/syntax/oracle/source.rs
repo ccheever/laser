@@ -130,7 +130,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -147,7 +147,29 @@ fn main() {
                 f.tests.len(),
                 f.launch.len(),
                 f.components.len(),
-                u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f)
+                u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f),
+                f.routes.as_ref().map_or(0, |t| t.rows.len()),
+                f.routes.as_ref().map_or(0, |t| t
+                    .redirects
+                    .iter()
+                    .fold(0u32, |v, r| v.wrapping_add(r.status))),
+                f.routes.as_ref().map_or(0, |t| t.fields.len()),
+                f.routes.as_ref().map_or(0, |t| t
+                    .rows
+                    .iter()
+                    .map(|r| r.path_params.len()
+                        + r.query_params.len()
+                        + usize::from(r.guard.is_some()))
+                    .sum::<usize>()),
+                f.routes
+                    .as_ref()
+                    .map(|t| t
+                        .rows
+                        .iter()
+                        .map(|r| r.pattern.as_str())
+                        .collect::<String>())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| "-".into())
             ),
             Err(e) => {
                 let s = e.span;

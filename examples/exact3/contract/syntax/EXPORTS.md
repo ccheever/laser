@@ -311,7 +311,7 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_nodes.lsrk and
+shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -333,10 +333,13 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), timeline, sound, font, test, launch lines,
+  (including groups), routes, timeline, sound, font, test, launch lines,
   Slate record types, payload enums, typed functions and components
   with inline parameters, props, inject, provide,
   state, derive, mutation, action and view members.
+  Routes include nested parent indices, typed paths, query defaults,
+  redirects, simple attribute lists and guards. Disabled rows within
+  a route table are pending.
   Supported views include nested elements, component uses, positional
   values, continued attributes, if and else branches and for loops with
   explicit keys. The reader resolves free calls and
