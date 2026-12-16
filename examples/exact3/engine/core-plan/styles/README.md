@@ -40,8 +40,8 @@ until the last mounted reader retires. An inactive link never grants a call.
 
 All seven rows are partial. The standalone source has 915 lines of local
 production K, excluding copies and projections under vendor. The oracle,
-test generator, check driver and K-only checks have 1,039 lines. The
-adapter has 545 lines, including the scalar wrapper for the lead's bound
+test generator, check driver and K-only checks have 1,070 lines. The
+adapter and direct ABI probes have 635 lines, including the scalar wrapper for the lead's bound
 request. Neither count includes data tables, generated FFI or test vectors.
 There are no assigned test-file claims.
 
@@ -119,12 +119,13 @@ except for the paired stock census failure.
 | `./check.sh harvest` | Explicitly refresh oracle/vectors.tsv from the pin |
 | `./check.sh generated` | Optimized generated comparisons |
 | `./check.sh differential` | Rebuild, compare, check wasm32 and seed faults |
+| `./check.sh probes` | Direct binding controls for calls outside passing Cargo tests |
 | `./check.sh integration` | Stock and isolated adapted Cargo tests, census, trace and bypass controls |
 | `./check.sh bench` | Alternating fixed colour lookups, one warm-up pair, nine measured pairs |
 
-The default check keeps the integration and differential outputs together.
-The two subcommands also work independently. integration.json records
-the specific adapter run. integration-initial.json preserves the first,
+The default check combines the integration, direct ABI and differential outputs.
+The differential, probes and integration subcommands also work independently. integration.json records
+the specific adapter run. probes.json records separate ABI checks. integration-initial.json preserves the first,
 narrower overlay. Failures and uncovered ABI calls stay in the reports.
 The stock arm uses the original checkout, the adapted arm a scratch copy
 and its own Cargo build directory. Do not set a shared build directory

@@ -10,6 +10,7 @@ case "${1:-}" in
 esac
 if [ "$#" -eq 0 ]; then
   python3 -B oracle/check.py differential
+  python3 -B oracle/check.py probes
   python3 -B oracle/check.py integration
   exec python3 -B oracle/results.py
 fi

@@ -148,3 +148,17 @@ adapted exact-core-cost tests each passed 35, with 17 ignored.
 The initial record preserves both the diagnostics and the two hashes.
 The CLI parity gate compares named outcomes and the census. A parity
 result cannot advance a row through the known upstream failure.
+
+The expanded adapter also matched the stock cases by name. It reached
+457 passes with one stock census failure and 35 dependent passes with
+17 ignored. The two 16,499-byte census outputs agree. Of 36 binding
+entries, 25 had a passing Cargo test that failed after a forced early
+return from that entry. One further entry was observed only on the
+already failing census path. The remaining ten were unobserved.
+Direct ABI probes ran on those eleven entries separately. Each probe
+passed with the generated binding and refused its own early return.
+The geometry probe also compares against the original OwnerBlock for
+positive and negative gaps, cover and consumption. These probes add
+no Cargo test counts. The direct controls and named cases are listed
+separately in evidence.json. A repeat of the literal, resolve, root
+font and scene samples found no survivor in eight attempts.

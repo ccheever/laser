@@ -99,7 +99,7 @@ def suite(src,tests,seed=None):
 
 
 def main():
-    if mode not in ("build","replay","harvest","adapter","generated","bench","integration","differential"):
+    if mode not in ("build","replay","harvest","adapter","generated","bench","integration","differential","probes"):
         raise ValueError("unknown mode "+mode)
     src=implementation()
     vectors=Path("oracle/vectors.tsv")
@@ -139,6 +139,26 @@ def main():
     from reference import reference
     reference(rust,target,work)
     os.environ["CP_ABI"]=str(work/"abi")
+    if mode=="probes":
+        from adapter.trace import traced
+        from hashlib import sha256
+        path=work/"abi/styles.rs"
+        path.write_text(traced(path.read_text()))
+        spec=Path("oracle/adapter/probes.rs").read_text()
+        body=(work/"compare.rs").read_text().split("fn main()")[0]
+        body=body.replace("fn format_number(","pub fn format_number(")
+        (work/"probes.rs").write_text(body+spec)
+        run(2,*args,"-Lnative=abi","-lstatic=styles","probes.rs","-o","probes")
+        checks={}
+        for name in re.findall(r'^        "(cp_\w+)" =>',spec,re.M):
+            run(2,"./probes",name)
+            r=subprocess.run(["./probes",name],env=dict(os.environ,CP_STYLES_BYPASS=name),cwd=work,capture_output=True,text=True)
+            checks[name]=dict(exit=r.returncode,refused=r.returncode==7 and "ContractViolation" in r.stderr)
+            assert checks[name]["refused"],(name,r.stderr)
+        assert checks
+        report.update(direct_controls=checks,probe_sha256=sha256(spec.encode()).hexdigest())
+        Path("probes.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     if mode!="harvest":
         run(2,*args,"-Lnative=abi","-lstatic=styles","compare.rs","-o","compare")
     if mode=="bench":
