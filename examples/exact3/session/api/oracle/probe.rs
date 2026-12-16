@@ -40,6 +40,31 @@ fn main() {
         let err = receive::<OpenVerdict>(&mut s.as_bytes()).unwrap_err();
         println!("error {:?} {err}", err.kind());
     }
+    for raw in [
+        "[]",
+        "[0]",
+        r#"[1,"a"]"#,
+        r#"[1,"a",[],0]"#,
+        "true",
+        "null",
+        "{}",
+        r#"{"text":"a","result":0,"findings":[],"unused":{"x":[1]}}"#,
+    ] {
+        println!(
+            "verdict {:?}",
+            serde_json::from_str::<OpenVerdict>(raw).map_err(|e| e.to_string())
+        );
+    }
+    for raw in [
+        r#"["h","k","a","/",0,"x","s",1]"#,
+        r#"["h","k","a","/",0,"x","s",1,null]"#,
+        r#"{"handle":"h","kind":"t","host":"a","url":"/","started_at_ms":0,"state":"s","stage":"z","stage_elapsed_ms":12}"#,
+    ] {
+        println!(
+            "work {:?}",
+            serde_json::from_str::<WorkHandle>(raw).map_err(|e| e.to_string())
+        );
+    }
     unknown_field();
 }
 
@@ -59,6 +84,23 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "visit_order" => {
+            let item = OpenVerdict {
+                result: 1.into(),
+                text: "OK".into(),
+                findings: vec![],
+            };
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
+        "visit_names" => {
+            let raw = r#"{"text":"OK","result":1,"findings":[]}"#;
+            println!(
+                "{}",
+                serde_json::from_str::<OpenVerdict>(raw)
+                    .map(|v| v.text)
+                    .unwrap_or_else(|_| "missing".into())
+            );
+        }
         "routing" => emit(&serde_json::json!([1, 2, 3, 4])),
         "zero" => {
             let item: Ended = serde_json::from_str("[1,2,3,4]").unwrap();

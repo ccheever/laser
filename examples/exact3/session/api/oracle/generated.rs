@@ -205,6 +205,84 @@ fn check_value(input: &[u8], actual: &[u8], expected: &[u8], case: usize) {
     assert_eq!(normalized, expected, "case {case} {input:?} {actual:?}");
 }
 
+// Feed K the same map events Serde sees, including ignored and duplicate
+// keys. The unmodified derives decide acceptance and the output order.
+fn visitor(seed: u64) {
+    let (tag, names, values): (u32, &[&str], &[&str]) = if seed & 1 == 0 {
+        (41, &["result", "text", "findings"], &["1", r#""a""#, "[]"])
+    } else {
+        (
+            40,
+            &[
+                "handle",
+                "kind",
+                "host",
+                "url",
+                "started_at_ms",
+                "state",
+                "stage",
+                "stage_elapsed_ms",
+                "verdict",
+            ],
+            &[
+                r#""h""#, r#""t""#, r#""a""#, r#""/""#, "7", r#""s""#, r#""x""#, "9", "null",
+            ],
+        )
+    };
+    let mut order: Vec<_> = (0..names.len()).collect();
+    order.rotate_left((seed >> 3) as usize % names.len());
+    if seed & 2 != 0 {
+        order.reverse();
+    }
+    let at = (seed >> 17) as usize % names.len();
+    match (seed >> 32) % 4 {
+        0 => {
+            order.remove(at);
+        }
+        1 => {
+            order.push(at);
+        }
+        2 => {
+            order.insert(at, names.len());
+        }
+        _ => {}
+    }
+    let mut f = k::SaFields { seen: 0 };
+    let mut pairs = Vec::new();
+    let mut duplicate = false;
+    for slot in order {
+        let name = names.get(slot).copied().unwrap_or("unused");
+        let value = values.get(slot).copied().unwrap_or("0");
+        pairs.push(format!(r#""{name}":{value}"#));
+        let got = k::sa_visit(tag, 1, name.as_bytes(), 0, &mut f).unwrap();
+        if got > 100 {
+            duplicate = true;
+        } else {
+            assert_eq!(got as usize, if slot == names.len() { 0 } else { slot + 1 });
+        }
+    }
+    let raw = format!("{{{}}}", pairs.join(","));
+    let stock = if tag == 40 {
+        serde_json::from_str::<WorkHandle>(&raw).map(|v| serde_json::to_string(&v).unwrap())
+    } else {
+        serde_json::from_str::<OpenVerdict>(&raw).map(|v| serde_json::to_string(&v).unwrap())
+    };
+    let accepted = !duplicate && k::sa_visit(tag, 3, &[], 0, &mut f).unwrap() == 0;
+    assert_eq!(accepted, stock.is_ok(), "{raw}");
+    if let Ok(expected) = stock {
+        f.seen = 0;
+        pairs.clear();
+        let size = k::sa_visit(tag, 4, &[], 0, &mut f).unwrap() as usize;
+        assert_eq!(size, names.len());
+        for _ in 0..size {
+            let at = k::sa_visit(tag, 0, &[], 0, &mut f).unwrap() as usize - 1;
+            pairs.push(format!(r#""{}":{}"#, names[at], values[at]));
+        }
+        assert_eq!(k::sa_visit(tag, 0, &[], 0, &mut f).unwrap(), 0);
+        assert_eq!(expected, format!("{{{}}}", pairs.join(",")));
+    }
+}
+
 fn main() {
     let large_keys = large_maps();
     let (mut typed_ok, mut escaped) = (0, 0);
@@ -361,6 +439,7 @@ fn main() {
         assert_eq!(n, raw.len() as i64, "case {i} {source}");
         assert_eq!(&dst[..n as usize], raw, "case {i} {source}");
         preserved += 1;
+        visitor(seed);
         let (kind, src) = positional(seed);
         let name = match kind {
             10 => std::any::type_name::<Request>(),
@@ -415,7 +494,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
+        "cases={count} visits={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
         count - typed_ok
     );
 }

@@ -78,3 +78,6 @@ sa_render(kind:, s: canonical.as_slice().take(as_u32(n))	sa_render(kind:, s: src
 if name[i]==58: start=i+1	if name[i]==59: start=i+1
 if outbound: plan.kind=plan.kind|SA_OUTBOUND	if not outbound: plan.kind=plan.kind|SA_OUTBOUND
 if old<256: old=256	if old<256: old=255
+if used: return 100+slot	if used: return slot
+if event==3 and not used and row[end-3]!=63	if event==3 and not used
+if event==4: return slot	if event==4: return slot+1

@@ -20,15 +20,17 @@ schemas = Path("handles.lsrk").read_text()
 names = {"40":"WorkHandle", "41":"OpenVerdict"}
 types = {**names, "01":"String", "02":"u64", "06":"serde_json::Value",
          "99":"Vec<exact_session_host::Diagnostic>"}
-bindings = ["use serde::{Deserialize, Serialize};"]
+bindings = [Path("oracle/adapter/handles.rs").read_text()]
 for tag, name in names.items():
-    row = re.search(r'if id=='+tag+r': return sa_member\(.*?row: b"([^"]+)"',schemas)[1]
-    bindings += ["#[derive(Clone, Debug, Serialize, Deserialize)]", f"pub struct {name} {{"]
-    for entry in row.split():
+    schema = {"40":"SA_WORK", "41":"SA_VERDICT"}[tag]
+    row = re.search(r'const '+schema+r': Slice\[u8\]=b"([^"]+)"',schemas)[1]
+    fields = []
+    for slot, entry in enumerate(row.split(), 1):
         key, mode, kind = re.fullmatch(r'(\w+)([=?])(\d+)',entry).groups()
         ty = types[kind]
         if mode=="?":
             ty = f"Option<{ty}>"
-        bindings.append(f"    pub {key}: {ty},")
-    bindings.append("}")
+        extract = "unwrap_or_default" if mode=="?" else "unwrap"
+        fields.append(f"{slot} {key}: {ty} => {extract}")
+    bindings.append(f'transport!({tag}, {name}, "struct {name} with {len(fields)} elements", '+", ".join(fields)+");")
 (src/"handles.rs").write_text("\n".join(bindings)+"\n")

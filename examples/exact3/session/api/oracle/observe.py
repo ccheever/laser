@@ -8,6 +8,12 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "visit_order": ("sa_visit", {
+        "reorder": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"text":"OK","result":1,"findings":[]}'),
+    }),
+    "visit_names": ("sa_visit", {
+        "unknown": ("if event==1 && out_ret==2 {fields.seen &= !2; out_ret=0;}", "missing"),
+    }),
     "routing": ("sa_plan", {
         "reroute": ("plan.kind=49;", '{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4}'),
     }),
@@ -234,6 +240,8 @@ def entry_checks(exe, installed, work, run, section):
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})
+    entries["receive_handle"] += ("sa_visit",)
+    entries["send_deep"] += ("sa_visit",)
     entries["display"] = ("sa_plan", "sa_format")
     results = {}
     if installed:

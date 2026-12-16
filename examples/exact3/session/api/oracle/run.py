@@ -89,6 +89,7 @@ def generated():
     print("Generated",stats,flush=True)
     assert stats["cases"]>=1_000_000 and min(stats.values())>0
     assert stats["preserved"]==stats["cases"]
+    assert stats["visits"]==stats["cases"]
     section["generated"]=stats
     section["generator_sha256"]=sha(Path("oracle/generated.rs").read_text())
 

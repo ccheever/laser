@@ -355,3 +355,26 @@ pub fn test_routing() -> bool:
 	if sa_plan(name:, outbound: false, length: 0, status: -2, edit plan: p): return false
 	if not sa_plan(name:, outbound: false, length: 0, status: 0, edit plan: p): return false
 	return p.kind==49 and p.scratch==0 and p.capacity==32
+
+pub fn test_handle_visitor() -> bool:
+	var f=SaFields(seen: 0)
+	if sa_visit(tag: 42, event: 0, key: b"", index: 0, edit fields: f)!=SA_FAIL: return false
+	if sa_visit(tag: 41, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_visit(tag: 41, event: 1, key: b"text", index: 0, edit fields: f)!=2: return false
+	if sa_visit(tag: 41, event: 1, key: b"tex", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 1, key: b"text", index: 0, edit fields: f)!=102: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 1, edit fields: f)!=102: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 2, edit fields: f)!=3: return false
+	if sa_visit(tag: 41, event: 2, key: b"", index: 3, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 3, key: b"", index: 0, edit fields: f)!=1: return false
+	if sa_visit(tag: 41, event: 0, key: b"", index: 0, edit fields: f)!=1: return false
+	if sa_visit(tag: 41, event: 0, key: b"", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 41, event: 3, key: b"", index: 0, edit fields: f)!=0: return false
+	f.seen=0
+	if sa_visit(tag: 40, event: 4, key: b"", index: 0, edit fields: f)!=9: return false
+	for i in 0..<8:
+		if sa_visit(tag: 40, event: 3, key: b"", index: 0, edit fields: f)!=i+1: return false
+		if sa_visit(tag: 40, event: 0, key: b"", index: 0, edit fields: f)!=i+1: return false
+	if sa_visit(tag: 40, event: 3, key: b"", index: 0, edit fields: f)!=0: return false
+	if sa_visit(tag: 40, event: 1, key: b"verdict", index: 0, edit fields: f)!=9: return false
+	return f.seen==511
