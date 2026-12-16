@@ -113,8 +113,24 @@ def look(s):
         k::rc_frame_wants(&prior,self.epoch,seat.epoch,scheduled,force,paused,deadline,seat.rig_moving,
             !deadline && !seat.rig_moving && !(force&&scheduled) && self.writing()).unwrap()
 ''')
-    s=s.replace('if records == 0 && !slot.registered.report_empty {','''let visit=k::rc_report_visit(records,slot.registered.report_empty).unwrap();
-                if visit==0 {''').replace('if records == 0 { &[] } else { passes }','if visit==1 { &[] } else { passes }')
+    s=splice(s,'        let passes = schedule.unwrap_or','        let phased =', """        let passes = match k::rc_report_schedule(schedule.is_some(),!seat.schedule.is_empty()).unwrap() {
+            0 => &SCHEDULE[..], 1 => &seat.schedule, 2 => schedule.unwrap(), _ => unreachable!(),
+        };
+""")
+    draw=s[s.index('                    let mut counted = Pass'):s.index('\n                }\n                let mut reported')]
+    loan=s[s.index('                let mut reported ='):s.index('\n            }\n        }\n        report')]
+    body=adapter('count').replace('DRAW_LOAN',draw.replace('&mut report.totals.draws','&mut draws')).replace('REPORT_LOAN',loan)
+    s=splice(s,'            totals: Totals {','        let current =', '            totals: Totals::default(),\n        };\n')
+    s=splice(s,'        for slot in &self.slots {','        report\n',body)
+    s=s.replace('stamp.target == key', """{
+                let parts = |t| match t {
+                    TargetKey::Surface(n) => (true, n),
+                    TargetKey::Texture(n) => (false, n),
+                };
+                let (surface, id) = parts(key);
+                let (old_surface, old_id) = parts(stamp.target);
+                k::rc_retire_stamp(surface, id, old_surface, old_id).unwrap()
+            }""")
     s=s.replace('        if let Some(view) = view {\n            if detach {','''        let action=k::rc_retire_action(view.is_some(),detach,pixels.is_some()).unwrap();
         if let Some(view) = view {
             if action==2 {''').replace('} else if pixels.is_some() {','} else if action==1 {')

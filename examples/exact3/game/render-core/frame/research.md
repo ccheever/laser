@@ -57,3 +57,19 @@ also exercise binding, pipeline and clear decisions and malformed
 loans. This brings replay to 38 three-arm and wasm tests. The row
 transport and name intern table add allocations outside the earlier
 depth benchmark. No full-frame timing improvement is inferred.
+
+## Report cursor
+
+A four-word continuation holds producer, scope, pass and request. The
+adapter answers a store query, counts a requested pass or lends the
+producer its projection sink. K selects the next request, charges the
+completed count once, and publishes only the resulting totals. The
+unpublished report is local to the call, so unwinding a callback drops
+the candidate. Rust still owns the variable-size output vectors.
+
+The scope loop extracted from Rust supplies order and totals for 256
+two-producer inputs, varying two scopes, empty notifications, zero
+through three passes and a clear-only pass. The 42 replays agree on
+all three configurations and wasm. Private tests check malformed
+requests, stale positions and overflow. Cost outside the depth benchmark
+includes an ABI crossing per requested pass and 16 bytes of cursor.

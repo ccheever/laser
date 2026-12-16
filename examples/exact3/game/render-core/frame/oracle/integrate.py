@@ -96,6 +96,12 @@ def check():
         stock = run(*cmd, cwd=rust/'game', label='stock.log', suite=True, env=base)
         summary.update(stock=programs(stock), stock_failures=failures(stock))
         assert summary['stock']==counts and failures(stock)==failures(log), summary
+    dependent = run('cargo','test','--offline','--locked','-p','exact-game-scenario',
+                    '--','--show-output','--test-threads=2', cwd=tree/'game',
+                    env=dict(os.environ,RC_CHECK_CALL='trace'),label='scenario.log')
+    assert 'ENTERED rc_report_next' in dependent and 'NOT RUN:' not in dependent
+    summary['scenario'] = sum(int(n) for n in re.findall(r'test result: ok. (\d+) passed',dependent))
+    assert summary['scenario']>0
     suite = cases(log,'suite')
     tested = {key:[c for c in suite if c.startswith(key+'::')]
               for key in ('arena','defects','hostless','mesh','round2_mesh')}
@@ -112,8 +118,10 @@ def check():
     trace = run(exe,'--test-threads=1','--show-output','hostless::','arena::','defects::',
                 'passes::','producer_time::','draw_builder_example',cwd=tree/'game/render-core',
                 env=dict(os.environ,RC_CHECK_CALL='trace'),label='trace.log',suite=True)
+    positive = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
     entered = {}
     for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|^failures:|\Z)',trace,re.M|re.S):
+        if case not in positive: continue
         for name in re.findall('ENTERED (rc_\\w+)',body):
             entered.setdefault(name,[]).append(case)
     witnesses = {}
@@ -127,6 +135,8 @@ def check():
                     break
     assert {'rc_frame_copy','rc_draw_new','rc_placed_new','rc_frame_stamp'}<=witnesses.keys(),witnesses
     summary['refused_bypasses'] = witnesses
+    summary['not_run_messages'] = dict(stock=stock.count('NOT RUN:'),adapter=log.count('NOT RUN:')) if 'stock' in summary else {}
+    summary['failure_output'] = [line for line in log.splitlines() if line.startswith('test result: FAILED')]
     print(len(witnesses),'K bypasses refused',flush=True)
     measure = run('cargo','test','--offline','--locked','--release','-p','exact-game-render-core',
                   '--test','measure','--','--ignored','--show-output','--test-threads=1',

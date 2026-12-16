@@ -40,6 +40,7 @@ clear:Option<()>,depth_ops:Option<(DepthLoad,Keep)>)->bool {
     s+=cut('frame','    pub(crate) fn arena','    /// Writes bytes into a buffer')
     s+='}\n'
     s+=colours(cut)
+    s+=walk(cut)
     (work/'original.rs').write_text(s)
 
 def colours(cut):
@@ -100,6 +101,51 @@ mod colour {
             data.extend(reads);
             row("colours", data);
         }
+    }
+}
+'''
+
+def walk(cut):
+    # Wrap the scope loop with stores that expose chosen length and
+    # producer flags. Replace the callback bodies with an ordered trace.
+    body=cut('frame/report','        for slot in &self.slots {','                    let mut counted = Pass')
+    return '''
+struct Registration { report_empty:bool }
+struct Slot { store:Store, registered:Registration }
+struct Store([u32;2]);
+impl Store { fn len(&self,scope:u32)->u32 { self.0[scope as usize] } }
+struct Visit { clear_only:bool, id:u32 }
+impl Registration { fn draws(&self,_:&Visit,all:bool)->bool {all} }
+struct Machine { slots: Vec<Slot> }
+struct Totals { records:u64, draws:u64 }
+struct Report { totals:Totals }
+impl Machine {
+    fn walk(&self, passes:&[Visit])->(Vec<u32>,Totals) {
+        let scopes = [0,1];
+        let all=true;
+        let mut events=Vec::new();
+        let mut report = Report {totals:Totals{records:0,draws:0}};
+''' + body + '''
+                    events.push(1+*scope*16+pass.id);
+                    report.totals.draws+=u64::from(records+pass.id);
+                }
+                events.push(64+*scope+records*16);
+            }
+        }
+        (events,report.totals)
+    }
+}
+fn walks() {
+    for mode in 0..256 {
+        let slots=(0..2).map(|p|Slot{
+            registered:Registration{report_empty:mode&(16<<p)!=0},
+            store:Store(std::array::from_fn(|s|((mode>>(p*2+s))&1)*(p as u32+1)))
+        }).collect();
+        let passes:Vec<_>=(0..mode/64).map(|id|Visit{clear_only:id==1,id}).collect();
+        let (events,t)=Machine{slots}.walk(&passes);
+        let mut data=vec![mode,t.records as u32,t.draws as u32];
+        data.extend(events);
+        row("walk",data);
     }
 }
 '''

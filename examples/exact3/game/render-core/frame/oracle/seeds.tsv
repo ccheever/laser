@@ -33,3 +33,10 @@ clear	red&0x7f800000	red&0x7f000000
 step	multi and not (colour and view)	multi and not (colour or view)
 compat	step_colour==colour	step_colour!=colour
 sample_kind	if tag==1: return depth	if tag==1: return not depth
+schedule	if explicit: return 2	if explicit: return 1
+totals	totals.records+=as_u64(records)	totals.records+=0
+draw_count	totals.draws+=draws	totals.draws+=1
+scope	pos[1]+=1	pos[1]+=2
+rollover	pos[0]+=1	pos[0]+=2
+empty_report	if visit!=0:	if visit==0:
+retire_key	surface==old_surface	surface!=old_surface

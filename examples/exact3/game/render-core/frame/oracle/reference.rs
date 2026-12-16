@@ -83,6 +83,7 @@ fn main() {
         }
     }
     colour::exercise();
+    walks();
     std::panic::set_hook(hook);
     for i in 0..1024u32 {
         let bit = |n: u32| i & (1 << n) != 0;
