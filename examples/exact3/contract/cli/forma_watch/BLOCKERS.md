@@ -95,28 +95,6 @@ The three-site difference accompanied a source change. No proof bypass
 was used. Preserve the checked conversion and runtime checks.
 
 
-## Hand-off boundaries by file
-
-* forma_check.rs still needs the Contract worker entry and the owning
-  server. Job mailbox draining, thread creation, filesystem calls, paths,
-  panic capture and the actual compile run in Rust. The K verdict state
-  can drive them. CliJob stores handles, so payload lifetimes across a
-  real worker need a shared owner before replacing the host interner.
-* forma_walk.rs needs graph base and tail, design fact extraction,
-  package ownership and app params loads. The caller still owns Rc
-  identities and serializes parsed design structures including their
-  debug strings. Exact byte-for-byte keys depend on these producers.
-* forma_scrub.rs needs files and params pinned by the session, the
-  planning API, role and parameter folds, slot and row checks and the
-  compiler's original diagnostic coordinates. Forma edit supplies
-  operation parsing and request packets. Reply assembly remains in Rust.
-* forma_limits.rs and forma_retention_reuse.rs include builds outside
-  the three private modules. The resolve, scrub and walk tests require
-  the original server and compiler even when all their cases reach K.
-  The selected dependent links the library only. It cannot establish
-  integration of a private binary entry point by itself.
-
-
 ## Validation limits
 
 The Cargo status parser initially missed a test whose name was followed
@@ -143,5 +121,17 @@ python3 ETIMEDOUT` and `4 check(s) failed in 60.32s.` A retry included
 the budgets stage in the timeout and reported `5 check(s) failed in
 60.11s.` Running each stage separately succeeded. The scan covered
 337 LLP documents and 2,371 references in 66,395 files.
-The final combined retry reported `4 check(s) failed in 60.04s.`
+That earlier combined retry reported `4 check(s) failed in 60.04s.`
 The gate's 60-second budget is unchanged.
+
+Both later npm runs reached the LLP stage after passing seven budget
+categories, 22 cap tests and issue format. Both reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`2 check(s) failed in 60.01s.` The separate ref-check passed with
+337 documents, 2,475 references, 74,495 files and no unchecked links.
+
+The first supplemental Cargo binary reported undefined symbols for
+`_laser_cli_digest_of` and other watch exports. Linking the scratch
+test explicitly to the static library fixed it. The checker reproducer
+first lacked the direct CliCompileCall import required for the return
+type of cli_compile_begin. Importing both resolved LSR0203.

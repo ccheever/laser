@@ -1,81 +1,121 @@
 # Forma watch lane
 
-Keep shipping Rust. The experimental port covers parts of three private
-CLI modules in 738 K lines. There is no complete source file or rung 3
-claim. The [coverage ledger](coverage.csv) uses the brief's physical
-line counts. A row's size is the input size, not the amount replaced.
+Keep shipping Rust. All five assigned test files have watch-input
+coverage. Each of the three source files still needs a producer.
+There is no complete file replacement, adoption claim or rung 3 result.
+The [ledger](coverage.csv) counts assigned Rust lines. It gives no
+credit for harness or adapter code.
 
-| Rung | Files | Rust lines | Evidence |
+| Rung | Files | Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 2 | 1,165 | Limits and retention tests only partly reached K |
-| 1 | 3 | 845 | All resolve-batch, scrub-fold and walk-cache cases reached native K |
-| 2 | 3 | 1,933 | Selected checker, scrub and walk operations compared on all three builds |
-| 3–4 | 0 | 0 | No integrated replacement or external review |
-| Total | 8 | 3,943 | Five test files and three partial source files |
+| 0 | 0 | 0 | No untouched inputs |
+| 1 | 5 | 2,010 | Replayed test files |
+| 2 | 3 | 1,933 | Partial source files with differential evidence |
+| 3 and 4 | 0 | 0 | No integrated replacement or independent review |
+| Total | 8 | 3,943 | |
 
-## Scope of the comparison
+## Changes since the compiler rerun
 
-* Checker event replay covers verdicts, job requests and the completed
-  cache. Filesystem differential tests used the native library only.
-* Scrub replay compares the changed and removed names, including requests
-  to check every chain after a parse failure. It cannot establish whole
-  planning or diagnostic equivalence.
-* Walk replay covers slot reference spans, freshness and stamp updates.
-  The retention classifier is a component of a larger key. Rust still
-  renders parsed design data. The gesture, filesystem and worker harnesses
-  do not bound integrated time or memory.
-* The [case trace](oracle/trace.json) recorded completed K calls for
-  42 of 47 assigned cases. Resolve batch had 5/5, scrub fold 2/2, walk
-  cache 6/6, retention reuse 25/26 and limits 4/8. These are per-case
-  observations. The Rust tests still drive the original CLI. The five
-  remaining cases call library code or build paths outside the group.
+* **forma_retention_reuse.rs** moved from 25/26 direct cases to input
+  coverage for 26/26. The last case compares library builds. Its six
+  pairs now also send both versions of each fixture through the K file
+  digests and retention writer. Rust retains the build assertions.
+* **forma_limits.rs** moved from 4/8 direct cases to input coverage for
+  8/8. The four library-only setups now replay five snapshots, including
+  both the axis and when limits. Rust still tests build limits and time.
+* **forma_walk.rs** now uses K to write the whole retention key, including
+  escaped strings, metadata, condition lists, ranges, axes, exports and
+  fallback SHA-256. K also sorts module paths, sorts and deduplicates
+  observed inputs, keeps the first spelling of equal paths and writes
+  the params key. Rust supplies parser leaves and live graph objects.
+* **forma_scrub.rs** now gives file, digest, token and CSS bytes to a
+  K-managed open-addressed table. K owns IDs, byte offsets, admission
+  and rebuilds. Rust retains the planner, snapshot and reply.
+* **forma_check.rs** now keeps job identity, the latest pending payload,
+  key and print bytes and path IDs in K. One operation interns inputs,
+  advances the checker, releases dead bytes and remaps live IDs.
+  Rust still constructs OS channel messages and invokes the compiler.
 
-## Checks
+The [assigned case trace](oracle/trace.json) records 42 direct native
+hits in 47 tests. These include all five batch, two scrub and six cache
+tests. The [additional replay](oracle/input-replay.json) compares the
+other five setups with unmodified Rust functions on 17 snapshots, five
+file digests per snapshot and one assembled key each. The supplemental
+fixture is built in scratch after the original suites. The [private
+tests](oracle/private.json) complete the watch entry list.
 
-* [Evidence](evidence.json) records the compiler, Rust reference, commands,
-  counts and hashes. Lean approved 662 of 1,049 native sites with 387
-  residual. The Wasm test build had 1,373 approved and 427 residual.
-* All 35 tests passed under native O3, ASan/UBSan, Pilot and wasm32.
-  Rust supplied nine scanner and 41 retention vectors, 160 checker
-  events, 320 freshness and 18 slot histories. Native probes matched
-  13 filesystem snapshots and one million each of row values, retention
-  values and metadata stamps. All 30 individual binding bypasses were
-  detected by the native probe.
-* Of 240 seeded changes, 238 were refused below the timeout. One
-  retention mutation made no progress and stopped after 304 seconds.
-  The one [equivalent mutation](mutation-survivors.tsv) compares
-  unequal bytes with a non-strict inequality. All six sweep hashes
-  matched on the final check.
-* Both focused suites passed 56 tests, comprising all 47 assigned cases
-  and nine private cases. Stock Rust and the adapter each passed 2,274
-  Contract tests, failed the same 118 and ignored two. Both passed all
-  19 exact-agent-mcp tests. The full Cargo commands both exited 101.
-  See [test names and failure excerpts](oracle/suites.json).
-* The combined npm gate exceeded its budget on three completed attempts.
-  Its four commands passed separately, including seven budget categories,
-  22/22 cap tests, issue format and 2,371 references across 337 LLP docs.
-  The timed gate remains red.
+## Verification
+
+[Evidence](evidence.json) records both pins, the host, commands, stages,
+hashes and counts. The unchanged gate on 3214567e is commit 7bb9ba6c13.
+It passed 35 tests per target. The intermediate gate in 7789a3b539
+recorded 45 tests per target, 31 watch bindings and 56 focused Cargo
+passes on each side. The final gate includes the path ordering changes
+and the extra session boundaries.
+
+* All 53 tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+  Lean approved 859 native sites with 540 residual and 1,824 Wasm
+  sites with 600 residual. All three dependency examples passed
+  separately on the native and Pilot arms.
+* Fixed observations include nine scanner inputs, 41 retention values,
+  160 checker events, 320 freshness decisions and 18 slot histories.
+  The native comparison includes 13 filesystem snapshots, all 1,112,064
+  Unicode scalar values and one million each of row values, retention
+  values, metadata stamps, pool inputs, checker events and path lists.
+  No watch ABI parameter is floating point. The classifier recognizes
+  numeric text without returning a floating-point number.
+* All 33 watch bindings were observed in the binaries. For each binding,
+  the probe rejected both a skipped call and substitution of the expected
+  Rust scalar after a call. The controls cover the return boundary.
+  They cannot establish ownership of higher-level Rust callers.
+* Across ten files, 395 of 400 seeded changes were refused below the
+  timeout. Four had [equivalence explanations](mutation-survivors.tsv).
+  One unchanged historical retention fault stopped after 304 seconds.
+  Its result is carried separately from timely refusals. The six
+  unchanged hashes were retained. The four new modules used two jobs,
+  40 changes each, fixed-vector fast stages and no timeouts.
+* Both focused runs passed 56 tests. Stock and adapted Contract each
+  passed 2,274, failed the same 118 by name and ignored two. The
+  dependent exact-agent-mcp passed all 19 tests on both sides. Both
+  broad Cargo commands exited 101. The comparison gate exited zero.
+  [Suite details](oracle/suites.json) include names and failure excerpts.
+  The dependent links the library and cannot itself drive this private
+  CLI worker. Neither broad suite was green.
+* The two repository checks exhausted the 60-second limit at
+  `LLP references and metadata: spawnSync python3 ETIMEDOUT`. Seven
+  budget categories, 22 cap tests and issue format passed. Running
+  ref-check separately passed 337 LLP documents and 2,475 references.
+  The aggregate npm gate remains red.
 * The [scanner triples](oracle/bench.tsv) show a paired median K/Rust
-  time ratio of 1.355 and range 0.258–2.918 with 512 bytes of caller
-  backing per arm. The measurement cannot establish parity.
-  See [research](research.md) for memory costs and open review seats.
+  ratio of 1.355 with range 0.258–2.918 and 512 bytes of caller backing
+  per arm. This does not establish parity. [Research](research.md)
+  records storage costs and the remaining integrated measurement work.
 
-## Blockers and earlier failures
+## What still blocks completion
 
-The server and params groups have only assignment ledgers in this
-checkout. Checker needs a shared owner for worker payloads, path
-interning, dispatch and compilation. Walk needs the actual graph, design
-facts, serialized retention and params and slot lifetimes. Scrub needs
-the pinned snapshots, synthetic planner, complete folds, row and slot
-checks, compilation and reply assembly. The dependent links the library,
-so cannot drive these private binary modules. See [handoff](NOTES.md)
-and [blockers](BLOCKERS.md).
+* **Walk, 789 lines.** A design-only edit needs the live graph tail
+  and params generation. The graph group's current API publishes
+  supplied inputs. It cannot perform that load.
+* **Scrub, 596 lines.** A pinned snapshot needs the complete synthetic
+  edit plan through verification.
+* **Checker, 548 lines.** The driver can issue a whole-compile request.
+  It still needs an analysis provider to deliver success or refusal.
 
-The [initial trials](oracle/initial-evidence.json) include the debug
+The [handoff](NOTES.md) and [blockers](BLOCKERS.md) name the required
+payloads, host calls and minimal K cases. Unchecked areas also include
+multi-slice inputs above the ABI length limit, resource exhaustion and
+whole-session timing and memory. The brief precluded external review.
+
+## Earlier runs
+
+The [initial trials](oracle/initial-evidence.json) include a debug
 stack overflow, a host stall and an interrupted optimized control.
-Its initial count of 117 Contract failures missed the libtest suffix
-`- should panic`. The new parser reconciles each test binary with its
-printed totals. The first expanded adapter build left an orphan doc
-comment. The first separate trace lacked EXACT_ROOT and saw a broken
-pipe. Both were fixed before the successful runs. The check stages were
-run separately, with ./check.sh collect assembling the current evidence.
+An early count missed a should-panic case. The parser now reconciles
+libtest totals per binary. Before the changes the stock suite also
+failed `resource_clock_advice_grows_with_derives` with growth of 6.3x
+for 4x the declarations. On the intermediate gate the additional
+stock failure was `three_packages_pass_offline_before_build_and_keep_unused_slices_out`
+at 1.129676666 s. The corresponding adapters passed both timing cases.
+The supplemental test initially lacked the K static link. An earlier
+writer mutation hung and was discarded. The records above use the
+explicit link and the bounded writer loop.

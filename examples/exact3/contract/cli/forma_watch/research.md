@@ -39,8 +39,15 @@ The deterministic Rust channel harness runs the original methods on
 160 events. The job comparison uses whole-job identity, while completed
 results use key and fingerprint. The worker can report an older failure
 after the newest send. A success alone cannot clear that failure until
-known observes a matching fingerprint. The session fixture still has
-Rust channels and an interner. A scan of failed keys can become linear.
+known observes a matching fingerprint. A second fixture compares both private
+Checker implementations on a million events using equivalent connected
+channels and seeded OS path spellings. Rust supplies the channel ends.
+K stores the job, key and print bytes and moves each surviving range
+at most once per compaction. The pool header is 12 bytes. Its dense
+rows use 12 bytes each plus 32 bytes of table backing per reserved row
+before saturation, plus the byte pool. At 16 rows the allocation policy
+reserves 704 bytes for rows and buckets. Temporary job argument bytes,
+zeroed spare capacity and the worker copy are additional. A scan of failed keys can become linear.
 The original hash map may be much cheaper in a long broken session.
 
 ## Walk and scrub
@@ -65,8 +72,13 @@ the original ranges in order. The index costs 16 bytes per name plus
 eight bytes and the concatenated spelling bytes. The classifier parses
 number syntax without evaluating a float. The native harness compares
 formatted keys with the original Rust closures on one million seeded
-values. The full parser, structured debug quoting and non-value design
-fields are still Rust. A private index is valid only with its original
+values. The parser is still Rust. K writes names,
+options, condition lists, axes, dials, exports and non-value parameters.
+K's quoting uses the kernel style interval table. The native differential
+compares the output for every Unicode scalar with Rust Debug. Staging
+needs eight bytes per field and its UTF-8 bytes, four bytes per scratch
+reference word and a separate output loan. These are storage formulas.
+They do not include allocator rounding or measure peak RSS. A private index is valid only with its original
 name data. The adapter must discard it after a refused construction.
 
 [observed] Fingerprints use a stack and canonical directory set, a 50-byte
@@ -74,8 +86,10 @@ stamp buffer, and a heap sort on line ordinals. Raw path component bytes
 are checked before display. The max nanosecond stamp exceeds u64 and
 uses seconds followed by a zero-padded fractional part. The Rust fixture
 tests directory cycles, duplicate roots and files named with newlines.
-The adapter still interns paths and accumulates lines. Its path search
-can be quadratic. The comparison does not establish a performance win.
+The adapter collects observations and lends K the
+path bytes. K assigns path IDs and orders lines. The checker worker and
+the top-level directory reads are still Rust. A scan of visited IDs
+can remain quadratic. The comparison does not establish a performance win.
 
 [observed] The integration build joins the published packet, operation
 and request modules from forma_edit, using its window helper and adapter.
@@ -83,12 +97,25 @@ Those sources belong to their producer. No K parser or complete graph
 has been copied into this group. Tests that need those results consume
 the existing Rust producers as stand-ins.
 
+## Walk ordering
+
+[observed] Rust Path orders platform components. A byte sort of the
+display string can change parent order and conflate invalid UTF-8.
+The adapter enumerates OS components once. K uses a stable bottom-up
+merge of ordinals over component tags and bytes, then optionally
+removes adjacent equals. It handles a missing symlink target differently
+from an empty target. The two index arrays take eight bytes per item.
+The projection adds one u32 cut per item, two u32s per component or
+terminator, eight bytes for initial offsets, and the input bytes.
+A separate output loan holds the joined params key. Rust's original
+sort may have lower costs on ordered directory lists.
+
 ## Evidence limits and next comparison
 
 [observed] The scalar capacity guard accepts 4294967295 and rejects
-4294967296 without making a 4 GiB allocation. The joined native library
-kept 387 runtime checks before and after extraction. The approval count
-fell by three as the total site count fell by three. A replay initially
+4294967296 without making a 4 GiB allocation. The previous six-file
+library had 387 residual runtime checks. See evidence.json for the
+expanded build. A replay initially
 timed out during a wider host stall. The updated build subsequently ran
 the three arms and Wasm. See [current evidence](evidence.json) and
 [earlier trials](oracle/initial-evidence.json). No large-allocation
@@ -112,13 +139,21 @@ failure marked `- should panic`. The comparison now checks libtest's
 totals per binary. The adapter's dependent links only the library. A
 successful dependent run offers no evidence about the private worker.
 
-[observed] The separate early-return controls check for a completed
-native call even when Rust returns the same scalar. Returning a computed
-Rust answer *after* calling K could still evade that instrument. The
-independent Rust vectors and source mutation runs check the algorithms.
-The integration trials establish no replacement of an entire Rust file.
-The brief's rule against modifying other groups rules out changing the
-calling server to adopt the new session storage in this lane.
+[observed] The controls exercise every watch entry extracted from the
+adapter. They require the original scalar and a call witness. The
+perturbed native result must reach the binding consumer. A separate
+variant returns Rust's fixed expected answer after the call and fails
+that check. The per-case trace also requires every entry in the actual
+binary. These controls cover the generated return boundary. They do not
+prove all higher-level callers consume every byte or that the remaining
+Rust producer logic can be replaced.
+
+[observed] The private library tests do not all drive the watch binary.
+Five supplementary cases extract fixture construction from the original
+sources and compare file digests and retention keys, including both
+sides of all six design edits. Running the Rust assertions separately
+keeps the timing checks out of the instrumented probes. The comparison
+does not establish K equivalence for the builds themselves.
 
 [inferred] Profile the interner, scanning of pin lists, repeated graph
 observations, and validating already-admitted row text individually.
@@ -132,6 +167,9 @@ nor noisy timing differences justify adoption.
 
 [inferred] Keep K unchanged for this experiment. Scalars and slice loans
 can express the cursor, authorization of a write and the pending job.
+Shared record imports let both the scrub and checker paths use one pool.
+The record-slice indexing and prefix issues in BLOCKERS.md need small
+local expressions. No additional source-language feature was necessary.
 The missing components are producers and host integration. A new syntax
 proposal would not supply the graph or a complete plan. No sub-RFC.
 This is the author's assessment. The brief excluded agents, reviewers

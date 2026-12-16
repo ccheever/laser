@@ -1,7 +1,9 @@
 # Integration handoff
 
 Join the sources in sources.txt with all imports first. Keep one copy of
-each import. Stage shared.lsrk, watch_fields.lsrk and the unchanged base text, digest and table modules as siblings. Prepend the vendored KS_DEBUG_ESCAPES to the declarations. Use the shared
+each import. Stage shared.lsrk, watch_fields.lsrk and the unchanged
+base text, digest and table modules as siblings. Prepend the vendored
+KS_DEBUG_ESCAPES to the declarations. Use the shared
 CliBase and CliWalk declarations. The standalone build stages the Forma
 edit packet, ops, requests and cli_fe_window. Omit those extra copies
 when the complete producer participates.
@@ -48,6 +50,13 @@ For cli_fw_touched use status 0 absent, 1 parsed, 2 failed. Only slot
 checks accept -4 meaning every chain. Supply token and icon names for row
 checking and token names alone for slots. Keep the original snapshot
 through verification and the last reply. A forced reopen drops it first.
+
+cli_fw_order takes component tags and cumulative byte and component
+offsets. Terminate each present path with tag 0. Append a target stream
+only for Some. A missing target sorts before a present empty path.
+Select unique for observed inputs and keep all entries for node_modules.
+K returns original indices, retaining the first spelling on a tie.
+cli_fw_params_key joins the two UTF-8 observations before cache lookup.
 
 cli_fw_render consumes parser leaves as tag and cumulative byte end.
 The reader owns the parser generation for the full call. A short result

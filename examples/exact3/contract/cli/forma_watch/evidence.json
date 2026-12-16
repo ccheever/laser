@@ -17,8 +17,8 @@
       "command": "$LASER build watch.lsrk --lean --release --static-lib libwatch.a --emit-abi abi",
       "exit": 0,
       "rung": 1,
-      "approved": 821,
-      "residual": 488
+      "approved": 859,
+      "residual": 540
     },
     {
       "command": "rustc --edition=2021 -O names.rs -L . -l static=watch",
@@ -69,6 +69,8 @@
         "cli_fw_index",
         "cli_fw_intern",
         "cli_fw_moved",
+        "cli_fw_order",
+        "cli_fw_params_key",
         "cli_fw_read",
         "cli_fw_render",
         "cli_fw_rows",
@@ -86,9 +88,9 @@
         "cli_walk_facts",
         "cli_write_checks"
       ],
-      "observed": 31,
-      "absent_rejected": 31,
-      "substitution_rejected": 31
+      "observed": 33,
+      "absent_rejected": 33,
+      "substitution_rejected": 33
     },
     {
       "command": "rustc --edition=2021 -O observations.rs",
@@ -159,10 +161,21 @@
       "random": 1000000
     },
     {
+      "command": "rustc --edition=2021 -O --cfg test ordering.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./ordering 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
       "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "rung": 2,
-      "passed": 45,
+      "passed": 53,
       "arms": [
         "O3",
         "ASan/UBSan",
@@ -173,19 +186,19 @@
       "command": "$LASER build wasm.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fw_run -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 1670,
-      "residual": 543
+      "approved": 1824,
+      "residual": 600
     },
     {
       "command": "node wasm.js",
       "exit": 0,
       "rung": 2,
-      "passed": 45
+      "passed": 53
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "00e774106e7b759ecf5628647ca54b15dc2c9ccb960a9e88eb927e21a19c7b95",
-  "tests_sha256": "28a1035ce232014865cadfd004ce685115054d032718bb2e790d4342f37afe2d",
+  "sha256": "1b78b4a77a0e8d9d5502f0d37d733e9b5af230c962f442dd444ee44ef4834d39",
+  "tests_sha256": "efcab078f8bf783a794efd9ba7d87ab6d7ac448a96ec5315f56c0843e43b602a",
   "base_snapshot": "007",
   "source_files": [
     "retention.lsrk",
@@ -196,7 +209,8 @@
     "fingerprint.lsrk",
     "keybytes.lsrk",
     "symbols.lsrk",
-    "session.lsrk"
+    "session.lsrk",
+    "ordering.lsrk"
   ],
   "oracle_source_hashes": {
     "forma_check.rs": "4f343a2a762eede22cc323d328e6df93928faedb2dce3188265b076541181058",
@@ -206,9 +220,9 @@
   "integration": {
     "stock": {
       "contract": {
-        "ok": 2273,
+        "ok": 2274,
         "ignored": 2,
-        "FAILED": 119
+        "FAILED": 118
       },
       "exact-agent-mcp": {
         "ok": 19
@@ -227,9 +241,7 @@
     "stock_exit": 101,
     "adapted_exit": 101,
     "added_failures": [],
-    "missing_failures": [
-      "three_packages_pass_offline_before_build_and_keep_unused_slices_out"
-    ],
+    "missing_failures": [],
     "focus": 56,
     "cases": {
       "forma_limits": 8,
@@ -261,6 +273,8 @@
       "cli_fw_index",
       "cli_fw_intern",
       "cli_fw_moved",
+      "cli_fw_order",
+      "cli_fw_params_key",
       "cli_fw_read",
       "cli_fw_render",
       "cli_fw_rows",
@@ -424,11 +438,46 @@
       ],
       "possible_native_timeouts": [],
       "refused_below_timeout": 39
+    },
+    {
+      "group": "ordering",
+      "hash": "f4b7b82de2112becb7a83df8f664f4c36dd9ac20d81a95be10c09df04853cc2c",
+      "fast": "cat imports.txt ordering.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt ordering.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": [
+        {
+          "file": "ordering.lsrk",
+          "line": "47",
+          "class": "1",
+          "was": "start==n",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "15",
+          "source": "if start==n: break",
+          "reason": "When start equals n both mid and last equal n. The merge body has zero iterations and start stays n. The enclosing loop is bounded by n. Removing this break adds empty iterations without touching any data or changing the returned size or IDs. It can cost more time."
+        },
+        {
+          "file": "ordering.lsrk",
+          "line": "72",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "14",
+          "source": "if x<y: return x",
+          "reason": "The branch choice changes only for x == y. Returning either argument gives the same u32 minimum."
+        }
+      ],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 38
     }
   ],
   "sweep_invocation": [
     "python3 -Bu oracle/sweep.py names checker retention walk fingerprint scrub",
-    "python3 -Bu oracle/new_sweep.py keybytes symbols session"
+    "python3 -Bu oracle/new_sweep.py keybytes symbols session",
+    "python3 -Bu oracle/ordering.py"
   ],
   "errors": [],
   "mode": "check",

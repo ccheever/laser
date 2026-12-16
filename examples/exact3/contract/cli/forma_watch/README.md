@@ -3,7 +3,7 @@
 The group joins the files in sources.txt in order after the frozen CLI schema.
 The server owns the session. A path, string, job, graph or snapshot ID
 denotes an immutable value pinned for the lifetime of its last reference.
-Use the same ID for equal values, except for params where identity matters.
+The K store interns equal byte sequences. Params use lease identity.
 Drop every lease on close. Never transfer a slice into the worker.
 A short destination is unpublished and can be retried with more backing.
 
@@ -12,7 +12,7 @@ A short destination is unpublished and can be retried with more backing.
 | Rust item | K entry or schema | Owner and lifetime |
 |---|---|---|
 | check::Job (root, dir, key, inputs, manifests, print) | CliJob | Immutable build request held through completion |
-| check::Checker | CliChecker | Session owns worker, latest send, key verdicts and 64 ordered completions |
+| check::Checker | cli_fw_session, cli_fw_read, CliFwStore | Session owns worker, latest send, key verdicts and 64 ordered completions |
 | fingerprint, fingerprint_read | cli_fingerprint, cli_fingerprint_read | Build attempt owns traversal stack, seen directories and sorted lines |
 | Checker::made | cli_checker_made | Session resets successful keys, retains failures |
 | Checker::poll | cli_checker_poll | Consumes completed jobs in channel order, clears disconnected worker |
@@ -23,7 +23,7 @@ A short destination is unpublished and can be retried with more backing.
 | Walk::params_design, inputs, facts | cli_params_design, cli_walk_inputs, cli_walk_facts | Walk lends the ordered reads and parameter dependencies |
 | Server::recheck, walk | cli_recheck, cli_walk | Server invalidates checked request or publishes fresh graph |
 | Server::sources_key, app_params, slot_chains | cli_sources_key, cli_app_params, cli_slot_chains | Session pins params by source and design facts, slots by params identity |
-| retention_key | cli_retention_key | Attempt owns folded name set, references and output |
+| retention_key | cli_fw_render, cli_retention_key, CliFwField | Attempt owns folded name set, references and output |
 | scrub::Base | CliBase | Server holds files, snapshot, expressions, retention, key and params until reopen or close |
 | Server::scrub_fold | cli_scrub_fold | Gesture owns base, frame owns operations and reply, no writes |
 | Server::write_checks | cli_write_checks | Proposal owns role, package, slot, row and param checks. Session keeps reusable compilation |
@@ -54,21 +54,34 @@ existing stock failure still prevents a claim that the suite passes.
 * `python3 -Bu oracle/sweep.py checker names walk scrub retention fingerprint`
   runs only the mutation stage with the lane environment active. The
   compiler, staged code, tests and replay command determine cache reuse.
+* `python3 -Bu oracle/new_sweep.py keybytes symbols session` checks
+  the three new storage and rendering modules. Run
+  `python3 -Bu oracle/ordering.py` for path ordering and the params key.
+  The unchanged sweeps keep their compiler and vector hashes. Run
+  `python3 -Bu oracle/try.py session` after a full build for an isolated
+  4,096-event iteration.
+* `./check.sh collect` replays the core and checks existing Cargo logs.
+  Use it only with the matching stock, adapted, trace and input-replay
+  runs in the scratch directory.
 
-K implements the interned verdict cache, file observation decisions,
-SHA-256, fact and fingerprint lines, directory identity and order, slot
-name scanning, retention classification, stale and touched sets, and
-write-check dispatch. Rust still owns the server, channels, job payloads,
-value interning, filesystem calls and path conversions, graph and
-compilation, structured design serialization, the actual plans, retained
-snapshot values and reply JSON. The local experiment leaves shipping
-Rust in place. The status of each row and the last completed gates are
-in coverage.csv and REPORT.md.
+K owns the verdict cache, byte interning, pending job equality and live
+storage, file observation decisions, SHA-256, fact and fingerprint
+lines, directory identity, stable path sorting and deduplication, slot
+name scanning, retention classification and serialization, stale and touched sets, and write-check dispatch.
+Rust still supplies parser leaves, OS calls and channel messages, live
+graphs and params, compilation, the planner, retained snapshots and
+reply JSON. See NOTES.md for the join and BLOCKERS.md for the three
+producer handoffs. The shipping Rust tree stays unchanged.
 
-Scaffolding comprises 294 Rust oracle lines, 285 Rust adapter lines
-under oracle/adapter, 651 Python staging and check lines, 431 K test
-lines and eight lines of Wasm driver code. It receives no port credit. The producer's request shims are
-read from forma_edit at build time. Generated FFI and test files are
+The group has 1,135 lines of K including its private records.
+Scaffolding has 446 lines of Rust oracle code,
+426 Rust adapter lines including order_adapter.rs,
+951 Python staging and check lines, 736 K test lines,
+34 lines of K reproducers and 8 Wasm driver lines.
+These counts exclude generated files and vendored code. Scaffolding
+receives no port credit.
+
+The producer's request shims are read from forma_edit at build time. Generated FFI and test files are
 build output. The standalone private-method probes use verbatim source
 ranges because the CLI methods are private to a binary. The Cargo suites
 are the crate-level oracle. The reference and adapters run sequentially.
@@ -83,14 +96,15 @@ and deletion logic on absent, valid and failed parse results. The K
 replay reads their committed observations from oracle/observations.tsv.
 The filesystem comparison in oracle/fingerprint.rs uses real directories.
 
-A separate native control exercises each scalar or slice watch binding
-referenced by the adapter. For each one the control first calls K, then
-has the binding return the same scalar from Rust without entering K.
-The call witness must reject the second run. This tests the witness at
-the binding boundary. It cannot prove that a caller uses the answer.
-The integration trace records successful entries per test in separate
-processes. Treat these as evidence about which inputs reached K. They
-do not establish ownership of a whole module.
+The native controls discover calls in the adapter. Each binding gets a
+successful probe, a probe with a perturbed return, a skipped call and
+a successful call followed by a substituted Rust answer. Both faulty
+variants must be rejected. The instrumented Cargo binaries log the
+first successful call to each binding per process. The assigned and
+private case traces must jointly cover every watch entry. Five cases
+only reach watch through the separate setup replay in oracle/capture.py.
+See oracle/input-replay.json for their file and key hashes. None of
+these checks establishes complete ownership of a Rust source file.
 
 The fixed-vector sweeps record the actual command and the hash of the
 staged files. A survivor is an error unless the exact file, line, source
