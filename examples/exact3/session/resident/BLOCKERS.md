@@ -140,3 +140,20 @@ error[E0463]: can't find crate for `exact_session`
 
 I stopped that run's subsequent CLI build. The logs remain in
 scratch/overlap. Use one Cargo workspace at a time per target.
+
+## Explicit web fixture
+
+The unfiltered suite leaves the web case ignored. I also ran both the stock
+and linked fixtures executables with `--ignored --exact
+source_moved_is_produced_by_its_web_fixture` and the prebuilt CLI.
+Both stopped at `exact open web /`, before the style edit.
+Each reported the following output with the scratch root shortened.
+
+```
+session/tests/fixtures.rs:161:18
+cli.host-unsupported
+`web` did not launch: Web launch: {"error":"ResolveMessage: Cannot find module '$TREE/node_modules/playwright-core' ...
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out
+```
+
+This additional execution is excluded from the unfiltered totals.
