@@ -408,7 +408,7 @@ and timing calls. The generated native owner input limit of i32::MAX
 bytes and the native-only path convention also limit the claim.
 
 
-## Final checks after the publication merge
+## Earlier publication merge on 335a4d45
 
 [observed] The updated publication group exports web_build_for and
 38 other functions. Its build job records the requested attempt but
@@ -454,17 +454,18 @@ The two arms measured nearly identical zero-work baselines of 3.47 MiB.
 
 | Replacements | Rust peak MiB | K peak MiB | Rust ms | K ms |
 |---:|---:|---:|---:|---:|
-| 64 | 7.50 | 11.75 | 3.80 | 264.13 |
-| 512 | 5.52 | 10.80 | 7.74 | 1,912.96 |
+| 64 | 5.48 | 12.78 | 1.02 | 170.02 |
+| 512 | 9.55 | 11.81 | 19.20 | 1,464.29 |
 
 | Distinct files | Rust ms | K native ms | K packed ms |
 |---:|---:|---:|---:|
-| 2,000 | 0.42 | 0.32 | 2.02 |
-| 8,000 | 1.77 | 14.67 | 10.14 |
-| 32,000 | 10.76 | 17.41 | 8.12 |
+| 2,000 | 0.35 | 0.32 | 0.27 |
+| 8,000 | 3.06 | 1.74 | 2.26 |
+| 32,000 | 6.84 | 6.38 | 3.85 |
 
-The 8k and 32k measurements show enough scheduling noise to reverse
-the packed ordering. Three repetitions cannot establish a speedup.
+The distinct-name medians now favor the indexed versions. At 32k
+names, Rust peaked at 12.16 MiB, native K at 4.98 and packed K at
+5.80. Three repetitions cannot establish a speedup.
 The repeated-key run no longer retains one MiB per write. Copying and
 validating the bytes remains expensive. Profile the joined consumer
 with borrowed immutable bytes before making a performance claim.
@@ -478,19 +479,20 @@ Timing ran on a shared machine with concurrent checks.
 
 | Workload | Median change | 95% interval |
 |---|---:|---:|
-| Borrowed retained region | +69.33% | +56.03 to +70.68% |
-| Allocating region adapter vs shipping | −47.71% | −61.54 to −47.31% |
-| Packed routes | +918.56% | +909.97 to +2,039.10% |
-| Streaming routes vs shipping | +2,333.24% | +2,153.91 to +2,974.16% |
-| Native routes vs shipping | +1,388.88% | +1,378.15 to +1,744.80% |
-| Imported paths | +475.84% | +426.74 to +787.68% |
-| Installed style comparisons | −14.87% | −15.42 to −14.56% |
+| Borrowed retained region | +26.41% | +21.29 to +69.68% |
+| Allocating region adapter vs shipping | −49.32% | −50.09 to −48.58% |
+| Packed routes | +902.30% | +899.24 to +910.56% |
+| Streaming routes vs shipping | +2,300.41% | +2,290.76 to +2,321.70% |
+| Native routes vs shipping | +1,455.26% | +1,437.17 to +1,717.72% |
+| Imported paths | +423.02% | +405.44 to +500.28% |
+| Installed style comparisons | −13.45% | −14.58 to −6.55% |
+| Edit table to public Value | +960.22% | +948.34 to +1,022.97% |
 
 The region process peaked at 2,605,056 bytes. Route peaks ranged
-from 2,654,208 to 2,932,736 bytes. Import peaks were 2,768,896 for
-Rust and 2,850,816 for K. Style peaks were 2,736,128 and 2,605,056.
-The style run excludes initial census conversion. Upper noise on the
-import control reached +73.08%. None of this establishes integrated
+from 2,637,824 to 2,916,352 bytes. Import peaks were 2,785,280 for
+Rust and 2,850,816 for K. Style peaks were 2,752,512 and 2,605,056.
+The style run excludes initial census conversion. The region noise
+control's upper endpoint was +10.36%. None of this establishes integrated
 parity. Keep shipping Rust. No outside reviews were permitted in this
 lane. The Astra, Fable and Neon seats remain open.
 
@@ -535,3 +537,15 @@ The float-bit test uses 10,000 draws and skips nonfinite values. The
 typed input test includes a 150-level array. A typed event interface
 that preserves float bits and supports unbounded stacks would let
 the adapter release these outstanding Rust values.
+
+[Table timings](values.json) cover 13 pairs of 4,000 constructions
+of the source-edit table. The optimizing Rust build uses the shipping
+json! expressions for two styles, one typed site, digest and sheet.
+K returns the same Value through the actual adapter. The first two
+arms alternate order. A repeated Rust arm supplies the noise estimate
+of −0.18% [−2.54%, +2.62%]. Median times were 1.554 ms for Rust and
+16.472 ms for K. Separate process peaks were 2,785,280 and 3,014,656
+bytes. This includes argument conversion, temporary JSON bytes and
+one binding call per output event. A typed sink could remove the
+byte round trip. Measure the same cases before deciding whether that
+saves enough to justify adopting the adapter.
