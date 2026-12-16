@@ -34,7 +34,20 @@ def join(work):
                 dep,names=line.split(' import ')
                 imports.setdefault(dep,set()).update(names.split(', '))
             else: body.append(line)
-    return '\n'.join([dep+' import '+', '.join(sorted(names)) for dep,names in imports.items()]+body)+'\n'
+    source='\n'.join([dep+' import '+', '.join(sorted(names)) for dep,names in imports.items()]+body)+'\n'
+
+    shared=Path('../shared')
+    pending=re.findall(r'^from "shared/(\w+\.lsrk)"',source,re.M)
+    copied=set()
+    while pending:
+        name=pending.pop()
+        if name in copied: continue
+        copied.add(name)
+        module=shared/name
+        shutil.copyfile(module,work/name)
+        pending.extend(dep for dep in re.findall(r'^from "(\w+\.lsrk)"',module.read_text(),re.M)
+                       if (shared/dep).is_file())
+    return source.replace('from "shared/', 'from "')
 
 def cases(rows):
     tests=[]

@@ -56,7 +56,7 @@
       "command": "node oracle/wasm.js <count>",
       "passed": 488
     },
-    "claimed": false,
+    "claimed": true,
     "vectors": {
       "cadence": 35,
       "walk": 75,
@@ -107,6 +107,143 @@
         "symbol": "laser_test_at_lists_symbol_282",
         "probe": "laser_test_at_lists_probe_300"
       }
+    },
+    "scope": "Only the private observations listed in coverage.csv",
+    "generated": {
+      "build": [
+        "rustc",
+        "--edition=2021",
+        "-O",
+        "generated.rs",
+        "-L.",
+        "-lstatic=lists"
+      ],
+      "seed": 1245,
+      "command": "./generated",
+      "checked": {
+        "scroll": 1000000,
+        "child": 1000000,
+        "symbol": 1000000,
+        "probe": 1000000,
+        "wake": 1000000,
+        "replace": 1000000
+      }
+    },
+    "patches": {
+      "command": [
+        "laser",
+        "test",
+        "patch_tests.lsrk",
+        "--json",
+        "--pilot-fuel",
+        "200000000"
+      ],
+      "passed": 15,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "direct_list": "assertion `left == right` failed\n  left: 0\n right: 1"
+    },
+    "anchors": {
+      "command": [
+        "laser",
+        "test",
+        "anchors.lsrk",
+        "--json",
+        "--pilot-fuel",
+        "200000000"
+      ],
+      "passed": 17,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cases": 14,
+      "unexpected_refusals": [
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+        "Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0"
+      ],
+      "occurrences": 89
+    },
+    "devices": {
+      "command": [
+        "laser",
+        "test",
+        "device_tests.lsrk",
+        "--pilot-fuel",
+        "200000000",
+        "--json"
+      ],
+      "passed": 60,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "source": "120168b80812bf5698c8b13d5d9083e3fa03ab05300f0d1533c00de6695fca46"
+    },
+    "providers": {
+      "oracle": [
+        "cargo",
+        "run",
+        "--offline",
+        "--locked",
+        "--config",
+        "profile.dev.package.\"*\".opt-level=0",
+        "-p",
+        "exact-apple-tool",
+        "--example",
+        "lists_providers"
+      ],
+      "command": [
+        "laser",
+        "test",
+        "providers.lsrk",
+        "--json",
+        "--pilot-fuel",
+        "200000000"
+      ],
+      "passed": 51,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "source": "b19329eff533c67d60b586efed12d7e080a899046792572b609202cfd3b19af5"
+    },
+    "kmutate": {
+      "command": "./check.sh survey",
+      "refused": 24
     }
+  },
+  "oracle": {
+    "command": [
+      "cargo",
+      "run",
+      "--offline",
+      "--locked",
+      "--config",
+      "profile.dev.package.\"*\".opt-level=0",
+      "-p",
+      "exact-apple-tool",
+      "--example",
+      "lists_reference"
+    ],
+    "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw",
+    "rows": 542
   }
 }
