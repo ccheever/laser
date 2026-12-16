@@ -47,6 +47,10 @@ process exit now fails comparison. Each Cargo target is compared
 separately. The assigned tests must agree by name, and every active
 test must reach its own expected library. Six synthetic regressions
 exercise the gate. A matching stock failure still prevents rung 3.
+Both final full comparisons exited 1 on the additional linked matrix
+failure. See [the first failure](oracle/failures/matrix-before-retry.txt),
+[the full retry](oracle/failures/linked-web.txt) and
+[the paired controls](research.md#update-7-matrix-variation).
 
 ## F5 — Growth
 

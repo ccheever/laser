@@ -126,9 +126,9 @@ missing sibling services are listed in [the blocker report](BLOCKERS.md).
 
 At 5,000, 20,000 and 40,000 old URLs with the same current keys both
 implementations reported zero losses. At 40,000 keys the K call took
-20.4 ms and the Rust comparison took 18.4 ms. Adding 4,096 new keys
+11.0 ms and the Rust comparison took 5.0 ms. Adding 4,096 new keys
 after 200,000 existing entries, two duplicate checks and one limit
-refusal took 21.2 ms in K and 2.5 ms in Rust. These times include the
+refusal took 13.5 ms in K and 1.1 ms in Rust. These times include the
 first index build in K. They measure calls on a shared machine under
 load. Use the input sizes and results in evidence.json to reproduce
 the comparison.
@@ -228,3 +228,15 @@ accepted 2,694 cases and published 6,486 documents. The same binary can
 produce different results. These retries do not establish the cause or
 erase the original failure. The comparison gate has no exception for
 this target.
+
+The second full comparison also failed that binary. It accepted 2,692
+cases, with native-range and owned-delayed-state reporting BadColor
+when paired with design-mode. To distinguish suite-level effects from
+test capture settings, the original executables ran again in separate
+processes with RUST_TEST_THREADS=2, captured output, no matrix output
+directory and the same network denial. [Stock](oracle/failures/stock-matrix-capture.txt)
+failed head+design-mode at 2,693 accepted. [Linked](oracle/failures/linked-matrix-capture.txt)
+passed all ten tests. This establishes that the failure can appear
+without pages K. It does not establish why the linked suite failed.
+The diagnostic comes from style resolution outside the assigned source
+files. The full-suite differences remain in evidence.json.
