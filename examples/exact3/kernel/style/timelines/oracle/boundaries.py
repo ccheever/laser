@@ -59,6 +59,7 @@ def check():
     stage["control_sha256"] = hashlib.sha256(control.read_bytes()).hexdigest()
     positive = json.loads(c.run(c.laser, "test", control, "--json"))
     assert positive["ok"] and positive["arms"] == c.arms and positive["passed"]
+    assert len(positive["entries"]) == 1 and positive["entries"][0]["status"] == "complete"
     wasm = work / "bounds.wasm"
     c.run(c.laser, "build", control, "--release", "--lean", "--target=wasm32", "-o", wasm, "--json")
     tests = json.loads(c.run("node", "oracle/wasm.mjs", wasm))

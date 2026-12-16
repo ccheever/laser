@@ -8,7 +8,7 @@ remain Rust.
 
 ## Public interface and ownership
 
-The mode column selects `ks_timeline_parse` and `ks_timeline_css`
+The mode column selects `ks_time_read` and `ks_timeline_css`
 for each Rust pair of parse and css methods. K owns tokenization, defaults,
 validation, canonical output and the size required for retry. A style
 snapshot owns accepted values and retained text. The Rust bridge transports
@@ -16,12 +16,12 @@ public strings and enum variants and releases its transient buffers.
 
 | Rust item | K counterpart | Mode or lifetime |
 |---|---|---|
-| link, is_linked | ks_timeline_link, ks_timeline_is_linked | Style session publishes the K grammar word atomically |
+| link, is_linked | ks_time_publish, ks_timeline_is_linked | OnceLock publishes the K grammar record across threads |
 | CLOCK_FUNCTION | KS_TIME_CLOCK, KS_TIME_KIND | Constant byte strings |
 | Axis X, Y | 0, 1 | Drag field, default Y |
 | DragTimeline {name, axis}, parse, css | KsDragTimeline | 0 |
 | AnimationTimeline.0, parse, css | KsAnimationTimeline | 1 |
-| AnimationTimeline name, clock, anonymous | ks_animation_timeline_name, ks_animation_timeline_clock, ks_timeline_parse | Borrow input, mode 6 for Anonymous |
+| AnimationTimeline name, clock, anonymous | ks_animation_timeline_name, ks_animation_timeline_clock, ks_time_read | Borrow input, mode 6 for Anonymous |
 | TimelineScope None, All, Names, parse, css | KsTimelineScope | 2 |
 | TimelineScope scopes | ks_timeline_scope_scopes | Borrow canonical list |
 | scroll::TimelineName.0, parse, css | KsTimelineName | 3 |
@@ -31,12 +31,19 @@ public strings and enum variants and releases its transient buffers.
 | scroll::reads_x | ks_timeline_reads_x | Scalar result |
 | range::Offset Px, Percent, along | KsOffset, ks_offset_along | Value, raw binary32 payload |
 | range::RangeName Cover, Contain, Entry, Exit, EntryCrossing, ExitCrossing | ks_range_key | Keys 1 through 6, 0 absent in packed form |
-| RangeName name, offsets | ks_range_name_name, ks_range_name_offsets | K spelling, static Rust borrow and caller-owned pair |
+| RangeName name, offsets | ks_range_name_name, ks_time_offsets | K spelling, static Rust borrow and caller-owned pair |
 | range::RangeEdge {name, offset}, START, END | KsRangeEdge, KS_TIME_START, KS_TIME_END | Snapshot edges |
 | range::AnimationRange.0, parse, css, is_finite | KsAnimationRange, ks_timeline_finite | 4 |
-| AnimationRange lengths, place | ks_animation_range_lengths, ks_animation_range_request, ks_animation_range_place | K requests each named interval in order. Host invokes the supplied closure |
+| AnimationRange lengths, place | ks_animation_range_lengths, ks_range_request, ks_time_place, ks_time_measured | K requests each named interval in order. Host invokes the supplied closure |
 | range, scroll and reexports | range.lsrk, scroll.lsrk and corresponding entries above | Defining module |
 | exact_motion::NamedTimeline reexport | MotionNamedTimeline in motion/types.lsrk | Motion provider, no call here |
+
+The shared animation module admits the six declarations. An anonymous
+getter can still read an existing value before publication. The shared
+arc_ranges module decodes four raw host zero results. For measured
+views it consumes both measurement rows in K. For an arbitrary Rust
+closure the host calls the supplied function in request order. K builds
+the basis and presence flags and places the edges. No closure is stored.
 
 The bridge uses the compact five-word representation for a single value.
 [NOTES.md](NOTES.md) covers projection to the frozen records. No borrowed
@@ -80,14 +87,18 @@ environment supplies none. Production and test sources remain untouched.
   errors, canonical bytes, offset bits including zero signs, raw getters
   and membership. It also compares the whitespace behavior of
   every Unicode scalar and pairs of exceptional geometry inputs.
-  Arithmetic NaNs compare by class. Every other float compares bit for
+  Both offset units, both interval ends and all five view measurements
+  include subnormals, infinities, signed zeros and NaNs. The generator
+  compares raw bits and records arithmetic NaN bit differences separately
+  under R4. Both sides must yield NaN. Every other float compares bit for
   bit, including signed zeros. The same fixed answers must match on
   the overlay.
 - The default command also runs the following three checks. Use
   `./check.sh boundaries` to verify the [sweep](oracle/sweep.json)
-  and [private tests](boundaries.json). Changed inputs trigger a
+  and [private tests](boundaries.json). Changed K or fixed vectors trigger a
   new sampled sweep with at most 40 faults per implementation file.
-  The fast stage replays the same vectors on Wasm. Every survivor
+  The receipt retains the original inputs and compiler identity for
+  unchanged modules. The fast stage replays the same vectors on Wasm. Every survivor
   passes through the three native test arms before a private test
   or [equivalence explanation](mutation-survivors.tsv) is required.
   The boundary stage also checks simultaneous refusal and shortfall,
@@ -106,13 +117,17 @@ environment supplies none. Production and test sources remain untouched.
 - Use `./check.sh build` for the [joined library](build.json) without Rust
   sources, `./check.sh slice` for a shorter [replay](slice.json),
   or `./check.sh bench` for [timing and memory](baseline.json).
+  The shared driver currently expects twelve rows in the empty storage
+  ledger. The group check projects exactly the assigned paths from
+  the aggregate in a scratch copy and runs the normal join checks.
+  The [initial failure](oracle/merge-failure.json) records the discrepancy.
   The optional `./check.sh combined` runs the lead's cross-group check
   on a scratch copy. That separate upstream command still requires
   a Git checkout to resolve its pin.
-  Its last failure is [recorded separately](oracle/combined-failure.json).
+  The earlier StyleValue failure is [recorded separately](oracle/combined-failure.json).
 
-The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 261
-lines. The Rust example, shared reference and generator total 543 lines.
+The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 278
+lines. The Rust example, shared reference and generator total 679 lines.
 The size tests add 35 and the benchmark adds 95 Rust lines. None of this scaffolding counts as K.
 The oracle projects a seven-package workspace with the lead's lockfile.
 The additional dependent uses the pinned Forma lock projection. Only
