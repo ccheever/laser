@@ -5,7 +5,31 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-from combined import assemble
+from combined import assemble, namespaced
+
+
+def shared_reader():
+    code='const SC_ROM: Slice[u8]=b"sc_word SC_ROM"\n// sc_word\nfn sc_word() -> u32:\n\treturn SC_ROM.len\n'
+    joined=namespaced("inspect",code)
+    assert 'inspect_SC_ROM: Slice[u8]=b"sc_word SC_ROM"' in joined
+    assert "// sc_word\nfn inspect_sc_word" in joined and "return inspect_SC_ROM.len" in joined
+    for name,folder in (("hosting","joined"),("selection","closure")):
+        path=Path(name,folder,"writer.lsrk")
+        path.parent.mkdir(parents=True)
+        path.write_text("fn host_shared() -> u32:\n\treturn 1\n")
+        Path(name,"sources.order").write_text(folder+"/writer.lsrk\n")
+    for run in ("same","different"):
+        destination=Path(run)
+        destination.mkdir()
+        try:
+            assemble(["selection","hosting"],destination,{})
+        except ValueError as error:
+            assert run=="different" and "writer.lsrk" in str(error)
+        else:
+            assert run=="same"
+            assert (destination/"session.lsrk").read_text().count("fn host_shared(")==1
+            Path("hosting/joined/writer.lsrk").write_text("// changed\n")
+    print("Schema literals preserved, unequal host readers refused")
 
 
 def exercise():
@@ -57,6 +81,7 @@ if __name__=="__main__":
         os.chdir(stage)
         try:
             Path("types.lsrk").write_bytes((root/"types.lsrk").read_bytes())
+            shared_reader()
             exercise()
         finally:
             os.chdir(root)

@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from combined import joined
+from combined import joined, sync_check_provider
 
 
 def plan():
@@ -131,24 +131,31 @@ def prepare(name,library):
         "selection": ("oracle","checks"),
         "resident": ("oracle","checks","waits","api"),
         "history": ("oracle","checks"),
-        "host_edits": ("checks","host","editing","jobs"),
+        "host_edits": ("checks","host","editing","jobs","oracle","shared"),
         "origin": ("carriers","transport"),
-        "driver": ("checks",),
+        "driver": ("checks","shared","oracle"),
+        "launch": ("checks","shared","oracle"),
+        "inspect": ("checks","shared","oracle","archive","transport"),
+        "hosting": ("checks","shared","oracle","waits","carriers","host_edits"),
     }
     siblings=("oracle","shared","checks","sources","jobs","editing","archive","transport","host") if legacy else helpers.get(name,())
     for sibling in siblings:
         if sibling!=name and Path(sibling).is_dir():
             shutil.copytree(sibling,root/sibling,symlinks=True)
     if name=="origin":
-        provider=root/"transport/directories.lsrk"
-        # This version of origin imports the complete-path entry point.
-        # Keep the new transport implementation and adapt the import
-        # on its own scratch copy, leaving both checkouts unchanged.
-        if "ses_under_root(root:, dir: path)" in Path(name,"policy.lsrk").read_text():
-            source=provider.read_text().replace("ses_under_root(","ses_scan_under_root(")
-            helper=Path("oracle/resolved_root.lsrk").read_text().replace(
-                "ses_under_root(","ses_scan_under_root(").replace("ses_origin_resolved_root(","ses_under_root(")
-            provider.write_text(source+"\n"+helper)
+        # The isolated origin test was published against two providers
+        # at aa4e82d684. Pin those exact files independently of its
+        # own copy. The joined library uses today's transport scanner.
+        pinned={"transport/directories.lsrk":"a462c710f98248b13019f14bd308305dbdf0ef623a4af063fbb5938ea442cb9a",
+                "carriers/startup.lsrk":"b42b43b1c26a982e3d1a570229ef230ac466e4bffb27ef2e25d0c2382f214479"}
+        for path,digest in pinned.items():
+            published=Path(name,"vendor/session",Path(path).name)
+            if hashlib.sha256(published.read_bytes()).hexdigest()==digest:
+                shutil.copyfile(published,root/path)
+    if name=="hosting" and "ses_host_argument(rows:,count: rows.len,index:)" in Path(name,"tables.lsrk").read_text():
+        # The standalone table mutation archive binds the exact
+        # checkpoint reader at aa4e82d684, before the point API.
+        shutil.copyfile("vendor/session/host_edits/lookup.lsrk",root/"host_edits/lookup.lsrk")
     # Archive queries this sibling to report the browser already exposed
     # by execute(). Stage just the helper beside the group in scratch.
     if name=="archive":
@@ -164,6 +171,8 @@ def prepare(name,library):
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
     group=Path(shutil.copytree(name,root/name,symlinks=True))
+    if name=="checks":
+        sync_check_provider(group)
     if name=="inspect" and not (group/"oracle/vectors.jsonl").exists():
         shutil.copyfile("oracle/runs/inspect-vectors.jsonl",group/"oracle/vectors.jsonl")
     return group

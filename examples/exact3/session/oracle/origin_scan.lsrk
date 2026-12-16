@@ -1,0 +1,25 @@
+// Origin borrows two independent byte windows and asks for at most
+// one canonical lookup. Transport owns component scanning. The retry
+// flag belongs to the origin request, outside the transport cursor.
+pub record SesOriginRoot:
+	left: SesTransportCursor
+	right: SesTransportCursor
+	pending: u32
+	retried: u32
+
+fn ses_origin_scan(edit scan: SesOriginRoot, root, dir: Slice[u8], root_end, dir_end, available: bool) -> u32:
+	facets fuel
+	if not available: return 0
+	var loan=SesTransportRoot(left: scan.left,right: scan.right,pending: scan.pending)
+	let matched=ses_transport_compare(edit scan: loan,root:,dir:,root_end:,dir_end:)
+	if matched==0 and scan.retried==0:
+		loan=ses_transport_scan()
+		scan.retried=1
+		scan.left=loan.left
+		scan.right=loan.right
+		scan.pending=0
+		return 3
+	scan.left=loan.left
+	scan.right=loan.right
+	scan.pending=loan.pending
+	return matched

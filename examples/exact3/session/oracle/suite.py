@@ -46,7 +46,7 @@ def replay_source(dest):
                 "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected","source_files"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue
@@ -83,7 +83,7 @@ def cases(group):
                     os.chdir(root)
         os.chdir(group)
         if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
-                     "host_edits","hosting","origin","driver","inspect"):
+                     "host_edits","hosting","origin","launch","driver","inspect"):
             tests=runpy.run_path("oracle/render.py")["replay"]()
             if group=="resident":
                 tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()

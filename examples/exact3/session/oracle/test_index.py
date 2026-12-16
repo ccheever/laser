@@ -62,9 +62,17 @@ def archive_helper():
         for group in ("sources","jobs"):
             Path(group).mkdir()
             Path(group,"evidence.json").write_text("{}")
+        provider=Path("vendor/contract/syntax/members/test_steps.lsrk")
+        for path,text in ((provider,"latest"),(Path("..")/provider.relative_to("vendor"),"latest"),
+                          (Path("checks")/provider,"original")):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(text)
         for group in ("checks","sources","jobs"):
             copy=prepare(group,before/"lib")
             assert copy.resolve()!=Path(group).resolve()
+            if group=="checks":
+                assert (copy/provider).read_text()=="latest"
+                assert (Path(group)/provider).read_text()=="original"
             (copy/"evidence.json").write_text("changed")
             assert Path(group,"evidence.json").read_text()=="{}"
             assert (copy.parent/helper).read_text()==helper.read_text()

@@ -65,22 +65,60 @@ def namespaced(group,source):
     if group=="hosting":
         source=re.sub(r"\bses_host_complete\b","ses_host_launch_complete",source)
         source=re.sub(r"\btest_ses_host_stale\b","test_ses_host_launch_stale",source)
-    if group=="origin" and "ses_under_root(root:, dir: path)" in source:
-        source=source.replace("ses_under_root(root:, dir: path)","ses_origin_resolved_root(root:, dir: path)")
-        source+="\n"+Path("oracle/resolved_root.lsrk").read_text()
+        source=re.sub(r"\bses_host_link\b","ses_hosting_link",source)
+        source=re.sub(r"\bSesHostOffer\b","SesHostingOffer",source)
+    if group=="inspect":
+        source=re.sub(r"\bHOST_HEX\b","INSPECT_HOST_HEX",source)
+        # Inspection uses the schema shipped with the engine property
+        # reader. Editing uses kernel/schema. Keep each ROM and all its
+        # internal users together, leaving strings and comments intact.
+        pattern=r'(?m)b?"(?:\\.|[^"\\])*"|//[^\n]*|\b(?:sc_|SC_)\w+'
+        source=re.sub(pattern,lambda m: "inspect_"+m[0] if m[0].startswith(("sc_","SC_")) else m[0],source)
+        return source
+    if group=="origin":
+        source=re.sub(r"\bSesTransportRoot\b","SesOriginRoot",source)
+        if "ses_under_root(edit scan:" in source:
+            source=source.replace("ses_under_root(edit scan:","ses_origin_scan(edit scan:")
+            source=source.replace('from "transport.lsrk" import ses_under_root, SesOriginRoot, SesTransportCursor','')
+            source+="\n"+Path("oracle/origin_scan.lsrk").read_text()
+    if group=="hosting" and "ses_host_argument(rows:,count: rows.len,index:)" in source:
+        source=source.replace("ses_host_argument(rows:,count: rows.len,index:)","ses_checkpoint_splice(rows:,count: rows.len,index:)")
+        source+="\n"+Path("oracle/checkpoint_splice.lsrk").read_text()
     return source
+
+
+def sync_check_provider(copy):
+    # The checks writer retains its own snapshot. Use the same newer
+    # syntax reader in both the lead's joined library and isolated run.
+    source=Path("vendor/contract/syntax/members/test_steps.lsrk")
+    if (copy/source).is_file():
+        assert source.read_bytes()==(Path("..")/source.relative_to("vendor")).read_bytes()
+        shutil.copyfile(source,copy/source)
 
 
 def module(group, dest, groups):
     name=group.name
     if name=="waits":
         return waits_module(group,dest,groups)
+    if name=="checks" and (group/"oracle/stage.py").exists():
+        root=dest/"snapshot"
+        group=Path(shutil.copytree(group,root/"session/checks",symlinks=True))
+        for peer in ("contract","base"):
+            (root/peer).symlink_to(Path("..",peer).resolve())
+        sync_check_provider(group)
     stage=group/"oracle/stage.py"
     if name in ("checks","sources","jobs","editing") and stage.exists():
         cwd=Path.cwd()
         try:
             os.chdir(group)
             source=runpy.run_path("oracle/stage.py")["stage"](dest,"joined",{})
+            if name=="editing" and "inspect" in groups:
+                # The inspection reader embeds the full Contract records.
+                provider=dest/"cli_shared.lsrk"
+                if provider.read_bytes()!=Path("../inspect/contract/shared.lsrk").read_bytes():
+                    raise ValueError("editing and inspection use different Contract records")
+                provider.unlink()
+                source=re.sub(r'^from "cli_shared.lsrk" import .*$','',source,flags=re.M)
             if name=="checks" and "waits" in groups:
                 # The raw lexer lends a private CsRawToken and constants.
                 # Place the shared syntax closure in this root module.
@@ -115,7 +153,22 @@ def module(group, dest, groups):
             dependency(f,dest,seen)
     files=[f for f in files if f.relative_to(group).parts[0]!="vendor"]
     local={f.resolve() for f in files if f.name!="types.lsrk"}
+    # All three consumers publish the same host writer and some
+    # consume the same identity and engine readers. Emit each once.
+    common={
+        "hosting": {"joined/writer.lsrk": "selection/closure/writer.lsrk"},
+        "inspect": {
+            "host/identity.lsrk": "selection/closure/identity.lsrk",
+            "host/writer.lsrk": "hosting/joined/writer.lsrk" if "hosting" in groups else "selection/closure/writer.lsrk",
+            **{f"host/{key}.lsrk": f"hosting/joined/{key}.lsrk" for key in ("model","selection","lib")},
+        },
+    }
     for f in files:
+        peer=common.get(name,{}).get(str(f.relative_to(group)))
+        if peer and peer.split("/")[0] in groups:
+            if f.read_bytes()!=Path(peer).read_bytes():
+                raise ValueError(f"{f} differs from shared provider {peer}")
+            continue
         if f.name=="types.lsrk" and f.read_bytes()==Path("types.lsrk").read_bytes():
             continue
         def relocate(match):

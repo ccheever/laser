@@ -2,16 +2,16 @@
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
 Editing is the only lead group. All other groups are open and ready.
-The merge through aa4e82d684 contains sixteen K implementations.
-Launch has an interface and coverage inventory. Commands is the
+The merge through 9103dc16d5 contains seventeen K implementations.
+Launch now has a K implementation and replay. Commands is the
 remaining group with no directory in this checkout.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 64 | 29,351 | Six awaiting publication, 57 untouched and one partial test |
-| 1 | 9 | 5,544 | Eight partial sources and one partial test |
-| 2 | 36 | 11,681 | Seventeen partial sources, three complete sources and sixteen replayed tests |
+| 0 | 30 | 16,251 | Six awaiting publication, 20 untouched, three partial tests and one test listed as replayed at rung zero |
+| 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
+| 2 | 58 | 23,630 | 31 partial sources, three complete sources and 24 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.

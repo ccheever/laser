@@ -42,14 +42,14 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 17 open groups in GROUPS.tsv. At aa4e82d684
+The coordinator staffs the 17 open groups in GROUPS.tsv. At 9103dc16d5
 archive retains public projections, file operations and buffer loans
 in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The combined library also includes selection,
 history, resident, host_edits, hosting, origin, driver and inspect.
-Launch has published its inventory. The six command files have
+Launch has published startup, process and queue operations. The six command files have
 no published directory in this checkout. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
@@ -473,3 +473,21 @@ each successful return. A short loan can retry with the same reply.
 The seed cache fixture initially reported FileNotFoundError for
 oracle/restore.lsrk. The miniature tree now includes that replay file.
 Fresh rejection, reuse and invalidation on every input passed.
+
+### Provider changes at 9103dc16d5
+
+The first join stopped at the test_steps.lsrk vendor assertion.
+The lead stages the new Contract reader into its own checks copy.
+The changed Forma packet and declarations require the wide error
+writer. The first verification lacked forma_edit_keep and the
+second lacked FORMA_EDIT_DECLARED and FORMA_EDIT_NO_DECLARATION.
+The refreshed provider closure now verifies with Lean in scratch.
+
+The first 17-group trial reported "shared type `CliRange` conflicts
+with a declaration in suite.lsrk". Both consumers have identical
+Contract records. The assembler now checks the bytes and keeps the
+copy already in the root. The next trial reported LSR0109 on index
+versus point for ses_host_argument and LSR0106 on six versus two
+parameters for ses_under_root. The origin scan now uses the current
+transport component reader. Hosting still needs private saved splice
+metadata. The joined code reads its public checkpoint handle separately.

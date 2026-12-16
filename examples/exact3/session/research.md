@@ -953,3 +953,25 @@ them. The retention probes give every input a separate ordinal in
 its otherwise unused diagnostic position and compare those ordinals
 after the original retain expression. The adapted path uses the same
 inputs and calls the live K compactor.
+
+### Cross-group providers at 9103dc16d5
+
+The inspection property reader and the editor have different immutable
+schemas. Their ROM sizes differ by 360 source bytes. The assembler scopes
+the inspection schema and its users in scratch, preserving literals.
+The host writer, identity reader and three engine modules occur under
+multiple owners. Their bytes must match before the assembler keeps one
+copy. The test image includes the source-file arena definitions alongside
+the other arena providers to permit the larger wasm32 stack.
+
+Origin and hosting each published an isolated test against aa4e82d684.
+Origin's owned copies of directories and startup matched that commit
+byte for byte. The independent group runner verifies their hashes.
+Hosting's table sample binds the earlier checkpoint-based lookup. The
+lead retains those exact bytes in vendor/session/host_edits for that
+isolated check. In the combined graph, oracle/origin_scan.lsrk keeps
+the retry bit with origin and loans the other three fields to the
+current transport scanner. oracle/checkpoint_splice.lsrk resolves the
+first matching checkpoint, including a zero splice. The separate
+point-based visit operation still belongs to host_edits. The older
+group evidence cannot attest to these two joined operations.
