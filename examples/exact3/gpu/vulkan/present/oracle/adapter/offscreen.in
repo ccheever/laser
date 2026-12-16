@@ -32,3 +32,21 @@ fn offscreen_notices_with_occupied_flights() {
         run(VulkanDevice::new(),false,ids);
     }
 }
+
+#[test]
+fn admission_and_pending_readback() {
+    let mut d=VulkanDevice::new();
+    let id=SurfaceId(u32::MAX);
+    let empty=Size{width:0,height:0};
+    assert_eq!(d.read_surface(id,9).unwrap_err(),"no window to read; fix: read the target");
+    assert!(d.check_attach(id,empty,Format::R32Float).unwrap_err().starts_with("invalid Vulkan surface extent"));
+    assert!(d.check_attach(id,SIZE,Format::R32Float).unwrap_err().starts_with("invalid Vulkan surface;"));
+    d.attach_headless_surface(id,SIZE,Format::Bgra8Unorm).unwrap();
+    assert!(d.check_attach(id,empty,Format::R32Float).unwrap_err().starts_with("surface already attached"));
+    d.surfaces.get_mut(&id.0).unwrap().chain.as_mut().unwrap().readable=true;
+    d.read_surface(id,u64::MAX).unwrap();
+    d.surfaces.get_mut(&id.0).unwrap().chain.as_mut().unwrap().readable=false;
+    assert!(d.read_surface(id,0).unwrap_err().starts_with("the window does not support"));
+    assert_eq!(d.surfaces[&id.0].read,Some(u64::MAX));
+    d.detach_surface(id).unwrap();
+}

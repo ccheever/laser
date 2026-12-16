@@ -313,3 +313,39 @@ and flight count alone and return the same ordered presentation and
 per-surface notices. This projection starts at acquire_surfaces and
 does not execute VulkanFrameExecutor, submit a command buffer or
 claim to test the queue's physical waiting behavior.
+
+## Frame fault storage
+
+The adapted Presentation no longer keeps a vector of Rust strings.
+The fault bank uses one word buffer whose layout, row boundaries,
+command indices, lengths, append cursor and replacement behavior are
+owned by K. The adapter lends the bytes of a new reason and converts
+the final slice to a String for the queue's ReplyBody. The queue
+retains that Rust reply until publication. The K step compacts a
+superseding loss to offset zero, zeros the old suffix, and returns
+tokens into the live prefix. The old token vector and its Option
+slots have been removed. The Rust restoration binary still needs
+the original frame fields to run the pinned methods.
+
+Tokens come from the bank. A caller must discard all previous tokens on
+replacement. The reader checks bounds before subtraction and length
+before rounding. The word count is u32 and the stored byte length u64.
+A single packed loan still cannot exceed the compiler's u32 element
+limit. The sample does not demonstrate paging across larger frames.
+
+The first native fixture submitted with serial zero. The portable
+driver stopped cleanup with `destroyed before native completion`.
+Advancing the serial before present, as show does, fixed the fixture.
+Tests compare the whole retained bank with the original frame on
+ordinary failures, surface loss and generation loss. The generator
+also sends each reason through the pinned answer_presents method and
+compares command and byte payload on read. Empty, word-aligned,
+embedded NUL and non-ASCII reasons are fixed vectors. The first sweep
+found two overlapping bounds conditions. A single last-valid-offset
+check and exact-boundary tests reject all 40 changes on this source.
+
+The normal overlay also calls gv_surface_step for check_attach and
+read_surface. The supplemental driver exercises refusal precedence and
+a maximum readback ID retained after the next request is refused. The
+remaining physical surface tests still require the native queue and
+synchronization validation described in the lane blockers.

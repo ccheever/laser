@@ -22,29 +22,32 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 1,093 vectors in 135 K tests on each of optimized
+- `./check.sh` passed 1,123 vectors in 147 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
-  providers had 843 of 1,369 sites approved by Lean and 526 residual.
-- The extended fixture passed 41 cases with 1,743 comparisons. The 40,440
+  providers had 881 of 1,432 sites approved by Lean and 551 residual.
+- The extended fixture passed 43 cases with 1,815 comparisons. The 40,440
   lifetime schedules checked 323,640 surface table transitions. The full
   resource lifetime assertions still need a device. The portable driver
   also exercised 64 resizes and paired fence closure after timeouts
   and memory errors. Five host boundary tests passed on three arms.
-- 12 mutation campaigns rejected 478 of 480 changes. The ledger
+- 13 mutation campaigns rejected 518 of 520 changes. The ledger
   in oracle/mutation-survivors.tsv explains both equivalent changes.
   One permits a read-only timing scan. The other leaves rejection of
   an equal-to-count image index to the shared holder.
 - With surface-tests enabled, Cargo passed 59 cases on stock and the same
   59 on the overlay. They include 46 admission, one confinement and 12
   portable presentation cases. The separate portable runs added two original
-  Android tests and one offscreen projection. Both builds passed 15 cases.
-  The adapter substitutes
-  15 methods through 14 K entries. All 14 Rust restorations and
-  all 14 corrupted K responses were detected. The loader comparison
+  Android tests, an offscreen projection and a readback case. Both builds
+  passed 16 cases. The adapter substitutes 17 methods through 15 K
+  entries. The crate suite hit 14 of them. The supplemental Android
+  cases exercised the loader callback. All 15 Rust restorations and
+  all 15 corrupted K responses were detected. The loader comparison
   passed 1,000,000 generated lists and the formatter matched
-  1,000,000 generated diagnostics. Controls earn no port credit.
-- `./check.sh manifest` built 56 listed sources in 15 groups with 30
-  shared modules on native64 and Wasm32. Lean approved 3,234 of 4,965
+  1,000,000 generated diagnostics. A further 1,000,000 generated
+  fault payloads matched the original reply bytes and command indices.
+  Controls earn no port credit.
+- `./check.sh manifest` built 57 listed sources in 15 groups with 30
+  shared modules on native64 and Wasm32. Lean approved 3,293 of 5,054
   sites on each. This check excludes unlisted sources.
 - `npm run check` passed, including 22 budget tests and 2,475
   references in 337 LLP documents.
@@ -59,7 +62,9 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 The initial rerun matched the stored evidence. K now sequences loader
 callbacks, checks readiness before acquisition, orders typed picture
 rows and preserves readback IDs. It formats extent, transform, native
-result and refusal diagnostics. The executable repros cover each of
+result and refusal diagnostics. It owns the ordered skipped views,
+receipt lookups and frame fault bytes. The adapter also calls K for
+attachment validation and readback requests. The repros cover each of
 the five unfinished files. None changed rung or status.
 
 ## Blockers and next steps
@@ -73,7 +78,7 @@ the five unfinished files. None changed rung or status.
 2. K handles surface transitions and sorted rows, image and fence credit,
    effect ordering, the sorted picture map, fault text and timing.
    The sample retains the Rust queue's surface and timing maps, native storage,
-   dispatch, skip and fault queues and generation teardown.
+   dispatch, queued ReplyBody values and generation teardown.
    The live host path needs the windows, clock and queue providers to
    connect those decisions to retained resources and callbacks.
 3. The shipping library excludes macOS. The Android target check exited

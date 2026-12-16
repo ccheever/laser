@@ -148,11 +148,14 @@ def native(focus=None):
     step_path.unlink(missing_ok=True)
     orders_path=extra/"orders"
     orders_path.unlink(missing_ok=True)
+    payloads=extra/"payload-total"
+    payloads.unlink(missing_ok=True)
     diagnostics=extra/"reason-total"
     diagnostics.unlink(missing_ok=True)
     total=extra/"loader-total"
     total.unlink(missing_ok=True)
     filters = {
+        "payload.lsrk":["fault_payloads"],
         "frame.lsrk":["acquisition_order","frame_transitions","receipts","notice_lookups"],
         "effects.lsrk":["constructor_effects","closure_effects","paired_fence_closure","release_order"],
         "registry.lsrk":["ordered_views","lifetime_surface_projection"],
@@ -164,6 +167,7 @@ def native(focus=None):
                          "android_platform_enables","a_missing_window"],
     }
     log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={
+        "GV_PAYLOAD_TOTAL":str(payloads),
         "GV_LIFETIME_STEPS":str(step_path),"GV_REASON_TOTAL":str(diagnostics),
         "GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),
         "GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture),"GV_CALLED":str(calls)})
@@ -185,8 +189,9 @@ def native(focus=None):
         assert saved.read_text()==data, saved
     generated = int(total.read_text()) if total.exists() else 0
     reasons=int(diagnostics.read_text()) if diagnostics.exists() else 0
-    if not focus: assert min(generated, reasons) >= 1000000
-    return dict(cases=cases, generated_lists=generated, generated_diagnostics=reasons,
+    stored=int(payloads.read_text()) if payloads.exists() else 0
+    if not focus: assert min(generated, reasons, stored) >= 1000000
+    return dict(cases=cases, generated_lists=generated, generated_diagnostics=reasons, generated_payloads=stored,
                 table_steps=int(step_path.read_text()) if step_path.exists() or not focus else 0,
                 projected_orders=int(orders_path.read_text()) if orders_path.exists() or not focus else 0,
                 comparisons=len(pairs), bypasses_refused=seen)

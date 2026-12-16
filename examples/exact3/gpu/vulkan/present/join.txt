@@ -10,3 +10,4 @@ reason.lsrk
 picture.lsrk
 registry.lsrk
 batch.lsrk
+payload.lsrk

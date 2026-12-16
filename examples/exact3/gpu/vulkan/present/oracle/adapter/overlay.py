@@ -4,6 +4,7 @@ import re
 
 def overlay(source, controls):
     entries={}
+    source+=Path("oracle/adapter/payload.in").read_text()
     if not controls:
         # Only the negative-control binary needs the old representation
         # to install the unchanged Rust methods one at a time.
@@ -13,6 +14,8 @@ def overlay(source, controls):
         source=source.replace("for id in batch.pictures.keys()","for ref id in batch.pictures.keys()")
         assert source.count("pub skipped: Vec<u32>,")==1
         source=source.replace("pub skipped: Vec<u32>,","pub skipped: PackedSkips,")
+        assert source.count("faults: Vec<(u32, String)>,")==1
+        source=source.replace("faults: Vec<(u32, String)>,","faults: PackedFaults,")
         source+=Path("oracle/adapter/packed.in").read_text()
     for part in Path("oracle/adapter/bodies.in").read_text().split("// METHOD ")[1:]:
         signature,body=part.split("\n",1)

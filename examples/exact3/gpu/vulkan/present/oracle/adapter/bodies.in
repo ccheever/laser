@@ -174,7 +174,8 @@
         q[15]=s.status as u64;
         q[16]=batch.skipped.len() as u64;
         q[17]=batch.faults.len() as u64;
-        q[18]=batch.faults.last().map_or(0,|v|v.0 as u64);
+        // CONTROL q[18]=batch.faults.last().map_or(0,|v|v.0 as u64);
+        // PACKED q[18]=batch.faults.0[5];
         if batch.loss.is_none() {
             let tag=(M::PACED && self.cx.display_timing()).then(||{
                 let pacing=self.mode.pacing();
@@ -202,14 +203,15 @@
         if q[16]>batch.skipped.len() as u64 {batch.skipped.push(id);}
         if q[2]!=0 && (q[6]!=0 || q[17]>batch.faults.len() as u64) {
             let e=R::from_raw(q[3] as i32);
-            batch.faults.truncate(q[17] as usize-1);
+            // CONTROL batch.faults.truncate(q[17] as usize-1);
             let reason=if q[6]!=0 && e!=R::ERROR_DEVICE_LOST {
                 let mut msg=[0u64;261];
                 msg[..4].copy_from_slice(&[1,0,id as u64,q[3]]);
                 assert_eq!(bridge::gv_present_reason(&mut msg).unwrap(),0);
                 String::from_utf8(msg[5..5+msg[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()
             }else{fault("present",id,e.into())};
-            batch.faults.push((q[18] as u32,reason));
+            // CONTROL batch.faults.push((q[18] as u32,reason));
+            // PACKED batch.faults.post(q[18] as u32,reason,q[6]!=0);
         }
         batch.loss=(q[6]!=0).then(||R::from_raw(q[7] as i32));
     }
@@ -324,23 +326,30 @@
     let mut q=vec![self.serial,self.completed,id.0,batch.loss.is_some() as u64,
         batch.skipped.len() as u64,batch.faults.len() as u64,self.faults.len() as u64,0,0,0];
     q.extend(batch.skipped.iter().map(|&s|s as u64));
-    let mut reasons=Vec::new();
-    for (command,reason) in batch.faults {
-        q.extend([command as u64,reasons.len() as u64]);
-        reasons.push(Some(reason));
+    // CONTROL let mut reasons=PackedFaults::default();
+    // CONTROL for fault in batch.faults {reasons.push(fault);}
+    // PACKED let mut reasons=batch.faults;
+    let mut token=0;
+    for _ in 0..reasons.len() {
+        reasons.0[0]=2;
+        reasons.0[6]=token;
+        assert_eq!(bridge::gv_present_payload(&mut reasons.0).unwrap(),0);
+        q.extend([reasons.0[1],token]);
+        token=reasons.0[7];
     }
     let queue=q.len();
     for (serial,sub,body) in self.faults.drain(..) {
         let ReplyBody::Fault{command_index,reason}=body else{unreachable!()};
-        q.extend([serial,sub.0,command_index.unwrap() as u64,reasons.len() as u64]);
-        reasons.push(Some(reason));
+        let command=command_index.unwrap();
+        let token=reasons.push((command,reason));
+        q.extend([serial,sub.0,command as u64,token]);
     }
     let start=queue+4*reasons.len();
     q.resize(start+4*(batch.skipped.len()+reasons.len()),0);
     assert_eq!(bridge::gv_present_answers(&mut q).unwrap(),0);
     for row in q[queue..queue+4*q[7] as usize].chunks_exact(4) {
         self.faults.push_back((row[0],SubmissionId(row[1]),ReplyBody::Fault{
-            command_index:Some(row[2] as u32),reason:reasons[row[3] as usize].take().unwrap()
+            command_index:Some(row[2] as u32),reason:reasons.reason(row[3])
         }));
     }
     for row in q[start..start+4*q[8] as usize].chunks_exact(4) {
@@ -348,7 +357,7 @@
         if row[0]==1 {
             self.reply(sub,ReplyBody::PresentSkipped{surface:SurfaceId(row[2] as u32)});
         }else{
-            let body=ReplyBody::Fault{command_index:Some(row[2] as u32),reason:reasons[row[3] as usize].take().unwrap()};
+            let body=ReplyBody::Fault{command_index:Some(row[2] as u32),reason:reasons.reason(row[3])};
             if q[9]==0 {self.reply(sub,body);}
             else {self.faults.push_back((self.serial,sub,body));}
         }
@@ -475,3 +484,36 @@
         }
     };
     self.reply(id,ReplyBody::Presentation(answer));
+// METHOD     pub(super) fn check_attach(
+    let mut q=[0u64;26];
+    q[1]=self.loss.is_some() as u64;
+    q[2]=self.cx.platform().is_some() as u64;
+    q[3]=self.surfaces.contains_key(&id.0) as u64;
+    q[4]=self.offscreen.contains_key(&id.0) as u64;
+    q[5]=size.width as u64;q[6]=size.height as u64;
+    q[7]=format as u64;
+    match bridge::gv_surface_step(&mut q).unwrap() {
+        0=>Ok(()),
+        5=>Err(self.loss.as_ref().unwrap().clone()),
+        6=>Err("Vulkan presentation disabled; fix: open with_surfaces".into()),
+        7=>Err("surface already attached; fix: detach it first".into()),
+        8=>Err("invalid Vulkan surface extent; fix: supply a positive width and height".into()),
+        9=>Err("invalid Vulkan surface; fix: attach a positive RGBA8 or BGRA8 extent".into()),
+        _=>unreachable!()
+    }
+// METHOD     pub fn read_surface(
+    let mut q=[0u64;26];
+    q[0]=5;
+    let s=self.surfaces.get_mut(&id.0);
+    q[3]=s.is_some() as u64;
+    if let Some(c)=s.as_ref().and_then(|s|s.chain.as_ref()) {
+        q[12]=1;
+        q[16]=c.readable as u64;
+    }
+    q[24]=into;
+    match bridge::gv_surface_step(&mut q).unwrap() {
+        0=>{s.unwrap().read=Some(q[23]);Ok(())}
+        10=>Err("no window to read; fix: read the target".into()),
+        11=>Err("the window does not support transfer-source images; fix: read the offscreen target".into()),
+        _=>unreachable!()
+    }
