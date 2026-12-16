@@ -39,3 +39,13 @@ pub fn test_vortex_publication() -> bool:
 	v[3]=0.0
 	if sky_parameters(v:v.as_slice(),edit dst:p.as_mut_slice())!=2 or p[3]!=18.0: return false
 	return sky_vortex_validate(v.as_slice().take(31))==5
+
+pub fn test_shader_lengths() -> bool:
+	var b:FixedArray[u8,4]=fixed_new()
+	b[0]=88
+	if sky_shader(cloud:b"abcd",sky:b"",edit dst:b.as_mut_slice()): return false
+	if sky_shader(cloud:b"ab",sky:b"cd",edit dst:b.as_mut_slice()): return false
+	if sky_shader(cloud:b"a",sky:b"b",edit dst:b.as_mut_slice()): return false
+	if b[0]!=88: return false
+	if not sky_shader(cloud:b"ab",sky:b"c",edit dst:b.as_mut_slice()): return false
+	return b.as_slice().eq_at(0,b"ab\nc")

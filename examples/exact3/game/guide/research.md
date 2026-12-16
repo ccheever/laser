@@ -28,3 +28,15 @@ objects, audio and rollback. The actor and shelf projections are local
 interfaces. The guide still relies on Rust for typed setup, artwork and
 bindings builders, steering calls, save and scenario orchestration, and the
 host. No native World imitation is linked into K.
+
+The first integrated run passed nine tests and failed
+`physics::tests::the_physics_examples_run` at core/src/resources.rs:172
+with "the resource `exact_game_guide::physics::Shelf` is borrowed, so it
+cannot be written". Holding the old resource guard across publication
+was incorrect. The bridge now copies the old value before calling the
+K publication predicate and reacquires only on a change.
+
+The mutation that made the renderer request loop unconditional passed the
+initial suite. test_guide_order now checks the two requests and the final
+zero explicitly. The original source budget tests read only the Rust tree.
+They are host checks and carry no K behavior on their own.

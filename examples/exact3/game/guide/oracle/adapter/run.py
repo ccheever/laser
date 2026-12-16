@@ -82,7 +82,7 @@ results={}
 def test(folder,f,unit=False):
     os.environ['CARGO_MANIFEST_DIR']=str(folder)
     exe=out/('check_'+f.stem)
-    pkgs=packages(folder)|{crate,'k','exact_game_'+str(folder.relative_to(game)).replace('/','_')}
+    pkgs=packages(folder)|{crate,'k',re.search(r'^name = "([^"]+)"',(folder/'Cargo.toml').read_text(),re.M).group(1).replace('-','_')}
     if unit:pkgs.remove(crate)
     rust('--test',f,'--crate-name',crate if unit else f.stem,'-o',exe,pkgs=pkgs,cwd=folder)
     try:

@@ -20,11 +20,16 @@
     "$LASER test $CARGO_TARGET_DIR/port-guide/suite.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
-    "$LASER test $OUT/bad.lsrk --json"
+    "$LASER test $OUT/bad.lsrk --json",
+    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
+    "python3 oracle/grammar.py $OUT/packages.jsonl",
+    "python3 oracle/adapter/run.py $OUT/packages.jsonl",
+    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
+    "./check.sh bench"
   ],
   "wasm": "guide one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 5,
+    "passed": 6,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -35,12 +40,49 @@
       "test_chapters",
       "test_guide",
       "test_shelf_requests",
-      "test_guide_requests"
+      "test_guide_requests",
+      "test_guide_order"
     ]
   },
   "refused": [
     "index%8 => index%7",
     "i==6: return 1024 => i==6: return 1023",
     "text.len<pat.len or pat.len==0 => text.len<=pat.len or pat.len==0"
-  ]
+  ],
+  "mutation_samples": [
+    "chapters.lsrk",
+    "physics.lsrk",
+    "guide.lsrk"
+  ],
+  "generated_cases": 1000000,
+  "adapter_bypass": "refused",
+  "integration": {
+    "guide/bridge.rs": 10,
+    "guide/content_save.rs": 2,
+    "guide/source_cap.rs": 2,
+    "save-check/argument_routes.rs": 2,
+    "save-check/arguments.rs": 4,
+    "save-check/content_headers.rs": 5,
+    "save-check/default_codec.rs": 3,
+    "save-check/delivery_layouts.rs": 1,
+    "save-check/guide.rs": 1,
+    "save-check/harness.rs": 3,
+    "save-check/layouts.rs": 2,
+    "save-check/malformed.rs": 1,
+    "save-check/migrations.rs": 15,
+    "save-check/registration.rs": 6,
+    "save-check/report_fields.rs": 3
+  },
+  "ignored": 1,
+  "benchmark": {
+    "samples": 7,
+    "median": {
+      "calls": 20000,
+      "rust_ns": 410813666,
+      "k_ns": 21193792,
+      "rust_allocated_bytes": 2720000,
+      "k_allocated_bytes": 0,
+      "checksum": 20000
+    }
+  }
 }

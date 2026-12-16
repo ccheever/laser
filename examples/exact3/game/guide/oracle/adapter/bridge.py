@@ -106,7 +106,7 @@ def adapt(source,dst,replace):
     s=s.replace('if player.pressed("hop") {','if op&4!=0 {').replace('Vec2::new(0., 4.)','Vec2::new(0.,p[2])')
     s=s.replace('shelf.touches += u32::from(began);','shelf.touches=k::guide_shelf(shelf.touches,began).unwrap();')
     s=s.replace('Vec3::new(-6., 0.2, 0.)','Vec3::new(p[3],p[4],0.)').replace('Vec3::X, 12., filter','Vec3::X,p[5],filter')
-    s=s.replace('if *w.resource::<Shelf>() != shelf {','let old=w.resource::<Shelf>(); if k::guide_publish(old.paddle_x,shelf.paddle_x,old.touches,shelf.touches,old.seen==shelf.seen).unwrap() {')
+    s=s.replace('if *w.resource::<Shelf>() != shelf {','let old=*w.resource::<Shelf>(); if k::guide_publish(old.paddle_x,shelf.paddle_x,old.touches,shelf.touches,old.seen==shelf.seen).unwrap() {')
     s=replace(s,'pub fn asleep(','''let f=|e| w.get::<physics::Velocity2D>(e).unwrap().flags as u32;
       let [a,b,c]=w.resource::<Shelf>().boxes;
       k::guide_asleep(f(a),f(b),f(c),physics::FLAG_ASLEEP as u32).unwrap()''')

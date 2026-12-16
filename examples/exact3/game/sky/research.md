@@ -29,3 +29,9 @@ calls. WGSL files are verbatim shader data. The post lane has no K directory
 in this checkout. A status and a borrowed float row stand in for Parameters.
 Private payload checks have less coverage than full comparisons against the
 private encoder. No speed conclusion follows from the loaded host.
+
+Replacing the shader capacity guard with false survived the first sweep.
+The new test checks a short prefix, exact full length, excess length and
+unchanged storage on refusal. The rerun rejects the mutant. The first Storm
+compile reported E0432, unresolved import exact_game_storm. The runner
+now reads the package name instead of deriving it from fixtures/storm.

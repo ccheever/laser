@@ -29,3 +29,14 @@ pub fn test_guide_requests() -> bool:
 	if guide_check(guide:b"",source:b"\xff")!=64: return false
 	if guide_check(guide:b"```rust\n```",source:b"// guide:shape\n// guide:shape:end")!=4: return false
 	return true
+
+pub fn test_guide_order() -> bool:
+	let tick=b"SIQMAO"
+	for i in 0..<tick.len:
+		if guide_steps(program:0,index:i)!=as_u32(tick[i]): return false
+	if guide_steps(program:0,index:6)!=0: return false
+	if guide_steps(program:4,index:0)!=84 or guide_steps(program:4,index:1)!=83: return false
+	if guide_steps(program:4,index:2)!=0: return false
+	if guide_steps(program:3,index:0)!=83 or guide_steps(program:3,index:1)!=67: return false
+	if guide_steps(program:3,index:2)!=72 or guide_steps(program:3,index:3)!=0: return false
+	return guide_steps(program:99,index:0)==0

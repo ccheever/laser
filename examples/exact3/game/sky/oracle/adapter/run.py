@@ -48,11 +48,41 @@ dirs.add(out)
 os.environ['CARGO_MANIFEST_DIR']=str(source)
 rust('--crate-name',crate,'--crate-type=rlib',dst/'lib.rs','-o',lib,pkgs=packages(source)|{'k'})
 libs[crate]=str(lib)
+entry=dst/'lib.rs'
+# Observe a working call first. Compile a second copy whose chosen K call
+# is bypassed, insist that it links, then require the same assertion to fail.
+def exercise(tag, library):
+    libs[crate]=str(library)
+    exe=out/('smoke_'+tag)
+    rust(P.cwd()/'oracle/adapter/smoke.rs','-o',exe,pkgs={crate,'exact_game_core'})
+    result=subprocess.run([exe],capture_output=True,text=True)
+    if tag=='original':
+        assert result.returncode==0,result.stderr
+    else:
+        assert result.returncode!=0 and 'panicked' in result.stderr,result.stderr
+exercise('original',lib)
+target,before,after={
+ 'sky':('vortex.rs','k::sky_vortex_validate(&self.row()).unwrap()','0u32'),
+ 'sounding':('lib.rs','k::sounding_bank(&mut bytes).unwrap()','0u32'),
+ 'guide':('bridge.rs','k::guide_check(guide.as_bytes(),source.as_bytes()).unwrap()','0u32')
+}[name]
+file=dst/target
+saved=file.read_text()
+assert saved.count(before)==1
+try:
+    file.write_text(saved.replace(before,after))
+    bad=out/'libskipped.rlib'
+    rust('--crate-name',crate,'--crate-type=rlib',entry,'-o',bad,pkgs=packages(source)|{'k'})
+    exercise('skipped',bad)
+finally:
+    file.write_text(saved)
+    libs[crate]=str(lib)
+print('Rejected adapter bypass of '+before,flush=True)
 results={}
 def test(folder,f,unit=False):
     os.environ['CARGO_MANIFEST_DIR']=str(folder)
     exe=out/('check_'+f.stem)
-    pkgs=packages(folder)|{crate,'k','exact_game_'+str(folder.relative_to(game)).replace('/','_')}
+    pkgs=packages(folder)|{crate,'k',re.search(r'^name = "([^"]+)"',(folder/'Cargo.toml').read_text(),re.M).group(1).replace('-','_')}
     if unit:pkgs.remove(crate)
     rust('--test',f,'--crate-name',crate if unit else f.stem,'-o',exe,pkgs=pkgs,cwd=folder)
     try:
@@ -62,13 +92,16 @@ def test(folder,f,unit=False):
         raise
     print(log,flush=True)
     results[str(folder.relative_to(game))+'/'+f.name]=int(re.search(r'(\d+) passed;',log).group(1))
-if name!='sounding':test(source,dst/'lib.rs',True)
-for f in sorted((source/'tests').glob('*.rs')):test(source,f)
-if len(sys.argv)<3:
+if len(sys.argv)==3 and sys.argv[2]=='witness':sys.exit()
+if name!='sounding' and 'dependent' not in sys.argv:test(source,dst/'lib.rs',True)
+for f in sorted((source/'tests').glob('*.rs')):
+    if 'dependent' not in sys.argv:test(source,f)
+if len(sys.argv)<3 or sys.argv[2]=='dependent':
     consumer=game/dep
     if name=='sky':
         rust('--crate-name','exact_game_storm','--crate-type=rlib',consumer/'src/lib.rs','-o',out/'libexact_game_storm.rlib',pkgs=packages(consumer),cwd=consumer)
         libs['exact_game_storm']=str(out/'libexact_game_storm.rlib')
+        test(consumer,consumer/'examples/review.rs')
     for f in sorted((consumer/'tests').glob('*.rs')):
         test(consumer,f)
 (out/'integrated.json').write_text(json.dumps(results,indent=2))

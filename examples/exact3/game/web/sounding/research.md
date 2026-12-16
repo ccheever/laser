@@ -25,3 +25,8 @@ registers the game and stores components, and Drift owns base motion.
 The web/sound and fixtures/drift directories are missing from the K tree.
 The bank writer is specific to the seven fixture sounds. Host export macros
 remain Rust. This is a fixture port, not a replacement for the player.
+
+Replacing the kind 2 branch with false survived the first sweep. The export
+selection test now checks the store, rollback and unhooked combinations.
+The rerun rejects the mutation. These checks cover selection only. Neither
+WebAssembly module ownership nor a live device is established by this test.

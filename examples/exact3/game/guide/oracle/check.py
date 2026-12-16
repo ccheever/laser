@@ -100,6 +100,9 @@ vectors=run(out/'reference')
 if mode=='record': P('oracle/vectors.lsrk').write_text(vectors)
 assert vectors==P('oracle/vectors.lsrk').read_text(), 'Rust oracle vectors changed'
 evidence['replay']=replay()
+if P('oracle/grammar.rs').is_file():
+    evidence['generated_cases']=int(run('python3','oracle/grammar.py',art))
+    assert evidence['generated_cases']==1000000
 evidence['refused']=[]
 for pair in P('oracle/faults').read_text().splitlines():
     before,after=pair.split(' => ')
@@ -116,6 +119,7 @@ def save():
 save()
 if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
+    evidence['adapter_bypass']='refused'
     evidence['integration']=json.loads((out/'integrated.json').read_text())
     save()
 print(evidence['lean'], evidence['replay'],flush=True)

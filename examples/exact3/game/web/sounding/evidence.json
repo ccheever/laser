@@ -21,11 +21,15 @@
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "cargo build --offline --locked -p exact-game-web-sounding -p exact-game-audio-player -p exact-game-web-store -p exact-game-sky --message-format=json > $OUT/libs.jsonl",
-    "python3 oracle/adapter/run.py $OUT/libs.jsonl local"
+    "python3 oracle/adapter/run.py $OUT/libs.jsonl local",
+    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
+    "python3 oracle/grammar.py $OUT/packages.jsonl",
+    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
+    "./check.sh bench"
   ],
   "wasm": "sounding one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 3,
+    "passed": 4,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -34,7 +38,8 @@
     "cases": [
       "test_bank",
       "test_script",
-      "test_sound_edges"
+      "test_sound_edges",
+      "test_sound_export_selection"
     ]
   },
   "refused": [
@@ -45,5 +50,21 @@
     "web/sounding/alloc.rs": 4,
     "web/sounding/deliveries.rs": 9,
     "web/sounding/native.rs": 4
+  },
+  "mutation_samples": [
+    "script.lsrk",
+    "bank.lsrk"
+  ],
+  "generated_cases": 1000000,
+  "benchmark": {
+    "samples": 7,
+    "median": {
+      "calls": 480000,
+      "rust_ns": 37842875,
+      "k_ns": 68005250,
+      "rust_allocated_bytes": 0,
+      "k_allocated_bytes": 0,
+      "checksum": 2698266112
+    }
   }
 }

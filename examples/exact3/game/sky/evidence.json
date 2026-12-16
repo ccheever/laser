@@ -20,11 +20,16 @@
     "$LASER test $CARGO_TARGET_DIR/port-sky/suite.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
-    "$LASER test $OUT/bad.lsrk --json"
+    "$LASER test $OUT/bad.lsrk --json",
+    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
+    "python3 oracle/adapter/run.py $OUT/packages.jsonl",
+    "rustc --edition=2021 $RUST_TREE/game/fixtures/storm/examples/review.rs --test (same externs as Storm, linked to adapter) && $OUT/review",
+    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
+    "./check.sh bench"
   ],
   "wasm": "sky one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 7,
+    "passed": 8,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -37,12 +42,37 @@
       "test_vortex",
       "test_sky_lifecycle",
       "test_sky_payload",
-      "test_vortex_publication"
+      "test_vortex_publication",
+      "test_shader_lengths"
     ]
   },
   "refused": [
     "v[3]<=0.0 => v[3]<0.0",
     "s[33]<=0.0 => s[33]<0.0",
     "v[2]=-210.0 => v[2]=-209.0"
-  ]
+  ],
+  "mutation_samples": [
+    "vortex.lsrk",
+    "effect.lsrk",
+    "sky.lsrk"
+  ],
+  "adapter_bypass": "refused",
+  "integration": {
+    "sky/lib.rs": 1,
+    "sky/sky_and_vortex.rs": 4,
+    "fixtures/storm/storm.rs": 2,
+    "fixtures/storm/review.rs": 1
+  },
+  "ignored": 0,
+  "benchmark": {
+    "samples": 7,
+    "median": {
+      "calls": 100000,
+      "rust_ns": 38701875,
+      "k_ns": 66617084,
+      "rust_allocated_bytes": 0,
+      "k_allocated_bytes": 0,
+      "checksum": 100000
+    }
+  }
 }
