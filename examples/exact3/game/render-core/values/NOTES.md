@@ -22,3 +22,8 @@ The per-group launch checks every values ABI call with successful-output
 corruption as well as an early return. The aggregate runner replaces
 the local rung 3 section during publish. Retain the local probes there
 if the combined report needs these extra controls.
+
+Merge the [equivalent edit](mutation-survivors.tsv) into the parent
+survivor table when aggregating. The macro-free Place declaration and
+the full catalog move looks.rs and refusal.rs out of partial. Recompute
+the counts in the parent README and the affected seam rows accordingly.

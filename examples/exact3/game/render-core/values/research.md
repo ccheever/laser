@@ -106,3 +106,20 @@ guards. All 26 tests ran on each native arm and Wasm, including 1,361
 Rust vectors. The check rejected all 29 directed faults. The final
 production join also verified on both targets, with 2,107 of 2,759
 sites approved and 652 residual guards.
+
+## Mutation follow-up
+
+The first sample showed that the old diagnostic replay exercised the
+individual vertex names but missed list delimiters. The new replay
+covers the empty, middle, first, last and single-item cases, short
+destinations, unknown modes, raw names and encoded tags. It also covers
+the last representable argument span and one past it. The updated
+refusal sample rejected 39 of 40 mutations. Changing `b>16` to `b>=16`
+can only differ at 16. The immutable catalog contains no such byte.
+See [the survivor](mutation-survivors.tsv).
+
+All 40 refreshed list faults were refused after the comparison began
+with a nonzero header and the redundant assignment was removed.
+Two other initial misses involved a private matrix writer's short
+destination and the unused half of a single projection. Direct tests
+now exercise both paths and the directed controls retain those edits.

@@ -80,8 +80,28 @@ callback ABI, static references, panic transport and delivery sidecar.
 ## Scaffolding
 
 The group has 431 Rust lines for the oracle, probe, shared marshalling
-and timing, 355 Rust adapter lines and 356 K replay lines. Python adds
+and timing, 355 Rust adapter lines and 361 K replay lines. Python adds
 49 lines for overlay generation and 243 for checks, harvesting and probes.
 The parent group runner contributes another 199 lines. Generated bindings,
 the scratch wrappers and the two vendored base files are excluded from
 the port totals.
+
+## Repeating the mutation sweep
+
+Run `./check.sh smoke` and set `VALUES_REPLAY` to the absolute directory
+printed after “Logs in”. From this directory, run the following in the
+sourced lane environment. Each trial rebuilds the mutated production
+unit with the unmodified replay suffix, including the Rust vectors.
+The default seed is 1. The reduced table in oracle/kmutate.tsv keeps the
+sites and outcomes. The vendored files have their own upstream tests.
+
+```sh
+cd ..
+export TMPDIR="$CARGO_TARGET_DIR" PYTHONDONTWRITEBYTECODE=1
+for unit in view project faults looks mirrored catalog refusal
+do
+    kmutate "values/$unit.lsrk" --root . --max 40 --seed 1 \
+        --out "$VALUES_REPLAY/$unit.tsv" \
+        --run "source '$LANE_ROOT/lane-env.sh' && python3 oracle/mutate.py values '$VALUES_REPLAY'"
+done
+```
