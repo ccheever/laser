@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-contacts.lsrk	21	1	phase==0	false	refused	9	if phase==0:
-contacts.lsrk	21	1	phase==0	true	refused	12	if phase==0:
-contacts.lsrk	26	1	==	!=	refused	10	if payload==2:
+contacts.lsrk	21	1	phase==0	false	refused	8	if phase==0:
+contacts.lsrk	21	1	phase==0	true	refused	7	if phase==0:
+contacts.lsrk	26	1	==	!=	refused	11	if payload==2:
 contacts.lsrk	35	1	!=	==	refused	8	b[2]=wm_flag(s[q]!=0)
 contacts.lsrk	89	1	s[r+9]==s[g+77]	false	refused	6	if s[r+9]==s[g+77]:
-contacts.lsrk	139	1	cancel	true	refused	11	if cancel: return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)
+contacts.lsrk	139	1	cancel	true	refused	10	if cancel: return wm_event(edit b:,pos:,tag: 0,pid: s[g],id: s[node],prop: 0,k: 3)

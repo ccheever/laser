@@ -8,9 +8,33 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 7];
+    verified::compare(seed, 1024, true);
+    let mut hits = [0; 9];
+    let mut key_state = seed;
+    let mut ids = Vec::new();
+    let mut unique = std::collections::BTreeMap::new();
     for i in 0..1_000_000 {
+        key_state = key_state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ids.clear();
+        unique.clear();
+        let last = i % 2 != 0;
+        for j in 0..(key_state % 9) {
+            let id = format!("{:064x}", (key_state >> (4 * j + 8)) % 8);
+            if last {
+                unique.insert(id.clone(), j as usize);
+            } else {
+                unique.entry(id.clone()).or_insert(j as usize);
+            }
+            ids.push(id);
+        }
+        let mut expected = vec![0; ids.len()];
+        for (rank, index) in unique.values().enumerate() {
+            expected[*index] = 1 + rank as u32;
+        }
+        assert_eq!(driver::key_ranks(&ids, last), (unique.len(), expected), "signature keys {i}");
+        hits[7] += usize::from(unique.len() == ids.len());
         let n = next();
+        hits[8] += verified::compare(n, 1 + (i % 4) as usize, false) as usize;
         hits[6] += derive::trial(0, i as usize % 19, n, false) as usize;
         hits[5] +=
             anchor::trial(i % 4, ((n >> 4) % 8) as u32, n, n.rotate_left(17), false) as usize;
@@ -66,7 +90,7 @@ pub fn run() {
         hits[4] += 1;
     }
     for (kind, ok) in [
-        "withdraw", "validity", "number", "digest", "text", "anchor", "derive",
+        "withdraw", "validity", "number", "digest", "text", "anchor", "derive", "signatures", "verified",
     ]
     .into_iter()
     .zip(hits)

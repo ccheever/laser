@@ -1,0 +1,49 @@
+from "receipts.lsrk" import LaDiffOwner, la_diff_new, la_diff_effect, la_diff_ack, la_diff_begin, la_diff_reserve, la_diff_save, la_diff_close
+
+// Header is the job's private transport. Command 0 initializes, 1
+// acknowledges a graph effect, 2/3 lend and return the scene image,
+// 4/5 keep and reclaim, 6 retires. Invalid commands commit no header.
+fn la_live_diff(edit h: Slice[u64], edit image: Slice[u64], cmd: u32, arg: u64) -> u64:
+	requires h.len==9
+	requires image.len==25
+	var owner=la_diff_new(session: h[0], job: h[1], arena: as_u32(h[2]), base: as_u32(h[3]), root: as_u32(h[4]))
+	var result: u64=0
+	if cmd==0:
+		if h[5]!=0 or owner.phase==6: return 0
+		var job=la_layout_job_new(session: owner.session, generation: 0, tree: 0, arena: owner.arena)
+		job.accepted=LaOptionalId(present: owner.base!=LA_SCENE_NONE, id: owner.base)
+		let initial=la_job_begin_diff(job:, root: owner.root)
+		let _=la_scene_job_write(edit s: image, j: initial)
+	else:
+		owner.phase=as_u32(h[5])
+		owner.issued=h[6]
+		owner.open=h[7]
+		owner.root_held=as_u32(h[8])
+		if cmd==1:
+			if not la_diff_ack(edit owner:, effect: arg): return 0
+		else if cmd==2 or cmd==3:
+			var store: Arena[u64]=arena_new(0)
+			if not la_diff_reserve(edit store:): return 0
+			if cmd==2:
+				for i in 0..<25:
+					store[i]=image[i]
+				result=la_diff_begin(edit owner:, session: h[0], job: h[1], arena: as_u32(h[2]), store:, edit image:)
+				if result==0: return 0
+			else:
+				if not la_diff_save(edit owner:, ticket: arg, edit store:, image:): return 0
+				result=arg
+		else if cmd>=4 and cmd<=6:
+			if owner.phase!=3 or owner.open!=0: return 0
+			if cmd==4 and (arg>0xffffffff or image[3]==0): return 0
+			if cmd==5 and image[3]!=0: return 0
+			let retire=la_scene_job(edit s: image, cmd: cmd-3, base: as_u32(arg), root: owner.root)
+			result=1+as_u64(retire)
+			if cmd==5: result=1+image[14]
+			if cmd==6 and not la_diff_close(edit owner:): return 0
+		else: return 0
+	h[5]=as_u64(owner.phase)
+	h[6]=owner.issued
+	h[7]=owner.open
+	h[8]=as_u64(owner.root_held)
+	if cmd<=1: return la_diff_effect(owner)
+	return result

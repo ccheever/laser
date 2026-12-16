@@ -10,6 +10,7 @@ def regressions(root,work,evidence):
         ('vendor/engine/core-layout/math.lsrk','if width!=width:', 'if false:', 'dimensions'),
         ('vendor/engine/core-layout/math.lsrk','v>33554432.0','v>33554436.0','dimensions'),
         ('box_values.lsrk','+0.5<2147483648.0','+0.5<1000000.0','box_values'),
+        ('box_values.lsrk','(relative&0x7fffffff)<0x7f800000','(relative&0x7fffffff)<=0x7f800000','box_values'),
     ]
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         copy=Path(tmp)/'port'

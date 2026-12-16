@@ -19,20 +19,20 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_device_wrapper_read, at_device_wrapper_publish | The job owns input bytes, path and digest through rename or cleanup. |
 | requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
-| MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publication, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
-| Publication, restore, commit | AtCataloguePublication, at_publication_restore, at_publication_commit | The publication owns the builder lock and candidate until verification, commit or refusal. |
-| activate_catalogue, build_into | at_catalogue_activate, at_catalogue_build_into | Only the job moves the verified pending tree to its public name. |
-| build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_lock, at_store_remove, at_store_transfer | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
+| MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publish, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
+| Publication, restore, commit | AtCataloguePublication, at_store_restore, at_store_commit, at_store_release | The publication owns the builder lock and candidate until verification, commit or refusal. |
+| activate_catalogue, build_into | at_store_io, at_store_restore, at_store_message | Only the job moves the verified pending tree to its public name. |
+| build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_io | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
 | check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_catalogue_check_environment, at_catalogue_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
 | hourly::catalogue | at_catalogue_prepare through the products prebuild entry | The unchanged test helper remains Rust. Its caller owns the test product. |
 
-All shared records are imported from ../types.lsrk. Job-local handles
+The original records come from ../types.lsrk. Extended owners live in ../shared/. Job-local handles
 index the owning job's stores. The caller borrows successful byte windows
 until it releases the job. Per-call operations use byte slices and word
 columns with exclusive ends. Names and arguments are text, filesystem
 paths are bytes. Absent handles use 0xffffffff. Empty text is present.
 
-A host operation publishes exactly one AtRequest. The adapter may perform
+The file and environment drivers publish one AtRequest at a time. The adapter may perform
 that operation once, return its AtCompletion and provide the requested
 bytes. The job checks identity and byte counts before it advances. It
 decides which errors permit retry, whether to bypass the store and when
@@ -116,3 +116,37 @@ and non-UTF-8 paths. One copy of the Rust method uses the host platform.
 The other inverts only the platform constant. It does not exercise a
 second operating system. The check runs the full arena API separately
 because the large streamed digest fixture needs a custom Wasm stack.
+
+## Store lifecycle
+
+The adapter replaces the entire store file in a private workspace.
+`at_store_publish` requests directory creation and builder locking.
+`at_store_release` returns the file to close. The three store words
+and two publication words are K's private state. The Rust mutex
+serializes access to the store row. K sets the disable bit and decides
+whether to emit the diagnostic. A disabled store still permits a local
+build. The caller supplies the actual one-shot callback behind token 0.
+
+`at_store_restore` consumes the read, build and transfer completions.
+`at_store_read` orders the locked existence check, verification, copy and
+corruption warning. `at_store_commit` compares the borrowed digest bytes
+and directs removal, size checks, staging, pruning, rename and cleanup.
+Only `at_store_cleanup` releases a pending directory. The Rust drop
+hooks invoke K during an early return as well as on the success path.
+The synchronous operations echo their last step and status. The file
+driver also matches the job, sequence, operation and handle.
+
+`at_store_stream` requests the open and sets the 128 KiB buffer size.
+It selects initialization, read, absorb and finish. `at_store_key`
+validates OS bytes through the vendored scalar decoder before
+`at_store_message` writes checksum records and diagnostic text.
+Rust converts path display and OS error bytes, performs I/O, retains
+opaque file handles, and lends storage for K outputs.
+
+The check compares the unmodified store and the linked driver on fresh
+directories. It compares output, diagnostics, file names and content
+hashes and tests non-UTF-8 components without relying on the host
+filesystem to admit them. A probe-only bridge skips each call and
+independently substitutes a result after executing it. A marker must
+show that the selected call ran. Markers are excluded from comparison.
+No change is made to the generated bridge used by the original tests.

@@ -43,7 +43,7 @@ def sweep(work,deps,tests,parts):
     (work/'tests.lsrk').write_text(tests)
     audit=[]
     for part in parts:
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py replay '+part
+        command='python3 -B oracle/mutate.py replay '+part
         out=work/(part+'.tsv')
         out.unlink(missing_ok=True)
         args=['kmutate',part,'--root','.','--run',command,'--max','8','--seed','1153','--out',str(out)]

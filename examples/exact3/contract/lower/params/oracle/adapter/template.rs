@@ -2,7 +2,8 @@ fn template(
     parts: &mut [TemplatePart],
     span: Span,
     tokens: &[(String, String)],
-    sites: &mut Named,
+    job: &mut MotionTree,
+    id: u32,
 ) {
     let table = cl_ffi::pairs(tokens.iter().map(|(k, v)| (k.as_str(), v.as_str())));
     let data = cl_ffi::pairs(parts.iter().map(|p| match p {
@@ -28,7 +29,7 @@ fn template(
             (1, TemplatePart::Text(s)) => {
                 *s = String::from_utf8(dst[r[1] as usize..r[2] as usize].to_vec()).unwrap()
             }
-            (2, TemplatePart::Expr(e)) => rewrite(e, tokens, sites),
+            (2, TemplatePart::Expr(e)) => motion_visit(e, tokens, job, id),
             _ => unreachable!(),
         }
     }
@@ -41,6 +42,6 @@ fn template(
                 String::from_utf8(pair[8..8 + n].to_vec()).unwrap()
             })
             .collect();
-        sites.push((span, all));
+        job.site(id, span, all);
     }
 }
