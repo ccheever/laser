@@ -39,6 +39,8 @@ ce_projection_update_inputs
 ce_projection_visits
 ce_routes_index
 ce_routes_inspector
+ce_routes_publication
+ce_routes_visit_at
 ce_selected_tab_orders
 ce_sites_new
 ce_stage

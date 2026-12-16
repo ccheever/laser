@@ -104,3 +104,9 @@ The scan of 762 coverage files found one row for each assigned path.
 The combined production assembly at aa4e82d684 passed laser check
 with 253 inputs. This is a source check of that graph. The runtime
 results in this group are for the projection adapter.
+
+The routes provider moved its fields into VisitRows. The bridge now
+borrows those rows and their URL spans. The Rust test checks the
+additional ce_routes_publication and ce_routes_visit_at entries.
+The separate aggregate publisher queue stopped on missing shared
+types. NOTES.md records the scratch source probe and the lead handoff.

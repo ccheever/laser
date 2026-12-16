@@ -429,3 +429,21 @@ Five pairs per input, alternating the first arm. On this shared
 machine the first 65,536-row measurement had a 14.3 ms median in K.
 The repeat on the final archive gave 8.8 ms. These are local baselines.
 The audit timed a different build on a different host.
+
+## Routes and publisher handoff after the audit
+
+The first serial comparison passed the K suites and the stock traces.
+It then failed to build the bridge after routes moved its visit fields
+into VisitRows. The bridge now borrows that owner and reads its URL
+spans. K supplies the scene node and outlet bindings. The focused
+repeat passed all 17 assigned Rust tests. The Rust component comparison
+now also checks the route span loan and present and absent lookups.
+
+The production K graph passed a separate 253-input check. In a scratch
+copy the lead's publish step dropped shared declarations from its
+queue source and failed with LSR0101. Using the publish group's own
+queue source allowed the adjacent adapter transforms to run. I checked
+six publisher acceptance hooks and four epoch completions in the
+transformed source, including the relative order of the native
+structural install. This probe used the projection archive for staging
+and did not execute a combined runtime.

@@ -38,6 +38,21 @@ The pin and fixture are unchanged. Both assigned test files run through
 the adapter. Reaching rung 3 still requires a clean whole-package run
 and replacing the remaining Rust bodies.
 
+### Aggregate adapter
+
+The 253-input K graph checked successfully. Generating the lead's
+separate publisher queue in an adjacent adapter probe failed at
+aa4e82d684. The source lost shared definitions during import removal.
+
+```text
+native K build: LSR0101 unknown type `CeShown`
+LSR0101 unknown type `CeSpan`
+```
+
+The publisher group's source_code() provided the missing definitions
+in scratch. See NOTES.md for the installation order and remaining
+publisher service hooks. The group adapter runs independently.
+
 ### Calling conventions and target selection
 
 The public rank helper first failed with
@@ -135,7 +150,7 @@ owner resolves those handles for native, dialog and publisher consumers
 across calls. A direct public record with borrowed children cannot
 provide that lifetime. The proposed lead API uses owned handles instead.
 
-Run `laser check repro/publication.lsrk` at 335a4d45.
+Run `laser check repro/publication.lsrk` at 3214567e49.
 
 ```text
 publication.lsrk: K line 4: public record fields require a fixed-width integer, float, bool or shared record
@@ -153,10 +168,10 @@ their typed side stores, including nested payloads that keep their
 storage. Caller edits in K are possible within one call. Returning a
 borrowed arena for the next owner is rejected. The suggested consuming
 parameter spelling also fails at the K parser. These two files isolate
-the distinction at 335a4d45. Run laser check from repro/.
+the distinction at 3214567e49. Run laser check from repro/.
 
 ```text
-check structure.lsrk: FAILED (2.81 ms, 1 diags, 0/0 checks deleted)
+check structure.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
   [LSR1012] Error line 3:2 (132..143): cannot move caller-owned parameter `rows`
     hint: Declare the parameter `move` to take ownership.
 structure_move.lsrk: K line 2: expected parameter or edit parameter

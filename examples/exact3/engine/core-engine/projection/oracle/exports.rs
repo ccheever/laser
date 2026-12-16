@@ -700,6 +700,20 @@ fn loans() {
         pushed: 1,
         ..Default::default()
     }];
+    let mut url = [k::CeSpan::default()];
+    check!(
+        ce_routes_publication(
+            &rows,
+            &[1, 0, 0, 0, 0, 0, 0],
+            &[k::CeSpan { first: 0, count: 4 }],
+            4,
+            &mut url
+        ),
+        true
+    );
+    assert_eq!((url[0].first, url[0].count), (0, 4));
+    check!(ce_routes_visit_at(&rows, 2), 1);
+    check!(ce_routes_visit_at(&rows, 3), 0);
     check!(ce_projection_find_visit(&rows, 2), 1u64 << 32 | 1);
     let mut visits = [0; 4];
     check!(

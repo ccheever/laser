@@ -9,7 +9,7 @@ def bridge():
     # Inject bypasses into this test-only copy. No switch enters the K sources.
     for name,marker,early in [
         ('publication','let code=self.0.borrow_mut().finish','return Err("no accepted projection".into());'),
-        ('routing','let mut work=vec![0;3*self.visits.len()]', 'return Rows::default();'),
+        ('routing','let mut work=vec![0;3*self.rows.visits.len()]', 'return Rows::default();'),
         ('image_sizes','let (loan,bytes,slots)', 'return Verdict::Idle;'),
         ('publication','let (nodes,edges,roots,mut rows)', 'return Ok(Vec::new());'),
         ('publication/structure','let mut input=Vec::with_capacity(slots.len()*3);',
