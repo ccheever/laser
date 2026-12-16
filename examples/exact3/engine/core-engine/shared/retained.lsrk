@@ -1,0 +1,89 @@
+from "types.lsrk" import CeSpan
+from "covered_slots.lsrk" import CeCoveredSlots
+
+// Each sealed page holds unique names in byte order. Add the page's lower
+// bound to the accumulated rank. An earlier page may already contain key.
+pub fn ce_drawer_page_rank(index: Arena[CeSpan], text: Arena[u8], key: Slice[u8], prior: u64, last: bool) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=index.len
+	var found=prior&1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=index.at(mid)
+		if span.first>text.len or span.count>text.len-span.first: return 0
+		var i: u32=0
+		while i<span.count and i<key.len and text.at(span.first+i)==key[i]: i+=1
+		if i==span.count and i==key.len:
+			found=1
+			lo=mid
+			break
+		if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+		else: hi=mid
+	let below=(prior>>1)+as_u64(lo)
+	if not last: return (below<<1)|found
+	if found==0: return 0
+	return below+1
+
+// Same SlotId order and live prefix as covered_slots.lsrk. The owner
+// reserves words in its arena before committing a replacement.
+fn ce_arena_header_less(a, b: u64) -> bool:
+	let x=as_u32(a)
+	let y=as_u32(b)
+	return x<y or (x==y and a<b)
+
+fn ce_arena_header_find(set: CeCoveredSlots, slots: Arena[u64], key: u64) -> u32:
+	facets no_gc, fuel
+	if set.count>slots.len: return set.count
+	var lo: u32=0
+	var hi=set.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=slots.at(mid)
+		if item==key: return mid
+		if ce_arena_header_less(a:item,b:key): lo=mid+1
+		else: hi=mid
+	return set.count
+
+pub fn ce_headers_arena_contains(set: CeCoveredSlots, slots: Arena[u64], key: u64) -> bool:
+	facets no_gc, fuel
+	return ce_arena_header_find(set:,slots:,key:)<set.count
+
+pub fn ce_headers_arena_remove(edit set: CeCoveredSlots, edit slots: Arena[u64], key: u64) -> bool:
+	facets no_gc, fuel
+	var pos=ce_arena_header_find(set:,slots:,key:)
+	if pos==set.count: return false
+	set.count-=1
+	while pos<set.count:
+		slots[pos]=slots.at(pos+1)
+		pos+=1
+	set.leaving=0
+	set.entering=0
+	return true
+
+pub fn ce_headers_arena_replace(edit set: CeCoveredSlots, edit slots: Arena[u64], next: Slice[u64], edit left: Slice[u64], edit joined: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if set.count>slots.len or next.len>slots.len: return false
+	if left.len<set.count or joined.len<next.len: return false
+	for i in 0..<next.len:
+		if i!=0 and not ce_arena_header_less(a:next[i-1],b:next[i]): return false
+	var i: u32=0
+	var j: u32=0
+	var gone: u32=0
+	var added: u32=0
+	while i<set.count or j<next.len:
+		if j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j])):
+			left[gone]=slots.at(i)
+			gone+=1
+			i+=1
+		else if i==set.count or slots.at(i)!=next[j]:
+			joined[added]=next[j]
+			added+=1
+			j+=1
+		else:
+			i+=1
+			j+=1
+	for k in 0..<next.len:
+		slots[k]=next[k]
+	set=CeCoveredSlots(count:next.len,leaving:gone,entering:added)
+	return true

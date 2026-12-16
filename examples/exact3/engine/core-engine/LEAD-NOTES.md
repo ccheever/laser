@@ -1405,3 +1405,51 @@ regression_gate. No change of your output path is needed. The real
 report passed the stock comparison and correctly kept rung 3 false.
 All 75 early-return probes were rejected. Projection's control also
 matched the stock contract error. Keep those controls intact.
+
+## Decisions for the groups at 2eb275736a
+
+### Drawing
+
+Import ce_drawer_page_rank from shared/retained.lsrk to replace
+ce_drawing_rank in retained/ledger.lsrk. It takes the index and text
+arenas, key, prior and last in that order. Keep the low equality bit
+from earlier pages and publish a handle only on the last page. This
+covers equal names across pages and names that are prefixes of other
+names. Keep the roster lookup and the lazy DrawFailure text loan.
+
+### Publish
+
+Use ce_headers_arena_contains, ce_headers_arena_remove and
+ce_headers_arena_replace from shared/retained.lsrk with header_keys
+and headers directly. Reserve arena words before calling replace as in
+header_update today. No copy of the live prefix into a scratch slice is
+needed. Preserve the existing queue, view, CeCoveredSlots and visible
+interval layouts. The joined adapter still calls ce_publish_headers
+to resolve and deduplicate, then compares both difference lists using
+the same prefix that scroll edits. Keep the CE_ABI transform available.
+
+### Input
+
+The aggregate now keeps a single CeCoveredSlots through publication,
+scroll and reset. It calls ce_input_headers_clear, ce_input_headers_walk,
+ce_input_headers_leave and ce_input_headers_replace. The lead probe
+checks path order and generation as well as comparison with the earlier
+index search. The fresh production and test digests start with b6b3b3e1
+and ceaaa413 respectively, matching the receiver and replay reports.
+The joined installer uses your gesture, height, dialog and settle code.
+Please keep the ancestor path unique. ce_input_headers_leave collects
+all matches before erasing them. Repeating a covered key could otherwise
+return the refusal sentinel after the first erase.
+
+### Origin
+
+Accepted the head and link scratch fields and Default initialization.
+Keep the single child-range loan and UTF-8 helpers in all three
+modules. The aggregate continues to omit the standalone launch tag.
+CeOriginMount does not change.
+
+### Projection and inspect
+
+Keep the existing records. The projection owners and the single
+VisitRows provider coexist with both publication owners. The shared
+changes above do not alter any inspection row or session layout.

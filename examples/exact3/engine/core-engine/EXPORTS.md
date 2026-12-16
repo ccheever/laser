@@ -455,3 +455,22 @@ respectively. On success, use set.leaving entries of left and set.entering
 entries of joined, both ordered, and set.count live slots. Refusal leaves
 the header, slots and output grants intact. The visible interval and
 the host's per-header measurements are separate inputs.
+
+## Retained arenas
+
+Import from `shared/retained.lsrk` with `types.lsrk` and
+`covered_slots.lsrk` beside it. **ce_drawer_page_rank** searches
+one sealed, byte-sorted page of distinct CeSpan names in its retained
+byte arena. Start prior at zero. Pass each nonfinal result into the
+next page unchanged. It holds twice the number of smaller names plus
+one if any page so far contained the key. On the final page set last
+to true for the one-based handle or zero on a miss. Keep the text
+and ordered spans valid and immutable throughout the search.
+
+**ce_headers_arena_contains**, **ce_headers_arena_remove** and
+**ce_headers_arena_replace** use the same CeCoveredSlots and SlotId
+order as the slice operations. Only the live prefix participates.
+Reserve at least as many arena words as proposed keys before replacing.
+Removal needs no output or scratch loan. Replacement checks the proposed
+order and both difference grants before writing. It leaves spare arena
+words available for reuse. The owner can clear by resetting the record.

@@ -139,3 +139,12 @@ The four web callers account for 2,295 lines outside this crate.
   table 6. The current packet reports status 26 there. The engine API
   also owns the typed host commands, ShareRequest and dialog payloads
   for the receipt lifetime.
+
+## Input scroll at 2eb275736a
+
+The shared covered set now supports both caller-lent slices and
+persistent K arenas. The remaining cross-crate requests for
+input_scroll.rs are exact-core-plan Session window measurements and
+reach actions, the ReaderProjection ancestor walk in leaf-to-root
+order and exact-plan Value conversion for journal writes. The
+gesture_commit.rs path no longer waits on these providers.

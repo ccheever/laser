@@ -107,9 +107,6 @@ mod header_store;
                 let leaving: Vec<_> = gone.into_iter().map(slot).collect();
                 let entering: Vec<_> = added.into_iter().map(slot).collect();
 '''))
-    scroll = src / 'input_scroll.rs'
-    code = replace(scroll.read_text(), 'let held:Vec<_>=self.view.covered_headers.iter().copied().map(key).collect();',
-                   'let held=self.view.covered_headers.live();')
-    code = replace(code, 'ce_input_coverage(&[],&held,&mut sorted)', 'ce_input_coverage(&[],held,&mut sorted)')
-    scroll.write_text(replace(code, 'self.view.covered_headers.remove(&slot);',
-                              'self.view.covered_headers.remove(key(slot));'))
+    scroll = (src / 'input_scroll.rs').read_text()
+    for call in ('walk()', 'leave(&path)'):
+        assert scroll.count('self.view.covered_headers.' + call) == 1, call
