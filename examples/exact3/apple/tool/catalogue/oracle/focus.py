@@ -13,6 +13,14 @@ import native_report
 
 
 def focused(unit):
+    if unit=="runtime.lsrk":
+        import runtime_tests
+        from projections import selected
+        return replay(list(runtime_tests.cases()),[
+            selected(Path("arguments.lsrk").read_text(),"AT_CAT_MISSING at_cat_valid at_cat_eq at_cat_flag at_catalogue_arguments"),
+
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path(unit).read_text()])
     if unit=="host_build.lsrk":
         import host_build_tests
         from projections import selected
@@ -88,7 +96,7 @@ def focused(unit):
         checks=[b for b in blocks if any(symbol+"(" in b for symbol in names)]
         pieces=[program]
         if unit=="arguments.lsrk":
-            pieces.extend([selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            pieces.extend([Path("runtime.lsrk").read_text(),selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
                            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),Path("compile.lsrk").read_text()])
         if unit=="store.lsrk":
             pieces=[Path("../vendor/base/"+part+".lsrk").read_text() for part in ("digest","radix")]+pieces

@@ -663,3 +663,7 @@ An error preparing the third command prevents execution of the first two. The ha
 ### Metadata diagnostics
 
 The target lookup runs after canonicalization. Escaped object names and the final occurrence of a repeated key therefore agree with the pinned serde_json reader. The malformed inputs compare the whole diagnostic, including byte columns after multibyte input and the recursion limit. The implementation reuses the unmodified web-bake JSON formatter with the same base scanner that rejects the input.
+
+### Borrowed arguments and loader paths
+
+Empty arguments can share the same raw offset. A borrowed configuration of length zero may therefore be represented by the empty suffix of its predecessor. The adapter returns the exact slice from the selected offset. Command probes observed the real Command environment with no paths, an empty path, mixed empty segments, non-UTF-8 data, NUL and a colon. The OS operation is lent the resulting bytes only after K has validated every offset.

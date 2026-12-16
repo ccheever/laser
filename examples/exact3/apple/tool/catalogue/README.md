@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,764 Rust reference and probe lines, 2,424 Rust adapter lines and 5,633 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,813 Rust reference and probe lines, 2,528 Rust adapter lines and 5,826 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -292,3 +292,7 @@ at_host_build_word supplies each metadata or build argument separately. at_host_
 ## Cargo metadata
 
 at_host_metadata canonicalizes one value and selects target_directory from its outermost object. A missing or non-string target goes through the host request error. The parser publishes a separate status for a short loan. A syntax failure replays the same base_pull stream for the error text and byte column. The three files in vendor/web-bake match the published toolchain/web-bake implementation. The joined graph selects only the decimal writer from errors.lsrk.
+
+## Direct catalogue helpers
+
+at_runtime_read checks the bypass, stamp and input snapshot in that order. at_runtime_flag returns the first value for an arbitrary flag. at_runtime_config maps the K option spans to the Rust caller's borrowed argument strings. at_runtime_loader distinguishes clearing the loader variable from setting one empty segment, joins raw Unix paths, and rejects a separator within a segment. The environment key is supplied by catalogue_inputs.

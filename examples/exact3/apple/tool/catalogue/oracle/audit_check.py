@@ -37,7 +37,8 @@ def run():
                         ("publisher","publisher"),
                         ("host_build","host_build device_build metadata_build"),
                         ("metadata","metadata"),
-                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain ancestor freeze watch select destinations publisher host_build device_build metadata_build metadata"), ("tier","permission stamp private products hourly routing")]:
+                        ("runtime","runtime runtime_flag runtime_names runtime_configs"),
+                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain ancestor freeze watch select destinations publisher host_build device_build metadata_build metadata runtime runtime_flag runtime_names runtime_configs"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())
