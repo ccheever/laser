@@ -15,12 +15,12 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 179,
-        "residual": 106
+        "approved": 261,
+        "residual": 146
       },
       "wasm32": {
-        "approved": 179,
-        "residual": 106
+        "approved": 261,
+        "residual": 146
       },
       "passed": true
     },
@@ -29,10 +29,22 @@
         "rustc --version",
         "rustc --edition=2021 -O strings.rs -L abi -lstatic=origin",
         "$TMPDIR/strings",
+        "rustc --edition=2021 -O numbers.rs -L abi -lstatic=origin",
+        "$TMPDIR/numbers",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture native_observation",
         "laser test $TMPDIR/test.lsrk --json",
         "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
         "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
@@ -64,17 +76,27 @@
           "ce_origin_keyword",
           "ce_own_app_sources",
           "ce_has_app_sources",
-          "ce_act_by_name"
+          "ce_act_by_name",
+          "ce_origin_catalog",
+          "ce_origin_stage",
+          "ce_origin_resume",
+          "ce_origin_reason"
         ]
       },
+      "floating_point": {
+        "cases": 1000000,
+        "edge64": 13,
+        "edge32": 7
+      },
+      "stock_native_observation": true,
       "vectors": 65,
-      "tests": 20,
+      "tests": 27,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 20,
+      "wasm": 27,
       "mutations": [
         [
           "changed=current!=dark",
@@ -157,6 +179,42 @@
           "plan_host_owned_source(name)"
         ],
         [
+          "if visited.at(pos)!=0",
+          "if visited.at(pos)==0"
+        ],
+        [
+          "if e.tag==2: generation=live",
+          "if e.tag==1: generation=live"
+        ],
+        [
+          "entry.meta=meta",
+          "entry.meta=source[0].meta"
+        ],
+        [
+          "return fields[base+8]",
+          "return fields[base]"
+        ],
+        [
+          "if row.number==number:",
+          "if row.number!=number:"
+        ],
+        [
+          "stage.target=1",
+          "stage.target=0"
+        ],
+        [
+          "stage.published=1",
+          "stage.published=0"
+        ],
+        [
+          "dst[end+i]=suffix[i]",
+          "dst[end+i]=0"
+        ],
+        [
+          "ce_origin_literal(name:b\"hideWindow\"",
+          "ce_origin_literal(name:b\"hideWinDow\""
+        ],
+        [
           "visits=0",
           "visits=1"
         ],
@@ -171,6 +229,64 @@
       "passed": false,
       "commands": [
         "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture native_observation",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture native_observation",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
+        "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
@@ -213,7 +329,68 @@
         "exit": 101,
         "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
       },
+      "boundary_lines": 11,
       "adapter_vectors": 65,
+      "native_observation": true,
+      "stock_substitutions_refused": [
+        "new_with_accounts",
+        "new_origin",
+        "has_app_sources",
+        "session",
+        "is_open",
+        "plan",
+        "own_app_sources",
+        "now_ms",
+        "set_boot_clock",
+        "lend_uncaptured_clock",
+        "wall_time",
+        "set_action_hook",
+        "enable_accounts",
+        "account_seal",
+        "act_by_name",
+        "slot_by_name",
+        "derive_by_name",
+        "resource_by_name",
+        "failed_resources",
+        "push_log",
+        "apply_origin_writes",
+        "clock_to",
+        "admits_reply",
+        "deliver_recorded",
+        "type_from_host",
+        "scrollable",
+        "image_nodes",
+        "replay_journal_event",
+        "scene_generation",
+        "restore_scene_generation",
+        "finish_journal_replay",
+        "development_sites",
+        "test_identifiers",
+        "field_edit_queued",
+        "post_observation",
+        "call_turn_heads",
+        "call_turns",
+        "latest_turn",
+        "call_refusal",
+        "take_ticket_visits",
+        "set_platform_dark",
+        "platform_dark",
+        "record_external_delivery",
+        "take_posted_events",
+        "restore_posted_events",
+        "open_terminal_with_surface",
+        "refresh_terminal_sources",
+        "reload_terminal_plan",
+        "drain_terminal_live_tickets",
+        "open_terminal",
+        "open_modals",
+        "update_terminal_surface",
+        "take_revision_with_terminal",
+        "drain_terminal_commands",
+        "dispatch_terminal_key",
+        "close_terminal_modal_silently",
+        "dismiss_terminal_modal"
+      ],
       "bypasses_refused": [
         "clock_to",
         "platform_dark",
@@ -279,7 +456,7 @@
     }
   },
   "passed": false,
-  "source_sha256": "01f29e5ee9d52634e821c1dced2331fd7a8f2043f18745dbe2dd47860d335a2f",
+  "source_sha256": "9d10aea86a533d97aa8a664404ca3c2fa91bb1920a21ef81bfb3a75a81094e61",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verified_rung": 2
 }

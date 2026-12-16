@@ -317,3 +317,16 @@ This measures the FFI call on a single preference bit.
 |1279731|2502197|
 |1280593|2507424|
 |1279100|2499071|
+
+## Whole check after the ownership changes
+
+The generated stream included 472736 invalid UTF-8 inputs. The updated
+check rejected all 31 targeted changes, 57 Rust substitutions and 30
+wrong returns. It matched the stock captures and ran all six cases
+from the assigned paths. The library, 19 integration targets and
+exact-engine-origin passed 94, 159 and 177 tests respectively, with
+eight ignored in total. Both native observation tests passed and the
+native configuration compiled. The separate contract target still
+failed to compile with the same missing clipboard field in both copies.
+The overall result remains false at verified rung 2. See REPORT.md for
+the diagnostic and evidence.json for commands and per-stage results.

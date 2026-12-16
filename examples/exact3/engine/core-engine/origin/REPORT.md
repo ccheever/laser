@@ -3,39 +3,60 @@
 The highest verified rung is 2. Rungs 0, 1, 3 and 4 have zero rows at
 their highest level. All four assigned files and 1,788 lines are in the
 rung 2 ledger. Three partial source files account for 1,550 lines. One
-replayed Rust test file accounts for 238. There are no complete source
-files. The engine is still a mixed Rust and K build.
+replayed Rust test file accounts for 238. No source file is complete.
+The port still requires Rust providers.
 
-## Checks
+## Ownership changes and remaining blockers
 
-* With 3214567e49a7, Lean approved 179 sites on each of native64 and
-  wasm32 and left 106 checks per target. Both release builds passed.
-  The standalone build worked with RUST_TREE pointing to an absent path.
-* All 65 trace rows agreed with stock Rust before and after the adapter
-  installation. All 20 K tests passed under optimized native code,
-  forced checks with sanitizers, Pilot and Wasm. Five text entry points
-  matched on one million generated inputs each.
-* All 22 deliberate K changes produced test failures. The kmutate sweep
-  rejected 199 out of 200 seeded changes with no timeouts. One heap
-  comparison is equivalent because each position is unique.
-* All 30 runtime bypass controls changed a trace or failed a fixture
-  assertion. The other 27 public methods lack individual bypass evidence.
-  The expanded controls, text comparisons and native build were run as
-  supplemental checks against the same archive.
-* The adapted library passed 94 tests with four ignored. These included
+None of the four rows changed status. Each source row gained K work.
+
+| Rust file | Lines | Moved into K | Still held in Rust |
+|---|---:|---|---|
+| origin_hooks.rs | 716 | Preorder stack, visited set, private image and scroll visitors, generation-aware lookup and pending field scan | Runtime callbacks with captures, live session, reader and event payloads |
+| terminal_companion.rs | 684 | Typed sorted catalogue, last duplicate selection, previous revision lookup, UTF-8 field packing and command text | Scene column loans and lifetime of published map and owned strings |
+| terminal_reload.rs | 150 | Candidate slots, URL choice, retry, reset, one-shot publication and public message assembly | Sibling construction and session loans across boot and projection, typed carry and provider Debug text |
+| origin_hooks_tests.rs | 238 | All three original cases still run through the bridge | Original tests remain unchanged |
+
+BLOCKERS.md gives one capability per source file and the diagnostics
+from repro/. NOTES.md describes the shared loans and the order in which
+the lead can install this bridge. The local K implementations of stack
+traversal, sorted row lookup and packing have no new crate dependency.
+
+## Checks on 3214567e49a7
+
+* Before edits the complete check reproduced the previous evidence,
+  including the stock contract failure. After edits both release targets
+  passed with 261 Lean approvals and 146 residual checks each. With no
+  Rust tree the native archive and Wasm module were byte-identical.
+* All 65 trace rows and 11 additional observation lines matched stock
+  and adapted Rust. Both native observation runs passed. All 27 K tests
+  passed on optimized native, forced checks with sanitizers, Pilot and Wasm.
+* Nine text entry points ran on one million iterations each. A separate
+  million iterations exercised numerical operations with 13 f64 and
+  seven f32 edge patterns. R4 compares arithmetic NaNs by class and
+  all other results by bits. Two NaN payload differences in a stricter
+  experiment are in research.md. Raw opacity bits matched exactly.
+* All 31 targeted changes failed K tests. Across eight kmutate tables
+  319 of 320 changes were refused with no timeouts. One only computes
+  URL equality on additional paths that ignore it. Five tables were
+  regenerated and three unchanged ones retained from the same pin.
+* The instrumented adapter rejected original Rust substitutions in all
+  57 public methods. All 30 separate wrong returns either changed the
+  trace or failed a fixture assertion. These checks show runtime calls.
+  They do not prove all work has moved to K.
+* The development library passed 94 cases with four ignored, including
   all three origin cases and the three embedded terminal cases. The
   absolute-child case calls core-link directly. The other 19 engine
   integration targets passed 159 with two ignored. The exact-engine-origin
   dependent passed 177 with two ignored. Across these runs 430 passed,
   eight were ignored and no executed case failed.
-* The additional native dialog and typography configuration compiled.
-  The 189-input engine join passed laser check with zero diagnostics.
-  The repository gate passed 22 cap tests and all reference checks.
-* The optimized appearance benchmark produced 512001 changes for each
-  arm on 1048576 updates and used 10752 KiB peak RSS in the paired run.
-  See research.md for raw timings and limitations.
+* The native dialog and typography configuration compiled. The repository
+  gate passed 22 cap tests, issue checks and 2,305 reference checks.
+* The appearance benchmark gave 512001 changes for each arm on 1048576
+  updates and used 10752 KiB peak RSS in the paired run. K took a median
+  2507424 ns and Rust took 1280593 ns. Raw timings are in research.md.
 
-## Blockers and integration
+## Integration failures
 
 The contract target failed to compile in both stock and adapted copies
 with exit 101. The failure is identical.
@@ -49,21 +70,17 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 ```
 
 The check records overall failure and stops credit at rung 2. The
-original fixture must be reconciled with its owning crate at the pin.
-The separate ownership barriers also prevent a complete port.
+core-link fixture is unchanged. The ownership barriers also prevent
+a complete port.
 
-* Origin needs the typed core-plan session, callback storage, reader,
-  journal and event providers. Exported K functions cannot take an
-  arbitrary runtime closure. The adapter holds these values and lends
-  data to K decisions.
-* Companion needs the typed scene, projection and command providers.
-  Rust still materializes strings and the returned map.
-* Reload needs typed carry, initializers, route projection and sibling
-  construction. Rust holds the candidates and typed errors while K
-  controls publication and retry.
+At 03cc742837 the lead's full manifest stopped at this error.
 
-The group cannot change these other owners. NOTES.md describes how to
-install this bridge after the lead's shell transform. The full joined
-Rust adapter still needs that step by the lead. Only the group-specific
-bridge ran in this integration test. The next verification after provider
-integration and fixture repair is a fresh whole-crate run.
+```
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+```
+
+The dependency join for origin passed laser check with 195 inputs
+across 13 groups and zero diagnostics. The lead's shell transform and
+the origin transform ran in sequence on scratch sources. Only the
+origin-specific bridge ran the Rust suites. The lead still needs to
+select the origin transform for aggregate Rust builds.
