@@ -12,6 +12,7 @@ root = Path(os.environ["RUST_TREE"]).resolve() / "android/hybrid"
 work = Path(os.environ["TMPDIR"]).resolve() / "contracts"
 work.mkdir(parents=True, exist_ok=True)
 cases = {
+    "http_transport": "android_http_settlement_redaction_and_handle_registration_contracts_hold",
     "deadlines": "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
 }
 
@@ -60,8 +61,10 @@ def generate(refresh=False):
         for row in trace.splitlines():
             kind, path, result, needle = row.split("\t")
             if kind == "file":
-                assert result == "1" and (root / path).is_file()
-                seen[path] = "regular file"
+                mode = (root / path).stat().st_mode & 0xf000
+                assert result == "1"
+                checks.append(f"\tif not ah_source_regular(mode: {mode}): return false")
+                seen[path] = dict(file_type=mode)
                 continue
             data = (root / path).read_bytes()
             seen[path] = digest(data)

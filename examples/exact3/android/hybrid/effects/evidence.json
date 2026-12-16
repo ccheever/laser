@@ -709,29 +709,7 @@
     "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
     "AH_SKIP=ah_message_write deadlines committed_due_action_still_reports_ran",
     "AH_SKIP=ah_message_view deadlines committed_due_action_still_reports_ran",
-    "node $ROOT/oracle/group.js effects all",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
-    "$LASER build fault.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 -o directed/cases.wasm",
+    "verified 22 directed refusals against oracle/directed.json",
     "rustc --version",
     "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000"
   ],
@@ -796,6 +774,23 @@
   "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs",
   "source_contracts": {
     "observations": {
+      "http_transport": {
+        "case": "android_http_settlement_redaction_and_handle_registration_contracts_hold",
+        "rust": "cb62ee7749ff659e6036bf409c7e20cf50728dbc7b6d7dc465f80b36f2717601",
+        "files": {
+          "app/src/main/java/exact/android/ExactActivity.kt": "338346c2be6cf7fde6bede55cc726587a5488978cafbf9d0db6b143eca35d1a8",
+          "app/src/main/java/exact/android/HttpTransport.kt": "4ddcf4a396f65e9939cde95a642a8d67b09f65569c5d8a398888d084b9ddb53a",
+          "app/src/main/java/exact/android/PlatformHttpEngineBackend.kt": "774ad6d14d58a1afac84133b6c5dca29f1caecc8bc70ae672409e108a9dceb4c",
+          "tests/jvm/HttpTransportTest.kt": {
+            "file_type": 32768
+          }
+        },
+        "observations": 22,
+        "queries": 22,
+        "upstream_passed": [
+          "android_http_settlement_redaction_and_handle_registration_contracts_hold"
+        ]
+      },
       "deadlines": {
         "case": "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
         "rust": "3354fd8cc78aafcfab2aafa4f8b57a123f9a9f82e3a314c4b0e44647896d3e6d",
@@ -824,23 +819,25 @@
         "pilot"
       ],
       "tests": [
+        "test_ah_source_http_transport",
         "test_ah_source_deadlines",
-        "test_ah_source_edges"
+        "test_ah_source_edges",
+        "test_ah_source_modes"
       ],
       "sweep": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "inputs": {
-          "scan.lsrk": "255725a29632b57d413cc3b610a01716a88b79b9c001d86905f39d6facb953c1",
+          "scan.lsrk": "e2a9f49a5d455317af8c55f24f3711e15d44d91e3fb978a0e4d83a0a93c6fe38",
           "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
           "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
           "prefix.inc": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "tests.inc": "3a1a21ab98b1fea500a75c17e8c2101f7edc9805f83394be10ce2829b2b307f1"
+          "tests.inc": "3c72908d8211e76542d10525d8ebd298ff28b7f38a2a02f9955a5a2f994992eb"
         },
-        "results": "28971bf9758e41529e99cfbf64f3799f4d65ad09782d9b194e637c8b2fc4d930"
+        "results": "640cf0a6383844cad0c04e2955b76e518c0f812a46b02325c68c91ae737be644"
       },
       "refused": 40,
       "equivalent": 0,
-      "wasm": 2
+      "wasm": 4
     }
   },
   "rollover": [

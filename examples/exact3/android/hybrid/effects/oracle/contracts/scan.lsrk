@@ -18,3 +18,8 @@ pub fn ah_source_find(text, query: Slice[u8]) -> u32:
 	for i in 0..<text.len-query.len+1:
 		if text[i]==query[0] and text.eq_at(i,query): return i
 	return 0xffffffff
+
+// The OS resolves the path. Compare the returned Unix file type
+// with Rust's Path::is_file observation.
+pub fn ah_source_regular(mode: u32) -> bool:
+	return (mode&0xf000)==0x8000

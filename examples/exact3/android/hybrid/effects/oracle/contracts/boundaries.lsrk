@@ -13,3 +13,7 @@ pub fn test_ah_source_edges() -> bool:
 	if ah_source_find(text: b"x",query: b"xy")!=0xffffffff: return false
 	if ah_source_find(text: b"xx",query: b"xy")!=0xffffffff: return false
 	return ah_source_find(text: b"xxy",query: b"xz")==0xffffffff
+
+@export_abi
+pub fn test_ah_source_modes() -> bool:
+	return ah_source_regular(mode: 0x81a4) and not ah_source_regular(mode: 0x41ed) and not ah_source_regular(mode: 0xa000)

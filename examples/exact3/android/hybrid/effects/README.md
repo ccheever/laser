@@ -77,9 +77,11 @@ and replays the effects library independently on optimized native,
 ASan/UBSan, Pilot and wasm32. The native comparison exercises another
 million inputs per HTTP operation. A separate comparison checks one
 million local sample payloads. Another compares one million deadline
-calculations by bits. A fresh package then runs
-the original tests with the effects, flight and session adapters
-together. The original cases keep their ignore attributes. Six extra
+calculations by bits. The test-only source scanner replays 27 deadline
+observations and 22 HTTP observations. The OS supplies file contents
+and metadata. A fresh package then runs the original tests with the
+effects, flight and session adapters together. The original cases
+keep their ignore attributes. Six extra
 probes cover a paused clock, script serials, loan slots, sample decoding,
 large frames and two concurrent requests within one real Ibex invocation.
 
@@ -100,6 +102,8 @@ large frames and two concurrent requests within one real Ibex invocation.
   ledgers. A change to the replay graph invalidates cached directed
   results. `audit` runs the same checks without forcing unchanged
   sweeps.
+* From the effects directory, `python3 repro/check.py` runs the two
+  shared storage limit examples without allocating the payloads.
 * `./effects/check.sh bench` prints the owned byte counts and paired
   times for 100,000 three-header decodes. See [raw pairs](oracle/bench.tsv).
 
@@ -107,7 +111,7 @@ large frames and two concurrent requests within one real Ibex invocation.
 
 Nine release files contain 951 K lines. Group scaffolding includes
 1,092 Rust lines for the oracle, comparison, probes and timing, 971 Rust
-adapter lines, 1,012 K replay lines, 1,008 Python lines, 17 JavaScript
+adapter lines, 1,021 K replay lines, 1,011 Python lines, 17 JavaScript
 lines and 16 shell lines.
 Separate copied scaffolding includes 471 lines of loader Rust, 119
 lines of plan decoder and pool templates and 154 Python lines. These

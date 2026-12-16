@@ -87,12 +87,17 @@ first focused replay used the reserved name `out` for the schedule
 and received LSR0002. Renaming that local fixed the parse error.
 
 The original Rust tests still run unchanged against the joined package.
-For the source-only deadline case, a separate Rust harness runs the
-original assertions and records each query. The test-only K scanner
-reads the six complete files as bytes and compares the line count
-and first byte offsets, including absence. Its 27 observations are
-in [the source trace](oracle/contracts/deadlines.tsv). The OS opens
-the files. No device claim follows from reading Kotlin source.
+A separate Rust harness runs the source assertions and records each
+query. For [deadlines](oracle/contracts/deadlines.tsv), the test-only
+K scanner reads six complete files as bytes and compares 27 line
+counts and first byte offsets, including absence. For
+[HTTP](oracle/contracts/http_transport.tsv) it computes three line
+counts and 18 search results on the activity, transport and backend
+Kotlin sources. Rust checks the order of the two registration offsets.
+The OS opens the files and resolves the JVM test path. K compares
+its Unix file type with the regular-file observation in Rust. These
+tests exercise source contracts only. They do not execute Kotlin,
+JNI or an Android activity.
 
 ## Launch dependencies
 
@@ -260,6 +265,13 @@ The separately compiled launch providers have build evidence and
 exercise through the public launch calls. The bypass count does
 not measure each of their internal operations.
 
+The release ledger combines five preserved samples of 32 edits each
+with four samples of 40 from this review. Of 320 edits, 317 failed
+and [three](mutation-survivors.tsv) leave the observed result
+unchanged. The separate test-only source scanner rejected 40 of 40
+edits with both traces present. The checker verifies the pinned
+inputs and the recorded result hashes before reuse.
+
 ## Coverage limits
 
 The host loans must fit u32 slice lengths even though Rust allows
@@ -274,6 +286,6 @@ Pausing across that boundary would lose time.
 All three capability-door cases run against the combined adapter.
 The effects-only replay compares the transport steps. The engine
 and the rest of the session remain outside this group's evidence.
-The HTTP transport test still checks platform source and build wiring
-in Rust. A workspace reverse-dependency query finds
-no consumer of exact-android, so none of these rows earns rung 3.
+The HTTP source check above covers all the inputs of its single test.
+A workspace reverse-dependency query finds no consumer of
+exact-android, so none of these rows earns rung 3.
