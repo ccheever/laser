@@ -1,13 +1,13 @@
 # GPU device audit response
 
-The independent review covered 29 Rust files and identified seven issues.
-[Coverage](coverage.csv) lists 11 complete implementations, 16 replayed
-test files and two partial implementations. [Evidence](evidence.json)
-records the comparison made by [check.sh](check.sh). Its final run
-(compiler 3214567e, rustc 1.100.1, after the second audit) exited 0 with
-"63947/63947 whole three-arm vectors, 41 mutations refused", "16
-full-size large Pilot jobs passed" and "40 of 40 adapter K entries
-detected".
+Three independent reviews covered 29 Rust files. [Coverage](coverage.csv)
+lists 11 complete implementations, 16 replayed test files and two
+partial implementations. [Evidence](evidence.json) records the
+comparison made by [check.sh](check.sh). Its final run (run 21, from a
+fresh clone of the branch, compiler 3214567e, rustc 1.100.1, after the
+third audit) exited 0 with "63947/63947 whole three-arm vectors, 41
+mutations refused", "16 full-size large Pilot jobs passed" and "49 of
+49 canaries detected".
 
 ## Third audit (REFUTED, B1 to B3)
 
@@ -110,7 +110,9 @@ directory now.
   recorder's doubling is capped the same way. `oracle/large.rs` (run by
   `native.sh`) validates three 300 MB frames, built against both crates,
   and requires equal output. With the old estimate put back, the adapted
-  build panicked with `OverflowTrap` there.
+  build panicked with `OverflowTrap` there. What remains is the
+  binding's own limit: a frame needing more than `u32::MAX` words (about
+  3 GB) or longer than `u32::MAX` bytes still stops the adapter.
 - **4, overflow-checks.** Not applicable: the validator's arithmetic is
   checked or guarded in Rust (`checked_add`, `height > 0` before
   `rows - 1`), and submission IDs use `checked_add().expect`, so no
@@ -129,6 +131,20 @@ directory now.
   on the PATH, `generated_frames_are_current_and_stale_seeds_fail`
   fails in both (seen while rerunning the adapter stages), and the
   check can still pass.
+
+### Check runs this round
+
+All three ran `./check.sh`, unedited, in a fresh `git clone` of the
+branch, with only `lane-env.sh` sourced and `RUST_TREE` set.
+- Run 19 (`9a212a36`) failed at its last step. Every stage passed, but
+  evidence.py's new comparison with the stock control read outcomes
+  from `test NAME ... ok` lines, and in the integrated log `bun`'s own
+  output split one such line. Outcomes now come from libtest's name
+  lines and its failure list (`d627795b`).
+- Run 20 (`d627795b`) exited 0, but evidence.json left out the probe's
+  grow-and-cancel line and the generated-pushes check (`152f9c4e` adds
+  both).
+- Run 21 (`152f9c4e`) is the final run; evidence.json is its output.
 
 ### Mutation sweeps this round
 

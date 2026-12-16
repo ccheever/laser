@@ -309,6 +309,14 @@ now grows from that need, retries `gd_begin` while no callback has run,
 and stops at `u32::MAX` words. Three 300 MB frames now get Rust's
 answers through K (`oracle/large.rs`).
 
+[observed] The whole check (run 21) ran from a fresh clone of the
+branch under 3214567e and exited 0: 63,947 vectors on every arm, 49 of
+49 bypass canaries, 0 mismatches in 3,000,000 generated codec inputs,
+Lean 2,032 of 3,827 sites approved, and the published forms' 12 K tests,
+Lean (567 approved, 133 residual per target) and probe. The two runs
+before it are in AUDIT-RESPONSE.md: run 19 failed in a new evidence
+parser, and run 20 omitted two probe lines from evidence.json.
+
 [inferred] Both defects this round are limits of a test generator, not
 of the K language: a random walk that stays in a small state space, and
 a size formula nobody had run at its edge. Neither was a compiler
