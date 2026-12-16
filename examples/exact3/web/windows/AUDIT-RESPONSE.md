@@ -49,6 +49,14 @@ come from the verified rows. [compare.rs](oracle/compare.rs) counts
 completed comparisons and short drafts in their loops. The transition
 and text generators also report their own trial counts.
 
+The verified archive has 984 rows for 25 files on 3214567e. Of 964
+refusals, 30 fail compilation and 934 fail execution. All 20 survivors
+are listed in [mutation-survivors.tsv](mutation-survivors.tsv). The
+two small files bytes and cold had only 35 and 29 eligible changes.
+An earlier cyclic guard walk exhausted the interpreter during a
+mutation run. The implementation now uses a bounded walk. The archive
+excludes interrupted sweeps and the earlier fuel failures.
+
 ## F4. Dispatch and independent controls
 
 The overlay records margin default, parse, start_only, uniform, nonzero,

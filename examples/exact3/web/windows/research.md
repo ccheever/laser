@@ -517,3 +517,49 @@ shared-view changes through ed6e3fbcc8 on integration 03cc742837.
 The 271 tests, focused dispatch checks and file comparisons all
 passed. Four production rows still consume the external provider
 results detailed in NOTES.md. No status or rung was promoted.
+
+## Independent audit follow-up, compiler 3214567e
+
+[observed] A borrowed byte slice with 2^32 bytes failed the original
+reach binding's length conversion. The pre-fix call panicked on its
+unwrap. The revised adapter lends up to 64 KiB per chunk for large
+values. K carries lexical state across chunks, retains up to 800
+significant digits plus a sticky tail, and returns the sign bit for
+an underflow to signed zero. An all-zero byte allocation at the
+offending length now returns the same refusal as Rust. A split px
+suffix after leading whitespace succeeds. This large allocation is
+tested on 64-bit hosts. Each seeded margin also goes through the
+contiguous and streaming paths.
+
+[observed] 105 plans built with the pinned PlanBuilder exercise
+enabled and admit at neighboring type and binding ordinals and
+multiple handler positions. The adapter and the extracted source
+agree. Each of eight stock-body substitutions preserves the answer
+but loses the corresponding K call. The trace checks detect each
+loss. See AUDIT-RESPONSE.md for the independent replay witnesses.
+
+[observed] The same active walk serves row depth and lazy capture.
+One million generated roots include cyclic derive and resource
+inputs. A second million page subjects contain 86,219 accepted
+projections or loads. The adapter borrows the same type, resource,
+field and derive columns as sources. The page projection itself uses
+sources/vendor/plan/code/page.lsrk. The resource navigation decision
+uses the frame and shell functions from resources/heading.lsrk. The
+standalone build records a digest of these additional peer functions.
+No other group contributes coverage rows to this ledger.
+
+[observed] On Linux x86-64 both native64 and Wasm builds report
+5,223 Lean approvals in 6,930 sites, leaving 1,707 checks. Wasm ran
+68 cold-count, 24 reach, nine window and 24 motion samples. The reach
+helper was 937 raw bytes and 452 Brotli bytes. On the native side the
+run counted 640 reach outputs and 640 short drafts, 137 window
+scripts, 256 selections and 28 restore cases. Together with page keys,
+margins, symbol names, restores and transitions, the scope and page
+subject comparisons bring generated inputs to seven million.
+The million-input trials supplement the fixed replay.
+
+[observed] Seven paired cold-count runs alternated the first side.
+The Rust median was 8,951,095 ns and the K median 10,855,937 ns. Each
+had a maximum process RSS of 25,992 KiB, including the runtime. The
+checksum agreed on every run. These timings exclude app publication
+and the linked adapter. The medians vary with shared-host load.
