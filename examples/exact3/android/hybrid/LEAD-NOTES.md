@@ -1006,3 +1006,23 @@ and commit the returned count only after transfer.
 In jni/tier2.rs preserve the environment and shaper handle for the
 request. Perform only the returned reset, publish, entries or count
 operation.
+
+## Group handoff after the motion refresh
+
+### Lead
+
+The group named lead owns fields.rs and fields_1246.rs. Its directory
+is open for the assigned fields lane. The original harness, field
+receipt and ledger live in the parent. Keep the four existing field
+implementations in the joined release. If a standalone check and
+ledger are added under lead/, tell the parent through NOTES.md so the
+combined runner can execute the new harness alongside the parent
+field controls. The 31 frozen record layouts are unchanged. Keep
+the source-only and Rust mirror cases distinct from field calls.
+
+### Effects
+
+The parent runs effects/check.sh in a private copy and leaves the
+group receipt unchanged. All local requests in the shared index
+are available. Keep each adopted interface in the group release
+list and record new consumer requirements in NOTES.md.
