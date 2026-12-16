@@ -158,3 +158,38 @@ error object's own JSON is still produced by Rust. The first wire
 audit missed a changed unsigned width and early-error handling. An
 additional maximum-usize edit and short malformed file cover those
 paths. The oracle rejects an unregistered change to the Rust output.
+
+## Integration and measurement limits
+
+The scratch installer copies the pin, creates a local index for
+git-aware fixtures and changes only the six source files. The adapter
+keeps Rust test files byte-identical. The test profile at opt-level zero
+aborted in the stock integration binary with a stack overflow. The two
+sides of the comparison use opt-level 1 and no debug information. The
+command uses the pinned toolchain offline with two test threads.
+A timing assertion in growth.rs failed on stock at 4.8x and in a later
+adapted run at 4.7x. The comparison flags a new failure even if it was
+seen on a previous stock run. There is no timing exception list.
+
+A successful local protocol comparison cannot establish the whole
+driver contract. In particular a direct call to syntax migration in
+tests/it/migrate.rs bypasses the CLI. Diagnostic wording and recovery
+cases require compiler behavior outside this group. The button sweep
+also fails against the unmodified fixture at terminal.contract lines
+236 and 238. These limitations prevent a rung 3 claim. The installed
+hashes and per-entry negative builds catch accidental source bypass.
+They do not prove end-to-end dynamic coverage of the driver.
+
+The fifteen verification commands approved 737 of 1,230 sites. The
+other 493 retain checks. The archive and Wasm counts in evidence include
+imported routines repeatedly and should be interpreted per build.
+The 1,293 registered lines and 1,249 replay tests differ because tests
+can combine cases, and include extra refusal and scratch checks. The
+native generated comparison is supplementary. It does not demonstrate
+all parser entries on all possible inputs or split loans above 4 GiB.
+
+An installer revision removed extract_backticked_after along with the
+old suggestion helpers. The compiler reported E0425 at seven calls
+from sibling_use_fix. The corrected installer preserves that helper
+for Rust's sibling discovery only. The K capability parser takes its
+own message and computes its own range.

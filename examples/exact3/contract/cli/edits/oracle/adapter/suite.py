@@ -52,7 +52,8 @@ def install(modules):
         p=src/'edits.rs'
         text=p.read_text()
         for a,b in [('    if error.id == "lower-level-without-heading"', '    // 8b. '),
-                    ('fn ident_at(', '/// When a symbol is unresolved')]:
+                    ('fn ident_at(', 'fn extract_backticked_after('),
+                    ('/// Extract all backticked missing arm names','/// When a symbol is unresolved')]:
             start=text.index(a)
             text=text[:start]+text[text.index(b,start):]
         p.write_text(text)
