@@ -24,6 +24,9 @@ K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
 and [current stock comparisons](evidence.json). The 25 missing calls
 keep the integration check red. The CLI failure set matches stock.
+An additional run missed the first part's cache publication in the
+[shared deadline test](oracle/deadline-failure.txt). Five isolated
+pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
 
 [SEAMS.tsv](SEAMS.tsv) ranks the Rust types and callbacks by the total
 size of their waiting files. These counts overlap. An adopted interface
@@ -116,6 +119,9 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
+Run `python3 -B oracle/test_baseline.py` to check nested libtest
+failures and incomplete runs. The parent failure stays in the case
+count even when its captured child prints another test summary.
 Run `python3 -B oracle/preflight.py` to check that every mutation
 selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
@@ -229,7 +235,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,672 | 673 |
+| oracle | 3,704 | 694 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |

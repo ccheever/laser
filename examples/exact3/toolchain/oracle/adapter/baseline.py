@@ -4,7 +4,28 @@ import re
 import subprocess
 
 
+def outer_results(text):
+    # An exact-test child can print its own failure and filtered summary
+    # inside the parent's captured panic. Preserve the real failed case.
+    child = re.compile(
+        r'^running 1 test\ntest (?P<name>[^\n]+) \.\.\. FAILED\n'
+        r'\nfailures:\n\nfailures:\n    (?P=name)\n\n'
+        r'test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; '
+        r'[1-9]\d* filtered out; finished in [^\n]+$', re.M)
+
+    def remove_echo(match):
+        name = match['name']
+        parent = text[:match.start()].rsplit('\ntest result: ', 1)[-1]
+        if (f'test {name} ... FAILED\n' in parent and
+                f'---- {name} stdout ----\n' in parent):
+            return '[captured child failure]'
+        return match[0]
+
+    return child.sub(remove_echo, text)
+
+
 def outcome(text, code):
+    text = outer_results(text)
     counts = re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored', text)
     failed = sorted(re.findall(r'^[.s]*test ([^\n]+?) \.\.\. FAILED$', text, re.M))
     totals = [sum(int(row[i]) for row in counts) for i in range(3)]

@@ -5,7 +5,7 @@ work = Path.cwd()
 original = Path(os.environ['RUST_TREE']).resolve()
 tree = work/('overlay-'+sys.argv[1])
 from prepare import prepare,indexed_copy
-from baseline import compare,outcome,reference,run_suite
+from baseline import compare,outcome,reference,run_suite,outer_results
 base=prepare(original,tree,work)
 stock_tmp=tempfile.TemporaryDirectory(dir=work/'tmp')
 stock_root=Path(stock_tmp.name)/'reference'
@@ -52,7 +52,7 @@ for crate in ['exact-toolchain',dependent]:
     stock=reference(work,stock_root,cmd,crate,stock_env)
     log=work/(crate+'.log')
     result=run_suite(log,tree,cmd,env)
-    text=log.read_text(errors='replace')
+    text=outer_results(log.read_text(errors='replace'))
     tests=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     hits=calls.read_text().splitlines()
     store_hits=storage.read_text().splitlines()

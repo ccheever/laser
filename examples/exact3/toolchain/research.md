@@ -2472,3 +2472,25 @@ with an unused error pointer. Repeating exactly the same 40 edits
 rejected all 40 at the fast stage. No generated comparison or Rust
 build ran for a fault. The separate cache controls detected changes
 to ten inputs, a changed compiler pin and a refusal edited to success.
+
+### Optional parts deadline on 3214567e
+
+The first combined run with a separate file loan passed 96 stock
+cases. The overlay passed 95 and failed
+`seeded_optional_parts_share_the_origin_deadline`. The subprocess
+returned the expected timeout and failed the assertion at
+toolchain/tests/archive.rs:638 that the first cache directory exists.
+The parent printed that child's failure inside its own output.
+The raw log contains two FAILED summaries for this one test.
+The comparison now counts a captured exact-test subprocess only once,
+retains its parent's failure and rejects an incomplete report.
+
+See oracle/deadline-failure.txt for the original assertion. Using
+the same two Cargo test executables, each with
+`--exact seeded_optional_parts_share_the_origin_deadline --nocapture`,
+all five pairs passed in alternating order. The first reply is delayed
+by 480 ms on this host. The timeout is 800 ms. Every overlay rerun
+logged 945 completed K calls including 31 to xtc_payload_step. See
+oracle/deadline-pairs.json. The isolated results do not determine
+whether the miss came from load, expiry or cleanup ordering. Neither
+the original test nor its deadline changed.

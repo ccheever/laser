@@ -17,6 +17,23 @@ Pass the file straight through to xtc_diagnostic on tag 80. The name
 pool keeps only names and error text. No shared row or symbol changed.
 See PLAN.md for the complete lifetime rules.
 
+## archive
+
+One joined overlay run failed `seeded_optional_parts_share_the_origin_deadline`
+at toolchain/tests/archive.rs:638. The error code matched
+`toolchain.origin-timeout`, but the first part's cache directory was absent.
+Stock passed 96 cases. The overlay passed 95 and failed one. See the
+[captured failure](oracle/deadline-failure.txt) and
+[ten immediate reruns](oracle/deadline-pairs.json). Both binaries
+passed all five pairs with the same deadline. Each overlay retry
+recorded 945 K calls, including 31 to xtc_payload_step.
+
+Trace the first part's install and publication relative to the
+shared 800 ms deadline in the original optional-parts test. The
+server delays each reply by 480 ms. Distinguish scheduling time from
+an incorrect expiry or cleanup before changing behavior. Keep the
+timeout, success criteria and unmodified original test.
+
 ## Outstanding calls after the joined run
 
 The unmodified toolchain suite passed 96 cases on both builds. It called

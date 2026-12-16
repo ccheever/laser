@@ -133,18 +133,21 @@ def review(root):
     assert all(n > 0 for n in crate['symbols'].values())
     assert set(crate['unreached']) == CONTRACT - crate['symbols'].keys()
     assert set(crate['symbols']) <= CONTRACT
-    cases = crate['archive_cases']
-    assert sum(row['passed'] for row in cases.values()) == crate['passed']
-    for suite, row in cases.items():
-        assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
-        assert not row['unreached_cases'], suite
-    for group, suites in SUITES.items():
-        observed = read(root/'oracle/rechecks'/group/'case-replay.json')
-        for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
-            assert observed[field] == linked[field], (group, field)
-        for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
-            assert observed[field] == crate[field], (group, field)
-        assert observed['separate_cases'] == {s: cases[s] for s in suites}, group
+    if 'archive_cases' not in crate:
+        print('No isolated cases', crate.get('archive_case_error', 'toolchain suite failed'))
+    else:
+        cases = crate['archive_cases']
+        assert sum(row['passed'] for row in cases.values()) == crate['passed']
+        for suite, row in cases.items():
+            assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
+            assert not row['unreached_cases'], suite
+        for group, suites in SUITES.items():
+            observed = read(root/'oracle/rechecks'/group/'case-replay.json')
+            for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
+                assert observed[field] == linked[field], (group, field)
+            for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
+                assert observed[field] == crate[field], (group, field)
+            assert observed['separate_cases'] == {s: cases[s] for s in suites}, group
     for result in (crate, dependent):
         print(result['command'], result['passed'], 'passed,', result['failed'], 'failed,',
               sum(result['symbols'].values()), 'completed K calls')
@@ -158,7 +161,7 @@ def review(root):
         print(owners[symbol], 'unreached', symbol)
     print('Combined failures', combined['failures'])
     return (combined['passed'] and not combined['failures'] and linked['passed']
-            and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
+            and 'archive_cases' in crate and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
 
 
 if __name__ == '__main__':
