@@ -3,9 +3,9 @@ import shutil
 
 def metadata(src, replace):
     shutil.copyfile('oracle/adapter/meta.rs', src/'meta.rs')
-    replace(src/'lib.rs','        let clean: String = slug','        Self {','')
     p=src/'lib.rs'
-    p.write_text(p.read_text().replace('format!("com.exact.{clean}")','crate::adapter::bundle_id(slug)'))
+    replace(p,'        let clean: String = slug','\n    }','        crate::adapter::defaults(slug)')
+    (src/'defaults.rs').write_text(open('oracle/adapter/defaults.rs').read().replace('exact_macos::WindowConfig','crate::WindowConfig'))
     replace(p,'        for (name, value) in [','\n    }','        crate::adapter::window(self)')
     replace(p,'        if self.name.trim().is_empty()', '\n    }','        crate::adapter::config(self)')
     replace(src/'workspace.rs', '        if self.panes.len()', '\n    }',
@@ -16,11 +16,28 @@ def metadata(src, replace):
                  'pub(crate) use crate::adapter::entitlement as capture_entitlements;\n')
     p=src/'build.rs'
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
+    replace(p,'fn compiler_work_dir(', 'fn swift_job_flags(',open('oracle/adapter/work.rs').read())
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
     prebuilt(src/'prebuilt.rs',replace)
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
                     '!crate::adapter::k::mac_accepted(reply.id.as_bytes(),reply.status.as_bytes()).unwrap()'))
+    replace(p,'        return Err(format!(\n            "notarization status', '\n    }',
+            '        return Err(package_error(1,"",&reply.status,&reply.id,0));')
+    replace(p,'fn checked(cmd:', 'pub(super) fn verify(', '''fn package_error(tag:u32, label:&str, status:&str, detail:&str, seconds:u64)->String {
+    crate::adapter::render(|dst|crate::adapter::k::mac_package_error(tag,label.as_bytes(),
+        status.as_bytes(),detail.as_bytes(),seconds,dst))
+}
+
+fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
+    let output=cmd.stdin(Stdio::null()).output().map_err(|e|package_error(3,op,"",&e.to_string(),0))?;
+    if !output.status.success(){
+        return Err(package_error(2,op,&output.status.to_string(),&String::from_utf8_lossy(&output.stderr),0));
+    }
+    Ok(output)
+}
+
+''')
     replace(p,'        match child.try_wait() {','\n    }\n}', '''        let result=child.try_wait();
         let reply=match &result {Ok(None)=>0,Ok(Some(s))=>if s.success(){1}else{2},Err(_)=>3};
         let ns=|d:Duration| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX);
@@ -29,14 +46,14 @@ def metadata(src, replace):
             2=>{
                 let status=result.unwrap().unwrap();
                 let detail=fs::read_to_string(log).unwrap_or_default();
-                return Err(format!("hdiutil failed ({status}): {}",detail.trim()));
+                return Err(package_error(2,"hdiutil failed",&status.to_string(),&detail,0));
             }
             3=>std::thread::sleep(Duration::from_millis(100)),
             action=>{
                 let _=child.kill();
                 let _=child.wait();
-                return Err(if action==5 {format!("wait for hdiutil: {}",result.unwrap_err())}
-                    else {format!("hdiutil timed out after {} seconds. Check disk image services or omit --dmg",timeout.as_secs())});
+                return Err(if action==5 {package_error(3,"wait for hdiutil","",&result.unwrap_err().to_string(),0)}
+                    else {package_error(4,"","","",timeout.as_secs())});
             }
         }''')
     replace(p,'    let is_app = item.extension()', '\n}',open('oracle/adapter/ticket.rs').read())
@@ -58,11 +75,12 @@ def metadata(src, replace):
     p=src/'calls.rs'
     replace(p,'    if origin && exact_apple_tool', '        if dir.join("app.json").is_file()',
             '''    let mut sources=exact_core_plan::app_sources(plan);
-    let job=crate::adapter::providers(origin,origin && exact_apple_tool::build::native_views::local::has_calls(plan),
+    let (job,missing)=crate::adapter::providers(origin,origin && exact_apple_tool::build::native_views::local::has_calls(plan),
         has_ts,config.store && dir.join("store.rs").is_file(),config,&mut sources)?;
     if job==0 {return Ok(None);}
     if job==2 {
 ''')
+    replace(p,'        return Err(format!(\n            "Missing app.ts for', '\n    }','        return Err(missing);')
     replace(p,'            let manifest: serde_json::Value =','                return Err(format!("The Mac host',
         """            let mut tape=vec![0;manifest.len()];
             let mut bytes=vec![0;manifest.len()];
@@ -107,18 +125,6 @@ def metadata(src, replace):
     };
 ''')
     p=src/'workspace.rs'
-    text=p.read_text().replace('for id in workspace.identifiers() {','for (index,id) in workspace.identifiers().enumerate() {')
-    p.write_text(text)
-    replace(p,'            let expected = if workspace.panes.contains(id)', '                return Err(format!("host.macos.workspace testId {id:?} requires',
-    '''            let tag=match kind {
-                Some(NodeType::View)=>1,Some(NodeType::Control)=>2,
-                Some(NodeType::ScrollView)=>3,Some(NodeType::TextInput)=>4,_=>0
-            };
-            let error=crate::adapter::k::mac_workspace_kind(index as u32,workspace.panes.len() as u32,
-                workspace.dividers.len() as u32,tag,ty.unwrap_or_default().as_bytes()).unwrap();
-            if error!=0 {
-                let description=["","pane","range input","scroll","text field"][error as usize];
-''')
     for n in ['select','reader','workspace','plist']:
         p=src/(n+'.rs')
         text=p.read_text().replace('exact_apple_tool::selection::literal_string','crate::adapter::literal_string')
@@ -134,37 +140,11 @@ def metadata(src, replace):
     p.write_text(p.read_text().replace('crate::adapter::k::mac_component(name.as_bytes()).unwrap()',
                                        'crate::adapter::component(name)'))
     p=src/'admit.rs'
-    replace(p,'    let motion = motion_refusals(plan);','\n}',
-        '''    let mut refresh=pull_to_refresh_refusal(plan);
-    let mut press=None;
-    let mut animations=None;
-    for refusal in motion_refusals(plan) {
-        if refusal.key.as_deref()==Some("host.macos.press-feedback"){press=Some(refusal)}
-        else{animations=Some(refusal)}
-    }
-    let size=|r:&Option<MacosAdmissionRefusal>|r.as_ref().map_or(0,|r|r.sites.len());
-    let sequence=crate::adapter::presentation(size(&refresh),size(&press),size(&animations));
-    let has_motion=sequence.iter().any(|&tag|tag>1);
-    let mut refusals=Vec::new();
-    for tag in sequence {
-        refusals.push(match tag {1=>refresh.take(),2=>press.take(),3=>animations.take(),_=>None}.unwrap());
-    }
-    (refusals,has_motion)''')
+    replace(p,'/// Structured macOS refusal for plans declaring','fn opacity_keyframes(','')
+    replace(p,'/// Returns structured refusals for motion','/// Checks whether',open('oracle/adapter/presentation.rs').read()+'\n')
     p=src/'workspace.rs'
     p.write_text(p.read_text().replace('let mut names = BTreeMap::new();','let mut nodes = Vec::new();'))
-    replace(p,'                if names.insert(id, kind)', '            let tag=match kind',
-        '''                nodes.push((id,kind));
-            }
-        }
-        let ids=workspace.identifiers().collect::<Vec<_>>();
-        let names=nodes.iter().map(|pair|pair.0).collect::<Vec<_>>();
-        let found=crate::adapter::workspace_nodes(&ids,&names)
-            .map_err(|index|format!("host.macos.workspace testId {:?} occurs more than once",ids[index]))?;
-        for (index,id) in ids.into_iter().enumerate() {
-            let Some(&(_, (kind,ty)))=nodes.get(found[index] as usize) else {
-                return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
-            };
-''')
+    replace(p,'                if names.insert(id, kind)', '\n    }',open('oracle/adapter/workspace_plan.rs').read())
     # Keep the development fallback expression in the compiled Rust module.
     # Both core-plan calls in that module resolve to vendored K queries.
     p=src/'build.rs'
@@ -205,6 +185,17 @@ use crate::adapter::worker_font_weights;
     p=src/'select.rs'
     replace(p,'fn plan_uses_form_controls(', '/// Select the single staticlib',
             open('oracle/adapter/features.rs').read())
+    replace(p,'    let piece = match captured', '    let development = !release;', '''    let names=crate::adapter::render(|out|crate::adapter::k::mac_archive_names(
+        captured.is_some(), captured.is_some_and(|c| c.clock),scroll,hover,pointer,field_keys,dialog_commands,
+        transport,vectors,scene_admission,native_hints,typography,images,out));
+    let (piece,catalogue)=names.split_once(char::from(0)).unwrap();
+    let catalogue=catalogue.to_owned();
+''')
+    replace(p,'    let no_std = archive_plan.uses_no_std();','    // Every selected entry', '''    let a=&archive_plan;
+    let no_std=crate::adapter::k::mac_no_std(&[a.development,a.host_requires_std,a.images,a.worlds,
+        a.tier2,a.gestures,a.ibex_carrier,a.app_modules,a.clipboard_writer,a.mac_store.is_some()].map(u8::from),
+        a.catalogue.as_bytes(),a.piece.as_bytes()).unwrap();
+''')
     data=p.read_text()
     for before,after in [
         ('    let vectors = selection::native', '    let (columns, flags) = node_features(plan);\n    let vectors = selection::native'),
@@ -230,9 +221,7 @@ def publication(p,replace):
 
 def prebuilt(p,replace):
     replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
-    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
     shutil.copyfile('oracle/adapter/recipe.rs',p.parent/'recipe.rs')
-    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
-            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
+    replace(p,'fn record(', 'pub(super) fn export(',open('oracle/adapter/record.rs').read()+'\n')
     replace(p,'pub(super) fn export(', '#[cfg(test)]',
             open('oracle/adapter/pack.rs').read()+'\n')

@@ -1,3 +1,6 @@
+from "xtc_transfer.lsrk" import XtcVerifiedArchive, xtc_verified_archive_make, XtcArchiveTransfer, xtc_archive_transfer_make, xtc_transfer_finish, xtc_transfer_view
+from "xtc_archive.lsrk" import xtc_archive_new, xtc_archive_bind, xtc_archive_attach, xtc_archive_release
+from "types.lsrk" import XtcArchive
 from "policy.lsrk" import xtc_component_id
 
 // Usage 7 is the unfiltered release. Every filtered set includes core
@@ -11,42 +14,102 @@ fn xtc_release_advance(edit job: Slice[u64]) -> u32:
 	job[3]+=1
 	return xtc_http_request(edit job:,op: 1)
 
-// The adapter borrows the published core and sorted part rows. Only
-// request 6 can transfer an archive. The core must agree with *all*
-// pins including those a command did not select for download.
-@export_abi
-pub fn xtc_release_archives_step(action, usage, parts: u32, expected, actual: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
+// A rank plus one identifies the immutable hash and its two result
+// slots. Keep all three until the consumer returns or the job fails.
+// Direct serde construction can supply an unchecked pin (word 13 zero).
+fn xtc_transfer_save(edit job: Slice[u64], row: XtcArchiveTransfer) -> unit:
+	job[8]=row.size
+	job[9]=as_u64(row.phase)
+	job[10]=as_u64(row.hash)
+	job[11]=as_u64(row.data)
+	job[12]=as_u64(row.files)
+
+fn xtc_transfer_drop(edit job: Slice[u64], tag: u64) -> u32:
+	for i in 8..<14:
+		job[i]=0
+	return xtc_http_done(edit job:,tag:)
+
+fn xtc_transfer_ready(edit job: Slice[u64], edit row: XtcArchiveTransfer) -> u32:
+	if xtc_transfer_finish(edit row:,op: 3,slot: 0,ok: true)!=0: return 255
+	if not xtc_transfer_view(row:,hash: as_u32(job[3])+1) or row.files==0: return 255
+	let view=xtc_verified_archive_make(hash: row.hash,bytes: row.data,files: row.files)
+	job[9]=as_u64(row.phase)
+	job[10]=as_u64(view.hash)
+	job[11]=as_u64(view.bytes)
+	job[12]=as_u64(view.files)
+	return xtc_http_request(edit job:,op: 6)
+
+// The commit table and Manifest.parts both iterate by ascending UTF-8
+// bytes. Check each pair in order. Rust supplies the next foreign row,
+// with no lookup by key and no second map.
+fn xtc_pin_matches(key, found: Slice[u8], reply: Slice[u64]) -> bool:
+	requires reply.len==4
 	facets no_gc, fuel
-	if job.len<8 or parts>11 or usage>7: return 255
+	if reply[1]!=0 or reply[2]!=reply[3]: return false
+	return key.len==found.len and found.eq_at(0,key)
+
+// Request 7 borrows the selected pin before any fetch. Request 6
+// transfers the checked view. Check every core part including parts
+// filtered out of the actual download.
+@export_abi
+pub fn xtc_release_archives_step(action, usage, parts: u32, expected, actual, key, found: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<14 or parts>11 or usage>7: return 255
 	if action==0:
 		if job[1]!=0: return 255
 		job[5]=as_u64(parts)
 		job[6]=as_u64(usage)
-		return xtc_http_request(edit job:,op: 2)
+		return xtc_http_request(edit job:,op: 7)
 	let op=job[0]
-	if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage): return 255
-	if action==2: return xtc_http_done(edit job:,tag: 99)
+	if op==0 or op>7 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage): return 255
+	if job[3]>job[5]: return 255
+	if action==2: return xtc_transfer_drop(edit job:,tag: 99)
 	if action!=1 or reply.len!=4 or reply[0]!=job[1]: return 255
 	if op==1:
 		let id=xtc_component_id(expected)
 		if id==0 or id>=12: return 255
 		job[7]=as_u64(id)
 		if not xtc_release_wants(usage:,component: id): return xtc_release_advance(edit job:)
+		return xtc_http_request(edit job:,op: 7)
+	let slot=as_u32(job[3])+1
+	var pin=xtc_archive_new()
+	if op==7:
+		let start=xtc_archive_transfer_make(hash: slot,size: reply[2],phase: 1,data: 0,files: 0)
+		if xtc_archive_bind(edit row: pin,bytes: expected,offset: 0,width: expected.len,length: start.size): job[13]=1
+		xtc_transfer_save(edit job:,row: start)
 		return xtc_http_request(edit job:,op: 2)
+	if job[10]!=as_u64(slot) or job[9]<1 or job[9]>4: return 255
+	if job[11]>12 or job[12]>12: return 255
+	var row=xtc_archive_transfer_make(hash: slot,size: job[8],phase: as_u32(job[9]),data: as_u32(job[11]),files: as_u32(job[12]))
+	if row.phase>=2 and row.data!=slot: return 255
+	if row.phase>=3 and row.files!=slot: return 255
 	if op==2 or op==3:
-		if reply[1]!=0: return xtc_http_done(edit job:,tag: 1)
+		let result=xtc_transfer_finish(edit row:,op: as_u32(op)-1,slot:,ok: reply[1]==0)
+		if result==255: return 255
+		if result!=0: return xtc_transfer_drop(edit job:,tag: as_u64(result))
+		xtc_transfer_save(edit job:,row:)
 		return xtc_http_request(edit job:,op: as_u32(op)+1)
+	if job[13]!=0:
+		pin.hash=0
+		pin.length=row.size
+		if not xtc_archive_attach(edit row: pin,data: slot,files: slot): return 255
 	if op==4 or op==5:
-		if expected.len!=actual.len or not actual.eq_at(0,expected): return xtc_http_done(edit job:,tag: 2)
+		if row.phase!=3: return 255
+		if expected.len!=actual.len or not actual.eq_at(0,expected): return xtc_transfer_drop(edit job:,tag: 2)
 		if op==4:
-			if job[7]!=reply[1]: return xtc_http_done(edit job:,tag: 2)
-			if job[7]!=0: return xtc_http_request(edit job:,op: 6)
-			if reply[2]!=job[5]: return xtc_http_done(edit job:,tag: 2)
+			if job[7]!=reply[1]: return xtc_transfer_drop(edit job:,tag: 2)
+			if job[7]!=0: return xtc_transfer_ready(edit job:,edit row:)
+			if reply[2]!=job[5]: return xtc_transfer_drop(edit job:,tag: 2)
 		else:
-			if reply[1]!=0 or reply[2]!=reply[3]: return xtc_http_done(edit job:,tag: 2)
+			if not xtc_pin_matches(key:,found:,reply:): return xtc_transfer_drop(edit job:,tag: 2)
 		if job[4]<job[5]:
 			job[4]+=1
 			return xtc_http_request(edit job:,op: 5)
-		return xtc_http_request(edit job:,op: 6)
-	if reply[1]!=0: return xtc_http_done(edit job:,tag: 3)
+		return xtc_transfer_ready(edit job:,edit row:)
+	if job[13]!=0 and not xtc_archive_release(edit row: pin,data: slot,files: slot): return 255
+	let result=xtc_transfer_finish(edit row:,op: 4,slot:,ok: reply[1]==0)
+	if result==255: return 255
+	if result!=0: return xtc_transfer_drop(edit job:,tag: 3)
+	for i in 8..<14:
+		job[i]=0
 	return xtc_release_advance(edit job:)

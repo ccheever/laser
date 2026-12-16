@@ -1,3 +1,6 @@
+from "item_rows.lsrk" import te_atomic_add, te_item_add, te_item_atomic
+from "shared.lsrk" import TeItem, TeAtomicCell
+from "retirement.lsrk" import TeReleasePage, te_retire_page
 // The typed item owner holds text bytes, a materialized contiguous row
 // sequence and the UTF-16 boundary map. Node identity is independent of
 // the edge payload's table index. A failure invalidates unpublished rows.
@@ -18,7 +21,7 @@ record TeStore:
 	state: u32
 	releases: u32
 
-fn te_items_append(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edit map: Arena[TeStorePair], edit state: TeStore, batch: Slice[u8], row: TeItem) -> bool:
+fn te_items_append(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], edit map: Arena[TeStorePair], edit state: TeStore, batch: Slice[u8], row: TeItem) -> bool:
 	facets no_gc, fuel
 	let origin=bytes.len
 	var at=row.start
@@ -37,9 +40,12 @@ fn te_items_append(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edi
 	var r=row
 	r.start=origin
 	r.end=bytes.len
-	return rows.push(r)
+	// A Rust Range may have reversed endpoints. Preserve the authored
+	// pair even when it is empty in the Rust sense.
+	if r.source_start>r.source_end: return rows.push(r)
+	return te_item_add(edit rows:, cells:, item: r)
 
-fn te_items_collect(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edit map: Arena[TeStorePair], edit state: TeStore, text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
+fn te_items_collect(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], edit map: Arena[TeStorePair], edit state: TeStore, text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
 	facets no_gc, fuel
 	if state.state!=1: return false
 	if bytes.len>limit or text.len>limit-bytes.len: return false
@@ -56,12 +62,12 @@ fn te_items_collect(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], ed
 		else:
 			item.source_start+=source
 			item.source_end+=source
-		if not te_items_append(edit bytes:, edit rows:, edit map:, edit state:, batch: text, row: item): return false
+		if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row: item): return false
 		at=item.end
 	state.state=1
 	return true
 
-fn te_items_virtual(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edit map: Arena[TeStorePair], edit state: TeStore, kind, payload, lo, hi, style, limit: u32) -> bool:
+fn te_items_virtual(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], edit map: Arena[TeStorePair], edit state: TeStore, kind, payload, lo, hi, style, limit: u32) -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 4]=fixed_new()
 	let cp=te_items_push(kind:, payload:)
@@ -73,16 +79,25 @@ fn te_items_virtual(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], ed
 		count=as_u32(end)
 	if bytes.len>limit or count>limit-bytes.len: return false
 	let row=TeItem(kind:, payload:, start: 0, end: count, source_start: lo, source_end: hi, style:)
-	return te_items_append(edit bytes:, edit rows:, edit map:, edit state:, batch: buf.as_slice(), row:)
+	return te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: buf.as_slice(), row:)
 
 // item = kind, payload, source start/end, style, node index/generation,
 // paint-only bit. A mismatched close drains only through the matching key.
-fn te_items_insert(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edit map: Arena[TeStorePair], edit opens: Arena[TeStoreOpen], edit state: TeStore, item: Slice[u32], limit: u32) -> bool:
+fn te_items_insert(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], edit map: Arena[TeStorePair], edit opens: Arena[TeStoreOpen], edit state: TeStore, item: Slice[u32], limit: u32) -> bool:
 	facets no_gc, fuel
 	if state.state!=1 or item.len!=8: return false
 	let kind=item[0]
 	if kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1): return false
+	if kind==4 and item[1]>=cells.len: return false
+	let scalar=te_items_push(kind:, payload: item[1])
+	if scalar==-2 or bytes.len>limit: return false
+	var need: u32=0
+	if scalar>=0: need=te_store_width(as_u32(scalar))
 	let node=(as_u64(item[6])<<32)|as_u64(item[5])
+	if kind==2 and opens.len!=0:
+		let top=opens.at(opens.len-1)
+		if top.node==node and rows.len!=0 and top.index==rows.len-1: need=3
+	if need>limit-bytes.len: return false
 	state.state=2
 	if kind==1:
 		var marked: u32=0
@@ -97,9 +112,9 @@ fn te_items_insert(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], edi
 				while opens.len>at:
 					opens.pop()
 				if rows.len>0 and opening.index==rows.len-1:
-					if not te_items_virtual(edit bytes:, edit rows:, edit map:, edit state:, kind: 3, payload: opening.decorated, lo: item[2], hi: item[2], style: item[4], limit:): return false
+					if not te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind: 3, payload: opening.decorated, lo: item[2], hi: item[2], style: item[4], limit:): return false
 				break
-	if not te_items_virtual(edit bytes:, edit rows:, edit map:, edit state:, kind:, payload: item[1], lo: item[2], hi: item[3], style: item[4], limit:): return false
+	if not te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind:, payload: item[1], lo: item[2], hi: item[3], style: item[4], limit:): return false
 	state.state=1
 	return true
 
@@ -139,4 +154,34 @@ fn te_items_items(rows: Arena[TeItem], state: TeStore, at: u32, edit dst: Slice[
 		dst[start+4]=r.source_start
 		dst[start+5]=r.source_end
 		dst[start+6]=r.style
+	return true
+
+fn te_store_width(cp: u32) -> u32:
+	if cp<128: return 1
+	if cp<2048: return 2
+	if cp<65536: return 3
+	return 4
+
+fn te_store_atomic(cells: Arena[TeAtomicCell], state: TeStore, index: u32, edit dst: Slice[u32]) -> bool:
+	if state.state!=1 or index>=cells.len or dst.len!=7: return false
+	let cell=cells.at(index)
+	dst[0]=cell.node_index
+	dst[1]=cell.node_generation
+	dst[2]=as_u32(cell.width)
+	dst[3]=as_u32(cell.height)
+	dst[4]=as_u32(cell.baseline)
+	dst[5]=cell.vertical_align
+	dst[6]=as_u32(cell.out_of_flow)
+	return true
+
+// Add a full page only when the next row has arrived. Even an exact
+// multiple of 256 has a final page. A refusal poisons unpublished work.
+fn te_store_pages(edit pages: Arena[TeReleasePage], edit state: TeStore, count: u32) -> bool:
+	facets no_gc, fuel
+	if count==0: return true
+	let full=(count-1)/256
+	while pages.len<full:
+		if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false):
+			state.state=2
+			return false
 	return true

@@ -1,0 +1,9 @@
+// A PresentedNode borrows an ordered list of row-key strings and revision.
+pub record Presented:
+	node: u32
+	site: u64
+	revision: Slice[u8]
+
+@export_abi
+pub fn selected(p: Presented) -> u32:
+	return p.revision.len

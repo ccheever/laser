@@ -29,7 +29,7 @@ byte totals u64. Optional handles start at one.
 | Entry::names | web_rust_bake_entry_names | Borrow selected source set |
 | Entry::evaluate | web_rust_bake_entry_evaluate | Data owns request identity, answer cache, order checks and first failure within one bake |
 | Entry::fold | web_rust_bake_entry_fold | Data owns resource remapping and folded code before publication |
-| types::SKIPPED, types::check | WEB_DATA_SKIPPED, web_data_types_check, web_data_type_report | Data owns signature outcome, location and diagnostic. Host runs checker |
+| types::SKIPPED, types::check | WEB_DATA_SKIPPED, web_data_types_check, web_data_report | Data owns signature outcome, location and diagnostic. Host runs checker |
 
 Rust test-only Work, HomeAnswers and fixture helpers remain with the tests.
 Use the port environment with RUST_TREE pointing to the pinned reference.
@@ -70,9 +70,9 @@ The following interfaces are in the joined production build.
   reader, skipping nested extras. Rust retains malformed-input error
   text and fallback decoding beyond base limits. types_check.lsrk selects
   the source plan, names, checker outcomes and byte positions.
-  diagnostic.lsrk imports dg_run and dg_in_text for record construction,
-  range clamping, help commands, host facts and document anchors. Rust
-  converts Range and Diagnostic with serde, supplies source-map lookups,
+  reports.lsrk imports the diagnostic owner's shared types, diagnostic_new
+  and diagnostic_none. K builds both reports in a single byte pool. The
+  adapter unpacks spans and coordinates, supplies source-map lookups,
   tools, processes, declarations, Plan serialization and the checker.
 * requests.lsrk controls the checker, evaluator and module read jobs.
   Each host completion must match the epoch, serial and operation in
@@ -94,12 +94,10 @@ directory and set RUST_TREE to the pinned workspace for Rust checks.
 On Linux the offline Cargo tests use the lead's socket restriction.
 The harness joins sanitize, facts and data in the lead’s order. The vendor
 files are unchanged selections from base snapshot 007, exact-plan and active.
-The shared file map is a sibling import. The diagnostic provider comes
-from the sibling exact3/diag checkout. Its own join produces a scratch
-module. The group stages only the two public entry points it uses and
-isolates private base names to prevent conflicts. Evidence contains both
-the lead join hashes and the group build hashes. See NOTES.md for what
-the web lead needs to include the diagnostic bridge in the wider join.
+The shared file map is a sibling import. The link vendor/diag/web_diag.lsrk
+points at ../../diag/shared/diagnostic.lsrk relative to this directory.
+Keep that provider alongside web when exporting the group. The ordinary
+web join stages the import. There is no second diagnostic build.
 Private tests live under oracle and stay out of the release artifact.
 
 | Command | Work |
@@ -126,9 +124,9 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 676 lines.
-The other Rust harness files total 788 lines. The wasm runner is 14
-lines. The 1,219 lines of Python in .py files stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 700 lines.
+The other Rust harness files total 781 lines. The wasm runner is 14
+lines. The 1,188 lines of Python in .py files stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -154,5 +152,5 @@ tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
 check.sh adds 27 shell lines and the Darwin driver adds eight Python
-lines. The private K tests currently have 708
+lines. The private K tests currently have 714
 lines. None of those files count toward source ownership.

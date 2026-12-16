@@ -109,3 +109,20 @@ are equivalent for the reasons in [the table](mutation-survivors.tsv).
 The turn work source and its 36 vectors were unchanged. The full check
 verified both digests and kept [the previous sweep](oracle/turn-sweep.json)
 with its compiler pin. That sweep caught 30 of 30 edits.
+
+## Full run and reruns
+
+The full check ran the Rust comparisons and all linked tests. It
+returned nonzero when it collected the initial clock sweep failure
+after integration. [The evidence](evidence.json) retains that failure
+under `reruns` and includes the successful focused sweeps, deliberate
+mutations and clean K replay. The implemented K, harvested answers and
+linked binaries remained unchanged during these test additions.
+
+All 11 assigned Rust tests passed. The complete web suite returned
+1,033 passes, 51 failures and 250 ignored tests across 88 targets. The
+routes dependent returned 85 passes, six failures and 21 ignored tests.
+The web bundle test cited in the lead notes passed. The failing names
+match the previous run and the stock failures described in
+[the study](research.md). Both packages exited 101, so no row advances
+to rung 3.

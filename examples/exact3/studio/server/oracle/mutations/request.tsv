@@ -1,0 +1,42 @@
+94bdb2f08f59f086222a6102238b1618d43da792a82293fd630b21f52ba4b2e9
+file	line	class	was	became	result	seconds	source
+request.lsrk	11	1	and	or	refused	4	if name.len>0 and name[0]==91:
+request.lsrk	12	1	not	(removed)	refused	5	if name.len<5 or not name.eq_at(0,b"[::1]"): return false
+request.lsrk	17	1	not base_ascii_eq(a:h,b:b"localhost") and not base_ascii_eq(a:h,b:b"127.0.0.1")	false	refused	14	if not base_ascii_eq(a:h,b:b"localhost") and not base_ascii_eq(a:h,b:b"127.0.0.1"): return false
+request.lsrk	17	1	false	true	refused	15	if not base_ascii_eq(a:h,b:b"localhost") and not base_ascii_eq(a:h,b:b"127.0.0.1"): return false
+request.lsrk	22	1	and	or	refused	9	return name.len-end-1==as_u32(n) and name.eq_at(end+1,digits.as_slice().take(as_u32(n)))
+request.lsrk	27	1	value.len-7!=token.len	true	refused	15	if value.len-7!=token.len: return false
+request.lsrk	34	1	>=	>	refused	4	if c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122: return true
+request.lsrk	34	1	and	or	refused	5	if c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122: return true
+request.lsrk	34	1	or	and	refused	6	if c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122: return true
+request.lsrk	34	1	true	false	refused	8	if c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122: return true
+request.lsrk	35	1	<	<=	refused	16	return ss_find(s:b"!#$%&'*+-.^_\x60|~",c:)<15
+request.lsrk	46	1	s[i]<48 or s[i]>57	true	refused	4	if s[i]<48 or s[i]>57: valid=false
+request.lsrk	49	1	!=	==	refused	15	if base_integer(s:,is_signed:false,edit dst:val.as_mut_slice())!=0:
+request.lsrk	69	1	rest.len-t<8 or not rest.eq_at(t+1,b"HTTP/1.")	true	refused	11	if rest.len-t<8 or not rest.eq_at(t+1,b"HTTP/1."): return ss_error(code:400,msg:b"missing or unsupported HTTP version",edit meta:,edit dst:)
+request.lsrk	70	1	or	and	refused	4	if rest.len-t!=9 or (rest[t+8]!=48 and rest[t+8]!=49):
+request.lsrk	70	1	rest.len-t!=9 or (rest[t+8]!=48 and rest[t+8]!=49)	true	refused	11	if rest.len-t!=9 or (rest[t+8]!=48 and rest[t+8]!=49):
+request.lsrk	70	1	and	or	refused	12	if rest.len-t!=9 or (rest[t+8]!=48 and rest[t+8]!=49):
+request.lsrk	87	1	ok	true	refused	12	if ok: return 1
+request.lsrk	93	1	split==s.len	true	refused	7	if split==s.len: return ss_error(code:400,msg:b"malformed header",edit meta:,edit dst:)
+request.lsrk	98	1	not good	true	refused	5	if not good: return ss_error(code:400,msg:b"malformed header name",edit meta:,edit dst:)
+request.lsrk	101	1	<	<=	refused	1	for i in split+1..<s.len:
+request.lsrk	104	1	!=	==	refused	5	if c!=9 and c!=32:
+request.lsrk	105	1	==	!=	refused	4	if begin==s.len: begin=i
+request.lsrk	108	1	base_ascii_eq(a:key,b:b"transfer-encoding")	true	refused	4	if base_ascii_eq(a:key,b:b"transfer-encoding"):
+request.lsrk	115	1	!=	==	refused	5	if h.host!=0: return ss_error(code:400,msg:b"duplicate Host header",edit meta:,edit dst:)
+request.lsrk	117	1	base_ascii_eq(a:key,b:b"origin")	true	refused	14	if base_ascii_eq(a:key,b:b"origin"):
+request.lsrk	118	1	h.origin!=0	true	refused	4	if h.origin!=0: return ss_error(code:403,msg:b"duplicate Origin header",edit meta:,edit dst:)
+request.lsrk	119	1	and	or	refused	13	h.origin=ss_seen(val.len>=7 and base_ascii_eq(a:val.take(7),b:b"http://") and ss_host(name:val.tail(7),port:))
+request.lsrk	120	1	base_ascii_eq(a:key,b:b"sec-fetch-site")	true	refused	15	if base_ascii_eq(a:key,b:b"sec-fetch-site"):
+request.lsrk	121	1	h.site!=0	true	refused	11	if h.site!=0: return ss_error(code:403,msg:b"duplicate Sec-Fetch-Site header",edit meta:,edit dst:)
+request.lsrk	122	1	and	or	refused	5	h.site=ss_seen(base_ascii_eq(a:val,b:b"same-origin") or (not post and base_ascii_eq(a:val,b:b"none")))
+request.lsrk	122	1	not	(removed)	refused	12	h.site=ss_seen(base_ascii_eq(a:val,b:b"same-origin") or (not post and base_ascii_eq(a:val,b:b"none")))
+request.lsrk	123	1	base_ascii_eq(a:key,b:b"authorization")	false	refused	19	if base_ascii_eq(a:key,b:b"authorization"):
+request.lsrk	124	1	!=	==	refused	5	if h.auth!=0: return ss_error(code:403,msg:b"duplicate Authorization header",edit meta:,edit dst:)
+request.lsrk	142	1	!=	==	refused	16	while p<raw.len and raw[p]!=10 and p-at<8192 and p<16384:
+request.lsrk	151	1	n>0 and line[n-1]==13	false	refused	9	if n>0 and line[n-1]==13: n-=1
+request.lsrk	154	1	at==0	true	refused	16	if at==0:
+request.lsrk	156	1	err!=0	true	refused	7	if err!=0: return err
+request.lsrk	167	1	h.host==0	true	refused	4	if h.host==0: return ss_error(code:400,msg:b"missing Host header",edit meta:,edit dst:)
+request.lsrk	171	1	and	or	refused	12	if post and h.auth!=1: return ss_error(code:403,msg:b"missing or invalid Studio session token",edit meta:,edit dst:)

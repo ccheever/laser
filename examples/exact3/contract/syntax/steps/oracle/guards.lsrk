@@ -189,3 +189,32 @@ pub fn test_cs_steps_limit_15() -> bool:
 
 pub fn test_cs_steps_limit_16() -> bool:
   return cs_st_limit(16)
+
+// Both callers of eq_at pass a borrowed needle. Compare equal-length
+// differences at each end and middle and final words from the same table.
+pub fn test_cs_steps_dynamic_needle() -> bool:
+  let data=b"ZalphaXalphb"
+  let part=data.tail(1)
+  let a=part.take(5)
+  let b=data.tail(7)
+  if not cs_st_equal(x: a, y: a): return false
+  if cs_st_equal(x: a, y: b): return false
+  if cs_st_equal(x: b"Alpha", y: a): return false
+  if cs_st_equal(x: b"alph", y: a): return false
+  var tokens: FixedArray[u32,11]=fixed_new()
+  tokens[0]=CS_T_IDENT
+  tokens[6]=1
+  tokens[7]=6
+  let t=cs_token_at(tokens: tokens.as_slice(), idx: 0)
+  if not cs_st_in(t:, text: data, words: b"beta alpha other"): return false
+  if not cs_st_in(t:, text: data, words: b"beta alpha"): return false
+  if cs_st_in(t:, text: data, words: b"Alpha alphb"): return false
+  return true
+
+pub fn test_cs_steps_stack_edge() -> bool:
+  var s=CsSteps(tree: cs_tree_new(), code: 0, idx: 0, end: 0, top: 0, logs: 0)
+  var stack: FixedArray[u32,1]=fixed_new()
+  cs_st_push(edit s:, edit stack: stack.as_mut_slice(), id: 12)
+  if s.code!=0 or s.top!=1 or stack[0]!=12: return false
+  cs_st_push(edit s:, edit stack: stack.as_mut_slice(), id: 14)
+  return s.code==CS_STACK_FULL and s.top==1 and stack[0]==12

@@ -533,6 +533,18 @@ and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
 The adapter adds copying, path resolution and a second representation.
 Profile these separately after the graph driver lands. Keep Rust.
 
+## Check callback storage
+
+The first standalone replay in oracle/collect.py used the pinned
+check.rs callback and the Sites alias with ordered numeric triples in
+the declaration order of AdmissionSite. It checks 17 successive states,
+including repeated insertions and retries after either backing loan is
+short. Both tests passed in all three arms. The first separate native
+build approved 23 of 63 sites and kept 40 checked. The unit result
+excludes provider timing, allocation and enum conversion. The integrated
+trial must also exercise the real callback. Use the existing editor
+workload for the group baseline. Retain the Rust control samples and
+maximum RSS and compare median paired times without a shipping claim.
 ## Admission site collection
 
 [observed] On 3214567e, [15,625 maps](site_map-comparison.json)
@@ -616,3 +628,63 @@ Native guidance took 0.6843 and 3.3459 ms, with RSS of 2,801,664 and
 Rust against itself moved +19.40% (+2.83% to +108.69%). Both paths
 regress. Measure the allocation per callback and the cost of crossing
 the ABI on an integrated check. Keep shipping Rust.
+
+The shared site map replaces the private collector. The callback replay compares every key prefix and every ordered set through xcli_site_ids after each event. The standalone check passed all 17 events on all three arms.
+
+## Shared admission consumer
+
+[observed] The focused [native comparison](seams-comparison.json)
+used the published providers through the lead's normal join. Lean
+approved 5,470 checks and left 3,343 at runtime across 18 modules.
+The first focused run stopped at a Python class binding error after
+the text comparisons. Assigning the report to the probe instance
+fixed the failure. The rerun passed.
+
+Each of one million generated texts reached both host_style and
+platform guidance. The Rust and K results agreed on 500,390 recognized
+styles and 398,494 hints, including refusals and empty suffixes.
+The additional 499,968 invalid byte cases checked K's native error
+status separately because the Rust function requires a string.
+Another million cases compared the isolated span and the full authored
+range resolver with equivalent Unix paths, repeated points, a missing
+preferred point and extreme columns. 475,740 yielded ranges. K chose
+the last source text and preserved ordering for both ordered routes.
+The old standalone path probe no longer performs a Rust map lookup in
+the adapter. Its caller lends the single text directly.
+
+One million projected site insertions agreed. Five adapter substitutions
+changed 32 of 32 maps each. Omitting the empty constructor produces
+the same empty state. Only the call count distinguishes that bypass.
+The focused run uses the original enum with numeric ID wrappers.
+Keep the real Cargo type comparison and the earlier three-arm vectors.
+The site backing now grows independently by column and saturates at
+the binding limit. A map requiring more than one loan still lacks a
+segmented interface. Withhold complete status pending that boundary
+and the rest of the per-entry negative controls.
+
+## check.rs callback wiring and baseline
+
+[observed] The focused driver installs the adapter in scratch and
+executes the resulting callback bodies. The stock guidance closure
+comes directly from check.rs. The provider comes from apple/tool.
+The native run repeated the text, span and map results above through
+this wiring and all six site controls. The event replay still uses
+the original check.rs insertion closure. No provider was redeclared
+in K.
+
+The [small site workload](oracle/projected-timing.json) measures
+24,576 insertions per sample, including enumeration and conversion
+to sorted Rust rows. The existing balanced triple protocol gave
+18 paired samples with numeric ID wrappers. Median Rust time was
+37.42 ms and K time was 51.07 ms. The paired median change of +31.0%
+had a 95% interval from −32.6% to +196.1%. The Rust control changed
+−25.7% with an interval from −68.7% to +49.8%. Both maximum resident
+sets were 2,179,072 bytes. This loaded host cannot establish parity.
+Rust retains the compiler, plan assembly, platform refusals, diagnostics
+and report accumulation identified in NOTES.md.
+
+The pre-merge experimental module error path asserted a positive
+error length for every rejected manifest. A valid JSON document that
+the manifest reader cannot represent would yield zero from the second
+reader. Keep the previous Rust error conversion until those cases are
+separated and the error text has been compared.

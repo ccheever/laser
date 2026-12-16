@@ -51,15 +51,25 @@ class Disagreement(Exception): pass
 
 def test(source, path):
     path.write_text(source+'\n'+'\n'.join(replay()).expandtabs(2))
-    r = subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
+    # One file per call. Native runs on a loaded machine can pass the default
+    # five minutes; an invalidated entry is neither a pass nor a K failure.
+    r = subprocess.run([laser,'test',path,'--json','--native-timeout-ms','3600000'],text=True,stdout=subprocess.PIPE)
     if not r.stdout.strip():
         raise RuntimeError(f'laser test exited {r.returncode} before producing a test report')
     report = json.loads(r.stdout)
-    if not report['ok']:
+    entries = report.get('entries', [])
+    complete = [e for e in entries if e.get('status')=='complete']
+    if any(e.get('status')=='invalidated' for e in entries):
+        raise RuntimeError(f'laser test entry invalidated (timeout); run again: {[e.get("error") for e in entries]}')
+    if report.get('entry_errors'):
+        raise RuntimeError(f'laser test entry error: {report["entry_errors"]}')
+    if not report['ok'] or report.get('failed'):
         if path.stem!="fault": print(report)
         raise Disagreement('three-arm mismatch')
+    if report.get('test_report_version',1)>=2 and len(complete)!=1:
+        raise RuntimeError(f'expected one complete entry, got {[(e.get("path"),e.get("status")) for e in entries]}')
     r.check_returncode()
-    return {k:v for k,v in report.items() if k!='elapsed_ms'}
+    return {k:v for k,v in report.items() if k not in ('elapsed_ms','entries','failures','entry_errors')}
 
 def integration(root,extra={}):
     command=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1']
@@ -69,7 +79,8 @@ def integration(root,extra={}):
     totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
     errors=[line for line in log.splitlines() if line.startswith(('called `','error:', 'error[','test ')) and ('FAILED' in line or not line.startswith('test '))]
     if not totals or proc.returncode: print(log[-2400:],file=sys.stderr)
-    return dict(command=' '.join(command),exit=proc.returncode,counts={k:sum(map(int,c)) for k,c in zip(('passed','failed','ignored'),zip(*totals))},errors=errors)
+    failed,binaries=failures(log)
+    return dict(command=' '.join(command),exit=proc.returncode,counts={k:sum(map(int,c)) for k,c in zip(('passed','failed','ignored'),zip(*totals))},failed=sorted(failed),binaries=binaries,errors=errors)
 def failures(log):
     names=set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',log))
     return names,len(re.findall(r'test result: ',log))
@@ -251,7 +262,7 @@ seeds=[('world_table.lsrk','first+11','first+10'),
     ('hybrid_verify.lsrk','n<2: return 0','n<3: return 0'),
     ('hybrid_verify.lsrk','state[8]==2','state[8]==1'),
     ('tool.lsrk','measured[i]>ceiling[i]','measured[i]>=ceiling[i]'),
-    ('ledger.lsrk','if n!=676','if n==676'),
+    ('ledger.lsrk','if n!=832','if n==832'),
     ('ledger.lsrk','limits[j]%4096','limits[j]%4095'),
     ('delivery.lsrk','if hello: return 1','if hello: return 0'),
     ('delivery_fixture.lsrk','base_hex_digit(n: v>>4','base_hex_digit(n: v>>3'),
@@ -296,6 +307,14 @@ if mode in ('check','harvest'):
     trace.unlink(missing_ok=True)
     r['mixed_adapter']=integration(staged,dict(AT_TRACE=str(trace)))
     r['adapter_wiring']=wiring(staged,trace)
+    # The stock suite fails one probe at the pin (probe_schedule), so a
+    # nonzero cargo exit cannot be the gate. The mixed suite must fail the
+    # same tests by name, run the same test binaries, and pass as many.
+    ref,mix=r['reference'],r['mixed_adapter']
+    same=(ref['failed']==mix['failed'] and ref['binaries']==mix['binaries'] and ref['counts']==mix['counts'])
+    r['mixed_matches_reference']=same
+    report['verdict']='pass' if same else 'fail'
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(r)
-    if r['reference']['exit'] or r['mixed_adapter']['exit']: sys.exit(1)
+    print('verdict:',report['verdict'],'(K stages passed; mixed Cargo failures',mix['failed'],'== reference' if same else '!= reference',ref['failed'],')')
+    sys.exit(0 if same else 1)

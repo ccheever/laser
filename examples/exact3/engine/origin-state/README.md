@@ -64,7 +64,9 @@ scalar commands. A capture asks for live bytes with status 100. The
 binding calls the producer once and resumes the same site, then invokes
 the argument evaluator and sends the value back. K consumes replay draws
 before point validation. Answer validation and application use separate
-calls. The caller must pass the checked answer to application. K returns
+calls. Callers normally check admission before applying an answer.
+On direct application a row without an admissible key enters anew on
+each refresh and cannot contribute a leaving key. K returns
 status codes and retains progress on ordinary refusal. Missing posted
 edits or page links on unchecked application, out-of-range markers
 and slots, and invalid stamp shapes produce K invariant refusals.
@@ -116,11 +118,18 @@ verifies the native K owner, time library and freestanding Wasm using
 only committed K inputs.
 
 The full check compares one million seeded lines from each grammar
-binary, with eight entry points per line. Either binary accepts the
+binary, with eight entry points per line. It compares NaNs by class
+and other numbers by bits, including signed zeros. Either binary accepts the
 zero-based index of a failing trial. Separate probes compare 400
 refreshes with stock and bound live storage, require every adapter
-entry to reach K and reject two pure Rust substitutions. The dynamic
-integration pass forces collection even on small sessions.
+entry to reach K and reject four substitutions across two entries. Two
+return stock Rust answers directly. Two also discard a completed K call.
+The dynamic integration pass forces collection even on small sessions.
+Run the state drivers with the argument `edges` for the additional
+82 comparisons. The full check runs them both normally and with
+`OS_FORCE_COLLECTION=1`. Every native test report must list the expected
+path, a complete entry and all expected tests. A rejected or invalidated
+entry fails the check.
 
 The full check also prepares the dynamic integration executables for
 mutation tests. From this same checkout run the following command for
@@ -148,9 +157,9 @@ Other boundary tests use 8,192 words. Native builds use growable arenas.
 
 ## Code counted separately
 
-There are 2,439 lines of authored production K and one generated table line. The test and recording
-harness has 3,812 lines of Rust, Python, K and JavaScript in `oracle/`,
-including the join and integration drivers. The Rust adapter has 1,345
+There are 2,442 lines of authored production K and one generated table line. The test and recording
+harness has 4,268 lines of Rust, Python, K and JavaScript in `oracle/`,
+including the join and integration drivers. The Rust adapter has 1,377
 more lines under `oracle/adapter/`, including 267 for private test
 fixtures. These counts exclude manifests, shell entry point, lockfiles,
 vendor copies, vectors and generated bindings. Only the original 4,465

@@ -1,6 +1,7 @@
 """Run a group's source-derived Rust oracle, K replays and live ABI challenges."""
 import csv, json, os, platform, re, runpy, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 
 here=Path.cwd()
 name=here.name
@@ -17,6 +18,7 @@ archive='libapple_'+name+'.a'
 def run(args,negative=False,cwd=work):
     args=list(map(str,args))
     env=os.environ.copy()
+    if args[:2]==[laser,'test']: args+=['--native-timeout-ms','3600000']
     if args[:2]==[laser,'test'] and sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     p=subprocess.run(args,cwd=cwd,env=env,text=True,capture_output=True)
     command=' '.join(args).replace(laser,'$LASER').replace(str(root),'$APPLE').replace(str(target),'$CARGO_TARGET_DIR')
@@ -24,6 +26,9 @@ def run(args,negative=False,cwd=work):
     if bool(p.returncode)!=negative:
         print(p.stderr[-1500:],p.stdout[-500:],file=sys.stderr)
         raise RuntimeError(command)
+    if args[:2]==[laser,'test']:
+        assert p.returncode in (0,1)
+        return json.dumps(checked(p.stdout, [args[2]], negative))
     return p.stdout
 
 def providers():

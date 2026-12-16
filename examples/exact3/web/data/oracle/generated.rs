@@ -396,18 +396,16 @@ fn file_maps(r:u32,data:&[u8]) {
     assert_eq!((n,out),(expected.len() as i64,expected),"files={flat:?}");
 }
 
+include!("adapter/diagnostic.rs");
+
 fn report(r:u32,detail:&str) {
     let id=match r%4 {0=>"toolchain.x",1=>"web.rust-bake-tool",2=>"web.rust-bake",_=>detail};
     let source=if r%3==0 {detail}else{"load"};
     let error=Refusal{id:id.into(),detail:detail.into(),source:None};
     let range=(r&1==0).then(||exact_diag::Range::in_text("file",detail,1,3));
-    let position=range.as_ref().map(|v|serde_json::to_vec(v).unwrap()).unwrap_or_default();
+    let actual=data_diagnostic(0,id,source,detail,range.clone());
     let want=original_diagnostic(error,source,range);
-    let mut dst=[0;2048];
-    let n=k::web_data_report(id.as_bytes(),source.as_bytes(),detail.as_bytes(),&position,
-        &mut [0;1024],&mut [0;2048],&mut [0;2048],&mut [0;2048],&mut [0;1024],&mut dst).unwrap();
-    assert!(n>0,"report r={r} detail={detail:?} n={n}");
-    assert_eq!(serde_json::from_slice::<exact_diag::Diagnostic>(&dst[..n as usize]).unwrap(),*want,"report r={r} detail={detail:?}");
+    assert_eq!(actual,*want,"report r={r} detail={detail:?}");
 }
 
 fn type_report(r:u32,text:&str) {
@@ -415,7 +413,7 @@ fn type_report(r:u32,text:&str) {
     let status=r%4+1;
     let code="ts.invalid";
     let range=(status==4 && r&8==0).then(||Range::in_text("x.ts",text,2,3));
-    let position=range.as_ref().map(|v|serde_json::to_vec(v).unwrap()).unwrap_or_default();
+    let actual=data_diagnostic(status,code,"",text,range.clone());
     let expected=match status {
         1=>Diagnostic::new(web_original::SKIPPED,text),
         2|3=>web_original::refusal(web_original::INPUT,text,"Check the Contract sources"),
@@ -426,9 +424,5 @@ fn type_report(r:u32,text:&str) {
             d
         }
     };
-    let mut dst=[0;2048];
-    let n=k::web_data_type_report(status,code.as_bytes(),text.as_bytes(),&position,
-        &mut [0;1024],&mut [0;2048],&mut [0;2048],&mut [0;2048],&mut [0;1024],&mut dst).unwrap();
-    assert!(n>0,"type report r={r} text={text:?} n={n}");
-    assert_eq!(serde_json::from_slice::<Diagnostic>(&dst[..n as usize]).unwrap(),expected,"type report r={r} text={text:?}");
+    assert_eq!(actual,expected,"type report r={r} text={text:?}");
 }

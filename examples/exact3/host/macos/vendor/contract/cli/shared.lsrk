@@ -1,0 +1,1158 @@
+// Contract compiler shared schema v1. The owner checks all IDs before use.
+// Half-open offsets in the selected store.
+pub record CliRange:
+	start: u32
+	end: u32
+
+// Row payload occupies count u64 cells at first.
+pub record CliStoreRow:
+	kind: u32
+	tag: u32
+	first: u32
+	count: u32
+
+// Only the store owner commits a root. Counts delimit initialized prefixes.
+pub record CliStore:
+	generation: u32
+	rows: u32
+	cells: u32
+	edges: u32
+	bytes: u32
+	root: u32
+
+// Pin before exposing a borrowed graph to a later call.
+pub record CliLease:
+	store: u32
+	generation: u32
+	root: u32
+
+// 0 OK, 1 refused, 2 capacity, 3 encoding, 4 pending, 5 cancelled, 6 stale, 7 overflow.
+pub record CliResult:
+	status: u32
+	value: u32
+	progress: u32
+	remaining: u32
+
+// One outstanding effect per operation. The owner retains all byte ranges.
+pub record CliRequest:
+	session: u32
+	generation: u32
+	sequence: u32
+	op: u32
+	handle: u32
+	flags: u32
+	start: u32
+	length: u32
+	offset: u64
+
+// The final six slots follow the filesystem completion log.
+pub record CliCompletion:
+	session: u32
+	generation: u32
+	sequence: u32
+	result: i64
+	errno: u32
+	mode: u32
+	size: u64
+	device: u64
+	inode: u64
+
+// Projection of contract_syntax::Span, with the original occurrence.
+pub record CliSpan:
+	line: u32
+	col: u32
+	end_col: u32
+	source_id: u32
+	expression: u32
+
+// Nine u32 words. Absent file uses 0xffffffff for both offsets.
+pub record CliDiagnosticKey:
+	id_start: u32
+	id_end: u32
+	file_start: u32
+	file_end: u32
+	source_id: u32
+	line: u32
+	col: u32
+	message_start: u32
+	message_end: u32
+
+// Diff coordinates are zero-based, end exclusive.
+pub record CliChange:
+	a_start: u32
+	a_end: u32
+	b_start: u32
+	b_end: u32
+
+// Byte count includes the required suffix on a short loan.
+pub record CliWriter:
+	written: u64
+	capacity: u32
+
+// agent_manifest.rs AgentManifest, kind 1
+pub record CliAgentManifest:
+	schema_version: u32
+	app_id: u32  // String
+	manifest_digest: u32  // String
+	routes: u32  // Vec<RouteEntry>
+	query_params: u32  // Vec<String>
+	shapes: u32  // Vec<ShapeEntry>
+	tools: u32  // Vec<ToolEntry>
+
+// agent_manifest.rs RouteEntry, kind 2
+pub record CliRouteEntry:
+	name: u32  // String
+	pattern: u32  // String
+	url_template: u32  // String
+	path_params: u32  // Vec<String>
+	parent: u32  // Option<String>
+	tab: u8  // bool
+	render: u32  // String
+	activate: u32  // String
+
+// agent_manifest.rs ShapeEntry, kind 3
+pub record CliShapeEntry:
+	name: u32  // String
+	schema: u32  // Value
+
+// agent_manifest.rs ToolAnnotations, kind 4
+pub record CliToolAnnotations:
+	read_only_hint: u8  // bool
+	consequential_hint: u8  // bool
+	untrusted_content_hint: u8  // bool
+
+// agent_manifest.rs ToolEntry, kind 5
+pub record CliToolEntry:
+	name: u32  // String
+	title: u32  // String
+	description: u32  // String
+	consequence: u32  // String
+	additive: u8  // bool
+	idempotent: u8  // bool
+	closed: u8  // bool
+	has_available_guard: u8  // bool
+	has_fails_guard: u8  // bool
+	input_schema: u32  // Value
+	parameter_entities: u32  // BTreeMap<String, String>
+	output_schema: u32  // Value
+	annotations: u32  // ToolAnnotations
+	doors: u32  // Vec<String>
+	face_digest: u32  // Option<String>
+
+// bake/layout.rs Frame, kind 6
+pub record CliLayoutFrame:
+	x: u32  // f32
+	y: u32  // f32
+	width: u32  // f32
+	height: u32  // f32
+
+// bake/mod.rs BakeRunError, kind 7
+// 0 KernelSchemaMismatch plan:u64, kernel:u64
+// 1 AppMismatch plan:String, host:String, fix:String
+// 2 Plan arg0:PlanError
+// 3 Trap arg0:Trap
+// 4 Kernel arg0:String
+// 5 Data resource:String, error:DataError
+// 6 Shape resource:String, why:String
+// 7 Route arg0:String
+// 8 Eval arg0:String
+pub record CliBakeRunError:
+	tag: u32
+	first: u32
+	count: u32
+
+// bake/mod.rs BootOptions, kind 8
+pub record CliBootOptions:
+	viewport: u32  // viewport::Viewport
+	url: u32  // String
+	epoch_at_zero: u64  // f64
+	utc_offset: u64  // f64
+	root_font_size: u32  // f32
+
+// bake/mod.rs BakedSession, kind 9
+pub record CliBakedSession:
+	plan: u32  // Plan
+	tree: u32  // StyleTree
+	frames: u32  // HashMap<ViewId, Frame>
+	roots: u32  // Vec<ViewId>
+	sites: u32  // HashMap<ViewId, NodesId>
+	journal: u32  // Vec<String>
+	resource_sources: u32  // Vec<ResourceSource>
+	resources: u32  // Vec<Option<Value>>
+	resource_args: u32  // Vec<Option<Vec<Value>>>
+	resource_is_placeholder: u32  // Vec<bool>
+	resource_pending: u32  // Vec<bool>
+	resource_reads_store: u32  // Vec<bool>
+	resource_draws_entropy: u32  // Vec<bool>
+	bake_warnings: u32  // Vec<String>
+	viewport: u32  // viewport::Viewport
+	epoch_at_zero: u64  // f64
+	utc_offset: u64  // f64
+	root_font_size: u32  // f32
+	eval: u32  // BakeEval
+
+// bake/mod.rs BakeFrame, kind 10
+// 0 When region:u32, slots:HashMap<u32, Value>
+// 1 Row region:u32, item:Value, index:usize, slots:HashMap<u32, Value>
+// 2 Bound region:u32, value:Value, slots:HashMap<u32, Value>
+// 3 ComponentUse def_id:u32, carrier_region:u32, slot_arm:Option<ArmsId>, args:HashMap<u32, Code>, values:HashMap<u32, Value>, slots:HashMap<u32, Value>
+pub record CliBakeFrame:
+	tag: u32
+	first: u32
+	count: u32
+
+// bake/mod.rs BakeEval, kind 11
+pub record CliBakeEval:
+	slots: u32  // Vec<Value>
+	resources: u32  // Vec<Option<Value>>
+	pending_resources: u32  // Vec<bool>
+	current_resources: u32  // Vec<bool>
+	failed_resources: u32  // Vec<Option<(String, String, String)>>
+	routes: u32  // Option<Rc<Routes>>
+	now_ms: u64  // f64
+	derives: u32  // Vec<Option<Rc<[Step]>>>
+	cached_derives: u32  // RefCell<Vec<Option<Value>>>
+
+// bake/tree.rs TreeBuilder, kind 12
+pub record CliTreeBuilder:
+	plan: u32  // &'a Plan
+	eval: u32  // &'a BakeEval
+	ops: u32  // Vec<Op>
+	next_id: u32  // ViewId
+	roots: u32  // Vec<ViewId>
+	sites: u32  // HashMap<ViewId, NodesId>
+	journal: u32  // Vec<String>
+	children_by_parent: u32  // HashMap<(Option<NodesId>, Option<ArmsId>), Vec<ChildItem>>
+	slots_by_owner: u32  // HashMap<ArmsId, Vec<SlotsId>>
+	each_by_parent: u32  // Vec<Option<RegionsId>>
+
+// build/ts.rs BuiltTs, kind 13
+pub record CliBuiltTs:
+	bundle: u32  // String
+	manifest: u32  // String
+	bytecode: u32  // Option<Vec<u8>>
+
+// build_advice.rs Advised, kind 14
+pub record CliAdvised:
+	compiled: u32  // Warned
+	surfaces: u32  // Found<SurfaceFindings>
+	clocks: u32  // Vec<CompileError>
+
+// cache.rs CachedFileUnit, kind 15
+pub record CliCachedFileUnit:
+	file: u32  // Arc<File>
+	summary: u32  // Arc<FileRefSummary>
+
+// cache.rs FileLoad, kind 16
+pub record CliFileLoad:
+	before: u64
+	evicted: u32  // HashMap<FileKey, CachedFileUnit>
+
+// cache.rs CacheStats, kind 17
+pub record CliCacheStats:
+	file_hits: u64
+	file_misses: u64
+	design_hits: u64
+	design_misses: u64
+	data_hits: u64
+	data_misses: u64
+
+// cache.rs SessionCache, kind 18
+pub record CliSessionCache:
+	tick: u64
+	files: u32  // HashMap<FileKey, Entry<CachedFileUnit>>
+	designs: u32  // HashMap<[u8; 32], Entry<Arc<forma::Design>>>
+	data: u32  // HashMap<(PathBuf, [u8; 32]), Entry<Arc<str>>>
+	stats: u32  // CacheStats
+
+// collection.rs CompiledCollection, kind 19
+pub record CliCompiledCollection:
+	envelope: u32  // Vec<u8>
+	plan: u32  // CollectionPlan
+	map: u32  // SourceMap
+	directory: u32  // PathBuf
+
+// collection.rs PortCompiled, kind 20
+// 0 Ordinary arg0:Plan, arg1:SourceMap
+// 1 Collection arg0:CompiledCollection
+pub record CliPortCompiled:
+	tag: u32
+	first: u32
+	count: u32
+
+// cx.rs CompileCx, kind 21
+pub record CliCompileCx:
+	contract_overlays: u32  // BTreeMap<PathBuf, Arc<str>>
+	design_overlay: u32  // Option<(PathBuf, Arc<str>)>
+	policy: u32  // Option<ActivePolicy>
+	cache: u32  // Option<&'a mut SessionCache>
+	retention: u32  // Option<RetentionState>
+	verification_entry: u32  // Option<PathBuf>
+	observed_paths: u32  // Option<&'a mut Vec<PathBuf>>
+	diagnostic_sources: u32  // Option<BTreeMap<PathBuf, Arc<str>>>
+
+// declaration.rs Refusal, kind 22
+// 0 AtUse arg0:String
+// 1 AtDeclaration arg0:Vec<crate::PreflightDiagnostic>
+pub record CliDeclarationRefusal:
+	tag: u32
+	first: u32
+	count: u32
+
+// declaration.rs Declaration, kind 23
+pub record CliPackageDeclaration:
+	file: u32  // File
+	requirements: u32  // Option<crate::preflight::PackageRequirements>
+	implementations: u32  // Vec<Endorsed>
+
+// declaration/files.rs DeclarationFiles, kind 24
+pub record CliDeclarationFiles:
+	texts: u32  // BTreeMap<PathBuf, Arc<str>>
+	boundary: u32  // Option<PathBuf>
+	opens: u32  // usize
+
+// declaration/implementation.rs Endorsed, kind 25
+pub record CliEndorsed:
+	subpath: u32  // String
+	file: u32  // PathBuf
+	json: u32  // Value
+	digest: u32  // String
+
+// edits.rs FixApplicability, kind 26
+// 0 MachineApplicable
+// 1 PossiblyWrong
+// 2 None
+pub record CliFixApplicability:
+	tag: u32
+	first: u32
+	count: u32
+
+// edits.rs TextReplacement, kind 27
+pub record CliTextReplacement:
+	start: u32  // usize
+	end: u32  // usize
+	text: u32  // String
+
+// edits.rs FileReplacement, kind 28
+pub record CliFileReplacement:
+	file: u32  // String
+	revision: u32  // String
+	replacements: u32  // Vec<TextReplacement>
+
+// edits.rs DiagnosticFix, kind 29
+pub record CliDiagnosticFix:
+	title: u32  // String
+	applicability: u32  // FixApplicability
+	files: u32  // Vec<FileReplacement>
+
+// edits.rs CheckDiagnostic, kind 30
+pub record CliCheckDiagnostic:
+	error: u32  // CompileError
+	hole: u32  // Option<contract_types::HoleInfo>
+	fixes: u32  // Vec<DiagnosticFix>
+
+// edits.rs CheckReport, kind 31
+pub record CliCheckReport:
+	file: u32  // String
+	ok: u8  // bool
+	diagnostics: u32  // Vec<CheckDiagnostic>
+	files: u32  // BTreeMap<String, String>
+
+// forma_check.rs Job, kind 32
+pub record CliJob:
+	root: u32  // PathBuf
+	dir: u32  // PathBuf
+	key: u32  // String
+	inputs: u32  // Vec<PathBuf>
+	manifests: u32  // Vec<PathBuf>
+	print: u32  // String
+
+// forma_check.rs Checker, kind 33
+pub record CliChecker:
+	worker: u32  // Option<Worker>
+	sent: u32  // Option<Job>
+	verdicts: u32  // HashMap<String, Verdict>
+	done: u32  // Vec<(String, String, bool)>
+
+// forma_contract.rs ContractOp, kind 34
+// 0 SetState style:String, state:String, row:String, value:String
+// 1 UnsetState style:String, state:String, row:String
+// 2 SetRowAt arg0:crate::forma_rows::AtRow
+// 3 SetStyleRow style:String, row:String, value:String
+// 4 AddParam arg0:crate::forma_param_lines::ParamLine
+// 5 RemoveParam component:String, name:String
+pub record CliContractOp:
+	tag: u32
+	first: u32
+	count: u32
+
+// forma_levels.rs Step, kind 35
+pub record CliStep:
+	level: u32  // &'static str
+	name: u32  // String
+
+// forma_levels.rs Designs, kind 36
+pub record CliDesigns:
+	file: u32  // &'a str
+	app: u32  // Option<exact_forma::Design>
+	packages: u32  // Vec<(&'a contract_syntax::DesignSource, exact_forma::Design)>
+	app_params: u32  // &'a AppParams
+	roles: u32  // Vec<String>
+	lines: u32  // std::cell::OnceCell<std::collections::HashMap<String, usize>>
+	names: u32  // std::cell::OnceCell<Names>
+
+// forma_levels.rs Names, kind 37
+pub record CliNames:
+	params: u32  // std::collections::HashMap<String, usize>
+	app: u32  // std::collections::HashMap<String, (bool, usize)>
+	roles: u32  // std::collections::HashMap<String, (bool, usize)>
+	packages: u32  // std::collections::HashMap<String, (usize, bool, usize)>
+
+// forma_param_lines.rs ParamLine, kind 38
+pub record CliParamLine:
+	component: u32  // String
+	name: u32  // String
+	kind: u32  // String
+	default_id: u32  // String
+	attrs: u32  // Vec<(String, String)>
+
+// forma_params.rs AppParams, kind 39
+pub record CliAppParams:
+	tokens: u32  // Vec<ParamToken>
+	library: u32  // Vec<(String, String, contract_lower::anatomy::Described)>
+	identities: u32  // Vec<String>
+	files: u32  // Vec<String>
+	paths: u32  // Vec<std::path::PathBuf>
+	failed: u8  // bool
+	packages: u32  // Vec<contract_syntax::DesignSource>
+	inline_bit: u8  // bool
+	package_roots: u32  // Vec<std::path::PathBuf>
+	shown_index: u32  // ShownIndex
+
+// forma_params.rs ShownIndex, kind 40
+pub record CliShownIndex:
+	arg0: u32  // std::sync::OnceLock<params::Shown>
+
+// forma_rows.rs AtRow, kind 41
+pub record CliAtRow:
+	line: u32
+	col: u32
+	sha256: u32  // String
+	row: u32  // String
+	state: u32  // Option<String>
+	value: u32  // String
+
+// forma_rows.rs Refusal, kind 42
+pub record CliRowRefusal:
+	message: u32  // String
+	line: u32
+	col: u32
+
+// forma_scrub.rs Base, kind 43
+pub record CliBase:
+	files: u32  // BTreeMap<String, String>
+	snap: u32  // Snapshot
+	exprs: u32  // Option<Vec<(String, bool)>>
+	retention: u32  // Option<exact_forma::Retention>
+	key: u32  // String
+	params: u32  // std::rc::Rc<contract::forma_params::AppParams>
+
+// forma_walk.rs Walk, kind 44
+pub record CliWalk:
+	files: u32  // Vec<Read>
+	modules: u32  // Vec<(PathBuf, Option<PathBuf>)>
+	manifests: u32  // Vec<(PathBuf, Option<String>)>
+	key: u32  // String
+	design: u32  // String
+	owned: u32  // (Vec<String>, bool)
+	graph: u32  // contract::SourceGraph
+	base: u32  // Option<contract::GraphBase>
+	once: u8  // bool
+	checked: u64
+
+// functions.rs Row, kind 45
+pub record CliRow:
+	call: u32  // String
+	rule: u32  // String
+	example: u32  // String
+
+// functions.rs Function, kind 46
+pub record CliFunction:
+	name: u32  // String
+	signature: u32  // Option<String>
+	rows: u32  // Vec<Row>
+
+// gallery.rs Cell, kind 47
+pub record CliCell:
+	component: u32  // String
+	identity: u32  // String
+	values: u32  // Vec<(String, String)>
+	varied: u32  // Option<(String, String)>
+	refused: u32  // Option<String>
+
+// gallery.rs Gallery, kind 48
+pub record CliGallery:
+	source: u32  // PathBuf
+	cells: u32  // Vec<Cell>
+
+// gallery/inert.rs Inert, kind 49
+pub record CliInert:
+	names: u32  // BTreeMap<Signature, String>
+
+// gallery/inert.rs Sink, kind 50
+// 0 Image
+// 1 PathData
+pub record CliSink:
+	tag: u32
+	first: u32
+	count: u32
+
+// grants/literals.rs Lit, kind 51
+pub record CliLit:
+	text: u32  // String
+	joined: u8  // bool
+	grant: u8  // bool
+
+// lib.rs BakeError, kind 52
+// 0 Runner arg0:BakeRunError
+// 1 Lint id:&'static str, message:String, site:Option<exact_plan::NodesId>
+pub record CliBakeError:
+	tag: u32
+	first: u32
+	count: u32
+
+// lib.rs RelatedLocation, kind 53
+pub record CliRelatedLocation:
+	span: u32  // Span
+	file: u32  // Option<PathBuf>
+	note: u32  // String
+
+// lib.rs CompileError, kind 54
+pub record CliCompileError:
+	pass: u32  // &'static str
+	id: u32  // String
+	message: u32  // String
+	span: u32  // Span
+	file: u32  // Option<Box<Path>>
+	related: u32  // Box<[RelatedLocation]>
+
+// lib.rs SurfaceFindings, kind 55
+pub record CliSurfaceFindings:
+	findings: u32  // Vec<CompileError>
+	newer: u32  // Option<PathBuf>
+
+// lowered.rs CheckedDiagnostics, kind 56
+pub record CliCheckedDiagnostics:
+	holes: u32  // TypedHoles
+	texts: u32  // BTreeMap<PathBuf, std::sync::Arc<str>>
+
+// manifest.rs Manifest, kind 57
+pub record CliManifest:
+	json: u32  // serde_json::Value
+	id: u32  // String
+	name: u32  // String
+	declared: u8  // bool
+
+// manifest.rs EventStream, kind 58
+pub record CliEventStream:
+	on_event: u32  // String
+	on_open: u32  // Option<String>
+	on_end: u32  // Option<String>
+	idle_ms: u32  // Option<u64>
+
+// manifest.rs CapturedManifest, kind 59
+pub record CliCapturedManifest:
+	bytes: u32  // Option<&'a [u8]>
+	generated: u8  // bool
+
+// manifest/activities.rs Activity, kind 60
+pub record CliActivity:
+	kind: u32  // String
+	title: u32  // Option<String>
+	description: u32  // Option<String>
+	component: u32  // String
+	state: u32  // String
+	preview: u32  // Value
+	push: u8  // bool
+	frequent: u8  // bool
+
+// manifest/auth.rs AuthManifest, kind 61
+pub record CliAuthManifest:
+	issuer: u32  // String
+	authorization_endpoint: u32  // String
+	token_endpoint: u32  // String
+	client_id: u32  // String
+	scopes: u32  // Vec<String>
+	callback: u32  // String
+	secret: u32  // String
+
+// manifest/auth.rs WebAuth, kind 62
+pub record CliWebAuth:
+	issuer: u32  // String
+	session: u32  // String
+	sign_in: u32  // String
+	sign_out: u32  // String
+
+// manifest/watch.rs WatchEntry, kind 63
+pub record CliWatchEntry:
+	source: u32  // String
+	component: u32  // String
+
+// manifest/widgets.rs Widget, kind 64
+pub record CliWidget:
+	kind: u32  // String
+	title: u32  // Option<String>
+	description: u32  // Option<String>
+	families: u32  // Vec<String>
+	watch_families: u32  // Vec<String>
+	component: u32  // String
+	props: u32  // String
+	refresh: u32  // String
+	requires_secrets: u8  // bool
+	preview: u32  // Value
+	configuration: u32  // Option<Configuration>
+
+// manifest/widgets.rs Configuration, kind 65
+pub record CliConfiguration:
+	title: u32  // String
+	description: u32  // Option<String>
+	parameters: u32  // Vec<Parameter>
+
+// manifest/widgets.rs Parameter, kind 66
+pub record CliParameter:
+	name: u32  // String
+	title: u32  // String
+	values: u32  // Vec<(String, String)>
+	default_id: u32  // String
+
+// map.rs SourceMap, kind 67
+pub record CliSourceMap:
+	sites: u32  // std::sync::Arc<Sites>
+	sources: u32  // std::sync::Arc<Sources>
+	snapshot_input: u32  // Option<std::sync::Arc<(std::path::PathBuf, contract_syntax::File)>>
+	graph_base: u32  // std::sync::Arc<crate::sources::GraphBase>
+	event_streams: u32  // Result<Vec<(String, crate::EventStream)>, String>
+	wrote_notfound: u8  // bool
+	collection: u32  // Option<Span>
+
+// map.rs PublicationDeclarations, kind 68
+pub record CliPublicationDeclarations:
+	text: u32  // String
+	replay: u8  // bool
+	widget_sources: u32  // Option<exact_plan::Plan>
+
+// map.rs DevelopmentLocation, kind 69
+pub record CliDevelopmentLocation:
+	path: u32  // String
+	range: u32  // [u32; 2]
+	position: u32  // [u32; 4]
+
+// map.rs ComponentLocations, kind 70
+pub record CliComponentLocations:
+	paths: u32  // Vec<std::path::PathBuf>
+	ranges: u32  // Vec<UseLocation>
+
+// map.rs DevelopmentTable, kind 71
+pub record CliDevelopmentTable:
+	plan_digest: u32  // [u8; 32]
+	entries: u32  // std::collections::BTreeMap<(u8, u64), DevelopmentLocation>
+	contract_revision: u32  // Option<String>
+
+// migrate_styles/css.rs Value, kind 72
+pub record CliCssValue:
+	text: u32  // String
+	changed: u8  // bool
+	reads: u32  // BTreeSet<String>
+	first: u32  // Kind
+	last: u32  // Kind
+
+// module_targets.rs PackageStep, kind 73
+pub record CliPackageStep:
+	specifier: u32  // String
+	view: u8  // bool
+	from_app: u8  // bool
+	within: u32  // String
+
+// module_targets.rs SavedPackage, kind 74
+pub record CliSavedPackage:
+	name: u32  // String
+	digest: u32  // String
+	operations: u32  // BTreeSet<String>
+	events: u32  // BTreeSet<(String, String)>
+	path: u32  // Vec<PackageStep>
+	implementations: u32  // BTreeMap<String, String>
+	web_provider: u32  // Option<ProviderIdentity>
+	selected_provider: u32  // Option<Result<WebProvider, String>>
+	owner_id: u32  // Option<String>
+
+// module_targets.rs ProviderIdentity, kind 75
+pub record CliProviderIdentity:
+	name: u32  // String
+	digest: u32  // String
+
+// module_targets.rs WebProvider, kind 76
+pub record CliWebProvider:
+	identity: u32  // ProviderIdentity
+	file: u32  // PathBuf
+	declaration: u32  // Value
+
+// native/packages.rs Bound, kind 77
+pub record CliBound:
+	extension: u32  // String
+	root: u32  // PathBuf
+	class: u32  // String
+
+// native/slot.rs NativeSlot, kind 78
+pub record CliNativeSlot:
+	package: u32  // String
+	declaration: u32  // PathBuf
+	root: u32  // PathBuf
+	class: u32  // String
+	native: u32  // Value
+
+// native/slot.rs NativeSelection, kind 79
+pub record CliNativeSelection:
+	slot: u32  // Option<NativeSlot>
+	watched: u32  // Vec<PathBuf>
+
+// package_views.rs PackageView, kind 80
+pub record CliPackageView:
+	tag: u32  // String
+	extension: u32  // String
+	package: u32  // String
+	displayed: u8  // bool
+	binds: u32  // Vec<String>
+	agent: u32  // String
+	declared: u32  // contract_lower::DeclaredView
+
+// package_views.rs DeclarationError, kind 81
+pub record CliDeclarationError:
+	id: u32  // &'static str
+	message: u32  // String
+
+// preflight.rs PreflightDiagnostic, kind 82
+pub record CliPreflightDiagnostic:
+	code: u32  // String
+	file: u32  // PathBuf
+	pointer: u32  // String
+	remedy: u32  // String
+	name: u32  // Option<String>
+
+// preflight.rs ModuleRequirements, kind 83
+pub record CliModuleRequirements:
+	operations: u32  // Vec<ModuleOperation>
+	config: u32  // LegacyConfig
+	slices: u32  // BTreeMap<String, Requirements>
+	target_refusals: u32  // BTreeMap<String, String>
+	target_requirements: u32  // BTreeMap<String, Requirements>
+
+// preflight.rs ModuleOperation, kind 84
+pub record CliModuleOperation:
+	operation: u32  // Operation
+	slice: u32  // String
+
+// preflight.rs Operation, kind 85
+pub record CliOperation:
+	name: u32  // String
+	grants: u32  // Vec<GrantSpec>
+	alternatives: u32  // Vec<String>
+
+// preflight.rs PackageRequirements, kind 86
+// 0 Module arg0:ModuleRequirements
+// 1 Interface arg0:InterfaceRequirements
+pub record CliPackageRequirements:
+	tag: u32
+	first: u32
+	count: u32
+
+// preflight.rs InterfaceRequirements, kind 87
+pub record CliInterfaceRequirements:
+	config: u32  // LegacyConfig
+	operations: u32  // Vec<Operation>
+
+// preflight.rs LegacySetting, kind 88
+pub record CliLegacySetting:
+	required: u32  // Value
+	missing: u32  // Option<String>
+	kind: u32  // String
+
+// preflight.rs PackageUse, kind 89
+pub record CliPackageUse:
+	name: u32  // &'a str
+	metadata: u32  // Option<&'a PackageRequirements>
+	operations: u32  // BTreeSet<&'a str>
+
+// preflight.rs Issues, kind 90
+pub record CliIssues:
+	path: u32  // &'a Path
+	diagnostics: u32  // &'a mut Vec<PreflightDiagnostic>
+
+// resolve.rs Origin, kind 91
+// 0 App
+// 1 Package name:String, version:String, root:PathBuf, manifest:PathBuf
+// 2 Builtin
+// 3 Pinned arg0:String
+pub record CliOrigin:
+	tag: u32
+	first: u32
+	count: u32
+
+// resolve.rs Resolved, kind 92
+pub record CliResolved:
+	key: u32  // PathBuf
+	builtin: u32  // Option<&'static str>
+	origin: u32  // Origin
+
+// resolve.rs ResolveInputs, kind 93
+pub record CliResolveInputs:
+	policy: u32  // Option<&'a mut crate::workspace_policy::ActivePolicy>
+	contract_overlays: u32  // Option<&'a BTreeMap<PathBuf, Arc<str>>>
+
+// resolve.rs Unreadable, kind 94
+// 0 Path arg0:PathBuf
+// 1 Export arg0:String
+pub record CliUnreadable:
+	tag: u32
+	first: u32
+	count: u32
+
+// resolve.rs PackageDesign, kind 95
+pub record CliPackageDesign:
+	path: u32  // PathBuf
+	named: u8  // bool
+	name: u32  // String
+
+// resolved_use.rs Frame, kind 96
+pub record CliUseFrame:
+	region: u32  // Option<u32>
+	item: u32  // Option<Value>
+	bound: u32  // Option<Value>
+
+// resolved_use.rs UseViews, kind 97
+pub record CliUseViews:
+	plan: u32  // &'p Plan
+	uses: u32  // OnceCell<BTreeMap<ArmsId, Vec<ComponentUsesId>>>
+
+// resolved_use.rs EnclosingArm, kind 98
+pub record CliEnclosingArm:
+	id: u32  // ArmsId
+	use_id: u32  // Option<ComponentUsesId>
+
+// resolved_use.rs ResolvedNode, kind 99
+pub record CliResolvedNode:
+	views: u32  // &'a UseViews<'p>
+	node: u32  // NodesId
+	use_id: u32  // Option<ComponentUsesId>
+	arms: u32  // Vec<EnclosingArm>
+
+// retained.rs Kept, kind 100
+pub record CliKept:
+	file: u32  // File
+	strings: u32  // Option<Arc<Strings>>
+	mapped: u8  // bool
+	types: u32  // Types
+	expanded: u32  // Expanded
+	scan: u32  // Option<contract_lower::DesignScan>
+
+// retained.rs Retained, kind 101
+pub record CliRetained:
+	retention: u32  // Option<exact_forma::Retention>
+	candidates: u32  // Vec<(String, bool)>
+	kept: u32  // Option<Kept>
+	reused: u8  // bool
+	stale: u8  // bool
+	rows: u32  // Vec<contract_lower::rows::Row>
+	paths: u32  // Vec<PathBuf>
+	left: u32  // contract_lower::rows::Left
+
+// retained.rs Stop, kind 102
+// 0 View
+// 1 Refusal
+pub record CliStop:
+	tag: u32
+	first: u32
+	count: u32
+
+// retained.rs RetentionState, kind 103
+pub record CliRetentionState:
+	offered: u32  // Option<Kept>
+	keep: u8  // bool
+	kept: u32  // Option<Kept>
+	reused: u8  // bool
+	stale: u8  // bool
+	paths: u32  // Vec<PathBuf>
+	stop: u32  // StopMode
+	offered_scan: u32  // Option<contract_lower::DesignScan>
+	capture: u32  // LowerCapture
+
+// retained.rs Check, kind 104
+pub record CliCheck:
+	first: u32  // Option<crate::CompileError>
+	reused: u8  // bool
+
+// rust.rs ValueCrate, kind 105
+// 0 DataSeam
+// 1 Plan
+pub record CliValueCrate:
+	tag: u32
+	first: u32
+	count: u32
+
+// rust.rs RustOptions, kind 106
+pub record CliRustOptions:
+	value_crate: u32  // ValueCrate
+	emit_value: u8  // bool
+	emit_sources: u8  // bool
+	emit_json: u8  // bool
+
+// session.rs CompileSession, kind 107
+pub record CliCompileSession:
+	observed_paths: u32  // Option<Vec<PathBuf>>
+	contract_overlays: u32  // BTreeMap<PathBuf, Arc<str>>
+	design_overlay: u32  // Option<(PathBuf, Arc<str>)>
+	workspace_policy: u32  // Option<WorkspacePolicy>
+	retained: u32  // Option<Kept>
+	cache: u32  // SessionCache
+
+// snapshot/entry.rs Entry, kind 108
+pub record CliEntry:
+	declaration: u32  // Declaration
+	plan: u32  // Plan
+	admission: u32  // Option<String>
+
+// snapshot/entry.rs Declaration, kind 109
+// 0 Widget arg0:Widget
+// 1 Activity arg0:Activity
+// 2 Watch arg0:WatchEntry
+pub record CliEntryDeclaration:
+	tag: u32
+	first: u32
+	count: u32
+
+// snapshot/entry.rs RenderEntry, kind 110
+pub record CliRenderEntry:
+	kind: u32  // &'a str
+	component: u32  // &'a str
+	props: u32  // &'a str
+	preview: u32  // &'a Value
+	families: u32  // &'a [String]
+	refresh: u32  // Option<&'a str>
+	configuration: u32  // Option<&'a Configuration>
+
+// sources.rs Sources, kind 111
+pub record CliSources:
+	allow_event_streams: u8  // bool
+	paths: u32  // Vec<PathBuf>
+	origins: u32  // Vec<Origin>
+	imports: u32  // Vec<Import>
+	packages: u32  // Vec<Package>
+	consulted: u32  // Vec<PathBuf>
+	digests: u32  // Vec<String>
+	homes: u32  // Vec<Option<String>>
+	texts: u32  // Vec<std::sync::Arc<str>>
+	manifest: u32  // Option<crate::Manifest>
+	manifest_bytes: u32  // Vec<u8>
+	package_admission: u32  // Vec<crate::module_targets::SavedPackage>
+	linked_locals: u32  // std::collections::BTreeSet<String>
+	absent_package_designs: u32  // HashSet<PathBuf>
+	endorsed: u32  // HashMap<usize, Vec<crate::declaration::Endorsed>>
+	admission_importer: u32  // PathBuf
+	admission_root: u32  // PathBuf
+	admitted_watch: u32  // Option<Box<preflight::Loaded>>
+	entry_names: u32  // HashMap<(Kind, String), String>
+	views: u32  // std::collections::BTreeMap<String, crate::package_views::PackageView>
+	declaration_opens: u32  // usize
+	app_design_source: u32  // Option<usize>
+	motion: u32  // Vec<contract_lower::motion::Site>
+	var_fallbacks: u32  // Vec<(Span, String)>
+
+// sources.rs Import, kind 112
+pub record CliImport:
+	span: u32  // Span
+	kind: u32  // Kind
+	name: u32  // String
+
+// sources.rs Source, kind 113
+pub record CliSource:
+	path: u32  // PathBuf
+	origin: u32  // Origin
+
+// sources.rs Package, kind 114
+pub record CliPackage:
+	name: u32  // String
+	version: u32  // String
+	root: u32  // PathBuf
+	manifest: u32  // PathBuf
+
+// sources.rs SourceGraph, kind 115
+pub record CliSourceGraph:
+	sources: u32  // Vec<Source>
+	packages: u32  // Vec<Package>
+	consulted: u32  // Vec<PathBuf>
+	errors: u32  // Vec<CompileError>
+	owners: u32  // Vec<Package>
+
+// sources/entry_file.rs EntrySource, kind 116
+pub record CliEntrySource:
+	key: u32  // PathBuf
+	text: u32  // String
+
+// sources/library.rs Library, kind 117
+pub record CliLibrary:
+	components: u32  // Vec<String>
+	read: u32  // Vec<PathBuf>
+	packages: u32  // Vec<String>
+
+// sources/members.rs Part, kind 118
+pub record CliPart:
+	component: u32  // usize
+	line: u32  // usize
+	unit: u32  // usize
+
+// sources/refused.rs Refused, kind 119
+pub record CliRefused:
+	errors: u32  // Vec<CompileError>
+	data_words: u32  // Vec<CompileError>
+	hidden: u32  // Vec<(u32, Hidden)>
+	whole: u8  // bool
+
+// sources/tail.rs GraphBase, kind 120
+pub record CliGraphBase:
+	root_key: u32  // PathBuf
+	sources: u32  // Sources
+	base: u32  // Vec<Source>
+	images: u32  // Vec<PathBuf>
+	params: u32  // Vec<contract_lower::params::ParamToken>
+	loaded_identities: u32  // Vec<String>
+	identities: u32  // Vec<String>
+	errors: u32  // Vec<CompileError>
+	app_root: u32  // PathBuf
+
+// sources/uses.rs UseLine, kind 121
+pub record CliUseLine:
+	line: u32  // Option<u32>
+	text: u32  // String
+
+// sources/uses.rs UseFix, kind 122
+pub record CliUseFix:
+	unit: u32  // usize
+	path: u32  // PathBuf
+	lines: u32  // Vec<UseLine>
+	unresolved: u32  // Vec<String>
+	brings: u32  // Vec<usize>
+	error: u32  // CompileError
+
+// symbols.rs PartialSymbols, kind 123
+pub record CliPartialSymbols:
+	json: u32  // String
+	errors: u32  // Vec<CompileError>
+
+// symbols/elements.rs Element, kind 124
+pub record CliElement:
+	tag: u32  // String
+	span: u32  // Span
+	component: u32  // Option<String>
+	attrs: u32  // Vec<ElementAttr>
+
+// symbols/partial.rs Shadow, kind 125
+pub record CliShadow:
+	name: u32  // String
+	component: u32  // Option<String>
+	site: u32  // Option<u32>
+
+// terminal.rs Admission, kind 126
+// 0 Cell
+// 1 Admit
+// 2 Quantize
+pub record CliAdmission:
+	tag: u32
+	first: u32
+	count: u32
+
+// termination.rs Termination, kind 127
+pub record CliTermination:
+	coverage: u32  // Coverage
+	list_sites: u32  // usize
+	list_loops: u32  // usize
+	render_loops: u32  // usize
+	max_list_steps: u64
+	max_render_rows: u64
+	declared_maxima: u32  // usize
+	warnings: u32  // Vec<CompileError>
+
+// termination.rs AppTermination, kind 128
+pub record CliAppTermination:
+	entries: u32  // Vec<EntryTermination>
+	refused: u32  // Vec<String>
+
+// termination.rs EntryTermination, kind 129
+pub record CliEntryTermination:
+	kind: u32  // &'static str
+	name: u32  // String
+	source: u32  // String
+	report: u32  // Termination
+
+// typescript.rs Node, kind 130
+// 0 Number
+// 1 Bool
+// 2 String arg0:Vec<&'a str>
+// 3 Unit
+// 4 Option arg0:Id
+// 5 List arg0:Id
+// 6 Record arg0:&'a str, arg1:Vec<(&'a str, Id)>
+pub record CliTypeNode:
+	tag: u32
+	first: u32
+	count: u32
+
+// typescript.rs Noted, kind 131
+pub record CliNoted:
+	order: u32  // Vec<Id>
+	names: u32  // HashSet<String>
+
+// vnext.rs PureAssertScope, kind 132
+pub record CliPureAssertScope:
+	plan: u32  // &'a Plan
+	derive_cache: u32  // BTreeMap<u32, Value>
+
+// vocab/card.rs TagLine, kind 133
+pub record CliTagLine:
+	tags: u32  // Vec<&'static str>
+	attrs: u32  // Vec<&'static str>
+	events: u32  // Vec<&'static str>
+
+// vocab/card.rs How, kind 134
+pub record CliHow:
+	title: u32  // String
+	rule: u32  // String
+	kind: u32  // String
+	code: u32  // String
+
+// vocab/concepts.rs Concept, kind 135
+pub record CliConcept:
+	name: u32  // &'static str
+	title: u32  // &'static str
+	names: u32  // Vec<&'static str>
+	answer: u32  // &'static str
+
+// workspace_policy.rs WorkspacePolicy, kind 136
+pub record CliWorkspacePolicy:
+	root: u32  // PathBuf
+	max_file_bytes: u64  // usize
+	max_total_read_bytes: u64  // usize
+
+// workspace_policy.rs ActivePolicy, kind 137
+pub record CliActivePolicy:
+	root: u32  // PathBuf
+	max_file_bytes: u64  // usize
+	max_total_read_bytes: u64  // usize
+	total_read_bytes: u64  // usize
+
+// workspace_policy.rs StaticDataReadError, kind 138
+// 0 OutsidePolicyRoot
+// 1 TooLarge limit:usize
+// 2 Io arg0:io::Error
+pub record CliStaticDataReadError:
+	tag: u32
+	first: u32
+	count: u32

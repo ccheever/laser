@@ -19,11 +19,10 @@ encode.lsrk	30	>	>=	At total = MiB - 16, gp_fits rejects even zero uploads becau
 gpu_blur.lsrk	8	<=	<	At x = 1 the conversion gives n = 1 and the ceiling increment is skipped.
 gpu_blur.lsrk	97	>	>=	Every positive-width tile is inside its stripe. Its halo intersects the stripe over at least the tile width, so b > a.
 gpu_blur.lsrk	97	b>a	true	The intersection contains [tx,tx+tw) with tw > 0. The horizontal save always takes this branch.
-journal.lsrk	16	tag==0	true	The draw and blur branches overwrite both words written by the copy branch. Unknown tags return false and publish no output. Tag zero keeps the same two words.
+journal.lsrk	85	>	>=	At start == slab.len no copy fits. Nonzero counts fail the room check and zero counts reject every index. Scissor requests return before this guard. Both variants leave the output untouched.
 passes.lsrk	7	>	>=	At pos = dst.len the second guard sees zero remaining words, fewer than the required four.
 passes.lsrk	59	false	true	The first draw enters with active false and unconditionally assigns glyph from use_glyph before consuming its value.
 passes.lsrk	60	false	true	Starting a render pass resets scratch to false before the first scratch read. Copies and blur commands do not read it.
-raster.lsrk	285	x>prev	true	Distinct sorted event groups have x >= prev. The extra call for equality passes width zero to gp_run, which immediately returns true.
 shaders.lsrk	57	<	<=	All fragment names in the immutable WGSL strings end at an opening parenthesis before the end of the string.
 stroke.lsrk	59	false	true	The segment already pushed four points successfully. Clearing ps retains that capacity, so the second cap point cannot fail to fit.
 uploads.lsrk	27	>	>=	At start = slab.len only empty data fits. Positive pitch and the width bound require at least one byte.

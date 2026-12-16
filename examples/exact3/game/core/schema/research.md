@@ -885,3 +885,223 @@ reconciled [evidence.json](evidence.json) with the test logs.
 The group ledger accepted all 166 paths. The offline repository
 gate passed 22 size tests, issue formatting and 2,305 references
 in 337 LLP documents. These results are from Linux x86-64.
+
+## Audit follow-up on 03cc742837
+
+The [audit response](AUDIT-RESPONSE.md) records the new P8 witness.
+Skipping the first initializer originally passed 57 of 57 relevant
+tests. On the full updated replay it passed 208 of 209. The only
+failure was the new inclusive starting-index case. P3 and N6 each
+passed 209/209 in separate three-arm runs. The payload read rejects
+a stale root before writing regardless of the initial redundant
+check. The generation table limits the count before the saturation
+value could change the decision.
+
+The original engine sample missed an independent malformed UTF-8
+input for the two names of a denial. Replacing the disjunction
+with a conjunction survived. A valid name paired with an invalid
+capability and the converse now both fail the altered guard. The
+test also checks a valid exact buffer and a short one. The registry
+and engine samples refused 40/40 each. Only these two implementations
+gained K witnesses. The [sample ledger](mutation-inputs.tsv) pairs
+each of the retained results with the matching archived evidence
+and the entire Exact3 source tree, including vendored sources.
+
+### Cold resource digests
+
+A resource is a single byte string for the purpose of the hash.
+Reapplying gd_hash_bytes to each window produced a length prefix
+for every piece. The split test caught that error. The final code
+enters the full length with gd_word just once, then uses gd_hash_raw
+for each window. Six u64 state words hold the unfinalized digest
+and partial word. The scratch adapter passes at most 64 KiB on
+each call, including an empty final input if needed. The count,
+digest computation and pending bytes are all in K. The cache and
+the typed encoder belong to Resources. A cache hit reuses the cell
+and a paged callback still provides its own digest.
+
+The stream test splits a 17-byte string at every position with
+an empty intermediate update. A 2^32 prefix is checked separately
+without allocating a four GiB value. A million Rust comparisons
+include lengths 65,535 through 65,537. The integrated engine
+probe reads a cold Source and then reads the same cache entry.
+Changing the returned hash must change both observations.
+
+### New comparisons and controls
+
+The extra decoder population covers bool, u8, i16, u32, u64, f32,
+f64, an optional two-byte array, a list of optional u16s and a
+tagged enum. Every type receives thirteen fixed inputs and 140,000
+generated ones. The comparison uses the full DecodeError on refusal
+and re-encodes accepted values canonically. The scalar argument
+comparison separately compares NaNs by class. A further two million
+cases check saved ordinals and supplied initializer selection,
+including derived columns, repeated identifiers and an exhausted
+start index.
+
+For each instrumented entry the harness first records stock Rust's
+answer and requires the integrated answer to match. It then changes
+the first K result and requires a particular caller-visible difference.
+The second build includes the original Rust bodies. In each process
+exactly one fallback is enabled. Its K result is still altered and
+observed, but the original result reaches the caller. The difference
+must vanish. The negative build is removed before compiling the
+unmodified test suites. The custom saved-row differential continues
+to exercise arbitrary registered decoders through a scratch Store.
+
+### Cost and portability
+
+The Rust-free schema build approved 743 sites with 498 residual
+on each architecture. This gained 17 approvals, and the same 17
+appeared in the aggregate build with 7,441 of 13,367 approved on
+each target. The aggregate Wasm exported all 886 public functions.
+The compiler was 3214567e. The [nine pairs](oracle/bench.csv) for
+128,000 Drift lookups had median times of 1.856 ms in Rust and
+6.426 ms in K, with a median paired ratio of 3.45. Every checksum
+was 688,000. The lookup loop used no heap scratch. The K table
+borrowed 960 descriptor bytes. The sample variance on the shared
+host precludes a reliable comparison between successive runs.
+
+I compared the eight pinned private inputs with all 36 files in
+Base 007. None matched. The three Base files from the core join
+matched the newest snapshot by content. In an isolated negative
+test I gave the same snapshot a new number, then changed each
+of these eleven source files one at a time. The new label alone
+passed and every changed file was rejected.
+
+The ignored declaration warning still fails when selected explicitly.
+I ran the same case in a fresh locked build of the untouched Rust
+workspace and in the integrated suite. Both exited 101. From the
+panic location through the expected path the assertions match byte
+for byte. The caller at core/tests/declarations.rs:348:9 observes
+core/src/warn.rs where it expects core/tests/declarations.rs.
+The named callback control passed, while the stored callback,
+World loan and missing caller location reproducers still fail.
+
+The completed Linux check from a clean source export of 586287aa16
+passed 209/209 on the three native arms and Wasm, 887 core cases
+with 19 ignored and 16 Drift cases. The alternate data entry passed
+six data cases and one derive_names case. All 25 instrumented entries
+detected missing calls, altered answers and stock fallbacks. The
+21,400,130 inputs include the 130 fixed checks. Each of six million
+scalar inputs has a paired encoding comparison. All 168 targeted
+changes and eight Camp substitutions were refused. Camp passed on
+both targets and compared 6,300 Pack values and nine resources.
+
+I verified the two tool hashes, five artifact hashes and direct
+imports, rebuilt the replay text and cross-checked the logs with
+the receipt. The ledger accepted 166 paths. The repository checks
+passed 22 size tests, issue formatting and 2,305 document references
+across 337 LLP documents.
+
+## Shared types on aa4e82d684
+
+The six body IDs suffice to test construction, saved sections and
+boundaries together. The original counter test supplies two factories
+of one Rust type. Reversing them changes the first lookup. Sorting
+the arena in place would make this depend on save order. Instead the
+K session stores slot numbers in a six-entry name index. The load
+uses a second arena since a trailing-byte error occurs after the
+callback can have changed its slot. The original callback comparison
+includes the exact failing slot, position, error offset and published
+bytes after the refusal.
+
+The live run planner consumes the installed Kind. A separate path feeds
+registered shapes to Game Data with a planned bit for each variant and
+capacity for each capped node. The fixed legacy vectors retain their
+original capacity-only transport. A wire declaration needs a header
+of 12 words and eight words per wire byte, even when the decoded tree
+is much smaller. Depth 65 is accepted through the existing structural
+K reader. The detached journal retains the offset and length of each
+canonical row through installation. Its insertion scans earlier rows,
+so large batches may be quadratic. Its live alternate entry installs
+one span at a time. Arbitrary registered decoders still need typed
+dispatch and retain their original ordering in the Store entry.
+
+The engine adapter lends primary and fallback stamps separately.
+The restore floor overrides stamp probes. A fallback whose marks are
+old can still keep a removed row effectively present. K reports work
+for the logical probes. Rust copies the available stamps into arrays
+even for a sparse word, so the counters alone cannot predict runtime.
+The typed World write guard and references returned by Pages require
+the original backing and lifetime. The separate byte read takes a
+K hold, resolves initialized rows and releases it before returning.
+
+The declaration probe pins the prior directory and restores a separate
+edited page. The comparison tracks container depth and sequence index
+while consuming two registered event streams. An option contributes
+no path element. A change of variant names the enum itself. A change
+within a variant includes its tag. Labels come from the same declared
+graph. The retained entry returns only a path, with MAX for no path.
+A million generated pairs gave 367849 different paths, 167210 equal
+values and 464941 failures of Rust's reader. The last two classes both
+map to no path. The earlier differential continues to check the
+formatted values and paths independently.
+
+The aggregate provider identity gate failed before compilation because
+Core's records and three test files lag Game Data. The production shapes,
+values and diagnostics files match. The group uses the published Core
+siblings unchanged. Only the lead can update the aggregate copies.
+
+The separate Gauge replay imports records and shapes directly.
+The current declaration retains the default stream alongside the
+wire nodes. gds_shape_evolved accepts the reordered fields and
+gds_shape_evolve supplies the default false flag. Widening the level
+returns Reshaped. Removing limit returns UnknownField at tag 4. All
+three comparisons passed natively and in the Wasm host.
+
+Nine alternating rounds over the 128000 Drift name lookups gave
+medians of 2010828 ns in Rust and 3127575 ns in K. The median of
+the paired ratios was 1.550. Both use zero lookup scratch. K retains
+960 descriptor bytes. These measurements cover the existing name
+lookup benchmark only.
+
+### Verification of the shared integrations
+
+The clean exported schema check on 511b0b1ae0 passed 220 cases on
+all three native arms and Wasm, 887 Core tests with 19 ignored and
+16 Drift tests. The 28 integrated and closed entries each refused
+an early return, an altered result and the stock answer substituted
+after a successful call. The extra declaration probes, capability
+session, game binding and alternate data entry use their own controls.
+The ignored warning run separately failed the existing authored-site
+assertion at declarations.rs line 348. The adapter reported warn.rs.
+The prior unmodified stock control had the same failure.
+
+The Wire and paired checks were added after the clean run started.
+The final retained tests add a short key buffer, an invalid child
+index, an unequal stream length and an asymmetric reader failure.
+Both capture tests run the asymmetric case before presenting
+two malformed values. Either malformed pair alone can keep a
+mutant comparing failed readers for several minutes. The
+short limits case selects a valid child so an unrelated invalid
+index cannot mask either of the two length guard mutations. The full replay, retained imports
+and 168 substitutions were run again. The final publication step
+also reran the alternate Rust entries, Camp history and its eight
+mutations, the three Gauge migrations and the million generated
+pairs. The original and refreshed receipts agree except for the
+new comparisons and replay source digest. The production library,
+Rust overlays and suite inputs were unchanged by these additions.
+
+Both targets reported 1639 approved and 1506 residual sites. The
+lead's independent joined build on the Core copies emitted native
+and Wasm artifacts and checked all 906 exports. Its provider gate
+remains blocked as reported above.
+
+Only the four new production modules were sampled in this round.
+For makers, declared, windows and retained respectively, kmutate
+refused 35, 35, 38 and 32 of 40. The 20 surviving edits have
+individual explanations in mutation-survivors.tsv. Across all
+13 modules the ledger contains 501 refusals and 27 survivors out
+of 528. The earlier capture sweep was interrupted while processing
+the nonterminating substitution and is excluded. On 9779ea98ad
+the corresponding fault was refused in eight seconds. Both
+mutations of the parallel array length guard were refused too.
+
+The new sample rows identify the archived trees used to reconstruct
+their inputs. The functions selected by the transitive test filter
+match the final replay byte for byte after stripping surrounding
+whitespace. The full final replay included 25 tests that exercise
+retained.lsrk and its helpers. The independent paired run observed
+367849 different values, 167210 equal values and 464941 malformed
+pairs. Equality and malformed input both have no reported path.

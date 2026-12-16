@@ -5,6 +5,8 @@ import shutil
 
 
 PROBES = {
+    "checker": ("checker", {"checker_start":"ct_checker_begin",
+                           "checker_reply":"ct_checker_next"}, ("checker",)),
     "advice": ("advice", {"target":"ct_handler_target", "parameter":"ct_handler_parameter",
                          "record":"ct_advice_record","display":"ct_advice_display"},
                 ("inferred","lexical","checked","component_lookup","advice")),

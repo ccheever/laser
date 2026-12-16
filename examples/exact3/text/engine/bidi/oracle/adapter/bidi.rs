@@ -1,7 +1,4 @@
 const TE_CLASSES: [C;23]=[AL,AN,B,BN,CS,EN,ES,ET,FSI,L,LRE,LRI,LRO,NSM,ON,PDF,PDI,R,RLE,RLI,RLO,S,WS];
-fn isolate(c:C)->bool { engine_k::te_bidi_isolate(c as u32).unwrap() }
-fn removed(c:C)->bool { engine_k::te_bidi_removed(c as u32).unwrap() }
-fn direction(level:u8)->C { TE_CLASSES[engine_k::te_bidi_direction(level as u32).unwrap() as usize] }
 pub fn controls(mode: UnicodeBidi, dir: Direction) -> (&'static str, &'static str) {
     fn decode(value:u32)->&'static str {
         match value {

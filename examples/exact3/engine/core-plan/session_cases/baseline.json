@@ -1,0 +1,139 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "stateless Session::advance",
+  "calls": 700000,
+  "pairs": [
+    {
+      "k": {
+        "ns": 1577167,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "rust": {
+        "ns": 754042,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "rust": {
+        "ns": 754625,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "k": {
+        "ns": 1243917,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "k": {
+        "ns": 1290625,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "rust": {
+        "ns": 710166,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "rust": {
+        "ns": 1296208,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "k": {
+        "ns": 1276042,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "k": {
+        "ns": 1184834,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "rust": {
+        "ns": 819542,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "rust": {
+        "ns": 1019250,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "k": {
+        "ns": 1186750,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1638400,
+        "calls": 700000
+      }
+    },
+    {
+      "k": {
+        "ns": 1443958,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "rust": {
+        "ns": 795375,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "rust": {
+        "ns": 755042,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "k": {
+        "ns": 1482875,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    },
+    {
+      "k": {
+        "ns": 1127583,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      },
+      "rust": {
+        "ns": 755666,
+        "checksum": 5611434587010575680,
+        "peak_bytes": 1654784,
+        "calls": 700000
+      }
+    }
+  ],
+  "median_ratio": 1.6483909226436972
+}

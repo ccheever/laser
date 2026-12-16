@@ -259,11 +259,12 @@ def audit_calls(trace):
     section.update(entries=entries,operations_entered=operations)
 
 def check_bypasses(expected):
-    bypass.seed(crate)
+    entries=bypass.seed(crate)
+    assert len(set(entries))==len(entries)==7
     compiled('rustc','-p','exact-studio','--example','skips','--','-L',abi,'-lstatic=port')
     exe=target/'debug/examples/skips'
     assert run(exe,extra=isolated())==expected
-    for name in ('new','call','worker','drop','revision','text','refuse'):
+    for name in entries:
         p=subprocess.run([exe],env=dict(env,**isolated(),STUDIO_SKIP=name),
                          text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         if name=='new':

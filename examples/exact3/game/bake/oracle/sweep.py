@@ -21,5 +21,10 @@ assert tests
 used=closure(tests)
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as work:
     path=Path(work)/'sweep.lsrk'
-    path.write_text('\n'.join(v for k,v in functions.items() if k in used))
+    fields=Path('fields.lsrk')
+    (path.parent/fields).write_bytes(fields.read_bytes())
+    imports=[line for file in Path('order').read_text().split() for line in Path(file).read_text().splitlines() if line.startswith('from "fields.lsrk"')]
+    body="".join(functions[k] for k in used)
+    imports=[line for line in imports if any(name in body for name in line.split("import ")[1].split(", "))]
+    path.write_text('\n'.join(imports)+'\n'+'\n'.join(v for k,v in functions.items() if k in used))
     subprocess.run([os.environ['LASER'],'test',path],check=True)
