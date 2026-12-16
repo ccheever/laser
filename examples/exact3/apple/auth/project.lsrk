@@ -1,0 +1,71 @@
+// Validate even bytes the second pass discards. Bounds hold the absolute
+// position and the half-open range after URL's single outer C0 trim.
+@export_abi
+pub fn aa_url_range(data: Slice[u8], edit bounds: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if bounds.len<3 or not gr_utf8(data): return false
+	let base=bounds[0]
+	if base>18446744073709551615-as_u64(data.len): return false
+	for i in 0..<data.len:
+		if data[i]>32:
+			if bounds[2]==0: bounds[1]=base+as_u64(i)
+			bounds[2]=base+as_u64(i)+1
+	bounds[0]=base+as_u64(data.len)
+	return true
+
+// A name that decodes to redirect_uri is at most twelve %HH triples.
+fn aa_redirect_name(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires s.len<=36
+	var tmp: FixedArray[u8,72]=fixed_new()
+	let n=oa_decode(s:,edit dst: tmp.as_mut_slice())
+	return gr_eq(a: tmp.as_slice().take(n),b: b"redirect_uri")
+
+// Carry a phase, a pending name length and its bytes between loans.
+// Keep the delimiter after a value so the sheet's trim cannot turn an
+// internal trailing space into a valid redirect. Preserve bare names too.
+@export_abi
+pub fn aa_project(data: Slice[u8], last: bool, edit state: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let key=b"redirect_uri"
+	if state.len<38 or state[0]>4 or state[1]>36: return -4
+	if dst.len<key.len or data.len>dst.len-key.len: return -4
+	var phase=state[0]
+	var size=as_u32(state[1])
+	var n: u32=0
+	for i in 0..<data.len:
+		let c=data[i]
+		if phase==4: break
+		if gr_url_space(c): continue
+		if phase==1:
+			if c!=38 and c!=35 and c!=61:
+				if size<36:
+					state[2+size]=c
+					size+=1
+				else:
+					phase=3
+					size=0
+				continue
+			phase=3
+			if aa_redirect_name(s: state.tail(2).take(size)):
+				for j in 0..<key.len:
+					dst[n]=key[j]
+					n+=1
+				phase=2
+			size=0
+		if phase==0 or phase==2 or c==35:
+			dst[n]=c
+			n+=1
+		if c==35:
+			phase=4
+		else if phase==0:
+			if c==63: phase=1
+		else if c==38:
+			phase=1
+	if last and phase==1 and aa_redirect_name(s: state.tail(2).take(size)):
+		for j in 0..<key.len:
+			dst[n]=key[j]
+			n+=1
+	state[0]=phase
+	state[1]=as_u8(size)
+	return as_i64(n)

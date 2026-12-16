@@ -8,7 +8,7 @@
       "$LASER build $WORK/aa.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libaa.a",
       "$LASER build $WORK/aa.lsrk --target=wasm32 --lean --release -o $WORK/aa.wasm"
     ],
-    "sha256": "161beda1c304f7b04b40dc810a80f12614931f7aa703f4d191c27cacf2cfd98b",
+    "sha256": "75550b49af89e7d32f9579764a583b2a8f261dfaec153cf44e0998c249428cf3",
     "exports": [
       "aa_answer",
       "aa_workspace",
@@ -27,13 +27,16 @@
       "aa_probe",
       "aa_security",
       "aa_sec_success",
-      "aa_sec_step"
+      "aa_sec_step",
+      "aa_url_range",
+      "aa_project"
     ],
     "internal": [
-      "aa_fields"
+      "aa_fields",
+      "aa_redirect_name"
     ],
-    "approved": 915,
-    "residual": 443
+    "approved": 933,
+    "residual": 468
   },
   "rung2": {},
   "rung3": {},

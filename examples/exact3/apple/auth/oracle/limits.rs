@@ -55,5 +55,38 @@ fn main() {
             runs += 1;
         }
     }
+    let cb = "com.exact.notebook:/oauth";
+    for edge in [65536, 131072, 1048576] {
+        for off in [0, 1, 2, 3, 10, 14, 17] {
+            let mut prefix = String::from("https://x/?a=");
+            prefix.push_str(&"x".repeat(edge - prefix.len() - off));
+            for suffix in [
+                "&%72edirect_uri=com.exact.notebook:/oauth",
+                "&%7\t2edirect_uri=com.exact.notebook:/oauth #tail",
+                "&redirect_uri=com.exact.notebook:/oauth &a",
+                "&redirect_uri=com.exact.notebook:/oauth&x&redirect_uri",
+                "&redirect_uri=com.exact.notebook:/oauth\r \0",
+                "💡&redirect_uri=com.exact.notebook:/oauth#ignored",
+            ] {
+                let url = format!(" \t{prefix}{suffix}");
+                assert_eq!(format!("{:?}", sheet_scheme(cb, &url)),
+                           format!("{:?}", stock::sheet_scheme(cb, &url)), "{edge} {off} {suffix}");
+                let mut bytes = url.into_bytes();
+                for invalid in [false, true] {
+                    if invalid { bytes.extend_from_slice(b"#\xff"); }
+                    let mut a = [165; 32];
+                    let mut b = a;
+                    unsafe {
+                        let want = stock::exact_apple_auth_sheet_scheme(cb.as_ptr(), cb.len(),
+                            bytes.as_ptr(), bytes.len(), a.as_mut_ptr(), a.len());
+                        let got = exact_apple_auth_sheet_scheme(cb.as_ptr(), cb.len(),
+                            bytes.as_ptr(), bytes.len(), b.as_mut_ptr(), b.len());
+                        assert_eq!((want, a), (got, b), "{edge} {off} {suffix} {invalid}");
+                    }
+                }
+                runs += 1;
+            }
+        }
+    }
     println!("{runs}");
 }

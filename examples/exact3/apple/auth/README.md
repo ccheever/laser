@@ -18,7 +18,7 @@ files stay unchanged. [Evidence](evidence.json) lists each test and
 |---|---|---|
 | Refusal (Callback, Url, Redirect, Space) | negative sheet results −1 through −4 | K chooses the first refusal |
 | SheetEnd (Callback, Cancelled, Failed), answer | window, answer, codes 0 through 2 | K decides the result and writes the returned callback. Caller takes the published buffer. |
-| sheet_scheme, exact_apple_auth_sheet_scheme | sheet | K validates borrowed UTF-8, callback (oa_url role 3) and authorization URL, counts decoded redirects and publishes a lowercase scheme only on success. Host borrows pointers for the call. |
+| sheet_scheme, exact_apple_auth_sheet_scheme | url_range, project, workspace, sheet | K validates borrowed UTF-8, callback (oa_url role 3) and authorization URL, counts decoded redirects and publishes a lowercase scheme only on success. Host borrows pointers for the call. |
 | ITEM_NOT_FOUND, DUPLICATE_ITEM, INTERACTION_NOT_ALLOWED, MISSING_ENTITLEMENT | status constants | K classifies Security completions. Rust mirrors constants for patterns. |
 | LEASE_FILE, FLIGHT_FILE, LEASE_MARK, lease_directory, flight_file (internal module) | text | K constructs namespace and file names. Caller owns returned strings. |
 | Item {service, account}, SecOps::{copy, add, update, delete} | record requests with two borrowed names and optional bytes | K selects namespace, operation, retries and publication. Host owns the native store and each call's returned bytes. |
@@ -114,11 +114,19 @@ bytes request a copy from the corresponding field or a literal byte.
 No caller-controlled byte is treated as a request. Output capacity and
 the positions in the source strings use host-sized integers.
 
-The sheet URL parser still borrows whole buffers. Its two scratch loans
+The host lends the raw URL to K in parts. On the first pass
+`aa_url_range` checks all UTF-8 and finds the outer trim boundaries
+using u64 offsets. On the second pass `aa_project` copies the URL prefix,
+redirect pairs and delimiters. It drops unrelated fields and the fragment
+body. A 38-byte continuation keeps the phase and a pending encoded name.
+The host treats it as opaque and appends only bytes K published.
+
+The OAuth callback and retained URL still require contiguous u32 slices.
+The two scratch loans
 use 24 times the longer input plus 64, capped at u32::MAX when the
-longer input exceeds 178,956,967 bytes. The sheet returns Space above
-u32::MAX. Neither a clamped workspace nor larger URLs have a parity
-claim. This limit does not apply to `answer`.
+longer retained input exceeds 178,956,967 bytes. The sheet returns Space
+if either retained input exceeds u32::MAX. No parity is claimed where
+scratch is clamped or the Rust URL serializer overflows its own offsets. This limit does not apply to `answer`.
 
 The full check compares the actual adapter to Rust at loan boundaries.
 An optional stress test reuses a buffer to exercise K with more than
@@ -159,29 +167,33 @@ around xcrun to serialize concurrent compiler requests. A Linux run
 cannot qualify either Apple framework. The host tests use an in-process
 double, a local test provider and the original nonprompting macOS probe.
 
-For the separate automatic mutation sample, run
-`TMPDIR="$CARGO_TARGET_DIR/apple_auth/tmp" python3 -B oracle/audit.py`
-after the normal check. The [sample](oracle/mutation-results.tsv) uses
-seed 1, twelve faults in security.lsrk and eight per other implementation.
-The focused runner removes unused declarations and duplicate calls.
-The Keychain sample also replays [two checks](oracle/focused.lsrk)
-from the generated comparison. A service or record can start with a
-dot if it contains another character that is not a dot. An app
-identifier cannot start with a dot.
-The full replay and 54 named mutations in check.sh use the
-assembled providers. A negative test binary also skips individual K
-bindings at runtime and must fail selected tests. A shared provider is
+For a changed K file only, run the separate sample with a fresh
+TMPDIR, for example `python3 -B oracle/audit.py project`. The fast stage
+runs just the selected file's tests and transitive K declarations.
+The full replay runs only on survivors. The [new sample](oracle/project-results.tsv)
+uses seed 1, 40 faults and two jobs. The [older samples](oracle/mutation-results.tsv)
+keep their original pins. The [manifest](oracle/samples.json) records
+the file hashes, including vectors, scripts, joined sources and providers.
+The check verifies the active inputs and result digests. A different
+compiler pin only receives historical credit.
+
+The full replay rejects 62 named changes. The checker enumerates
+runtime imports in the adapter. For each, the selected stock Rust
+test must pass and both a skipped call and a replaced return after
+the real call must fail. On a suite failure the checker compares the
+passing and failing test names with stock and records both sets.
+A shared provider is
 copied byte for byte. The compiler input normalizes indentation and
 includes only the configuration prefix needed from OAuth.
 
 ## Scaffolding
 
-Local K accounts for 342 lines in five implementation files.
-The Rust oracle has 691 lines for vectors, 232 for generated comparisons,
-59 for adapter boundary tests, 32 for the optional stress test and 81
-for the benchmark. The Rust adapter has 760 handwritten lines plus 98
+Local K accounts for 413 lines in six implementation files.
+The Rust oracle has 691 lines for vectors, 245 for generated comparisons,
+92 for adapter boundary tests, 52 for the optional stress test and 81
+for the benchmark. The Rust adapter has 792 handwritten lines plus 98
 reference lines for native interop. These exclude the unchanged tests,
 generated Rust bindings and the five-line Cargo link script. Staging
-and checks use 501 Python lines, 10 JavaScript lines, 12 shell lines
-and 331 K lines of helpers and private probes. The 1,352 lines in
+and checks use 589 Python lines, 10 JavaScript lines, 12 shell lines
+and 394 K lines of helpers and private probes. The 1,352 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.

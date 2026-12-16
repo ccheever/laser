@@ -3,7 +3,7 @@ from pathlib import Path
 from prepare import tree, work, original
 from integrate import integrate
 from framework import framework
-import faults
+import faults, samples
 
 laser = os.environ['LASER']
 report = dict(host=platform.platform(), rust_pin=os.environ.get('EXACT3_PIN') if tree else None,
@@ -24,7 +24,7 @@ def providers():
     print('base text snapshot',latest.name)
     report['base_snapshot']=latest.name
 
-def run(*args, cwd=None, negative=False):
+def run(*args, cwd=None, negative=False, suite=False):
     cmd = shlex.join(map(str,args))
     if cwd: cmd = f'(cd {cwd} && {cmd})'
     for key,value in [('LASER',laser),('WORK',work),('CARGO_TARGET_DIR',work.parent),('RUST_TREE',tree),('CRATE',Path.cwd())]:
@@ -32,6 +32,8 @@ def run(*args, cwd=None, negative=False):
     commands.append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if suite and p.returncode==101 and 'test result: FAILED.' in p.stdout:
+        return p.stdout
     if bool(p.returncode) != negative:
         (work/'failed.log').write_text(p.stdout)
         raise RuntimeError(cmd+'\n'+p.stdout[-6000:])
@@ -76,6 +78,7 @@ def replay():
     global commands
     info=report['rung2']
     commands=info['commands']=[]
+    info['samples']=samples.verify()
     framework(run,info)
     cwd=original()
     run('cargo','build',*cargo,'--release','--example','vectors',cwd=cwd)

@@ -52,3 +52,11 @@ exact_answer	answer_exact	aa_answer	callback.len>dst.len	callback.len>=dst.len
 trailing_space	page_118	aa_sheet	url[end-1]<=32	url[end-1]<32
 loan_split	key_window	aa_window	data[n]>=128	data[n]>128
 dot_tail	key_window	aa_namespace	first and app[0]==46	app[0]==46
+skip_url_validation	project_range	aa_url_range	or not gr_utf8(data)	or false
+trim_space	project_range	aa_url_range	data[i]>32	data[i]>=32
+lose_high_offset	project_range	aa_url_range	base+as_u64(i)+1	as_u64(i)+1
+split_escape	project_encoded	aa_project	var size=as_u32(state[1])	var size: u32=0
+skip_bare	project_duplicate	aa_project	if last and phase==1	if false and phase==1
+fragment_query	project_fragment	aa_project	phase=4	phase=1
+discard_delimiter	project_query	aa_project	phase==0 or phase==2	phase==0 or (phase==2 and c!=38)
+ignore_capacity	project_limits	aa_project	data.len>dst.len-key.len	data.len>dst.len

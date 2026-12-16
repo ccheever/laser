@@ -1,22 +1,19 @@
-"""Reproducible kmutate sample. The full named mutation suite is in check.sh."""
-import csv,os,subprocess,sys
+"""Sweep one changed file. Preserve the output for review before recording."""
+import csv, os, subprocess, sys
 from pathlib import Path
 
-failed=[]
-for group in sys.argv[1:] or ['answer','security','hold','keychain','sheet']:
-    count=12 if group=='security' else 8
+def sweep(group):
+    assert group in Path("sources").read_text().splitlines() and "/" not in group
     out=Path(os.environ['TMPDIR'])/(group+'.tsv')
-    out.unlink(missing_ok=True)
-    cmd=['kmutate',group+'.lsrk','--root','.', '--run','python3 oracle/focus.py '+group,
-         '--max',str(count),'--seed','1','--timeout','1800','--out',str(out)]
+    if out.exists(): sys.exit(f'Review or move {out} first')
+    cmd=['kmutate',group+'.lsrk','--root','.', '--fast','python3 -B oracle/focus.py '+group,
+         '--run','python3 -B oracle/replay.py','--max','40','--jobs','2',
+         '--seed','1','--timeout','1800','--out',str(out)]
     print(*cmd,flush=True)
-    result=subprocess.run(cmd)
-    print(group, result.returncode,flush=True)
-    if out.exists(): print(out.read_text(),flush=True)
+    subprocess.run(cmd,check=True)
+    with out.open() as src: rows=list(csv.DictReader(src,delimiter='\t'))
+    assert len(rows)==40 and all(row['result']=='refused' for row in rows),out
 
-    rows=list(csv.DictReader(out.open(),delimiter='\t')) if out.exists() else []
-    if result.returncode or len(rows)!=count or any(row['result']!='refused' for row in rows):
-        failed.append(group)
-
-if failed:
-    sys.exit('Review the mutation results for '+', '.join(failed))
+if __name__=='__main__':
+    if len(sys.argv)!=2: sys.exit('usage: python3 -B oracle/audit.py NAME_WITHOUT_EXTENSION')
+    sweep(sys.argv[1])
