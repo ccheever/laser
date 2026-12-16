@@ -433,3 +433,14 @@ own that lifetime. A global cache keyed by an address could return stale
 rows. No such cache was added. The prepared-view experiment excludes
 conversion and covers one small plan. Neither this comparison nor the
 map measurement establishes whole-publisher parity with shipping Rust.
+
+
+[observed] The combined ten-group build with the shared inputs exported
+354 functions including 20 from split. Each target had 7,589 approved
+sites and 4,440 residual checks. The embed comparison covered 189 calls.
+The new map and selector bypasses each failed the routed app sharing
+test, then passed on restoration. The [audit response](AUDIT-RESPONSE.md)
+distinguishes the one equivalent selector mutation from the 56 refusals.
+The clean K-only export replayed all 264 cases with no configured Rust
+tree. The patched and original publisher snapshots again matched on
+all 52 files. These checks do not establish full publisher ownership.

@@ -1,7 +1,7 @@
 """Collect independent lane stages and keep failing suites in the ledger."""
 from pathlib import Path
 from collections import Counter
-import csv, hashlib, json, os, re
+import hashlib, json, os, re
 import comparison, integrate, prepare, replay, sweep
 from prepare import work
 
@@ -21,31 +21,11 @@ def audit(run):
 def collect_mutations():
     kept,files=sweep.plan()
     results={k:v['results'] for k,v in kept.items()}
-    with Path('mutation-survivors.tsv').open() as fp:
-        equivalents=list(csv.DictReader(fp,delimiter='\t'))
     survivors=[]
     for stem in files:
-        p=Path(stem+'.lsrk')
-        with (work.parent/'split-audit'/(p.stem+'.tsv')).open() as fp:
-            rows=list(csv.DictReader(fp,delimiter='\t'))
-        source=p.read_text()
-        lines=source.splitlines()
-        expected=[hashlib.sha256(p.read_bytes()).hexdigest()]
-        assert len(rows)==int(os.environ.get("MUTATIONS","8"))>0, (p,len(rows))
-        for row in rows:
-            assert row['file']==p.name and row['source'].strip()==lines[int(row['line'])-1].strip()
-            if row['result']=='refused': continue
-            assert row['result']=='SURVIVED',row
-            matches=[e for e in equivalents if all(e[k]==row[k] for k in ('file','line','was','became'))
-                     and e['sha256']==hashlib.sha256(p.read_bytes()).hexdigest() and e['reason']]
-            assert len(matches)==1 and matches[0] not in survivors,row
-            before,after=matches[0]['change'].split(' to ')
-            assert source.count(before)==1 and before in row['source']
-            expected.append(hashlib.sha256(source.replace(before,after).encode()).hexdigest())
-            survivors.extend(matches)
-        passes=(work.parent/'split-audit'/(p.stem+'.passed')).read_text().splitlines()
-        assert sorted(expected)==sorted(r.split()[0] for r in passes),(p,passes)
-        results[p.name]=[[int(r['line']),r['was'],r['became']] for r in rows if r['result']=='refused']
+        refused,equivalent=sweep.sample(stem,work.parent/'split-audit')
+        results[stem+'.lsrk']=refused
+        survivors.extend(equivalent)
     return dict(mutations=results,equivalent_mutations=survivors)
 
 def joined(ev,record):

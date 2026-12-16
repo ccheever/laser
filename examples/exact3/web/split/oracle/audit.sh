@@ -14,6 +14,9 @@ for file in "$@"; do
     export SPLIT_SOURCE="$file.lsrk" SPLIT_PASSES="$TMPDIR/$file.passed"
     : > "$SPLIT_PASSES"
     kmutate "$file.lsrk" --root . --jobs 1 --max "${MUTATIONS:-8}" --seed 7 \
-        --run './check.sh replay && shasum -a 256 "$SPLIT_SOURCE" >> "$SPLIT_PASSES"' --out "$TMPDIR/$file.tsv" || rc=1
+        --run './check.sh replay && shasum -a 256 "$SPLIT_SOURCE" >> "$SPLIT_PASSES"' --out "$TMPDIR/$file.tsv" || {
+        code=$?
+        if [[ "$code" != 1 ]] || ! python3 -B oracle/sweep.py "$file"; then rc=1; fi
+    }
 done
 exit "$rc"

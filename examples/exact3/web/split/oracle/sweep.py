@@ -1,6 +1,6 @@
 """Carry measurements forward only for unchanged files and their own cases."""
 from pathlib import Path
-import hashlib,json,re
+import csv,hashlib,json,os,re,sys
 import replay
 
 def signature(file):
@@ -37,3 +37,37 @@ def plan():
     keep={k:v for k,v in saved.items() if Path(k).is_file() and v['signature']==signature(Path(k))}
     fresh=[p.stem for p in sorted(Path('.').glob('*.lsrk')) if p.name not in keep]
     return keep,fresh
+
+
+def sample(stem,folder):
+    with Path('mutation-survivors.tsv').open() as fp:
+        equivalents=list(csv.DictReader(fp,delimiter='\t'))
+    survivors=[]
+    p=Path(stem+'.lsrk')
+    with (folder/(p.stem+'.tsv')).open() as fp:
+        rows=list(csv.DictReader(fp,delimiter='\t'))
+    source=p.read_text()
+    lines=source.splitlines()
+    expected=[hashlib.sha256(p.read_bytes()).hexdigest()]
+    assert len(rows)==int(os.environ.get("MUTATIONS","8"))>0, (p,len(rows))
+    for row in rows:
+        assert row['file']==p.name and row['source'].strip()==lines[int(row['line'])-1].strip()
+        if row['result']=='refused': continue
+        assert row['result']=='SURVIVED',row
+        matches=[e for e in equivalents if all(e[k]==row[k] for k in ('file','line','was','became'))
+                 and e['sha256']==hashlib.sha256(p.read_bytes()).hexdigest() and e['reason']]
+        assert len(matches)==1 and matches[0] not in survivors,row
+        before,after=matches[0]['change'].split(' to ')
+        assert source.count(before)==1 and before in row['source']
+        expected.append(hashlib.sha256(source.replace(before,after).encode()).hexdigest())
+        survivors.extend(matches)
+    passes=(folder/(p.stem+'.passed')).read_text().splitlines()
+    assert sorted(expected)==sorted(r.split()[0] for r in passes),(p,passes)
+    refused=[[int(r['line']),r['was'],r['became']] for r in rows if r['result']=='refused']
+    return refused,survivors
+
+if __name__=='__main__':
+    # kmutate exits nonzero on any survivor. Accept that exit only when
+    # the entire sample and every passing source match the recorded proof.
+    _,equivalent=sample(sys.argv[1],Path(os.environ['TMPDIR']))
+    assert equivalent
