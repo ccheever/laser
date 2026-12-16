@@ -39,6 +39,11 @@ def audit():
     assert e['rung1']['ir_hash']==host['ir_hash']
     assert host['compiler']==e['compiler']==json.loads(Path('bench.json').read_text())['compiler']
     assert host['order']['checked_returns']>0 and host['order']['rust_sort_exit']!=0
+    assert len(host['order']['source_returns'])==2 and min(host['order']['source_returns'])>0
+    assert host['order']['source_sort_exit'] and host['order']['source_discard_exit']
+    from integrate import parity
+    assert e['comparison']==parity(e['reference_failures'],e['rung3'])
+    assert e['rung2']['refused'][' or c==92']==2
     assert e['rung2']['parsers']['launch_lists']==sum(5**i for i in range(8))
     assert e['rung2']['parsers']['duplicate_lists']>0
     assert 0<e['rung2']['parsers']['form_controls']<e['rung2']['parsers']['per_entry']

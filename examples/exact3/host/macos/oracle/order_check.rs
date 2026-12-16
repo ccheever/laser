@@ -9,6 +9,10 @@ pub fn note(name: &str) {
     }
 }
 
+pub fn order_returns() -> usize {
+    ORDER_RETURNS.load(Ordering::Relaxed)
+}
+
 pub fn check_order() -> usize {
     let paths: Vec<_> = ["z.swift", "a.swift", "Ä.swift", "a.swift"]
         .iter().map(std::path::PathBuf::from).collect();

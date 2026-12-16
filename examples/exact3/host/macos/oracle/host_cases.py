@@ -18,6 +18,31 @@ def order_control(work):
             raise SystemExit(2)
         raise RuntimeError(control.stderr)
     calls=int(control.stdout)
+    def sources(binary,reverse=False):
+        env=os.environ.copy()
+        env.pop('MAC_REVERSE_ORDER',None)
+        if reverse:env['MAC_REVERSE_ORDER']='1'
+        return subprocess.run(['./'+binary,'sources'],env=env,cwd=work,capture_output=True)
+    measured=[]
+    for reverse in (False,True):
+        actual=sources('host_cases',reverse)
+        if actual.returncode:
+            print(actual.stderr.decode(),flush=True)
+            raise SystemExit(2)
+        measured.append(int(actual.stdout))
+    src=work/'sources.rs'
+    original=src.read_text()
+    site='crate::adapter::ordered(std::mem::take(&mut files))'
+    assert original.count(site)==1
+    exits=[]
+    for discard,reason in [(False,b'bypassed'),(True,b'discarded')]:
+        replacement='{let mut f='+ (site if discard else 'std::mem::take(&mut files)') +';f.sort();f}'
+        src.write_text(original.replace(site,replacement))
+        subprocess.run([*build,'-o','sources-sort'],cwd=work,check=True)
+        trial=sources('sources-sort',discard)
+        assert trial.returncode and b'launch sources '+reason+b' mac_launch_order' in trial.stderr,trial
+        exits.append(trial.returncode)
+    src.write_text(original)
     (work/'order.rs').write_text("""
 pub(crate) fn ordered(mut paths: Vec<std::path::PathBuf>) -> Vec<std::path::PathBuf> {
     paths.sort();
@@ -29,7 +54,8 @@ pub(crate) fn ordered(mut paths: Vec<std::path::PathBuf>) -> Vec<std::path::Path
     assert bypass.returncode and b'ordered bypassed mac_launch_order' in bypass.stderr
     shutil.copyfile('oracle/adapter/order.rs',work/'order.rs')
     (work/'host_abi.rs').write_text(abi)
-    return dict(checked_returns=calls, rust_sort_exit=bypass.returncode)
+    return dict(checked_returns=calls, rust_sort_exit=bypass.returncode,
+                source_returns=measured,source_sort_exit=exits[0],source_discard_exit=exits[1])
 
 
 

@@ -13,6 +13,26 @@ mod adapter {
 }
 include!("sources.rs");
 
+// Exercise the actual sources.rs caller without invoking the cache or
+// calling ordered directly. Invert only the instrumented comparator to
+// distinguish using its result from sorting the same values again in Rust.
+fn source_order() {
+    let app=Path::new("witness");
+    let dir=app.join("modules/test/apple/launch");
+    fs::create_dir_all(&dir).unwrap();
+    for name in ["z.swift","ignored.txt","a.swift","b.swift"] {
+        fs::write(dir.join(name),"").unwrap();
+    }
+    let names=["test".to_string()];
+    let mut expected=reference::sources(app,&names).unwrap();
+    if std::env::var_os("MAC_REVERSE_ORDER").is_some() { expected.reverse(); }
+    let result=sources(app,&names).unwrap();
+    let calls=adapter::order_returns();
+    assert!(calls>0,"launch sources bypassed mac_launch_order");
+    assert_eq!(result,expected,"launch sources discarded mac_launch_order");
+    println!("{calls}");
+}
+
 fn launch() {
     use std::os::unix::{fs::symlink,ffi::OsStrExt};
     let app=Path::new("app");
@@ -117,6 +137,7 @@ fn scale() {
 
 fn main(){
     match std::env::args().nth(1).as_deref() {
+        Some("sources") => return source_order(),
         Some("order") => return println!("{}", adapter::check_order()),
         Some("scale") => return scale(),
         _ => {}

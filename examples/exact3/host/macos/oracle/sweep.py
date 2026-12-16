@@ -15,8 +15,8 @@ for case in tests(core=True):
         cases.append(case)
     elif f'test_mac_{name}_' in case or (name == 'launch' and 'test_mac_valid_' in case):
         cases.append(case)
-if name=="launch":
-    cases.extend("pub fn "+part for part in Path("oracle/protocol.lsrk").read_text().split("pub fn ")[1:] if part.startswith("test_mac_launch_"))
+if name in ("launch","updates"):
+    cases.extend("pub fn "+part for part in Path("oracle/protocol.lsrk").read_text().split("pub fn ")[1:] if part.startswith(f"test_mac_{name}_"))
 with tempfile.TemporaryDirectory() as tmp:
     from vendor import policy
     code = [policy(), Path('vendor/base/text.lsrk').read_text(), Path('bytes.lsrk').read_text()]

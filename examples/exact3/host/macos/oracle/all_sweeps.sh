@@ -15,7 +15,7 @@ for path in "$@"; do
         documents|publish|plist|prebuilt|validate) runner="python3 -B oracle/focused.py $name"; max=40 ;;
         *) runner="python3 -B oracle/focused.py $name"; max=8 ;;
     esac
-    if ! kmutate "$path" --timeout 65 --max "$max" --root . --run "$runner" --out "$TMPDIR/$name.tsv"; then
+    if ! kmutate "$path" --timeout 300 --max "$max" --root . --jobs 2 --fast "$runner" --run './check.sh replay' --out "$TMPDIR/$name.tsv"; then
         result=1
     fi
     if [[ "$name" == prebuilt ]]; then
