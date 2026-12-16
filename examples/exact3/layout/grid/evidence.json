@@ -12,9 +12,45 @@
     "$LASER build $WORK/session.lsrk --owner GdTrackSession --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
     "$LASER build $WORK/sizing.lsrk --owner GdSizing --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsizing.a --json",
     "rustc --version",
-    "printenv K_PIN",
+    "printenv GRID_COMPILER_COMMIT",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "$LASER test $WORK/coverage_test.lsrk --json",
+    "$LASER test $WORK/coverage_refusals.lsrk --json",
+    "$LASER build $WORK/coverage_test.lsrk --target=wasm32 --release --lean -o $WORK/coverage.wasm",
+    "node oracle/table.js $WORK/coverage.wasm",
+    "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
+    "$LASER build $WORK/walk.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libwalk.a --json",
+    "$LASER build $WORK/baselines.lsrk --owner GdBaselineMap --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libbaselines.a --json",
+    "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/coverage/lib.rs -Lnative=$WORK/abi -lstatic=place -lstatic=cells -o $WORK/coverage/libgd_place.rlib",
+    "rustc $WORK/coverage/retire.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_place=$WORK/coverage/libgd_place.rlib -o $WORK/coverage/test",
+    "$WORK/coverage/test",
+    "rustc $WORK/coverage/retire.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_place=$WORK/coverage/libgd_place.rlib -o $WORK/coverage/test",
+    "$WORK/coverage/test",
+    "rustc $WORK/coverage/retire.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_place=$WORK/coverage/libgd_place.rlib -o $WORK/coverage/test",
+    "$WORK/coverage/test",
+    "$LASER test $WORK/walk_test.lsrk --json",
+    "$LASER test $WORK/walk_refusals.lsrk --json",
+    "$LASER build $WORK/walk_test.lsrk --target=wasm32 --release --lean -o $WORK/walk.wasm",
+    "node oracle/table.js $WORK/walk.wasm",
+    "rustc $WORK/traversal/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=walk -o $WORK/traversal/test",
+    "$WORK/traversal/test",
+    "rustc $WORK/traversal/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=walk -o $WORK/traversal/test",
+    "$WORK/traversal/test",
+    "rustc $WORK/traversal/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=walk -o $WORK/traversal/test",
+    "$WORK/traversal/test",
+    "$LASER test $WORK/baseline_test.lsrk --json",
+    "$LASER test $WORK/baseline_refusals.lsrk --json",
+    "$LASER build $WORK/baseline_test.lsrk --target=wasm32 --release --lean -o $WORK/baseline.wasm",
+    "node oracle/table.js $WORK/baseline.wasm",
+    "rustc --edition=2021 -Cpanic=abort $WORK/maps/main.rs -Lnative=$WORK/abi -lstatic=baselines -o $WORK/maps/test",
+    "$WORK/maps/test",
+    "rustc --edition=2021 -Cpanic=abort $WORK/maps/main.rs -Lnative=$WORK/abi -lstatic=baselines -o $WORK/maps/test",
+    "$WORK/maps/test",
+    "rustc --edition=2021 -Cpanic=abort $WORK/maps/main.rs -Lnative=$WORK/abi -lstatic=baselines -o $WORK/maps/test",
+    "$WORK/maps/test",
+    "rustc --edition=2021 -Cpanic=abort $WORK/maps/main.rs -Lnative=$WORK/abi -lstatic=baselines -o $WORK/maps/test",
+    "$WORK/maps/test",
     "python3 oracle/provider_check.py tracks replay",
     "python3 oracle/provider_check.py tracks owner",
     "python3 oracle/provider_check.py sizing replay",
@@ -73,7 +109,11 @@
       "layout/grid/src/oof.rs",
       "layout/grid/src/lib.rs"
     ],
-    "partial": {},
+    "partial": {
+      "layout/grid/src/sizing.rs": [
+        "G7 saturated products differ in release. G1 use of K results and G8 mutation coverage pending. Rust supplies sibling track resolution style repeat and coverage"
+      ]
+    },
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",
@@ -103,7 +143,7 @@
     "support_adapter_rows": 2396
   },
   "base": {
-    "snapshot": "006",
+    "snapshot": "007",
     "sha256": {
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -188,9 +228,9 @@
       "frame/control.lsrk",
       "frame/slots.lsrk"
     ],
-    "approved": 3863,
-    "residual": 2112,
-    "sha256": "abcafb99f0ec6a74086494877c9de456606f9445048a2fd7a8c39fde3ead02f8"
+    "approved": 3958,
+    "residual": 2134,
+    "sha256": "80b3fd67951c79c5166184573f7dd97626e186dbad3b64c2449961835984e532"
   },
   "providers": {
     "tracks": {
@@ -204,9 +244,9 @@
       "sha256": "38705bd95724f84d60c6fee1ca6811c1f4b6cfc628c939b26ac32872001379c4"
     },
     "sizing": {
-      "approved": 380,
-      "residual": 153,
-      "sha256": "15d710abc8db03efd4f02e18f262295a64e13dabb662bfeabcd5f4d542c7500e"
+      "approved": 393,
+      "residual": 154,
+      "sha256": "2fc68a093c897c3b14029c6aab28d879756e400f9784c146fe94a99774dcadee"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -297,7 +337,7 @@
       "full": {
         "host": "macOS-27.2.1-arm64-arm-64bit",
         "commands": [
-          "printenv K_PIN",
+          "printenv GRID_COMPILER_COMMIT",
           "printenv EXACT3_PIN",
           "(cd $RUST_TREE && rustc --version)",
           "$LASER build $WORK/geometry.lsrk --target=native64 --release --lean --emit-abi $WORK --static-lib $WORK/libgd.a --json",
@@ -1024,10 +1064,10 @@
           "printenv EXACT3_PIN",
           "cargo test --target-dir $WORK/place-reference --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
           "rustc --version",
-          "printenv K_PIN",
+          "printenv GRID_COMPILER_COMMIT",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc $CARGO_TARGET_DIR/grid-place-blt4tel6/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+          "rustc $CARGO_TARGET_DIR/grid-place-xxb_l5iu/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
           "$WORK/boundaries",
           "$LASER test $WORK/stock.lsrk --json",
           "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
@@ -1065,7 +1105,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 8640.254
+          "elapsed_ms": 8552.954
         },
         "wasm": 578,
         "audit_controls": {
@@ -1121,11 +1161,11 @@
         ],
         "commands": [
           "rustc --version",
-          "printenv K_PIN",
+          "printenv GRID_COMPILER_COMMIT",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-blt4tel6/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-          "rustc $CARGO_TARGET_DIR/grid-place-blt4tel6/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+          "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-xxb_l5iu/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+          "rustc $CARGO_TARGET_DIR/grid-place-xxb_l5iu/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
           "$WORK/calls",
@@ -1162,7 +1202,7 @@
         "commands": [
           "./check.sh owner",
           "rustc --version",
-          "printenv K_PIN",
+          "printenv GRID_COMPILER_COMMIT",
           "printenv EXACT3_PIN",
           "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
           "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=place -lstatic=cells -o $WORK/abi/libgd_place.rlib",
@@ -1216,18 +1256,18 @@
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "rung1": {
-        "approved": 380,
-        "residual": 153,
-        "source_sha256": "15cd60884bf1a81aa458748ff442ec450733ef2c6a7c1cf74d9cd01037be1be5",
+        "approved": 393,
+        "residual": 154,
+        "source_sha256": "756a1b55ae0804bce48820e1ed7eeca1349baa59628f3381fd498e31ddfb634e",
         "owner": "GdSizing",
         "layout_join": {
-          "approved": 624,
-          "residual": 191,
-          "source_sha256": "8dd0217f748a7786b8c1e0b80c1248151ad1e925c9c0999853a1bdb690cfc2ac"
+          "approved": 636,
+          "residual": 192,
+          "source_sha256": "9fc32fbdd0e8c222deb174f139771ae2ac211ec1d3a74777af706a9b965b421e"
         }
       },
       "rung2": {
-        "tests": 89,
+        "tests": 103,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1544,6 +1584,118 @@
           {
             "mutation": "propagate dirty exhaustion",
             "refused_by": "plan_state"
+          },
+          {
+            "mutation": "M2 negative denominator",
+            "refused_by": "negative_sum"
+          },
+          {
+            "mutation": "M4 high product wrap",
+            "refused_by": "saturated"
+          },
+          {
+            "mutation": "wrapped sign in freeze",
+            "refused_by": "saturated"
+          },
+          {
+            "mutation": "wrapped sign in include",
+            "refused_by": "cross"
+          },
+          {
+            "mutation": "signed numerator",
+            "refused_by": "cross"
+          },
+          {
+            "mutation": "negative overflow threshold",
+            "refused_by": "cross"
+          },
+          {
+            "mutation": "growth limit group exception",
+            "refused_by": "limit_plan"
+          },
+          {
+            "mutation": "fit beyond minimum limit",
+            "refused_by": "limit_plan"
+          },
+          {
+            "mutation": "general preference",
+            "refused_by": "limit_plan"
+          },
+          {
+            "mutation": "high limb spread factor",
+            "refused_by": "limit_plan"
+          },
+          {
+            "mutation": "max-content eligibility",
+            "refused_by": "stage_target"
+          },
+          {
+            "mutation": "summarize fraction",
+            "refused_by": "summary_product"
+          },
+          {
+            "mutation": "third limb loss",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "default release mode",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "negation overflow",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "freeze subtraction guard",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "weight addition mode",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "weight addition overflow",
+            "refused_by": "checked_search"
+          },
+          {
+            "mutation": "fit range first line",
+            "refused_by": "fit_bounds"
+          },
+          {
+            "mutation": "fit range end line",
+            "refused_by": "fit_bounds"
+          },
+          {
+            "mutation": "free space only with a basis",
+            "refused_by": "indefinite_free"
+          },
+          {
+            "mutation": "kernel starts unchecked",
+            "refused_by": "release_default"
+          },
+          {
+            "mutation": "beyond cap at max-auto",
+            "refused_by": "beyond_stages"
+          },
+          {
+            "mutation": "skip entries without room",
+            "refused_by": "distribute_room"
+          },
+          {
+            "mutation": "zero share stays clean",
+            "refused_by": "distribute_room"
+          },
+          {
+            "mutation": "zero share result",
+            "refused_by": "distribute_room"
+          },
+          {
+            "mutation": "stop after last target class",
+            "refused_by": "last_target"
+          },
+          {
+            "mutation": "refuse empty span",
+            "refused_by": "empty_span"
           }
         ]
       },
@@ -1568,12 +1720,12 @@
       "edge_probes": {
         "modes": {
           "debug": {
-            "rows": 87,
-            "sha256": "57ad969e080c1623a344b71b42382d218c8624cb33cf81cd84f2b055ba9fc736"
+            "rows": 91,
+            "sha256": "c9ce8c52a6fada15c4b65923f39858ceadbd9b460391176aa82d9e2950b82945"
           },
           "release": {
-            "rows": 87,
-            "sha256": "c1b26f7bc3dacbb8de6a4ebb4edeaed19045c20b20c65f4d5f30499408038299"
+            "rows": 91,
+            "sha256": "21c43aba18724d726699d8bb92275ea39a4d09548abd4a7428d938f498b352c7"
           }
         },
         "checked_methods": [
@@ -1600,7 +1752,45 @@
           "edge",
           "finish"
         ],
-        "finalizer_only_refused": true
+        "finalizer_only_refused": true,
+        "altered_k_outputs": [
+          "debug",
+          "release"
+        ],
+        "discarded_finalizer_refused": true
+      },
+      "release_sweep": {
+        "release": {
+          "seed": "6a09e667f3bcc909",
+          "cases": 1000000,
+          "tracks": 4499086,
+          "max_weights": 1060820,
+          "min_weights": 175500,
+          "frozen": 2106779,
+          "panics": 0,
+          "axes": 1000000,
+          "axis_collects": 3825262,
+          "axes_done": 881368,
+          "axes_with_saturated_factors": 226524,
+          "axis_panics": 59863,
+          "axis_refusals": 58769
+        },
+        "debug": {
+          "seed": "6a09e667f3bcc909",
+          "cases": 1000000,
+          "tracks": 1908754,
+          "max_weights": 1060820,
+          "min_weights": 175500,
+          "frozen": 544188,
+          "panics": 563327,
+          "axes": 1000000,
+          "axis_collects": 3825262,
+          "axes_done": 881368,
+          "axes_with_saturated_factors": 226524,
+          "axis_panics": 59863,
+          "axis_refusals": 58769
+        },
+        "generator_sha256": "98488679d01416b597188bda61e13c01970a79d727da418007e6c70a2854e856"
       },
       "owner_allocation_refusal": true,
       "targets": {
@@ -2357,13 +2547,109 @@
     "simple": 0,
     "frame": 0
   },
+  "shared": {
+    "coverage": {
+      "tests": 5,
+      "wasm": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "b6d89253accd813e7442ab8d6bd4b48085ff4c84dbc025c999d13ed2b0e43bce",
+      "refusals": 2,
+      "refusal_sha256": "b48fcce45a1d192201afa556a414a4426e5519ef15922e59b18c1e0cf6f7e61a"
+    },
+    "owner": {
+      "sha256": "d75b12b7f57eaec689fe1d8d141fdb4aa9a5273cde1ee14d0f52575a1c3ea856",
+      "sites": {
+        "approved": 220,
+        "total": 337
+      },
+      "baselines": {
+        "sha256": "32a7f89866e7e280863aa91d7f45f9578b5d6a43e0538c470ae2b3dd5b2b6aec",
+        "sites": {
+          "approved": 6,
+          "total": 9
+        }
+      },
+      "walk": {
+        "sha256": "f876e50e8f0ac7f2683096d00063c8ef9b207e5583be8c0c909418dd167ebc88",
+        "approved": 70,
+        "total": 89
+      }
+    },
+    "retirement": {
+      "prefixes": 2924,
+      "skipped_lookup_refused": true,
+      "zero_answer_refused": true
+    },
+    "walk": {
+      "tests": 3,
+      "wasm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "a43a54a216484fad7d46cc55b59e68fe7dbc77590fc55b70eb35998ca0583579",
+      "refusals": 1,
+      "refusal_sha256": "5c97f5187feaf021bdd4bcfc35c8b2165ce757670bd7b27d166b2e758cfe7bdb"
+    },
+    "traversal": {
+      "principal": 36,
+      "measured": 27,
+      "skipped_begin_refused": true,
+      "wrong_selector_refused": true
+    },
+    "baseline": {
+      "tests": 3,
+      "wasm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "323ac27345fc0ea7984ac622eb5fd2bbdad3ad8c2afe2746ea3eada571029e23",
+      "refusals": 3,
+      "refusal_sha256": "85d57c4d2b50f7fe4c95d15da7d6048078aec7632d892f84586d68527fcfe2e5"
+    },
+    "maps": {
+      "maps": 4,
+      "replies": 16416,
+      "skipped_store_refused": true,
+      "skipped_lookup_refused": true,
+      "zero_answer_refused": true
+    },
+    "inputs": {
+      "oracle/adapter/coverage.rs": "beb9d7ee4926707bce7989e39009c75833c0718da70e80e147040e53ecdad3ce",
+      "oracle/adapter/distances.rs": "d97534a5953313c7b9be87197e65dd5151c835905d62ecfd04614b4864f17628",
+      "oracle/adapter/named_lines.rs": "37aee28af227e9750afbefd6fcd305c88d2bf2a771ab052b48231a13451185f0",
+      "oracle/adapter/walk.rs": "c72f862c89b1cddb3a843a3a5869e59037b09f6b4e6446302265a08115490c7f",
+      "oracle/baseline_probe.rs": "37a7ff052c28250d62dd4e6389805ccd2e0a60cf792d8d0147f2535ae525591c",
+      "oracle/seams.py": "92021770ecf46cd947734242c0455b8ce655fb586a79067ace1c9e9b51cf63d5",
+      "oracle/walk_probe.rs": "a121f68ae30827613155e002542f22f4739128766de8c7fa60a30645f7751ab2",
+      "shared/baseline.lsrk": "91d1c7b06d0a9e887145163eb7c94d2ec53bd9e0a0fc896f37cfa481db3322a1",
+      "shared/baseline_owner.lsrk": "59bfed628e170ce98f7e336c9d91a6094ac12de9d2406fcdfd991d593a020375",
+      "shared/baseline_refusals.lsrk": "85d57c4d2b50f7fe4c95d15da7d6048078aec7632d892f84586d68527fcfe2e5",
+      "shared/baseline_test.lsrk": "323ac27345fc0ea7984ac622eb5fd2bbdad3ad8c2afe2746ea3eada571029e23",
+      "shared/coverage.lsrk": "7b3ae274098423114e0d8cd09ba83c946d46c24ea42de3835a1757983bef6133",
+      "shared/coverage_test.lsrk": "efe123b13cfac57e8602656746301437551790311d63c1e63182b7b494aa0073",
+      "shared/lookup.lsrk": "ff2ff36430e432ae8099decb29f36d0bf1336e796a4c86912f824906fdc73373",
+      "shared/lookup_test.lsrk": "2f1a71895de6a19d877393459b9303029d56ed6c1d72761dfc8f04ef91c261ce",
+      "shared/refusals.lsrk": "b48fcce45a1d192201afa556a414a4426e5519ef15922e59b18c1e0cf6f7e61a",
+      "shared/walk.lsrk": "4cae450219969a279338fc70502ee2a019a17d979f2b75ebcc414aef858aeb06",
+      "shared/walk_refusal.lsrk": "76d86e74bbd4a9bafeb93378117d9badcc27e7254f97615ff63008ee10c75478",
+      "shared/walk_test.lsrk": "f42a6184ca6660ea7824579ad8f20fa2f429d976f97460db7c55effe05706675"
+    }
+  },
   "provider_checks": {
     "tracks": {
       "replay": 239,
       "owner": 124
     },
     "sizing": {
-      "replay": 104,
+      "replay": 118,
       "owner": 96
     }
   },

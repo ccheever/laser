@@ -2041,3 +2041,36 @@ test_gd_sz_indefinite_free omitted the preceding helper, yielding
 failure. The lead now prepends the original helper to that single
 test in scratch. The targeted rerun compared all staged K input bytes
 with the publication. All eight final seeds failed their named tests.
+
+### Results after the sizing merge
+
+[observed] The isolated sizing adapter matched 91 edge probes, the
+ten required operations, 64 traces and the original grid and block
+suites. Each profile tested 226,524 axes with saturated factors.
+The finalizer comparison saw 563,327 checked panics in debug and
+none in release. Rust and K agreed on the result category in each
+profile, including overflow. Supplying altered K answers stopped
+both the axis and the finalizer comparisons in both profiles.
+
+[observed] In the [second integrated run](oracle/baselines/grid-seams/README.md)
+the 16-child solve took 261.78% longer than shipping Rust at the
+median, with ranks 4 and 12 at +249.56% and +289.76%. The
+[paired CSV](oracle/baselines/grid-seams/merged.csv) preserves the
+dispatch order and checksums. The 11 isolated sizing pairs had a
+median change of +20.52%, versus +12.89% for the Rust repeat.
+Median peak RSS was 3,833,856 bytes for each sizing arm.
+
+[observed] The separate [binding profile](oracle/binding-calls.csv)
+counted 148,096 entries across 128 ordinary solves, up from 141,056.
+The walk contributed 5,248, the baseline sessions 4,608, the coverage
+loan 1,024 and the profile selection 256. The former frame path had
+4,096 more entries. The new path adds 55 calls per solve on this
+fixture. It opens two baseline sessions per solve and reads 32 keys
+without writing a distance.
+
+[inferred] A K fast path for an empty map could defer that allocation
+until a first store. Keep the missing-value decision in K and test
+both empty and populated grids before making any timing claim. A
+simple count of generated calls cannot give the time spent in them.
+All ten integrated medians favor the unchanged Rust solver. The
+experimental adapter remains outside shipping Exact3.
