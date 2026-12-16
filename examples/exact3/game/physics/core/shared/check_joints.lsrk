@@ -1,0 +1,58 @@
+from "joints.lsrk" import PcJointRow3D, PcJoint3D, PcJointImpulse3D, pc3_joint_new, pc3_joint_find, pc3_joint_put, pc3_joint_reseed, pc3_joint_seed, pc3_joint_commit
+
+pub fn test_joint_commit() -> bool:
+	facets fuel
+	var rows: Arena[PcJointRow3D]=arena_new(0)
+	var row=pc3_joint_new(entity: 8589934593, first: 1, second: 2, rest: 0.5)
+	var small: Arena[PcJointRow3D]=arena_new(1)
+	if pc3_joint_find(rows:, entity: 0)!=0: return false
+	if pc3_joint_put(edit rows: small, row:, limit: 1) or small.len!=0: return false
+	if pc3_joint_put(edit rows:, row:, limit: 0): return false
+	if not pc3_joint_put(edit rows:, row:, limit: 1): return false
+	if pc3_joint_seed(row:, clear: false)!=0.0: return false
+	row.present=1
+	row.impulse=4.0
+	if not pc3_joint_put(edit rows:, row:, limit: 1): return false
+	if pc3_joint_seed(row:, clear: true)!=0.0 or pc3_joint_seed(row:, clear: false)!=4.0: return false
+	row.entity=1
+	if not pc3_joint_put(edit rows:, row:, limit: 3): return false
+	row.entity=8589934594
+	if not pc3_joint_put(edit rows:, row:, limit: 3): return false
+	row.joint.first=2
+	if pc3_joint_put(edit rows:, row:, limit: 3): return false
+	if pc3_joint_find(rows:, entity: 8589934593)!=1 or pc3_joint_find(rows:, entity: 2)!=3: return false
+	var retry: FixedArray[u32, 3]=fixed_new()
+	retry[1]=2
+	retry[2]=2
+	var known: FixedArray[u32, 2]=fixed_new()
+	known[0]=1
+	known[1]=2
+	if pc3_joint_reseed(edit rows:, retry: retry.as_slice(), known: known.as_slice())!=2: return false
+	if pc3_joint_seed(row: rows.at(1), clear: false)!=0.0 or rows.at(0).reseed!=0: return false
+	if pc3_joint_reseed(edit rows:, retry: known.as_slice(), known: retry.as_slice())!=2: return false
+	known[1]=1
+	if pc3_joint_reseed(edit rows:, retry: known.as_slice(), known: known.as_slice())!=0: return false
+	var del: FixedArray[u64, 2]=fixed_new()
+	var writes: FixedArray[PcJointImpulse3D, 3]=fixed_new()
+	writes[0]=PcJointImpulse3D(entity: 8589934593, impulse: 2.0)
+	writes[1]=writes[0]
+	writes[2]=PcJointImpulse3D(entity: 8589934593, impulse: f32_from_bits(0x80000000))
+	if pc3_joint_commit(edit rows:, deleted: del.as_slice(), writes: writes.as_slice())!=0xffffffff: return false
+	del[0]=1
+	del[1]=1
+	if pc3_joint_commit(edit rows:, deleted: del.as_slice(), writes: writes.as_slice())!=0xffffffff: return false
+	del[1]=8589934593
+	if pc3_joint_commit(edit rows:, deleted: del.as_slice(), writes: writes.as_slice())!=0xffffffff: return false
+	del[1]=8589934594
+	writes[1].entity=5
+	if pc3_joint_commit(edit rows:, deleted: del.as_slice(), writes: writes.as_slice())!=0xffffffff or rows.len!=3: return false
+	writes[1]=writes[0]
+	if pc3_joint_commit(edit rows:, deleted: del.as_slice(), writes: writes.as_slice())!=2: return false
+	let kept=rows.at(0)
+	return rows.len==1 and kept.entity==8589934593 and f32_to_bits(kept.impulse)==0 and kept.joint.rest_length==0.5
+
+@export_abi
+pub fn pc_shared_test() -> u32:
+	facets fuel
+	if not test_joint_commit(): return 1
+	return 0

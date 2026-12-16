@@ -39,3 +39,24 @@ Vendor [manifolds.lsrk](shared/manifolds.lsrk). See the
   compares all twelve words by bits. `pc3_map_remove` deletes both
   halves. Revision changes once per actual write. Stage a batch in
   a separate root when the caller needs rollback across multiple writes.
+
+## Joint3D and JointImpulse3D
+
+Vendor [joints.lsrk](shared/joints.lsrk). The
+[commit example](shared/check_joints.lsrk) imports PcJoint3D,
+PcJointRow3D and PcJointImpulse3D.
+
+* `pc3_joint_new` initializes distance constraints. Set both anchors,
+  coefficients and optional warm impulse on the returned value.
+  `pc3_joint_put` stores or replaces by full entity key. Equal endpoints
+  or insufficient growth capacity return false without a write.
+  `pc3_joint_find` gives the slot for the P3JointLink value column.
+* `pc3_joint_reseed` intersects sorted retry and known u32 indices and
+  marks matching rows. `pc3_joint_seed` returns zero on a clear,
+  a reseed or an absent impulse.
+* `pc3_joint_commit` accepts an ordered deletion slice and solver-order
+  impulse writes. Bad keys, repeated deletes or writes to a deleted
+  joint return 0xffffffff before any edit. The result otherwise counts
+  bit-different or newly present impulses after zero normalization.
+  The owner applies successful deletions to its incidence and World
+  directories in the same order. Reacquire shifted value slots.
