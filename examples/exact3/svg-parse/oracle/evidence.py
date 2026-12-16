@@ -132,7 +132,26 @@ for name in ("sin","cos","tan","acos","hypot","rotate","skew"):
     assert n == (99644 if name in ("rotate","skew") else 100000)
     sampling[name] = dict(inputs=n, differences=changed, max_ulp=ulp)
 
+shared = (d / "shared.log").read_text()
+nv, nt, selected = re.search(
+    r"(\d+) imported Rust vectors, (\d+) storage tests, (\S+)", shared).groups()
+passed = int(re.search(r"(\d+) imported three-arm passes", shared)[1])
+assert passed == int(nv) + int(nt)
+assert int(nt) == private_tests("oracle/shared_tests.lsrk")
+assert (d / "consumer/svg_profile.lsrk").read_bytes().startswith(Path(profile).read_bytes())
+shared_wasm = None
+if linked:
+    shared_wasm = int(re.search(r"(\d+) Wasm32 tests passed", shared)[1])
+    assert shared_wasm == passed
+
 evidence = {
+    "shared": {
+        "command": "bash oracle/shared.sh", "profile": selected,
+        "rust_vectors": int(nv), "storage_tests": int(nt),
+        "three_arm_passed": passed, "wasm_replay_passed": shared_wasm,
+        "modules": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted((d / "consumer").glob("svg_*.lsrk"))},
+    },
     "crate": "exact-svg-parse",
     "passed": True,
     "reference": "Rust svg-parse with eight calls redirected to libm 0.2.16",

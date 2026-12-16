@@ -1,7 +1,11 @@
 # exact-svg-parse in Laser K
 
-Experimental interface for Exact3 fa6a2bcc. Join the modules in build order
-to share record types. The five Rust modules and lib.rs reexports map to
+See [EXPORTS.md](EXPORTS.md) for the stable K imports used by style,
+the files to vendor and the retention contract. The shared modules
+build directly from a sibling K consumer without Rust or a join step.
+
+Experimental interface for Exact3 fa6a2bcc. The standalone build joins
+the modules in build order to share record types. The five Rust modules and lib.rs reexports map to
 the same K definitions. K owns parsing, numeric conversion, geometry,
 generation, errors and publication. Inputs are borrowed UTF-8 bytes for
 one call. The caller owns input lifetime and lends bounded storage for
@@ -173,7 +177,7 @@ a trap. Its exact charge is unknown.
 
 Seven implementation files cover 1,441 Rust lines and one replayed
 test file covers 94, all at rung 3. The counts use newline characters.
-The oracle has 2,529 lines including the package manifest, test data,
+The oracle has 2,835 lines including the package manifest, test data,
 scripts and seeds, excluding compressed vectors and generated bindings.
 The adapter adds 418 lines. The top-level check and join scripts add
-27 and 20. None of this scaffolding counts as ported Rust.
+28 and 20. None of this scaffolding counts as ported Rust.

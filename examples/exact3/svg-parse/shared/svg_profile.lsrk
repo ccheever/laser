@@ -1,0 +1,5 @@
+// AArch64 Rust lowers min/max to the numeric minimum/maximum instructions.
+const COLOR_RIGHT_TIE: bool=false
+
+pub fn svg_right_tie() -> bool:
+	return COLOR_RIGHT_TIE
