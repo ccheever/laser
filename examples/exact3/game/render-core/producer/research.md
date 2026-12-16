@@ -186,3 +186,58 @@ The renderer now uses a K pixel declaration and the borrowed writer
 to install the sole pixel runtime, without storing an initializer.
 The independent replay checks 64 declarations and the unchanged
 layer and pixel tests exercise the actual consumers.
+
+## Flat look loans
+
+A single flat sequence of borrowed values replaces the per-producer
+vectors. RcLoanCursor publishes each route and its live bounds after
+checking capacity. rc_rows_push owns the stable scatter. Each slot
+then receives a range from rc_loan_group, including an empty loan past
+the last populated producer. At a world restart the renderer still
+compares foreign Owner values with the original world comparator.
+It reuses one temporary vector for the original sort and deduplication.
+The K shrink operation checks the new length against the old span
+before publication. The original range retains its reserved space.
+
+The replay compares all prefixes of 33 seeded streams and tests stale
+extents, short backing, a full cursor, missing producers, an unchanged
+span and rejected growth. The 30 mutations were all rejected. All four
+new modules also passed independent laser check with types.lsrk staged
+next to the consumers that import it.
+
+## Control boundaries
+
+The caller digest covers all functions containing a direct K call in
+the six assigned Rust paths. This checks source drift even if a caller
+enters K and returns the same answer from Rust. These are static checks.
+Separate executable negatives corrupt successful direct results in each
+of the ten new operations. The generated binding still supplies skip
+controls at every runtime entry across the overlay. Those controls
+establish different facts. A direct probe alone cannot show that the
+renderer depends on all of the output fields.
+
+The first integration after adding this check reported
+`AttributeError: module 'audit' has no attribute 'FAULTS'`. The parent
+oracle already defines audit.py. Renaming the local file to
+producer_audit.py resolved the import. The standalone probe then refused
+all ten replacements. Two development sweeps repeated when appending
+a replay removed the preceding function's trailing newline in the
+generated test. The module-specific test blocks now remain stable as
+other vectors are added. The nine original sweeps kept their original
+hashes and compiler pin.
+
+In scratch, the caller check was also run on a separate altered source
+tree for each of its 71 caller and entry combinations. Removing the
+binding name or adding a return path after the call was rejected in
+142 of 142 source checks. These edits were checked before compilation.
+They do not count as runtime bypasses or K mutations.
+
+## Mip baseline after the four migrations
+
+The rerun in paired-update7.csv measured a 26.37% lower paired median
+time for K against the Rust method (95% bootstrap interval 25.41% to
+27.42% lower). Against the flat loop the reduction was 37.82%
+(37.72% to 38.86%). All 21 digests matched. All nine process triples
+in memory-update7.csv reached 1,687,552 bytes peak RSS. The earlier
+samples used the same mip code and had substantially different timings.
+These process measurements do not estimate the integrated frame cost.

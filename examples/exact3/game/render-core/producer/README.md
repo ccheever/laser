@@ -1,7 +1,7 @@
 # Producer and registration
 
 Run `./check.sh` with the lane environment or the variables in PORTING.md.
-It verifies this group's inventory and snapshot, replays 2,147 Rust vectors
+It verifies this group's inventory and snapshot, replays 2,180 Rust vectors
 and stages a disposable production join. `./check.sh bench` prints timing
 and process memory samples for mip offsets. `./check.sh sweep` refreshes
 the recorded kmutate results when their inputs change. See
@@ -70,18 +70,37 @@ Rust objects until their last callback. K never retains a reference to them.
 | Draw, new, words, count, told_pose, ordered_by_pose, payload, poses, clip, clip_id, Eq | RcDraw, frame's rc_draw_new and rc_draw_words, rc_draw_check. RcDrawSubscription and rc_draw_subscribe own repetitions, pose notification and the request for seam installation. Host supplies typed ids, equality and the mutable store. |
 | Records, view, payload, payloads, payload_at, update_payload, free_payload | RcRecords, rc_records_payloads, rc_records_release, rc_sized, rc_token_owner, rc_run_offset and shared payload leases. Borrow storage from records, lifetime and user lists from the session. |
 | Records::record, set, remove, poses, pose, free_poses, vertices | rc_records_poses, rc_draw_part, rc_draw_check, rc_vertices_range, rc_token_owner, rc_run_offset. Records, poses and geometry retain ownership during the edit loan. |
-| LookRow::key, order, value and Rows::new, push | RcLookRow, rc_look_row, rc_slot_find, rc_row_extent and rc_rows_push. Session loans the change values through sync. |
+| LookRow::key, order, value and Rows::new, push | RcLookRow, rc_look_row, rc_slot_find, rc_row_extent, rc_loan_push, rc_rows_push, rc_loan_group and rc_loan_shrink. K owns routes and group ranges in a flat buffer. Session loans the change values through sync. |
 | Uniform, Write, splice_time | RcUniformState, rc_displayed_tick and rc_splice_time. Frame lends output, GPU consumes the completed bytes. |
 | Batch, Pass, Placed, Posed, Rejected, Reported, Seen, FrameAt, Fitted | Reexports only. See passes, frame and schedule. |
 
-## Scaffolding
+## Checks and scaffolding
 
-The Rust reference, generated splice probe and benchmark have 321, 86
-and 79 lines. The Python extractor has 137. The overlay uses 300 lines
-of Python in prepare, registration and callback_adapter plus 129 in
-adapter/changes, adapter/subscriptions and adapter/declarations. Rust templates in adapter
-contribute 121 lines and the separate direct binding probes 25.
-The K replay has 342 lines. The local check, comparison and mutation
-drivers have 183, 74 and 82 lines. Module selection adds 69 lines. None earn implementation credit.
-The parent group supplies group.py, join.py and the generic binding,
-tracing and overlay drivers. All their generated products stay in scratch.
+The producer comparison checks each generated binding first with a
+successful invocation and then with an early return. The direct program
+also injects incorrect results for the ten operations in subscriptions,
+variants, uploads and loans. These checks are separate from the stock
+suite. The caller receipts in `oracle/callers.tsv` cover the adapter
+functions in all six owned source files. An edit that preserves a call
+but substitutes a Rust answer changes the caller and fails the source
+check. Review any change to those functions before updating receipts.
+The receipt comparison alone cannot prove that a result mattered.
+
+With the environment in PORTING.md, `./check.sh` builds in a fresh
+scratch directory. Setting RC_PRODUCER_TARGET explicitly reuses a Cargo
+target for dependencies. Each overlay still has its own binding name
+and recompiles the local crates. A fresh checkout needs no such setting.
+
+| Scaffolding | Physical lines |
+|---|---:|
+| Rust reference / generated comparisons / benchmark | 389 / 86 / 79 |
+| Rust method extraction in Python | 160 |
+| Python prepare / registration / callback adapters | 173 / 70 / 61 |
+| Python adapters under oracle/adapter | 235 |
+| Rust templates / direct probes | 118 / 53 |
+| K replay | 450 |
+| Python check / compare / caller audit | 191 / 74 / 85 |
+| Python sweep / module selection | 82 / 72 |
+
+These lines earn no implementation credit. The parent supplies group.py,
+join.py and the generic binding, tracing and overlay drivers.

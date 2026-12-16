@@ -325,6 +325,57 @@ fn rc_case_changes(v: Slice[u8]) -> bool:
 	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)
 
 // Additional producer traces
+fn rc_case_loans(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	var cursor=RcLoanCursor(used: 0,buckets: 0)
+	var routes: FixedArray[u64,32]=fixed_new()
+	var spans: FixedArray[RcSpan,6]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	var at: u32=4
+	var placed: u32=0
+	for i in 0..<n:
+		let id=v.read_u32_le(at)
+		let extent=rc_row_extent(mapped: id<6,producer: id,held: cursor.buckets)
+		if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent:,producer: id): return false
+		if cursor.used!=i+1 or cursor.buckets!=as_u64(v.read_u32_le(at+4)): return false
+		if routes[i]==0x100000000: placed+=1
+		if placed!=v.read_u32_le(at+8): return false
+		at+=12
+	let split=rc_rows_push(routes: routes.as_slice().take(n),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())
+	let groups=v.read_u32_le(at)
+	at+=4
+	var pos: u32=0
+	for id in 0..<groups:
+		let span=rc_loan_group(spans: spans.as_slice(),producer: id)
+		if span.first!=pos or span.count!=v.read_u32_le(at): return false
+		at+=4
+		for j in 0..<span.count:
+			if order[pos]!=v.read_u32_le(at): return false
+			pos+=1
+			at+=4
+	if as_u64(pos)!=split or placed!=v.read_u32_le(at): return false
+	for j in 0..<placed:
+		if order[pos+j]!=v.read_u32_le(at+4+j*4): return false
+	let empty=rc_loan_group(spans: spans.as_slice(),producer: 6)
+	return empty.count==0 and empty.first==0 and pos+placed==n
+
+pub fn test_rc_loan_limits() -> bool:
+	var routes: FixedArray[u64,2]=fixed_new()
+	var cursor=RcLoanCursor(used: 0,buckets: 5)
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 4,producer: 0): return false
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 5,producer: 5): return false
+	if cursor.used!=0 or cursor.buckets!=5 or routes[0]!=0: return false
+	if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 5,producer: 4): return false
+	if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 0,producer: 0): return false
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 8,producer: 7): return false
+	if cursor.used!=2 or cursor.buckets!=5 or routes[0]!=4 or routes[1]!=0x100000000: return false
+	var span=RcSpan(first: 7,count: 4)
+	if rc_loan_shrink(edit span:,kept: 5) or span.count!=4: return false
+	if not rc_loan_shrink(edit span:,kept: 4): return false
+	if not rc_loan_shrink(edit span:,kept: 1): return false
+	return span.first==7 and span.count==1
+
 fn rc_case_uploads(v: Slice[u8]) -> bool:
 	let i=v.read_u32_le(0)
 	let w=v.read_u32_le(4)

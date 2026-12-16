@@ -8,14 +8,16 @@ No push and no edits to the Rust tree or shared providers.
 
 K owns the Adding lease and issued slot check, time uniform and splice,
 stable look partition, declaration and step descriptors, post and mip
-selection, restart observation, token and draw checks. Host ownership
+selection, restart observation, token and draw checks, subscription
+state, sorted scene pairs, image and pixel declarations and the flat
+route log. Host ownership
 persists in four source paths.
 
 | Path under game/render-core/src | Blocked remainder |
 |---|---|
 | producer.rs | External Producer dispatch, names, mutable pipeline facade and renderer resources |
-| producer/registrar.rs | User pose order and pixel functions, resource vectors and external hook bodies |
-| producer/sync.rs | Typed look and pose references, store update and subscription loans, Draw facade and seam callbacks |
+| producer/registrar.rs | User pose order and uniform writers, resource bytes and geometry |
+| producer/sync.rs | Typed look and pose references, mutable store loans and the public Draw fields |
 | rows.rs | Lifetime-bound LookChange and Owner values and their groups lent to renderer/world |
 
 See BLOCKERS.md for compiler diagnostics and NOTES.md in the producer
@@ -27,12 +29,14 @@ validates the 12 local claims and reads the lead's GROUPS.tsv order.
 
 ## Tests
 
-The producer verification covers 75 functions, 99 of 181 approved sites,
-82 residual sites each for native64 and wasm32. All 32 test functions
+The producer verification covers 81 functions, 104 of 195 approved sites,
+91 residual sites each for native64 and wasm32. All 38 test functions
 passed on native O3, ASan/UBSan, Pilot and Wasm. The differential compared
-1,955 vectors and 1,000,000 generated splice cases. All 39 named faults
-were refused. The 317 sampled kmutate changes produced 314 refusals and
-three equivalent programs recorded in mutation-survivors.tsv.
+2,180 vectors, 4,096 phase and bias inputs and 1,000,000 generated
+splice cases. All 47 named faults
+were refused. The 431 sampled kmutate changes produced 426 refusals.
+Five equivalent results are recorded in mutation-survivors.tsv. One
+scene-search edit can spend extra steps on a miss.
 The first sweep driver stopped on the two registrar equivalences because
 kmutate returns status 1 for survivors. The rerun requires the exact
 equivalence ledger. The first row harness rejected the mutable record
@@ -48,9 +52,10 @@ is outside scope. This prevents a clean rung 3 result.
 
 The Laser repository gate passed all 22 cap regressions, issue validation
 and reference validation. The mip comparison recorded 21 paired timings
-and nine process memory triples. K took 10.42% less time at the median,
-with identical median peak RSS of 1,671,168 bytes. See paired.csv, memory.csv
-and research.md in the group. The integrated cost remains unknown.
+and nine process memory triples. The rerun measured 26.37% less time for K
+at the paired median and equal median peak RSS of 1,687,552 bytes.
+See paired-update7.csv, memory-update7.csv and research.md. The earlier
+run measured 10.42% less time, so the size of the effect varies. The integrated cost remains unknown.
 
 ## Integrated replay
 
@@ -64,10 +69,11 @@ and overlay outcomes across 38 test programs. Both Cargo runs exited
 | exact-game-2d | 236 | 0 | 2 |
 
 The additional exact-game-post cinematic case passed. The production
-join verified 2,253 of 3,043 sites on each target and kept 790 checks.
-Across the join, 311 early returns, 14 substituted answers and 30 direct
-binding bypasses were refused. The direct and suite witnesses overlap
-and cover all 324 referenced entries. Four passing host-only checks
+join verified 2,258 of 3,057 sites on each target and kept 799 checks.
+Across the join, 321 early returns, 14 substituted answers and 40 direct
+binding bypasses were refused. All ten new successful direct calls also
+rejected corrupted outputs. The direct and suite witnesses overlap
+and cover all 334 referenced entries. Four passing host-only checks
 in the traced render-core binaries are listed in evidence.json.
 
 Next, merge the providers and probes listed in NOTES.md and reconcile
@@ -90,3 +96,18 @@ from the baseline commands with the actual binding identity.
 | sync subscriptions | 76 | 99 / 181 | 2,019 | 33 | 41 | 323 / 326 | 312 / 14 / 31 |
 | producer scene pairs | 77 | 103 / 191 | 2,083 | 35 | 43 | 361 / 366 | 315 / 14 / 34 |
 | registrar uploads | 79 | 103 / 192 | 2,147 | 36 | 45 | 396 / 401 | 318 / 14 / 37 |
+| rows flat buffer | 81 | 104 / 195 | 2,180 | 38 | 47 | 426 / 431 | 321 / 14 / 40 |
+
+The full rerun included all four changes and the direct probes. It
+recorded the ten additional result substitutions in the direct section.
+The first rows integration stopped at `AttributeError: module 'audit'
+has no attribute 'FAULTS'`. Renaming the producer module removed the
+collision with the parent oracle. The final check tested 53 binding
+names in 71 caller and entry combinations by source review. These
+checks do not replace the executable controls.
+
+All four affected source files remain partial. The file-specific
+reproducers and blocked physical line counts are in BLOCKERS.md.
+The other two sources remain complete and all six test files replayed.
+The full checks reused a Cargo dependency target after the baseline.
+Each join had a fresh overlay, rebuilt local crates and its own binding.

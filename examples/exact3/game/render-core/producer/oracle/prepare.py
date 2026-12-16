@@ -94,6 +94,7 @@ def renderer(s):
         'owner: self.slots.len() as u32,','owner: owner as u32,')
 
 def rows(s):
+    s=s.replace("pub by: Vec<Vec<LookRow<'a>>>,","pub by: Vec<LookRow<'a>>,\n    pub spans: Vec<k::RcSpan>,")
     s=s.replace('(self.key(), matches!(self, LookRow::Known(..)))','(self.key(), k::rc_look_row(matches!(self, LookRow::Known(..)),false).unwrap()==1)')
     s=splice(s,'        match *self {\n            LookRow::Changed(c) if','\n    }','''        match (k::rc_look_row(matches!(self,Self::Known(..)),cfg!(debug_assertions)&&search).unwrap(),*self){
             (4,Self::Changed(c))=>Some(looks.row(c.owner())?.0),

@@ -43,3 +43,5 @@ pair	RcScenePair(encoded:,linear:)	RcScenePair(encoded:,linear: encoded)
 mip-side	let half=side/2	let half=side/3
 pixel	if integer: integer_scale=1	if integer: integer_scale=0
 upload	levels: n),mips: mode	levels: n),mips: 0
+route-log	routes[cursor.used]=route	routes[cursor.used]=0
+shrink	span.count=kept	span.count=0

@@ -35,6 +35,7 @@ import overlay
 import bypass
 import routes
 import compare
+import producer_audit as audit
 
 def inventory():
     expected = {row['rust_path']:(row['rust_lines'],row['kind']) for row in
@@ -117,7 +118,12 @@ def integration():
     test=('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
           '-p','exact-game-2d','--','--test-threads=2')
     stock=run(*test,cwd=rust/'game',label='stock.log')
-    tree, digest = overlay.prepare(run, work, rust, target, laser, trace=True)
+    bypass.replacements.update(audit.FAULTS)
+    try:
+        tree, digest = overlay.prepare(run, work, rust, target, laser, trace=True)
+    finally:
+        for name in audit.FAULTS: del bypass.replacements[name]
+    reviewed=audit.check(tree/'game/render-core/src',group,rust/'game/render-core/src')
     os.environ['CARGO_TARGET_DIR'] = os.getenv('RC_PRODUCER_TARGET',str(work/'adapter-target'))
     print('Running render-core and 2d in',tree,flush=True)
     log = run(*test,cwd=tree/'game',label='adapter.log')
@@ -155,7 +161,9 @@ def integration():
     probe = staged/'oracle/adapter/direct.rs'
     probe.write_text(probe.read_text().replace('fn main() {','fn main() {\n    include!("../../producer/oracle/adapter/direct.rs");'))
     direct = routes.direct(work,witnesses)
-    return dict(stock_and_adapter_failures=failures,diagnostic=compare.MISSING if failures else None,archive_sha256=digest,commands=commands,programs=programs,packages=packages,cases=cases,
+    audit.direct_results(work,direct)
+    assert set(reviewed['entries']) <= set(witnesses) | set(direct['refused'])
+    return dict(caller_review=reviewed,stock_and_adapter_failures=failures,diagnostic=compare.MISSING if failures else None,archive_sha256=digest,commands=commands,programs=programs,packages=packages,cases=cases,
                 joined=linked['sha256'],trace=trace,direct=direct,refused_bypasses=witnesses,
                 refused_replacements=sorted(bypass.replacements))
 

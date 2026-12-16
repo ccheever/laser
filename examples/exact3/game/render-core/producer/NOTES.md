@@ -24,3 +24,11 @@ with RcArrayMeasure. The device upload methods, pixel runtime and
 external uniform writer remain with their owners. The records consumer
 takes the RcDrawSubscription bits and post queries RcSceneBook.
 Keep the producer callback_adapter after the passes and frame adapters.
+
+Rows now publishes a flat foreign-value buffer with K RcSpan entries.
+Renderer sync uses rc_loan_group to obtain an empty range when it has
+no look. During world restart the consumer still compares opaque game
+core Owners and lends the retained length to rc_loan_shrink. Keep the
+shared slot adapter after these rewrites. Game core would need to
+offer a checked scoped borrow of LookChange and its private row slot
+for a user-defined look type to remove the remaining foreign call.

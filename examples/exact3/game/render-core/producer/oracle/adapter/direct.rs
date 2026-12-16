@@ -41,4 +41,13 @@
     let a=k::rc_array_measure(3,8,1,false).unwrap();
     assert_eq!((a.end_level,a.pixels,a.stride),(0,24,4));
 }
+{
+    let mut cur=k::RcLoanCursor::default();
+    let mut routes=[9u64;2];
+    assert!(k::rc_loan_push(&mut cur,&mut routes,1,0).unwrap());
+    assert_eq!((cur.used,cur.buckets,routes[0]),(1,1,0));
+    let mut span=k::rc_loan_group(&[k::RcSpan{first:5,count:2}],0).unwrap();
+    assert!(k::rc_loan_shrink(&mut span,1).unwrap());
+    assert_eq!((span.first,span.count),(5,1));
+}
 }

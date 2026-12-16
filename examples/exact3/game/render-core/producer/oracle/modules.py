@@ -10,6 +10,7 @@ import sweep
 # Modules added after the initial independent suite. No earlier module
 # depends on them. List transitive inputs of each replay in build order.
 CASES = {
+    'loans': (('types.lsrk','producer/rows.lsrk'), ('loans','loan_limits')),
     'uploads': (('types.lsrk',), ('uploads',)),
     'variants': ((), ('variants','variant_limits')),
     'subscriptions': ((), ('subscriptions',)),

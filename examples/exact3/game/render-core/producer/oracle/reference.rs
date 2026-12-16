@@ -185,6 +185,7 @@ fn main() {
     subscriptions();
     variants();
     uploads();
+    loans();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -362,5 +363,27 @@ fn uploads() {
             length:if mip {array_size::<true>()} else {array_size::<false>()}};
         words.push((a.length)(&a) as u32);
         row("uploads",words);
+    }
+}
+
+fn loans() {
+    let mut seed=29u32;
+    for n in 0..33 {
+        let mut rows=Buckets{by:vec![],placed:vec![]};
+        let mut words=vec![n];
+        for j in 0..n {
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let id=(seed>>24)%7;
+            push(&mut rows,(id<6).then_some(&id),j);
+            words.extend([id,rows.by.len() as u32,rows.placed.len() as u32]);
+        }
+        words.push(rows.by.len() as u32);
+        for group in rows.by {
+            words.push(group.len() as u32);
+            words.extend(group);
+        }
+        words.push(rows.placed.len() as u32);
+        words.extend(rows.placed);
+        row("loans",words);
     }
 }
