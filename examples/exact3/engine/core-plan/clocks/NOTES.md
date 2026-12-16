@@ -97,9 +97,9 @@ The unmodified reference and overlay both enumerate frame and
 web-fixture/routes/appearance beyond the stored list. Keep rung 3 open
 until the upstream census passes.
 
-### Coverage after the two audits
+### Coverage after adoption
 
 Both group rows remain partial at rung 2. Rust still provides the
-carrier traits and boot diagnostic described in coverage.csv. K owns
+carrier traits, external calls and diagnostic detail described in coverage.csv. K owns
 display change detection and all slot ordering. The parent should use
 these group rows once, with the original physical lengths 558 and 515.
