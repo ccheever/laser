@@ -359,7 +359,10 @@ pub fn test_web_output_sidecar_insert() -> bool:
 	if not dst.as_slice().eq_at(0,b"\x1c\x00\x00\x00.well-known/exact-agent.json\x02\x00\x00\x00{}"): return false
 	if not dst.as_slice().eq_at(38,flat): return false
 	meta[0]=55
+	dst[31]=99
 	if web_output_agent_map(flat:, assets: b"x", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	// The draft packet fits, but the full map does not. No stored row may start.
+	if dst[31]!=99 or dst[1]!=46: return false
 	if web_output_agent_map(flat:, assets: b"", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_output_agent_map(flat: b"x", assets: b"", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_output_agent_map(flat: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", assets: b"x", ends: ends.as_slice(), failed: false, payload: b"{}", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false

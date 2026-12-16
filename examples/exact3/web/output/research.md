@@ -509,3 +509,27 @@ cannot exchange arena loans. A grouped root is worth profiling with
 the upstream build owner. Large inputs need a way to report exhaustion
 independently of malformed bytes. Neither a new language feature nor a
 change to the lead's file layout is needed for the tested cases.
+
+[observed] The first sweep caught eight of the nine new seeds.
+Disabling the up-front length check in web_output_agent_map still
+returned a short-buffer error from web_files_store. A first row had
+already been serialized, overwriting the private packet. The test now
+checks the start of that packet and a sentinel immediately beyond it.
+The first guard draft indexed from the backing buffer instead of the
+one-byte tail and failed on unchanged K. With the correct offsets, all
+300 cases passed on three arms and Wasm, and all three sidecar mutations
+were refused. The two other map files kept their six refusals. The first
+result is in oracle/pre-map/first-sidecar-sweep.tsv. Fourteen unchanged
+implementations retained the prior pin and results. This bounded sample
+covers 51 faults, with 49 refused and two equivalent.
+
+[observed] The integrated timing uses the original three-file library
+test, once with the stock binary built before adapter installation and
+once with the mixed binary from the current Cargo run. Both passed on
+warm-up and in every timed process. The median paired mixed/Rust ratio
+was 0.91, with the second and eighth values at 0.66 and 1.83. The Rust
+control had a median ratio of 0.89 and bounds 0.61 and 1.63. Median
+process times were 128.14 ms mixed, 94.20 ms stock and 118.58 ms control.
+Median peak RSS was 14,073,856, 15,810,560 and 15,564,800 bytes
+respectively. Rust was unoptimized in both test binaries, with release K
+in the mixed one. This result cannot establish parity.
