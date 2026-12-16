@@ -24,24 +24,7 @@ def call(*args):
         raise SystemExit(p.returncode)
     return p.stdout
 
-def tests():
-    rows = (oracle/'clock.txt').read_text().splitlines()
-    lines = []
-    for i,row in enumerate(rows):
-        if i%16==0:
-            lines += ['@export_abi',f'pub fn test_jc_clock_{i}() -> bool:']
-        s,n,t,m,y = row.split()
-        lines.append(f'\tif jc_clock(limit: {s}, ns: {n}, elapsed: {t}, sub: {m})!={y}: return false')
-        if i%16==15 or i+1==len(rows):
-            lines.append('\treturn true')
-    for i,row in enumerate((oracle/'process.txt').read_text().splitlines()):
-        ops = [token.split('/') for token in row.split()]
-        lines += ['@export_abi',f'pub fn test_jc_process_{i}() -> bool:']
-        for (op,result), (want,_) in zip([('0','0')]+ops,ops):
-            lines.append(f'\tif jc_output(op: {op}, result: {result})!={want}: return false')
-        lines.append('\treturn true')
-    return '\n'.join(lines)+'\n'+(oracle/'private.lsrk').read_text()
-
+from clock import tests
 def replay(text):
     (work/'replay.lsrk').write_text(text)
     report=json.loads(call(laser,'test','replay.lsrk','--target=native64','--json'))
@@ -50,7 +33,10 @@ def replay(text):
     assert report['entries'][0]['path']=='replay.lsrk'
     return report['passed']
 
-src=(root/'deadline.lsrk').read_text()
+from join import source
+from harvest import render,harvest
+names=['deadline','carrier','messages','frame','account']
+src=source(names)
 if mode=='sample':
     replay(src+'\n'+tests())
     sys.exit()
@@ -83,7 +69,8 @@ if mode!='k':
     assert call('./clock')==(oracle/'clock.txt').read_text()
     call('rustc','--edition=2021','-Awarnings','-O',oracle/'process.rs','-o','process')
     assert call('./process')==(oracle/'process.txt').read_text()
-v=tests()
+    assert harvest(work,call)==(oracle/'messages.txt').read_text()
+v=tests()+'\n'+render()+'\n'+'\n'.join((oracle/(name+'.lsrk')).read_text() for name in names[1:])
 passed=replay(src+'\n'+v)
 print(lean,passed,'Laser tests passed',flush=True)
 if mode=='k': sys.exit()

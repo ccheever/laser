@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/js-carrier/src/account.rs,316,src,untouched,0,,Account runtime
+engine/js-carrier/src/account.rs,316,src,partial,1,account.lsrk,Scope and owed state. Host retains capabilities and thread resources
 engine/js-carrier/src/deadline.rs,69,src,partial,2,deadline.lsrk,Clock and full output protocol. Awaiting live driver check
-engine/js-carrier/src/lib.rs,523,src,untouched,0,,Worker and session
+engine/js-carrier/src/lib.rs,523,src,partial,1,carrier.lsrk messages.lsrk frame.lsrk,Worker and build controls with Rust dependency handles
 engine/js-carrier/src/tests.rs,104,test,untouched,0,,Cache publication
 engine/js-carrier/tests/account_ibex.rs,1435,test,untouched,0,,Account scenarios
 engine/js-carrier/tests/hostless_ibex.rs,1458,test,untouched,0,,Hostless scenarios

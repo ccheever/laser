@@ -29,3 +29,24 @@ keeps a physical handle per resource and projects the latest failed
 operation. K chooses the operation sequence and whether a failure
 requires kill and wait. The doubles check status and stream identity.
 Live command timing needs a separate integration run.
+
+## Account and execution
+
+[observed] The joined K build approves 177 of 260 sites on each target.
+A packed array suffices for monotonic outstanding keys. Removal is linear
+and may move many entries, a regression relative to Rust's tree.
+K selects the slot and shifts key storage. The adapter holds a parallel
+sequence of opaque DoorCapability values. A stale door, generation or login
+retires the live scope. The first 40 account mutations were refused.
+The mode choices, sticky failure, panic path, output timing, lossy cleanup
+and publication decisions require separate tests from the actual JS runtime.
+
+[observed] The linker selects whole referenced declarations from unchanged
+plan, engine/wire, js/api and base snapshot 007 files under vendor.
+The plan filter replaces the earlier ibex trial's local predicate.
+There are no local substitutes for the external bundler or compiler.
+Tool resolution, declaration production, plan decoding, TypeScript building,
+Ibex compilation, engine execution, the session and account door remain
+real Rust dependency calls. No K distribution of js/ts-build or js/ibex-compile
+exists in this checkout. Porting these large dependencies is outside the
+scope of a local stand-in for a single operation.
