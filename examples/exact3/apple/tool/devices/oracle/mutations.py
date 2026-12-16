@@ -3,6 +3,18 @@ from pathlib import Path
 
 # Each seeded variant must still build and fail a named oracle assertion.
 seeds = [
+    ("audit M1 prefix equality","a.len>=b.len and a.eq_at(0,b)","a.len>b.len and a.eq_at(0,b)"),
+    ("audit M4 patch one","if v.patch!=0","if v.patch>1"),
+    ("audit M8 trailing comma","if code==32:","if code==132:"),
+    ("receipt extra key","if not at_devices_receipt(b:, t:, row: j):","if false and not at_devices_receipt(b:, t:, row: j):"),
+    ("receipt missing key","return count==3","return count<=3"),
+    ("missing and null","if b==0: return t.at(a).tag==7","if b==0: return false"),
+    ("duplicate submissions","if duplicate: p=at_devices_note","if not duplicate: p=at_devices_note"),
+    ("missing result name","result has no name","result name absent"),
+    ("missing observations",": missing observations",": observations missing"),
+    ("address folding","if at_devices_address(s: a, i:):","if false and at_devices_address(s: a, i:):"),
+    ("sorted difference","t.at(wanted.at(pos)), y: key)<0","t.at(wanted.at(pos)), y: key)>0"),
+    ("inventory sizing","if size>as_u64(d.len):","if size>=as_u64(d.len):"),
     ("positive PID","pid>0","pid>1"),
     ("label","iOS ","ios "),
     ("predicate","processID ==","processID !="),

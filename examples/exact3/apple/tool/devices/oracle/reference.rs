@@ -53,6 +53,13 @@ fn pins() {
     for text in ["{}", "null", "{", "[1,]", "", "{\n@}", r#"{"runtimes":[],"runtimes":null}"#] {
         check(p, text);
     }
+    for text in ["[", "{\"x\":1", "\"", "{\"x\"}", "[1 2]", "{\"x\":0 true}", "nux", "\"\\x\"",
+                 "01", "1e400", "\"\\u00XZ\"", "\"\x01\"", "{0:1}", "\"\\uDC00\"", "[]0", "\"\\uD800x\""] {
+        check(p,text);
+    }
+    for depth in [126,127,128,129] {
+        check(p,&format!("{}0{}","[".repeat(depth),"]".repeat(depth)));
+    }
     for x in [p.runtime,p.device_type] {
         println!("{}",json!(["constant",x==p.runtime,x]));
     }

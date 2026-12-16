@@ -19,6 +19,7 @@ pub fn run() {
         println!("{}",json!(["booted",raw.to_string(),p.runtime,p.device_type,id,result.is_err() as u32,result.err().map(|e|e.to_string()).unwrap_or_default()]));
     }
     for text in [
+        r#"{"subsystem":"org.exact.launch","eventMessage":"["}"#,
         "noise","null","{}",r#"{"eventMessage":"Exact refuse"}"#,r#"{"eventMessage":"Exact refused"}"#,r#"{"eventMessage":"no matching message"}"#,
         r#"{"eventMessage":"Exact refused alertItem"}"#,
         r#"{"eventMessage":"system alertItem"}"#,
@@ -113,5 +114,14 @@ mod fixtures {
         qualify_with(&[a.clone()],&[json!({"name":"a","failures":[{"diagnostic":"a0x1"}]})],
                      &[json!({"case":"a","diagnostic":"a0xFF"})]);
         qualify_with(&[a],&[json!({"name":"a","failures":[{}]})],&[json!({"case":"a"})]);
+        for input in [
+            json!({"cases":[{}],"rows":[],"awaited":[]}),
+            json!({"cases":[{"name":"a"}],"rows":[{"name":"a","failures":[{"diagnostic":"value"}]}],"awaited":[{"case":"a"}]}),
+        ] {
+            let outcome=std::panic::catch_unwind(|| original_qualify(
+                input["cases"].as_array().unwrap(),input["rows"].as_array().unwrap(),input["awaited"].as_array().unwrap()));
+            assert!(outcome.is_err());
+            println!("{}",json!(["qualify_panic",input.to_string()]));
+        }
     }
 }
