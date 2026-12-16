@@ -10,7 +10,7 @@ fn cp_styles_fixed_value(s: Slice[u8], kind:u32) -> bool:
 	return parsed.status==0 and (parsed.bits&0x7f800000)!=0x7f800000
 
 fn cp_styles_fixed(pool: Slice[u8], rows: Slice[u32], k:u32, scalar:bool) -> u64:
-	if k==0xffffffff: return CP_STYLES_MISS
+	if k==4294967295: return CP_STYLES_MISS
 	let kind=rows[k+6]
 	let lo=rows[k+2]
 	let hi=rows[k+3]

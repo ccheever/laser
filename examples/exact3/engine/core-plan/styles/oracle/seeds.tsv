@@ -6,3 +6,12 @@ n<=6.0	n<6.0
 if forward: return 2	if forward: return 1
 if fit: candidate[6]=-1	if fit: candidate[6]=0
 word[0]==35 and not native	word[0]==35 and native
+if quoted:	if not quoted:
+id>=75 and id<=86	id>=75 and id<86
+if count==3: return false	if count==2: return false
+if field==0: return true	if field==2: return true
+if nodes[j+2]==1: continue	if nodes[j+2]==0: continue
+if id==count:	if id!=count:
+if field==9:	if true:
+if bits==0x8000000000000000:	if bits==1:
+if k==0xffffffff: return CP_STYLES_MISS	if false: return CP_STYLES_MISS

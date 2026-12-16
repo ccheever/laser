@@ -56,12 +56,14 @@ def run(rung, *args, cwd=work, reject=False):
 
 
 def implementation():
+    from providers import validate
+    validate()
     src=Path("vendor/base/text.lsrk").read_text()
     text=src[src.index("pub fn base_scalar("):src.index("// Case data")]
     text+="".join(l+"\n" for l in src.splitlines() if l.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")))
     text+=src[src.index("fn base_flags("):src.index("@export_abi\npub fn base_alphabetic(")]
     text+=src[src.index("@export_abi\npub fn base_whitespace("):src.index("@export_abi\npub fn base_control(")]
-    for p in ["vendor/num/records.lsrk","vendor/bound_types.lsrk","vendor/bound.lsrk"]:
+    for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk","vendor/providers.lsrk","vendor/num/records.lsrk","vendor/bound_types.lsrk","vendor/bound.lsrk"]:
         text+="\n"+re.sub(r"^from .*\n","",Path(p).read_text(),flags=re.M)
     for file in Path("join.txt").read_text().splitlines():
         if file=="vendor/num/selected.lsrk":
@@ -98,7 +100,15 @@ def main():
     src=implementation()
     vectors=Path("oracle/vectors.tsv")
     if mode=="replay":
-        return suite(src,replay(vectors.read_text()))
+        tests=replay(vectors.read_text())
+        if len(sys.argv)>2:
+            group=sys.argv[2]
+            if group=="columns":
+                name={"columns":"relink","field":"field_faults"}[group]
+                case=tests.split("pub fn test_cp_styles_"+name+"()",1)[1].split("@export_abi",1)[0]
+                tests="\n@export_abi\npub fn test_cp_styles_"+name+"()"+case
+                src=Path(group+".lsrk").read_text()
+        return suite(src,tests)
     base=Path(os.environ.get("CP_BASE_DIR","../../../base"))/"snapshot"
     newest=max(p for p in base.iterdir() if p.is_dir() and p.name.isdigit())
     for file in Path("vendor/base").glob("*.lsrk"):
@@ -120,22 +130,27 @@ def main():
         print(work)
         sys.exit(0 if report["integration_ok"] else 1)
     args=rustc()
+    from reference import reference
+    reference(rust,target,work)
     os.environ["CP_ABI"]=str(work/"abi")
     if mode!="harvest":
-        run(2,*args,"-Lnative=abi","-lstatic=styles",root/"oracle/compare.rs","-o","compare")
+        run(2,*args,"-Lnative=abi","-lstatic=styles","compare.rs","-o","compare")
     if mode=="bench":
         from bench import bench
         return bench(work, report)
-    from reference import reference
-    reference(rust,target,work)
     run(2,*args,"reference.rs","-o","reference")
     data=run(2,"./reference")
     if mode=="harvest":
         vectors.write_text(data)
         return
-    cases,hits=map(int,run(2,"./compare","compare").split())
+    cases,hits,more=map(int,run(2,"./compare","compare").split())
     assert cases>=1000000 and 0<hits<cases
     report["generated"]=dict(colour=cases,accepted=hits)
+    assert more>=1000000
+    report["generated"].update({k:more for k in ["literal","scalar","math","axes","percent","href","detent","stack","invalid_utf8"]})
+    if mode=="generated":
+        print(report["generated"])
+        return
     assert data==vectors.read_text(),"Rust answers changed"
     report["vectors"]=len(data.splitlines())
     tests=replay(data)

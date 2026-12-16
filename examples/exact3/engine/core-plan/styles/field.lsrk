@@ -36,3 +36,31 @@ pub fn cp_field_repeated(field:u32,words,descriptions,declared,paint:bool) -> u3
 		if not declared or not paint: return 8
 		return 2
 	return 0
+
+@export_abi
+pub fn cp_field_number(bits:u64, edit dst:Slice[u8]) -> i64:
+	if bits==0x8000000000000000:
+		return base_display(bits:0,single:false,json:false,edit dst:)
+	return base_display(bits:,single:false,json:false,edit dst:)
+
+@export_abi
+pub fn cp_field_dialog(field:u32, native:bool, text:Slice[u8]) -> u32:
+	if field!=8 or not native: return 0
+	if text.len==6 and text.eq_at(0,b"dialog"): return 2
+	return 1
+
+@export_abi
+pub fn cp_field_diagnostic(reason:u32, name:Slice[u8], edit dst:Slice[u8]) -> i64:
+	if reason!=2 and reason!=3: return -1
+	let heading=b"accessibilityHeadingLevel"
+	let first=b"invalid "
+	let last=b" value; unset"
+	var len=name.len
+	if reason==3: len=heading.len
+	if as_u64(len)+as_u64(first.len)+as_u64(last.len)>as_u64(dst.len): return -1
+	for i in 0..<first.len: dst[i]=first[i]
+	for i in 0..<len:
+		if reason==3: dst[first.len+i]=heading[i]
+		else: dst[first.len+i]=name[i]
+	for i in 0..<last.len: dst[first.len+len+i]=last[i]
+	return as_i64(first.len+len+last.len)
