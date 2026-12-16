@@ -1,0 +1,107 @@
+from "loader_types.lsrk" import Loader, LoaderExchange
+from "loader_core.lsrk" import loader_complete, loader_cancel
+
+pub fn loader_transport(origin: u64) -> Loader:
+	return Loader(origin:, last: 0, closed: origin==0)
+
+// Publish the actual wire id in creation order, including synthetic
+// background work. Never issue an id for a cache hit or joined waiter.
+pub fn loader_exchange_issue(edit loader: Loader, edit exchanges: Arena[LoaderExchange], g: Slice[u64], group: u32, ticket: u64) -> u64:
+	if loader.closed or group<8 or (group-8)%12!=0: return 0
+	if group>g.len or g.len-group<12: return 0
+	let handle=g[group]
+	if handle<=loader.last or g[group+3]!=0: return 0
+	let e=LoaderExchange(origin: loader.origin, handle:, ticket:, life: 1, failure: 0)
+	if not exchanges.push(e): return 0
+	loader.last=handle
+	return handle
+
+// The arena row is the life cell. Its index is borrowed until collection.
+// Retain (origin, handle, ticket) across calls, never an index or snapshot.
+pub fn loader_exchange_find(exchanges: Arena[LoaderExchange], origin, handle, ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<exchanges.len:
+		let e=exchanges.at(i)
+		if e.origin==origin and e.handle==handle and e.ticket==ticket: return i
+	return exchanges.len
+
+pub fn loader_exchange_live(exchanges: Arena[LoaderExchange], origin, handle, ticket: u64) -> u32:
+	facets fuel
+	let i=loader_exchange_find(exchanges:, origin:, handle:, ticket:)
+	if i!=exchanges.len and exchanges.at(i).life==1: return i
+	return exchanges.len
+
+// The payload remains with the loader. Retry a merge (22) or growth
+// (23) before publishing it. A queued reply can still be cancelled.
+pub fn loader_exchange_complete(loader: Loader, exchanges: Arena[LoaderExchange], origin, handle, ticket: u64, edit g, edit q, edit book: Slice[u64], code: u32, size, now: u64, merged: bool, edit result: Slice[u64]) -> u32:
+	facets fuel
+	if origin!=loader.origin: return 5
+	let i=loader_exchange_find(exchanges:, origin:, handle:, ticket:)
+	if i==exchanges.len: return 11
+	let e=exchanges.at(i)
+	if e.life!=1: return e.life
+	if g.len<8 or q.len<2 or result.len<2: return 23
+	return loader_complete(edit g:, edit q:, edit book:, id: e.handle, same: true, life: e.life, code:, size:, now:, merged:, seed: 0, edit result:)
+
+pub fn loader_exchange_abort(edit exchanges: Arena[LoaderExchange], origin, handle, ticket: u64) -> bool:
+	facets fuel
+	let i=loader_exchange_live(exchanges:, origin:, handle:, ticket:)
+	if i==exchanges.len: return false
+	var e=exchanges.at(i)
+	e.life=14
+	exchanges[i]=e
+	return true
+
+pub fn loader_exchange_delivered(edit exchanges: Arena[LoaderExchange], origin, handle, ticket: u64) -> bool:
+	facets fuel
+	let i=loader_exchange_live(exchanges:, origin:, handle:, ticket:)
+	if i==exchanges.len: return false
+	var e=exchanges.at(i)
+	e.life=12
+	exchanges[i]=e
+	return true
+
+// Remove one waiter. Only an abort of the last ordinary waiter selects
+// a wire. The wire ticket can differ from the cancelling engine ticket.
+// Keep the group's cache and payload live until remember/retire.
+pub fn loader_exchange_cancel(loader: Loader, edit exchanges: Arena[LoaderExchange], edit g, edit w: Slice[u64], ticket: u64, edit result: Slice[u64]) -> u32:
+	facets fuel
+	if loader.closed: return 0
+	if result.len<4: return 23
+	let action=loader_cancel(edit g:, edit w:, ticket:, seed: 0, edit result:)
+	if action!=3: return action
+	let handle=g[as_u32(result[0])]
+	for i in 0..<exchanges.len:
+		var e=exchanges.at(i)
+		if e.origin==loader.origin and e.handle==handle and e.life==1:
+			result[2]=e.handle
+			result[3]=e.ticket
+			e.life=14
+			exchanges[i]=e
+			return 3
+	// An unissued wire needs retirement but no transport notification.
+	return 2
+
+pub fn loader_transport_close(edit loader: Loader, edit exchanges: Arena[LoaderExchange], failure: u64) -> bool:
+	facets fuel
+	if loader.closed or failure==0: return false
+	loader.closed=true
+	for i in 0..<exchanges.len:
+		var e=exchanges.at(i)
+		if e.origin==loader.origin and e.life==1:
+			e.life=17
+			e.failure=failure
+			exchanges[i]=e
+	return true
+
+// Call only after the last label, queued event and transport reference
+// has gone. Compaction never changes a surviving carried handle.
+pub fn loader_exchange_release(edit exchanges: Arena[LoaderExchange], origin, handle, ticket: u64) -> bool:
+	facets fuel
+	let i=loader_exchange_find(exchanges:, origin:, handle:, ticket:)
+	if i==exchanges.len or exchanges.at(i).life==1: return false
+	for j in i+1..<exchanges.len:
+		let next=exchanges.at(j)
+		exchanges[j-1]=next
+	exchanges.pop()
+	return true
