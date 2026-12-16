@@ -348,7 +348,7 @@
     "suites": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
-        "passed": 112,
+        "passed": 113,
         "ignored": 0,
         "failed": 0,
         "runtime_calls": [
@@ -359,6 +359,7 @@
           "la_jobs_action",
           "la_jobs_admit",
           "la_jobs_answer_route",
+          "la_jobs_ask_probe",
           "la_jobs_await",
           "la_jobs_begin_call",
           "la_jobs_builtin",
@@ -367,6 +368,7 @@
           "la_jobs_cancelled",
           "la_jobs_capacity",
           "la_jobs_capture",
+          "la_jobs_capture_probe",
           "la_jobs_close",
           "la_jobs_compare",
           "la_jobs_current",
@@ -705,6 +707,44 @@
               "laser build frame_page.lsrk --owner LaJobFramePage --release --lean --emit-abi . --static-lib libframe_page.a --json"
             ]
           },
+          "probe_page": {
+            "owner": "LaJobProbe",
+            "generated": 1000000,
+            "native_owner": {
+              "approved": 3,
+              "total": 3
+            },
+            "inputs": {
+              "probe_page.lsrk": "296daadd3fc98a0d9c4c2ed41a6e178135785dcef511b7d149519db8bbb06a83",
+              "probe_page_tests.lsrk": "3bd69eb21f87e9037fa64792669c6dd08fdc431694e12b948895400b42603511"
+            },
+            "targets": {
+              "native64": {
+                "approved": 23,
+                "residual": 3,
+                "total": 26
+              },
+              "wasm32": {
+                "approved": 23,
+                "residual": 3,
+                "total": 26
+              }
+            },
+            "tests": 2,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 2,
+            "commands": [
+              "laser test probe_page_tests.lsrk --target=native64 --json",
+              "laser verify probe_page_tests.lsrk --target=native64 --lean --json",
+              "laser verify probe_page_tests.lsrk --target=wasm32 --lean --json",
+              "laser build probe_page_tests.lsrk --target=wasm32 --release --lean -o test.wasm --json",
+              "laser build probe_page.lsrk --owner LaJobProbe --release --lean --emit-abi . --static-lib libprobe_page.a --json"
+            ]
+          },
           "write_page": {
             "owner": "LaJobWritePage",
             "generated": 1000000,
@@ -769,7 +809,7 @@
     "probes": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 23,
+        "passed": 24,
         "ignored": 0,
         "failed": 0,
         "role": "control",
@@ -777,7 +817,7 @@
       },
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 23,
+        "passed": 24,
         "ignored": 0,
         "failed": 0,
         "role": "adapter",
@@ -785,8 +825,11 @@
           "la_accepted_change",
           "la_accepted_read",
           "la_counter_change",
+          "la_jobs_access",
           "la_jobs_action",
           "la_jobs_admit",
+          "la_jobs_answer_route",
+          "la_jobs_ask_probe",
           "la_jobs_attempt",
           "la_jobs_batch_result",
           "la_jobs_begin_call",
@@ -799,6 +842,7 @@
           "la_jobs_cancelled",
           "la_jobs_capacity",
           "la_jobs_capture",
+          "la_jobs_capture_probe",
           "la_jobs_changed",
           "la_jobs_close",
           "la_jobs_cold_append",
@@ -816,6 +860,7 @@
           "la_jobs_enter",
           "la_jobs_factory",
           "la_jobs_finish",
+          "la_jobs_finish_call",
           "la_jobs_finish_plan",
           "la_jobs_glyph_end",
           "la_jobs_grow",
@@ -1044,7 +1089,7 @@
         "assertion": "waiting release requires credit"
       }
     ],
-    "exports_called": 125,
+    "exports_called": 127,
     "controls": {
       "la_accepted_change": {
         "site": "pages.rs:404",
@@ -1170,6 +1215,22 @@
             "substitution": "recorded reply",
             "substitution_refused": true
           }
+        ]
+      },
+      "la_jobs_ask_probe": {
+        "site": "cold.rs:1146",
+        "suite": "adapter",
+        "test": "job::cold::configured_jobs_audit::cache_hits_require_the_solver_that_answered_each_question",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "cold.rs:1146"
+        ],
+        "observed_sites": [
+          "cold.rs:1146"
         ]
       },
       "la_jobs_attempt": {
@@ -1440,6 +1501,22 @@
             "substitution": "recorded reply",
             "substitution_refused": true
           }
+        ]
+      },
+      "la_jobs_capture_probe": {
+        "site": "cold.rs:1139",
+        "suite": "adapter",
+        "test": "job::cold::configured_jobs_audit::cache_hits_require_the_solver_that_answered_each_question",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "cold.rs:1139"
+        ],
+        "observed_sites": [
+          "cold.rs:1139"
         ]
       },
       "la_jobs_changed": {
@@ -3553,8 +3630,8 @@
         ]
       }
     },
-    "skips_refused": 125,
-    "substitutions_refused": 125
+    "skips_refused": 127,
+    "substitutions_refused": 127
   },
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",

@@ -7,6 +7,21 @@ sys.path.insert(0,str(api/"oracle"))
 from workspace import mirror, method, suite, RUST
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"layout-jobs"
 
+def configured(adapter):
+    # The stock files stay untouched. Replay the closed fixture again in a
+    # library probe so its private factory can pass its captures explicitly.
+    src=(RUST/"layout/api/tests/frame_stack.rs").read_text()
+    setup=src.split("use exact_layout::*;",1)[1].split("fn setup()",1)[0]
+    case=src[src.index("#[test]\nfn cache_hits_require_"):src.index('#[path = "support/pair.rs"]')]
+    if adapter:
+        begin=case.index("    struct Probe {")
+        end=case.index("    for kind in [",begin)
+        case=case[:begin]+(here/"configured.rs").read_text()+case[end:]
+        init=case[case.index("Probe {",case.index("    for kind in [")):case.index(") as Box<dyn SolverFrame>")]
+        assert "kind: kind.clone()" in init and "stage: 0" in init and "child," in init
+        case=case.replace(init,"Probe::capture(child, &kind)")
+    return "\n#[cfg(test)] mod configured_jobs_audit { use crate::*;\n"+setup+case+"\n}\n"
+
 def prepare():
     work=mirror("jobs_adapter")
     src=work/"layout/api/src"
@@ -41,7 +56,7 @@ def prepare():
     import cold
     cold.views(src)
     path=src/"job/cold.rs"
-    path.write_text(cold.install(path.read_text()))
+    path.write_text(cold.install(path.read_text())+configured(True))
     import pages
     pages.install(src,api)
     import shape
@@ -176,6 +191,7 @@ def probes(work,env):
         path=target/"layout/api/src/job/cold.rs"
         with path.open("a") as f:
             source=(here/"probes.rs").read_text()
+            if role=="control": source+=configured(False)
             if role=="adapter":
                 source=source.replace("sink.records.drain(..)", "sink.records.drain(..).map(cold_observation)")
                 source=source.replace("sink.bookmarks.drain(..)", "sink.bookmarks.drain(..).map(|[n,f,s]| (cold_node(n),FragmentId(f as u32),s))")

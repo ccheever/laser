@@ -181,3 +181,19 @@ LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated c
 LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
 
 The independent generated pass matched all 1,000,000 font cases bit for bit against the stock Rust methods. The two font ABI vectors passed all native arms and Wasm. All 159 installed caller locations were observed and challenged. The four write routes additionally require actual Rust test failures when the K reply is withheld or replaced.
+
+## Configured solver case
+
+The configured fixture puts its Probe type inside the Rust test function. Its factory captures a child key and a question. Rust provides no public accessors to those fields. The additional library case reads the stock fixture from the pinned tree, preserving the tree construction, three question variants, child solver, budget and refusal assertions. Only the extra adapter case replaces the local constructor and step body. K stores the generational child key, default question tag and stage. The original control and both ordinary passes over the integration test still use the native private type.
+
+A third turn is an error in both implementations. Fixed tests cover that signal, invalid questions, a short loan, duplicate capture and independent owners. The generated model checks the two asks and third-turn signal over fresh owners. The reduced paired runs passed. Skipping either capture or ask and independently replacing its reply all failed the selected Rust case. All 40 sampled mutations were refused by the fixed tests.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 113, 22, 19 cases respectively. Both paired runs passed 24. The 127 bindings had 165 challenged routes across 161 of 161 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+LaJobProbe passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 23/26 sites on each target.
+
+LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
