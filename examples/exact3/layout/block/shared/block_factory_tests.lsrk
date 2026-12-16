@@ -1,0 +1,123 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbBlockRule
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_absent, la_factory_load, la_factory_begin
+from "frames.lsrk" import LaFramePayload
+from "block_factory.lsrk" import LbBlockRequest, LbRegistration, LbBlockInstance, lb_block_request, lb_corpus_registration, lb_block_omit, lb_block_enabled, lb_register_factory, lb_create_frame, lb_button_measured, lb_rule_code
+
+pub fn test_lb_omissions() -> bool:
+	facets fuel
+	var release=lb_corpus_registration(font: 0, balance: 0, clamp_sizes: 0, aligned: false, debug: false)
+	var debug=lb_corpus_registration(font: 1, balance: 2, clamp_sizes: 3, aligned: true, debug: true)
+	for i in 0..<40:
+		var rule=LbBlockRule(tag: i, place: 0)
+		var code=i+1
+		if i>=15 and i<19:
+			rule.tag=i+1
+		if i>=19:
+			rule.tag=15
+			rule.place=i-19
+			code=32+rule.place
+		if lb_rule_code(rule:)!=code: return false
+		if lb_block_omit(edit registration: release, present: true, rule:): return false
+		if not lb_block_omit(edit registration: debug, present: true, rule:): return false
+		if debug.policy.omitted!=code or lb_block_enabled(policy: debug.policy, rule:): return false
+		if not lb_block_enabled(policy: release.policy, rule:): return false
+	let invalid=LbBlockRule(tag: 15, place: 21)
+	if lb_block_omit(edit registration: debug, present: true, rule: invalid): return false
+	if lb_rule_code(LbBlockRule(tag: 20, place: 0))!=0 or debug.policy.omitted!=52: return false
+	if not lb_block_omit(edit registration: debug, present: false, rule: invalid): return false
+	return debug.policy.omitted==0 and release.policy.omitted==0
+
+pub fn test_lb_registration() -> bool:
+	facets fuel
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var services: Arena[LbRegistration]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	let absent=la_factory_absent()
+	var request=lb_block_request()
+	request.button=2
+	request.lines=17
+	if lb_register_factory(edit providers:, handle: 0, operation: 0, service: 0): return false
+	if lb_register_factory(edit providers:, handle: 0, operation: 8, service: 0): return false
+	for i in 1..<7:
+		if not lb_register_factory(edit providers:, handle: 0, operation: i, service: 0): return false
+		let ordinary=la_factory_load(providers:, present: true, handle: 0)
+		var call=la_factory_begin(node: 0x300000007, solver: 0, kind: 2, ordinary:, configured: absent, leaf: absent, measured: false)
+		call.frame.intrinsic=52
+		if not lb_create_frame(edit call:, registrations: services, request:, edit frames:): return false
+		if call.stage!=4 or call.frame.continuation!=i or frames.len!=i: return false
+		if lb_create_frame(edit call:, registrations: services, request:, edit frames:): return false
+		let f=frames.at(i-1)
+		if f.block.generation!=3 or f.block.flow!=i-1 or f.flow.phase!=0 or f.flow.space!=52 or f.flow.kind!=2: return false
+		if f.button.inner!=0xffffffff or f.clamp.inner!=0xffffffff: return false
+		if (f.policy.measured!=0)!=(i>=4) or (f.policy.export_all_oof!=0)!=(i==6): return false
+		if (f.policy.inline_mode!=0)!=(i<=2) or (f.policy.places!=0)!=(i==1) or (f.policy.alignment!=0)!=(i>=5): return false
+	return true
+
+pub fn test_lb_configured() -> bool:
+	facets fuel
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var services: Arena[LbRegistration]=arena_new(0)
+	var frames: Arena[LbBlockInstance]=arena_new(0)
+	let absent=la_factory_absent()
+	if not lb_register_factory(edit providers:, handle: 0, operation: 7, service: 0): return false
+	let configured=la_factory_load(providers:, present: true, handle: 0)
+	var r=lb_corpus_registration(font: 31, balance: 8, clamp_sizes: 0, aligned: true, debug: true)
+	if not lb_block_omit(edit registration: r, present: true, rule: LbBlockRule(tag: 18, place: 0)): return false
+	var request=lb_block_request()
+	var missing=la_factory_begin(node: 0, solver: 0, kind: 0, ordinary: absent, configured:, leaf: absent, measured: false)
+	if lb_create_frame(edit call: missing, registrations: services, request:, edit frames:): return false
+	if frames.len!=0 or missing.stage!=1 or not services.push(r): return false
+	for i in 0..<5:
+		var bad=lb_block_request()
+		if i==0: bad.button=3
+		if i==1: bad.available=3
+		if i==2: bad.fragmented=2
+		if i==3: bad.fixed_inline=2
+		if i==4: bad.fixed_block=2
+		if lb_create_frame(edit call: missing, registrations: services, request: bad, edit frames:): return false
+		if missing.stage!=1 or frames.len!=0: return false
+	for i in 0..<12:
+		var kind: u32=1
+		if i==6: kind=2
+		var solver: u32=0
+		if i>=9: solver=i-8
+		var call=la_factory_begin(node: 0, solver:, kind:, ordinary: absent, configured:, leaf: absent, measured: false)
+		request=lb_block_request()
+		request.button=2
+		request.inline_size=90
+		request.available=0
+		request.lines=1000
+		if i==1: request.lines=0
+		if i==2: request.fixed_block=1
+		if i==3: request.fragmented=1
+		if i==4: request.fixed_inline=1
+		if i==5: request.available=1
+		if i==7: request.button=1
+		if i==8: request.button=0
+		if not lb_create_frame(edit call:, registrations: services, request:, edit frames:): return false
+		if i==11: return call.stage==0 and frames.len==11
+		var f=frames.at(i)
+		if f.policy.font_services!=31 or f.policy.balance!=8 or f.policy.omitted!=18 or f.policy.alignment!=1: return false
+		if (f.clamp.inner==i)!=(i<9) or (f.button.inner==i)!=(i!=8): return false
+		if (f.clamp.lines==1000)!=(i<9 and i!=1 and i!=2 and i!=6): return false
+		if i>=3 and i<=8:
+			if f.button.pass!=1 or f.flow.kind!=kind or lb_button_measured(edit instance: f, width: 22): return false
+		else:
+			if f.flow.kind!=0 or f.button.pass!=0 or f.button.available!=2: return false
+			if lb_button_measured(edit instance: f, width: -1): return false
+			var width: i32=110
+			if i==0: width=90
+			if i==1: width=70
+			if not lb_button_measured(edit instance: f, width:): return false
+			if width>90:
+				if f.button.pass!=0 or f.button.available!=1: return false
+				var minimum: i32=12
+				if i==2: minimum=100
+				if not lb_button_measured(edit instance: f, width: minimum): return false
+			if f.button.pass!=1 or f.flow.kind!=1 or f.clamp.kind!=1: return false
+			var fitted: i32=90
+			if i==1: fitted=70
+			if i==2: fitted=100
+			if f.fitted!=fitted or f.max_content!=width: return false
+			if width<=90 and f.min_content!=width: return false
+	return false

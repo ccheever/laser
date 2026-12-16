@@ -140,6 +140,7 @@ def main():
         corpus(binding(combined=True), mode=="corpus")
     builds = {"base":shared_inputs,"native_owner":built, "native_modules":modules(),
               "schema":groups.schema(), "alignment_dispatch":groups.dispatch(),
+              "block_providers":groups.providers(),
               "combined":groups.combined(mode=="check"),
               "native64":verify("native64"), "wasm32_verification":verify("wasm32")}
     if mode=="build":

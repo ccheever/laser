@@ -1,0 +1,88 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbMetrics, LbLogicalMargins
+from "block_factory.lsrk" import LbBlockRequest, LbBlockInstance
+from "block_step.lsrk" import LbBlockBox, LbBlockLink, LbBlockLease, lb_block_current, lb_block_place, lb_block_finish
+from "frames.lsrk" import LaFrameOwner, LaFrameCall, LaFramePayload, LaChildResult
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutOffer, la_layout_has, la_layout_solver
+from "layout_walk.lsrk" import LaLayoutEdge, LaLayoutFragment
+from "solvers.lsrk" import LaSolverTurn, LaSolverReply, la_solver_reply, la_solver_return
+from "pages.lsrk" import LaPageSlot
+from "cache.lsrk" import LaCacheLease, la_cache_find
+
+// API graph/cache.lsrk keeps four layout triples before the measure
+// triples. A child lookup always requests Layout, including on Measure.
+// The job owns all fragments until the accepted walk ends. Read a loan
+// only inside that job, with no transfer of the graph cache's holds.
+fn lb_cold_child(owner: LaFrameOwner, nodes: Arena[LaLayoutNode], link: LbBlockLink, slots: Arena[LaPageSlot], words: Arena[u64], fragments: Arena[LaLayoutFragment]) -> u32:
+	let absent: u32=0xffffffff
+	if not la_layout_has(nodes:, key: link.node) or link.justify!=0: return absent
+	let n=nodes.at(as_u32(link.node))
+	if n.display!=2 and n.display!=5 and n.display!=7 and n.display!=9: return absent
+	var loan=LaCacheLease(session: owner.session, generation: owner.generation, node: link.node, slot: link.cache_slot, version: link.version, observed: 0)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	if not la_cache_find(slots:, words:, edit loan:, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return absent
+	let key=(as_u64(la_layout_solver(n.display)+1)<<32)|as_u64(link.space)
+	for i in 0..<4:
+		let at=i*3
+		if data[at]==key and data[at+1]==link.epoch:
+			let id=as_u32(data[at+2])
+			if id>=fragments.len or (data[at+2]>>32)>2: return absent
+			let child=fragments.at(id)
+			if child.node!=link.node or child.width<0 or child.height<0: return absent
+			return id
+	return absent
+
+fn lb_cold_decline(owner: LaFrameOwner, edit turn: LaSolverTurn, edit reply: LaSolverReply) -> bool:
+	let decline=la_solver_reply(5)
+	let left=turn.left
+	if la_solver_return(edit turn:, owner:, mode: 2, left:, reply: decline)!=1: return false
+	reply=decline
+	return true
+
+// Open mode 2 only for eligible, nonprovisional plain horizontal block
+// contexts. The same entry accepts an inline decline promoted to cold.
+// Every child must have a current handle in the borrowed layout arena.
+// A miss returns Decline and leaves the frame ready for ordinary step.
+pub fn lb_block_cold(owner: LaFrameOwner, edit turn: LaSolverTurn, nodes: Arena[LaLayoutNode], box: LbBlockBox, links: Arena[LbBlockLink], slots: Arena[LaPageSlot], words: Arena[u64], edit frames: Arena[LbBlockInstance], edit leases: Arena[LbBlockLease], token: u32, edit fragments: Arena[LaLayoutFragment], edit edges: Arena[LaLayoutEdge], edit reply: LaSolverReply) -> bool:
+	facets fuel
+	if turn.mode!=2 or turn.done!=0 or turn.left>turn.call.remaining: return false
+	if not la_layout_has(nodes:, key: box.node): return false
+	let node=nodes.at(as_u32(box.node))
+	let offer=LaLayoutOffer(call: turn.call, node:, operation: 0)
+	if not lb_block_current(owner:, offer:, nodes:, box:, links:, frames:, leases:, token:): return false
+	let index=token-1
+	var row=frames.at(index)
+	var flow=row.flow
+	if flow.phase!=0 or turn.call.child.tag!=0: return false
+	if turn.left<7 or flow.kind==2 or node.display!=2 or box.rtl!=0 or box.count==0:
+		return lb_cold_decline(owner:, edit turn:, edit reply:)
+	if row.policy.omitted!=0 or row.request.fragmented!=0 or row.clamp.inner!=0xffffffff or row.button.inner!=0xffffffff:
+		return lb_cold_decline(owner:, edit turn:, edit reply:)
+	if box.metrics.has_size_inline==0 and row.request.available!=0:
+		return lb_cold_decline(owner:, edit turn:, edit reply:)
+	var staged: Arena[LaLayoutEdge]=arena_new(0)
+	for i in 0..<box.count:
+		let link=links.at(box.first+i)
+		let id=lb_cold_child(owner:, nodes:, link:, slots:, words:, fragments:)
+		if link.node==box.node or id==0xffffffff: return lb_cold_decline(owner:, edit turn:, edit reply:)
+		let edge=lb_block_place(edit flow:, box:, policy: row.policy, link:, child: fragments.at(id), id:)
+		if not staged.push(edge): return false
+	flow.children=edges.len
+	flow.index=box.count
+	flow.metrics=box.style
+	flow.arena=owner.arena
+	for i in 0..<staged.len:
+		if not edges.push(staged.at(i)): return false
+	let result=lb_block_finish(edit flow:, box:, edit fragments:, edges:)
+	if result.tag!=3: return false
+	let charge=as_u64(box.count)*3+3
+	var left: u32=0
+	if as_u64(turn.left)>charge: left=turn.left-as_u32(charge)
+	if la_solver_return(edit turn:, owner:, mode: 2, left:, reply: result)!=1: return false
+	var lease=leases.at(index)
+	lease.last=turn.call.sequence
+	row.flow=flow
+	leases[index]=lease
+	frames[index]=row
+	reply=result
+	return true

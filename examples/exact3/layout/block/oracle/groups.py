@@ -99,6 +99,41 @@ def dispatch():
     return report
 
 
+def providers():
+    # Import the same owners a consuming crate vendors, once per graph.
+    # Public types must have a single definition in the sibling directory.
+    directory = tmp / "providers"
+    directory.mkdir(exist_ok=True)
+    modules = ["block_factory", "block_step", "block_cold"]
+    sources = [Path("shared.lsrk"), Path("shared/alignment.lsrk"),
+               *sorted(Path("vendor/layout/api/shared").glob("*.lsrk"))]
+    for module in modules:
+        sources.extend(Path("shared")/(module+suffix) for suffix in (".lsrk", "_tests.lsrk"))
+    assert len({p.name for p in sources}) == len(sources)
+    for path in sources:
+        shutil.copyfile(path, directory/path.name)
+    driver = Path("shared/providers.mjs")
+    report = {"inputs": {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                         for p in [*sources, driver]}}
+    for module in modules:
+        entry = module + "_tests.lsrk"
+        result = laser_tests(entry, cwd=directory)
+        names = re.findall(r"^pub fn (test_lb_\w+)\(", (directory/entry).read_text(), re.M)
+        assert names and result["passed"] == len(names) and result["failed"] == 0
+        assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
+        evidence = {key: result[key] for key in ("arms", "passed", "failed")}
+        for mode, extra in (("release", []), ("forced", ["--force-all-checks"])):
+            path = directory / (module + "-" + mode + ".wasm")
+            r = json.loads(run(laser, "build", entry, "--target=wasm32", "--release", "--lean",
+                               *extra, "-o", path, "--json", cwd=directory))
+            assert r["ok"]
+            run("node", driver, path, *names)
+            evidence[mode] = {key: r[key] for key in
+                              ("lean_approved", "lean_total", "checks_emitted", "wasm_bytes")}
+        report[module] = evidence
+    return report
+
+
 def production_paths(folder):
     manifest = folder/"SOURCES"
     if manifest.exists():

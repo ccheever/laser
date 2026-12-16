@@ -1,0 +1,159 @@
+// Work.answer plus answer_proof. Tags 0 absent, 1 layout, 2 intrinsic,
+// 3 refusal. A layout owns one fragment hold, even for fragment zero.
+// Proof is zero when absent and otherwise one plus the HeightProof tag.
+pub record LaChildResult:
+	tag: u32
+	fragment: u32
+	proof: u32
+	minimum: i32
+	maximum: i32
+	error: u32
+	detail: u64
+	name: u64
+
+pub record LaFrameOwner:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	depth: u32
+	issued: u64
+	open: u64
+	answer: LaChildResult
+
+// The caller and shape ranges are retained across polls. The intrinsic
+// handle names a normalized question in the same job. The continuation
+// is an index in the selected provider's K arena.
+pub record LaFramePayload:
+	node: u64
+	solver: u32
+	continuation: u32
+	kind: u32
+	space: u32
+	epoch: u64
+	intrinsic: u32
+	run: u64
+	caller: u64
+	caller_solver: u32
+	caller_epoch: u64
+	caller_run: u64
+	has_caller: u32
+	shaping: u64
+	has_revision: u32
+	revision: u64
+
+pub record LaFrameCall:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	depth: u32
+	sequence: u64
+	prior: u32
+	inline_cache: u32
+	remaining: u32
+	frame: LaFramePayload
+	child: LaChildResult
+
+pub fn la_child_empty() -> LaChildResult:
+	return LaChildResult(tag: 0, fragment: 0, proof: 0, minimum: 0, maximum: 0, error: 0, detail: 0, name: 0)
+
+pub fn la_frame_owner(session,generation,job: u64, tree,arena: u32) -> LaFrameOwner:
+	return LaFrameOwner(session:, generation:, job:, tree:, arena:, depth: 0, issued: 0, open: 0, answer: la_child_empty())
+
+pub fn la_frame_payload(node: u64, solver,continuation,kind: u32) -> LaFramePayload:
+	return LaFramePayload(node:, solver:, continuation:, kind:, space: 0, epoch: 0, intrinsic: 0, run: 0, caller: 0, caller_solver: 0, caller_epoch: 0, caller_run: 0, has_caller: 0, shaping: 0, has_revision: 0, revision: 0)
+
+pub fn la_frame_push(edit owner: LaFrameOwner, edit stack: Arena[LaFramePayload], frame: LaFramePayload) -> bool:
+	if owner.open!=0 or owner.answer.tag!=0 or owner.depth>stack.len: return false
+	if frame.solver>7 or frame.kind>2 or frame.has_revision>1 or frame.has_caller>1: return false
+	if owner.depth==stack.len:
+		if not stack.push(frame): return false
+	else: stack[owner.depth]=frame
+	owner.depth=owner.depth+1
+	return true
+
+pub fn la_frame_blank() -> LaFrameCall:
+	return LaFrameCall(session: 0, generation: 0, job: 0, tree: 0, arena: 0, depth: 0, sequence: 0, prior: 0, inline_cache: 0, remaining: 0, frame: la_frame_payload(node: 0, solver: 0, continuation: 0, kind: 0), child: la_child_empty())
+
+// The call borrows the child until a completed Ask or Finish. A pending
+// SavedChildren read must be resolved before stepping the provider.
+pub fn la_frame_begin(edit owner: LaFrameOwner, stack: Arena[LaFramePayload], waiting,recording: bool, inline_cache,remaining: u32, edit call: LaFrameCall) -> bool:
+	if waiting or owner.open!=0 or owner.depth==0 or owner.depth>stack.len: return false
+	if owner.issued==0xffffffffffffffff: return false
+	let frame=stack.at(owner.depth-1)
+	owner.issued=owner.issued+1
+	owner.open=owner.issued
+	var prior: u32=0
+	if recording: prior=1
+	call=LaFrameCall(session: owner.session, generation: owner.generation, job: owner.job, tree: owner.tree, arena: owner.arena, depth: owner.depth, sequence: owner.open, prior:, inline_cache:, remaining:, frame:, child: owner.answer)
+	return true
+
+pub fn la_frame_current(owner: LaFrameOwner, call: LaFrameCall) -> bool:
+	if owner.open==0 or owner.open!=call.sequence or owner.depth!=call.depth: return false
+	if call.session!=owner.session or call.generation!=owner.generation or call.job!=owner.job: return false
+	return owner.tree==call.tree and owner.arena==call.arena
+
+// Commit the provider's debit once. A step that charged nothing costs
+// one unit if any remain. Clear the child separately on Ask or Finish.
+pub fn la_frame_end(edit owner: LaFrameOwner, call: LaFrameCall, left: u32, edit budget: Slice[u32]) -> bool:
+	requires budget.len>0
+	if not la_frame_current(owner:, call:) or left>call.remaining or budget[0]!=call.remaining: return false
+	var next=left
+	if left==call.remaining and left!=0: next=left-1
+	budget[0]=next
+	owner.open=0
+	return true
+
+// Move the answer to its consumer exactly once. Release the fragment
+// on tag 1 after the step has had a chance to retain it.
+pub fn la_child_take(edit owner: LaFrameOwner, edit answer: LaChildResult) -> bool:
+	if owner.open!=0 or answer.tag!=0 or owner.answer.tag==0: return false
+	answer=owner.answer
+	owner.answer=la_child_empty()
+	return true
+
+// Finish only after the arena has published the returned fragment and
+// the previous child has been drained. Retire the popped shape range.
+pub fn la_frame_finish(edit owner: LaFrameOwner, edit stack: Arena[LaFramePayload], answer: LaChildResult, has_revision: bool, revision: u64, edit popped: LaFramePayload) -> bool:
+	if owner.open!=0 or owner.depth==0 or owner.depth>stack.len or owner.answer.tag!=0: return false
+	let top=stack.at(owner.depth-1)
+	if answer.tag==1:
+		if top.kind==2 or answer.proof==0 or answer.proof>3: return false
+	else:
+		if answer.tag!=2 or top.kind!=2 or answer.proof!=0 or has_revision: return false
+	popped=top
+	owner.depth=owner.depth-1
+	stack[owner.depth]=la_frame_payload(node: 0, solver: 0, continuation: 0, kind: 0)
+	owner.answer=answer
+	if owner.depth!=0 and (has_revision or top.has_revision!=0):
+		var value=top.revision
+		if has_revision: value=revision
+		var parent=stack.at(owner.depth-1)
+		if parent.has_revision==0 or value>parent.revision:
+			parent.has_revision=1
+			parent.revision=value
+			stack[owner.depth-1]=parent
+	return true
+
+// A cache or inline path may answer without pushing a child frame.
+pub fn la_child_supply(edit owner: LaFrameOwner, answer: LaChildResult) -> bool:
+	if owner.open!=0 or owner.answer.tag!=0: return false
+	if answer.tag==1:
+		if answer.proof>3: return false
+	else:
+		if (answer.tag!=2 and answer.tag!=3) or answer.proof!=0: return false
+	owner.answer=answer
+	return true
+
+// During retirement invalidate any outstanding request, then return
+// one frame per credit. Drain an outstanding answer with la_child_take.
+pub fn la_frame_unwind(edit owner: LaFrameOwner, edit stack: Arena[LaFramePayload], edit popped: LaFramePayload) -> bool:
+	if owner.depth==0 or owner.depth>stack.len: return false
+	owner.open=0
+	owner.depth=owner.depth-1
+	popped=stack.at(owner.depth)
+	stack[owner.depth]=la_frame_payload(node: 0, solver: 0, continuation: 0, kind: 0)
+	return true
