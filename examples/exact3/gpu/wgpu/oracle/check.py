@@ -56,7 +56,8 @@ vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='repro':
     modules()
-    source.write_text(impl+'\n'+'\n'.join(p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))))
+    helpers=[s for s in Path('oracle/private.lsrk').read_text().split('\n\n') if s.startswith(('fn bytes_match(', 'fn wg_check_example('))]
+    source.write_text(impl+'\n'+'\n'.join(helpers+[p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))]))
     print('Reproducers passed',test_file(run,laser,source))
     sys.exit()
 if 'WG_FILE' not in env:
@@ -74,7 +75,7 @@ if mode=='replay':
             names.update(['wg_check_reason','wg_check_setup'])
         if env['WG_FILE']=='platform.lsrk':
             impl=Path('attachments.lsrk').read_text()+'\n'+Path('vendor/base/007/text.lsrk').read_text()+'\n'+impl
-            names.add('wg_check_platform')
+            names.update(['wg_check_platform','wg_check_example'])
         if env['WG_FILE']=='diagnostic.lsrk':
             impl=assemble()
             names.update(['wg_check_diagnostic','wg_check_quote'])
@@ -140,6 +141,9 @@ def harvest(case):
     return out,rows
 
 _,portable=harvest('portable')
+import example_trace
+example_rows=example_trace.harvest(gpu,scratch,run,mode=='record')
+portable.extend(example_rows)
 if mode=='record':
     _,device=harvest('device_vectors')
     vectors.write_text('\n'.join(portable+device)+'\n')
@@ -204,7 +208,7 @@ def replay_all(lines):
     return passed
 passed=replay_all(lines)
 diff=data['rung2']
-diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,fresh_portable_vectors=len(portable),saved_device_vectors=vectors_count-len(products)-len(portable),
+diff.update(example_transitions=len(example_rows),product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,fresh_portable_vectors=len(portable),saved_device_vectors=vectors_count-len(products)-len(portable),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
@@ -281,8 +285,11 @@ def mixed():
     watch(gpu)
 
 reference=probe_answers(gpu,run,cargo,False)
+platform_driver.no_adapter_build(gpu,scratch,run,False)
 mixed()
 diff['portable_decisions']=probe_answers(gpu,run,cargo,False,reference)
+platform_driver.no_adapter_build(gpu,scratch,run,True)
+diff['device_failure']=platform_driver.no_adapter_compare(scratch,run)
 def portable_result(reason):
     data['not_run']={label:reason for label in [
         'device_vectors','stock','observed','adapter','live_decisions','bake',

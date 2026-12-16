@@ -138,3 +138,62 @@ def example(gpu, scratch, run):
         return dict(drivers=list(binaries),compared=len(cases),successes=sum(ok for _,ok in cases),
                     missing=outcomes['matched_k'][0],extra=outcomes['matched_k'][2],
                     bypass_refused=True,changed_message_observed=True)
+
+
+def no_adapter_build(gpu, scratch, run, mixed):
+    """Suppress all physical backends at the instance boundary in both copies."""
+    import shutil
+    src = gpu/'wgpu/src/lib.rs'
+    main = gpu/'wgpu/examples/matched_k.rs'
+    before = src.read_text()
+    needle = 'Self::on(wgpu::Instance::default(), None, requested, false).await'
+    assert before.count(needle) == 1
+    try:
+        src.write_text(before.replace(needle, '''
+        let mut desc=wgpu::InstanceDescriptor::new_without_display_handle();
+        desc.backends=wgpu::Backends::empty();
+        Self::on(wgpu::Instance::new(desc), None, requested, false).await'''))
+        if mixed:
+            shutil.copy('oracle/adapter/matched.rs', main)
+        names = ['matched_wgpu','matched_k'] if mixed else ['matched_wgpu']
+        for name in names:
+            target = name if mixed else 'stock'
+            shutil.copy(executable(gpu,run,name), scratch/('disabled_'+target))
+    finally:
+        src.write_text(before)
+        if mixed:
+            main.unlink(missing_ok=True)
+
+
+def no_adapter_compare(scratch, run):
+    import os
+    from example_trace import panic
+    drivers = ['stock','matched_wgpu','matched_k']
+    cases = [(), (scratch,), (scratch,scratch), (scratch/'missing',), (b'ex\xff',)]
+    baseline = None
+    for driver in drivers:
+        exe = scratch/('disabled_'+driver)
+        for args in cases:
+            msg = panic(run(exe,*args,expect=1))
+            assert 'Result::unwrap()' in msg and 'no adapter; fix: install a GPU driver' in msg, msg
+            if baseline is None:
+                baseline = msg
+            assert msg == baseline, (driver,args,msg,baseline)
+    # Both generated answers must be consumed even on a host without a GPU.
+    checked=[]
+    for op in ['wg_example','wg_platform_reason']:
+        for flag in ['WG_BYPASS','WG_CHANGE_ANSWER']:
+            os.environ[flag]=op
+            try:
+                bypass = flag == 'WG_BYPASS'
+                out=run(exe,expect=0 if not bypass and op=='wg_example' else 1)
+                if bypass:
+                    assert 'WG_BYPASS '+op in out and 'ContractViolation' in out
+                else:
+                    assert 'WG_CHANGED '+op in out
+                    if op=='wg_platform_reason':
+                        assert panic(out)==baseline.replace('no adapter','oo adapter',1)
+                checked.append(flag+'='+op)
+            finally:
+                del os.environ[flag]
+    return dict(drivers=drivers,cases=len(cases),payload=baseline,controls=checked)
