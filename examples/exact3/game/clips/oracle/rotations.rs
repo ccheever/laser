@@ -10,6 +10,8 @@ pub fn cases() -> Vec<Vec<Row>> {
         ([0.55114293, 0.81626123, -0.08959657, 0.14809293], 0.6076888, false),
     ];
     let mut cases = vec![raw.map(|(q,w,s)| (Quat::unpack(q).normalize().pack(),w,s)).to_vec()];
+    // Equal diagonals and a negative cross term produce theta = -0.
+    cases.push(vec![([1.,0.,0.,0.],1.,false),([-1.,0.,0.,0.],1.,false)]);
     // The audited pair lies between the two proposed tie thresholds.
     // Also bracket the real cutoff and include an exact tie.
     for (x,w) in [(0x3f7ffffb,0x3a449ba6), (0x3f800000,0), (0x3f7ffffe,0x3a03126f),

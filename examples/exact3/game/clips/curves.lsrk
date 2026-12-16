@@ -42,26 +42,35 @@ pub fn gcx_curve_sample(kind: u32, keys: Slice[u32], pos: u64) -> GcxValue:
 	facets fuel
 	let n=keys.len/14
 	if n==0 or keys.len%14!=0: return gcx_empty()
+	return gcx_packed(kind:, keys:, pos:, n:, word: gcx_word)
+
+fn gcx_word(src: Slice[u32], at: u32) -> u32:
+	return src[at]
+
+// Specialize this loop for the actual loan and for the long-run replay.
+// Both readers address the same 14-word layout.
+fn gcx_packed(kind: u32, keys: Slice[u32], pos: u64, n: u32, word: fn(src: Slice[u32], at: u32) -> u32) -> GcxValue:
+	facets fuel
 	var w=gcx_first(as_u64(n))
 	var v: FixedArray[f32, 16]=fixed_new()
 	var start: u32=0
 	var interp: u32=0
 	// At most 32 halvings and two value reads for a u32 key count.
-	for request in 0..<34:
+	for request in 0..<34: // packed requests
 		if w.action>=3: break
 		let offset=as_u32(w.index)*14
-		let tick=keys[offset]
-		let tag=keys[offset+1]
+		let tick=word(src: keys, at: offset)
+		let tag=word(src: keys, at: offset+1)
 		if w.action==1:
 			start=tick
 			interp=tag
 			for i in 0..<4:
-				v[i]=f32_from_bits(keys[offset+2+i])
-				v[8+i]=f32_from_bits(keys[offset+6+i])
-				v[12+i]=f32_from_bits(keys[offset+10+i])
+				v[i]=f32_from_bits(word(src: keys, at: offset+2+i))
+				v[8+i]=f32_from_bits(word(src: keys, at: offset+6+i))
+				v[12+i]=f32_from_bits(word(src: keys, at: offset+10+i))
 		if w.action==2:
 			for i in 0..<4:
-				v[4+i]=f32_from_bits(keys[offset+2+i])
+				v[4+i]=f32_from_bits(word(src: keys, at: offset+2+i))
 			return gcx_interpolate(kind:, interp:, start:, end: tick, pos:, v: v.as_slice(), ignore_tangents: false)
 		w=gcx_next(window: w, n: as_u64(n), pos:, tick:, interp: tag)
 	if w.action!=3: return gcx_empty()

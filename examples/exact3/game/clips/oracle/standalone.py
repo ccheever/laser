@@ -20,4 +20,5 @@ for manifest in ["modules","indexed.modules"]:
     subprocess.run([*build,"--target=native64","--emit-abi",name+"-abi"],cwd=out,check=True)
     subprocess.run([*build,"--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg",
                     "stack-size=1048576","-o",name+".wasm"],cwd=out,check=True)
+    if name=="modules": subprocess.run(["node",here/"oracle/packed.mjs",out/"modules.wasm"],check=True)
     subprocess.run([sys.executable,"-B","oracle/mutate.py",*(["indexed"] if name=="indexed" else [])],check=True)

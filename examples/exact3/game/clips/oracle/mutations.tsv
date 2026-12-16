@@ -66,3 +66,5 @@ named_seek	pos: cursor.pos)	pos: 0)
 walk_seam	w.seam=seam_twice	w.seam=false
 walk_root	sum.y+y	sum.y-y
 admission	let limit=1.0e-6*longest	let limit=1.0e-8*longest
+theta_sign	(f64_to_bits(theta)>>63)!=0	theta<0.0
+request_cap	for request in 0..<34: // packed requests	for request in 0..<20: // packed requests
