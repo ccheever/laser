@@ -142,7 +142,7 @@ The table counts harness source lines separately from ported code.
 | Agent | 2,395 | 791 |
 | Grants | 2,444 | 512 |
 | Shared | 714 | 0 |
-| Corpus cases | 7,574 | 0 |
+| Corpus cases | 7,586 | 0 |
 | Motion cases | 250 | 0 |
 | Control cases | 372 | 0 |
 | List cases | 370 | 0 |
@@ -151,7 +151,8 @@ The table counts harness source lines separately from ported code.
 | Layout cases | 209 | 0 |
 | Style cases | 327 | 0 |
 | Warning cases | 322 | 0 |
-| Diagnostic cases | 494 | 0 |
+| Diagnostic cases | 493 | 0 |
+| vNext cases | 294 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

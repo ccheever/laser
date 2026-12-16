@@ -4,7 +4,7 @@ import shutil
 import group_runner as g
 
 
-def run(arguments=True):
+def run(arguments=True,additional=()):
     work=g.work
     stage=work/'negative'
     stage.mkdir(exist_ok=True)
@@ -30,6 +30,9 @@ def run(arguments=True):
         step=g.evidence['rungs']['2'][-1]
         step.update(negative=True,refused=failed,mutations=edits)
         assert step['passed']==0 and step['tests']==len(keys)
+
+    for spec in additional:
+        verify(*spec)
 
     if arguments:
         # Each changed helper is called only by its corresponding case.

@@ -1257,3 +1257,13 @@ timing includes compilation, machine load varied and the second
 run had a higher fuel ceiling. Every frame still compares all raw
 and logical records, errors and decoded bytes. The ABI drivers
 continue to receive the original unsplit stream.
+
+### vNext observations
+
+The original formatter assertion stops before the last app inputs.
+The media and chrome tests also stop at the pin. The observer retains
+those exits and adds separate inputs, recorded as probe rows. It
+compares byte offsets for the two explicit insertions. For changes
+captured as whole files only the before and after text is observable.
+An equivalent contiguous replacement exercises the syntax edit
+provider without claiming to reproduce how the CLI selected a fix.
