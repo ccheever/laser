@@ -151,13 +151,21 @@ def replay(data):
     return tests+'  return true\n',counts
 
 snapshot=max((root.parents[2]/'base/snapshot').glob('[0-9][0-9][0-9]'))
-modules=['fields','text','checksum','radix','cursor']+(root/'base.txt').read_text().splitlines()
+extra=(root/'base.txt').read_text().splitlines()
+# The combined lower library already includes the lead's num records.
+# Check the shared prefix, then use the full upstream copy in this group.
+extra.remove('../num/records')
+records=root/'vendor/num/records.lsrk'
+assert records.read_bytes()==(root.parents[2]/'num/records.lsrk').read_bytes()
+assert records.read_bytes().startswith((root.parent/'vendor/num/records.lsrk').read_bytes())
+modules=['fields','text','checksum','radix','cursor']+extra
 for module in modules:
     filename=module+'.lsrk'
     assert (root.parent/'vendor/base'/filename).read_bytes()==(snapshot/filename).read_bytes(),filename
 print('base snapshot',snapshot.name,','.join(modules),flush=True)
 parts=(root/'sources.txt').read_text().splitlines()
-prefix=library(extra=(root/'base.txt').read_text().splitlines())+'\n'
+parts.insert(parts.index('vendor/num/decimal.lsrk'),'vendor/num/records.lsrk')
+prefix=library(extra=extra)+'\n'
 body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
 names=re.findall(r'^(?:pub )?(?:fn|record|const) (\w+)',prefix+body,re.M)
 assert len(names)==len(set(names)),[name for name in set(names) if names.count(name)>1]
