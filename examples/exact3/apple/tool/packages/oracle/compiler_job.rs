@@ -36,11 +36,15 @@ pub fn probe(index:usize,k:usize,stress:bool){
     let folder=format!("pkg/{}/",k%54321);
     let dir=match k%6 {0=>"",1=>"d//./",2=>"/",3=>"é",4=>"out",_=>&folder};
     let out=Path::new(dir);
-    let help=match (k/6)%6{
+    let help=match (k/6)%10{
         0=>"-explicit-module-build -cache-compile-job -cas-path -pch-output-dir",
         1=>"-fcache-compile-job -fcas-path",
         2=>"-explicit-module-build\t-cache-compile-job\u{2009}-cas-path\n-pch-output-dir",
         3=>"-fcache-compile-jobx",4=>"-cas-path -cache-compile-job",
+        5=>"-explicit-module-build -cache-compile-job -cas-path\u{2029}",
+        6=>"-explicit-module-build -cache-compile-job -pch-output-dir",
+        7=>"-explicit-module-build -cas-path -pch-output-dir",
+        8=>"-cache-compile-job -cas-path -pch-output-dir",
         _=>&name,
     };
     let mut flags=strings(&["swiftc","-I",dir,&name]);

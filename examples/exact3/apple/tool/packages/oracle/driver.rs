@@ -17,7 +17,13 @@ fn hex(s:&[u8])->String{s.iter().map(|b|format!("{b:02x}")).collect()}
 fn main(){
     for (dir,cache) in [("/tmp/out","/caches/swift"),("",""),("some dir/","dir/")] {
         let out=Path::new(dir);
-        for help in ["","-explicit-module-build -cache-compile-job -cas-path -pch-output-dir","-explicit-module-buildsss -cache-compile-job -cas-path -pch-output-dir","-fcas-path","-fcache-compile-job -fcas-path","-explicit-module-build\t-cache-compile-job\u{2009}-cas-path\n-pch-output-dir"]{
+        for help in [
+            "-explicit-module-build -cache-compile-job -cas-path\u{2029}",
+            "-explicit-module-build -cache-compile-job -cas-path\u{2029}-pch-output-dir",
+            "-explicit-module-build -cache-compile-job -pch-output-dir",
+            "-explicit-module-build -cas-path -pch-output-dir",
+            "-cache-compile-job -cas-path -pch-output-dir",
+            "","-explicit-module-build -cache-compile-job -cas-path -pch-output-dir","-explicit-module-buildsss -cache-compile-job -cas-path -pch-output-dir","-fcas-path","-fcache-compile-job -fcas-path","-explicit-module-build\t-cache-compile-job\u{2009}-cas-path\n-pch-output-dir"]{
             SESSION.with(|s| *s.borrow_mut()=(help.into(),cache.into(),vec![]));
             for mode in 0..2 {
                 let mut data=vec![];

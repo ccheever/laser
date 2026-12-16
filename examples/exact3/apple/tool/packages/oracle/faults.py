@@ -49,4 +49,7 @@ faults = [
     ("sdk_store",'if kind==1: return graph.frameworks','if kind==1: return graph.bundles',"sdk_store"),
     ("swiftpm","--disable-automatic-resolution","--enable-automatic-resolution","swiftpm"),
     ("sdk_lock","if s[0]!=0: return 1","if s[0]!=0: return 2","swiftpm"),
+    ("audit_m7",' and at_packages_word(s: help, needle: b"-pch-output-dir")',"","driver"),
+    ("audit_m8","end-name==10","end-name>=10","walk"),
+    ("audit_m10","level<maxdepth","level<=maxdepth","adapter"),
 ]

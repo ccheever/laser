@@ -105,7 +105,9 @@ def test(i,name,data,want):
             body+="""
 	let list=ms_at(s:, p: ms_at(s:, p: 5, i: 13)+5, i: 2)
 	used=0
-	if at_packages_props(s:, list:, style: 0, edit dst: tmp.as_mut_slice().take_mut(13), edit n: used): return false
+	if at_packages_props(s:, list:, style: 0, edit dst: tmp.as_mut_slice().take_mut(12), edit n: used): return false
+	used=0
+"""+("	if not at_packages_props(s:, list:, style: 0, edit dst: tmp.as_mut_slice().take_mut(13), edit n: used) or used!=13: return false\n" if b"    let f: A\n" in want else "	if at_packages_props(s:, list:, style: 0, edit dst: tmp.as_mut_slice().take_mut(13), edit n: used): return false\n")+"""
 """
     if n:
         body+=f"""	if {call}.take_mut({n-1}))!=-{n} or buf[0]!=251: return false

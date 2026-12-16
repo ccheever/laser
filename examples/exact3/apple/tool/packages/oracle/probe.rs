@@ -100,7 +100,7 @@ fn schemas() {
     for (id,stem) in [("local/first","First"),("local/other","Other"),("local/first","First")] {
         let module=format!("Local{stem}");
         let schema=local::load(root,id,Target::Macos).unwrap();
-        if !schema.operations.is_empty() && !schema.views[0].events.is_empty() { nested(schema.clone()); }
+        if !schema.operations.is_empty() && !schema.views[0].events.is_empty() { nested(schema.clone()); recursive(schema.clone()); }
         for target in [Target::Ios,Target::Macos]{
             let names=vec!["media.camera".into(),"auth.redirect".into()];
             let s=super::schema::surface(&schema,id,&module,stem,&names);

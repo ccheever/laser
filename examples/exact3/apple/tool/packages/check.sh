@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    # The lead gives each cloned group its own Cargo target directory.
-    caller_target=${CARGO_TARGET_DIR:-}
-    source "$LANE_ROOT/lane-env.sh"
-    export CARGO_TARGET_DIR="${caller_target:-$CARGO_TARGET_DIR}"
-fi
 cd "$(dirname "$0")"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-}/rust}"
+export CARGO_PROFILE_RELEASE_LTO=false
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 export TMPDIR="$CARGO_TARGET_DIR/packages"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 mkdir -p "$TMPDIR"

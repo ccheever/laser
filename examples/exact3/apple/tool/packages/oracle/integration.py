@@ -95,8 +95,7 @@ def collect():
 def launch(command,name):
     log=work/(name+'.log')
     env=os.environ.copy()
-    if os.environ.get('LANE_ROOT'):
-        env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env['TMPDIR']=str(work.parent)
     home=work/'home'
     home.mkdir(exist_ok=True)
     env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
