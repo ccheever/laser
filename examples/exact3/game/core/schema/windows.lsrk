@@ -23,7 +23,9 @@ fn gc_engine_source(meta: Slice[u64], since: u64, excess, every: bool, edit visi
 pub fn gc_engine_window(a, b, left, right: Slice[u64], since: u64, first, excess, every: bool, edit order: Slice[u8]) -> GcEngineWindow:
 	facets no_gc, fuel
 	let bad=GcEngineWindow(changed: 0, present: 0, pages: 0, probes: 0, count: 0)
-	if a.len!=8 or b.len!=8 or left.len!=64 or right.len!=64 or order.len<64: return bad
+	if a.len!=8: return bad
+	if b.len!=8: return bad
+	if order.len<64: return bad
 	var visits=gs_visits_new()
 	let primary=gc_engine_source(meta: a, since:, excess:, every:, edit visits:)
 	let fallback=gc_engine_source(meta: b, since:, excess:, every:, edit visits:)
