@@ -728,6 +728,15 @@ raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
 
+For src/forma_import.rs import `shared/import_sources.lsrk` with
+source_steps from shared/oracle/stage_sources.py. Replace read_source's
+stack and output Vec with the two arenas. Call `cli_import_begin`
+after metadata. Send entry kind, path and name to `cli_import_entry`
+and lend the completed relative name and UTF-8 text via
+`cli_import_supply`. Retain the current directory iterator across
+file reads. Use cli_fe_sources to sort the completed pairs. Keep
+the single-file basename and the directory slash normalization.
+
 For src/forma_import_css.rs replace the whole-app predicate and
 admission_with_overlay choice with `shared/css_admission.lsrk`.
 Start `cli_css_admit` after folding succeeds. On op 0 request file
@@ -968,4 +977,7 @@ The `publication_slots.lsrk` join on 3214567e passed 107 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `transaction.lsrk` join on 3214567e passed 109 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `import_sources.lsrk` join on 3214567e passed 111 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

@@ -685,3 +685,14 @@ journal to operation flags and serves the publish owner's nine-word
 protocol. Return 4 requests work, 2 needs storage or missing journal
 rows, 6 rejects stale input. Terminal status retains the commit and
 recovery outcomes independently.
+
+## Forma source traversal
+
+[import_sources.lsrk](shared/import_sources.lsrk) uses
+`CliImportWalk` (u32 root, path and op) and `CliImportSource`
+(u32 name and text). `cli_import_begin` selects a directory or single
+file. `cli_import_entry` accepts a listing entry or the absent path
+at end of directory. Operations 0 through 4 mean done, list,
+read, overflow and next entry. `cli_import_supply` commits one
+completed file. `cli_import_find` selects the first matching name.
+Retire both arenas on error.

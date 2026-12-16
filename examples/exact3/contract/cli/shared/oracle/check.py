@@ -12,6 +12,8 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    from stage_sources import stage_sources
+    stage_sources(repo.parent,work)
     from stage_publish import stage_publish
     stage_publish(repo.parent,work)
     for module in ("syntax/shared/document", "types/shared/checked"):
