@@ -1,0 +1,59 @@
+// Stable Debug spelling from exact-model's Verdict declaration.
+fn ses_host_write_verdict(edit w: HostWriter, edit dst: Slice[u8], v: u32) -> bool:
+	if v==EA_ACCEPTED: return host_write(edit w:,edit dst:,s: b"Accepted")
+	if v==EA_QUEUED: return host_write(edit w:,edit dst:,s: b"Queued")
+	if v==EA_IDLE: return host_write(edit w:,edit dst:,s: b"Idle")
+	if v==EA_DELAYED: return host_write(edit w:,edit dst:,s: b"Delayed")
+	if v==EA_DROPPED: return host_write(edit w:,edit dst:,s: b"Dropped")
+	if v==EA_WRONG_SESSION: return host_write(edit w:,edit dst:,s: b"WrongSession")
+	if v==EA_STALE_GENERATION: return host_write(edit w:,edit dst:,s: b"StaleGeneration")
+	if v==EA_SUSPENDED: return host_write(edit w:,edit dst:,s: b"Suspended")
+	if v==EA_OWNER_GONE: return host_write(edit w:,edit dst:,s: b"OwnerGone")
+	if v==EA_OWNER_PAUSED: return host_write(edit w:,edit dst:,s: b"OwnerPaused")
+	if v==EA_OWNER_INACTIVE: return host_write(edit w:,edit dst:,s: b"OwnerInactive")
+	if v==EA_UNKNOWN_CAPABILITY: return host_write(edit w:,edit dst:,s: b"UnknownCapability")
+	if v==EA_CONSUMED: return host_write(edit w:,edit dst:,s: b"Consumed")
+	if v==EA_OUT_OF_ORDER: return host_write(edit w:,edit dst:,s: b"OutOfOrder")
+	if v==EA_CANCELLED: return host_write(edit w:,edit dst:,s: b"Cancelled")
+	if v==EA_COMMIT_REFUSED: return host_write(edit w:,edit dst:,s: b"CommitRefused")
+	if v==EA_APP_REFUSED: return host_write(edit w:,edit dst:,s: b"AppRefused")
+	if v==EA_ENDED: return host_write(edit w:,edit dst:,s: b"Ended")
+	if v==EA_NOT_ENDED: return host_write(edit w:,edit dst:,s: b"NotEnded")
+	if v==EA_INVALID_OWNER: return host_write(edit w:,edit dst:,s: b"InvalidOwner")
+	if v==EA_QUEUE_FULL: return host_write(edit w:,edit dst:,s: b"QueueFull")
+	if v==EA_REPLY_REFUSED: return host_write(edit w:,edit dst:,s: b"ReplyRefused")
+	return false
+
+fn ses_host_disposition(edit w: HostWriter, edit dst: Slice[u8], d: u32) -> bool:
+	if d==0: return host_write(edit w:,edit dst:,s: b"Keep")
+	if d==1: return host_write(edit w:,edit dst:,s: b"SecureType")
+	if d==2: return host_write(edit w:,edit dst:,s: b"Omit")
+	return false
+
+// The host still supplies Debug for an arbitrary non-reply Answered
+// value. The verdict and disposition cases require no Rust formatter.
+@export_abi
+pub fn ses_host_reason(index: u64, status, tag, expected, disposition, answer, verdict: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	requires status>=1 and status<=3
+	var w=HostWriter(at: 0,failed: false)
+	if status==1:
+		var prior: u32=0
+		if tag==SES_HOST_SECURE: prior=1
+		let a=host_write(edit w:,edit dst:,s: b"replay event ")
+		let b=host_dec(edit w:,edit dst:,x: index)
+		let c=host_write(edit w:,edit dst:,s: b" changed journal disposition from ")
+		if not ses_host_disposition(edit w:,edit dst:,d: prior): return -1
+		let d=host_write(edit w:,edit dst:,s: b" to ")
+		if not ses_host_disposition(edit w:,edit dst:,d: disposition): return -1
+	else:
+		let a=host_write(edit w:,edit dst:,s: b"reply in event ")
+		let b=host_dec(edit w:,edit dst:,x: index)
+		let c=host_write(edit w:,edit dst:,s: b" replayed as ")
+		if status==2:
+			let d=host_write(edit w:,edit dst:,s: detail)
+		else:
+			let actual=host_verdict(tag: ses_host_answer_class(answer),verdict:)
+			if not ses_host_write_verdict(edit w:,edit dst:,v: actual): return -1
+			let d=host_write(edit w:,edit dst:,s: b", expected ")
+			if not ses_host_write_verdict(edit w:,edit dst:,v: expected): return -1
+	return host_result(w)

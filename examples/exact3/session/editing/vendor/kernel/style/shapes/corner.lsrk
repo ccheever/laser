@@ -1,0 +1,132 @@
+// End of the trimmed UTF-8 slice, without allocating a folded copy.
+fn ks_shape_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=s.len
+	while i>0:
+		var j=i-1
+		while j>0 and (s[j]&192)==128:
+			j-=1
+		let c=base_scalar(s:,at: j)
+		if as_u32(c>>32)!=i or not base_whitespace(as_u32(c)): break
+		i=j
+	return i
+
+fn ks_shape_trim(s: Slice[u8]) -> KsSpan:
+	let part=s.tail(ks_trim_start(text: s,at: 0))
+	return KsSpan(first: s.len-part.len,count: ks_shape_end(s: part))
+
+fn ks_shape_word(s,pattern: Slice[u8]) -> bool:
+	return ks_word(text: s, first: 0,end: s.len,pattern:)
+
+fn ks_shape_expand(n: u32,edit values: Slice[u64]) -> u32:
+	if n==1: values[1]=values[0]
+	if n<3: values[2]=values[0]
+	if n<4: values[3]=values[1]
+	return n
+
+const KS_CORNER_APPLE: u64=4294967296
+const KS_CORNER_BAD: u64=8589934592
+
+fn ks_corner_code(i: u32) -> u64:
+	if i==0: return 0x3f800000
+	if i==1: return 0x40000000
+	if i==2: return 0
+	if i==3: return 0xbf800000
+	if i==4: return 0x7f800000
+	if i==5: return 0xff800000
+	return KS_CORNER_APPLE
+
+const KS_CORNER_WORDS: Slice[u8]=b"roundsquirclebevelscoopsquarenotch-exact-continuous"
+fn ks_corner_word(i: u32) -> KsSpan:
+	if i==0: return KsSpan(first: 0,count: 5)
+	if i==1: return KsSpan(first: 5,count: 8)
+	if i==2: return KsSpan(first: 13,count: 5)
+	if i==3: return KsSpan(first: 18,count: 5)
+	if i==4: return KsSpan(first: 23,count: 6)
+	if i==5: return KsSpan(first: 29,count: 5)
+	return KsSpan(first: 34,count: 17)
+
+fn ks_corner_one(s: Slice[u8]) -> u64:
+	for i in 0..<7:
+		let span=ks_corner_word(i)
+		if ks_shape_word(s:,pattern: KS_CORNER_WORDS.tail(span.first).take(span.count)): return ks_corner_code(i)
+	if s.len<14 or s[s.len-1]!=41 or not ks_word(text: s,first: 0,end: 13,pattern: b"superellipse("): return KS_CORNER_BAD
+	let bounds=ks_shape_trim(s.tail(13).take(s.len-14))
+	let arg=s.tail(13+bounds.first).take(bounds.count)
+	if ks_shape_word(s: arg,pattern: b"infinity"): return ks_corner_code(4)
+	if ks_shape_word(s: arg,pattern: b"-infinity"): return ks_corner_code(5)
+	let n=num_parse_f32(arg)
+	if n.status!=0 or (n.bits&0x7fffffff)>=0x7f800000: return KS_CORNER_BAD+1
+	return n.bits
+
+// Codes 1..4 select the static errors in declaration order below.
+// Keep checking after the fourth value. A bad fifth token wins over length.
+@export_abi
+fn ks_corner_shape_check(s: Slice[u8],edit values: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if values.len<4: return 5
+	var at=ks_trim_start(text: s,at: 0)
+	var n: u32=0
+	while at<s.len:
+		var p=at
+		var firstClose=s.len
+		while p<s.len:
+			if s[p]==41 and firstClose==s.len: firstClose=p
+			if s[p]==40:
+				if firstClose==s.len:
+					while p<s.len and s[p]!=41:
+						p+=1
+					if p==s.len: return 1
+					firstClose=p
+				p=firstClose+1
+				break
+			let step=base_scalar(s:,at: p)
+			if as_u32(step)==0xffffffff: return 3
+			if base_whitespace(as_u32(step)): break
+			p=as_u32(step>>32)
+		let word=ks_corner_one(s.tail(at).take(p-at))
+		if word>=KS_CORNER_BAD: return 3+as_u32(word-KS_CORNER_BAD)
+		if n<4: values[n]=word
+		n+=1
+		at=ks_trim_start(text: s,at: p)
+	if n==0 or n>4: return 2
+	let expanded=ks_shape_expand(n:,edit values:)
+	return 0
+
+fn ks_corner_zero(value: u64) -> u64:
+	if value==0x80000000: return 0
+	return value
+
+@export_abi
+fn ks_corner_shape_kind(values: Slice[u64]) -> u32:
+	if values.len<4: return 0
+	let a=ks_corner_zero(values[0])
+	if a!=KS_CORNER_APPLE and (a&0x7fffffff)>0x7f800000: return 0
+	for i in 1..<4:
+		if ks_corner_zero(values[i])!=a: return 0
+	if a==0x3f800000: return 1
+	if a==KS_CORNER_APPLE: return 2
+	return 3
+
+fn ks_corner_write(value: u64,pos: u64, edit dst: Slice[u8]) -> u64:
+	for i in 0..<7:
+		let span=ks_corner_word(i)
+		if ks_corner_code(i)==ks_corner_zero(value): return num_bytes(edit dst:,pos:,s: KS_CORNER_WORDS.tail(span.first).take(span.count))
+	var p=num_bytes(edit dst:,pos:,s: b"superellipse(")
+	p=num_float(edit dst:,pos: p,bits: value,mode: 1,frac: 0)
+	return num_byte(edit dst:,pos: p,c: 41)
+
+fn ks_shape_size(p: u64,cap: u32) -> i64:
+	if p>as_u64(cap): return -2-as_i64(p)
+	return as_i64(p)
+
+@export_abi
+fn ks_corner_shape_css(values: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if values.len<4: return -1
+	var p=ks_corner_write(value: values[0],pos: 0,edit dst:)
+	if ks_corner_shape_kind(values)==0:
+		for i in 1..<4:
+			p=num_byte(edit dst:,pos: p,c: 32)
+			p=ks_corner_write(value: values[i],pos: p,edit dst:)
+	return ks_shape_size(p:,cap: dst.len)

@@ -86,10 +86,8 @@ def patch(data,replace,adapter):
     data=data.replace('if !Arc::ptr_eq(&self.0.shared.identity, &id.crossing) || facts.derive().is_none() {',
                       'if !ash::ash_writable(Arc::ptr_eq(&self.0.shared.identity,&id.crossing),false,false).unwrap() || facts.derive().is_none() {')
     data=replace(data,'                if posted && read_revision.is_none() {','            },\n        );', '''                let (tag,payload)=lifecycle::pack(edge);
-                let action=ash::ash_background(posted,read_revision.is_some(),tag==8,accepted).unwrap();
-                state.inbox.thermal[0]=state.inbox.thermal_revision;
-                assert!(ash::ash_thermal_store(&mut state.inbox.thermal,action,payload).unwrap(),"attempt to add with overflow");
-                state.inbox.thermal_revision=state.inbox.thermal[0];
+                let action=ash::ash_reading(&mut state.inbox.state,posted,read_revision.is_some(),accepted,tag,payload).unwrap();
+                assert_ne!(action,2,"attempt to add with overflow");
                 if action&1!=0 {Continue((Some(accepted),true))} else {Break((Some(accepted),false))}
 ''')
     i=data.index('        let writer = self.0.background.lock().unwrap();',data.index('    fn post_background('))

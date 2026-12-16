@@ -1,0 +1,30 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "package_routes.lsrk" import at_package_routes
+
+@export_abi
+pub fn test_at_package_routes() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var routes: Arena[AtInputName]=arena_new(0)
+	var callbacks: Arena[AtInputName]=arena_new(0)
+	var kept: Arena[AtInputName]=arena_new(0)
+	let text=b"abcab"
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	if not at_package_routes(routes:, callbacks:, bytes:, edit kept:): return false
+	for i in 1..<4:
+		if not routes.push(AtInputName(key: AtSpan(start: 0, length: i), value: i)): return false
+	if not callbacks.push(AtInputName(key: AtSpan(start: 3, length: 2), value: 0)): return false
+	if not routes.push(AtInputName(key: AtSpan(start: 2, length: 3), value: 4)): return false
+	if not routes.push(AtInputName(key: AtSpan(start: 5, length: 0), value: 5)): return false
+	if not at_package_routes(routes:, callbacks:, bytes:, edit kept:): return false
+	if kept.len!=4 or kept.at(0).value!=1 or kept.at(1).value!=3 or kept.at(2).value!=4 or kept.at(3).value!=5: return false
+	if at_package_routes(routes:, callbacks:, bytes:, edit kept:): return false
+	if routes.len!=5 or callbacks.len!=1: return false
+	var bad: Arena[AtInputName]=arena_new(0)
+	var other: Arena[AtInputName]=arena_new(0)
+	if not bad.push(AtInputName(key: AtSpan(start: 6, length: 0), value: 0)): return false
+	if at_package_routes(routes: bad, callbacks:, bytes:, edit kept: other): return false
+	bad[0]=AtInputName(key: AtSpan(start: 4, length: 2), value: 1)
+	return not at_package_routes(routes: bad, callbacks:, bytes:, edit kept: other)

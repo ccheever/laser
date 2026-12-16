@@ -78,19 +78,22 @@ and 142. Its table was overwritten by the rerun, so those counts come
 from the session log. The reruns leave 12 of 450 (board 0, codec 10,
 events 2), each with a reason.
 
-### Results on 91ed8193
+### Results on 3214567e
 
-The full check passed on 2026-12-15 (evidence.json): 104 K tests (83
-Rust vectors, 21 private) in native-o3, native-asan-ubsan and pilot,
-104 in wasm32. Lean approved 770 sites and kept 496 checks. All 12
-fixed mutations are refused. 15,750,000 generated documents gave no
-difference in canonical bytes, refusals, pretty bytes or the
-positional round trip. Ignored-value depth timings: 3,652 ns at 512,
-5,832 at 1,000, 29,043 at 5,000, 115,939 at 20,000 and 230,817 at
-40,000. That is linear at about 5.8 ns per level. exact-session-api
-passes 1 test and exact-studio-api has none. The client passes 3
-round trips and 3 document checks. The adapter reproduces all 83
-vectors. Both bypasses are refused.
+The full check passed on 2026-12-15 under compiler 3214567e (Update 7,
+evidence.json) and earlier the same day under 91ed8193. On 3214567e:
+104 K tests (83 Rust vectors, 21 private) in native-o3,
+native-asan-ubsan and pilot, 104 in wasm32. Lean approved 771 sites
+and kept 495 checks (770 and 496 on 91ed8193). All 12 fixed mutations
+are refused. 15,750,000 generated documents gave no difference in
+canonical bytes, refusals, pretty bytes or the positional round trip.
+Ignored-value depth timings: 7,785 ns at 512, 13,474 at 1,000, 67,498
+at 5,000, 267,255 at 20,000 and 589,909 at 40,000. That is linear at
+about 14 ns per level on this run, against 5.8 ns on the 91ed8193 run
+under different load. exact-session-api passes 1 test and
+exact-studio-api has none. The client passes 3 round trips and 3
+document checks. The adapter reproduces all 83 vectors. Both
+bypasses are refused.
 
 
 ## S1 — K owns the document

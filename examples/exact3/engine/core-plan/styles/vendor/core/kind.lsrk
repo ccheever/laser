@@ -1,0 +1,44 @@
+// LayoutKind corresponds to the low word of an extended node record.
+// Legacy records carry only container or text.
+const CORE_LAYOUT_KINDS: u32=35
+const CORE_NO_DIMENSIONS: u64=18446744073709551615
+
+@export_abi
+pub fn core_kind_wire(kind: u32) -> bool:
+	return kind<CORE_LAYOUT_KINDS
+
+@export_abi
+pub fn core_kind_form(kind: u32) -> bool:
+	return kind>=27 and kind<CORE_LAYOUT_KINDS
+
+@export_abi
+pub fn core_kind_top(kind: u32) -> bool:
+	return kind==13 or kind==22
+
+@export_abi
+pub fn core_kind_text(kind: u32) -> bool:
+	return kind==1 or kind==2 or kind==4 or kind==5
+
+@export_abi
+pub fn core_kind_table(kind: u32) -> bool:
+	return kind>=15 and kind<=21
+
+@export_abi
+pub fn core_kind_leaf(kind: u32) -> bool:
+	if core_kind_text(kind) or core_kind_form(kind): return true
+	return kind==8 or kind==9 or kind==12 or kind==23 or kind==25 or kind==26
+
+@export_abi
+pub fn core_kind_child(parent, child: u32) -> bool:
+	if not core_kind_wire(parent) or not core_kind_wire(child): return false
+	if not core_kind_leaf(parent) or parent==29: return true
+	return (parent==1 or parent==4) and (child==1 or child==4)
+
+@export_abi
+pub fn core_native_button_size() -> u64:
+	return CORE_BUTTON_SIZE.read_u64_le(0)
+
+@export_abi
+pub fn core_form_control_size(kind: u32) -> u64:
+	if not core_kind_form(kind): return CORE_NO_DIMENSIONS
+	return CORE_CONTROL_SIZES.read_u64_le((kind-27)*8)

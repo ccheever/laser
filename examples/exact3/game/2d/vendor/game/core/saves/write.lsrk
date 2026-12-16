@@ -1,0 +1,109 @@
+// The world lends shape and value frames separately, in schema order.
+// A descriptor is id, class (ordinary/content), digest. OMIT is a list of
+// retained paged resource ids. The writer patches the private header tag
+// only after compression wins. No output length is published on failure.
+fn gc_saves_write_section(src: Slice[u8], compress: bool, tag, pos: u32, edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<4: return GD_NONE
+	if compress and gc_lz_candidate(as_u64(src.len)):
+		let packed=gc_lz_compress(src:, edit dst: dst.tail_mut(pos+4))
+		if packed.status==GC_BLOCK_FULL: return GD_NONE
+		if packed.status==GC_BLOCK_OK:
+			dst[tag]=2
+			let body=gd_len(edit dst:, at: pos, size: as_u64(packed.length))
+			return body+packed.length
+	return gd_bytes(edit dst:, at: pos, src:, text: false)
+
+fn gc_saves_omitted(ids: Slice[u64], id: u64) -> bool:
+	for i in 0..<ids.len:
+		if ids[i]==id: return true
+	return false
+
+fn gc_saves_capabilities(caps: Slice[u8], retain_empty: bool, pos: u32, edit dst: Slice[u8]) -> GcBlockResult:
+	var r=gd_reader()
+	var n=gd_open(edit dst:, at: pos)
+	if n==GD_NONE: return gc_lz_full()
+	var count: u32=0
+	for i in 0..<caps.len:
+		if r.pos==caps.len: break
+		let start=r.pos
+		let name=gd_blob(edit r:, src: caps, text: true)
+		if r.code!=0: return gc_lz_invalid(r.at)
+		let bytes=gd_blob(edit r:, src: caps, text: false)
+		if r.code!=0: return gc_lz_invalid(r.at)
+		if bytes==0 and not retain_empty: continue
+		let rest=caps.tail(start)
+		n=gd_copy(edit dst:, at: n, src: rest.take(r.pos-start))
+		if n==GD_NONE: return gc_lz_full()
+		count+=1
+	let _=gd_len(edit dst:, at: pos, size: as_u64(count))
+	return gc_lz_success(n)
+
+@export_abi
+pub fn gc_saves_write(logic, content: u64, hz: u32, tick, seed: u64, args_shape, args, sealed, allocator: Slice[u8], columns: u32, entries: Slice[u64], shapes, values: Slice[u8], omit: Slice[u64], compress, content_bytes, migrating: bool, input, messages, cues: Slice[u8], digest: u64, caps: Slice[u8], edit tags: Slice[u32], edit dst: Slice[u8]) -> GcBlockResult:
+	let total=entries.len/3
+	if entries.len%3!=0 or columns>total: return gc_lz_invalid(0)
+	if tags.len<total: return gc_lz_full()
+	var n=gd_copy(edit dst:, at: 0, src: b"EXACT3GS")
+	n=gd_put(edit dst:, at: n, kind: 3, bits: 5)
+	n=gd_put(edit dst:, at: n, kind: 4, bits: logic)
+	n=gd_put(edit dst:, at: n, kind: 4, bits: content)
+	n=gd_put(edit dst:, at: n, kind: 3, bits: as_u64(hz))
+	n=gd_put(edit dst:, at: n, kind: 4, bits: GC_CHANCE_ID)
+	n=gd_copy(edit dst:, at: n, src: args_shape)
+	var r=gd_reader()
+	var has_content=false
+	for group in 0..<2:
+		var first: u32=0
+		var count=columns
+		if group==1:
+			first=columns
+			count=total-columns
+		n=gd_len(edit dst:, at: n, size: as_u64(count))
+		let limit=count
+		for i in 0..<limit:
+			let index=first+i
+			let k=index*3
+			let kind=entries[k+1]
+			if kind>1 or (group==0 and kind==1): return gc_lz_invalid(index)
+			if kind==1: has_content=true
+			n=gd_put(edit dst:, at: n, kind: 4, bits: entries[k])
+			tags[index]=n
+			if kind==1 and not content_bytes:
+				n=gd_put(edit dst:, at: n, kind: 1, bits: 1)
+				n=gd_put(edit dst:, at: n, kind: 4, bits: entries[k+2])
+			else:
+				n=gd_put(edit dst:, at: n, kind: 1, bits: 0)
+				let size=gd_blob(edit r:, src: shapes, text: false)
+				if r.code!=0: return gc_lz_invalid(r.at)
+				let shape=shapes.tail(r.pos-size)
+				n=gd_copy(edit dst:, at: n, src: shape.take(size))
+			if n==GD_NONE: return gc_lz_full()
+	if r.pos!=shapes.len: return gc_lz_invalid(r.pos)
+	n=gd_put(edit dst:, at: n, kind: 4, bits: tick)
+	n=gd_put(edit dst:, at: n, kind: 4, bits: seed)
+	n=gd_bytes(edit dst:, at: n, src: args, text: false)
+	if has_content: n=gd_bytes(edit dst:, at: n, src: sealed, text: false)
+	n=gd_bytes(edit dst:, at: n, src: allocator, text: false)
+	if n==GD_NONE: return gc_lz_full()
+	var v=gd_reader()
+	for j in 0..<total:
+		let k=3*j
+		if entries[k+1]==1 and not content_bytes:
+			n=gd_open(edit dst:, at: n)
+		else:
+			if j>=columns and gc_saves_omitted(ids: omit, id: entries[k]):
+				n=gd_bytes(edit dst:, at: n, src: b"\x00", text: false)
+			else:
+				let size=gd_blob(edit r: v, src: values, text: false)
+				if v.code!=0: return gc_lz_invalid(v.at)
+				let raw=values.tail(v.pos-size)
+				let tag=tags[j]
+				n=gc_saves_write_section(src: raw.take(size), compress:, tag:, pos: n, edit dst:)
+		if n==GD_NONE: return gc_lz_full()
+	if v.pos!=values.len: return gc_lz_invalid(v.pos)
+	n=gd_bytes(edit dst:, at: n, src: input, text: false)
+	n=gd_bytes(edit dst:, at: n, src: messages, text: false)
+	n=gd_bytes(edit dst:, at: n, src: cues, text: false)
+	n=gd_put(edit dst:, at: n, kind: 4, bits: digest)
+	if n==GD_NONE: return gc_lz_full()
+	return gc_saves_capabilities(caps:, retain_empty: migrating, pos: n, edit dst:)

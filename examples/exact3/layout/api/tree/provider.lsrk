@@ -1,4 +1,5 @@
 from "leaves.lsrk" import LaLeafValue, LaLeafSave, la_source_blank, la_source_save, la_source_action, la_source_finish
+from "fields.lsrk" import LaFieldSave, LaRemovedSave, la_fields_blank, la_fields_capture, la_fields_restore, la_removed_blank, la_removed_bind, la_removed_child, la_removed_take
 
 // Word zero counts saved members. Each member carries its original
 // owner, key, depth and state. A source view lives at the same ordinal.
@@ -63,3 +64,21 @@ pub fn la_tree_leaf_pop(edit stack: Slice[u64], edit refs: Slice[u32], tree: u64
 		stack[0]=stack[0]-1
 		if not retire and current.state>=2: refs[current.source]=refs[current.source]-1
 	return op
+
+
+// These two projections retain the existing transaction log layout.
+// A transaction has exclusive access to its directory and heap.
+fn la_tree_bind_removed(m,h: Slice[u64], key: LaNodeKey, row,ordinal: u32, parent_epoch: u64) -> LaRemovedNode:
+	var saved=la_removed_blank()
+	if not la_removed_bind(h:, key: la_tree_ticket(m:, key:), row:, ordinal:, parent_epoch:, edit saved:): return la_tree_no_removed(key)
+	return LaRemovedNode(key:, row: saved.row, ordinal: saved.ordinal, parent_epoch: saved.parent_epoch, progress: saved.progress, count: saved.count)
+
+fn la_tree_removed_ticket(saved: LaRemovedNode, identity,turn: u64) -> LaRemovedSave:
+	let key=la_slot_key(identity:, turn:, index: saved.key.index, generation: saved.key.generation)
+	return LaRemovedSave(key:, row: saved.row, ordinal: saved.ordinal, parent_epoch: saved.parent_epoch, count: saved.count, progress: saved.progress)
+
+fn la_tree_take_removed(edit saved: LaRemovedNode, identity: u64, restore: bool) -> u32:
+	var ticket=la_tree_removed_ticket(saved:, identity:, turn: 0)
+	let row=la_removed_take(edit saved: ticket, identity:, restore:)
+	saved.row=ticket.row
+	return row

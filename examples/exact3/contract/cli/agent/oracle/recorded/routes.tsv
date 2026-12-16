@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+routes.lsrk	22	1	records	true	refused	7	if records: n=(plan[2]-plan[1])/5
+routes.lsrk	23	1	work.len/3<n	true	refused	7	if work.len/3<n: return -1
+routes.lsrk	27	1	records	true	refused	6	if records:
+routes.lsrk	27	1	records	false	refused	1	if records:
+routes.lsrk	29	1	plan[row]!=6	false	refused	1	if plan[row]!=6: continue
+routes.lsrk	29	1	plan[row]!=6	true	refused	6	if plan[row]!=6: continue
+routes.lsrk	41	1	first<count	false	refused	7	while first<count:
+routes.lsrk	60	1	>	>=	refused	6	if unique>0 and cli_name_le(plan:, text:, x: work[n+index], y: work[n+work[unique-1]]): continue
+routes.lsrk	69	1	<	<=	refused	6	while at<pattern.len:
+routes.lsrk	69	1	at<pattern.len	false	refused	6	while at<pattern.len:
+routes.lsrk	84	1	ids.len>0	true	refused	6	if ids.len>0:
+routes.lsrk	84	1	ids.len>0	false	refused	6	if ids.len>0:
+routes.lsrk	91	1	pos>tmp.len	true	refused	7	if pos>tmp.len: return -1
+routes.lsrk	99	1	mode==2	true	refused	11	if mode==2: return cli_value(tag: 6, key: b"", s: b"never", edit used:, edit rows:, edit buf:)
+routes.lsrk	101	1	mode==0	false	refused	6	if mode==0: return cli_value(tag: 6, key: b"", s: b"client", edit used:, edit rows:, edit buf:)
+routes.lsrk	101	1	mode==0	true	refused	7	if mode==0: return cli_value(tag: 6, key: b"", s: b"client", edit used:, edit rows:, edit buf:)
+routes.lsrk	102	1	mode==1	false	refused	6	if mode==1: return cli_value(tag: 6, key: b"", s: b"build", edit used:, edit rows:, edit buf:)
+routes.lsrk	102	1	==	!=	refused	5	if mode==1: return cli_value(tag: 6, key: b"", s: b"build", edit used:, edit rows:, edit buf:)
+routes.lsrk	103	1	==	!=	refused	6	if mode==2: return cli_value(tag: 6, key: b"", s: b"cached", edit used:, edit rows:, edit buf:)
+routes.lsrk	123	1	pos<pattern.len	false	refused	6	while pos<pattern.len:
+routes.lsrk	125	1	end<pattern.len and pattern[end]!=47	false	refused	11	while end<pattern.len and pattern[end]!=47:
+routes.lsrk	125	1	!=	==	refused	6	while end<pattern.len and pattern[end]!=47:
+routes.lsrk	125	1	and	or	refused	10	while end<pattern.len and pattern[end]!=47:
+routes.lsrk	129	1	end==pattern.len	true	refused	6	if end==pattern.len: break
+routes.lsrk	129	1	end==pattern.len	false	SURVIVED	6	if end==pattern.len: break
+routes.lsrk	131	1	not	(removed)	refused	8	if not cli_finish_value(at: args, used:, edit rows:): return -1
+routes.lsrk	136	1	!=	==	refused	7	let tab=cli_bool(key: b"", yes: routes[at+3]!=0, edit used:, edit rows:, edit buf:)
+routes.lsrk	138	1	true	false	refused	6	let activate=cli_policy_label(activate: true, mode: routes[at+6], edit used:, edit rows:, edit buf:)
+routes.lsrk	139	1	not cli_finish_value(at: item, used:, edit rows:)	false	refused	7	if not cli_finish_value(at: item, used:, edit rows:): return -1
+routes.lsrk	139	1	not cli_finish_value(at: item, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: item, used:, edit rows:): return -1
+routes.lsrk	140	1	not cli_finish_value(at: list, used:, edit rows:)	true	refused	6	if not cli_finish_value(at: list, used:, edit rows:): return -1
+routes.lsrk	148	1	or	and	refused	6	if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2
+routes.lsrk	148	1	or	and	refused	6	if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2
+routes.lsrk	148	1	plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5	true	refused	8	if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2
+routes.lsrk	148	1	<	<=	refused	6	if plan.len<8 or plan[7]!=plan.len or routes.len%7!=0 or used.len<5: return -2
+routes.lsrk	152	1	<	<=	refused	6	if n<0: return n
+routes.lsrk	155	1	!=	==	refused	7	if used[2]!=0: return -1
+routes.lsrk	155	1	used[2]!=0	false	refused	9	if used[2]!=0: return -1
+routes.lsrk	161	1	status<0	true	refused	6	if status<0: return status
+routes.lsrk	178	1	not cli_finish_value(at: shapes, used:, edit rows:)	false	refused	5	if not cli_finish_value(at: shapes, used:, edit rows:): return -1

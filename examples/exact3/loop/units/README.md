@@ -710,3 +710,18 @@ each.
 lookup.lsrk still exports the earlier lo_units_dirs and lo_units_owner,
 which the harvested lookup vectors replay on wasm32. The adapter no
 longer calls them.
+## Requirements on the output table
+
+output.lsrk exports lo_units_missing, the `lo_output_missing` of
+../shared/process_output.lsrk. oracle/output.py replaces the body of
+Unit::missing_requirements: Rust still runs each requirement through
+the caller's closure and returns its first error, and
+oracle/output_adapter.rs projects each command and Output as a row of
+the shared table. K decides which runs failed, trims and cuts each log
+to its last 2,000 scalars and writes the message. The stock body stays
+as lo_stock_missing_requirements for the contract, which compares both
+over 604 fixed and seeded runs. `LOOP_UNIT_BYPASS=requirements` returns
+None instead of K's message; the contract and the unmodified
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+must fail under it.
+

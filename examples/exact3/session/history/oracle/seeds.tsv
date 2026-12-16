@@ -37,3 +37,12 @@ if header.id!=3:	if header.id==3:
 writes[first-1].rank==rank	writes[first-1].rank!=rank
 if action==2: return SesResult	if action==1: return SesResult
 if n==picks.len:	if n>picks.len:
+if row.ticket!=key or row.origin!=0:	if row.ticket!=key:
+if kind==17:	if kind==18:
+if cp==0: esc=48	if cp==0: esc=49
+if step.phase!=0 or slot==0:	if step.phase!=0:
+delivery: t.delivery!=0	delivery: true
+if found.payload==nodes.len:	if found.payload!=nodes.len:
+if phase==4 and reply.response==0	if phase==4 and reply.response!=0
+place=selected.tag+1	place=selected.tag
+if arrival: time=slot	if not arrival: time=slot

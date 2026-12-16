@@ -1,0 +1,45 @@
+{
+  "commands": [
+    "cargo run --quiet --locked --offline --manifest-path $WORK/Cargo.toml --target-dir $WORK/target --bin byte-vectors",
+    "$LASER build $WORK/byte_column.lsrk --owner GsByteColumn --release --lean --emit-abi $WORK/abi --static-lib $WORK/libcolumn.a --json",
+    "rustc --edition=2021 ./oracle/byte_session.rs -L $WORK -lstatic=column -o $WORK/session",
+    "$WORK/session",
+    "$LASER test $WORK/byte_cases.lsrk --pilot-fuel 30000000 --json",
+    "$LASER build $WORK/byte_cases.lsrk --target=wasm32 --release --lean -o $WORK/bytes.wasm --json",
+    "node ../oracle/wasm.js $WORK/bytes.wasm",
+    "$LASER test $WORK/save_hole.lsrk --pilot-fuel 30000000 --json",
+    "$LASER test $WORK/restore_lost.lsrk --pilot-fuel 30000000 --json",
+    "$LASER test $WORK/share_write.lsrk --pilot-fuel 30000000 --json",
+    "$LASER test $WORK/lost_byte.lsrk --pilot-fuel 30000000 --json",
+    "$LASER test $WORK/release_busy.lsrk --pilot-fuel 30000000 --json",
+    "$LASER test $WORK/stale_presence.lsrk --pilot-fuel 30000000 --json",
+    "$LASER --version",
+    "rustc --version"
+  ],
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "owner_sha256": "6c85f6256e770e60a60553e7bfc18d7109681c1da30f56af7c834fe27477376d",
+  "vectors_sha256": "56b59858ca0fbfd94f741de02f92e4d3e779171c76ba6c000f06269734e92974",
+  "vectors": 1279,
+  "tests": 3,
+  "wasm": 3,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "rejected": [
+    "save_hole",
+    "restore_lost",
+    "share_write",
+    "lost_byte",
+    "release_busy",
+    "stale_presence"
+  ],
+  "session": "passed",
+  "native": {
+    "approved": 45,
+    "residual": 71
+  }
+}

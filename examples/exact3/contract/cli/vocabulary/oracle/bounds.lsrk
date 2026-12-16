@@ -59,3 +59,15 @@ pub fn test_cli_vocab_order() -> bool:
 	if info[0]!=1 or info[3]!=3 or info[4]==0 or info[5]!=0: return false
 	if info[6]!=info[4]+1 or info[7]==0 or info[7]!=info[9]: return false
 	return info[8]==info[1] and info[9]==info[2] and info[8]>info[6]
+
+pub fn test_cli_suggestion_boundaries() -> bool:
+	facets fuel
+	var b: FixedArray[u8,512]=fixed_new()
+	var w=cli_v_writer()
+	if cli_v_named_like(edit dst: b.as_mut_slice(), edit w:, name: b"UINotificationFeedbackGeneratorx")!=1: return false
+	w=cli_v_writer()
+	if cli_v_named_like(edit dst: b.as_mut_slice(), edit w:, name: b"cont")!=4: return false
+	if cli_v_like(q: b"the", name: b"the-view"): return false
+	if not cli_v_like(q: b"view", name: b"the-views"): return false
+	if cli_v_like(q: b"vie", name: b"the-view"): return false
+	return cli_v_like(q: b"view", name: b"the-view")

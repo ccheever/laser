@@ -1,0 +1,5 @@
+pub fn test_cli_v_roster_table_widths() -> bool:
+	if cli_v_start(t: CLI_V_STDLIB, id: 0)!=(CLI_V_STDLIB_COUNT*4+1)*4: return false
+	if cli_v_start(t: CLI_V_INTRINSICS, id: 0)!=(CLI_V_INTRINSICS_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_ROWS, id: 0)!=(CLI_V_ROWS_COUNT*3+1)*4: return false
+	return true

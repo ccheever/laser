@@ -1,3 +1,4 @@
+import parity, scalar
 from pathlib import Path
 import os, re, subprocess
 from publications import literal
@@ -37,13 +38,16 @@ def check(lib,game,work,rlib,deps,records,laser):
     trace=spare.harvest(game,work,rlib,deps)
     assert trace==(here/'spare.txt').read_text()
     fixture+='\n'.join(spare.replay(trace))+'\n'
+    scalar_cases=scalar.check(game,work,rlib,deps)
+    fixture+=scalar.replay()
     edges=sorted(here.glob('edges_*.lsrk'))
     fixture+=''.join(p.read_text()+'\n' for p in edges)
     path=work/'fixture.lsrk'
     path.write_text(lib+fixture)
-    subprocess.run([laser,'test',path.name],cwd=work,check=True)
+    (work/"fixture-clean.lsrk").write_text(lib+fixture)
+    count=parity.check(laser,work,path.name)
     path.write_text(lib+fixture.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))
-    count=fixture.count('pub fn test_gc_looks_')
+    assert count==fixture.count('pub fn test_gc_looks_')
     with (work/'fixtures.log').open('w') as stream:
         subprocess.run([laser,'build',path.name,'--target=wasm32','--release','--lean','-o','replay.wasm'],cwd=work,stdout=stream,check=True)
     subprocess.run(['node',here/'wasm.mjs',str(count)],cwd=work,check=True)
@@ -58,10 +62,11 @@ def check(lib,game,work,rlib,deps,records,laser):
     edits.append(('batch.cursor=batch.cursor+1','batch.cursor=batch.cursor+2'))
     edits.append(('slot: batch.names)', 'slot: slot)'))
     edits.append(('part: b"cannot decode publication', 'part: b"could not decode publication'))
+    edits.append(('visible=row.changed==serial and row.before.token!=0','visible=row.before.token!=0'))
+    edits.append(('born=mapped.version','born=serial'))
     for old,new in edits:
         assert old in lib
         path.write_text(lib.replace(old,new)+fixture)
-        p=subprocess.run([laser,'test',path.name],cwd=work,capture_output=True,text=True)
-        assert p.returncode and 'FAIL test_gc_looks_' in p.stdout+p.stderr,(old,p.stderr)
-    return dict(cases=count,spare_records=len(trace.splitlines()),wasm=count,boundaries=[p.name for p in edges],mutations=edits,commands=['rustc messages.rs (see fixtures.py)','./messages','rustc spare.rs (see spare.py)','./spare','laser test fixture.lsrk',
+        parity.check(laser,work,path.name,fault='test_gc_looks_')
+    return dict(cases=count,scalar_frames=scalar_cases,spare_records=len(trace.splitlines()),wasm=count,boundaries=[p.name for p in edges],mutations=edits,commands=['rustc messages.rs (see fixtures.py)','./messages','rustc spare.rs (see spare.py)','./spare','rustc scalar.rs (see scalar.py)','./scalar','laser test fixture.lsrk',
         'laser build fixture.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test fixture.lsrk for each mutation'])

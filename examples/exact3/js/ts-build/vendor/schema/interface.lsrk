@@ -1,0 +1,124 @@
+fn ms_collect(s: Slice[u8], tag: u8, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var p: u32=0
+	while p<s.len:
+		if s[p+4]==tag:
+			let row=n
+			if not ms_copy_row(s:, p:, edit dst:, edit n:): return false
+			if tag==38 or tag==39: dst[row+4]=7
+		p=ms_next(s:, p:)
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_local_views(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var p: u32=0
+	while p<s.len:
+		let row=p
+		p=ms_next(s:, p:)
+		if s[row+4]!=20: continue
+		let first=p
+		while p<s.len:
+			let t=s[p+4]
+			if t!=11 and t!=18 and t!=19 and t!=39: break
+			p=ms_next(s:, p:)
+		let members=s.tail(first).take(p-first)
+		let view=n
+		if not ms_open(tag: 20, edit dst:, edit n:): return false
+		if not ms_copy_row(s:, p: row+5, edit dst:, edit n:): return false
+		if not ms_str(v: b"core", edit dst:, edit n:): return false
+		if not ms_collect(s: members, tag: 11, edit dst:, edit n:): return false
+		if not ms_collect(s: members, tag: 18, edit dst:, edit n:): return false
+		if not ms_collect(s: members, tag: 19, edit dst:, edit n:): return false
+		if not ms_defaults(kinds: b"ls", edit dst:, edit n:): return false
+		let done=ms_close(edit dst:, start: view, n:)
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_core(s, id: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let slices=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let core=n
+	if not ms_open(tag: 25, edit dst:, edit n:): return false
+	if not ms_str(v: b"core", edit dst:, edit n:): return false
+	let unit=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"local_"): return false
+	for i in 6..<id.len:
+		if n==dst.len: return false
+		dst[n]=id[i]
+		if id[i]==45: dst[n]=95
+		n+=1
+	let named=ms_close(edit dst:, start: unit, n:)
+	if not ms_defaults(kinds: b"0l", edit dst:, edit n:): return false
+	if not ms_collect(s:, tag: 52, edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"lls", edit dst:, edit n:): return false
+	let decl=ms_close(edit dst:, start: core, n:)
+	let cap=ms_close(edit dst:, start: slices, n:)
+	let providers=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let provider=n
+	if not ms_open(tag: 26, edit dst:, edit n:): return false
+	if not ms_str(v: b"default", edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"llll", edit dst:, edit n:): return false
+	let declared=ms_close(edit dst:, start: provider, n:)
+	let done=ms_close(edit dst:, start: providers, n:)
+	return true
+
+fn ms_pack_local(s, id: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let root=n
+	if not ms_open(tag: 7, edit dst:, edit n:): return false
+	let schema=n
+	if not ms_open(tag: 27, edit dst:, edit n:): return false
+	if not ms_str(v: id, edit dst:, edit n:): return false
+	if not ms_integer(tag: 100, value: 1, edit dst:, edit n:): return false
+	if not ms_str(v: b"1", edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"sll", edit dst:, edit n:): return false
+	if not ms_collect(s:, tag: 12, edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	if not ms_core(s:, id:, edit dst:, edit n:): return false
+	if not ms_collect(s:, tag: 15, edit dst:, edit n:): return false
+	if not ms_collect(s:, tag: 16, edit dst:, edit n:): return false
+	if not ms_collect(s:, tag: 17, edit dst:, edit n:): return false
+	if not ms_local_views(s:, edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	let document=ms_close(edit dst:, start: schema, n:)
+	if not ms_collect(s:, tag: 38, edit dst:, edit n:): return false
+	if not ms_defaults_view_map(s:, edit dst:, edit n:): return false
+	let done=ms_close(edit dst:, start: root, n:)
+	return true
+
+fn ms_read_local(id, text: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let prefix=ms_prefix_check(s: text, edit dst:)
+	if prefix!=0: return prefix
+	var n: u32=0
+	var line: u32=0
+	let head=ms_head(s: text, edit line:, edit dst: work, edit n:)
+	if head<0: return ms_line_fail(msg: work, code: head, line:, edit dst:)
+	// The reference slices id[6..] only after parsing the header.
+	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192): return -2
+	let body=ms_body(s: text, offset: as_u32(head), edit line:, edit dst: work, edit n:)
+	if body<0: return ms_line_fail(msg: work, code: body, line:, edit dst:)
+	var size: u32=0
+	if not ms_pack_local(s: work.take(n), id:, edit dst:, edit n: size): return -1
+	return as_i64(size)
+
+@export_abi
+pub fn ms_parse_read(s: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let source=ms_next(s:, p: 5)
+	let used=ms_read_local(id: s.tail(10).take(source-10), text: s.tail(source+5), edit work:, edit dst:)
+	if used<0: return used
+	var size: u32=0
+	if not ms_put(edit dst: work, edit n: size, v: dst.take(as_u32(used))): return -1
+	var n: u32=0
+	if not ms_json(s: work.take(size), root: 0, edit dst:, edit n:): return -1
+	return as_i64(n)

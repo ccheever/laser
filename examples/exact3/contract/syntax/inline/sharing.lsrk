@@ -1,0 +1,76 @@
+// Decide which caller expressions can share evaluations. Clock reads
+// and handlers must stay at the point where the author wrote them.
+fn cs_in_can_share(edit a: Slice[u64], expr,clock: u32) -> bool:
+  if not cs_in_computed(a:, expr:): return false
+  let calls=cs_norm_ls0(edit a:)
+  let names=cs_norm_ls0(edit a:)
+  cs_in_reads(edit a:, expr:, bound: cs_norm_ls0(edit a:), names:, calls:)
+  return not cs_in_intersects(a:, left: calls, right: cs_in_first(a:, x: clock)) and not cs_in_intersects(a:, left: names, right: cs_in_second(a:, x: clock))
+
+fn cs_in_share_plan(edit a: Slice[u64], c,values,clock: u32) -> u32:
+  let props=cs_norm_join(edit a:, x: cs_in_second(a:, x: c), y: cs_norm_get(a:, x: c, i: 2))
+  let shared=cs_norm_ls0(edit a:)
+  let actions=cs_norm_ls0(edit a:)
+  let declared=cs_norm_get(a:, x: c, i: 10)
+  for i in 0..<cs_norm_len(a:, x: declared): cs_norm_putname(edit a:, xs: actions, name: cs_in_first(a:, x: cs_norm_get(a:, x: declared, i:)))
+  for i in 0..<cs_norm_len(a:, x: props):
+    let prop=cs_norm_get(a:, x: props, i:)
+    let name=cs_in_first(a:, x: prop)
+    if cs_is_action(a:, ty: cs_in_second(a:, x: prop)):
+      cs_norm_putname(edit a:, xs: actions, name:)
+      continue
+    let value=cs_in_second(a:, x: cs_norm_find(a:, xs: values, name:, reverse: false))
+    if value!=0 and cs_in_can_share(edit a:, expr: value, clock:): cs_norm_putname(edit a:, xs: shared, name:)
+  return cs_norm_ls2(edit a:, f0: shared, f1: actions)
+
+fn cs_in_names_action(a: Slice[u64], actions,e: u32) -> bool:
+  let t=cs_norm_tag(a:, x: e)
+  return (t==7 or t==10) and cs_norm_has(a:, xs: actions, name: cs_in_first(a:, x: e))
+
+fn cs_in_share_fields(edit a: Slice[u64], node,actions,file: u32) -> u32:
+  let jobs=cs_norm_ls0(edit a:)
+  let t=cs_norm_tag(a:, x: node)
+  if t!=0 and t!=1:
+    cs_in_fields(edit a:, x: node, map: 0, jobs:)
+    if t==4: cs_in_expr_job(edit a:, jobs:, parent: node, slot: 4, map: 0)
+    return jobs
+  if t==1:
+    let callee=cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 26), name: cs_in_first(a:, x: node), reverse: false)
+    let args=cs_in_second(a:, x: node)
+    for i in 0..<cs_norm_len(a:, x: args):
+      let arg=cs_norm_get(a:, x: args, i:)
+      if cs_in_names_action(a:, actions:, e: cs_in_second(a:, x: arg)): continue
+      let props=cs_in_second(a:, x: callee)
+      for j in 0..<cs_norm_len(a:, x: props):
+        let p=cs_norm_get(a:, x: props, i: j)
+        if cs_norm_eq(a:, x: cs_in_first(a:, x: p), y: cs_in_first(a:, x: arg)) and not cs_is_action(a:, ty: cs_in_second(a:, x: p)):
+          cs_in_expr_job(edit a:, jobs:, parent: arg, slot: 1, map: 0)
+          break
+    return jobs
+  let positional=cs_in_second(a:, x: node)
+  for j in 0..<cs_norm_len(a:, x: positional):
+    if cs_in_positional(a:, tag: cs_in_first(a:, x: node), expr: cs_norm_get(a:, x: positional, i: j)): cs_in_expr_job(edit a:, jobs:, parent: positional, slot: j, map: 0)
+  let attrs=cs_norm_get(a:, x: node, i: 2)
+  for j in 0..<cs_norm_len(a:, x: attrs):
+    let item=cs_norm_get(a:, x: attrs, i: j)
+    if cs_in_names_action(a:, actions:, e: cs_in_second(a:, x: item)): continue
+    let one=cs_norm_ls1(edit a:, f0: item)
+    cs_in_attrs(edit a:, attrs: one, map: 0, jobs:, raw: false)
+    cs_norm_set(edit a:, x: attrs, i: j, v: cs_in_first(a:, x: one))
+  return jobs
+
+// Group the requests by node in preorder. A refusal finishes the
+// current node but prevents any later node from being evaluated.
+fn cs_in_share_jobs(edit a: Slice[u64], nodes,actions,file: u32) -> u32:
+  facets fuel
+  let todo=cs_norm_ls0(edit a:)
+  let groups=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: nodes): cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: nodes, i: cs_norm_len(a:, x: nodes)-i-1))
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    let jobs=cs_in_share_fields(edit a:, node:, actions:, file:)
+    if cs_norm_len(a:, x: jobs)!=0: cs_norm_push(edit a:, x: groups, value: jobs)
+    let kids=cs_norm_ls0(edit a:)
+    cs_in_children(edit a:, node:, dst: kids)
+    for j in 0..<cs_norm_len(a:, x: kids): cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: kids, i: cs_norm_len(a:, x: kids)-j-1))
+  return groups

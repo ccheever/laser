@@ -1,0 +1,61 @@
+from "component_name_ops.lsrk" import cl_check_anatomy, cl_components_def_name
+from "text.lsrk" import base_validate
+
+// ID is the checked component ordinal. The lease retains the interned
+// name table and the library package order for this file generation.
+pub record ClComponentName:
+  generation: u64
+  name: u32
+  identity: u32
+  package: u32
+  flags: u32
+
+// The caller interns each distinct spelling once, including empty text.
+// The high word is the byte start and the low word the exclusive end.
+fn cl_component_range(text: Slice[u8], ends: Slice[u32], id: u32) -> u64:
+  facets fuel
+  if id>=ends.len: return 0xffffffff00000000
+  var start: u32=0
+  if id!=0: start=ends[id-1]
+  let end=ends[id]
+  if end<start or end>text.len: return 0xffffffff00000000
+  if base_validate(text.tail(start).take(end-start))!=as_u64(end-start): return 0xffffffff00000000
+  return (as_u64(start)<<32)|as_u64(end)
+
+// Platform checks apply under the first package prefix plus slash,
+// even for a private component. Anatomy uses exact exported identity.
+pub fn cl_component_names_add(edit rows: Arena[ClComponentName], generation: u64, name, identity: u32, slot, parts: bool, text: Slice[u8], ends, packages, exports: Slice[u32]) -> u32:
+  facets fuel
+  requires name<4294967295
+  let none: u32=4294967295
+  let bad: u64=0xffffffff00000000
+  let id=rows.len
+  if id!=0 and rows.at(0).generation!=generation: return none
+  if cl_component_range(text:, ends:, id: name)==bad: return none
+  var package=none
+  if identity!=none:
+    let at=cl_component_range(text:, ends:, id: identity)
+    if at==bad: return none
+    let path=text.take(as_u32(at)).tail(as_u32(at>>32))
+    for i in 0..<packages.len:
+      let pos=cl_component_range(text:, ends:, id: packages[i])
+      if pos==bad: return none
+      let key=text.take(as_u32(pos)).tail(as_u32(pos>>32))
+      if path.len>key.len and path[key.len]==47 and path.eq_at(0,key):
+        package=packages[i]
+        break
+  let flags=cl_check_anatomy(library: exports, identity:, slot:, parts:)
+  if not rows.push(ClComponentName(generation:, name:, identity:, package:, flags:)): return none
+  return id
+
+pub fn cl_component_package(rows: Arena[ClComponentName], generation: u64, component: u32) -> u32:
+  facets fuel
+  if component>=rows.len or rows.at(component).generation!=generation: return 4294967295
+  return rows.at(component).package
+
+pub fn cl_component_def_name(rows: Arena[ClComponentName], generation: u64, component, context: u32, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if component>=rows.len or rows.at(component).generation!=generation: return 4294967295
+  let pos=cl_component_range(text:, ends:, id: rows.at(component).name)
+  if pos==0xffffffff00000000: return 4294967295
+  return cl_components_def_name(base: text.take(as_u32(pos)).tail(as_u32(pos>>32)), key: context, edit dst:)

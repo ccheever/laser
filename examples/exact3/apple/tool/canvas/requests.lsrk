@@ -1,0 +1,41 @@
+// Host operations keep native paths and descriptors. K supplies relative
+// names, the ordered requests and the boundary between the two clock runs.
+// Program 0 writes one shim. Program 1 is the Caltrain compile probe.
+// Program 2 returns a command to the macOS archive test without running it.
+// A host error aborts the sequence except for the two Cargo check outcomes,
+// which both feed at_canvas_typecheck in program order.
+@export_abi
+pub fn at_canvas_program(mode: u32, edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if mode==0:
+		n=num_bytes(edit dst:, pos: n, s: b"\x01\x02\x03\x04\x05\x06\x07\x08")
+	else if mode==1:
+		n=num_bytes(edit dst:, pos: n, s: b"\x09\x0a\x0b\x0c\x0d\x0e\x0f")
+	else if mode==2:
+		n=num_bytes(edit dst:, pos: n, s: b"\x10\x0c\x11\x12")
+	return at_canvas_size(pos: n, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_request(key: u32, edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if key==1: n=num_bytes(edit dst:, pos: n, s: b"Cargo.toml")
+	if key==2: n=num_bytes(edit dst:, pos: n, s: b"canvas-link")
+	if key==3: n=num_bytes(edit dst:, pos: n, s: b"apple")
+	if key==4: n=num_bytes(edit dst:, pos: n, s: b"apple/development")
+	if key==5: n=num_bytes(edit dst:, pos: n, s: b"engine/api")
+	if key==6: n=num_bytes(edit dst:, pos: n, s: b"Cargo.lock")
+	if key==7: n=num_bytes(edit dst:, pos: n, s: b"link.rs")
+	if key==8: n=num_bytes(edit dst:, pos: n, s: b"EXACT_HOURLY_PRIVATE_TARGET")
+	if key==9: n=num_bytes(edit dst:, pos: n, s: b"EXACT_HOURLY_PRODUCTS")
+	if key==10: n=num_bytes(edit dst:, pos: n, s: b"rust-canvas-product")
+	if key==11: n=num_bytes(edit dst:, pos: n, s: b"archive.lock")
+	if key==12: n=num_bytes(edit dst:, pos: n, s: b"libexact_canvas_product.a")
+	if key==13: n=num_bytes(edit dst:, pos: n, s: b"apps/caltrain")
+	if key==14: n=num_bytes(edit dst:, pos: n, s: b"app.contract")
+	if key==15: n=num_bytes(edit dst:, pos: n, s: b"build\x00--message-format=json-render-diagnostics")
+	if key==16: n=num_bytes(edit dst:, pos: n, s: b"check")
+	if key==17: n=num_bytes(edit dst:, pos: n, s: b"build")
+	if key==18: n=num_bytes(edit dst:, pos: n, s: b"cargo")
+	if key==19: n=num_bytes(edit dst:, pos: n, s: b"Caltrain clockless type-check passed")
+	if key==20: n=num_bytes(edit dst:, pos: n, s: b"Caltrain seek clock type-check passed")
+	return at_canvas_size(pos: n, cap: dst.len)

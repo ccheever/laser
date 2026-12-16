@@ -2,6 +2,7 @@ use super::*;
 use exact_apple_tool::strings;
 use sha2::{Sha256,Digest};
 fn note(_: &str) {}
+include!("defaults.rs");
 include!("options.rs");
 include!("recipe.rs");
 include!("stock_helpers.rs");
@@ -117,7 +118,24 @@ pub(super) fn compare(){
         let s=manifest(i,vals[(r>>15)%vals.len()],&q,r);
         let stock=MacosAppConfig::parse_json(&s,"A");
         let actual=parse(&s,"A");
+        if let (Ok(a),Ok(b))=(&stock,&actual) {
+            assert_eq!(dimensions(a),dimensions(b),"{i} {s:?}");
+        }
         assert_eq!(stock,actual,"{i} {s:?}");
+        let special=[0,1,0x8000000000000000,0x7ff0000000000000,0xfff0000000000000,0x7ff8000000000035,0x7fefffffffffffff];
+        let bits=special.get(i/4).copied().unwrap_or(seed);
+        let mut w=exact_macos::DEFAULT_WINDOW;
+        let idx=i%4;
+        let mut args=[w.width,w.height,w.min_width,w.min_height];
+        args[idx]=f64::from_bits(bits);
+        [w.width,w.height,w.min_width,w.min_height]=args;
+        let expected=match w.validate(){
+            Ok(())=>0,
+            Err(e)=>["width","height","minWidth","minHeight"].iter().position(|k|e.contains(&format!("window.{k} "))).map_or(5,|n|n+1)
+        };
+        let [a,b,c,d]=args.map(f64::to_bits);
+        assert_eq!(expected,k::mac_window(a,b,c,d).unwrap() as usize,"{i} {idx} {bits:x}");
+
         refused+=usize::from(stock.is_err());
         let worlds=serde_json::from_str::<serde_json::Value>(&s).map(|v|v.get("worlds")
             .and_then(|w|w.as_object()).is_some_and(|obj|obj.values().any(|v|v.is_string()))).map_err(|e|e.to_string());
@@ -140,6 +158,9 @@ pub(super) fn compare(){
             recipe_bytes(&names,deployment,&q,store,sources),"{i} {names:?}");
         assert_eq!(launch::validate(&names).is_ok(),k::mac_launch_valid(&bytes).unwrap(),"{i} {names:?}");
         let mut c=MacosAppConfig::defaults_for(&name);
+        let defaults=defaults(&name);
+        assert_eq!(c,defaults,"{i} {name:?}");
+        assert_eq!(dimensions(&c), dimensions(&defaults));
         let mut dst=vec![0;name.len()+14];
         let n=k::mac_bundle_id(name.as_bytes(),&mut dst).unwrap() as usize;
         assert_eq!(c.bundle_id.as_bytes(),&dst[..n],"{i} {name:?}");

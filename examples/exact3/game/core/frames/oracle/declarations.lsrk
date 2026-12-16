@@ -1,8 +1,9 @@
+from "banks.lsrk" import GsPreparedBanks, GsMapEdit, GsMapKey, GsMapValue, gs_banks_new, gs_banks_settle, gs_banks_find, gs_banks_commit, gs_banks_abort
 from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
 from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
 from "equality.lsrk" import GcLookRule, gc_look_rule
 from "declaration.lsrk" import GcDeclaration, GcResolved, GcLookSlot, GcDeclProbe, gc_decl_new, gc_decl_probe, gc_decl_prepare, gc_decl_publish, gc_decl_clear
-from "declarations.lsrk" import gc_frames_index_init, gc_frames_index_size, GcFramesDeclaration, GcFramesIndex, gc_frames_declarations
+from "declarations.lsrk" import gc_frames_reindex, gc_frames_index_init, gc_frames_index_size, GcFramesDeclaration, GcFramesIndex, gc_frames_declarations
 
 fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 	facets fuel
@@ -18,6 +19,9 @@ fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 	var life=gc_box_life(0)
 	var rule=gc_look_rule(kind: 0, armed: false)
 	var pos: u32=0
+	var directory=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
 	for turn in 0..<5:
 		let n=as_u32(trace[pos])
 		let indexed=trace[pos+1]==1
@@ -31,8 +35,14 @@ fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 			if not input.push(GcFramesDeclaration(key:, value: key+10)): return false
 		if not gc_frames_declarations(edit state:, edit rows:, edit slots:, input:, keep_first: seed): return false
 		if state.used!=n or state.indexed!=indexed or (slots.len>0)!=indexed: return false
+		let serial=as_u64(turn)+1
+		if not gc_frames_reindex(edit state: directory, edit bank:, edit ops:, rows:, used: state.used, limit: n, scope: 4294967297, look: 42, epoch: serial): return false
+		if directory.staged!=n: return false
 		for i in 0..<n:
 			let row=rows.at(i)
+			let key=GsMapKey(tag: 1, first: 4294967297, second: as_u64(row.key), start: 0, length: 0, member: 42)
+			let offset=gs_banks_find(state: directory, edit cells: bank, pool: b"", key:, epoch: serial, planned: true)
+			if offset>=bank.len or bank.at(offset).value.slot!=as_u64(i) or bank.at(offset).value.version!=serial: return false
 			if row.key!=as_u32(trace[pos]) or row.value!=as_u32(trace[pos+1]): return false
 			pos+=2
 			let owner=as_u64(row.key)
@@ -51,6 +61,9 @@ fn gc_frames_decl_rounds(seed: bool, trace: Slice[u8]) -> bool:
 			var item=pending.at(i)
 			if not gc_decl_publish(edit slots: table, edit decl: item, serial: as_u64(turn)+1): return false
 			pending[i]=item
+		if not gs_banks_commit(edit state: directory, epoch: serial): return false
+		if not gs_banks_settle(edit state: directory, edit cells: bank, pool: b""): return false
+		if directory.held!=n or directory.staged!=n: return false
 		for i in 0..<n:
 			var item=pending.at(i)
 			if gc_decl_clear(edit pool:, edit rows: buffers, edit slots: table, edit life:, edit decl: item, edit trace: trash)!=1: return false
@@ -77,6 +90,18 @@ fn gc_frames_decl_work(n: u32, holds: bool) -> bool:
 	for i in 0..<n:
 		let row=rows.at(i)
 		if row.key!=i or row.value!=i+1: return false
+	var directory=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
+	if not gc_frames_reindex(edit state: directory, edit bank:, edit ops:, rows:, used: state.used, limit: n, scope: 4, look: 42, epoch: 2): return false
+	if gs_banks_commit(edit state: directory, epoch: 1) or directory.held!=0: return false
+	if not gs_banks_commit(edit state: directory, epoch: 2): return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: b""): return false
+	if directory.held!=n or directory.replayed!=as_u64(n): return false
+	for i in 0..<n:
+		let row=bank.at(3*i+directory.active)
+		if row.key.second!=as_u64(i) or row.value.slot!=as_u64(i): return false
+	// Only the declaration lookup is covered by the original step bound.
 	return (state.steps<=as_u64(n)*32)==holds
 
 pub fn test_gc_frames_decl_wrap() -> bool:
@@ -107,3 +132,32 @@ pub fn test_gc_frames_decl_size() -> bool:
 	var slots: Arena[u32]=arena_new(0)
 	if gc_frames_index_init(edit slots:, count: 2147483648): return false
 	return gc_frames_index_size(count: 2147483647)==4294967294 and gc_frames_index_size(count: 2147483648)==0 and gc_frames_index_size(count: 4294967295)==0
+
+pub fn test_gc_frames_directory_retry() -> bool:
+	facets fuel
+	var state=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	if not rows.push(GcFramesDeclaration(key: 4294967295, value: 0)): return false
+	for i in 0..<4:
+		var limit: u32=1
+		if i==0: limit=0
+		let ok=gc_frames_reindex(edit state:, edit bank:, edit ops:, rows:, used: 1, limit:, scope: 0, look: 18, epoch: 2)
+		if ok!=(i==1 or i==3): return false
+		if i==2 and not gs_banks_abort(edit state:, epoch: 2): return false
+	return state.held==0 and state.staged==1
+
+pub fn test_gc_frames_directory_limits() -> bool:
+	facets fuel
+	var state=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(1)
+	var rows: Arena[GcFramesDeclaration]=arena_new(0)
+	if not rows.push(GcFramesDeclaration(key: 1, value: 8)): return false
+	state.held=1
+	if gc_frames_reindex(edit state:, edit bank:, edit ops:, rows:, used: 1, limit: 1, scope: 1, look: 1, epoch: 1): return false
+	if bank.len!=0: return false
+	state.held=0
+	if gc_frames_reindex(edit state:, edit bank:, edit ops:, rows:, used: 1, limit: 1, scope: 1, look: 1, epoch: 1): return false
+	return bank.len==3 and state.held==0 and state.editing==0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+messages.lsrk	5	1	seconds==0	true	refused	3	if seconds==0:
+messages.lsrk	6	1	false	true	SURVIVED	6	let n=base_digits(bits: as_u64(ms), is_signed: false, edit dst: digits.as_mut_slice())
+messages.lsrk	8	1	false	true	refused	3	let n=base_digits(bits: seconds, is_signed: false, edit dst: digits.as_mut_slice())
+messages.lsrk	10	1	>	>=	SURVIVED	3	if p>dst.len or dst.len-p<3: return 4294967295
+messages.lsrk	10	1	p>dst.len or dst.len-p<3	true	refused	3	if p>dst.len or dst.len-p<3: return 4294967295
+messages.lsrk	18	1	!=	==	refused	5	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return 4294967295
+messages.lsrk	18	1	base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len)	false	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return 4294967295
+messages.lsrk	18	1	base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len)	true	refused	3	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return 4294967295
+messages.lsrk	18	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len) or base_validate(detail)!=as_u64(detail.len): return 4294967295
+messages.lsrk	20	1	==	!=	refused	3	if code==2: return ja_append(edit dst:, pos: 0, text: b"app.ts requires a bundle deadline. Set a positive bundle timeout.")
+messages.lsrk	20	1	code==2	true	refused	3	if code==2: return ja_append(edit dst:, pos: 0, text: b"app.ts requires a bundle deadline. Set a positive bundle timeout.")
+messages.lsrk	20	1	code==2	false	refused	8	if code==2: return ja_append(edit dst:, pos: 0, text: b"app.ts requires a bundle deadline. Set a positive bundle timeout.")
+messages.lsrk	21	1	code==3	false	refused	3	if code==3: return ja_append(edit dst:, pos: 0, text: b"app.ts release requires freeze_intrinsics and disable_eval. Enable both options.")
+messages.lsrk	22	1	==	!=	refused	13	if code==4: return ja_append(edit dst:, pos: 0, text: b"The app.ts module thread closed. Reopen the session.")
+messages.lsrk	22	1	code==4	true	refused	3	if code==4: return ja_append(edit dst:, pos: 0, text: b"The app.ts module thread closed. Reopen the session.")
+messages.lsrk	23	1	==	!=	refused	3	if code==5: return ja_append(edit dst:, pos: 0, text: b"app.ts has no verified exports. Export the app's sources.")
+messages.lsrk	23	1	code==5	true	refused	3	if code==5: return ja_append(edit dst:, pos: 0, text: b"app.ts has no verified exports. Export the app's sources.")
+messages.lsrk	25	1	==	!=	refused	6	if code==7: return ja_append(edit dst:, pos: 0, text: b"app.ts")
+messages.lsrk	25	1	code==7	false	refused	7	if code==7: return ja_append(edit dst:, pos: 0, text: b"app.ts")
+messages.lsrk	26	1	code==8	false	refused	2	if code==8: return ja_append(edit dst:, pos: 0, text: b"app.bundle.mjs")
+messages.lsrk	27	1	==	!=	refused	2	if code==9: return ja_append(edit dst:, pos: 0, text: b"exact-app-module")
+messages.lsrk	27	1	code==9	true	refused	3	if code==9: return ja_append(edit dst:, pos: 0, text: b"exact-app-module")
+messages.lsrk	27	1	code==9	false	refused	2	if code==9: return ja_append(edit dst:, pos: 0, text: b"exact-app-module")
+messages.lsrk	29	1	==	!=	refused	9	if code==10:
+messages.lsrk	29	1	code==10	true	refused	3	if code==10:
+messages.lsrk	29	1	code==10	false	refused	3	if code==10:
+messages.lsrk	35	1	==	!=	refused	3	if code==11:
+messages.lsrk	39	1	code==12	true	refused	2	if code==12: p=ja_append(edit dst:, pos: 0, text: b"start app.ts's module thread")
+messages.lsrk	40	1	code==13	true	refused	3	if code==13: p=ja_append(edit dst:, pos: 0, text: b"app.ts")
+messages.lsrk	41	1	code==14	false	refused	3	if code==14: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] encode ")
+messages.lsrk	42	1	code==15	false	refused	2	if code==15: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] decode ")
+messages.lsrk	43	1	code==16	true	refused	4	if code==16: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] encode reply ")
+messages.lsrk	43	1	==	!=	refused	6	if code==16: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] encode reply ")
+messages.lsrk	44	1	==	!=	refused	2	if code==17 or code==18: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] decode reply ")
+messages.lsrk	44	1	code==17 or code==18	false	refused	3	if code==17 or code==18: p=ja_append(edit dst:, pos: 0, text: b"[wire:v2] decode reply ")
+messages.lsrk	45	1	==	!=	refused	2	if code==19: p=ja_append(edit dst:, pos: 0, text: b"app.ts ")
+messages.lsrk	48	1	code==15	false	refused	4	if code==15: return ja_append(edit dst:, pos: p, text: b"malformed request frame")
+messages.lsrk	48	1	code==15	true	refused	3	if code==15: return ja_append(edit dst:, pos: p, text: b"malformed request frame")
+messages.lsrk	49	1	code==18	true	refused	5	if code==18: return ja_append(edit dst:, pos: p, text: b"unexpected frame kind")
+messages.lsrk	49	1	==	!=	refused	5	if code==18: return ja_append(edit dst:, pos: p, text: b"unexpected frame kind")

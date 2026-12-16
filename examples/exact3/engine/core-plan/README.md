@@ -24,13 +24,16 @@ index implementation until the index writer supplies all three rows in
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
-57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
+57,398 physical lines. Links replays columns_tests.rs and
+window_cases replays eager_lists.rs. Five more test files have
+partial differential evidence and 36 remain untouched.
 
-The combined check includes [catalogue](catalogue/README.md),
-[bytecode](bytecode/README.md), [clocks](clocks/README.md),
-[links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). It also includes [lists](lists/README.md), [paint](paint/README.md)
-and [display](display/README.md). All other group directories are pending.
+Twenty group directories have landed through aa4e82d684. The parent
+uses the manifest of each production group and the ledgers of the
+test groups. The combined check runs every available group check.sh
+in the order of GROUPS.tsv. Only display_cases and hello_cases
+have no directory in this snapshot. No claims are inferred from the
+presence of a directory or interface alone.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
 for commands and [blockers](BLOCKERS.md) for reproductions.
@@ -187,9 +190,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 4,723 lines and the index Rust adapter has 624. The
-session oracle has 11,003 lines and its adapter has 2,741 lines of Rust
-and 1,393 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,120 lines and the index Rust adapter has 624. The
+session oracle has 14,150 lines and its adapter has 3,988 lines of Rust
+and 2,059 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -942,7 +945,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites | session |
+| `Session::action` | cp_session_invoke and cp_session_invoke_reply for the writer, `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites, cp_session_sends and cp_session_send_reply for staged sends, cp_session_hook_mode for marker loans and snapshot width, cp_session_write_action for scope and hook intent publication | session |
 
 ### `src/state/boot.rs`
 

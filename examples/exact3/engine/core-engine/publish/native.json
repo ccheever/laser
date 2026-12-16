@@ -3,7 +3,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "flags": "--cfg exact_native --cfg exact_typography",
-  "sha256": "e0fdb794bf059c467cbab9dcb30af6a50cc735bebc283ecee6358eb6f249f107",
+  "sha256": "cbd651c2bcec4bf437a4357846811ddc33d2e3c0a74725bb78fb347c49a40890",
   "row_pairs": {
     "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --test row_pairs",
     "exit": 0,
@@ -256,12 +256,16 @@
     "trace_omissions_rejected": 6
   },
   "services": {
-    "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --lib -- work_tests::refused_revisions_live_and_end_with_their_construction work_tests::dialog_commands_follow_action_order_across_closes_and_reopens",
+    "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --lib -- work_tests::refused_revisions_live_and_end_with_their_construction work_tests::dialog_commands_follow_action_order_across_closes_and_reopens submit::publish_refusal_membership",
     "exit": 0,
-    "passed": 2,
+    "passed": 3,
     "failed": 0,
     "ignored": 0,
     "observed": {
+      "submit::publish_refusal_membership": [
+        "view_refuse",
+        "view_refused"
+      ],
       "work_tests::dialog_commands_follow_action_order_across_closes_and_reopens": [
         "ce_publish_base",
         "ce_publish_delta",
@@ -307,6 +311,6 @@
         "view_resolve"
       ]
     },
-    "trace_omissions_rejected": 5
+    "trace_omissions_rejected": 7
   }
 }

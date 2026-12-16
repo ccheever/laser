@@ -12,6 +12,13 @@ CASES=[
     (7,'height','number','>= 640',[7,3,0,0,0x40840000,1], ''),
 ]
 
+# All eight truth masks against the baked Fine sample. An unrecognised
+# keyword gives the empty and full masks without a synthetic expectation.
+for op,tag in [('==',4),('!=',5)]:
+    for value,bit in [('none',4),('fine',1),('coarse',2),('other',0)]:
+        holds=bit if tag==4 else 7^bit
+        CASES.append((8,'pointer','string',f'{op} "{value}"',[8,tag,1,0,len(value),holds],value))
+
 def publish(work,tree):
     for field,name,ty,condition,meta,text in CASES:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -30,8 +37,9 @@ component App:
             subprocess.run([work/'vp_control',app,out],check=True)
             html=(out/'index.html').read_text()
             guards=[s for s in re.findall('<script>.*?</script>',html,re.S) if 'exactViewportPending' in s]
-            assert len(guards)==1,(name,condition)
-            yield [14,1024|(1<<field),0 if meta else 1<<field,text,'',meta,{'Ok':guards[0]}]
+            uniform=field==8 and meta[5] in (0,7)
+            assert len(guards)==int(not uniform),(name,condition)
+            yield [14,1024|(1<<field),0 if meta else 1<<field,text,'',meta,{'Ok':''.join(guards)}]
 
 def encode(rows):
     return ''.join(json.dumps(row,separators=(',',':'),ensure_ascii=True)+'\n' for row in rows)

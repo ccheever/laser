@@ -3,6 +3,13 @@ use self::hook_ffi::ffi as k;
 use std::borrow::Cow;
 pub(crate) const AUDIT: bool = option_env!("EXACT_CONTROL_AUDIT").is_some();
 
+// -1 requests another destination. Exhaustion must not wrap through
+// usize or ask the binding for a slice one byte past its largest length.
+fn growth(len: usize) -> Option<usize> {
+    let next = len.saturating_mul(2).min(u32::MAX as usize);
+    (next > len).then_some(next)
+}
+
 pub(crate) fn write(
     mut call: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>,
 ) -> Result<String, i64> {
@@ -10,7 +17,11 @@ pub(crate) fn write(
     loop {
         let status = call(&mut draft).unwrap();
         if status == -1 {
-            draft.resize(draft.len().checked_mul(2).unwrap(), 0);
+            let next = growth(draft.len()).ok_or(-1i64)?;
+            draft
+                .try_reserve_exact(next - draft.len())
+                .map_err(|_| -1i64)?;
+            draft.resize(next, 0);
             continue;
         }
         if status < 0 {
@@ -35,7 +46,7 @@ pub(crate) fn literal(tag: u32, opt: bool) -> &'static str {
     intern(write(|d| k::web_hooks_literal(tag, opt, d)).unwrap())
 }
 pub(crate) fn owned(template: &str) -> Cow<'_, str> {
-    let rendered = write(|d| k::web_hooks_owned(template.as_bytes(), AUDIT, d)).unwrap();
+    let rendered = transfer::owned(template, AUDIT);
     if AUDIT {
         Cow::Owned(rendered)
     } else {
@@ -44,6 +55,10 @@ pub(crate) fn owned(template: &str) -> Cow<'_, str> {
     }
 }
 pub(crate) fn routed_payload(index: u32, body: &str) -> String {
+    if body.len() > transfer::WINDOW {
+        let layout = write(|d| k::web_hooks_payload(index, b"\x01", AUDIT, d)).unwrap();
+        return transfer::expand(&layout, body, "");
+    }
     write(|d| k::web_hooks_payload(index, body.as_bytes(), AUDIT, d)).unwrap()
 }
 impl RowHooks {
@@ -54,6 +69,10 @@ impl RowHooks {
         literal(6, self.control_drop)
     }
     pub(crate) fn remove(&self) -> String {
+        if self.retire.len() > transfer::WINDOW {
+            let layout = write(|d| k::web_hooks_remove(b"\x01", d)).unwrap();
+            return transfer::expand(&layout, &self.retire, "");
+        }
         write(|d| k::web_hooks_remove(self.retire.as_bytes(), d)).unwrap()
     }
     pub(crate) fn runtime(&self, input: &str, click: &str, inert: &str) -> Result<String, String> {

@@ -1,0 +1,155 @@
+from "versions.lsrk" import GsColumnPage
+from "versions.lsrk" import GsColumnValue
+from "versions.lsrk" import gs_column_zero
+from "versions.lsrk" import gs_column_allocate
+from "versions.lsrk" import gs_column_write
+from "fetch.lsrk" import GsFetchScope
+from "fetch.lsrk" import GsFetchTerm
+from "fetch.lsrk" import GsFetchRun
+from "fetch.lsrk" import gs_fetch_empty
+from "fetch.lsrk" import gs_fetch_term
+from "fetch.lsrk" import gs_fetch_open
+from "fetch.lsrk" import gs_fetch_find
+from "fetch.lsrk" import gs_fetch_run
+from "fetch.lsrk" import gs_fetch_close
+from "fetch.lsrk" import gs_fetch_collect
+
+@export_abi
+pub fn test_gs_fetch_collect() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var empty=gs_fetch_empty()
+	if gs_fetch_close(edit scope: empty, edit stack:): return false
+	var result: Arena[GsColumnValue]=arena_new(0)
+	var members: FixedArray[u64, 8]=fixed_new()
+	var observed: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<3:
+		if gs_column_allocate(edit pages:, edit values:, column: i, page: 2, rows: 512, kind: 30+as_u64(i), version: 0, limit: 1536)!=i: return false
+		for row in 63..<66:
+			var value=gs_column_zero()
+			value.present=1
+			value.low=as_u64(i*100+row)
+			if not gs_column_write(edit pages:, edit values:, id: i, row:, value:): return false
+		var filter: u32=0
+		if i==0: filter=1
+		if not terms.push(gs_fetch_term(page: pages.at(i), id: i, write: 0, filter:)): return false
+	members[0]=9223372036854775808
+	members[1]=3
+	if not gs_fetch_collect(edit pages:, edit values:, edit stack:, edit terms:, members: members.as_slice(), edit observed: observed.as_mut_slice(), edit result:): return false
+	if observed[0]!=31 or observed[1]!=32 or observed[2]!=30 or result.len!=6 or stack.len!=0: return false
+	for i in 0..<3:
+		if result.at(i*2).low!=as_u64(163+i) or result.at(i*2+1).low!=as_u64(263+i): return false
+	members[1]=11
+	if gs_fetch_collect(edit pages:, edit values:, edit stack:, edit terms:, members: members.as_slice(), edit observed: observed.as_mut_slice(), edit result:): return false
+	if result.len!=6 or stack.len!=0: return false
+	var outer=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: false, edit observed: observed.as_mut_slice())
+	if outer.open!=1 or outer.count!=3 or outer.rows!=512 or outer.page!=2: return false
+	let run=gs_fetch_run(scope: outer, members: members.as_slice(), start: 0)
+	if run.start!=63 or run.count!=3: return false
+	if gs_fetch_run(scope: outer, members: members.as_slice(), start: 66).start!=67: return false
+	if gs_fetch_find(scope: outer, edit stack:, edit pages:, edit values:, term: 1, row: 63, write: false)!=575: return false
+	if gs_fetch_find(scope: outer, edit stack:, edit pages:, edit values:, term: 0, row: 63, write: false)!=4294967295: return false
+	if gs_fetch_find(scope: outer, edit stack:, edit pages:, edit values:, term: 1, row: 63, write: true)!=4294967295: return false
+	var inner=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: false, edit observed: observed.as_mut_slice())
+	if inner.first!=3 or stack.len!=6 or gs_fetch_close(edit scope: outer, edit stack:): return false
+	if not gs_fetch_close(edit scope: inner, edit stack:) or stack.len!=3: return false
+	terms[2]=gs_fetch_term(page: pages.at(2), id: 2, write: 1, filter: 0)
+	observed[0]=0
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: true, edit observed: observed.as_mut_slice()).open!=0: return false
+	if stack.len!=3 or observed[0]!=31 or not gs_fetch_close(edit scope: outer, edit stack:): return false
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	var exclusive=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice())
+	if gs_fetch_find(scope: exclusive, edit stack:, edit pages:, edit values:, term: 2, row: 65, write: true)!=1089: return false
+	var stale=pages.at(2)
+	stale.version+=1
+	pages[2]=stale
+	if gs_fetch_find(scope: exclusive, edit stack:, edit pages:, edit values:, term: 2, row: 65, write: true)!=4294967295: return false
+	if not gs_fetch_close(edit scope: exclusive, edit stack:) or gs_fetch_close(edit scope: exclusive, edit stack:): return false
+	return stack.len==0 and gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice()).open==0
+
+@export_abi
+pub fn test_gs_fetch_boundaries() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var observed: FixedArray[u64, 2]=fixed_new()
+	var mask: FixedArray[u64, 1]=fixed_new()
+	mask[0]=1
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	for i in 0..<2:
+		if gs_column_allocate(edit pages:, edit values:, column: i, page: 0, rows: 64, kind: 44, version: 1, limit: 128)!=i: return false
+		var v=gs_column_zero()
+		v.present=1
+		if not gs_column_write(edit pages:, edit values:, id: i, row: 0, value: v): return false
+	let page=pages.at(0)
+	let read=gs_fetch_term(page:, id: 0, write: 0, filter: 0)
+	let writer=gs_fetch_term(page:, id: 0, write: 1, filter: 0)
+	var bad=read
+	bad.write=2
+	if not terms.push(bad): return false
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	bad=read
+	bad.filter=2
+	terms[0]=bad
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	var copy=page
+	copy.refs=2
+	pages[0]=copy
+	terms[0]=writer
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	terms[0]=read
+	var scope=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: true, edit observed: observed.as_mut_slice())
+	if scope.open!=1 or stack.len!=1: return false
+	var closed=scope
+	closed.open=0
+	if gs_fetch_run(scope: closed, members: mask.as_slice(), start: 0).count!=0: return false
+	if gs_fetch_run(scope:, members: mask.as_slice().take(0), start: 0).count!=0: return false
+	let none: u32=4294967295
+	if gs_fetch_find(scope: closed, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: false)!=none: return false
+	closed=scope
+	closed.count=2
+	if gs_fetch_find(scope: closed, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: false)!=none: return false
+	if gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: 0, row: 64, write: false)!=none: return false
+	copy.refs=0
+	pages[0]=copy
+	if gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: false)!=none: return false
+	copy=page
+	copy.start=128
+	pages[0]=copy
+	if gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: false)!=none: return false
+	if not gs_fetch_close(edit scope:, edit stack:): return false
+	pages[0]=page
+	var second=pages.at(1)
+	second.page=1
+	pages[1]=second
+	if not terms.push(gs_fetch_term(page: second, id: 1, write: 0, filter: 0)): return false
+	if gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: false, edit observed: observed.as_mut_slice()).open!=0: return false
+	second.page=0
+	pages[1]=second
+	var limited: Arena[GsColumnValue]=arena_new(1)
+	if gs_fetch_collect(edit pages:, edit values:, edit stack:, edit terms:, members: mask.as_slice(), edit observed: observed.as_mut_slice(), edit result: limited): return false
+	return limited.len==0 and stack.len==0
+
+@export_abi
+pub fn test_gs_fetch_new_reference() -> bool:
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var observed: FixedArray[u64, 1]=fixed_new()
+	if gs_column_allocate(edit pages:, edit values:, column: 2, page: 0, rows: 64, kind: 9, version: 0, limit: 64)!=0: return false
+	var v=gs_column_zero()
+	v.present=1
+	if not gs_column_write(edit pages:, edit values:, id: 0, row: 0, value: v): return false
+	var page=pages.at(0)
+	if not terms.push(gs_fetch_term(page:, id: 0, write: 1, filter: 0)): return false
+	var held=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: false, observe: false, edit observed: observed.as_mut_slice())
+	if held.open==0: return false
+	if gs_fetch_find(scope: held, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: true)!=0: return false
+	page.refs=2
+	pages[0]=page
+	if gs_fetch_find(scope: held, edit stack:, edit pages:, edit values:, term: 0, row: 0, write: true)!=4294967295: return false
+	return gs_fetch_close(edit scope: held, edit stack:)

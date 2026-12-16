@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apps/duo-lab/rust/src/lib.rs,193,src,complete,2,lib.lsrk corpus.lsrk,K owns queries and response loans. Rust projects foreign values and pointers. No dependent.
+apps/duo-lab/rust/src/lib.rs,193,src,complete,2,lib.lsrk corpus.lsrk,K answers queries and sizes loans. Rust handles exact_logic_abi pointers and exact_data_seam::Value. No dependent.
 apps/duo-lab/rust/src/tests.rs,278,test,replayed,2,lib.lsrk,Five tests via adapter plus K replay for tag capacity and refusal precedence

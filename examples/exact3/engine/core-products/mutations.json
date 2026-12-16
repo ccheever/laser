@@ -1,0 +1,58 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "laser test faults.lsrk --json",
+  "refused": 9,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "faults": [
+    [
+      "test_cp_0",
+      "dst[pos]=replacement[i]",
+      "dst[pos]=0"
+    ],
+    [
+      "test_cp_0",
+      "size>as_u64(dst.len)",
+      "size>0"
+    ],
+    [
+      "test_cp_edits",
+      "if present: return 4",
+      "if present: return 3"
+    ],
+    [
+      "test_cp_adapter_named",
+      "b\"named\"",
+      "b\"namex\""
+    ],
+    [
+      "test_cp_seeds",
+      "mask=mask|65792",
+      "mask=mask|256"
+    ],
+    [
+      "test_cp_view",
+      "size*0.75",
+      "size*0.5"
+    ],
+    [
+      "test_cp_protocol",
+      "if step==12: return 11",
+      "if step==12: return 13"
+    ],
+    [
+      "test_cp_protocol",
+      "if step==9 and found",
+      "if step==9 and not found"
+    ],
+    [
+      "test_cp_view",
+      "if bare: scale=64",
+      "if bare: scale=1"
+    ]
+  ]
+}

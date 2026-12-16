@@ -1,0 +1,45 @@
+// Capability::as_any can have effects. Ask for each comparison only
+// when needed, in registration order. Even a writer first consults
+// as_any on a shared reference. The final access performs the downcast.
+// Action 0 absent, 1 inspect, 2 lend for reading, 3 lend for writing.
+record GcCapabilitySearch:
+	count: u32
+	slot: u32
+	action: u32
+	write: bool
+
+@export_abi
+pub fn gc_world_capability(count: u32) -> GcCapabilitySearch:
+	facets no_gc
+	var action: u32=0
+	if count!=0: action=1
+	return GcCapabilitySearch(count:, slot: 0, action:, write: false)
+
+@export_abi
+pub fn gc_world_capability_mut(count: u32) -> GcCapabilitySearch:
+	facets no_gc
+	var search=gc_world_capability(count)
+	search.write=true
+	return search
+
+@export_abi
+pub fn gc_world_capability_result(edit search: GcCapabilitySearch, slot: u32, matches: bool) -> bool:
+	facets no_gc
+	if search.action!=1 or slot!=search.slot: return false
+	if matches:
+		search.action=2
+		if search.write: search.action=3
+	else:
+		search.slot=slot+1
+		if search.slot==search.count: search.action=0
+	return true
+
+// An unsuccessful search reports the full Rust type path. An
+// insufficient output loan must not expose part of a diagnostic.
+@export_abi
+pub fn gc_world_capability_missing(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<70 or name.len>dst.len-70: return 0
+	let first=gd_copy(edit dst:, at: 0, src: b"the capability `")
+	let last=gd_copy(edit dst:, at: first, src: name)
+	return gd_copy(edit dst:, at: last, src: b"` is not registered; add it to the game's registration")

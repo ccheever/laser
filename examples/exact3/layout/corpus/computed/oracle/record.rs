@@ -1,4 +1,7 @@
 pub fn lc_record() {
+    record_decimals();
+    record_styles();
+    record_percent();
     use serde_json::json;
     for (i, n) in names().into_iter().enumerate() {
         println!("{}", json!(["name", i, n]));
@@ -76,6 +79,49 @@ pub fn lc_record() {
                 p.to_bits() as i32,
                 true,
                 length(LengthValue::Percent(p))
+            ])
+        );
+    }
+}
+fn record_decimals() {
+    for s in [
+        "0",
+        "-0.00",
+        "1",
+        "29",
+        "-100",
+        "123.45",
+        "-0.00009",
+        "1e-17",
+        "1e-18",
+        "1e22",
+        "1e23",
+        "1e500",
+        "9007199254740991",
+        "9007199254740993",
+        "9223372036854775807",
+        "-4294967297",
+        "0.00000000000000015",
+        "1.0000000000000001",
+    ] {
+        let p: AuthoredPercentage = s.parse().unwrap();
+        println!(
+            "{}",
+            serde_json::json!([
+                "decimal",
+                parts(p),
+                std::panic::catch_unwind(|| decimal(p)).ok()
+            ])
+        );
+    }
+    for i in [0, 1, 10, 19, 100, -15] {
+        let p = AuthoredPercentage::from_basis_points(i);
+        println!(
+            "{}",
+            serde_json::json!([
+                "decimal",
+                parts(p),
+                std::panic::catch_unwind(|| decimal(p)).ok()
             ])
         );
     }

@@ -1,0 +1,135 @@
+// A TypeRef is a unary chain ending in one scalar, handle or named type.
+// Language 0 is the declaration format. 1..4 are Swift, Kotlin, Rust and TS.
+fn ms_leaf(s: Slice[u8], ty, lang, enums: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let kind=ms_variant(s:, p: ty)
+	if kind==9:
+		let name=ms_at(s:, p: ty, i: 1)
+		if lang==0:
+			let e=ms_find(s:, list: enums, key: name, field: 0)
+			if e!=MS_NONE:
+				let members=ms_at(s:, p: e, i: 1)
+				let end=ms_next(s:, p: members)
+				var m=members+5
+				if not ms_put(edit dst:, edit n:, v: b"enum<"): return false
+				while m<end:
+					if m!=members+5:
+						if not ms_put(edit dst:, edit n:, v: b"|"): return false
+					if not ms_write(edit dst:, edit n:, s:, p: m): return false
+					m=ms_next(s:, p: m)
+				return ms_put(edit dst:, edit n:, v: b">")
+		return ms_write(edit dst:, edit n:, s:, p: name)
+	if kind==8 and (lang==0 or lang==4):
+		let name=ms_at(s:, p: ty, i: 1)
+		if lang==0:
+			if not ms_put(edit dst:, edit n:, v: b"handle<"): return false
+			if not ms_write(edit dst:, edit n:, s:, p: name): return false
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"ExactHandle<"): return false
+			if not ms_debug(edit dst:, edit n:, v: s.tail(name+5).take(s.read_u32_le(name)-1)): return false
+		return ms_put(edit dst:, edit n:, v: b">")
+	if lang==0:
+		if kind==1: return ms_put(edit dst:, edit n:, v: b"bool")
+		if kind==2: return ms_put(edit dst:, edit n:, v: b"number")
+		if kind==3: return ms_put(edit dst:, edit n:, v: b"number")
+		if kind==4: return ms_put(edit dst:, edit n:, v: b"string")
+		if kind==5: return ms_put(edit dst:, edit n:, v: b"bytes")
+	if lang==1:
+		if kind==0: return ms_put(edit dst:, edit n:, v: b"Void")
+		if kind==1: return ms_put(edit dst:, edit n:, v: b"Bool")
+		if kind==2: return ms_put(edit dst:, edit n:, v: b"Int64")
+		if kind==3: return ms_put(edit dst:, edit n:, v: b"Double")
+		if kind==4: return ms_put(edit dst:, edit n:, v: b"String")
+		if kind==5: return ms_put(edit dst:, edit n:, v: b"[UInt8]")
+		if kind==8: return ms_put(edit dst:, edit n:, v: b"ModuleHandleRef")
+	if lang==2:
+		if kind==0: return ms_put(edit dst:, edit n:, v: b"Unit")
+		if kind==1: return ms_put(edit dst:, edit n:, v: b"Boolean")
+		if kind==2: return ms_put(edit dst:, edit n:, v: b"Long")
+		if kind==3: return ms_put(edit dst:, edit n:, v: b"Double")
+		if kind==4: return ms_put(edit dst:, edit n:, v: b"String")
+		if kind==5: return ms_put(edit dst:, edit n:, v: b"ByteArray")
+		if kind==8: return ms_put(edit dst:, edit n:, v: b"ModuleHandleRef")
+	if lang==3:
+		if kind==0: return ms_put(edit dst:, edit n:, v: b"()")
+		if kind==1: return ms_put(edit dst:, edit n:, v: b"bool")
+		if kind==2: return ms_put(edit dst:, edit n:, v: b"i64")
+		if kind==3: return ms_put(edit dst:, edit n:, v: b"f64")
+		if kind==4: return ms_put(edit dst:, edit n:, v: b"String")
+		if kind==5: return ms_put(edit dst:, edit n:, v: b"Vec<u8>")
+		if kind==8: return ms_put(edit dst:, edit n:, v: b"u64")
+	if lang==4:
+		if kind==0: return ms_put(edit dst:, edit n:, v: b"void")
+		if kind==1: return ms_put(edit dst:, edit n:, v: b"boolean")
+		if kind==2: return ms_put(edit dst:, edit n:, v: b"number")
+		if kind==3: return ms_put(edit dst:, edit n:, v: b"number")
+		if kind==4: return ms_put(edit dst:, edit n:, v: b"string")
+		if kind==5: return ms_put(edit dst:, edit n:, v: b"Uint8Array")
+	return false
+
+fn ms_type_name(s: Slice[u8], root, lang, enums: u32, optional: bool, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var ty=root
+	var depth: u32=0
+	let begin=n
+	let outer=ms_variant(s:, p: root)
+	if lang==3 and optional and outer!=6:
+		if not ms_put(edit dst:, edit n:, v: b"Option<"): return -1
+	while ty<s.len:
+		let k=ms_variant(s:, p: ty)
+		if k!=6 and k!=7: break
+		if k==6:
+			if lang==0:
+				if not ms_put(edit dst:, edit n:, v: b"option<"): return -1
+			if lang==3:
+				if not ms_put(edit dst:, edit n:, v: b"Option<"): return -1
+		else:
+			if lang==1:
+				if not ms_put(edit dst:, edit n:, v: b"["): return -1
+			if lang==2:
+				if not ms_put(edit dst:, edit n:, v: b"List<"): return -1
+			if lang==3:
+				if not ms_put(edit dst:, edit n:, v: b"Vec<"): return -1
+			if lang==4:
+				if not ms_put(edit dst:, edit n:, v: b"Array<"): return -1
+		ty=ms_at(s:, p: ty, i: 1)
+		depth+=1
+	if ty>=s.len: return -2
+	if lang==0 and ms_variant(s:, p: ty)==0:
+		return ms_error(edit dst:, prefix: b"", why: b"unit is not a value type")
+	if not ms_leaf(s:, ty:, lang:, enums:, edit dst:, edit n:): return -1
+	// Every wrapper begins with a five-byte row header and a 13-byte ordinal.
+	while depth>0:
+		ty=ty-18
+		depth=depth-1
+		let k=ms_variant(s:, p: ty)
+		if k==7 and lang==0:
+			if not ms_put(edit dst:, edit n:, v: b"[]"): return -1
+		else if k==7 and lang==1:
+			if not ms_put(edit dst:, edit n:, v: b"]"): return -1
+		else if k==6 and (lang==1 or lang==2):
+			if not ms_put(edit dst:, edit n:, v: b"?"): return -1
+		else if k==6 and lang==4:
+			if not ms_put(edit dst:, edit n:, v: b" | null"): return -1
+		else:
+			if not ms_put(edit dst:, edit n:, v: b">"): return -1
+	if optional and (lang==1 or lang==2) and (n==begin or dst[n-1]!=63):
+		if not ms_put(edit dst:, edit n:, v: b"?"): return -1
+	if optional and lang==3 and outer!=6:
+		if not ms_put(edit dst:, edit n:, v: b">"): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_swift_type(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let opt=ms_next(s:, p: 5)
+	var n: u32=0
+	return ms_type_name(s:, root: 5, lang: 1, enums: MS_NONE, optional: s[opt+5]==1, edit dst:, edit n:)
+
+@export_abi
+pub fn ms_type_string(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	return ms_type_name(s:, root: 5, lang: 0, enums: ms_next(s:, p: 5), optional: false, edit dst:, edit n:)

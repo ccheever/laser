@@ -2,12 +2,18 @@
 from pathlib import Path
 import shutil,subprocess,sys
 
+def indexed_copy(original,tree):
+    # pack_test.py asks Git which wire tables belong to this checkout.
+    # Both the reference and the overlay need the same source inventory.
+    shutil.copytree(original,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','__pycache__'))
+    subprocess.run(['git','init','-q'],cwd=tree,check=True)
+    subprocess.run(['git','add','-f','.'],cwd=tree,check=True)
+
+
 def prepare(original,tree,work):
     here=Path(__file__).resolve().parent
     if not tree.exists():
-        shutil.copytree(original, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target','__pycache__'))
-        subprocess.run(['git','init','-q'], cwd=tree,check=True)
-        subprocess.run(['git','add','-f','.'], cwd=tree,check=True)
+        indexed_copy(original,tree)
     base=tree/'toolchain'
     for path in ['toolchain/src','toolchain/tests']:
         shutil.copytree(original/path,tree/path,dirs_exist_ok=True)

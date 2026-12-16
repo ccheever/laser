@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,934 lines of oracle code include the Rust observers, K replay driver,
+Its 19,058 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1168,3 +1168,17 @@ then complete. The next request must refuse before charging a clear.
 The second instance passes the first unrepresentable type count
 to the size calculation. This exercises the zero-length refusal
 without allocating hundreds of millions of entries.
+
+### Fixed-vector fault checks
+
+The World check first runs each unchanged test or Wasm comparison.
+Its 58 fault runs then use oracle/sweep.py. The inputs following
+`--` are the joined K containing all of the code under test and
+its fixed vectors, plus the observer scripts and any external vector
+files. The receipt also identifies the sweep script, caller, compiler
+pin and digests of the compiler and checker. Only completed refusal
+lists from successful runs are saved. The World output directory
+holds a copy in sweeps/. A repeated invocation can verify a matching
+copy under LASER_CACHE_DIR/core-world-sweeps. Any new inputs select
+a fresh run. Invalid receipts fail the check. Set GC_WORLD_RESWEEP=1
+to repeat every fault run when freezing a result.
