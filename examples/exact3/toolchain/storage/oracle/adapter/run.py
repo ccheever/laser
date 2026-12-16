@@ -22,7 +22,7 @@ cache_tree cache_install cache_names cache_stage_name cache_walk marker_read
 cache_fast cache_listed cache_difference admit_step keep_name keep_step
 local_checked recheck_step local_located local_overlap local_reason local_record
 local_record_bound local_require_origin storage_step apart_step place_step
-place_add place_get resolve_step entered_step resolve_reason marker_slots
+place_add place_chain place_get resolve_step entered_step resolve_reason marker_slots
 marker_bound marker_encode marker_decode cache_digest
 """.split()}
 
