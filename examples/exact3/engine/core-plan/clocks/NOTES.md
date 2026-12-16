@@ -11,8 +11,9 @@ and date. All six base files including the libm license match snapshot
 The live integration uses the session's live_owner and install_snapshot.
 Please keep cp_clocks_context_chunk and cp_clocks_stage_stream in the
 exports alongside cp_live_times_stage_context and cp_clocks_format_status.
-The public context still needs the host facts conversion and the Rust
-Clone, PartialEq and Debug surface. A typed Turn loan must enumerate
+Export cp_clocks_equal and cp_clocks_paged as well. The public context
+still needs the Rust Clone and Debug surface. K compares fields for
+PartialEq separately from the display key. A typed Turn loan must enumerate
 TimeWrite entries, return is_live for an id and apply ordered text and
 visibility and reservation changes with CoreFault replies. A Names loan must report role
 presence and apply show and hide effects in the same sequence.
@@ -32,15 +33,18 @@ each individual loan to i32::MAX. The turn still controls acceptance.
 The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
 It calls site 4 of cp_run_resolve through cp_session_run and uses
 cp_session_image and cp_session_image_candidate for values and reads.
-Please include cp_clocks_boot_error in the session exports. The direct
+Please include cp_clocks_boot_message in the session exports. The direct
 lookup in this standalone overlay is for unsorted pending pairs. The
 full session can keep its existing action owner for that lookup.
 
 To relinquish the gate and key program vectors, the timer consumer
 needs a typed step-table handle from lower, evaluation against an
 Image loan including questions, and a tagged return with a Value or
-Trap payload. A K ActionError diagnostic writer needs the full variant
-and nested Trap data for Debug spelling. The current dispatcher yields
+Trap payload. The shared CpStepSpan stores numeric instructions.
+core-eval Step also holds a linked native Frame callback. Passing a K
+function as a parameter cannot invoke this Rust pointer or borrow its
+Frame. K spells MissingRouter, the two local key errors and Trap
+wrapping. Other cases still need a nested Trap provider. The current dispatcher yields
 a callback loan. It carries neither the program nor diagnostic data.
 The external Scope trait still requires a mutable BTreeSet read loan.
 The timer projection exposes armed and next_ms to Rust hooks. The
@@ -76,8 +80,11 @@ The largest request is the retained prefix plus 65,536 new slots.
 Start a zeroed three-word cp_clocks_prune cursor and answer each status 1 with is_live
 for the slot in word 2. Call cp_live_times_stage_context with the old and new four-word
 metadata and exact locale/zone byte slices from cp_time_context.
-Use checked=true for checked arithmetic. Status 3 signals day overflow
-and 4 signals signed negation overflow. The low-level cp_live_times_stage
+Use checked=true to detect arithmetic faults. The wrapped candidate
+is complete on status 3 (day addition) or 4 (signed negation). Apply
+the first fault with host_overflow before consuming any effects.
+The Rust operation follows overflow-checks independently
+of debug assertions. The low-level cp_live_times_stage
 still takes an explicit reset flag for release calls without context keys.
 Read has_text only on published snapshots. The write index occupies
 offsets 48 through 63 of each 320-byte slot until publication. Display
@@ -100,6 +107,6 @@ until the upstream census passes.
 ### Coverage after adoption
 
 Both group rows remain partial at rung 2. Rust still provides the
-carrier traits, external calls and diagnostic detail described in coverage.csv. K owns
+Clone, Debug, external calls and nested diagnostic detail described in coverage.csv. K owns
 display change detection and all slot ordering. The parent should use
 these group rows once, with the original physical lengths 558 and 515.

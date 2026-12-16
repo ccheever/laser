@@ -18,14 +18,26 @@ by bits. Rust Display keys collapse NaN payloads and distinguish the
 two zeros. A deadline comparison with either operand NaN never triggers
 a clean node.
 
-The debug Rust date code checks the day-number addition inside civil
-even when the caller only wants a wall clock. The release code wraps
-that addition and the weekday calculation. The absolute value of
-i64::MIN has the same debug versus release distinction for relative
-years. K reports the checked faults before formatting and reproduces
-both wrapped release strings. An optimized standalone reference
-extracts the original civil and english code without editing either.
-The adapter forwards the debug fault with Rust's original message.
+With overflow checks enabled Rust checks the day-number addition inside
+civil even for wall clocks. Taking the absolute value of i64::MIN has
+the same policy. K classifies the first fault and completes the
+candidate with wrapping arithmetic. Before applying effects the
+adapter executes one corresponding integer operation on a black-box
+operand. This uses the crate's overflow setting. The optimized driver
+crosses both overflow settings with both debug assertion settings,
+checking the original civil and english code, the formatter and the
+staged text or panic message. The live probe catches a panic and
+observes the old deadline, text presence, context and role.
+
+There are no f32 min or max calls here. A synthetic f64 due reduction
+can expose different zero signs on a tie. The private K test chooses
+negative zero. Rust's optimized iterator over the map on this x86-64
+host returned the second zero for either order. The public stage never
+produces a negative-zero due value. It adds a nonnegative delay, or
+subtracts a nonnegative remainder after adding 1000. Exact cancellation
+yields positive zero. Timer cutoff ties only enter beat comparisons.
+The private test on artificial rows does not establish a portable
+Rust tie rule.
 
 ## State and memory
 
@@ -84,8 +96,8 @@ provides the shared schema, base text, number, fields, libm and num.
 The standalone join includes local unmodified vendor copies and removes
 the number import once the declarations are in scope. No Rust is
 needed to construct K. With compiler 3214567e the entry verification
-approved 670 of 1,250 sites. The five-module static build approved
-683 of 1,272 sites and retained 589 checks. Verification by itself
+approved 675 of 1,264 sites. The five-module static build approved
+688 of 1,286 sites and retained 598 checks. Verification by itself
 does not establish the behavioral results.
 
 The original loops can stop making progress when adding one to the
@@ -98,8 +110,9 @@ conditions first and does not exhaust all source changes.
 
 The external session still owns temporary buffers and the page
 handle vector. The typed evaluator steps, Scope read loan, Turn and
-Names calls and Rust carrier traits remain external. K assembles
-the timer boot message from a Rust Debug rendering of ActionError.
+Names calls and Rust carrier Clone and Debug remain external. K spells
+the timer boot message. The Rust evaluator still renders nested Trap
+payloads outside the two key errors.
 The generated owner limits individual byte loans to i32::MAX. The
 large-context probes cross multiple pages without allocating gigabytes.
 No allocator exhaustion, multi-gigabyte timer key, no-std build or
@@ -112,14 +125,14 @@ host allocation are outside the evidence.
 [Samples](baseline.txt) include an ascending erase after a descending
 insert, plus a separate ordered publication. The old library took
 3.06 seconds to insert and 3.45 seconds to erase 4,000. The rebuilt
-library took 3.36 ms and 5.53 ms in the recorded run. It also handled
-65,536 inserts, publication and erases in 145.1, 49.8 and 260.8 ms.
+library took 1.28 ms and 1.64 ms in the recorded run. It also handled
+65,536 inserts, publication and erases in 40.0, 25.5 and 47.1 ms.
 The BTreeMap comparison holds a boolean and omits the clock payload.
 This tests scaling and offers no general speed claim.
 
 One warm-up and nine alternating pairs of 500,000 virtual frames
-check equal sums of result bits. Median Rust time was 1.43 ms and
-median K time was 6.34 ms. Rust can inline the operation. K crosses
-the generated ABI for each frame. Peak process RSS was 29,936 KiB for
+check equal sums of result bits. Median Rust time was 1.23 ms and
+median K time was 3.14 ms. Rust can inline the operation. K crosses
+the generated ABI for each frame. Peak process RSS was 29,852 KiB for
 both paths together including the large directory. This was a busy
 shared Linux machine with no per-arm memory isolation.
