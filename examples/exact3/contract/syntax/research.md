@@ -1889,3 +1889,87 @@ on failure. The Rust projection combines the two match variants.
 This comparison does not reconstruct the complete nested Rust AST
 or test collection writes. It adds no coverage claim for a Rust test
 file. See oracle/nested.rs for the grammar and seed.
+
+## The syntax lease on compiler 335a4d45
+
+The document check imports one sibling, exercises the complete File
+layout and drives edit publication without crossing an ABI with an
+arena. The separate oracle/inspection.py runs all shorter output loans
+on a tree with a function, two statements and an attribute. It checks
+the entire projection, including the two occurrences of the same
+expression. Five seeded faults per file were refused in each of
+document.lsrk and cursor/inspection.lsrk. The first document run missed
+end-of-diagnostics reads and an exact-capacity row guard. A longer edge
+prefix and a file with no room for its header now exercise them.
+
+The initial aggregate proof count in b342c8a40b stopped at
+`AssertionError: (11914, 11892, 16)`. Six additional calls take
+constrained arena parameters. The local checker creates a precondition
+site for an arena length even where no explicit requires clause
+appears. Count each call once if it has either constraint. On
+1198a7ef0b, the sibling graph certified 7,431 of 11,892 and the
+standalone join certified 7,443 of 11,914. All 10 extra residuals
+are caller preconditions. Residual runtime guards remain enabled.
+
+The linked parser produced 120 trees in 293 statement traces. Native
+and Wasm agreed on 279 statements and 256 expressions, including
+the lists of direct children. A separate standalone native run
+accepted 333,692 nested trees and matched 666,308 Rust refusals.
+The installed occurrence table matched one million sessions and
+one million CST and partial-parse comparisons. No source-to-File
+coverage is inferred for open child grammar requests.
+
+## Refusals and hidden names
+
+The first diagnostic test held a read loan on the error ID array
+as a zero-length edge slice. The compiler rejected the simultaneous
+write with LSR1003. A separate empty edge loan fixes the test.
+As a cross-check on ownership, the caller overwrites the message
+bytes immediately after each cs_error_record call. Both messages
+are still available from the published result. The Wasm replay
+also copies 69 captured refusal codes, messages and source sites
+through the same operation.
+
+The first version of cs_parse_finish tried to append a type-146
+tree row and failed the partial-file parity test. The schema generator
+in tree/oracle/schema.py excludes parser results. CsParseReply is now
+a K value borrowing the error and hidden ranges, so the existing tree
+schema stays byte-identical. Partial publication uses the same generation
+as the File. The tests cover the original root, a withheld lexical root,
+an absent parser root and an attempted second completion.
+
+A seeded fault accepted a list range as a hidden component name.
+Another treated the NameSpans row as a hidden declaration. Added
+wrong-kind and out-of-range name checks to the focused test.
+
+## Checking base 007
+
+The first grouped run with 1198a7ef0b reached members after tree
+passed. members/oracle/base.py stopped at its assertion comparing
+vendor/base/SNAPSHOT with the latest release. refresh.py reported
+four matches against 007. It compares the K files and left the
+older 006 marker untouched. All four files are identical in both
+releases. Updated the marker and moved the members check ahead
+of the first compiler invocation as well. The combined check now
+also runs the separate recovery and projection replays.
+
+## Compiler 3214567e and steps
+
+The pin changed during the tree part of the dfbe50b326 run. Its
+previously checked siblings and all 73 assembly faults are historical
+observations only. Merged e8e8008207 and joined 128 sources in
+2e2891d0f3. The steps group added six parser files. All host results
+still use the same schema. The linked graph approved 9,011 of 13,626
+sites, the standalone input 9,023 of 13,648. The same 22 caller
+preconditions and 10 residuals explain the difference. All five
+executable shared modules retained their individual approval counts.
+The record module contains no executable sites.
+
+The checks invoke laser test once per entry. Positive replays require
+success, mutation probes check for the specific failure, and no
+imported module is counted as a test entry. The 293 statement traces
+and 120 live projections match the previous compiler byte for byte.
+The public records and slices have numeric fields. The new private
+unsigned payload option cannot cross the module boundary. Fixed
+arrays of nested records cannot replace the dynamically sized tree.
+The published lease layout stays unchanged.
