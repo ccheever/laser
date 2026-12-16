@@ -1,3 +1,4 @@
+import codec
 import sys, os, json, shutil, subprocess, platform, re
 from pathlib import Path
 
@@ -32,7 +33,18 @@ def stage():
         shutil.copy(f,work)
     shutil.copy('../types.lsrk',work)
     shutil.copy('../shared/unit_catalog.lsrk',work)
-    text = '\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    shutil.copy('../units/catalog.lsrk',work/'units.lsrk')
+    paths = [Path(p) for p in Path('order').read_text().splitlines()]
+    imports, body = {}, []
+    for p in paths:
+        for line in p.read_text().splitlines():
+            m=re.fullmatch(r'from "([^"]+)" import (.+)',line)
+            if not m:
+                body.append(line)
+            elif m[1] not in [f.name for f in paths]:
+                imports.setdefault(m[1],set()).update(m[2].split(', '))
+    head=[f'from "{k}" import '+', '.join(sorted(v)) for k,v in imports.items()]
+    text = '\n'.join(head+body)+'\n'
     (work/'trace.lsrk').write_text(text)
 
 def build():
@@ -53,12 +65,10 @@ def harvest(mode):
     with (crate/'src/hourly.rs').open('a') as f:
         f.write('\npub mod trace_oracle;\n')
     (crate/'examples').mkdir(exist_ok=True)
-    (crate/'examples/trace.rs').write_text('fn main(){exact_loop::hourly::trace_oracle::run()}')
+    shutil.copy('oracle/compare.rs',crate/'examples/trace.rs')
     env=dict(os.environ,TRACE_BINDINGS=str(work/'abi/trace.rs'))
-    with (crate/'build.rs').open('a') as f:
-        pass
     b=crate/'build.rs'
-    b.write_text(b.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-search=native='+str(work)+'");\n    println!("cargo:rustc-link-lib=static=trace");'))
+    b.write_text(b.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-search=native='+str(work)+'");\n    println!("cargo:rustc-link-lib=static:-bundle=trace");'))
     cmd=['cargo','run','--offline','--locked','--release','-p','exact-loop','--example','trace','--',mode]
     evidence['oracle']=' '.join(cmd)
     return run(cmd,cwd=dest,env=env)
@@ -68,7 +78,7 @@ def literal(s):
 
 def replay(lines):
     rows=list(map(json.loads,lines.splitlines()))
-    body=['from "trace.lsrk" import lo_trace_message',
+    body=['from "trace.lsrk" import lo_trace_message, lo_trace_parse, lo_trace_pretty, lo_trace_recording',
           'fn lo_trace_check(kind: u32, id, expected: Slice[u8]) -> bool:',
           '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,512]=fixed_new()',
           '\tlet n=lo_trace_message(kind:, id:, edit dst: dst.as_mut_slice().take_mut(expected.len))',
@@ -79,6 +89,7 @@ def replay(lines):
         for kind,ident,answer in rows[i:i+24]:
             body.append(f'\tif not lo_trace_check(kind: {kind}, id: {literal(ident)}, expected: {literal(answer)}): return false')
         body.append('\treturn true')
+    body.extend(codec.cases(literal))
     (work/'test.lsrk').write_text('\n'.join(body)+'\n')
     cmd=['test','test.lsrk','--json']
     r=json.loads(run([laser]+cmd))
@@ -98,6 +109,13 @@ if __name__=='__main__':
     file=Path('oracle/messages.jsonl')
     if mode=='record': file.write_text(data)
     assert data==file.read_text()
+    parse=subprocess.run([work.parent/'release/examples/trace','parse'],text=True,capture_output=True)
+    if parse.returncode: print(parse.stderr)
+    parse.check_returncode()
+    assert parse.stdout==Path('oracle/parse.jsonl').read_text()
+    counts=re.search(r'generated (\d+) accepted (\d+) refused',parse.stderr)
+    assert sum(map(int,counts.groups()))>=1000000
+    evidence['parser']=dict(command='trace parse',accepted=int(counts[1]),refused=int(counts[2]),fixed=len(parse.stdout.splitlines()))
     replay(data)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

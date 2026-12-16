@@ -10,7 +10,7 @@ def indexed(tree,dest):
 def test(tree,work,mode):
     dest=work/mode
     if mode=='stock': indexed(tree,dest)
-    env=dict(os.environ)
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/(mode+"-target")))
     developer=Path('/Applications/Xcode.app/Contents/Developer')
     if (developer/'usr/bin/simctl').exists():
         env.setdefault('DEVELOPER_DIR',str(developer))
@@ -21,7 +21,7 @@ def test(tree,work,mode):
     log=proc.stdout
     (work/(mode+'.log')).write_text(log)
     print(log[-2700:])
-    ok=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
+    ok=re.findall(r'^test (\S+) \.\.\. (?:hourly:.*\n)?ok$',log,re.M)
     failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
     assert ok and (proc.returncode==0 or failed)
     return dict(command=' '.join(cmd),passed=ok,failed=failed,exit=proc.returncode)
