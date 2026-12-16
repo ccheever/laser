@@ -13,11 +13,12 @@ sys.path.insert(0, str(root.parent / 'oracle'))
 import fault_run as faults
 
 bench = sys.argv[1:] == ['bench']
-if bench:
+linked = sys.argv[1:] == ['link']
+if bench or linked:
     sys.argv.pop()
 import group as g
 
-scratch = g.S / 'extended'
+scratch = g.S / ('linked' if linked else 'extended')
 scratch.mkdir(exist_ok=True)
 work = scratch / 'windows'
 work.mkdir(exist_ok=True)
@@ -30,7 +31,7 @@ shutil.copyfile('../oracle/compare.in', shared / 'compare.in')
 units = Path('join.txt').read_text().splitlines()
 files = {p: Path(p).read_bytes() for p in units}
 imports = {}
-for name in ['shared', 'shared/view_lease', 'shared/swapchain']:
+for name in ['shared', 'shared/view_lease']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
@@ -76,7 +77,7 @@ def campaigns(old):
 
 save = Path('evidence.json')
 old = json.loads(save.read_text()) if save.exists() else {}
-if not bench:
+if not bench and not linked:
     g.main()
     if g.mode!='test':
         baseline = json.loads(save.read_text())
@@ -87,19 +88,27 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/fixtures.in').read_bytes()+Path('oracle/parts.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
+sources = ['config','extra','chain','drawer','draw','xlib','fixtures','parts','adapter/rotation']
+(oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources))
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
     shutil.copyfile(vectors,oracle/'vectors')
 os.chdir(work)
 source = (work/'windows.lsrk').read_text()
 (scratch/'unit.lsrk').write_text(source)
-report = g.run([g.laser,'build',scratch/'unit.lsrk','--release','--lean','--emit-abi',scratch/'abi',
-                '--static-lib',scratch/'libunit.a'],'lean')
-approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',report).groups())
-lean=dict(approved=approved,total=total,residual=total-approved,sha256=faults.digest(source.encode()))
-binding=(scratch/'abi/unit.rs').read_text()
-entries=re.findall(r'(?m)^pub fn (gv_\w+)\(',binding)
+if linked:
+    build = scratch.parent/'link/build'
+    binding=(build/'abi/vulkan.rs').read_text()
+    shutil.copyfile(build/'libvulkan.a',scratch/'libunit.a')
+else:
+    report = g.run([g.laser,'build',scratch/'unit.lsrk','--release','--lean','--emit-abi',scratch/'abi',
+                    '--static-lib',scratch/'libunit.a'],'lean')
+    approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',report).groups())
+    lean=dict(approved=approved,total=total,residual=total-approved,sha256=faults.digest(source.encode()))
+    binding=(scratch/'abi/unit.rs').read_text()
+entries=re.findall(r'(?m)^pub fn (gv_\w+)\(',source)
+assert all('pub fn '+name+'(' in binding for name in entries)
+assert os.environ['K_PIN'][:12] in binding.splitlines()[0]
 assert entries and len(entries)==source.count('@export_abi')
 if not bench:
     for entry in entries:
@@ -135,17 +144,40 @@ if bench:
         assert len(seen)==1
     sys.exit()
 native = g.native(entries)
+native['adapter_controls'] = native.pop('rust_controls')
+assert len(native['adapter_controls'])==2
+for test in native['adapter_controls']:
+    assert f'test {test} ... FAILED' in (scratch/'skip-gv_windows_rotation.log').read_text()
+assert any(f'test {test} ... FAILED' in (scratch/'skip-gv_windows_shader.log').read_text()
+           for test in native['adapter_controls'])
+if linked:
+    path=root/'link-evidence.json'
+    result=json.loads(path.read_text())
+    result.update(exact3=os.environ['EXACT3_PIN'], native=native, commands=g.commands)
+    assert native==old['extended']['native']
+    path.write_text(json.dumps(result,indent=2)+'\n')
+    sys.exit()
 if g.mode=='record':
     shutil.copyfile(oracle/'vectors',root/vectors)
 replay = g.replay(entries)
 os.chdir(root)
 portable = scratch/'portable.lsrk'
 portable.write_bytes(faults.test_exports((scratch/'replay.lsrk').read_bytes()))
-g.run([g.laser,'build',portable,'--target=wasm32','--release','--lean','-o',scratch/'portable.wasm'],'wasm')
+wasm_report=g.run([g.laser,'build',portable,'--target=wasm32','--release','--lean','-o',scratch/'portable.wasm'],'wasm')
 count = int(g.run(['node','../oracle/wasm.cjs',scratch/'portable.wasm'],'node'))
 assert count==replay['tests']
+yes,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_report).groups())
+wasm=dict(tests=count,approved=yes,total=sites,residual=sites-yes)
+integration=dict(rung=3,qualified=False,dependent='gpu-census requires Linux Vulkan')
+if sys.platform=='darwin':
+    stock=g.run(['cargo','test','--offline','--locked','--manifest-path',g.rust/'gpu/Cargo.toml',
+                 '-p','exact-gpu-vulkan','--lib','--features',
+                 'surface-tests,frame-pacing,borrowed-presentation,runtime-creation'],'stock')
+    integration['stock_lib_tests']=int(re.search(r'running (\d+) tests?',stock)[1])
+    integration['gate']='Vulkan crate cfg excludes Darwin'
 if g.mode!='test':
     sweeps = campaigns(old.get('extended',{}).get('mutations',{}))
-    baseline['extended'] = dict(lean=lean,native=native,replay=replay,wasm=count,
+    baseline['extended'] = dict(lean=lean,native=native,replay=replay,wasm=wasm,integration=integration,
                                 mutations=sweeps,commands=g.commands)
     save.write_text(json.dumps(baseline,indent=2)+'\n')
+    print('Windows replay',replay,'Lean',lean,'Wasm',wasm)

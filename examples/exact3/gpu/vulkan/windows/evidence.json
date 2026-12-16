@@ -106,10 +106,6 @@
         "windows::sticky_turn",
         "windows::x_calls::xlib_protocol"
       ],
-      "rust_controls": [
-        "windows::isolated::pre_transform_tests::pre_transform_admits_rotations_and_refuses_mirrors_and_unadvertised",
-        "windows::isolated::present_rotation_maps_supported_transforms_and_refuses_mirrors"
-      ],
       "bypasses_refused": [
         "gv_windows_config",
         "gv_windows_answer",
@@ -124,7 +120,11 @@
         "gv_windows_live",
         "gv_windows_parts"
       ],
-      "sha256": "59a63a238bd8c6dbb9fb9112091232d71d8eb0b26bbb68807bb553535d2c80ff"
+      "sha256": "59a63a238bd8c6dbb9fb9112091232d71d8eb0b26bbb68807bb553535d2c80ff",
+      "adapter_controls": [
+        "windows::isolated::pre_transform_tests::pre_transform_admits_rotations_and_refuses_mirrors_and_unadvertised",
+        "windows::isolated::present_rotation_maps_supported_transforms_and_refuses_mirrors"
+      ]
     },
     "replay": {
       "vectors": 1034,
@@ -135,7 +135,19 @@
         "pilot"
       ]
     },
-    "wasm": 118,
+    "wasm": {
+      "tests": 118,
+      "approved": 1300,
+      "total": 1557,
+      "residual": 257
+    },
+    "integration": {
+      "rung": 3,
+      "qualified": false,
+      "dependent": "gpu-census requires Linux Vulkan",
+      "stock_lib_tests": 0,
+      "gate": "Vulkan crate cfg excludes Darwin"
+    },
     "mutations": {
       "rotation.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -565,6 +577,10 @@
       },
       {
         "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --lib --features surface-tests,frame-pacing,borrowed-presentation,runtime-creation",
         "exit": 0
       }
     ]
