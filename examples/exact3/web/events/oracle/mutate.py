@@ -30,7 +30,13 @@ while pending:
     for name in symbols(defs[pending.pop()])-used:
         used.add(name)
         pending.append(name)
-(root/'mutant.lsrk').write_text('\n'.join(src for n,src in defs.items() if n in used))
+projected='\n'.join(src for n,src in defs.items() if n in used)
+if re.search(r'\b(web_active_|plan_reader_|plan_bytecode_)',projected):
+    from peers import active_code
+    projected=active_code(source)+'\n'+projected
+if 'web_view_' in projected:
+    projected=(source.parent/'shared/plan_view.lsrk').read_text()+'\n'+projected
+(root/'mutant.lsrk').write_text(projected)
 if sys.argv[1:]==['--digest']:
     digest=hashlib.sha256()
     for p in (root/os.environ['EVENT_FILE'],root/'mutant.lsrk',source/'oracle/wasm.mjs'):

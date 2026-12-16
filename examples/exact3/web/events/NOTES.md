@@ -1,5 +1,16 @@
 ## For the lead
 
+On 03cc742837 the walk recipe also needs web_active_index from
+active/auth.lsrk. Without it the last two queries in active/walk.lsrk
+fail LSR0102. oracle/peers.py selects the original private definition.
+The shared Code and active walk now cover command resources, both
+instruction walks and slot access. To finish commands.rs expose the
+view and cold root lists, per-name module disposition, and a build
+session for expr::collect_with_sites that returns ordered errors,
+HandlerSite capture changes, row IDs, dialog copies and publication
+effects. Neither Code nor View has these. The adapter still needs the
+non-transitive body-only proof and shared scope and publication stores.
+
 No frozen declaration changes. WebEvent.dom is a one-based spelling index
 in the events table. Its descriptor is valid only for a lowered row.
 Census and expression lowering must supply per-site action results and

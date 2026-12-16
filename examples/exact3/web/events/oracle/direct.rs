@@ -1,5 +1,7 @@
 // Test-only sibling modules in a copy of the original publisher.
-// The four reference implementations are the pinned Rust source files.
+// The reference implementations are the pinned Rust source files.
+#[path = "event_commands.rs"]
+mod commands;
 #[path = "event_press_haptic.rs"]
 mod haptic;
 #[path = "press_rows.rs"]
@@ -24,6 +26,16 @@ fn skipped(entry: &str) -> bool {
 fn adapters() {
     let compiled=contract::compile("component App:\n  action tap:\n    focus(\"go\")\n  view:\n    button id=\"go\" aria-keyshortcuts=\"Escape\" press=tap:\n      text \"Go\"\n").unwrap();
     let (p, q) = (Plan::new(&compiled), Plan::new(&compiled));
+    for name in ["focus", "Focus", "showModal"] {
+        let expected = crate::commands::reaches_command(&p, name);
+        assert_eq!(expected, name == "focus");
+        let actual = require_calls(
+            "commands.reaches_command",
+            &["web_commands_resources", "web_commands_walk"],
+            || commands::reaches_command(&q, name),
+        );
+        assert_eq!(expected, actual, "{name}");
+    }
     let manifest = json!({"web_shortcuts":{"repeat":["Ctrl+K","-->"],"when_hidden":["<"]},
         "web_tooltips":{"show_shortcuts":true,"dismiss_on_keydown":true,"hover_delay_ms":123,"placement":"below"}});
     let (mut a, mut b) = (Page::default(), Page::default());

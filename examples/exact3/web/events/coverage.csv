@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"K scans tags with named predicates, folds operations and sequences template edits. Rust retains the active walk, handler captures, ID maps and shared publication."
+web/src/commands.rs,819,src,partial,2,commands.lsrk command_walk.lsrk selection.lsrk scheme.lsrk,"K expands resources, walks code, selects runtime features and compares slot sets. Rust supplies root lists, module facts, captures, dialog ID maps and shared publication."
 web/src/destructive.rs,120,src,partial,2,destructive.lsrk,"K requests ancestor and snapshot reads, merges sparse arm overrides and writes exclusion indexes. Rust supplies route, active walk and expression facts and installs the plan map."
 web/src/dialog_popover_tests.rs,113,test,replayed,0,oracle/integrate.py,Both popover cases passed against linked commands.
 web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"K owns argument refusals, retirement edits, gesture queries and edge reads. Rust still owns plan traversal and static spelling caches. Siblings supply reach geometry and row templates."

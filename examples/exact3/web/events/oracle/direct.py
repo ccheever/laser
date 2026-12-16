@@ -15,10 +15,16 @@ def direct(root,work,run,measure=False):
       'press_haptic':{'install':'String::new()','marker':'None','publish':'()'},
       'shortcuts':{'read':'Ok(None)','publish':'()'},
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
+    if not measure:
+        faults['commands']={'reaches_command':'false'}
     def put(path,text):
         if not path.exists() or path.read_text()!=text:path.write_text(text)
     for module,entries in faults.items():
         code=Path('oracle/adapter',module+'.rs').read_text()
+        if module=='commands':
+            # Run the installed code verbatim up to the Selection cache,
+            # which is typed to the original publisher in this binary.
+            code='extern crate event_bindings as k; use crate::plan::Plan; use exact_plan::Code;\n'+code[code.index('fn command_roots('):code.index("pub(crate) fn selected<")]
         if module=='tooltip':code+='\n'+Path('oracle/adapter/value.rs').read_text()
         if module=='shortcuts':code=code.replace('crate::tooltip::decode','super::tooltip::decode')
         if module=='press_haptic' and not measure:
@@ -29,7 +35,8 @@ def direct(root,work,run,measure=False):
             code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
         put(src/('event_'+module+'.rs'),code)
     put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text())
-    put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_direct;\n')
+    put(src/'event_view.rs',Path('../shared/adapter/plan_view.rs').read_text())
+    put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_view;\n#[cfg(test)] mod event_direct;\n')
     os.environ['EVENT_LIB_DIR']=str(work)
     os.environ.pop('EVENT_BYPASS',None)
     # Use a distinct Cargo build-script target so a previous stock
@@ -87,5 +94,7 @@ def verify_calls(result):
         assert expected <= set(result['observed'][entry]), entry
         if not entry.endswith('.refusal'):
             assert entry in result['rejected'], entry
+    assert {'web_commands_walk','web_commands_resources'} <= set(result['observed']['commands.reaches_command'])
+    assert 'commands.reaches_command' in result['rejected']
     assert result['original_rejected']=='missing K call press_haptic.install web_events_install'
     assert result['routes']>=1000000
