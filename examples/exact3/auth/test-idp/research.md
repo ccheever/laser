@@ -178,11 +178,11 @@ generated, 55 private) on the three test arms and Wasm. Lean approved
 1,230 sites and kept 997 checks. All 17 fixed mutations failed. The
 differential ran 1.1 million provider requests, HTTP heads and
 argument lists each with no difference. 6 CLI cases, 7 socket cases
-and 15 crate tests passed. The check still exits 1 in the dependent
-OAuth suite. Its timed lease tests fail on this host for the
-unmodified Rust as well, because fsync takes seconds to minutes here.
-The [audit response](AUDIT-RESPONSE.md) gives the paired runs and the
-77 of 78 remaining session tests that pass with K.
+and 15 crate tests passed. All four bypasses were refused, and
+exact-auth-oauth passed 109 of 109. Two earlier runs failed timed lease
+tests in that suite while fsync took seconds to minutes on this host.
+The unmodified Rust failed the same tests then. The
+[audit response](AUDIT-RESPONSE.md) gives the paired runs.
 
 kmutate covered all nine K files (1,229 distinct mutants). New tests
 pin the CLI fault bits, the configuration bound, held-row ordering,
