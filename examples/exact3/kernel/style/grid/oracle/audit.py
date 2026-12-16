@@ -85,6 +85,7 @@ def skipped():
     assert required and required <= called, required-called
     refused = []
     for key in sorted(required):
+        lead.stage["commands"].append(f"KS_SKIP_K={key} $CARGO_TARGET_DIR/integrated/release/examples/grid")
         proc = subprocess.run([exe],capture_output=True,text=True,env=dict(os.environ,KS_SKIP_K=key),timeout=30)
         assert proc.returncode or proc.stdout!=positive, key
         refused.append(key)

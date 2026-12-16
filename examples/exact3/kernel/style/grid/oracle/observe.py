@@ -22,8 +22,8 @@ pub fn ks_words(s:&str)->[u32;3] {
 pub fn ks_ident(s:&str)->(bool,String){(valid_grid_ident(s),css_ident(s))}
 """%none)
     ex=root/'examples'
-    (ex/"grid_construct.inc").write_text(Path(__file__).with_name("construct.inc").read_text())
     ex.mkdir(exist_ok=True)
+    (ex/"grid_construct.inc").write_text(Path(__file__).with_name("construct.inc").read_text())
     (ex/'grid_admit.inc').write_text(Path(__file__).with_name('admit.inc').read_text())
     (ex/'grid_lex.inc').write_text(Path(__file__).with_name('lex.inc').read_text())
     with p.open('a') as out:

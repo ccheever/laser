@@ -54,6 +54,21 @@ fn test_ks_grid_all_masks() -> bool:
 	return true
 '''
     if unit=="snapshot":
+        tests+="""
+@export_abi
+fn test_ks_grid_snapshot_bounds() -> bool:
+	facets fuel
+	var tags: FixedArray[u64,1]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	flags[0]=3
+	tags[0]=1
+	if ks_grid_tracks_reads_rem(events: tags.as_slice(),flags: flags.as_slice()): return false
+	for i in 0..<2:
+		tags[0]=as_u64(i*14)
+		if ks_grid_tracks_css(events: tags.as_slice(),spans: tags.as_slice(),data: b"",edit dst: bytes.as_mut_slice())!=0: return false
+	return true
+"""
         tests+=fixture[fixture.index('fn ks_grid_piece'):fixture.index('@export_abi\nfn test_ks_grid_links')]
         for i,row in enumerate((here/'vectors.txt').read_text().splitlines()):
             v=bytes.fromhex(row.split()[1])
