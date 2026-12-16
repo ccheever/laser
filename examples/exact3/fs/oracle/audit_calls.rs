@@ -71,7 +71,7 @@ pub fn run() {
     }
     let nat = root.join("nat");
     fs::create_dir(&nat).unwrap();
-    fs::write(nat.join("x".repeat(146)), b"").unwrap();
+    fs::write(nat.join("x".repeat(147)), b"").unwrap();
     let limited = |op, p: &str, bytes| {
         run_with_limits(
             &all,
