@@ -24,9 +24,14 @@ def install(modules):
     run(3,'link',args)
     replace('edits.rs','pub fn span_byte_range','/// Unambiguous','span.rs')
 
+    if 'styles' in modules:
+        from adapter import styles
+        styles.install(src,replace)
     if 'css' in modules:
         shutil.copyfile(adapter/'css.rs',src/'migrate_styles/css.rs')
     if 'replacements' in modules:
+        p=src/'edits.rs'
+        p.write_text(p.read_text().replace('use sha2::{Digest, Sha256};',''))
         replace('edits.rs','pub fn sha256_revision','/// Convert a 1-based','sha.rs')
         replace('edits.rs','    pub fn error_count','    /// Serialize to JSON','count.rs')
         replace('edits.rs','    pub fn as_str','\n}\n','label.rs')

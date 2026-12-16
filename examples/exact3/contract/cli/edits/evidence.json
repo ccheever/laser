@@ -177,6 +177,30 @@
         "exit": 0,
         "approved": 1501,
         "residual": 177
+      },
+      {
+        "name": "verify_styles",
+        "cwd": "$WORK",
+        "command": "$LASER verify styles.lsrk --lean",
+        "exit": 0,
+        "approved": 27,
+        "residual": 17
+      },
+      {
+        "name": "build_styles",
+        "cwd": "$WORK",
+        "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib libstyles.a",
+        "exit": 0,
+        "approved": 684,
+        "residual": 455
+      },
+      {
+        "name": "build_styles_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build styles_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_styles_0 --wasm-export laser_test_cli_styles_1 --wasm-export laser_test_cli_styles_2 --wasm-export laser_test_cli_styles_3 --wasm-export laser_test_cli_styles_4 --wasm-export laser_test_cli_styles_5 --wasm-export laser_test_cli_styles_6 --wasm-export laser_test_cli_styles_7 --wasm-export laser_test_cli_styles_8 --wasm-export laser_test_cli_styles_9 --wasm-export laser_test_cli_styles_10 --wasm-export laser_test_cli_styles_11 --wasm-export laser_test_cli_styles_12 --wasm-export laser_test_cli_styles_13 --wasm-export laser_test_cli_styles_14 --wasm-export laser_test_cli_styles_15 --wasm-export laser_test_cli_styles_16 --wasm-export laser_test_cli_styles_17 --wasm-export laser_test_cli_styles_18 --wasm-export laser_test_cli_styles_19 --wasm-export laser_test_cli_styles_20 --wasm-export laser_test_cli_styles_21 --wasm-export laser_test_cli_styles_22 --wasm-export laser_test_cli_styles_23 --wasm-export laser_test_cli_styles_24 --wasm-export laser_test_cli_styles_25 --wasm-export laser_test_cli_styles_26 --wasm-export laser_test_cli_styles_27 --wasm-export laser_test_cli_styles_28 --wasm-export laser_test_cli_styles_29 --wasm-export laser_test_cli_styles_30 --wasm-export laser_test_cli_styles_31 --wasm-export laser_test_cli_styles_32 --wasm-export laser_test_cli_styles_33 --wasm-export laser_test_cli_styles_34 --wasm-export laser_test_cli_styles_35 --wasm-export laser_test_cli_styles_36 --wasm-export laser_test_cli_styles_37 --wasm-export laser_test_cli_styles_38 --wasm-export laser_test_cli_styles_39 --wasm-export laser_test_cli_styles_40 --wasm-export laser_test_cli_styles_41 --wasm-export laser_test_cli_styles_42 --wasm-export laser_test_cli_styles_43 --wasm-export laser_test_cli_styles_44 --wasm-export laser_test_cli_styles_45 --wasm-export laser_test_cli_styles_46 --wasm-export laser_test_cli_styles_47 --wasm-export laser_test_cli_styles_48 --wasm-export laser_test_cli_styles_49 --wasm-export laser_test_cli_styles_50 --wasm-export laser_test_cli_styles_51 --wasm-export laser_test_cli_styles_52 --wasm-export laser_test_cli_styles_53 --wasm-export laser_test_cli_styles_calls --wasm-export laser_test_cli_styles_ranges -o styles_wasm.wasm",
+        "exit": 0,
+        "approved": 732,
+        "residual": 455
       }
     ],
     "2": [
@@ -403,6 +427,36 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_styles_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @styles_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "styles_answers",
+        "cwd": "$WORK",
+        "command": "./styles_vectors",
+        "exit": 0,
+        "cases": 54
+      },
+      {
+        "name": "test_styles",
+        "cwd": "$WORK",
+        "command": "$LASER test styles_test.lsrk",
+        "exit": 0,
+        "passed": 56,
+        "tests": 56
+      },
+      {
+        "name": "wasm_styles_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js styles_wasm.wasm test_cli_styles_0 test_cli_styles_1 test_cli_styles_2 test_cli_styles_3 test_cli_styles_4 test_cli_styles_5 test_cli_styles_6 test_cli_styles_7 test_cli_styles_8 test_cli_styles_9 test_cli_styles_10 test_cli_styles_11 test_cli_styles_12 test_cli_styles_13 test_cli_styles_14 test_cli_styles_15 test_cli_styles_16 test_cli_styles_17 test_cli_styles_18 test_cli_styles_19 test_cli_styles_20 test_cli_styles_21 test_cli_styles_22 test_cli_styles_23 test_cli_styles_24 test_cli_styles_25 test_cli_styles_26 test_cli_styles_27 test_cli_styles_28 test_cli_styles_29 test_cli_styles_30 test_cli_styles_31 test_cli_styles_32 test_cli_styles_33 test_cli_styles_34 test_cli_styles_35 test_cli_styles_36 test_cli_styles_37 test_cli_styles_38 test_cli_styles_39 test_cli_styles_40 test_cli_styles_41 test_cli_styles_42 test_cli_styles_43 test_cli_styles_44 test_cli_styles_45 test_cli_styles_46 test_cli_styles_47 test_cli_styles_48 test_cli_styles_49 test_cli_styles_50 test_cli_styles_51 test_cli_styles_52 test_cli_styles_53 test_cli_styles_calls test_cli_styles_ranges",
+        "exit": 0,
+        "passed": 56,
+        "tests": 56,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_span",
         "cwd": "$WORK/audit",
         "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
@@ -509,9 +563,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate css_tokens.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/css_tokens-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test css_tokens_test.lsrk'",
         "exit": 1,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "a987519b9c2eaadf25f4138524068fd4fbd493a70c57a0ed17a46b4ffbbc3fb2",
-        "replay_sha256": "a987519b9c2eaadf25f4138524068fd4fbd493a70c57a0ed17a46b4ffbbc3fb2",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 973,
         "seeded": 40,
         "refused": 39,
@@ -534,9 +588,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate css.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/css-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test css_test.lsrk'",
         "exit": 1,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "1001ec458ef9c6f11677ac4f833baab75341f300a785ba462bd2cf3ac63f0f2a",
-        "replay_sha256": "1001ec458ef9c6f11677ac4f833baab75341f300a785ba462bd2cf3ac63f0f2a",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 541,
         "seeded": 40,
         "refused": 39,
@@ -552,6 +606,20 @@
             "source": "if after<s.len and s[after]==44: next=after+1"
           }
         ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_styles",
+        "cwd": "$WORK/audit",
+        "command": "kmutate styles.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/styles-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test styles_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "eaf1132c0bcd205c7a9f207af4044d4066910126e1f4a3eef4614d8d666a7795",
+        "replay_sha256": "eaf1132c0bcd205c7a9f207af4044d4066910126e1f4a3eef4614d8d666a7795",
+        "possible": 329,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       }
     ],
