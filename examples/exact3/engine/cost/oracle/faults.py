@@ -2,17 +2,7 @@
 from pathlib import Path
 import os, re, runpy, subprocess, sys, tempfile
 
-def names(text):
-    return re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', text)
-
-def closure(todo):
-    found=set()
-    while todo:
-        key=todo.pop()
-        if key not in found:
-            found.add(key)
-            todo.extend(deps[key])
-    return found
+from sweeps import graph, selection
 
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as folder:
     dst=Path(folder)
@@ -22,20 +12,30 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as folder:
     (dst/'cost.lsrk').write_text(k)
     runpy.run_path('oracle/replay.py')
     source=(dst/'replay.lsrk').read_text().replace('@export_abi\n','')
-    assert len(names(source))==len(set(names(source))), 'duplicate declaration'
-    parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum|owner) )',source)
-    defs={names(x)[0]:x for x in parts if names(x)}
-    deps={n:set(re.findall(r'\b\w+\b',x)) & defs.keys() for n,x in defs.items()}
-    module=set(names(Path(sys.argv[1]).read_text()))
-    tests=[n for n in defs if n.startswith('test_ec_') and closure([n]) & module]
-    assert tests
+    name=sys.argv[1]
+    defs,deps,closure,tests=selection(source,name)
+    fast='--fast' in sys.argv
+    if fast:
+        # Exercise the modified declaration directly when possible. The
+        # full trial retains all transitive tests including these cases.
+        prior=graph(Path(os.environ['EC_ORIGINAL']).read_text())[0]
+        # The last declaration can have the next file's leading comments
+        # attached in the joined copy. Compare the individual file instead.
+        current=graph(Path(name).read_text())[0]
+        changed={n for n,v in prior.items() if current.get(n)!=v}
+        targets=changed or set(prior)
+        direct=[n for n in tests if deps[n] & targets]
+        if not direct:
+            direct=[n for n in tests if closure([n]) & targets]
+        if not direct: sys.exit(0)
+        tests=direct
     keep=closure(tests.copy())
     trial=dst/'fault.lsrk'
     trial.write_text('\n'.join(x for n,x in defs.items() if n in keep))
     wasm=dst/'fault.wasm'
     subprocess.run([os.environ['LASER'],'build',trial,'--target=wasm32','--release','--lean','-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=8)
-    if sys.argv[1]=='text.lsrk':
+    if not fast and name=='text.lsrk':
         # Returning the same refusal after traversing an arbitrarily long
         # list is observable in Pilot via fuel. Keep this test independent
         # of machine-specific timeouts.

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-resident.lsrk	10	1	n<alignment	false	refused	3	if n<alignment: n=alignment
-resident.lsrk	11	1	<=	<	SURVIVED	3	if n<=16: return 0
-resident.lsrk	16	1	>=	>	refused	3	requires pools.len>=47
-resident.lsrk	24	1	and	or	refused	3	requires pools.len>=47 and state.len>=2
+resident.lsrk	10	1	n<alignment	false	refused	1	if n<alignment: n=alignment
+resident.lsrk	11	1	<=	<	SURVIVED	4	if n<=16: return 0
+resident.lsrk	16	1	>=	>	refused	1	requires pools.len>=47
+resident.lsrk	24	1	and	or	refused	2	requires pools.len>=47 and state.len>=2
 resident.lsrk	24	1	>=	>	refused	3	requires pools.len>=47 and state.len>=2
 resident.lsrk	24	1	>=	>	refused	3	requires pools.len>=47 and state.len>=2
-resident.lsrk	27	1	>=	>	refused	4	if c>=44: return false
-resident.lsrk	33	1	!=	==	refused	3	return state[0]!=0
+resident.lsrk	27	1	>=	>	refused	2	if c>=44: return false
+resident.lsrk	33	1	!=	==	refused	2	return state[0]!=0
 resident.lsrk	41	1	pools.len<47 or reply.len<2	true	refused	3	if pools.len<47 or reply.len<2: return 6
 resident.lsrk	41	1	<	<=	refused	3	if pools.len<47 or reply.len<2: return 6
-resident.lsrk	47	1	op==1	false	refused	3	if op==1:
+resident.lsrk	47	1	op==1	false	refused	2	if op==1:
 resident.lsrk	52	1	op==3	false	refused	3	if op==3:
-resident.lsrk	56	1	op==2	false	refused	4	if op==2:
-resident.lsrk	58	1	value!=0	true	refused	3	if value!=0:
+resident.lsrk	56	1	op==2	false	refused	2	if op==2:
+resident.lsrk	58	1	value!=0	true	refused	2	if value!=0:
 resident.lsrk	62	1	op!=0	true	refused	3	if op!=0: return 6
-resident.lsrk	62	1	op!=0	false	refused	3	if op!=0: return 6
-resident.lsrk	63	1	>	>=	SURVIVED	3	if block>=EC_WITNESSED and block>pools[46]: pools[46]=block
+resident.lsrk	62	1	op!=0	false	refused	2	if op!=0: return 6
+resident.lsrk	63	1	>	>=	SURVIVED	5	if block>=EC_WITNESSED and block>pools[46]: pools[46]=block
 resident.lsrk	63	1	and	or	refused	3	if block>=EC_WITNESSED and block>pools[46]: pools[46]=block
-resident.lsrk	64	1	head!=0	false	refused	3	if head!=0:
+resident.lsrk	64	1	head!=0	false	refused	2	if head!=0:
 resident.lsrk	73	1	pools[44]==0 or at+block>pools[45]	false	refused	3	if pools[44]==0 or at+block>pools[45]:
 resident.lsrk	73	1	>	>=	refused	3	if pools[44]==0 or at+block>pools[45]:
-resident.lsrk	84	1	==	!=	refused	3	if alignment<=EC_PAGE and ec_class(size:, alignment:)==ec_class(size: requested, alignment:): return 0xffffffffffffffff
-resident.lsrk	85	1	requested<size	false	refused	3	if requested<size: return requested
-resident.lsrk	85	1	requested<size	true	refused	3	if requested<size: return requested
+resident.lsrk	84	1	==	!=	refused	1	if alignment<=EC_PAGE and ec_class(size:, alignment:)==ec_class(size: requested, alignment:): return 0xffffffffffffffff
+resident.lsrk	85	1	requested<size	false	refused	1	if requested<size: return requested
+resident.lsrk	85	1	requested<size	true	refused	1	if requested<size: return requested
 resident.lsrk	85	1	<	<=	SURVIVED	3	if requested<size: return requested
-resident.lsrk	96	1	step==0	true	refused	3	if step==0:
-resident.lsrk	96	1	==	!=	refused	3	if step==0:
-resident.lsrk	96	1	step==0	false	refused	4	if step==0:
-resident.lsrk	97	1	prefix==0xffffffffffffffff	false	refused	3	if prefix==0xffffffffffffffff: return 1
-resident.lsrk	97	1	prefix==0xffffffffffffffff	true	refused	3	if prefix==0xffffffffffffffff: return 1
-resident.lsrk	99	1	address==0	false	refused	3	if address==0: return 0
-resident.lsrk	101	1	==	!=	refused	3	if step==2: return 4
-resident.lsrk	109	1	completed==0 and alignment>EC_PAGE	true	refused	3	if completed==0 and alignment>EC_PAGE: return 5
-resident.lsrk	109	1	==	!=	refused	3	if completed==0 and alignment>EC_PAGE: return 5
-resident.lsrk	109	1	and	or	refused	3	if completed==0 and alignment>EC_PAGE: return 5
-resident.lsrk	111	1	completed==1	true	refused	3	if completed==1:
-resident.lsrk	112	1	acquired	true	refused	3	if acquired: return 3
-resident.lsrk	114	1	==	!=	refused	3	if completed==3: return 4
+resident.lsrk	96	1	step==0	true	refused	1	if step==0:
+resident.lsrk	96	1	==	!=	refused	1	if step==0:
+resident.lsrk	96	1	step==0	false	refused	1	if step==0:
+resident.lsrk	97	1	prefix==0xffffffffffffffff	false	refused	1	if prefix==0xffffffffffffffff: return 1
+resident.lsrk	97	1	prefix==0xffffffffffffffff	true	refused	1	if prefix==0xffffffffffffffff: return 1
+resident.lsrk	99	1	address==0	false	refused	1	if address==0: return 0
+resident.lsrk	101	1	==	!=	refused	1	if step==2: return 4
+resident.lsrk	109	1	completed==0 and alignment>EC_PAGE	true	refused	1	if completed==0 and alignment>EC_PAGE: return 5
+resident.lsrk	109	1	==	!=	refused	1	if completed==0 and alignment>EC_PAGE: return 5
+resident.lsrk	109	1	and	or	refused	1	if completed==0 and alignment>EC_PAGE: return 5
+resident.lsrk	111	1	completed==1	true	refused	1	if completed==1:
+resident.lsrk	112	1	acquired	true	refused	1	if acquired: return 3
+resident.lsrk	114	1	==	!=	refused	1	if completed==3: return 4
 resident.lsrk	126	1	false	true	SURVIVED	3	let first=ec_lock(completed: 0, acquired: false, alignment:)
-resident.lsrk	127	1	first==5	false	refused	3	if first==5: return 5
+resident.lsrk	127	1	first==5	false	refused	0	if first==5: return 5

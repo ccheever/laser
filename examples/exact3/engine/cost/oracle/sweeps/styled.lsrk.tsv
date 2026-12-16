@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-styled.lsrk	6	1	not ec_font(text:, size:, width:, offer: 0, edit dst:)	false	refused	1	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
-styled.lsrk	6	1	not ec_font(text:, size:, width:, offer: 0, edit dst:)	true	refused	1	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
 styled.lsrk	6	1	not	(removed)	refused	1	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
+styled.lsrk	6	1	not ec_font(text:, size:, width:, offer: 0, edit dst:)	false	refused	1	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
 styled.lsrk	6	1	false	true	refused	1	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
-styled.lsrk	7	1	prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000	true	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
+styled.lsrk	6	1	not ec_font(text:, size:, width:, offer: 0, edit dst:)	true	refused	0	if not ec_font(text:, size:, width:, offer: 0, edit dst:): return false
 styled.lsrk	7	1	and	or	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
 styled.lsrk	7	1	and	or	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
+styled.lsrk	7	1	prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000	true	refused	0	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
 styled.lsrk	7	1	==	!=	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
-styled.lsrk	7	1	==	!=	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
-styled.lsrk	7	1	prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000	false	refused	1	if prefer_width and f32_to_bits(width)==0 and dst[0]==0x80000000: dst[0]=0
-styled.lsrk	8	1	true	false	refused	1	return true
 styled.lsrk	15	1	dst.len<3 or offer>2 or runs.len<8	false	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
-styled.lsrk	15	1	false	true	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
+styled.lsrk	15	1	>	>=	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
 styled.lsrk	15	1	or	and	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
 styled.lsrk	15	1	dst.len<3 or offer>2 or runs.len<8	true	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
-styled.lsrk	15	1	<	<=	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
 styled.lsrk	15	1	or	and	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
-styled.lsrk	15	1	<	<=	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
-styled.lsrk	15	1	>	>=	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
+styled.lsrk	15	1	false	true	refused	1	if dst.len<3 or offer>2 or runs.len<8: return false
 styled.lsrk	20	1	<	<=	refused	1	while pos<runs.len:
 styled.lsrk	20	1	pos<runs.len	false	refused	1	while pos<runs.len:
-styled.lsrk	21	1	runs.len-pos<8	false	refused	1	if runs.len-pos<8: return false
-styled.lsrk	21	1	false	true	refused	1	if runs.len-pos<8: return false
-styled.lsrk	21	1	runs.len-pos<8	true	refused	1	if runs.len-pos<8: return false
 styled.lsrk	21	1	<	<=	refused	1	if runs.len-pos<8: return false
-styled.lsrk	21	2	-	+	refused	1	if runs.len-pos<8: return false
-styled.lsrk	22	2	+	-	refused	1	let len=runs.read_u32_le(pos+4)
-styled.lsrk	24	1	false	true	refused	1	if len>runs.len-pos: return false
-styled.lsrk	24	1	>	>=	refused	1	if len>runs.len-pos: return false
-styled.lsrk	24	1	len>runs.len-pos	false	refused	1	if len>runs.len-pos: return false
+styled.lsrk	21	1	runs.len-pos<8	true	refused	1	if runs.len-pos<8: return false
+styled.lsrk	24	1	len>runs.len-pos	false	refused	0	if len>runs.len-pos: return false
+styled.lsrk	24	1	false	true	refused	0	if len>runs.len-pos: return false
 styled.lsrk	24	1	len>runs.len-pos	true	refused	1	if len>runs.len-pos: return false
-styled.lsrk	24	2	-	+	refused	1	if len>runs.len-pos: return false
-styled.lsrk	27	1	at<len	false	refused	1	while at<len:
 styled.lsrk	27	1	<	<=	refused	1	while at<len:
-styled.lsrk	29	1	as_u32(step)==0xffffffff	true	refused	1	if as_u32(step)==0xffffffff: return false
+styled.lsrk	27	1	at<len	false	refused	0	while at<len:
 styled.lsrk	29	1	==	!=	refused	1	if as_u32(step)==0xffffffff: return false
-styled.lsrk	29	1	as_u32(step)==0xffffffff	false	refused	9	if as_u32(step)==0xffffffff: return false
-styled.lsrk	29	1	false	true	refused	1	if as_u32(step)==0xffffffff: return false
-styled.lsrk	29	3	0xffffffff	0xfffffffe	refused	9	if as_u32(step)==0xffffffff: return false
-styled.lsrk	30	2	>>	<<	refused	9	at=as_u32(step>>32)
+styled.lsrk	29	1	as_u32(step)==0xffffffff	true	refused	1	if as_u32(step)==0xffffffff: return false
+styled.lsrk	29	1	as_u32(step)==0xffffffff	false	refused	8	if as_u32(step)==0xffffffff: return false
+styled.lsrk	41	1	==	!=	refused	1	requires totals.len==3
+styled.lsrk	44	1	<	<=	refused	1	while at<text.len:
+styled.lsrk	44	1	at<text.len	false	refused	1	while at<text.len:
+styled.lsrk	49	1	first	true	refused	0	if first:
+styled.lsrk	55	1	true	false	refused	0	return true
+styled.lsrk	60	1	n<0x20000000000000	true	refused	1	if n<0x20000000000000: return f64_to_f32(i64_to_f64(as_i64(n)))
+styled.lsrk	62	1	(n&65535)!=0	false	refused	1	if (n&65535)!=0: high=high|1
+styled.lsrk	67	1	==	!=	refused	1	requires totals.len==3
+styled.lsrk	68	1	dst.len<3 or offer>2	false	refused	0	if dst.len<3 or offer>2: return false
+styled.lsrk	68	1	or	and	refused	1	if dst.len<3 or offer>2: return false
+styled.lsrk	68	1	dst.len<3 or offer>2	true	refused	1	if dst.len<3 or offer>2: return false
+styled.lsrk	68	1	false	true	refused	0	if dst.len<3 or offer>2: return false
+styled.lsrk	68	1	<	<=	refused	1	if dst.len<3 or offer>2: return false
+styled.lsrk	68	1	>	>=	refused	1	if dst.len<3 or offer>2: return false
