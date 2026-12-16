@@ -1153,3 +1153,12 @@ that prefix before ce_input_coverage and erases each leaving key through
 ce_headers_edit. One portable test compares both sets of differences
 and drives the scroll and reset paths. The routing membership index uses
 the same packed keys but sorts by the entire unsigned word.
+
+### State on the first aggregate run at aa4e82d684
+
+The journal comparison passed 48 of 48 cases. Its next negative
+control failed before running a test. Laser reported
+`journal_tests.lsrk: create test directory: No space left on device (os error 28)`.
+The group's check correctly rejected that result. No K change is
+needed for the disk failure. The lead has freed old scratch outputs
+and restarted the aggregate. Keep the existing refusal assertion.
