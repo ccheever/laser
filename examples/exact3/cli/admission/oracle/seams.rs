@@ -61,8 +61,8 @@ fn main() {
         assert_eq!(client::host_style(&line), expected, "{i} {line:?}");
         parsed += usize::from(expected.is_some());
         let preview = i % 5 == 0;
-        let hint = if preview {None} else {stock::format_refusal_guidance(&line).1};
-        let actual = client::platform_guidance(&line, preview);
+        let hint = stock::callback(&line, preview);
+        let actual = client::callback(&line, preview);
         assert_eq!(actual, hint, "{i} {line:?} {preview}");
         if let Some(h) = hint {
             found += 1;

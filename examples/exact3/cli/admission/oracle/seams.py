@@ -1,5 +1,5 @@
 """Exercise the actual typed callback against the pinned pure Rust bodies."""
-from pathlib import Path
+import install_check
 import re, shutil
 
 def function(path,name):
@@ -7,16 +7,41 @@ def function(path,name):
     start=text.index('fn '+name+'(')
     return 'pub(super) '+text[start:text.index('\n}',start)+2]+'\n'
 
+def callbacks(tree,oracle,w):
+    # Test the closure expressions installed in check.rs. Calling just
+    # the provider adapter would miss an incorrect capture of preview.
+    folder=w/'callbacks'
+    folder.mkdir()
+    for file in ('check.rs','check_overlays.rs','check_admit.rs'):
+        shutil.copy(tree/'cli/src/ops'/file,folder)
+    target=folder/'check.rs'
+    stock=target.read_text()
+    install_check.install(oracle,target,with_sites=True)
+
+    def advice(text):
+        start=text.index('                    |',text.index('admit::push_admission_missing('))
+        end=text.index('                    &mut findings,',start)
+        closure=text[start:end].strip().removesuffix(',')
+        return ('pub(super) fn callback(key: &str, preview: bool) -> Option<String> {\n'
+                '    fn apply(key: &str, f: impl Fn(&str) -> Option<String>) -> Option<String> { f(key) }\n'
+                '    apply(key, '+closure+')\n}\n')
+
+    adapted=target.read_text()
+    body=adapted.split('links.admit_on(admission_host, &plan, |id, key| {')[1].split('});')[0]
+    (w/'receive.rs').write_text('fn receive(admission_sites: &mut Sites, id: AdmissionSite, key: &str) {'+body+'}\n')
+    return advice(stock),advice(adapted)
+
 def prepare(tree,oracle,w):
     stock=function(tree/'cli/src/ops/check_admit.rs','host_style')
     stock+=function(tree/'apple/tool/src/admit.rs','format_refusal_guidance')
-    (w/'stock.rs').write_text(stock)
+    original,installed=callbacks(tree,oracle,w)
+    (w/'stock.rs').write_text(stock+'use crate::stock as exact_macos;\n'+original)
     keys=re.findall(r'\(\s*"([^"]+)",',stock)
     assert keys
     (w/'guide_keys').write_text('\n'.join(keys))
     client=function(oracle/'adapter/admit.rs','host_style')
     client+=function(oracle/'adapter/guidance.rs','platform_guidance')
-    (w/'client.rs').write_text(client)
+    (w/'client.rs').write_text(client+'use crate::client as admit;\n'+installed)
     shutil.copy(oracle/'seams.rs',w)
     shutil.copy(oracle/'source_ranges.rs',w)
     spans=function(tree/'contract/cli/src/edits.rs','span_byte_range').removeprefix('pub(super) ')
@@ -44,6 +69,8 @@ def projected_maps(run,oracle,w):
         '#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)] pub struct '+name+'(pub u32);\n'
         for name in ids)+'}\n'
     src=(oracle/'site_map_cases.rs').read_text()
+    src=src.replace('include!("site_map.rs");','include!("site_map.rs"); include!("receive.rs");')
+    src=src.replace('map.add(name,*site)', 'if let Some(id)=site { receive(&mut map,*id,name) } else {map.add(name,None)}')
     (w/'site_map_cases.rs').write_text(src.replace('use exact_core_plan::AdmissionSite;',types+enum))
     shutil.copy(oracle/'adapter/site_map.rs',w)
 

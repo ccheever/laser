@@ -661,3 +661,30 @@ The site backing now grows independently by column and saturates at
 the binding limit. A map requiring more than one loan still lacks a
 segmented interface. Withhold complete status pending that boundary
 and the rest of the per-entry negative controls.
+
+## check.rs callback wiring and baseline
+
+[observed] The focused driver installs the adapter in scratch and
+executes the resulting callback bodies. The stock guidance closure
+comes directly from check.rs. The provider comes from apple/tool.
+The native run repeated the text, span and map results above through
+this wiring and all six site controls. The event replay still uses
+the original check.rs insertion closure. No provider was redeclared
+in K.
+
+The [small site workload](oracle/projected-timing.json) measures
+24,576 insertions per sample, including enumeration and conversion
+to sorted Rust rows. The existing balanced triple protocol gave
+18 paired samples with numeric ID wrappers. Median Rust time was
+37.42 ms and K time was 51.07 ms. The paired median change of +31.0%
+had a 95% interval from −32.6% to +196.1%. The Rust control changed
+−25.7% with an interval from −68.7% to +49.8%. Both maximum resident
+sets were 2,179,072 bytes. This loaded host cannot establish parity.
+Rust retains the compiler, plan assembly, platform refusals, diagnostics
+and report accumulation identified in NOTES.md.
+
+The pre-merge experimental module error path asserted a positive
+error length for every rejected manifest. A valid JSON document that
+the manifest reader cannot represent would yield zero from the second
+reader. Keep the previous Rust error conversion until those cases are
+separated and the error text has been compared.

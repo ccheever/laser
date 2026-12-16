@@ -252,7 +252,7 @@ whether a hint was requested and whether a supplied hint was empty.
 Set RUST_TREE to the pinned workspace and use the compiler and Cargo
 environment documented in PORTING.md. Run ./check.sh collector for
 the event replay and ./check.sh seams for the joined native differential.
-The latter uses the pinned Rust style, guidance and range bodies directly.
+The latter runs the installed check.rs callbacks and the pinned Rust style, guidance and range bodies.
 The map fixture projects the five ID newtypes to u32 wrappers. The full
 ./check.sh links the real provider types and also runs the generated
 text and span comparisons. Run ./check.sh integration for the two
@@ -260,5 +260,8 @@ stock and adapted Cargo suites. See seams-comparison.json for the
 focused run. It does not certify the whole group.
 
 The Rust adapter has 1,392 lines. Top-level Rust, Python and JavaScript
-oracle sources have 4,973 lines before the focused timing option.
+oracle sources have 5,003 lines.
 These exclude generated bindings, K fixtures and vendored dependencies.
+
+Run ./check.sh bench sites to repeat the projected site map benchmark.
+The full ./check.sh bench includes the Cargo provider types.

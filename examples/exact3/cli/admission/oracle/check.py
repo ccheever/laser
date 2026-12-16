@@ -26,8 +26,11 @@ if mode!='sample':
         report['rustc']=run.run('rustc','--version').strip()
         report['generated_seams']=seams.exercise(run.run,run.tree,oracle,w)
         print('Generated admission cases',report['generated_seams'],flush=True)
-        if mode=='seams':
+        if mode=='seams' or sys.argv[1:]==['bench','sites']:
             seams.projected_maps(run,oracle,w)
+            if mode=='bench':
+                from timing import measure
+                measure(w,oracle,report,tasks=('small',),output='projected-timing.json')
             (oracle.parent/'seams-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
             shutil.rmtree(w)
             sys.exit(0)
