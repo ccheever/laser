@@ -1,6 +1,7 @@
 """Verify fixed-vector sweeps independently of the Cargo build directory."""
 from pathlib import Path
 import csv
+import hashlib
 import json
 import os
 

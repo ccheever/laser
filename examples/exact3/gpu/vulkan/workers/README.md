@@ -130,7 +130,7 @@ the requested validation layer. See REPORT.md for the attempted runs.
 
 The ten local production K files total 1,030 lines. The adapter has
 1,225 Rust lines including the cache fragment. The remaining oracle has
-1,781 Rust lines, 726 K test lines, 1,140 Python lines, 27 C lines and
+1,781 Rust lines, 726 K test lines, 1,141 Python lines, 27 C lines and
 23 shell lines.
 These figures exclude captures, generated bindings, the nine-line host
 diagnostic reader and shared providers.
