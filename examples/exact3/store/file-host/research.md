@@ -1155,3 +1155,35 @@ retained their digest. The repository check exceeded its budget on
 four attempts at the reference scan. The scan passed independently.
 A subsequent complete run passed in 27.32 seconds with the same
 60-second limit and the same checks.
+
+## Publishing a durable head
+
+The recovery join now imports resolve_class and resolve_take to select
+the scratch slot. The K caller needed direct imports for both
+PendingClass and its nested FhResolution. The first two builds stopped
+at LSR0203 for the missing types. The frozen schema did not change.
+The verifier approved four sites and kept checks on the generation sum
+and byte offset product. K uses no heap allocation for the controller.
+The adapter holds the web image and the borrowed layout across effects.
+
+The original heads.rs and the replacement run against the same
+recording volume. Every generated case compares the state after an
+attempt and again after retry. The recording codec distinguishes the
+root layout from the hydrated layout and includes a payload field
+which the head update must preserve. The comparison includes the
+position and contents of failed writes. In particular the durable
+slot is allowed to change after a successful barrier even if the
+witness fails. The pending class survives that failure. A failed
+barrier leaves the initial written slot visible without publishing
+it as durable. The test host models the web codec boundary. It does
+not compare the entire encoded image. The integrated tests use the
+real codec and filesystem.
+
+The K scalar fixtures include absence, exhaustion at both generation
+limits, every failure prefix, and ties and exclusions for the spare
+and witness. The separate kmutate run on publish.lsrk rejected 40 of
+40 edits. The repeated heads.lsrk and open.lsrk runs rejected 39 and
+37 of 40. The surviving edits are still the four equality cases in
+recovery/mutation-survivors.tsv. The admission benchmark remains the
+crate baseline. No timing comparison for the additional calls across
+the publication boundary has been made.
