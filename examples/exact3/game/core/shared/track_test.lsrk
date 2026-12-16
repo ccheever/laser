@@ -1,0 +1,147 @@
+from "track.lsrk" import GcTrackSpec, gc_track_storage, gc_track_finite, gc_track_sample_into, gc_track_splice
+
+fn gc_track_words(fields: Slice[f32], bytes: Slice[u8], edit dst: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<fields.len: dst[i]=as_u64(f32_to_bits(fields[i]))
+	for i in 0..<bytes.len: dst[i]=as_u64(bytes[i])
+
+fn gc_track_unpack(fields: Slice[u64], edit target: Slice[f32], edit bytes: Slice[u8]) -> unit:
+	facets fuel
+	for i in 0..<target.len: target[i]=f32_from_bits(as_u32(fields[i]))
+	for i in 0..<bytes.len: bytes[i]=as_u8(fields[i])
+
+fn gc_track_example(src: Slice[u64], edit dst: Slice[u64], edit value: Slice[f32], edit goal: Slice[f32], edit target: Slice[f32], edit bytes: Slice[u8], edit colours: Slice[u8], edit channels: Slice[u8]) -> u32:
+	facets fuel
+	let kind=as_u32(src[0])
+	let n=as_u32(src[1])
+	var count=n
+	if kind==2: count=n/4
+	if kind==3: count=n/10
+	if kind==4: count=n/2
+	if kind==5: count=n/3
+	var spec=GcTrackSpec(kind:, count:, start: src[2], bits: as_u32(src[3]), ticks: as_u32(src[4]), curve: as_u32(src[5]))
+	gc_track_unpack(fields: src.tail(9), edit target: value, edit bytes:)
+	gc_track_unpack(fields: src.tail(9+n), edit target: goal, edit bytes: colours)
+	gc_track_unpack(fields: src.tail(9+n*2), edit target:, edit bytes: channels)
+	dst[0]=as_u64(gc_track_finite(spec:, fields: target, channels:))
+	let code=gc_track_splice(edit spec:, now: src[6], bits: as_u32(src[7]), ticks: as_u32(src[8]), edit value:, edit goal:, target:, edit bytes:, edit colours:, channels:)
+	dst[1]=as_u64(code)
+	if code!=0:
+		if code>2 or spec.start!=src[2] or spec.bits!=as_u32(src[3]) or spec.ticks!=as_u32(src[4]): return 0
+		for i in 0..<value.len:
+			if as_u64(f32_to_bits(value[i]))!=src[9+i] or as_u64(f32_to_bits(goal[i]))!=src[9+n+i]: return 0
+		return 2
+	if dst.len<6+3*n: return 0
+	dst[2]=spec.start
+	dst[3]=as_u64(spec.bits)
+	dst[4]=as_u64(spec.ticks)
+	dst[5]=as_u64(spec.curve)
+	gc_track_words(fields: value, bytes:, edit dst: dst.tail_mut(6))
+	gc_track_words(fields: goal, bytes: colours, edit dst: dst.tail_mut(6+n))
+	if not gc_track_sample_into(spec:, tick: src[6]+1, phase: f32_from_bits(0x3e800101), precise: true, edit value:, goal:, edit bytes:, colours:): return 0
+	gc_track_words(fields: value, bytes:, edit dst: dst.tail_mut(6+2*n))
+	return 6+3*n
+
+@export_abi
+pub fn gc_track_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=3384 or dst.len!=2409: return false
+	var a: FixedArray[f32,20]=fixed_new()
+	var b: FixedArray[f32,20]=fixed_new()
+	var c: FixedArray[f32,20]=fixed_new()
+	var u: FixedArray[u8,20]=fixed_new()
+	var v: FixedArray[u8,20]=fixed_new()
+	var w: FixedArray[u8,20]=fixed_new()
+	var at: u32=0
+	var used: u32=0
+	for i in 0..<107:
+		if src.len-at<9 or src[at+1]>20 or dst.len-used<2: return false
+		let n=as_u32(src[at+1])
+		if src.len-at<9+3*n: return false
+		var m=n
+		var k: u32=0
+		if src[at]==1:
+			m=0
+			k=n
+		let size=gc_track_example(src: src.tail(at), edit dst: dst.tail_mut(used), edit value: a.as_mut_slice().take_mut(m), edit goal: b.as_mut_slice().take_mut(m), edit target: c.as_mut_slice().take_mut(m), edit bytes: u.as_mut_slice().take_mut(k), edit colours: v.as_mut_slice().take_mut(k), edit channels: w.as_mut_slice().take_mut(k))
+		if size==0: return false
+		used+=size
+		at+=9+3*n
+	return at==src.len and used==dst.len
+
+@export_abi
+pub fn test_gc_track_forms() -> bool:
+	facets fuel
+	var fields: FixedArray[f32,21]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	for kind in 0..<7:
+		var s=GcTrackSpec(kind:, count: 2, start: 5, bits: 0, ticks: 1, curve: 0)
+		var width: u32=2
+		if kind==2: width=8
+		if kind==3: width=20
+		if kind==4: width=4
+		if kind==5: width=6
+		for i in 0..<22:
+			if gc_track_storage(spec: s, floats: i, bytes: 0)!=(kind!=1 and kind<6 and i==width): return false
+			if gc_track_storage(spec: s, floats: i, bytes: 2)!=(kind==1 and i==0): return false
+		if gc_track_storage(spec: s, floats: 0, bytes: 1): return false
+		if gc_track_finite(spec: s, fields: fields.as_slice(), channels: bytes.as_slice()): return false
+		s.count=2147483648
+		if gc_track_storage(spec: s, floats: 0, bytes: 0): return false
+	return true
+
+@export_abi
+pub fn test_gc_track_reject() -> bool:
+	facets fuel
+	var a: FixedArray[f32,1]=fixed_new()
+	var b: FixedArray[f32,1]=fixed_new()
+	var c: FixedArray[f32,1]=fixed_new()
+	var x: FixedArray[u8,1]=fixed_new()
+	var y: FixedArray[u8,1]=fixed_new()
+	var z: FixedArray[u8,1]=fixed_new()
+	a[0]=2.0
+	b[0]=4.0
+	c[0]=7.0
+	for i in 0..<10:
+		var s=GcTrackSpec(kind: 0, count: 1, start: 5, bits: 65535, ticks: 2, curve: 4)
+		var bits: u32=65535
+		var p: u32=1
+		var q: u32=1
+		var r: u32=1
+		var j: u32=0
+		var k: u32=0
+		var l: u32=0
+		if i==0: s.bits=65536
+		if i==1: s.curve=5
+		if i==2: bits=65536
+		if i==3: p=0
+		if i==4: q=0
+		if i==5: r=0
+		if i==6: j=1
+		if i==7: k=1
+		if i==8: l=1
+		let code=gc_track_splice(edit spec: s, now: 7, bits:, ticks: 1, edit value: a.as_mut_slice().take_mut(p), edit goal: b.as_mut_slice().take_mut(q), target: c.as_slice().take(r), edit bytes: x.as_mut_slice().take_mut(j), edit colours: y.as_mut_slice().take_mut(k), channels: z.as_slice().take(l))
+		if i<9:
+			if code!=9 or s.start!=5 or s.ticks!=2 or a[0]!=2.0 or b[0]!=4.0: return false
+		else:
+			if code!=0 or s.start!=7 or s.bits!=65535 or s.ticks!=1 or a[0]!=4.0 or b[0]!=7.0: return false
+	return true
+@export_abi
+pub fn test_gc_track_rounding() -> bool:
+	facets fuel
+	var s=GcTrackSpec(kind: 0, count: 1, start: 0, bits: 1, ticks: 512, curve: 0)
+	var a: FixedArray[f32,1]=fixed_new()
+	var b: FixedArray[f32,1]=fixed_new()
+	var c: FixedArray[f32,1]=fixed_new()
+	var x: FixedArray[u8,1]=fixed_new()
+	var y: FixedArray[u8,1]=fixed_new()
+	var z: FixedArray[u8,1]=fixed_new()
+	a[0]=0.0
+	b[0]=1.0
+	c[0]=2.0
+	if gc_track_sample_into(spec: s, tick: 1, phase: f32_from_bits(0x7f7fffff), precise: false, edit value: a.as_mut_slice(), goal: b.as_slice(), edit bytes: x.as_mut_slice().take_mut(0), colours: y.as_slice().take(0)): return false
+	if a[0]!=0.0: return false
+	// Adding a single phase unit at tick 256 rounds it away before
+	// subtraction in the full precision expression. Splicing keeps it.
+	let code=gc_track_splice(edit spec: s, now: 256, bits: 1, ticks: 2, edit value: a.as_mut_slice(), edit goal: b.as_mut_slice(), target: c.as_slice(), edit bytes: x.as_mut_slice().take_mut(0), edit colours: y.as_mut_slice().take_mut(0), channels: z.as_slice().take(0))
+	return code==0 and a[0]==0.5 and b[0]==2.0

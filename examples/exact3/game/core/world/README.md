@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 19,058 lines of oracle code include the Rust observers, K replay driver,
+Its 19,077 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -575,24 +575,22 @@ and four refuses revision overflow. This specialization has a
 local clock for guarded writes. It does not update the generic
 Store or support simultaneous structural edits.
 
-## Last complete group receipt
+## World receipt on 3214567e
 
-The [checked-in receipt](evidence.json) covers the 14:43 snapshot
-at b7979ac57 on compiler 9d7587d8. Both targets approved 804 of
-1,474 sites and retained 670 checks. The group run compared 26,077
-events per arm across 169 three-arm tests and rejected 585 edits.
-All 41 adapter bypasses failed their controls. The 35 scratch
-boundary observations include three frames. The staged comparison
-covers six hashes and both 524-byte saves.
-The core suite passed 887 cases with 19 ignored. Drift passed 16.
-The replaced adapter also matched six resource probes, four
-capability probes and one comparison of retained resources.
+The [checked-in receipt](evidence.json) covers the 03:17 UTC World
+run with the adapter and scratch replay stages rerun after repairs.
+Both targets approved 2,607 of 5,084 sites and retained 2,477 checks.
+The group compared 30,982 events per arm across 283 three-arm tests
+and rejected 1,024 seeded edits. All 98 adapter bypasses failed their
+controls. Core passed 887 cases with 19 ignored. Drift passed 16.
+The adapter matched six resource probes, four capability probes and
+one comparison of retained resources.
 
-Later additions include two Drift save forms, the distance
-cache and first presentation, required Transform diagnostics,
-ordinary Twins traversal and the ignored scratch input. Their
-focused results stay out of coverage.csv until the next complete
-group run at a revision containing them.
+The latest claims include dense checkpoint rewinds, both Drift save
+forms, the distance cache and first presentation, ordinary Twins
+traversal, copy attribution and the scratch histories. The five
+newly replayed test paths still depend on Rust for the surrounding
+simulation. See [coverage.csv](coverage.csv) for the limits.
 
 ## Dense checkpoint replay
 
