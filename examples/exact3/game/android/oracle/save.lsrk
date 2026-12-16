@@ -84,3 +84,13 @@ pub fn test_ga_save_refusals() -> bool:
 	s=ga_begin(mode: 2, local: seq, offer: seq)
 	s.request=4
 	return ga_save(state: s, reply: 1, value: no).error==20
+
+pub fn test_ga_short_header() -> bool:
+	if ga_header(b"\x89EXSAVE\n012345678901234").valid: return false
+	let no=ga_none()
+	let zero=GaSeq(mount: 0, serial: 0, valid: true)
+	var s=ga_begin(mode: 0, local: no, offer: no)
+	s.request=3
+	if ga_save(state: s, reply: 0, value: zero).request!=5: return false
+	s.request=16
+	return ga_save(state: s, reply: 0, value: no).request==0

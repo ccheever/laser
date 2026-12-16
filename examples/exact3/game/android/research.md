@@ -74,3 +74,18 @@ sequence numbers after publishing. Edge tie breaks, retry, wake and
 notice decisions have private control tests. The Rust pump still owns
 its outbox, lease references, wake synchronization, callback execution,
 removal retries and drive loop. Those paths are mixed integration.
+
+## Input
+
+The adapter lends the batch and fixed queue rows to K. K owns the live
+length, coalescing, hold credits, keyboard contact compaction, deferred
+focus gain, active pointer and controller reservations. Rust maintains
+the sparse table and stores opaque contact vectors. The injected cost
+callbacks in the private unit tests retain their original Rust types.
+The shell distance and reservation implementation is vendored with its
+libm roots dependency. Invalid controller samples do not reach the queue.
+The replay compares 36-byte input and output records, including the
+queue length, active ID and holds after each command. A first replay
+incorrectly passed unused payloads with controller removal. All arms
+disagreed with its zeroed return fields. Encoding the actual removal
+variant without unrelated fields fixed this harness error.

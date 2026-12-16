@@ -15,11 +15,11 @@ work = Path(tempfile.mkdtemp(prefix='android-'))
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = env['LASER']
 evidence = {'host': platform.platform(), 'commands': []}
-dependencies = {'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
+dependencies = {'input':['vendor/base/libm/roots','vendor/android/shell/view','vendor/android/shell/input'],'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12}
+modules = dependencies['input']+dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','host','input']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -118,7 +118,7 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1

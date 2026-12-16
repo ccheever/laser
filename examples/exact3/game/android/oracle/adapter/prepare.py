@@ -64,6 +64,10 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
     save=src/'save.rs'
     original=(tree/'game/android/src/save.rs').read_text()
     save.write_text(save.read_text()+original[original.index('#[cfg(any(target_os'):])
+    path=src/'input.rs'
+    original=(tree/'game/android/src/input.rs').read_text()
+    prefix=original[:original.index('#[derive(Clone, Copy, Debug)]\nstruct ActivePointer')]
+    path.write_text(prefix+path.read_text()+original[original.rindex('#[cfg(test)]'):])
     adapt()
     for path in (tree/'game/android').rglob('*.rs'):
         if 'tests' in path.parts or path.name.endswith('_tests.rs'):

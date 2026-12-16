@@ -42,3 +42,52 @@ record GaSave:
 record GaPicture:
 	id: u64
 	kind: u32
+
+record GaInput:
+	n: u32
+	touches: u32
+	keys: u32
+	pads: u32
+	drops: u64
+	density: f32
+	active: i32
+	x: f32
+	y: f32
+	ox: f32
+	oy: f32
+	resumed: bool
+	window: bool
+	focused: bool
+	told: bool
+	waiting: bool
+	gain: u64
+	wall: u64
+
+record GaEvent:
+	time: u64
+	wall: u64
+	tag: u32
+	device: i32
+	index: u32
+	value: u32
+	x: f32
+	y: f32
+
+record GaSample:
+	time: u64
+	id: i32
+	x: f32
+	y: f32
+
+record GaPoint:
+	x: f64
+	y: f64
+	origin: f64
+	ratio: f64
+	view: u32
+
+record GaRing:
+	capacity: u64
+	slot: u64
+	lost: u64
+	overwrite: bool

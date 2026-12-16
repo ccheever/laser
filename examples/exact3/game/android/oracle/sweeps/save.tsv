@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+save.lsrk	8	1	bytes.len<24	true	refused	2	if bytes.len<24: return ga_none()
+save.lsrk	8	1	bytes.len<24	false	refused	2	if bytes.len<24: return ga_none()
+save.lsrk	16	1	<	<=	refused	0	for i in 0..<8:
+save.lsrk	20	1	true	false	refused	3	return true
+save.lsrk	35	1	false	true	refused	2	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	35	1	base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0	false	refused	2	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	38	1	pair	false	refused	3	if pair:
+save.lsrk	38	1	pair	true	refused	4	if pair:
+save.lsrk	39	1	base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0	false	refused	2	if base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	44	1	not right.valid	true	refused	3	if not right.valid: return left.valid
+save.lsrk	44	1	not right.valid	false	refused	4	if not right.valid: return left.valid
+save.lsrk	45	1	left.mount!=right.mount	true	refused	2	if left.mount!=right.mount: return left.mount>right.mount
+save.lsrk	53	1	mode==0	true	refused	2	if mode==0: request=2
+save.lsrk	59	1	s.mode==1	false	refused	2	if s.mode==1: s.request=9
+save.lsrk	61	1	ga_newer(left: s.local, right: s.latest)	false	refused	3	if ga_newer(left: s.local, right: s.latest): s.latest=s.local
+save.lsrk	62	1	ga_newer(left: s.offer, right: s.latest)	false	refused	2	if ga_newer(left: s.offer, right: s.latest): s.request=13
+save.lsrk	73	1	==	!=	refused	2	if q==1 and reply==3:
+save.lsrk	79	1	q==1	true	refused	5	if q==1:
+save.lsrk	79	1	==	!=	refused	3	if q==1:
+save.lsrk	81	1	==	!=	refused	2	if s.mode==3: s.request=15
+save.lsrk	81	1	s.mode==3	false	refused	3	if s.mode==3: s.request=15
+save.lsrk	88	1	q==3	true	refused	2	else if q==3:
+save.lsrk	89	1	reply==1	false	refused	2	if reply==1:
+save.lsrk	89	1	reply==1	true	refused	3	if reply==1:
+save.lsrk	96	1	ga_newer(left: value, right: s.latest)	true	refused	3	if ga_newer(left: value, right: s.latest):
+save.lsrk	99	1	q==4	true	refused	3	else if q==4:
+save.lsrk	99	1	==	!=	refused	3	else if q==4:
+save.lsrk	100	1	reply==1	true	refused	4	if reply==1: return ga_persisted(s)
+save.lsrk	105	1	q==5	false	refused	2	else if q==5: s.request=6
+save.lsrk	106	1	==	!=	refused	3	else if q==6: s.request=7
+save.lsrk	107	1	q==7	true	refused	2	else if q==7: s.request=8
+save.lsrk	107	1	==	!=	refused	4	else if q==7: s.request=8
+save.lsrk	109	1	==	!=	refused	2	else if q==9: s.request=10
+save.lsrk	110	1	==	!=	refused	3	else if q==10:
+save.lsrk	110	1	q==10	false	refused	3	else if q==10:
+save.lsrk	111	1	and	or	refused	3	if reply==0 and not value.valid:
+save.lsrk	115	1	value.mount>highest	true	refused	2	if value.mount>highest: highest=value.mount
+save.lsrk	122	1	q==13	false	refused	3	else if q==13: s.request=14
+save.lsrk	123	1	==	!=	refused	3	else if q==14: s.latest=s.offer
+save.lsrk	124	1	q==15	true	refused	2	else if q==15: s.request=16

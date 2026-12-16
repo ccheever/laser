@@ -1,2 +1,4 @@
 file	line	change	reason
 vulkan.lsrk	7	128 to 129	The mask already includes bit zero through 1 so OR gives the same bits.
+pump.lsrk	48	> to >=	Subtracting equal timestamps produces the same zero as the default.
+pump.lsrk	49	< to <=	Selecting either argument on equality gives the same minimum.
