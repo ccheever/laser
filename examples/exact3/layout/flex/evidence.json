@@ -8,7 +8,7 @@
   "combined": {
     "command": "./check.sh",
     "report": "vendor/link.json",
-    "sha256": "a87c766beddc75be9357870cb8a8ff787c61bc28fd0b6d6abe3b01dda2cc9e73",
+    "sha256": "019f58d89f62c7fa02d621d10e7e8094168f579c014f91445fd9306fc5ebcb70",
     "checks": {
       "item": {
         "command": "item/check.sh",
@@ -44,8 +44,8 @@
       }
     },
     "targets": {
-      "native64": 3454,
-      "wasm32": 3423
+      "native64": 3457,
+      "wasm32": 3426
     },
     "schema": 1,
     "projections": 2
