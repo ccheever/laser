@@ -63,6 +63,9 @@ fn record_verify_b1_promotion(
         put(&mut v, &["F", msg]);
         errors.next();
     }
+    // A final map lookup loses overwritten statuses. Ask stock Rust
+    // about each occurrence, then verify the final map independently.
+    let mut folded = std::collections::BTreeMap::new();
     for cell in c {
         let id = format!(
             "{}:{}:{}:{}",
@@ -71,7 +74,10 @@ fn record_verify_b1_promotion(
             cell.slice,
             cell.target.as_str()
         );
-        match &r.statuses[&id] {
+        let single = verify_b1_promotion(t, std::slice::from_ref(cell), e);
+        let status = &single.statuses[&id];
+        folded.insert(id.clone(), status.clone());
+        match status {
             SliceQualificationStatus::Qualified { receipt_class } => {
                 put(&mut v, &["Q", &id, class(*receipt_class)]);
                 continue;
@@ -83,6 +89,7 @@ fn record_verify_b1_promotion(
         };
         put(&mut v, &["F", errors.next().unwrap()]);
     }
+    assert_eq!(folded, r.statuses);
     assert!(errors.next().is_none());
     emit(2, evidence(t, e, None, c), v);
     for a in e.unattended_receipts.iter().chain(&e.verified_attestations) {
@@ -304,5 +311,91 @@ fn main() {
     record_verify_b1_promotion(&t, &[cell], &e);
     e.single_signer_verified = false;
     record_verify_beta_roster(&["z", "z", "a"], &t, &e);
+    repeated_promotion();
 }
 use std::collections::BTreeSet;
+
+// Audit B1. The OAuth key occurs four times with different expected
+// digests. The public map retains just the final write.
+fn repeated_promotion() {
+    let digest = "a".repeat(64);
+    let row = |name: &str, target: Target, status| SupportRow {
+        package_id: name.into(),
+        provider: "pv".into(),
+        slice: "s".into(),
+        target,
+        min_os: None,
+        predicates: vec![],
+        receipt_class: ReceiptClass::Unattended,
+        target_schema_digest: digest.clone(),
+        status,
+    };
+    let supported = || DeclaredSupportStatus::Supported {
+        binding: "x".into(),
+    };
+    let table = HostSupportTable {
+        rows: vec![
+            row("@exact/device", Target::Ios, supported()),
+            row("@exact/oauth", Target::Ios, supported()),
+            row(
+                "@exact/oauth",
+                Target::Web,
+                DeclaredSupportStatus::DeclaredRefusal {
+                    reason: "no web".into(),
+                },
+            ),
+        ],
+    };
+    let receipt = |name: &str, passed| SliceReceipt {
+        package_id: name.into(),
+        passed,
+        baked_release_driven_externally: true,
+        destroy_verified: true,
+        two_session_isolated: true,
+        trace_parity_passed: true,
+        key: QualificationKey {
+            target_schema_digest: digest.clone(),
+            target_impl_digest: digest.clone(),
+            provider: "pv".into(),
+            capability_slice: "s".into(),
+            target: Target::Ios,
+            os_version: String::new(),
+            suite_version: String::new(),
+            receipt_class: ReceiptClass::Unattended,
+        },
+    };
+    let e = HourlyModuleEvidence {
+        commit: String::new(),
+        record_sha256: "A".repeat(64),
+        single_signer_verified: true,
+        unattended_receipts: vec![
+            receipt("@exact/device", true),
+            receipt("@exact/oauth", false),
+        ],
+        verified_attestations: vec![],
+    };
+    let cell = |name: &str, target: Target, expected: &str| RequiredSliceCell {
+        package_id: name.into(),
+        provider: "pv".into(),
+        slice: "s".into(),
+        target,
+        expected_impl_digest: expected.into(),
+    };
+    let mut cells = vec![
+        cell("@exact/device", Target::Ios, &digest),
+        cell("@exact/unknown", Target::Ios, "missing"),
+        cell("@exact/oauth", Target::Web, &digest),
+        cell("@exact/unknown", Target::Ios, &digest),
+    ];
+    for key in [&digest[..], "short", "0123456789abcdef", &digest[..]] {
+        cells.push(cell("@exact/oauth", Target::Ios, key));
+    }
+    let verdict = record_verify_b1_promotion(&table, &cells, &e);
+    assert_eq!(verdict.statuses.len(), 4);
+    assert_eq!(verdict.failures.len(), 8);
+    // Check both orders when an overwritten cell was qualified.
+    cells[1] = cell("@exact/device", Target::Ios, "missing");
+    record_verify_b1_promotion(&table, &cells[..2], &e);
+    cells.swap(0, 1);
+    record_verify_b1_promotion(&table, &cells[..2], &e);
+}
