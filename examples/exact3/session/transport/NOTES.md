@@ -9,8 +9,8 @@ matched 1,000,000 calls including the complete refusal transcripts.
 Client still needs an API Answer projection that retains all variant
 payloads, transfers a matching result to Engine and spells an unexpected
 answer exactly as Rust Debug. The log accepts the resulting text but
-cannot derive it from a foreign Answer. Session API send and receive
-and Engine conversions still run in Rust. Each message or checkpoint
+cannot derive it from a foreign Answer. Session API request writes,
+serde_json reply decoding and Engine conversions still run in Rust. Each message or checkpoint
 must fit one u32 slice. The shared directory removes the aggregate
 byte constraint.
 
@@ -23,8 +23,12 @@ For SES_TRANSPORT in checks/oracle/adapter, also link libline.a from
 the native owner build and expose its generated host module and the
 Send declaration in ses_bindings. The combined normal archive supplies
 the ordinary functions. The current checks installer copies the adapter
-files but its regular library has no native owner host module. See
-oracle/run.py and oracle/adapter/install.py for the two build steps.
+files but its regular library has no native owner host module. Also link libframe.a and
+export host_receive and host_problem from the generated frame module.
+See oracle/run.py, oracle/registry.py and oracle/adapter/install.py.
+The default group check now writes the live evidence into
+$CARGO_TARGET_DIR/transport_k/evidence.json. Please read that output
+in the isolated runner. The checked-in copy is a published snapshot.
 
 under_session_root.canonical uses shared/root_choice.lsrk. The transport
 adapter submits the ticket issued by ses_root_begin and returns the

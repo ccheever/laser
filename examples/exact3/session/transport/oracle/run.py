@@ -71,8 +71,10 @@ def main():
     global phase
     if mode not in ("replay","replay-calls"):
         report["sweeps"]=verify()
-        report["harness_sha256"]={str(p):sha(p) for p in sorted([Path("check.sh"),Path("environment.sh"),*Path("oracle").rglob("*"),*Path("vendor/host/oracle").rglob("*")])
-                                  if p.suffix in (".rs",".py",".js",".sh")}
+        helpers=[Path("check.sh"),Path("environment.sh"),*Path("oracle").rglob("*"),
+                 *Path("vendor/host/oracle").rglob("*")]
+        report["harness_sha256"]={str(p):sha(p) for p in sorted(helpers)
+                                  if p.suffix in (".rs",".py",".js",".sh",".lsrk")}
         for f in sorted(Path("vendor/host").rglob("*.lsrk")):
             original=Path("../host")/f.relative_to("vendor/host")
             if Path("../host").exists():
@@ -114,6 +116,9 @@ def main():
         with (dest/"transport.rs").open("a") as out:
             bindings=(native/"line.rs").read_text()
             out.write("\n"+bindings[bindings.index("pub mod host {"):])
+        from registry import build_frame,check_timing
+        build_frame(run,dest,laser)
+        report[phase]["host_timing"]=check_timing(run,dest,laser)
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
     if mode not in ("replay","k-only"):

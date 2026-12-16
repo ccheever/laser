@@ -1,4 +1,4 @@
-"""Supplement the transport run with the host group's K lease implementation."""
+"""Build the vendored host reply reader and supplemental lease registry."""
 import json
 import os
 from pathlib import Path
@@ -8,21 +8,45 @@ import shutil
 from counts import totals
 
 
-def build_registry(run,dest,laser):
+def build_host(run,dest,laser,name):
     host=Path("vendor/host")
     files=sorted(p for p in Path("vendor/base").glob("*.lsrk") if p.stem!="checksum")
     files+=sorted((host/"vendor").rglob("*.lsrk"))+sorted(host.glob("*.lsrk"))
     chunks=[]
     for f in files:
         src=re.sub(r"(?m)^from .*\n","",f.read_text()).replace("pub record ","record ")
-        if f.name!="lease.lsrk":
+        if name!="registry" or f.name!="lease.lsrk":
             # Share one linker namespace with transport's public base routines.
             src=src.replace("@export_abi\n","").replace("pub fn ","fn ")
+        if name=="frame" and f.name=="lib.lsrk":
+            for entry in ("host_receive","host_problem"):
+                assert src.count("fn "+entry+"(")==1
+                src=src.replace("fn "+entry+"(","pub fn "+entry+"(")
         chunks.append(src)
-    impl=dest/"registry.lsrk"
+    impl=dest/f"{name}.lsrk"
     impl.write_text("\n".join(chunks))
     run(laser,"build",impl,"--lean","--release","--emit-abi",dest,
-        "--static-lib",dest/"libregistry.a")
+        "--static-lib",dest/f"lib{name}.a")
+
+
+def build_registry(run,dest,laser):
+    build_host(run,dest,laser,"registry")
+
+
+def build_frame(run,dest,laser):
+    build_host(run,dest,laser,"frame")
+    with (dest/"transport.rs").open("a") as out:
+        out.write("\nmod frame {\n"+(dest/"frame.rs").read_text()+"\n}\n")
+        out.write("pub use frame::{host_receive,host_problem};\n")
+
+
+def check_timing(run,dest,laser):
+    suite=dest/"timing.lsrk"
+    suite.write_text((dest/"frame.lsrk").read_text()+Path("oracle/timing.lsrk").read_text())
+    stats=json.loads(run(laser,"test",suite,"--json").stdout)
+    assert stats["ok"] and stats["passed"]==1
+    assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    return dict(passed=stats["passed"],arms=stats["arms"])
 
 
 def check_registry(run,work,dest,section):

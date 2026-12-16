@@ -1,0 +1,8 @@
+
+pub fn test_ses_transport_ms() -> bool:
+	var w=HostWriter(at: 0,failed: false)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if not host_ms(edit w:, edit dst: dst.as_mut_slice(), seconds: 1.0e307): return false
+	if w.at!=4 or not dst.as_slice().eq_at(0,b"null"): return false
+	if not host_ms(edit w:, edit dst: dst.as_mut_slice(), seconds: 0.125): return false
+	return w.at==9 and dst.as_slice().eq_at(4,b"125.0")
