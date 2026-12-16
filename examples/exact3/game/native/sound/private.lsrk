@@ -1,0 +1,67 @@
+pub fn test_command_budget() -> bool:
+	if not ns_hand(commands:1024,done:8,n:8): return false
+	if ns_hand(commands:1024,done:8,n:9): return false
+	if ns_hand(commands:1025,done:0,n:0): return false
+	return ns_hand(commands:1,done:2,n:1024)
+
+pub fn test_lifecycle() -> bool:
+	if ns_system(opening:true,joins:false)!=0: return false
+	if ns_system(opening:true,joins:true)!=2: return false
+	if ns_system(opening:false,joins:true)!=1: return false
+	if ns_pause_error(failed:false,kept:false): return false
+	if ns_pause_error(failed:true,kept:true): return false
+	if not ns_pause_error(failed:true,kept:false): return false
+	if ns_platform(xrun:true,denied:false) or ns_platform(xrun:false,denied:true): return false
+	if not ns_platform(xrun:false,denied:false): return false
+	if ns_started(current:0,generation:1,ok:true): return false
+	return ns_started(current:0,generation:1,ok:false) and ns_started(current:1,generation:1,ok:true)
+
+pub fn test_recording() -> bool:
+	if ns_record(pausable:false,on:true,active:false)!=0: return false
+	if ns_record(pausable:false,on:false,active:true)!=2: return false
+	if ns_call(format:false,paused:false,active:true,closing:true)!=0: return false
+	if ns_call(format:true,paused:false,active:true,closing:true)!=1: return false
+	if ns_call(format:true,paused:false,active:false,closing:false)!=0: return false
+	if ns_call(format:true,paused:false,active:false,closing:true)!=2: return false
+	if ns_keep(before:7,after:9,frames:4,channels:6)!=12: return false
+	if ns_keep(before:8,after:19,frames:3,channels:2)!=6: return false
+	return ns_accept(current:3,generation:3) and not ns_accept(current:3,generation:1)
+
+pub fn test_queue() -> bool:
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:true)!=3: return false
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:false,alone:true)!=1: return false
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:false)!=1: return false
+	if not ns_open(queued:false,retry:0,suspended:false): return false
+	if ns_open(queued:true,retry:0,suspended:false): return false
+	if ns_open(queued:false,retry:1,suspended:false): return false
+	if ns_open(queued:false,retry:0,suspended:true): return false
+	if ns_retry(0)!=0 or ns_retry(120)!=119 or ns_retry(1)!=0: return false
+	if ns_end(tick:3,late:true)!=4 or ns_end(tick:3,late:false)!=3: return false
+	if ns_suspend(on:true,queued:true)!=3 or ns_suspend(on:false,queued:false)!=0: return false
+	if ns_action(suspended:true,unsuspended:true) or ns_action(suspended:false,unsuspended:false): return false
+	if not ns_action(suspended:true,unsuspended:false): return false
+	if ns_told(current:2,generation:1,untagged:false,queued:true,ready:true,event:1,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:1,untagged:true,queued:true,ready:true,event:1,reported:false,panic_loss:true)!=5: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:false,ready:false,event:1,reported:false,panic_loss:true)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:true,ready:true,event:2,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:false,ready:false,event:2,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:true,ready:false,event:3,reported:false,panic_loss:false)!=3: return false
+	return ns_told(current:2,generation:2,untagged:false,queued:true,ready:false,event:3,reported:true,panic_loss:false)==4
+
+pub fn test_buffers() -> bool:
+	var a:FixedArray[f32,2]=fixed_new()
+	var b:FixedArray[f32,3]=fixed_new()
+	b[2]=1.0
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:0,stride:1,silent:false,swap:false,suspended:false): return false
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:0,silent:false,swap:false,suspended:false): return false
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:1,silent:false,swap:false,suspended:false): return false
+	if not ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:2,stride:1,silent:false,swap:false,suspended:false): return false
+	if b[2]!=1.0: return false
+	if not ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:1,silent:false,swap:false,suspended:true): return false
+	if b[2]!=0.0: return false
+	if ns_count(group:0,index:4)!=4 or ns_count(group:1,index:2)!=36: return false
+	if ns_count(group:2,index:3)!=43 or ns_count(group:3,index:0)!=46: return false
+	if ns_stride(arrived:9,next:2,backlog:false)!=1: return false
+	if ns_stride(arrived:1,next:2,backlog:true)!=1: return false
+	if ns_stride(arrived:4,next:2,backlog:true)!=1: return false
+	return ns_stride(arrived:5,next:2,backlog:true)==2
