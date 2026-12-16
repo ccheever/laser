@@ -139,3 +139,55 @@ fn sharing(file:&File){
         check(62,d,x,y,z,components[1].view.clone());
     }
 }
+
+fn share_jobs(file:&File){
+    let mut f=file.clone();
+    let c=&mut f.components[1];
+    let s=Span::point(8,2);
+    c.props.push(Param{name:"tap".into(),ty:Some(TypeExpr::Action(None,s)),span:s});
+    let args=vec!["active","tap","unknown"].into_iter().map(|name|Attr{
+        name:name.into(),value:Expr::Ident(name.into(),s),span:s,written:true
+    }).collect::<Vec<_>>();
+    let expected=args.iter().filter(|a|c.props.iter().any(|p|p.name==a.name&&!p.ty.as_ref().is_some_and(is_action)))
+        .map(|a|a.value.clone()).collect::<Vec<_>>();
+    let view=vec![Node::Use{name:c.name.clone(),args,children:vec![],span:s}];
+    let mut d=Doc::new();
+    let x=d.put(&view);
+    let y=d.row(1,0,&[]);
+    let z=d.put(&f);
+    check(66,d,x,y,z,expected);
+}
+
+fn visit_rows(){
+    for mode in 0..4{
+        let mut f=parse("routes nav:\n  home \"/\" Feed\ncomponent App:\n  view:\n    outlet\ncomponent Feed:\n  resource rows = fetch(cursor)\n    pages cursor: string\n    next page => some(page)\n    limit 3\n    as shape string\n  view:\n    text rows.length.toString()\n").unwrap();
+        let c=&mut f.components[1];
+        let r=&mut c.resources[0];
+        let s=r.span;
+        if mode!=0 {r.pages=None;r.args.clear();}
+        if mode==2 {r.keep=true;}
+        let mut reads=vec![];
+        if mode==3 {
+            reads.push("local#1".to_owned());
+            r.args.push(Expr::Ident("local".into(),s));
+            c.states.push(Binding{name:"local".into(),expr:Expr::Bool(false,s),span:s});
+        }
+        let (ex,errors)=inline::expand_checked(&f,true);
+        let sp=ex.instances[1].span.unwrap();
+        for op in [67,68]{
+            let mut d=Doc::new();
+            let file=d.put(&f);
+            let x=d.row(1,0,&[]);
+            let c=d.at(d.at(file,26),1);
+            let n=d.put(&Node::Use{name:"Feed".into(),args:vec![],children:vec![],span:sp});
+            let empty=d.row(1,0,&[]);
+            let frame=d.row(0,0,&[empty,empty,0,x,0,empty,1,0,1,file,empty]);
+            let args=[d.text("home"),d.text("@e"),0,1];
+            let visit=d.row(0,0,&args);
+            let y=d.row(0,0,&[c,n,frame,visit,1,empty,empty]);
+            let z=d.list(&reads);
+            if op==67{check(op,d,x,y,z,ex.root.resources.clone());}
+            else{check(op,d,x,y,z,errors.clone());}
+        }
+    }
+}

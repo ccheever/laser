@@ -64,5 +64,8 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==58: result=cs_in_body_done(edit a:, plan: x)
   else if op==59: result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
   else if op==60: result=cs_in_share_jobs(edit a:, nodes: x, actions: y, file: z)
+  else if op==63: result=cs_in_visit_start(edit a:, prepared: x, input: y)
+  else if op==64: result=cs_in_visit_names(edit a:, prepared: x, plan: y)
+  else if op==65: result=cs_in_visit_finish(edit a:, prepared: x, input: y, plan: z)
   if a[0]==0: return CS_NONE
   return result

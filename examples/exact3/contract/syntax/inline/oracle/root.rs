@@ -18,12 +18,12 @@ fn typed_args(expr:&Expr,file:&File){
     let s=Span::point(13,17);
     let none=Expr::None(s);
     let empty=Expr::List(vec![],s);
-    let vars=vec![expr.clone(),empty.clone(),none.clone(),Expr::Some(Box::new(none.clone()),s),
+    let vars=vec![expr.clone(),Expr::Unary(UnOp::Not,Box::new(none.clone()),s),empty.clone(),none.clone(),Expr::Some(Box::new(none.clone()),s),
         Expr::Ident("a".into(),s),Expr::Typed(Box::new(empty),TypeExpr::Infer(s),s),
         Expr::Arrow{params:vec![],body:Box::new(none),span:s}];
     for e in &vars {one(39,e,untyped_leaf(e));}
     for ty in [TypeExpr::Named("number".into(),s),TypeExpr::Action(None,s),
-        TypeExpr::List(Box::new(TypeExpr::Enum(vec!["a".into()],s)),s)]{
+        TypeExpr::Option(Box::new(TypeExpr::Enum(vec!["a".into()],s)),s),TypeExpr::List(Box::new(TypeExpr::Enum(vec!["a".into()],s)),s)]{
         let mut c=file.components[1].clone();
         c.props[0].ty=Some(ty);
         let types=BTreeMap::from([(c.name.clone(),vec![(c.props[0].name.clone(),c.props[0].ty.clone())])]);

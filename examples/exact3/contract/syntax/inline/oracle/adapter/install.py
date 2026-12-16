@@ -293,3 +293,13 @@ replace('use_node','share_instance_props',(here/'share.rs').read_text())
 p=src/'inline/use_node.rs'
 s=p.read_text()
 p.write_text(s[:s.index('/// Sharing stays')]+s[s.index('// The least fixed point'):])
+p=src/'inline/use_node.rs'
+s=p.read_text()
+i=s.index('    let mut child_subst:BTreeMap')
+j=s.index('    let called:',i)
+decls=s[i:j]
+s=s[:i]+s[j:]
+i=s.index('    // Visit-owned resources')
+j=s.index('    let resolve =',i)
+s=s[:i]+(here/'visits.rs').read_text()+decls+s[j:]
+p.write_text(s)

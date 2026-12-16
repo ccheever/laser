@@ -11,8 +11,32 @@ fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
   if a[0]==0: return CS_NONE
   return cs_norm_get(a:, x: plan, i: column)
 
-@export_abi
-pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+fn cs_in_visit_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==66:
+    let groups=cs_in_share_jobs(edit a:, nodes: x, actions: y, file: z)
+    let items=cs_norm_ls0(edit a:)
+    for j in 0..<cs_norm_len(a:, x: groups):
+      let jobs=cs_norm_get(a:, x: groups, i: j)
+      for i in 0..<cs_norm_len(a:, x: jobs):
+        let task=cs_norm_get(a:, x: jobs, i:)
+        cs_norm_push(edit a:, x: items, value: cs_norm_get(a:, x: cs_in_first(a:, x: task), i: cs_in_second(a:, x: task)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==67 or op==68:
+    let c=cs_in_first(a:, x: y)
+    let prepared=cs_in_prepared(edit a:, c:, node: cs_in_second(a:, x: y), frame: cs_norm_get(a:, x: y, i: 2))
+    let plan=cs_in_visit_start(edit a:, prepared:, input: y)
+    let tasks=cs_norm_get(a:, x: plan, i: 4)
+    for i in 0..<cs_norm_len(a:, x: tasks):
+      let task=cs_norm_get(a:, x: tasks, i:)
+      let r=cs_in_first(a:, x: task)
+      cs_norm_set(edit a:, x: task, i: 2, v: cs_norm_get(a:, x: r, i: 2))
+      cs_norm_set(edit a:, x: task, i: 3, v: cs_norm_get(a:, x: r, i: 10))
+      cs_norm_set(edit a:, x: task, i: 4, v: z)
+    let rows=cs_in_visit_finish(edit a:, prepared:, input: y, plan:)
+    if a[0]==0: return CS_NONE
+    if op==68: return x
+    return rows
   if op==61:
     let result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
     if a[0]==0: return CS_NONE
@@ -25,6 +49,9 @@ pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     let _=cs_in_body_done(edit a:, plan:)
     if a[0]==0: return CS_NONE
     return cs_norm_get(a:, x: cs_in_second(a:, x: cs_in_first(a:, x: plan)), i: 16)
+  return CS_NONE
+
+fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
   if op==50:
     let _=cs_in_preflight(edit a:, node: x, input: y, errors: z)
     if a[0]==0: return CS_NONE
@@ -53,10 +80,16 @@ pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     if pair==0: return 0
     return 1+cs_in_second(a:, x: pair)
   if op==54 or op==55:
-    let result=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+    let result=cs_in_apply(op: 49, x:, y:, z:, edit a:)
     if a[0]==0: return CS_NONE
     if op==54: return cs_norm_get(a:, x: z, i: 3)
     return cs_norm_get(a:, x: result, i: 2)
+  return CS_NONE
+
+@export_abi
+pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
+  if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
   if op==46:
     let plan=cs_in_initialize(edit a:, file: x)
     if a[0]==0: return CS_NONE

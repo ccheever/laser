@@ -110,6 +110,8 @@ fn main(){
     root_cases(&file);
     preparation(&file);
     sharing(&file);
+    share_jobs(&file);
+    visit_rows();
     typed_args(&all,&file);
     action_cases(&file,&body,&all);
     let mut f=file;
