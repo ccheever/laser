@@ -658,3 +658,20 @@ uses the shared sorted links and known modules. The World provider
 still supplies the opaque Joint3D rows and the adapter stores
 their values in Rust vectors while the directory uses ordinals.
 The persistent provider maps remain open.
+
+## Edited joint and transform names
+
+Broad uses P3JointSample in marked.lsrk until the joint provider can
+lend the full published row. The comparison checks each endpoint,
+anchor and scalar in order and uses IEEE equality. A matching row
+with a new generation still counts as edited. The K directory must
+supply both endpoints from the previous sample before adding either
+endpoint of its replacement. The same physical slot may appear
+more than once in the input. Growing the list cannot change which
+rows are examined for owed endpoints.
+
+The dirty traversal in dirty.lsrk receives link and pose names
+separately. It preserves the stack order of children. The ancestor
+test still gets its live children and components from World. The
+adapter retains the stack of intermediate ancestor visits. Rust
+also owns the saved revision and the joint loans between refreshes.

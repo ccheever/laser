@@ -1,0 +1,63 @@
+// The World supplies one immutable sample for each marked entity.
+// Track physical indices independently of generation so a removed
+// or reused slot still owes the endpoints last read at that index.
+record P3JointSample:
+	row: P3JointInput
+	ax: f32
+	ay: f32
+	az: f32
+	bx: f32
+	by: f32
+	bz: f32
+	rest: f32
+	hertz: f32
+	damping: f32
+
+fn p3_broad_joint_equal(a, b: P3JointSample) -> bool:
+	if a.row.first!=b.row.first or a.row.second!=b.row.second: return false
+	if a.ax!=b.ax or a.ay!=b.ay or a.az!=b.az: return false
+	if a.bx!=b.bx or a.by!=b.by or a.bz!=b.bz: return false
+	return a.rest==b.rest and a.hertz==b.hertz and a.damping==b.damping
+
+@export_abi
+fn p3_broad_joint_changes(current: bool, override: u32, old, marked: Slice[P3JointSample], before, count: u32, edit changed: Slice[u32]) -> u32:
+	facets fuel
+	if before>old.len or count>marked.len or count>changed.len or override>2: return 0xffffffff
+	var rows: Arena[P3JointLink]=arena_new(0)
+	for i in 0..<before:
+		if not rows.push(p3_joint_link(row: old[i].row, slot: i)): return 0xffffffff
+	var n: u32=0
+	for j in 0..<count:
+		let next=marked[j]
+		let index=as_u32(next.row.entity>>32)
+		let at=p3_known_find(rows:, index:)
+		var equal=false
+		if at<rows.len:
+			equal=p3_broad_joint_equal(a: old[at], b: next)
+		let same=p3_known_same(rows:, index:, current:, present: next.row.present==1, entity: next.row.entity, equal_value: equal)
+		if override==2 or (override==0 and same): continue
+		changed[n]=index
+		n+=1
+	return n
+
+@export_abi
+fn p3_broad_joint_owed(old, dirty: Slice[P3JointInput], before, count: u32, edit owed: Slice[u32]) -> u32:
+	facets fuel
+	if before>old.len or count>dirty.len or count>owed.len/4: return 0xffffffff
+	var rows: Arena[P3JointLink]=arena_new(0)
+	for i in 0..<before:
+		if not rows.push(p3_joint_link(row: old[i], slot: i)): return 0xffffffff
+	var n: u32=0
+	for j in 0..<count:
+		let row=dirty[j]
+		let at=p3_known_find(rows:, index: as_u32(row.entity>>32))
+		if at<rows.len:
+			let previous=rows.at(at)
+			owed[n]=as_u32(previous.first>>32)
+			owed[n+1]=as_u32(previous.second>>32)
+			n+=2
+		if row.present==1:
+			owed[n]=as_u32(row.first>>32)
+			owed[n+1]=as_u32(row.second>>32)
+			n+=2
+	return n

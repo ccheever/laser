@@ -47,6 +47,26 @@ def sample(adapter=None,skip=False):
             b=raw.index("        let mut list = std::mem::take(&mut self.joints);",a)
             checks=raw[a:b].replace("match &joints","match read").replace("l.max_entity_slots","limit")
             observer=observer.replace("// ORIGINAL JOINT CHECKS",checks)
+            # Compare the marked joint path on its original World reads.
+            left=raw.index("    fn same_joint(")
+            right=raw.index("    /// The indices a refresh",left)
+            compare=raw[left:right].replace("    fn same_joint(", "    pub(super) fn same_joint(")
+            start=raw.index("            for i in 0..old.len() {",right)
+            end=raw.index("        }\n        sort_unique(old);",start)
+            body=compare+"""
+    pub(super) fn changed_joints(&self,w:&World,marks:&engine::Marks<'_>,ids:impl Iterator<Item=u32>,out:&mut Vec<u32>){
+        out.extend(ids.filter(|&id| !self.same_joint(w,marks,id)));
+    }
+    pub(super) fn joint_owed(&self,w:&World,marks:&engine::Marks<'_>,old:&mut Vec<u32>){
+"""+raw[start:end]+"    }\n"
+            walk=raw[raw.index("            while let Some(id) = walk.pop()"):raw.index("        // A joint whose row is edited")]
+            body+="""
+    pub(super) fn collect_dirty(w:&World,marks:&engine::Marks<'_>,links:&[u32],poses:&[u32],old:&mut Vec<u32>){
+        let mut walk=links.to_vec();
+        walk.extend_from_slice(poses);
+"""+walk
+            raw=raw[:left]+body+raw[right:]
+            (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():

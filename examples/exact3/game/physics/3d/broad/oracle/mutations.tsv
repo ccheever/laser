@@ -89,7 +89,7 @@ incidence_lower@incidence	if b>top:	if b<top:
 incidence_shrink@incidence	if top<current:	if top>current:
 incidence_extent@incidence	return top+1	return top
 incidence_max@incidence	if top==0xffffffff:	if false:
-incidence_size@incidence	words.len<6 or count>	words.len<6 or count>=
+incidence_size@incidence	start: count*6	start: count*7
 incidence_side@incidence	words[0]!=owner and	words[0]!=owner or
 incidence_other@incidence	words[at]!=owner and	words[at]!=owner or
 incidence_order@incidence	if i>0 and	if false and
@@ -255,3 +255,60 @@ joint_loan@joints	list.len>order.len	list.len>=order.len
 joint_actions@joints	log.len>events.len	log.len>=events.len
 joint_index@joints	order[i]=list.at(i).slot	order[i]=i
 joint_sequence@joints	events[k]=log.at(k)	events[k]=log.at(0)
+incidence_push@incidence	if not rows.push(row): return 0xffffffff	if not rows.push(row): return 0xfffffffe
+incidence_commit@incidence	row: change, live:): return 0xffffffff	row: change, live:): return 0xfffffffe
+incidence_span@incidence	length-start>=6	length+start>=6
+incidence_min@incidence	length-start>=6	length-start>=5
+incidence_beyond@incidence	if start>length:	if start<length:
+joint_compare_first@marked	a.row.first!=b.row.first	false
+joint_compare_second@marked	a.row.second!=b.row.second	false
+joint_compare_ax@marked	a.ax!=b.ax	false
+joint_compare_ay@marked	a.ay!=b.ay	false
+joint_compare_az@marked	a.az!=b.az	false
+joint_compare_bx@marked	a.bx!=b.bx	false
+joint_compare_by@marked	a.by!=b.by	false
+joint_compare_bz@marked	a.bz!=b.bz	false
+joint_compare_rest@marked	a.rest==b.rest	true
+joint_compare_hertz@marked	a.hertz==b.hertz	true
+joint_compare_damping@marked	a.damping==b.damping	true
+joint_test_true@marked	if override==2	if override==1
+joint_test_false@marked	override==0 and same	override!=0 and same
+joint_test_tag@marked	override>2	override>3
+joint_identity@marked	entity: next.row.entity	entity: 0
+joint_current@marked	index:, current:, present:	index:, current: true, present:
+joint_changed@marked	changed[n]=index	changed[n]=n
+joint_changed_room@marked	count>changed.len	count>=changed.len
+joint_old_endpoint@marked:1	if at<rows.len:	if at>rows.len:
+joint_owed_ends@marked	if row.present==1:	if row.present==0:
+joint_owed_room@marked	count>owed.len/4	count>owed.len/3
+joint_owed_a@marked	previous.first>>32	previous.second>>32
+joint_owed_b@marked	previous.second>>32	previous.first>>32
+joint_owed_c@marked	owed[n]=as_u32(row.first>>32)	owed[n]=as_u32(row.second>>32)
+joint_owed_d@marked	owed[n+1]=as_u32(row.second>>32)	owed[n+1]=as_u32(row.first>>32)
+dirty_stack@dirty	if links.len>pending.len	if links.len<pending.len
+dirty_poses@dirty	poses.len>pending.len-links.len	poses.len>pending.len
+dirty_links@dirty	pending[i]=links[i]	pending[i]=links[0]
+dirty_pose@dirty	pending[links.len+j]=poses[j]	pending[j]=poses[j]
+dirty_depth@dirty	r.depth=links.len+poses.len	r.depth=links.len
+dirty_select@dirty	return pending[state.depth-1]	return pending[0]
+dirty_empty@dirty	state.depth==0	state.depth!=0
+dirty_live@dirty	if live:	if not live:
+dirty_output@dirty	if r.count==ids.len	if r.count>ids.len
+dirty_subtree@dirty	children.len>pending.len-r.depth	children.len>pending.len
+dirty_record@dirty	ids[r.count]=pending[r.depth]	ids[r.count]=pending[0]
+dirty_child@dirty	pending[r.depth+i]=children[i]	pending[r.depth+i]=children[0]
+dirty_size@dirty	r.count+=1	r.count+=0
+dirty_descend@dirty	r.depth+=children.len	r.depth+=0
+ancestor_test@dirty	if seed==2:	if seed==1:
+ancestor_revision@dirty	or not current or not present	or not present
+ancestor_missing@dirty	or not present or indexed	or indexed
+ancestor_rigid@dirty	if rigid: return 0	if false: return 0
+ancestor_shape@dirty	if collider: return 2	if false: return 2
+ancestor_owner@dirty	or not owned or child	or owned or child
+ancestor_generation@dirty	child!=previous	child!=child
+ancestor_parent@dirty	root!=retained	root!=root
+ancestor_local@dirty	return gm_pose_eq(a: local, b: relative)	return true
+joint_read_limit@dirty	if extent>as_u64(limit)	if extent>=as_u64(limit)
+joint_read_unread@dirty	if not marked:	if marked:
+joint_read_marked@dirty	if seed: return 3	if seed: return 2
+dirty_sorted@dirty	return p3_tree_unique(edit s: ids, n: count)	return count

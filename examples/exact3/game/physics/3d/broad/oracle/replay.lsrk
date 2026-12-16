@@ -35,6 +35,12 @@ fn p3_tb_incidence(d: Slice[u8]) -> u32:
 	if p3_adjacent_extent(current: 7, a: 8, b: 1, live: true)!=9: return 606
 	for i in 0..<18: words[i]=0
 	dst[0]=17
+	if p3_adjacent_fits(length: 0xffffffff, start: 0xfffffffa): return 616
+	if not p3_adjacent_fits(length: 0xffffffff, start: 0xfffffff9): return 617
+	if p3_adjacent_fits(length: 8, start: 4) or p3_adjacent_fits(length: 8, start: 9): return 618
+	var tiny: Arena[P3IncidentRow]=arena_new(1)
+	if p3_adjacent_stage(owner: 0, count: 1, live: false, words: words.as_slice(), edit dst: dst.as_mut_slice(), edit rows: tiny)!=0xffffffff: return 614
+	if p3_adjacent_stage(owner: 0, count: 0, live: true, words: words.as_slice(), edit dst: dst.as_mut_slice(), edit rows: tiny)!=0xffffffff: return 615
 	if p3_adjacent_update(owner: 0, count: 0, live: true, words: words.as_slice().take(5), edit dst: dst.as_mut_slice())!=0xffffffff: return 607
 	if p3_adjacent_update(owner: 0, count: 1, live: false, words: words.as_slice().take(11), edit dst: dst.as_mut_slice())!=0xffffffff: return 608
 	if p3_adjacent_update(owner: 0, count: 0, live: true, words: words.as_slice().take(6), edit dst: dst.as_mut_slice().take_mut(5))!=0xffffffff: return 609
@@ -266,6 +272,9 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==23: return p3_tb_ancestor(d)
+	if p3_tb_read(d:, i: 0)==22: return p3_tb_dirty(d)
+	if p3_tb_read(d:, i: 0)==21: return p3_tb_marked(d)
 	if p3_tb_read(d:, i: 0)==20: return p3_tb_joints(d)
 	if p3_tb_read(d:, i: 0)==19: return p3_tb_cold(d)
 	if p3_tb_read(d:, i: 0)==18: return p3_tb_neighbors(d)
@@ -884,4 +893,151 @@ fn p3_tb_joints(d: Slice[u8]) -> u32:
 		if item.low!=p3_tb_joint_key(d:, at: offset+2) or item.high!=p3_tb_joint_key(d:, at: offset+4): return 329
 		if item.low_part!=p3_bt_u(d:, i: offset+6) or item.high_part!=p3_bt_u(d:, i: offset+7): return 330
 	if d.len!=4*(pos+5+count+8*result.actions): return 331
+	return 0
+
+fn p3_tb_marked_row(d: Slice[u8], at: u32) -> P3JointSample:
+	let row=P3JointInput(entity: p3_tb_joint_key(d:, at:), first: p3_tb_joint_key(d:, at: at+3), second: p3_tb_joint_key(d:, at: at+5), present: p3_bt_u(d:, i: at+2))
+	return P3JointSample(row:, ax: p3_bt_f(d:, i: at+7), ay: p3_bt_f(d:, i: at+8), az: p3_bt_f(d:, i: at+9), bx: p3_bt_f(d:, i: at+10), by: p3_bt_f(d:, i: at+11), bz: p3_bt_f(d:, i: at+12), rest: p3_bt_f(d:, i: at+13), hertz: p3_bt_f(d:, i: at+14), damping: p3_bt_f(d:, i: at+15))
+
+fn p3_tb_marked_load(d: Slice[u8], start, n: u32, edit samples: Slice[P3JointSample], edit keys: Slice[P3JointInput]) -> bool:
+	facets fuel
+	if n>samples.len or n>keys.len: return false
+	for i in 0..<n:
+		let sample=p3_tb_marked_row(d:, at: start+16*i)
+		samples[i]=sample
+		keys[i]=sample.row
+	return true
+
+fn p3_tb_marked_check(d: Slice[u8], start: u32, ids: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]!=p3_bt_u(d:, i: start+i): return false
+	return true
+
+fn p3_tb_marked(d: Slice[u8]) -> u32:
+	facets fuel
+	let current=p3_bt_u(d:, i: 1)!=0
+	let prev=p3_bt_u(d:, i: 2)
+	let n=p3_bt_u(d:, i: 3)
+	if prev>4 or n!=6: return 340
+	var old: FixedArray[P3JointSample, 4]=fixed_new()
+	var inputs: FixedArray[P3JointInput, 4]=fixed_new()
+	var now: FixedArray[P3JointSample, 6]=fixed_new()
+	var rows: FixedArray[P3JointInput, 6]=fixed_new()
+	var changed: FixedArray[u32, 6]=fixed_new()
+	var owed: FixedArray[u32, 24]=fixed_new()
+	if not p3_tb_marked_load(d:, start: 4, n: prev, edit samples: old.as_mut_slice(), edit keys: inputs.as_mut_slice()): return 351
+	if not p3_tb_marked_load(d:, start: 4+16*prev, n:, edit samples: now.as_mut_slice(), edit keys: rows.as_mut_slice()): return 352
+	if p3_broad_joint_changes(current:, override: 2, old: old.as_slice(), marked: now.as_slice(), before: prev, count: n, edit changed: changed.as_mut_slice())!=0: return 341
+	if p3_broad_joint_changes(current:, override: 1, old: old.as_slice(), marked: now.as_slice(), before: prev, count: n, edit changed: changed.as_mut_slice())!=n: return 342
+	if p3_broad_joint_changes(current:, override: 3, old: old.as_slice(), marked: now.as_slice(), before: prev, count: n, edit changed: changed.as_mut_slice())!=0xffffffff: return 343
+	if p3_broad_joint_changes(current:, override: 0, old: old.as_slice(), marked: now.as_slice(), before: prev, count: n, edit changed: changed.as_mut_slice().take_mut(5))!=0xffffffff: return 344
+	if p3_broad_joint_owed(old: inputs.as_slice(), dirty: rows.as_slice(), before: prev, count: n, edit owed: owed.as_mut_slice().take_mut(23))!=0xffffffff: return 345
+	let a=p3_broad_joint_changes(current:, override: 0, old: old.as_slice(), marked: now.as_slice(), before: prev, count: n, edit changed: changed.as_mut_slice())
+	let b=p3_broad_joint_owed(old: inputs.as_slice(), dirty: rows.as_slice(), before: prev, count: n, edit owed: owed.as_mut_slice())
+	let pos=4+16*(prev+n)
+	if a>6 or a!=p3_bt_u(d:, i: pos): return 346
+	if b>24 or b!=p3_bt_u(d:, i: pos+1): return 347
+	if not p3_tb_marked_check(d:, start: pos+2, ids: changed.as_slice().take(a)): return 348
+	if not p3_tb_marked_check(d:, start: pos+2+a, ids: owed.as_slice().take(b)): return 349
+	if 4*(pos+2+a+b)!=d.len: return 350
+	return 0
+
+fn p3_tb_ancestor_walk(d: Slice[u8], n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		let at=7+32*i
+		let action=p3_ancestor_child(rigid: p3_bt_u(d:, i: at)!=0, collider: p3_bt_u(d:, i: at+1)!=0)
+		if action==0: return false
+		if action==1: continue
+		let found=p3_bt_u(d:, i: at+2)!=0
+		let owned=p3_bt_u(d:, i: at+3)!=0
+		let child=p3_tb_joint_key(d:, at: at+4)
+		let previous=p3_tb_joint_key(d:, at: at+6)
+		let root=p3_tb_joint_key(d:, at: at+8)
+		let retained=p3_tb_joint_key(d:, at: at+10)
+		if not p3_ancestor_equal(found:, owned:, child:, previous:, root:, retained:, local: p3_bt_pose(d:, i: at+12), relative: p3_bt_pose(d:, i: at+22)): return false
+	return true
+
+fn p3_tb_ancestor(d: Slice[u8]) -> u32:
+	facets fuel
+	let current=p3_bt_u(d:, i: 1)!=0
+	let live=p3_bt_u(d:, i: 2)!=0
+	let indexed=p3_bt_u(d:, i: 3)!=0
+	let rigid=p3_bt_u(d:, i: 4)!=0
+	let collider=p3_bt_u(d:, i: 5)!=0
+	let n=p3_bt_u(d:, i: 6)
+	if n>7: return 360
+	if p3_ancestor_begin(seed: 2, current:, present: live, indexed:, rigid:, collider:)!=1: return 361
+	if p3_ancestor_begin(seed: 1, current:, present: live, indexed:, rigid:, collider:)!=0: return 362
+	let action=p3_ancestor_begin(seed: 0, current:, present: live, indexed:, rigid:, collider:)
+	var same=action==1
+	if action==2: same=p3_tb_ancestor_walk(d:, n:)
+	if same!=(p3_bt_u(d:, i: 7+32*n)!=0): return 363
+	return 0
+
+fn p3_tb_dirty_lookup(d: Slice[u8], id: u32, edit children: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=10
+	for i in 0..<7:
+		let n=p3_bt_u(d:, i: at+1)
+		if n>children.len: return 0xffffffff
+		if p3_bt_u(d:, i: at)==id:
+			for j in 0..<n: children[j]=p3_bt_u(d:, i: at+2+j)
+			return n
+		at=at+2+n
+	return 0xffffffff
+
+fn p3_tb_dirty_guards() -> bool:
+	facets fuel
+	if p3_joint_read_mode(extent: 4294967296, limit: 0xffffffff, marked: false, seed: false)!=1: return false
+	if p3_joint_read_mode(extent: 9, limit: 9, marked: false, seed: true)!=0: return false
+	if p3_joint_read_mode(extent: 0, limit: 9, marked: true, seed: false)!=2: return false
+	if p3_joint_read_mode(extent: 0, limit: 9, marked: true, seed: true)!=3: return false
+	var src: FixedArray[u32, 2]=fixed_new()
+	var pending: FixedArray[u32, 2]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	pending[0]=23
+	ids[0]=18
+	if p3_dirty_begin(links: src.as_slice(), poses: src.as_slice(), count: 1, edit pending: pending.as_mut_slice()).valid!=0: return false
+	if p3_dirty_begin(links: src.as_slice(), poses: src.as_slice().take(0), count: 1, edit pending: pending.as_mut_slice().take_mut(1)).valid!=0: return false
+	var state=P3DirtyWalk(depth: 2, count: 0, valid: 1)
+	if p3_dirty_step(state:, live: true, children: src.as_slice(), edit pending: pending.as_mut_slice(), edit ids: ids.as_mut_slice()).valid!=0: return false
+	state.count=1
+	if p3_dirty_step(state:, live: true, children: src.as_slice().take(0), edit pending: pending.as_mut_slice(), edit ids: ids.as_mut_slice()).valid!=0: return false
+	state.depth=0
+	if p3_dirty_step(state:, live: false, children: src.as_slice(), edit pending: pending.as_mut_slice(), edit ids: ids.as_mut_slice()).valid!=0: return false
+	return pending[0]==23 and ids[0]==18
+
+fn p3_tb_dirty(d: Slice[u8]) -> u32:
+	facets fuel
+	if not p3_tb_dirty_guards(): return 370
+	if p3_bt_u(d:, i: 1)!=7 or p3_bt_u(d:, i: 2)!=3 or p3_bt_u(d:, i: 3)!=3: return 371
+	var links: FixedArray[u32, 3]=fixed_new()
+	var poses: FixedArray[u32, 3]=fixed_new()
+	var pending: FixedArray[u32, 32]=fixed_new()
+	var children: FixedArray[u32, 7]=fixed_new()
+	var ids: FixedArray[u32, 32]=fixed_new()
+	for i in 0..<3:
+		links[i]=p3_bt_u(d:, i: 4+i)
+		poses[i]=p3_bt_u(d:, i: 7+i)
+	ids[0]=123
+	ids[1]=456
+	var state=p3_dirty_begin(links: links.as_slice(), poses: poses.as_slice(), count: 2, edit pending: pending.as_mut_slice())
+	for k in 0..<32:
+		if state.depth==0: break
+		let id=p3_dirty_select(state:, pending: pending.as_slice())
+		let got=p3_tb_dirty_lookup(d:, id:, edit children: children.as_mut_slice())
+		var n=got
+		if got==0xffffffff: n=0
+		state=p3_dirty_step(state:, live: got!=0xffffffff, children: children.as_slice().take(n), edit pending: pending.as_mut_slice(), edit ids: ids.as_mut_slice())
+		if state.valid!=1: return 372
+	if state.depth!=0 or state.count>32: return 373
+	var at: u32=10
+	for i in 0..<7: at=at+2+p3_bt_u(d:, i: at+1)
+	let next=p3_tb_retry_match(d:, start: at, ids: ids.as_slice().take(state.count))
+	if next==0: return 374
+	let n=p3_dirty_unique(edit ids: ids.as_mut_slice().take_mut(state.count))
+	let end=p3_tb_retry_match(d:, start: next, ids: ids.as_slice().take(n))
+	if end==0 or end*4!=d.len: return 375
 	return 0

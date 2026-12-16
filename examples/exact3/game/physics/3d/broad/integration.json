@@ -3,10 +3,12 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "adapter": {
     "broad/oracle/adapter/cold.rs": "2f3fd3e26a5a56c6cb63d7884802ddf0521442be4e739f3ea8ba9cdd842fe6bb",
+    "broad/oracle/adapter/dirty.rs": "801f3d92cde0ccff95b873dccbb72e1442494ac887b57cdfd2c74a0641f7bef3",
     "broad/oracle/adapter/expand.rs": "b1a3ff03361f41c38790e0291e8cd35a1fa5665d0b0ef26450113a2c3a453efb",
     "broad/oracle/adapter/family.rs": "8727a650423a4e21f0f4723d85e811c254697ac0742599430b51d6f6963abd3c",
     "broad/oracle/adapter/incident.rs": "3971d6973cf6a0f20f5702b733a25a7cba4b2936881dba5566072b633bcce89a",
     "broad/oracle/adapter/joints.rs": "20abcf817d70b5a059b3b8da76387efeb2a1d953e2fc4417fc62dd18a3d64be2",
+    "broad/oracle/adapter/marked.rs": "a298e76706b65d1eb3295f101ff3ca3d5b78abfe01c4b40617abfd3042f68679",
     "broad/oracle/adapter/neighbors.rs": "4cb7abba37833793932f86bf64a52a79db801677a59d59afc6b5a1777266fa83",
     "broad/oracle/adapter/path.rs": "79870b8f63cff95ecca493cebe31dc2b95827522d7cbf3e049cba15a58006ece",
     "broad/oracle/adapter/proxy.rs": "b94ede0cc0eeab78401f128ad30fc9307c6065f63006a65f741f1744a9059e34",
@@ -34,9 +36,9 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
   },
-  "bindings": "33e7fab4a9b889b0317a9af7b7f17abaf7abd55dad2ff7ef84ca7bcebeb41d23",
-  "source": "6cac73254cbd1cfebb231e672cc97f9fd25326c06aeb6026c71f707307aed5c7",
-  "object": "111203d6a7827fa4a4c6f48f87dc159c4689d3e2602f08d1b0e6714f6374c203",
+  "bindings": "5545d54951b19e9cc3537ec1b4dace4888485bf8052abbbb9fe3cb0075d77377",
+  "source": "097c79422985e0baa0b265dd52de8e40949f7d6279c8ae0b7a48837a5b2bf825",
+  "object": "2292c59004be99185855e9e7a083694d3e6bf1fd5457abd061e815ed61589f52",
   "results": {
     "tree": {
       "commands": [

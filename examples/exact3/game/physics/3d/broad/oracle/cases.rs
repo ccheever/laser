@@ -32,6 +32,8 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
 pub(super) fn run(){
     incident_cases();
     joint_cases();
+    marked_cases();
+    dirty_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -698,5 +700,159 @@ fn joint_cases(){
                 emit("joints",words);
             }
         }
+    }
+}
+
+fn marked_cases(){
+    fn record(w:&mut Vec<u32>,id:u32,row:Option<(Entity,Joint3D)>){
+        if let Some((e,j))=row{
+            w.extend([e.index,e.generation,1]);
+            for k in j.endpoints{w.extend([k.index,k.generation]);}
+            for a in j.anchors{w.extend(a.map(f32::to_bits));}
+            w.extend([j.rest_length,j.hertz,j.damping_ratio].map(f32::to_bits));
+        }else{w.push(id);w.extend([0;15]);}
+    }
+    for case in 0..20u32 {
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            let mut d=Derived::default();
+            let mut names=vec![];
+            let mut all=vec![];
+            for i in 0..5u32 {
+                let e=w.spawn(());
+                let mut old=Joint3D{
+                    endpoints:[EntityKey{index:13+i,generation:5},EntityKey{index:99-i,generation:6}],
+                    anchors:[[0.,1.,2.],[3.,4.,5.]],rest_length:6.,hertz:7.,damping_ratio:8.
+                };
+                let mut now=old;
+                let mut prior=e;
+                if i==1{
+                    match case{
+                        1..=6=>now.anchors[((case-1)/3) as usize][((case-1)%3) as usize]+=0.5,
+                        7=>now.rest_length+=0.5,
+                        8=>now.hertz+=0.5,
+                        9=>now.damping_ratio+=0.5,
+                        10=>now.endpoints[0].generation+=1,
+                        11=>now.endpoints[1].index+=1,
+                        12=>prior.generation^=1,
+                        13=>now.anchors[0][0]= -0.,
+                        14=>{old.rest_length=f32::NAN;now.rest_length=f32::NAN;}
+                        15=>now.endpoints.swap(0,1),
+                        16=>now.hertz=f32::INFINITY,
+                        17=>now.anchors[0][2]=f32::from_bits(1),
+                        _=>{}
+                    }
+                }
+                if i!=2 && case!=18 {d.known.push((prior,old));}
+                let active=i!=3 && case!=19;
+                if active{set(w,e,now);}
+                names.push(e.index);
+                all.push((e.index,active.then_some((e,now))));
+            }
+            let key=w.capability::<Physics3D>().key;
+            let marks=engine::marks(w,&key);
+            let order=[4,1,0,1,3,2];
+            for current in [false,true]{
+                d.rows_current=current;
+                let mut words=vec![21,current as u32,d.known.len() as u32,order.len() as u32];
+                for &r in &d.known{record(&mut words,r.0.index,Some(r));}
+                for i in order{let (id,row)=all[i];record(&mut words,id,row);}
+                let mut changed=vec![];
+                d.changed_joints(w,&marks,order.map(|i|names[i]).into_iter(),&mut changed);
+                let mut dirty=order.map(|i|names[i]).to_vec();
+                d.joint_owed(w,&marks,&mut dirty);
+                words.extend([changed.len() as u32,(dirty.len()-order.len()) as u32]);
+                words.extend(changed);
+                words.extend_from_slice(&dirty[order.len()..]);
+                emit("marked",words);
+            }
+        });
+    }
+}
+
+fn dirty_cases(){
+    use exact_game_collide::{Collider,Shape};
+    for case in 0..12u32{
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let shape=||Collider::new(Shape::Box{half:V::splat(0.25)});
+            let root=w.spawn((Transform(Pose::IDENTITY),shape()));
+            set(w,root,RigidBody3D::default());
+            let parent=w.spawn((Transform(Pose::IDENTITY),));
+            let mid=w.spawn((Transform(Pose::IDENTITY),));
+            let spare=w.spawn((Transform(Pose::IDENTITY),));
+            let a=w.spawn((Transform(Pose::IDENTITY),shape()));
+            let b=w.spawn((Transform(Pose::IDENTITY),shape()));
+            let other=w.spawn((Transform(Pose::IDENTITY),));
+            set(w,other,RigidBody3D::default());
+            for (child,p) in [(parent,root),(mid,parent),(a,mid),(b,parent),(spare,parent)]{
+                w.set_parent(child,Some(p)).unwrap();
+            }
+            let mut d=Derived::default();
+            let key=w.capability::<Physics3D>().key;
+            d.refresh(w,&key,&mut vec![],false).unwrap();
+            match case{
+                1=>{w.insert(parent,Transform(Pose{translation:V::ONE,..Pose::IDENTITY}));}
+                2=>{if let Some(slot)=d.slots.get_mut(a.index as usize){*slot=None;}}
+                3=>if let Some(p)=d.get_mut(a.index){p.id.generation^=1;},
+                4=>if let Some(p)=d.get_mut(b.index){p.body.id.generation^=1;},
+                5=>set(w,spare,RigidBody3D::default()),
+                6=>w.set_parent(parent,Some(other)).unwrap(),
+                7=>{w.insert(mid,Transform(Pose{scale:V::ZERO,..Pose::IDENTITY}));}
+                8=>w.set_parent(parent,None).unwrap(),
+                9=>set(w,mid,RigidBody3D::default()),
+                10=>{w.insert(parent,shape());}
+                11=>set(w,parent,RigidBody3D::default()),
+                _=>{}
+            }
+            let marks=engine::marks(w,&key);
+            let all=[root,parent,mid,spare,a,b,other];
+            let links=[b.index,parent.index,9999];
+            let poses=[mid.index,other.index,spare.index];
+            let mut out=vec![123,456];
+            Derived::collect_dirty(w,&marks,&links,&poses,&mut out);
+            let mut data=vec![22,all.len() as u32,links.len() as u32,poses.len() as u32];
+            data.extend(links);data.extend(poses);
+            for e in all{
+                let ids:Vec<_>=w.children(e).map(|c|c.index).collect();
+                data.extend([e.index,ids.len() as u32]);
+                data.extend(ids);
+            }
+            data.push(out.len() as u32);
+            data.extend_from_slice(&out);
+            sort_unique(&mut out);
+            data.push(out.len() as u32);
+            data.extend(out);
+            emit("dirty",data);
+            for current in [true,false]{
+                d.rows_current=current;
+                for id in [parent.index,mid.index,spare.index,root.index,a.index,9999]{
+                    let e=marks.entity(id);
+                    let mut data=vec![23,current as u32,e.is_some() as u32,d.get(id).is_some() as u32,
+                        e.is_some_and(|x|w.has::<RigidBody3D>(x)) as u32,e.is_some_and(|x|w.has::<Collider>(x)) as u32,0];
+                    let mut todo:Vec<_>=e.into_iter().collect();
+                    while let Some(x)=todo.pop(){
+                        for c in w.children(x){
+                            todo.push(c);
+                            data[6]+=1;
+                            data.extend([w.has::<RigidBody3D>(c) as u32,w.has::<Collider>(c) as u32]);
+                            let item=d.get(c.index);
+                            let now=Derived::owner(w,c).ok().flatten();
+                            data.extend([item.is_some() as u32,now.is_some() as u32]);
+                            let z=EntityKey{index:0,generation:0};
+                            for k in [EntityKey::from_entity(c),item.map_or(z,|p|p.id),
+                                now.map_or(z,|r|EntityKey::from_entity(r.0)),item.map_or(z,|p|p.body.id)]{
+                                data.extend([k.index,k.generation]);
+                            }
+                            pose(&mut data,now.map_or(Pose::IDENTITY,|r|r.1));
+                            pose(&mut data,item.map_or(Pose::IDENTITY,|p|p.inputs.relative));
+                        }
+                    }
+                    data.push(d.unchanged_ancestor(w,&marks,id) as u32);
+                    emit("ancestor",data);
+                }
+            }
+        });
     }
 }

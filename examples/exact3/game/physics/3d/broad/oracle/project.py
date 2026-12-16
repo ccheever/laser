@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -198,6 +198,50 @@ def install(src,skip=False):
         self.joints=list;
         installed?;
 """+s[b:]+"\n"+joints
+    marked=(adapter/"marked.rs").read_text()
+    if skip:
+        for name in ["changed_joints","joint_owed"]:
+            at=marked.index("{",marked.index("fn "+name+"("))+1
+            marked=marked[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return;}'+marked[at:]
+    a=s.index("    /// Whether the joint ")
+    b=s.index("    /// The indices a refresh",a)
+    s=s[:a]+marked+s[b:]
+    before="old.extend(joints.filter(|&id| !self.same_joint(w, &marks, id)));"
+    assert s.count(before)==1
+    s=s.replace(before,"self.changed_joints(w,&marks,joints,old);")
+    a=s.index("            for i in 0..old.len() {",s.index("        if !matches!(read, JointRead::Unread) {"))
+    b=s.index("        }\n        sort_unique(old);",a)
+    s=s[:a]+"            self.joint_owed(w,&marks,old);\n"+s[b:]
+    dirty=(adapter/"dirty.rs").read_text()
+    if skip:
+        for name,reply in [("collect_dirty",""),("unchanged_ancestor","false")]:
+            at=dirty.index("{",dirty.index("fn "+name+"("))+1
+            dirty=dirty[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+dirty[at:]
+    a=s.index("    /// Whether `id`, an entity")
+    b=s.index("    fn sample_joint(",a)
+    s=s[:a]+dirty+s[b:]
+    s=s.replace("            walk.extend_from_slice(&old[poses..]);","            let moved=old[poses..].to_vec();")
+    a=s.index("            while let Some(id) = walk.pop()")
+    b=s.index("        // A joint whose row is edited",a)
+    s=s[:a]+"            Self::collect_dirty(w,&marks,walk,&moved,old);\n            walk.clear();\n        }\n"+s[b:]
+    a=s.index("        let read = if self.adjacent.len()")
+    b=s.index("        if !matches!(read",a)
+    s=s[:a]+"""
+        #[cfg(test)]
+        let seed=self.joint_seed;
+        #[cfg(not(test))]
+        let seed=false;
+        let read=match kp::p3_joint_read_mode(self.adjacent.len() as u64,l.max_entity_slots,
+            marks.marked::<Joint3D>(since).next().is_some(),seed).unwrap(){
+            0=>JointRead::Unread,
+            1=>JointRead::all(w),
+            2=>JointRead::marked(w,&marks,since),
+            3=>return (JointRead::all(w),Ok(())),
+            _=>unreachable!()
+        };
+"""+s[b:]
+    for ids in ["old","targets","&mut self.walk","&mut old"]:
+        s=s.replace("sort_unique("+ids+");","Self::sort_indices("+ids+");")
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

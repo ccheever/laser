@@ -183,3 +183,36 @@ observer checks 96 reads against JointRead::apply and the validation
 loop from the pinned Broad code. Private guards check unordered
 inputs and short order or event loans. Neither output changes on
 a refused loan.
+
+## Marked rows and owed endpoints
+
+The marked path compares both ordered endpoint keys, all six anchor
+coordinates, rest length, frequency and damping ratio. The provider
+lends the materialized fields. K compares them with ordinary binary32
+equality, including signed zero and NaN, only accepting a current
+row with the same entity generation. The observer uses the original
+World reads and mark lookup. Equal, stale, missing and rewritten
+rows appear in the same list with repeated and unsorted dirty names.
+
+Owed endpoints are gathered only for the original dirty prefix. A
+replaced joint adds its prior pair first and the new pair second.
+The expansion stage removes duplicates later. K performs the
+lookup by physical index even after a generation changes.
+
+## Marked links and intermediate ancestors
+
+K combines changed links and transform names in their original order,
+consumes the pending stack from the back, and requests each live
+child list in World order. Missing names disappear. Duplicate output
+survives until all joint endpoints have been added. The native adapter
+now passes each integer sort and deduplication in Broad through the
+same in-place K heap used by tree relisting.
+
+When a marked transform belongs to an unindexed ancestor, K rejects
+a stale read, a nested rigid root and any collider whose key, owner
+or relative pose changed since the last read. The World supplies
+the child iterators and the Rust projection still stores the
+intermediate ancestor traversal stack. Twelve walks record names
+both before and after deduplication. Another 144 probes compare
+ancestor decisions including stale generations, reparenting, a
+new collider, a new rigid root and an invalid pose.

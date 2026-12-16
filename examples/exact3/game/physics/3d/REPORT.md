@@ -1314,3 +1314,28 @@ Search and Drift verified their vectors again. Inventory counted
 The first repair audit reported [LSR0002] expected parameter name,
 found `out` at K line 9024. Renaming the output parameter to
 result allowed all 1,149 Wasm cases to run and pass.
+
+The expanded Broad run matched 989 vectors on all three arms, Wasm
+and the native projection. Both Lean targets approved 3,412 sites
+with 1,385 residual. All 314 targeted edits were rejected. All 34
+adapter bypasses changed output. The 11 tree, 10 refresh and 10
+topology tests passed, along with four Hulls tests and one ignored.
+Terrain, Search and Drift verified their vectors. Inventory passed
+with 9,861 tests.
+
+Of seven survivors in the earlier incidence sweep, four preserve
+the answer as recorded in broad/mutation-survivors.tsv. Two returned
+the wrong status after an allocation failure. A changed subtraction
+could overflow on a large loan. New allocation and extent checks
+rejected incidence_push, incidence_commit and incidence_span.
+The old sweep remains a record of its original source.
+
+The first full repair test build printed [LSR0107] unknown method
+`take` for this receiver twice for the record slice. The fixture
+now lends an array of exactly two shape records. All 1,149 cases
+matched natively and on the three test arms and Wasm.
+
+The first standalone support fixture failed at probe.rs 1000 with
+`Capacity { field: "max_entity_slots", required: 1, limit: 0 }`.
+Its test World had no configured slots. The fixture now sets a
+64-slot limit before the first refresh.
