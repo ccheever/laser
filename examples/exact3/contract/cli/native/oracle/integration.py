@@ -27,6 +27,7 @@ def summary(output):
 def suite(stage,log):
     if stage=='stock':
         run(3,'copy',['python3',helper/'integrate.py','stock','native'])
+        (tree/'contract/cli/src/native.rs').touch()
         return {}
     (work/'bindings.rs').write_text('#[path="abi/words.rs"] pub mod words_abi;\n')
     run(3,'bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O',
@@ -50,7 +51,13 @@ def compare():
         if added or not new[name]['passed']: failures.append('new failures '+str(sorted(added)))
     if old['native_cases']!=new['native_cases']: failures.append('native integration')
     if new['aborts'] and not old['aborts']: failures.append('new abort')
-    results['rung3']=not new['aborts'] and not new['failed_targets']
+    for stage in ('stock','adapted'):
+        step,=[s for s in evidence['rungs']['3'] if s['name']==stage]
+        outcome=results[stage]
+        if (step['exit'] or outcome['aborts'] or outcome['failed_targets']
+                or outcome['contract']['failed'] or outcome['exact-agent-mcp']['failed']):
+            failures.append(stage+' full suite')
+    results['rung3']=not failures
     evidence['rungs']['3'].append(results)
 
 def suites():

@@ -104,3 +104,86 @@ first failing call of each invalid source. Exact refusal IDs and messages
 match. This does not test boot or action argument evaluation in K. The
 driver, syntax producer, type inference and CoreEngine runner remain Rust.
 Separate Cargo runs cover the original compile, action and warning assertions.
+
+## Source writers and integration
+
+[observed] The source writers borrow length-prefixed fields and rescan
+the loan for each emitted section. K validates UTF-8 and word spelling,
+constructs Rust identifiers and emits into one bounded destination. The
+hatch writer emits no bytes when there are no paths. The package writer
+still publishes an empty vector. The stage selects complete declarations
+from the CLI emitter and makes the writer record and three operations
+public in scratch. The emitter controls debug escaping. We compare the
+whole output to Rust on 12 fixtures with normalized roots, including
+quotes, backslashes, Unicode, self and absent paths. Refusal tests include
+short output and a partial fourth input field. An early sweep missed
+uppercase A and the trailing fragment. Both cases now refuse their faults.
+No claim about arbitrary Unicode debug escaping or non-UTF-8 OS paths.
+
+[observed] This join uses the group's local copies of Syntax, Lower,
+Analyze and Types and the CLI base 007 snapshot and paths code. It stages
+the reachable declarations in their original order. Omitting an internal
+blank line initially truncated a provider body. The staging script now
+preserves those lines. This extraction is sensitive to provider edits.
+The package candidates, typed argument facts and syntax document in the
+harness stand in for missing producers. No shared record changes or K
+language changes proposed.
+
+[observed] See [evidence](evidence.json) for commands and pins. Per
+module Lean approval and residual counts, excluding repeated builds,
+are 3/6 platform, 57/53 words, 49/21 slot, 37/42 packages and 25/29
+source. All 411 cases passed on each native arm and on wasm32. The word
+sweep matched 5,000,000 comparisons. All five bypass controls detected
+the removed call. Faults refused were 40, 37, 40, 39 and 36 of 40 per
+module in that order. See [the eight survivors](mutation-survivors.tsv).
+The window replays exercise borrowed providers and do not certify them
+independently.
+
+[observed] The suite comparison and the final group run were separate.
+Only manifest functions went through the runtime adapter. No differences
+in the 83 observed failing names or six failed targets. Both stock and
+adapted Contract recorded 1,793 passes, one ignore and a stack overflow
+during stack_depth. Both passed the 13 selected dataset and window tests
+and all 19 dependent tests. Count no unseen suffix. Each full suite
+exited 101. All five rows stay partial at rung 2.
+
+## Further measurements
+
+[observed] The [raw section samples](oracle/sections.ns) follow the
+platform rotation and warmup rule. The three columns after the workload
+are elapsed ns for Rust, Rust repeat and K. Compare full outputs before
+timing. The table gives median paired elapsed ratios and middle halves.
+These describe sample variability on this shared machine.
+
+| Workload | Calls per column | K / Rust | Repeat / Rust |
+|---|---:|---:|---:|
+| Class predicate | 100,000 | 0.40 (0.36–0.48) | 0.98 (0.88–1.08) |
+| Module identifier | 20,000 | 0.80 (0.77–0.83) | 1.00 (0.98–1.00) |
+| One package source | 5,000 | 2.38 (1.78–2.71) | 1.00 (0.78–1.15) |
+| Manifest hatches_on | 2,000 | 3.83 (3.24–4.63) | 1.00 (0.78–1.19) |
+
+The class and identifier use equivalent Rust expressions. The benchmark
+compiles the pinned Rust rendering loop without the watch and the pinned
+manifest functions and dataset predicates with rustc -O. It uses release K
+and includes conversion to owned Rust results on both arms. The linked
+Cargo dependencies use the oracle's dev profile. Only section bodies and
+the harness are optimized on the Rust side. This matters especially for
+the adapter's JSON serialization. The manifest output also agrees with
+the unmodified crate. There is no shipping release or integrated timing
+claim.
+
+Both class predicates borrow without allocation. The module loan is 27
+bytes including the 14-byte prefix. Rust allocates a replacement and
+formatted output. The writer returns 504 bytes from a 1,024-byte buffer
+plus 61 input bytes including lengths, and temporary path display. Rust
+builds the text and entries separately with formatting temporaries.
+The manifest has 64 serialized bytes. Adapter payload capacity is 952
+node bytes, 64 decoded bytes, 396 row bytes and 320 message bytes besides
+serialization and result strings. Rust clones words and platform lists.
+These are requested capacities or logical bytes. Neither process peak
+memory nor allocator overhead was measured.
+
+[inferred] The fixed writer loan and wire construction are visible costs.
+Measure direct typed borrowing before changing the compiler. Recheck all
+primary workloads on a joined build, including discovery and actions.
+The faster predicates alone do not establish parity. Retain shipping Rust.

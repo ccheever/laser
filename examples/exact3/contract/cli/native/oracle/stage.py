@@ -143,3 +143,46 @@ def commands(data,literal):
             src+=f'\tif {call}!=0: return false\n'
         if not key: src+='\treturn true\n'
     return src
+
+def writers(repo,work):
+    from closure import closure
+    files=[repo.parent/'emit'/(f+'.lsrk') for f in ['common','escapes','texts']]
+    source,_=closure(files,['cli_emit_debug'])
+    source=source.replace('record CliEmitWriter:', 'pub record CliEmitWriter:')
+    for name in ['cli_emit_debug','cli_emit_put','cli_emit_byte']:
+        source=source.replace('fn '+name+'(', 'pub fn '+name+'(')
+    (work/'source_bytes.lsrk').write_text('from "text.lsrk" import base_scalar\nfrom "radix.lsrk" import base_hex_digit\n'+source+'\n')
+
+def source(data,literal):
+    import json,struct
+    src='''from "source.lsrk" import cli_rust_hatches, cli_rust_packages
+fn cli_source_case(hatches: bool,count: u32,s,expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var n: i64=0
+	let limit=expected.len
+	if hatches:
+		n=cli_rust_hatches(s:,count:,edit dst: buf.as_mut_slice().take_mut(limit))
+	else:
+		n=cli_rust_packages(s:,edit dst: buf.as_mut_slice().take_mut(limit))
+	if n!=as_i64(limit) or not buf.as_slice().eq_at(0,expected): return false
+	if limit==0: return true
+	if hatches: return cli_rust_hatches(s:,count:,edit dst: buf.as_mut_slice().take_mut(limit-1))==-1
+	return cli_rust_packages(s:,edit dst: buf.as_mut_slice().take_mut(limit-1))==-1
+
+pub fn test_cli_source_malformed() -> bool:
+	var buf: FixedArray[u8,4096]=fixed_new()
+	if cli_rust_packages(s: b"x",edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_rust_packages(s: b"\\x00\\x00\\x00\\x00",edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_rust_packages(s: b"\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00",edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_rust_hatches(s: b"\\x01\\x00\\x00\\x00A",count: 1,edit dst: buf.as_mut_slice())!=-2: return false
+	if cli_rust_hatches(s: b"\\x01\\x00\\x00\\x00\\xff",count: 0,edit dst: buf.as_mut_slice())!=-2: return false
+	return cli_rust_hatches(s: b"\\x01\\x00\\x00\\x00",count: 1,edit dst: buf.as_mut_slice())==-2
+'''
+    # A partial fourth field must fail even though the first triple was valid.
+    src+='\npub fn test_cli_source_trailing_fragment() -> bool:\n\tvar buf: FixedArray[u8,1024]=fixed_new()\n\treturn cli_rust_packages(s: b"'+('\\x00'*12)+'x",edit dst: buf.as_mut_slice())==-2\n'
+    for i,line in enumerate(data.splitlines()):
+        hatches,count,values,expected=json.loads(line)
+        wire=b''.join(struct.pack('<I',len(s.encode()))+s.encode() for s in values)
+        payload='b"'+''.join(f'\\x{c:02x}' for c in wire)+'"'
+        src+=f'\npub fn test_cli_source_{i}() -> bool:\n\treturn cli_source_case(hatches: {str(hatches).lower()},count: {count},s: {payload},expected: {literal(expected)})\n'
+    return src

@@ -66,6 +66,9 @@ def main():
     run(1,'base_snapshot',['python3',repo.parent/'oracle/snapshot.py'])
     build('platform')
     run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib','--target-dir',work/'reference-target','--message-format=json'],cwd=rust)
+    if sys.argv[1:]==['sections']:
+        from sections import measure
+        return measure(build,link)
     if sys.argv[1:]==['bench']:
         link('bench',['platform'])
         samples=run(2,'bench',['./bench'])
@@ -90,13 +93,14 @@ def main():
     n=int(run(2,'generated',['./words','sweep']))
     assert n>=5000000
     evidence['rungs']['2'][-1].update(comparisons=n,seed=427)
-    from stage import packages, slot, windows, window_source, commands, command_source
-    for name,generate in [('slot',slot),('packages',packages),('commands',commands),('windows',windows)]:
+    from stage import packages, slot, windows, window_source, commands, command_source, source, writers
+    for name,generate in [('slot',slot),('packages',packages),('source',source),('commands',commands),('windows',windows)]:
         if name=='windows':
             window_source(repo,work)
         elif name=='commands':
             command_source(repo,work)
         else:
+            if name=='source': writers(repo,work)
             build(name)
         link(name,[])
         output=run(2,name+'_cases',['./'+name])
@@ -108,9 +112,10 @@ def main():
     sweep("words")
     sweep("slot")
     sweep("packages")
+    sweep("source")
     if sys.argv[1:]!=['--group']:
         from integration import suites
         suites()
 
-if sys.argv[1:]==['bench']: main()
+if sys.argv[1:] in (['bench'],['sections']): main()
 else: finish(main)

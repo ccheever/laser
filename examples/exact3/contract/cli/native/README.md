@@ -5,7 +5,7 @@ interface before implementation. See coverage.csv for implemented scope.
 Numbers in the assigned ledger include the trailing empty segment per PLAN
 and LEAD-NOTES (1,523 segments, 1,518 newline-terminated lines).
 
-| Rust item (including reexports) | K interface | Owner and publication |
+| Rust item (including reexports) | Planned K interface | Intended owner and publication |
 |---|---|---|
 | roster | cli_roster | Native validates manifest tags in order |
 | data_words | cli_data_words | Native keeps first-error order and unique words |
@@ -41,10 +41,54 @@ belong to the host. No loan survives a host call. Preserve OS bytes until
 display. Use the shared schema unchanged, then native sources in dependency
 order, then replay cases. The package group currently supplies a ledger only.
 
-Run `./check.sh` with the environment in PORTING.md, and `./check.sh bench`
-for raw paired measurements. Initial workload is platform mask lookup over
-all seven names and near misses. Rotate optimized Rust, a Rust repeat and
-K in each round, compare checksums and report paired ratios and memory.
-Keep shipping Rust until the integrated workloads establish parity.
+## Implemented boundary
 
-Initial oracle scaffolding includes reference.rs and bench.rs. No runtime adapter yet.
+All five files are partial. The names above describe the target API.
+These are the calls available to the lead today.
+
+* `cli_native_words` modes 0 through 4 implement roster, data_words,
+  hatch_words, hatches_on and hatch_rows, respectively. Use
+  `cli_native_platform` and `cli_native_mask` for the shared platform
+  order. The runtime adapter replaces only those five manifest functions
+  and removes the old helper bodies in a disposable copy. Rust transports
+  an existing Value, allocates loans and copies results. K owns validation,
+  duplicate detection, ordering, masks and messages.
+* `cli_slot_declaration` reads a located declaration, validates the class
+  and identifies the native object. Keep its tape pinned. `cli_native_slot`
+  owns the watch prefix, choice, progress, retry and cancellation.
+  `cli_slot_row`, `cli_slot_selection` and `cli_bound_row` build shared
+  records with IDs on the same lease.
+* `cli_bound` checks an ordered array of located candidates. Pass the
+  direct count before carried candidates. `cli_plan_packages` maps the
+  target. `cli_implementation_imports` decides whether to swap.
+  `cli_write_desktop_packages` checks whether a write is needed.
+* `cli_rust_hatches` and `cli_rust_packages` render complete source bytes.
+  Each UTF-8 field has a little-endian u32 byte length. For hatches,
+  pass the word count and ordered words followed by sorted paths. Zero
+  output means no file. For packages, repeat extension, path and class.
+  Discard the entire attempt on any negative result.
+
+The host still supplies located declarations, ordered path and export
+results, OS errors, path rendering and watches. Rust retains package
+discovery, outer errors, plan edits, view and word checks, entry point
+selection, desktop installation, Android reach, permissions, derivation,
+source walks and file publication. Rust also parses the window fixtures,
+runs the compiler and executes actions. K replays the command type checks
+and shortcut findings using Types and Analyze. See [NOTES.md](NOTES.md)
+for the missing providers and [research.md](research.md) for limitations.
+
+## Reproduction
+
+Use the environment in [PORTING.md](../../../PORTING.md). Run
+`./check.sh --group` for differential, Lean, Wasm and mutation checks.
+The default `./check.sh` also runs stock and adapted Cargo suites, including
+the exact-agent-mcp dependent and separate dataset and window selections.
+It writes [evidence.json](evidence.json) even on failure. A stock failure
+leaves the full check red. Use `./check.sh bench` for platform lookup and
+`./check.sh sections` for four paired measurements. The benchmark modes
+leave verification evidence intact.
+
+The runtime shim has 32 Rust lines plus 27 Python lines to install it.
+The oracle and benchmarks use 539 Rust, 486 Python and 114 K template
+lines, excluding the shared lead runner, generated code and 829 borrowed
+Rust transport lines in vendor/analyze. None count as ported lines.
