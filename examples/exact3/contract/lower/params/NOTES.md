@@ -1,11 +1,50 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation, frozen records, Forma records and the four shared
-modules design, occurrences, expansion and classes. Include base/table. Omit --body for a standalone module.
+foundation, frozen records, Forma records, contract syntax document,
+contract types (lexical, inferred, checked, checked_shapes, ternaries)
+and shared design, occurrences, expansion, classes, syntax_index and facts. Include base/table. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
+
+### Live documents at 03cc742837
+
+* params.rs now consumes the published File, Component and Params
+  rows through document.lsrk. The file operations here are reads.
+  K returns parameter ordinals and original design IDs in file order.
+  The projection elides unobserved fields. To finish, supply a Forma
+  metadata converter for design_tokens, checked override materialization
+  and tuple folding. File IDs alone cannot answer these queries.
+* var_tokens.rs now distinguishes authored and expanded file handles
+  via CtFileLease. It indexes real literal, let and template bodies,
+  checks duplicate attributes by ordinal and commits proposed carried
+  writes in K. The type table is an opaque loan. Please expose the
+  checked root writer and the role, row-kind and token-name providers
+  over that loan, plus an owned FileTokens cache of name payloads.
+  The remaining Rust pass projects Node children and Expr operands,
+  resolves token kinds, supplies candidate values and attaches them
+  to a Checked clone. The K syntax document cannot edit that clone.
+* params/rewrite.rs now classifies image paths and nested branches
+  from the indexed expression document and commits style attributes by
+  their original IDs. It still needs the mutable component naming and
+  error writer, a mapping from checked expansion arguments to their
+  source slots, and full operands for callback and enum match binders.
+  The adapter projects unsupported computations as operand lists.
+  The syntax reader supplies nodes but no scoped naming callback.
+
+* motion.rs now selects rows via cs_attr_at and ClSyntaxUse. Each
+  substitute call stages changes across style, keyframe and element
+  attributes, commits once and reindexes. Component use sites stay
+  read-only. Supply package design merge and checked Forma folding,
+  ordered timing values, a checked component parameter resolver and
+  Site storage for the original span, component and token names.
+  Rust still marshals the per-parent lists and source site payloads.
+
+### Earlier service requests and installer
+
+The live document work above supersedes the requests for syntax
+readers and a staged attribute writer below.
 
 On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.

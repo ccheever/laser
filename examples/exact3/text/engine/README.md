@@ -104,7 +104,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `mod grapheme` | `core/` | Grapheme scan |
 | `GraphemeState` | `TeGraphemeState` | Grapheme scan |
 | `GraphemeState::advance` | `te_grapheme_advance` | Grapheme scan |
-| `boundaries` | `te_grapheme_boundaries` | Grapheme scan |
+| `boundaries` | `te_window_step` mode 1 and `te_grapheme_boundaries` | Grapheme scan |
 
 ### itemize
 
@@ -171,8 +171,8 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `mandatory` | `te_mandatory` | Line break scan |
 | `BreakState` | `TeBreakState` | Line break scan |
 | `Opportunity` | `TeOpportunity` | Line break scan |
-| `opportunities` | `te_opportunities` | Line break scan |
-| `boundaries` | `te_linebreak_boundaries` | Line break scan |
+| `opportunities` | `te_window_step` mode 3 and `te_opportunities` | Line break scan |
+| `boundaries` | `te_window_step` mode 2 and `te_linebreak_boundaries` | Line break scan |
 | `CssLineBreakConfig` | `TeCssLineBreakConfig` | CSS break scan |
 | `CssLineBreakConfig::from` | `te_css_line_break_config_from` | CSS break scan |
 | `BreakKind` | `TeBreakKind` | CSS break scan |
@@ -303,21 +303,24 @@ compares all other floating results by bits, including signed zero.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
-The scan owner binding limits a text loan to i32::MAX bytes. This
-blocks full equivalence with the Rust usize API. See the
-[length reproducer](BLOCKERS.md#native-text-loan-bound).
-K owns the two Unicode scans, admission, token normalization, histories,
-charges and pause and retry. TeScanOwner admits the same immutable text
-loan on every poll. Mode 1 produces grapheme offsets, 2 line offsets,
-3 full opportunity histories and 4 CSS token pairs. The owner validates
-UTF-8 and seed tags at admission. Rust keeps the original str alive. It
-answers a strictness request only for a CJ scalar. K retains that scalar
-and the last open token. A failed poll rolls back the cursor, work charge
-and new rows. Only a finished job allows readout. K releases its native
-arena when the session is destroyed or dropped. The adapter converts
-batches of at most 256 words into the final Rust Vec. Portable callers
-supply their own checked destination slices. The bidi group supplies the CSS decisions.
-The host still gathers their typed inputs.
+The native [scanner](core/windows.lsrk) keeps its absolute byte cursor,
+token offsets and counts in u64. Rust holds one immutable str for the
+job. At K's requested position the adapter lends at most 4,096 bytes
+and space for 264 u64 words. Mode 1 emits grapheme offsets, mode 2 line
+offsets, mode 3 full opportunity histories and mode 4 CSS token pairs.
+K handles ASCII detection, scalar boundaries, charges, token folding,
+strictness requests and lookahead. It publishes only whole rows.
+K requests one exact allocation of length plus one for an ASCII scan.
+Rust appends each batch to the final return Vec. Cancelling a future
+drops the private result and its K cursors. CSS answers strictness at
+the requested byte.
+
+The earlier TeScanOwner still exercises rollback, explicit cancellation,
+and publication of a complete arena in the differential suite. It has
+a [native loan bound](BLOCKERS.md#native-text-loan-bound). The bounded
+adapter runs the same recorded inputs including scheduled calls.
+A simulated high byte origin tests offsets over 4 GiB. There is no
+measurement of a multi-gigabyte allocation.
 
 TeFlowOwner processes each item loan with its style mode, byte range,
 node identity and tag. The session owns the charged scratch cells,
@@ -336,7 +339,9 @@ integration still stores its own typed rows and borrowed views. See
 [flow ownership](flow/README.md) for the exact distinction.
 
 The Work adapter uses K charge operations, batch sizes, page transitions,
-addressing and page charges. Rust keeps its generic payloads, vectors,
+addressing and page charges. TePageVisit retains the unfinished charge
+count across waits. A gather visits the tail even if it is empty. Discard
+leaves that tail for drop after visiting each full page. Rust keeps its generic payloads, vectors,
 drop handlers, iterators and future polling. A native K owner stores
 row IDs and handles admission, gather and discard. Its paged binding
 has independent tests. K uses layout's release queue to select immediate
@@ -357,12 +362,12 @@ Each stateful owner builds in a separate closed unit. The full check records the
 digests, both pins and the tiny-arena regression probe in evidence.json.
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-Across the nine oracle directories there are 2,220 lines of Rust
+Across the nine oracle directories there are 2,348 lines of Rust
 recording and test code, 696 of timing and memory measurement and
-935 of Rust adapters. The harness has 2,848 lines of Python including
-staging templates, 1,680 of K replay and probes, 99 of native export
+991 of Rust adapters. The harness has 3,021 lines of Python including
+staging templates, 1,906 of K replay and probes, 104 of native export
 lists, 38 of C headers and 17 of JavaScript. The nine check scripts
-have 148 lines. Each run records fresh little-endian
+have 150 lines. Each run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.

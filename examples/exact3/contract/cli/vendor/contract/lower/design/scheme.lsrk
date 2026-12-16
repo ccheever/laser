@@ -4,8 +4,7 @@
 // No floating-point payload doubles as a tag, including all-ones NaN.
 // The reverse alias list is consumed once per key. There is at most one
 // initial queue entry and one incoming alias edge per token.
-@export_abi
-pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slice[u64], edit scratch, edit result: Slice[u32]) -> u32:
+fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slice[u64], edit scratch, edit result: Slice[u32]) -> u32:
   facets fuel
   if rows.len%8!=0 or values.len%2!=0: return CL_NONE
   let n=rows.len/8
@@ -67,3 +66,36 @@ pub fn cl_theme_one_scheme_tokens(app, keys: u32, rows: Slice[u32], values: Slic
         count+=3
     cursor=end
   return count/3
+
+// spelling holds declared name IDs followed by rendered tuple IDs in
+// one pool. Resolve the selected flat ordinal against its own row,
+// retaining declaration spelling even for aliases of the same role.
+@export_abi
+pub fn cl_theme_scheme_job(generation: u64, app, keys: u32, rows: Slice[u32], values: Slice[u64], spelling: Slice[u32], edit scratch, edit result: Slice[u32]) -> u32:
+  let n=rows.len/8
+  if spelling.len<n or spelling.len-n!=values.len/2: return CL_NONE
+  var packages=CL_NONE
+  if app<n: packages=app
+  let state=cl_design_note(generation:,design: 0,packages:,theme: CL_NONE)
+  var own=n
+  if state.source.packages!=CL_NONE: own=state.source.packages
+  let count=cl_theme_one_scheme_tokens(app: own,keys:,rows:,values:,edit scratch:,edit result:)
+  if count==CL_NONE: return CL_NONE
+  var store=cl_theme_begin(generation: state.generation)
+  var entries: Arena[ClThemeEntry]=arena_new(0)
+  var words: Arena[u32]=arena_new(0)
+  for i in 0..<count:
+    let p=3*i
+    let token=result[p]
+    let end=rows[8*token+7]
+    var start: u32=0
+    if token!=0: start=rows[8*token-1]
+    let tuples=spelling.tail(n+start).take(end-start)
+    if spelling[token]==CL_NONE or tuples.len==0 or tuples[0]==CL_NONE: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows: entries,edit values: words,generation:,inherited: false,name: spelling[token],role: CL_NONE,value: tuples[0],kind: FormaKind(tag: 0),span: token,tuples:)
+    if id==CL_NONE: return CL_NONE
+    let css=cl_theme_value(store:,rows: entries,values: words,generation:,id:,mode: result[p+1]-start)
+    if css==CL_NONE: return CL_NONE
+    result[p]=entries.at(id).name
+    result[p+1]=css
+  return count

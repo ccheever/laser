@@ -1,0 +1,60 @@
+// Reserve a distinct unpublished extent. The largest server reply is bounded
+// by the site limit or the supplied Board document.
+const SS_BAD: u32=4294967295
+
+fn ss_put(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos==SS_BAD or pos>dst.len or s.len>dst.len-pos: return SS_BAD
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+fn ss_dec(edit dst: Slice[u8], pos: u32, x: u64) -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: x, is_signed: false, edit dst: tmp.as_mut_slice())
+	return ss_put(edit dst:, pos:, s:tmp.as_slice().take(as_u32(n)))
+
+fn ss_reason(status: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if status==200: return ss_put(edit dst:,pos:,s:b"OK")
+	if status==400: return ss_put(edit dst:,pos:,s:b"Bad Request")
+	if status==403: return ss_put(edit dst:,pos:,s:b"Forbidden")
+	if status==404: return ss_put(edit dst:,pos:,s:b"Not Found")
+	if status==405: return ss_put(edit dst:,pos:,s:b"Method Not Allowed")
+	if status==408: return ss_put(edit dst:,pos:,s:b"Request Timeout")
+	if status==413: return ss_put(edit dst:,pos:,s:b"Payload Too Large")
+	if status==503: return ss_put(edit dst:,pos:,s:b"Service Unavailable")
+	return ss_put(edit dst:,pos:,s:b"Conflict")
+
+fn ss_type(kind: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if kind==0: return ss_put(edit dst:,pos:,s:b"text/plain")
+	if kind==1: return ss_put(edit dst:,pos:,s:b"text/html; charset=utf-8")
+	if kind==2: return ss_put(edit dst:,pos:,s:b"application/json")
+	if kind==3: return ss_put(edit dst:,pos:,s:b"text/javascript; charset=utf-8")
+	if kind==4: return ss_put(edit dst:,pos:,s:b"text/css; charset=utf-8")
+	return ss_put(edit dst:,pos:,s:b"application/octet-stream")
+
+@export_abi
+pub fn ss_busy(edit dst: Slice[u8]) -> u32:
+	return ss_put(edit dst:,pos:0,s:b"HTTP/1.1 503 Service Unavailable\x0d\x0aContent-Type: text/plain\x0d\x0aContent-Length: 38\x0d\x0aCache-Control: no-store\x0d\x0aConnection: close\x0d\x0a\x0d\x0atoo many concurrent Studio connections")
+
+@export_abi
+pub fn ss_head(status,kind:u32,size,launches,ticks:u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=ss_put(edit dst:,pos:0,s:b"HTTP/1.1 ")
+	n=ss_dec(edit dst:,pos:n,x:as_u64(status))
+	n=ss_put(edit dst:,pos:n,s:b" ")
+	n=ss_reason(status:,edit dst:,pos:n)
+	n=ss_put(edit dst:,pos:n,s:b"\x0d\x0aContent-Type: ")
+	n=ss_type(kind:,edit dst:,pos:n)
+	n=ss_put(edit dst:,pos:n,s:b"\x0d\x0aContent-Length: ")
+	n=ss_dec(edit dst:,pos:n,x:size)
+	n=ss_put(edit dst:,pos:n,s:b"\x0d\x0aCache-Control: no-store\x0d\x0aX-Content-Type-Options: nosniff\x0d\x0aX-Frame-Options: DENY\x0d\x0aContent-Security-Policy: frame-ancestors 'none'\x0d\x0aExact-Launches: ")
+	n=ss_dec(edit dst:,pos:n,x:launches)
+	n=ss_put(edit dst:,pos:n,s:b"\x0d\x0aExact-Ticks: ")
+	n=ss_dec(edit dst:,pos:n,x:ticks)
+	return ss_put(edit dst:,pos:n,s:b"\x0d\x0aConnection: close\x0d\x0a\x0d\x0a")
+
+@export_abi
+pub fn ss_hex(entropy:Slice[u8],edit dst:Slice[u8]) -> bool:
+	if entropy.len!=32 or dst.len<64: return false
+	return base_hex(s:entropy,edit dst:)==64

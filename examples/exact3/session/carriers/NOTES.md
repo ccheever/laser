@@ -8,7 +8,21 @@ after the lock is released. See README.md for the ownership table.
 
 ## For the lead
 
-No change requested to types.lsrk.
+Keep SesCapability unchanged. The sent map uses it directly. The new
+factory.lsrk imports SesCarrying and SesLaunch and all six shared
+operations. The Rust Carrying API returns a boxed Starts or diagnostic.
+When the channel receives that erased value, it registers a supplied
+factory or refusal in slot one. A direct K caller can pass the completed
+SesCarrying to ses_carrier_factory and preserve the executable tag.
+
+The remaining open rows in SEAMS.tsv need an AppStartup operation and
+a one-shot ModuleFactory handle that transfers a ModuleAsk and retains
+a ModuleNotice through worker shutdown. Please publish registration,
+consumption, delivery and release operations with the worker generation.
+CarrierStarts needs a shareable optional observer handle, with clone,
+increment on successful process start only, read and last release.
+Engine replies are still opaque. The channel needs the engine's owned
+reply representation to replace its host payload pool.
 
 ## Joined build
 

@@ -107,7 +107,11 @@ def replay(k,seed=False):
         body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
     from limits import cursor_cases
     t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases())
-    r=json.loads(run(laser,'test',t,'--json',fail=seed))
+    r=json.loads(run(laser,'test',t,'--native-timeout-ms','3600000','--json',fail=seed))
+    entry,=r['entries']
+    assert Path(entry['path']).resolve()==t.resolve() and entry['status']=='complete',entry.get('error')
+    assert not r['entry_errors'] and all(c['status'] in ('passed','failed') for c in entry['tests'])
+    assert len(entry['tests'])==r['passed']+r['failed']
     if seed:
         assert not r['ok'] and r['failed']
         stage['combined_seed_failed_tests']=r['failed']
@@ -163,6 +167,10 @@ def main():
         data['session_tabs_ns']={'order':['Rust','K','Rust repeat'],'pairs':rows,
             'output_capacity_bytes':(w/'route-session.js').stat().st_size,
             'ratio_median':ratios[7],'ratio_middle_half':[ratios[3],ratios[11]]}
+        from fixtures import collect
+        from generate import compare
+        collect(w,rust,run,mode)
+        data['seam_ns']=compare(w,src,run,stage,bench=True)
         Path('baseline.json').write_text(json.dumps(data,indent=2)+'\n')
         print(data['session_tabs_ns'])
         return

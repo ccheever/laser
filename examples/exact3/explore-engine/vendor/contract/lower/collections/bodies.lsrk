@@ -1,0 +1,42 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+
+// The producer lends checked postorder rows. A complete body crosses
+// the builder boundary with its occurrence, scope, type and byte length.
+@export_abi
+pub fn cl_col_body(rows, edges: Slice[u32], scope, locals, ty: u32, edit dst: Slice[u8], edit receipt: Slice[u32]) -> u32:
+  facets fuel
+  if scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len<4: return CL_NONE
+  if rows.len==0 or rows.len%5!=0: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  let root=rows.len/5-1
+  let id=cl_occ_add(edit rows: visits, generation: 1, node: root, parent: CL_NONE, scope:)
+  if id==CL_NONE: return CL_NONE
+  let p=root*5
+  if rows[p]==7:
+    if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
+    if not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
+  let body=cl_typed_emit(visits:, generation: 1, scope:, id:, type_id: ty, locals:, fragment: false, rows:, edges:, edit scratch: dst, edit bodies:, edit bytes:)
+  let found=cl_typed_find(bodies:, generation: 1, scope:, id:, body:)
+  if found==CL_NONE: return CL_NONE
+  let result=bodies.at(found)
+  receipt[0]=result.scope
+  receipt[1]=result.occurrence
+  receipt[2]=result.type_id
+  receipt[3]=result.length
+  return result.length
+
+// Resume the private body after the Plan builder has interned the bytes.
+// Offsets are handles into the builder's deduplicated byte pool.
+@export_abi
+pub fn cl_col_commit(receipt: Slice[u32], scope, offset, length: u32) -> u32:
+  facets fuel
+  if receipt.len!=4 or offset==CL_NONE or scope==CL_NONE: return CL_NONE
+  if receipt[2]==CL_NONE or receipt[1]!=0 or receipt[3]!=length or length==0: return CL_NONE
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  let row=ClTypedBody(generation: 1, scope: receipt[0], occurrence: receipt[1], type_id: receipt[2], start: 0, length: receipt[3], fragment: 0, code_id: CL_NONE)
+  if not bodies.push(row): return CL_NONE
+  if not cl_typed_commit(edit bodies:, generation: 1, scope:, id: 0, body: 0, code_id: offset): return CL_NONE
+  return bodies.at(0).type_id

@@ -1,0 +1,68 @@
+from "shown.lsrk" import CeShown, CeCoverStore, ce_shown_new, ce_shown_action, ce_shown_append, ce_shown_take, ce_cover_save, ce_cover_forget, ce_cover_load
+
+@export_abi
+fn test_ce_behind() -> bool:
+	var shown=ce_shown_new(snapshot:7,fold:true)
+	var parts: Arena[u32]=arena_new(0)
+	if shown.snapshot!=7 or shown.fold!=1 or shown.count!=0: return false
+	if ce_shown_action(shown:,whole:false,read:true)!=3: return false
+	if ce_shown_append(edit shown:,edit parts:,part:0): return false
+	if not ce_shown_append(edit shown:,edit parts:,part:2): return false
+	if ce_shown_action(shown:,whole:true,read:false)!=1: return false
+	for i in 1..<64:
+		if not ce_shown_append(edit shown:,edit parts:,part:i+2): return false
+	if ce_shown_action(shown:,whole:false,read:false)!=2: return false
+	if ce_shown_append(edit shown:,edit parts:,part:66): return false
+	var batch: FixedArray[u32,64]=fixed_new()
+	if ce_shown_take(edit shown:,edit parts:,edit batch:batch.as_mut_slice().take_mut(63))!=64: return false
+	if batch[0]!=0 or shown.count!=64: return false
+	if ce_shown_take(edit shown:,edit parts:,edit batch:batch.as_mut_slice())!=64: return false
+	for i in 0..<64:
+		if batch[i]!=i+2 or parts.at(i)!=0: return false
+	if shown.count!=0: return false
+	shown=ce_shown_new(snapshot:8,fold:false)
+	for i in 0..<2:
+		if not ce_shown_append(edit shown:,edit parts:,part:i+100): return false
+	if ce_shown_action(shown:,whole:false,read:true)!=1 or parts.len!=64 or parts.at(0)!=100 or parts.at(1)!=101: return false
+	var empty: Arena[u32]=arena_new(0)
+	if ce_shown_append(edit shown:,edit parts:empty,part:1): return false
+	return ce_shown_take(edit shown:,edit parts:empty,edit batch:batch.as_mut_slice())==2 and shown.count==2
+
+@export_abi
+fn test_ce_covered() -> bool:
+	var cache=CeCoverStore(count:0)
+	var held: Arena[u64]=arena_new(0)
+	var source: FixedArray[u64,5]=fixed_new()
+	var result: FixedArray[u64,5]=fixed_new()
+	if not ce_cover_save(edit cache:,edit held:,words:source.as_slice().take(0)): return false
+	if ce_cover_save(edit cache:,edit held:,words:source.as_slice().take(1)): return false
+	ce_cover_forget(edit cache:,moved:false)
+	if cache.count!=0: return false
+	source[0]=4
+	source[1]=7
+	source[2]=4294967298
+	source[3]=3
+	source[4]=18446744073709551615
+	if ce_cover_save(edit cache:,edit held:,words:source.as_slice()): return false
+	source[2]=2
+	if not ce_cover_save(edit cache:,edit held:,words:source.as_slice()): return false
+	if ce_cover_load(cache:,edit held:,edit words:result.as_mut_slice().take_mut(4))!=5 or result[0]!=0: return false
+	if ce_cover_load(cache:,edit held:,edit words:result.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if result[i]!=source[i]: return false
+	ce_cover_forget(edit cache:,moved:false)
+	if cache.count!=2: return false
+	ce_cover_forget(edit cache:,moved:true)
+	if cache.count!=0: return false
+	if not ce_cover_save(edit cache:,edit held:,words:source.as_slice().take(2)): return false
+	if held.len!=5 or cache.count!=2: return false
+	var empty: Arena[u64]=arena_new(0)
+	return ce_cover_load(cache:,edit held:empty,edit words:result.as_mut_slice())==2
+
+@export_abi
+fn ce_probe_shown_limit(words: Slice[u64]) -> u32:
+	var cache=CeCoverStore(count:0)
+	var held: Arena[u64]=arena_new(0)
+	if ce_cover_save(edit cache:,edit held:,words:): return 0
+	if cache.count!=0 or held.len>=words.len: return 0
+	return 1

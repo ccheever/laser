@@ -1,0 +1,22 @@
+// Temporary inline route rule for the one-pane each arm in the inspector
+// tests. The syntax owner lends the outer entry, optional inner binding
+// and its key, pane attributes, and the explicit route presentation.
+// 0 keeps the declared presentation, 1 supplies modal, 2 inspector,
+// 3 leaves an unknown inspector attribute, 4 rejects an unbound key.
+fn ce_geometry_name(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn ce_geometry_visit(key, entry: Slice[u8]) -> bool:
+	if entry.len==0 or entry.len>key.len or key.len-entry.len!=8: return false
+	return key.eq_at(0,b"`\x24{") and key.eq_at(3,entry) and key.eq_at(3+entry.len,b".id}`")
+
+@export_abi
+pub fn ce_geometry_route(entry, local, loop_key, key, declared, presentation, inspector: Slice[u8]) -> u32:
+	if local.len!=0 and not ce_geometry_name(a:local,b:loop_key) and not ce_geometry_name(a:entry,b:loop_key): return 4
+	let visible=local.len==0 or not ce_geometry_name(a:entry,b:local)
+	let eligible=declared.len==0 or ce_geometry_name(a:declared,b:b"modal")
+	if visible and eligible and ce_geometry_name(a:presentation,b:b"modal") and ce_geometry_visit(key:,entry:):
+		if ce_geometry_name(a:inspector,b:b"true"): return 2
+		if inspector.len==0 and declared.len==0: return 1
+	if inspector.len!=0: return 3
+	return 0

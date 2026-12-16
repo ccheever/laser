@@ -53,7 +53,33 @@ fn round_trips() {
         println!("reject {:?}", p.redecode().err());
     }
 }
+fn owned_design() {
+    let build = |words: [&str; 2], colour: &str, slices: &[&str]| {
+        let mut b = PlanBuilder::new(0, 0);
+        for word in words {
+            b.str(word);
+        }
+        let string = b.primitive(TypeKind::String);
+        let code = b.constant(&Value::str("#112233"));
+        b.derive("label", string, code);
+        b.theme_token("ink", "", colour, 0, slices);
+        b.finish().unwrap()
+    };
+    let a = build(["label", "#112233"], "#112233", &["#112233", "#112233"]);
+    let b = build(["#112233", "label"], "#224466", &["#224466", "#6688aa"]);
+    let std::borrow::Cow::Owned(live) = a.with_design(&b).unwrap() else {
+        panic!("changed bytecode must keep a separate program");
+    };
+    let code = a.code.to_vec();
+    drop(a);
+    drop(b);
+    assert_eq!(&*live.code, &code);
+    assert_eq!(live.str(live.theme[0].value), "#224466");
+    assert_eq!(live.str(live.theme_slices[1].value), "#6688aa");
+    println!("{:?}", live.encode());
+}
 fn main() {
+    owned_design();
     round_trips();
     let mut wide = PlanBuilder::new(0, 0).finish().unwrap();
     let stack = wide.stacks[0].clone();

@@ -1,0 +1,3 @@
+return row.splice	return row.inverse
+if inverse: return previous	if inverse: return current
+not replay or argument	not replay and argument

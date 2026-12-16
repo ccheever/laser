@@ -59,6 +59,16 @@ def archive_helper():
         staged.write_text("")
         assert helper.read_text()
         print("Archive sees an isolated copy of the browser helper")
+        for group in ("sources","jobs"):
+            Path(group).mkdir()
+            Path(group,"evidence.json").write_text("{}")
+        for group in ("checks","sources","jobs"):
+            copy=prepare(group,before/"lib")
+            assert copy.resolve()!=Path(group).resolve()
+            (copy/"evidence.json").write_text("changed")
+            assert Path(group,"evidence.json").read_text()=="{}"
+            assert (copy.parent/helper).read_text()==helper.read_text()
+        print("Reopened group evidence stays with the new writer")
     finally:
         os.chdir(before)
 

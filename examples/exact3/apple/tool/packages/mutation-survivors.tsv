@@ -2,3 +2,4 @@ file	line	mutation	reason
 sdk.lsrk	191	> to >=	The stage starts at 512 and only doubles. It cannot equal 2147483647 before the overflow guard.
 images.lsrk	55	true to false	The only caller forwards this result to two discarded bindings. Both passes use the updated cursor and bytes alone.
 cache.lsrk	11	true to false	The no-cache branch appends nothing. The two callers discard the returned boolean and use the byte cursor.
+compiler_job.lsrk	29	false to true	At phase zero the plan never reads cached. Only the phase-one branch tests this value and obtains it from the command.

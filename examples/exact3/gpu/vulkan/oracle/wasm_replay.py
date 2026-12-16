@@ -23,13 +23,13 @@ def replay(name,folder,source,expected):
     stats=list(map(int,re.search(r'LEAN (\d+)/(\d+)',out).groups()))
     records[name]=dict(source_sha256=hashlib.sha256(text.encode()).hexdigest(),tests=passed,lean=stats)
     print('wasm32',name,passed,flush=True)
+current=json.load(open('combined-evidence.json'))
+assert current['compiler']==os.environ['K_PIN'] and current['exact3']==os.environ['EXACT3_PIN']
 for group in csv.DictReader(open('GROUPS.tsv'),delimiter='\t'):
     name=group['group']
     if name in ('walk','corpus'):continue
     folder=target/('vulkan_'+name)
-    evidence=json.loads((Path('.' if name=='core' else name)/'evidence.json').read_text())
-    assert evidence['compiler']==os.environ['K_PIN']
-    expected=evidence['rung2' if name in ('core','workers') else 'replay']['tests']
+    expected=current['groups'][name]['tests']
     replay(name,folder,folder/'replay.lsrk',expected)
 folder=target/'vulkan_join'
 replay('schema',folder,folder/'consumer.lsrk',json.load(open('combined-evidence.json'))['joined']['schema']['records'])
