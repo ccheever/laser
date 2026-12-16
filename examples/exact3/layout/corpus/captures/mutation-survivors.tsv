@@ -1,0 +1,2 @@
+file	line	was	became	reason
+captures/browser.lsrk	27	or	and	The only public caller has already run base_index on the entire input. In lcc_units the skip loop runs only inside an already validated nested value. The same base_pull cannot report an error or end of input before that value closes. Neither side of the disjunction can hold.

@@ -1,0 +1,67 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		p+=10
+		let got=gv_device_next(edit q: q.as_mut_slice().take_mut(size), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_device_bounds() -> bool:
+	facets fuel
+	var q: FixedArray[u64,36]=fixed_new()
+	if gv_device_next(edit q: q.as_mut_slice().take_mut(0), status: 0, code: 0)!=0: return false
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[0]=1
+	if gv_device_next(edit q: q.as_mut_slice().take_mut(35), status: 0, code: 0)!=0: return false
+	q[0]=2
+	if gv_device_next(edit q: q.as_mut_slice().take_mut(8), status: 0, code: 0)!=0: return false
+	q[0]=3
+	for i in 0..<4:
+		q[2]=as_u64(i)
+		if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=37
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=4
+	q[1]=1
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=6
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[4]=9
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[4]=8
+	q[1]=2
+	if gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=1
+	q[6]=44
+	if gv_device_next(edit q: q.as_mut_slice().take_mut(15), status: 0, code: 0)!=0 or q[6]!=44: return false
+	return gv_device_next(edit q: q.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_device_refusal_header() -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=3
+	q[1]=2
+	q[2]=6
+	for i in 1..<6:
+		if gv_device_next(edit q: q.as_mut_slice().take_mut(i), status: 0, code: 0)!=0: return false
+	return q[0]==3 and q[3]==0

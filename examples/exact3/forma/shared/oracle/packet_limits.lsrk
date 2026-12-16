@@ -1,0 +1,45 @@
+// Typed packet constructors take caller-owned loans. Keep the public
+// parser in the main tests and exercise the exact internal cuts here.
+fn forma_probe_empty_parameters() -> bool:
+	var heads: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var source: FixedArray[u8,100]=fixed_new()
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if forma_pr_parameters(s: b"",defs: empty,heads: heads.as_slice(),edit dst: dst.as_mut_slice().take_mut(40))!=40: return false
+	let unnamed=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	if forma_pr_parameters(s: b"",defs: unnamed,heads: heads.as_slice(),edit dst: dst.as_mut_slice().take_mut(48))!=48: return false
+	// A component with one declaration. Only the three counted
+	// fields and the two position words are needed by this reader.
+	heads[8]=4
+	source[24]=20
+	source[28]=8
+	source[64]=36
+	source[68]=9
+	let n=forma_pr_parameters(s: source.as_slice(),defs: b"",heads: heads.as_slice(),edit dst: dst.as_mut_slice())
+	return n==164 and dst.as_slice().read_u32_le(24)==1 and dst.as_slice().read_u32_le(32)==104
+
+fn forma_probe_empty_exports() -> bool:
+	var heads: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u8,124]=fixed_new()
+	if forma_pr_pack(s: b"",laid: b"",vocab: b"",heads: heads.as_slice(),edit dst: dst.as_mut_slice().take_mut(56))!=0: return false
+	if forma_pr_fields(s: rows.as_slice(),start: 0,stop: 8,base: 0,field: 0,pos: 8,pairs: true,edit dst: dst.as_mut_slice().take_mut(8))!=0: return false
+	heads[7]=4
+	rows[24]=20
+	rows[28]=7
+	rows[64]=20
+	rows[68]=10
+	rows[104]=20
+	rows[108]=10
+	if forma_pr_children_pack(s: rows.as_slice(),row: 4,base: 0,tag: 10,field: 0,pos: 12,edit dst: dst.as_mut_slice().take_mut(48))!=0: return false
+	let n=forma_pr_pack(s: rows.as_slice(),laid: b"",vocab: b"",heads: heads.as_slice(),edit dst: dst.as_mut_slice())
+	if n==0: return false
+	return forma_count(s: dst.as_slice().take(n),field: 28)==2
+
+pub fn forma_probe_packet_limits() -> bool:
+	if not forma_probe_empty_parameters() or not forma_probe_empty_exports(): return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	var extra: FixedArray[u8,17]=fixed_new()
+	if forma_pr_vocab(v: b"",base: 0,pos: 52,edit dst: dst.as_mut_slice().take_mut(52))!=0: return false
+	if forma_pr_vocab(v: extra.as_slice(),base: 0,pos: 52,edit dst: dst.as_mut_slice())!=0: return false
+	return forma_pr_vocab(v: extra.as_slice().take(16),base: 0,pos: 52,edit dst: dst.as_mut_slice())==68

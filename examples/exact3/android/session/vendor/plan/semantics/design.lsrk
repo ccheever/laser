@@ -1,0 +1,60 @@
+// A design candidate names old strings with their low word. A set high
+// word selects a string in next. The publisher materializes those loans
+// before releasing either input. Theme tokens precede theme slices.
+fn plan_semantics_equal(old, next: Slice[u8], left, right: u64) -> bool:
+	let a=old.tail(as_u32(left)).take(as_u32(left>>32))
+	let b=next.tail(as_u32(right)).take(as_u32(right>>32))
+	return base_compare(a:, b:)==0
+
+// 0 incompatible, 1 borrow next, 2 owned, 3 capacity, 4 invalid input.
+// The caller lends the codec's structure_parts mask. Keep it immutable.
+@export_abi
+pub fn plan_with_design(structure, other, code, new_code, old, next, values: Slice[u8], left, right: Slice[u64], ids, sources: Slice[u32], edit strings: Slice[u64], edit mapped: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: structure, b: other)!=0: return 0
+	if left.len!=values.len or ids.len!=sources.len: return 4
+	var borrow=base_compare(a: code, b: new_code)==0
+	for i in 0..<left.len:
+		if borrow and values[i]==0:
+			if i>=right.len or not plan_semantics_equal(old:, next:, left: left[i], right: right[i]): borrow=false
+	if borrow: return 1
+	if mapped.len<ids.len or strings.len<left.len: return 3
+	var free: Arena[u8]=arena_new(0)
+	var assigned: Arena[u32]=arena_new(0)
+	for i in 0..<left.len:
+		if not free.push(values[i]): return 3
+		strings[i]=as_u64(i)
+	for i in 0..<right.len:
+		if not assigned.push(PLAN_NONE): return 3
+	var count=left.len
+	for i in 0..<ids.len:
+		var id=ids[i]
+		let source=sources[i]
+		if id>=left.len or source>=right.len: return 4
+		let previous=assigned.at(source)
+		let replacement=(as_u64(1)<<32)|as_u64(source)
+		if free.at(id)!=0:
+			free[id]=0
+			strings[id]=replacement
+		else if previous!=PLAN_NONE: id=previous
+		else:
+			let current=strings[id]
+			var equal=false
+			if (current>>32)==0:
+				equal=plan_semantics_equal(old:, next:, left: left[as_u32(current)], right: right[source])
+			else:
+				equal=plan_semantics_equal(old: next, next:, left: right[as_u32(current)], right: right[source])
+			if not equal:
+				if count>=strings.len: return 3
+				id=count
+				strings[id]=replacement
+				count+=1
+		mapped[i]=id
+		assigned[source]=id
+	return 2
+
+// Shared codec dispatch. The encoder produces one owned image, then
+// the caller supplies it to the decoder selected by this decision.
+@export_abi
+pub fn plan_semantics_terminal(surface: Slice[u8]) -> bool:
+	return base_compare(a: surface, b: b"terminal")==0

@@ -41,17 +41,18 @@ pub fn test_ibx_op_5() -> bool:
 @export_abi
 pub fn test_ibx_ticket() -> bool:
 	facets no_gc, fuel
-	var ids: FixedArray[u64,4]=fixed_new()
-	if ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)!=0 or ids[2]!=1: return false
-	if ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)!=1 or ids[3]!=2: return false
-	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: 0)!=4294967295)!=false or ids[1]!=2: return false
+	var ids: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[IbxPending,2]=fixed_new()
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=0 or rows[0].id!=1: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=1 or rows[1].id!=2: return false
+	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 0)!=4294967295)!=false or ids[1]!=2: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: true)!=true: return false
-	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: 2)!=4294967295)!=true or ids[1]!=1: return false
+	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 2)!=4294967295)!=true or ids[1]!=1: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: true)!=true: return false
-	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: 2)!=4294967295)!=false or ids[1]!=1: return false
+	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 2)!=4294967295)!=false or ids[1]!=1: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: true)!=true: return false
-	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: 1)!=4294967295)!=true or ids[1]!=0: return false
+	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 1)!=4294967295)!=true or ids[1]!=0: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: true)!=false: return false
-	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: 5)!=4294967295)!=false or ids[1]!=0: return false
+	if (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 5)!=4294967295)!=false or ids[1]!=0: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: true)!=false: return false
-	return ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)==0 and ids[2]==3
+	return ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)==0 and rows[0].id==3

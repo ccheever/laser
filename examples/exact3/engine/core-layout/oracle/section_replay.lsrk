@@ -74,3 +74,28 @@ pub fn test_cl_order_direct_rows() -> bool:
 	facets fuel, no_gc
 	// A direct child's own DOM count does not skip the next sibling.
 	return cl_section_case(kind: 15, data: b"\x12\x02\x14\x01\x14\x00", answer: b"\x00\x00\x02\x01\x02")
+
+pub fn test_cl_table_context() -> bool:
+	facets fuel
+	if cl_table_part(kind: 0)!=0 or cl_table_part(kind: 4294967295)!=0: return false
+	if cl_table_context(kind: 0, written: true, hidden: false, items: false, parent: 4)!=0: return false
+	let parts=b"\x00\x01\x02\x03\x03\x03\x04\x05\x00"
+	for i in 0..<9:
+		let kind=i+14
+		if cl_table_part(kind:)!=as_u32(parts[i]): return false
+		for flags in 0..<8:
+			let written=(flags&1)!=0
+			let hidden=(flags&2)!=0
+			let items=(flags&4)!=0
+			for parent in 0..<5:
+				var want: u32=0
+				var own: u32=2
+				if items: own=3
+				if kind==15:
+					want=1
+					if written: want=own
+				if kind>=17 and kind<=20:
+					if parent==4: want=4
+					if parent==3 or (parent==2 and written and not hidden): want=own
+				if cl_table_context(kind:, written:, hidden:, items:, parent:)!=want: return false
+	return true

@@ -1,0 +1,150 @@
+// Lookup is by source text. Requests and theme names count by string ID.
+// h[24+3*table] is the row count, the next word the first payload cell.
+fn loader_by_name(h, p: Slice[u64], s: Slice[u8], edit index: Slice[u32], id, insert: u32) -> u32:
+	facets no_gc, fuel
+	let at=loader_pool(h:, p:, id:)
+	let name=s.tail(at).take(s.read_u32_le(at-4))
+	var hash: u32=2166136261
+	for i in 0..<name.len: hash=(hash^as_u32(name[i]))*%16777619
+	let first=4+as_u32(h[22])+as_u32(h[48])
+	let cap=as_u32(h[69])*2+1
+	var pos=hash%cap
+	while index[first+pos]!=0:
+		let row=index[first+pos]
+		let source=as_u32(p[row])
+		let other=as_u32(p[as_u32(h[61])+3*source])
+		let offset=loader_pool(h:, p:, id: other)
+		if loader_eq(s: name, pat: s.tail(offset).take(s.read_u32_le(offset-4))): return row
+		pos+=1
+		if pos==cap: pos=0
+	index[first+pos]=insert
+	return 0
+
+fn loader_launch_headers(h, p: Slice[u64], s: Slice[u8], edit t: Slice[u32], fetch: u32) -> bool:
+	facets no_gc, fuel
+	let headers=p[fetch+5]
+	let parts=as_u32(h[67])
+	let header_count=as_u32(headers>>32)
+	for i in 0..<header_count:
+		let pos=parts+2*(as_u32(headers)+i)
+		let k=loader_pool(h:, p:, id: as_u32(p[pos]))
+		let v=loader_pool(h:, p:, id: as_u32(p[pos+1]))
+		let key=s.tail(k).take(s.read_u32_le(k-4))
+		let value=s.tail(v).take(s.read_u32_le(v-4))
+		if key.len>4096-t[3]: return false
+		t[3]+=key.len
+		if value.len>4096-t[3] or loader_find(s: value, pos: 0, c: 123)<value.len: return false
+		t[3]+=value.len
+		if loader_ci(s: key, pat: b"accept"): t[10]=0
+		if loader_ci(s: key, pat: b"content-type"): t[11]=0
+	let defaults=b"AcceptContent-Typeapplication/json"
+	for i in 0..<defaults.len: t[556+i]=as_u32(defaults[i])
+	return true
+
+fn loader_launch_candidate(h, p: Slice[u64], s: Slice[u8], index: Slice[u32], edit t, edit w: Slice[u32], r, fetch: u32) -> bool:
+	facets no_gc, fuel
+	let method=loader_pool(h:, p:, id: as_u32(p[fetch+1]))
+	let body=loader_pool(h:, p:, id: as_u32(p[fetch+6]))
+	let verb=s.tail(method).take(s.read_u32_le(method-4))
+	let kind=s.tail(body).take(s.read_u32_le(body-4))
+	t[9]=0
+	t[10]=1
+	t[11]=0
+	if loader_eq(s: verb, pat: b"GET"):
+		if kind.len!=0: return false
+	else:
+		if not loader_eq(s: verb, pat: b"POST"): return false
+		t[11]=1
+		if loader_eq(s: kind, pat: b"json"): t[9]=1
+		if loader_eq(s: kind, pat: b"graphql"): t[9]=2
+		if t[9]==0: return false
+	t[0]=600
+	t[1]=0
+	t[2]=0
+	t[3]=0
+	t[4]=300
+	let gates=p[r+13]
+	if as_u32(gates>>32)==0:
+		t[2]=1
+		let constant=loader_make(edit t:, tag: 1, a: 1, b: 0, c: 0, kind: 1, named: 1, nodes: 1, text: 0)
+		t[5]=constant
+	else:
+		let gate=loader_expression(h:, p:, s:, index:, code: p[as_u32(h[58])+as_u32(gates)], edit t:, edit w:)
+		if gate==0 or (t[gate]==1 and t[gate+1]==0): return false
+		t[5]=gate
+	if not loader_launch_headers(h:, p:, s:, edit t:, fetch:): return false
+	let parts=as_u32(h[67])
+	let args=p[r+2]
+	let params=p[fetch+4]
+	t[6]=0
+	var doc: u32=0
+	let argc=as_u32(args>>32)
+	for i in 0..<argc:
+		let code=p[as_u32(h[58])+as_u32(args)+i]
+		let arg=loader_expression(h:, p:, s:, index:, code:, edit t:, edit w:)
+		if arg==0 or t[arg+5]==0: return false
+		if i<as_u32(params>>32):
+			t[16+i]=arg
+			t[6]+=1
+			if t[9]==1 and doc==0:
+				let name=loader_pool(h:, p:, id: as_u32(p[parts+2*(as_u32(params)+i)]))
+				if loader_eq(s: s.tail(name).take(s.read_u32_le(name-4)), pat: b"query"):
+					if t[arg]!=3: return false
+					doc=loader_pool(h:, p:, id: t[arg+1])
+	if t[9]==2: doc=loader_pool(h:, p:, id: as_u32(p[fetch+7]))
+	if t[9]!=0:
+		if doc==0 or not loader_readonly(s.tail(doc).take(s.read_u32_le(doc-4))): return false
+	return true
+
+// The loader consumes only rows. Cost counters and the plan API's
+// refusal explanations never enter loader output. Return 1 to lend a
+// row, 2 to discard every row, 3 to grow the work loan and 0 to publish.
+@export_abi
+pub fn loader_derive(h, p: Slice[u64], s: Slice[u8], edit index, edit t, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if h.len<138 or t.len<2656 or w.len<2060: return 2
+	let strings=as_u32(h[22])
+	let count=as_u32(h[48])
+	let fetches=as_u32(h[69])
+	if as_u64(index.len)<5+h[22]+h[48]+2*h[69]: return 2
+	let resources=as_u32(h[49])
+	let placeholders=4+strings
+	if index[2]==0:
+		index[0]=0
+		index[1]=0
+		index[2]=1
+		for i in 4..<index.len: index[i]=0
+		for i in 0..<count:
+			let r=resources+i*14
+			let id=4+as_u32(p[r+1])
+			if index[id]<2: index[id]+=1
+			let placeholder=as_u32(p[r+8])
+			if placeholder!=4294967295: index[placeholders+placeholder]=1
+		let tokens=as_u32(h[135])
+		for i in 0..<tokens:
+			let id=4+as_u32(p[as_u32(h[136])+i*5])
+			index[id]=index[id]|4
+		for i in 0..<fetches:
+			let fetch=as_u32(h[70])+i*9
+			let id=as_u32(p[as_u32(h[61])+3*as_u32(p[fetch])])
+			let earlier=loader_by_name(h:, p:, s:, edit index:, id:, insert: fetch)
+	while index[0]<count:
+		let i=index[0]
+		index[0]=i+1
+		let r=resources+i*14
+		if index[placeholders+i]!=0 or (p[r+10]>>32)!=0 or (p[r+5]>>32)!=0: continue
+		let id=as_u32(p[r+1])
+		if (index[4+id]&3)!=1: continue
+		let fetch=loader_by_name(h:, p:, s:, edit index:, id:, insert: 0)
+		if fetch==0: continue
+		t[12]=0
+		if loader_launch_candidate(h:, p:, s:, index:, edit t:, edit w:, r:, fetch:):
+			if index[1]==8: return 2
+			index[1]+=1
+			t[7]=i
+			t[8]=(fetch-as_u32(h[70]))/9
+			return 1
+		if t[12]!=0:
+			index[0]=i
+			return 3
+	return 0

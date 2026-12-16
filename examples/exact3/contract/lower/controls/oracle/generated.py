@@ -17,6 +17,9 @@ def generated(tree):
     with (lower/'lib.rs').open('a') as f: f.write('\n#[allow(missing_docs)] pub mod controls_generated;\n')
     ref=(lower/'asserts.rs').read_text()
     setup=ref[ref.index('    let file = checked.file;'):ref.index('    if let Err(e) = l.declare_shapes')]
+    windows=(here/'adapter/windows.rs').read_text()
+    assert 'const WINDOW: usize = 1 << 20;' in windows
+    (lower/'controls_windows.rs').write_text(windows.replace('1 << 20;', '8;'))
     (lower/'controls_generated.rs').write_text((here/'generated.rs').read_text().replace('// CONSTRUCT',setup))
     examples=lower.parent/'examples'
     examples.mkdir(exist_ok=True)

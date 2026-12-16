@@ -66,6 +66,18 @@ fn measure(task: &str) {
             body.push(b'!');
             32
         }
+        "invalid-record" => {
+            body = b"[false]".to_vec();
+            32
+        }
+        "duplicate" => {
+            let mut v: Value = serde_json::from_slice(&body).unwrap();
+            let records = v["findings"].take();
+            let encoded = serde_json::to_string(&records).unwrap();
+            assert!(encoded.starts_with("[{"));
+            body = encoded.replacen("[{", r#"[{"id":false,"#, 1).into_bytes();
+            4
+        }
         "handler" => 4,
         _ => unreachable!(),
     };
@@ -87,11 +99,11 @@ fn measure(task: &str) {
         let start = std::time::Instant::now();
         let v = std::hint::black_box(fix::run(&r));
         elapsed += start.elapsed().as_nanos();
-        if task == "bad-input" {
+        if matches!(task, "bad-input" | "invalid-record") {
             assert_eq!(v.findings[0].id, "fix.records-malformed");
             assert!(v.result.is_null());
         }
-        let applied = task == "handler";
+        let applied = matches!(task, "handler" | "duplicate");
         assert_eq!(
             fs::read(root.join("a")).unwrap(),
             if applied { b"FbH" } else { b"abc" }

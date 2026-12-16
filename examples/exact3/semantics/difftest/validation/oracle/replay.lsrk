@@ -1,5 +1,26 @@
+// Every byte boundary is a possible loan boundary, including UTF-8,
+// quoted segments and separators. Compare each output prefix to Rust.
+fn dt_low_stream(s, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,13]=fixed_new()
+	var count: u32=0
+	for pass in 0..<2:
+		var i: u32=0
+		while true:
+			var size: u32=0
+			if i<s.len: size=1
+			let last=i+size==s.len
+			let n=dt_lower_part(s: s.tail(i).take(size), last:, edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if not want.eq_at(count,dst.as_slice().take(n)): return false
+			count+=n
+			if last: break
+			i+=size
+	return count==want.len
+
 fn dt_low_test(s, want, raw, hex: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,1024]=fixed_new()
+	if not dt_low_stream(s:, want:): return false
 	if dt_lower_category(line: s, edit dst: buf.as_mut_slice())!=want.len: return false
 	if not buf.as_slice().eq_at(0,want): return false
 	if dt_lower_hex(bytes: raw, edit dst: buf.as_mut_slice().take_mut(hex.len))!=hex.len: return false
@@ -36,3 +57,27 @@ fn dt_exp_test(text, ends: Slice[u8], split: u32, runner: bool, tag: u32, has: b
 		if not dt_exp_span(text:, v: span, want: values.tail(p).take(n)): return false
 		p+=n
 	return p==values.len
+
+// Simulate the tail of a STRUCT message whose detail marker crosses
+// the ABI length limit. A skip must not truncate to the low word.
+pub fn test_dt_lower_wide_offset() -> u32:
+	var job: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,18]=fixed_new()
+	job[1]=3
+	job[3]=2
+	job[4]=0xffffffff
+	job[5]=20
+	if dt_lower_part(s: b":", last: false, edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return 1
+	if dt_lower_part(s: b" ", last: true, edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return 2
+	if job[0]!=3 or job[1]!=0x100000001: return 3
+	if dt_lower_part(s: b"xy", last: false, edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return 4
+	if job[1]!=0xffffffff: return 5
+	return 0
+
+// The Wasm caller varies both loans independently. The selected empty
+// detail needs only job words 0 to 2, so a missing guard is observable.
+pub fn dt_lower_guard(words, size: u32) -> u32:
+	var job: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	job[0]=1
+	return dt_lower_part(s: b"", last: true, edit job: job.as_mut_slice().take_mut(words), edit dst: dst.as_mut_slice().take_mut(size))

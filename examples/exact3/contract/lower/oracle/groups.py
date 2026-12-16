@@ -5,7 +5,7 @@ import csv,fcntl,hashlib,json,os,re,shutil
 from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import PLAN_ROWS, CHECKED_MODULES, builder_sources, shared_checks
+from shared import PLAN_ROWS, CHECKED_MODULES, builder_sources, route_sources, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -131,6 +131,12 @@ def assemble():
                 raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
             names[symbol]=path
         bodies.append(body)
+    route_files,typed=route_sources(src)
+    for symbol in re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)',typed,re.M):
+        if symbol in names:
+            raise ValueError(f'route projection duplicates {symbol} from {names[symbol]}')
+    paths.extend(route_files)
+    bodies.append(typed.replace('pub fn ct_routes_expand_path(', 'fn ct_routes_expand_path('))
     source='\n'.join(bodies)
     modules,suffix=builder_sources(src,source)
     return source+'\n'+suffix,[str(p.relative_to(src)) for p in paths+modules]

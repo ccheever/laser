@@ -130,8 +130,7 @@ pub fn g2_hud_layout(text: Slice[u8], x, y, size, align: u32, edit dst: Slice[u8
 	return count
 
 // HeldSlot actions. A clip can outlive the last glyph in the row.
-@export_abi
-pub fn g2_hold(present: bool, parts: u32, clip: bool) -> u32:
+fn g2_hold(present: bool, parts: u32, clip: bool) -> u32:
 	if parts==0 and not clip:
 		if present: return 1
 		return 0
@@ -147,8 +146,7 @@ pub fn g2_hud_base(slot: u32) -> u32:
 
 // The discarded slot is replaced by the last entry. Examine the
 // replacement at this same index before advancing.
-@export_abi
-pub fn g2_forget_step(at, count: u32, same: bool) -> u64:
+fn g2_forget_step(at, count: u32, same: bool) -> u64:
 	if at>=count: return 0
 	if same: return 0x100000000|as_u64(at)
 	return as_u64(at+1)
@@ -166,3 +164,97 @@ pub fn g2_hud_number(glyphs: Slice[u32], edit dst: Slice[u8]) -> bool:
 @export_abi
 pub fn g2_hud_words(kind, colour, layer: u32) -> u64:
 	return as_u64(colour)|(as_u64(g2_word(kind:, blend: 0, by_y: 0, glyph: 0, layer:))<<32)
+
+// Only the renderer tokens stay opaque. Store instance keys in one byte
+// pool. Removal compacts it and relocates the remaining offsets, including
+// the last row when a forgotten view uses swap_remove.
+pub record G2Held:
+	view: u64
+	slot: u32
+	instance: u32
+	first: u32
+	second: u32
+	start: u32
+	length: u32
+	parts: u32
+	clipped: u32
+	x: u32
+	y: u32
+	w: u32
+	h: u32
+
+@export_abi
+pub fn g2_held_find(rows: Slice[G2Held], keys: Slice[u8], query: G2Held, key: Slice[u8]) -> u32:
+	facets fuel
+	return g2_held_lookup(count: rows.len, rows:, keys:, query:, key:)
+
+fn g2_held_lookup(count: u32, rows: Slice[G2Held], keys: Slice[u8], query: G2Held, key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<count:
+		let r=rows[i]
+		if r.view!=query.view or r.slot!=query.slot or r.instance!=query.instance: continue
+		if r.first!=query.first or r.second!=query.second or r.length!=key.len: continue
+		if keys.eq_at(r.start,key): return i
+	return count
+
+// Both windows have space for an insertion before a commit. A forget
+// or an ordinary deletion needs no spare row. Return the new lengths.
+@export_abi
+pub fn g2_held_edit(edit rows: Slice[G2Held], edit keys: Slice[u8], count, used, index: u32, item: G2Held, key: Slice[u8], forget: bool) -> u64:
+	facets fuel
+	if count>rows.len or used>keys.len or index>count: return G2_REJECT
+	let action=g2_hold(present: index<count, parts: item.parts, clip: item.clipped!=0)
+	if action==0: return (as_u64(used)<<32)|as_u64(count)
+	if action==3:
+		if count==rows.len or key.len>keys.len-used: return G2_REJECT
+		for j in 0..<key.len: keys[used+j]=key[j]
+		var added=item
+		added.start=used
+		added.length=key.len
+		rows[count]=added
+		return (as_u64(used+key.len)<<32)|as_u64(count+1)
+	if index>=count: return G2_REJECT
+	let old=rows[index]
+	if action==2:
+		var changed=item
+		changed.start=old.start
+		changed.length=old.length
+		rows[index]=changed
+		return (as_u64(used)<<32)|as_u64(count)
+	if old.start>used or old.length>used-old.start: return G2_REJECT
+	let next=old.start+old.length
+	for j in next..<used: keys[j-old.length]=keys[j]
+	let last=count-1
+	for j in 0..<last:
+		var src=j
+		if forget:
+			if j==index: src=last
+		else:
+			if j>=index: src=j+1
+		var moved=rows[src]
+		if moved.start>=next: moved.start=moved.start-old.length
+		rows[j]=moved
+	return (as_u64(used-old.length)<<32)|as_u64(last)
+
+// Insert each pending view once, consume once by swapping in the tail.
+@export_abi
+pub fn g2_hud_pending(edit views: Slice[u32], count, view: u32, consume: bool) -> u32:
+	facets fuel
+	if count>views.len: return 0xffffffff
+	for i in 0..<count:
+		if views[i]!=view: continue
+		if not consume: return count
+		views[i]=views[count-1]
+		return count-1
+	if consume: return count
+	if count==views.len: return 0xffffffff
+	views[count]=view
+	return count+1
+
+@export_abi
+pub fn g2_forget_view(rows: Slice[G2Held], cursor, view: u32) -> u64:
+	facets fuel
+	for i in cursor..<rows.len:
+		let step=g2_forget_step(at: i, count: rows.len, same: rows[i].view==as_u64(view)+1)
+		if (step>>32)!=0: return step
+	return 0

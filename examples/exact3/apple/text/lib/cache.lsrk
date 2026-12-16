@@ -1,0 +1,61 @@
+
+// A full paragraph takes at most 14 + 2*(8+16) + 12 words.
+// Each occupied answer slot also owns its key length. Slot identity
+// survives rotation, so equal paragraphs never depend on a digest.
+fn apple_text_key_shape(key: Slice[u32]) -> bool:
+	if key.len<26 or key[12]>8 or key[13]>16: return false
+	return key.len==26+2*(key[12]+key[13])
+
+fn apple_text_same(key: Slice[u32], keys: Arena[u32], slot: u32) -> bool:
+	facets fuel
+	let at=slot*75
+	if keys.at(at)!=key.len: return false
+	let axis_end=14+2*key[12]
+	for i in 0..<key.len:
+		let a=key[i]
+		let b=keys.at(at+1+i)
+		if i==0 or i==3 or i==7 or i==8 or i==key.len-4 or (i>=14 and i<axis_end and i%2==1):
+			if f32_from_bits(a)!=f32_from_bits(b): return false
+		else:
+			if a!=b: return false
+	return true
+
+fn apple_text_hit(rows: Arena[AppleLabel], data: Arena[u8], answers: Arena[AppleMetrics], keys: Arena[u32], text: Slice[u8], key: Slice[u32], offer, width: u32, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if dst.len<3 or not apple_text_key_shape(key): return false
+	for i in 0..<rows.len:
+		let slot=rows.at(i).answer
+		if not apple_text_same(key:, keys:, slot:): continue
+		let found=apple_shared_label_find(rows:, data:, text:, paragraph: slot, offer:, width:)
+		if found==rows.len: continue
+		let answer=answers.at(found)
+		dst[0]=answer.width
+		dst[1]=answer.height
+		dst[2]=answer.baseline
+		return true
+	return false
+
+fn apple_text_commit(edit rows: Arena[AppleLabel], edit data: Arena[u8], edit answers: Arena[AppleMetrics], edit keys: Arena[u32], text: Slice[u8], key: Slice[u32], offer, width: u32, answer: AppleMetrics) -> bool:
+	facets fuel
+	if not apple_text_key_shape(key) or base_validate(text)!=as_u64(text.len): return false
+	let action=apple_text_store(width: answer.width, height: answer.height, baseline: answer.baseline, ways: rows.len)
+	if action==0: return false
+	let before=keys.len
+	var slot=rows.len
+	if action==2:
+		slot=rows.at(7).answer
+	else:
+		for i in 0..<75:
+			if not keys.push(0):
+				while keys.len>before:
+					keys.pop()
+				return false
+	if not apple_shared_label_insert(edit rows:, edit data:, edit answers:, text:, paragraph: slot, offer:, width:, answer:):
+		while keys.len>before:
+			keys.pop()
+		return false
+	let at=slot*75
+	keys[at]=key.len
+	for i in 0..<key.len:
+		keys[at+1+i]=key[i]
+	return true

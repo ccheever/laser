@@ -1,7 +1,7 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
       "base": "007",
@@ -11,20 +11,22 @@
       },
       "commands": [
         "laser --version",
-        "laser build holds.lsrk --owner CeInputHolds --release --lean --emit-abi abi --static-lib abi/libholds.a",
+        "laser build holds.lsrk --symbol-prefix ce_input_holds_ --owner CeInputHolds --release --lean --emit-abi abi --static-lib abi/libholds.a",
+        "laser build commands.lsrk --symbol-prefix ce_input_commands_ --owner CeInputCommands --release --lean --emit-abi abi --static-lib abi/libcommands.a",
+        "laser build storage.lsrk --symbol-prefix ce_input_storage_ --owner CeInputStorage --release --lean --emit-abi abi --static-lib abi/libstorage.a",
         "laser build input.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libinput.a",
         "laser verify input.lsrk --lean --target=native64 --json",
         "laser build input.lsrk --lean --target=wasm32 --release -o input.wasm",
         "laser verify input.lsrk --lean --target=wasm32 --json"
       ],
-      "laser": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+      "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
       "native64": {
-        "approved": 734,
-        "residual": 525
+        "approved": 859,
+        "residual": 660
       },
       "wasm32": {
-        "approved": 734,
-        "residual": 525
+        "approved": 859,
+        "residual": 660
       }
     },
     "2": {
@@ -32,43 +34,49 @@
         "rustc --version",
         "cargo build --offline --locked --target-dir reference -p exact-core-engine --message-format=json",
         "rustc --edition=2021 -O --cfg exact_host_appkit gesture.rs -L abi -lstatic=input [Cargo artifact paths]",
-        "rustc --edition=2021 -O scroll_bits.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "rustc --edition=2021 -O queue_probe.rs -L abi -lstatic=commands [Cargo artifact paths]",
+        "queue_probe",
+        "rustc --edition=2021 -O scroll_bits.rs -L abi -lstatic=input",
         "scroll_bits",
-        "rustc --edition=2021 -O projection.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "rustc --edition=2021 -O projection.rs -L abi -lstatic=input",
         "projection",
-        "rustc --edition=2021 -O controls.rs -L abi -lstatic=input [Cargo artifact paths]",
+        "rustc --edition=2021 -O controls.rs -L abi -lstatic=input",
         "controls",
         "gesture",
         "gesture campaign",
         "gesture domains",
         "gesture mixed",
-        "laser test test.lsrk",
+        "laser test test.lsrk --json",
         "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
         "node ../oracle/wasm_test.js test.wasm",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk",
-        "laser test mutant.lsrk"
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json",
+        "laser test mutant.lsrk --json"
       ],
       "RUSTFLAGS": "--cfg exact_native --cfg exact_typography --cfg exact_tier2_text --cfg exact_host_appkit",
+      "command_packets": {
+        "pending": 4,
+        "resolved": 13
+      },
       "scroll_bits": 1000000,
       "projection_model": 1000000,
       "controls": 1000000,
@@ -125,13 +133,13 @@
         ],
         "vectors": 99
       },
-      "tests": 167,
+      "tests": 178,
       "arms": [
         "native -O3",
         "forced checks ASan/UBSan",
         "Pilot"
       ],
-      "wasm": 167,
+      "wasm": 178,
       "refused": [
         "value.len>256\tvalue.len>=256",
         "if found!=0: return false\tif found==0: return false",
@@ -157,6 +165,13 @@
         "if not sc_ci(a:control,b:b\"range\"): return 0\tif sc_ci(a:control,b:b\"range\"): return 0"
       ],
       "sweeps": {
+        "command_store.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "./oracle/sweep.sh command_store.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
         "control_input.lsrk": {
           "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "command": "./oracle/sweep.sh control_input.lsrk",
@@ -172,28 +187,28 @@
           "survived": 0
         },
         "holds.lsrk": {
-          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "command": "./oracle/sweep.sh holds.lsrk",
           "seeded": 40,
           "refused": 40,
           "survived": 0
         },
         "host_commands.lsrk": {
-          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "command": "./oracle/sweep.sh host_commands.lsrk",
           "seeded": 40,
           "refused": 40,
           "survived": 0
         },
         "input.lsrk": {
-          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "command": "./oracle/sweep.sh input.lsrk",
           "seeded": 40,
           "refused": 40,
           "survived": 0
         },
         "input_scroll.lsrk": {
-          "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "command": "./oracle/sweep.sh input_scroll.lsrk",
           "seeded": 40,
           "refused": 40,
@@ -202,6 +217,13 @@
         "reorder.lsrk": {
           "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
           "command": "./oracle/sweep.sh reorder.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        "storage.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "./oracle/sweep.sh storage.lsrk",
           "seeded": 40,
           "refused": 40,
           "survived": 0
@@ -216,7 +238,7 @@
       },
       "receiver": {
         "commands": [
-          "rustc --edition=2021 -O receiver.rs -L abi -lstatic=input",
+          "rustc --edition=2021 -O receiver.rs -L abi -lstatic=input -lstatic=holds",
           "receiver",
           "rustc --version"
         ],
@@ -228,8 +250,8 @@
         },
         "steps": 1000000,
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-        "source_sha256": "659f5555b867fd016faf0d6ef3794565bc19f95c6b8ed0f1b098a1baa9d35927",
-        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "source_sha256": "a21bfe0dd9bc34555470d87b19aa41870d41c9de2d4ce12e5a191110342c081e",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
       }
     },
@@ -302,6 +324,34 @@
         "command": "cargo test --offline --locked --target-dir native --no-run --message-format=json -p exact-core-engine --lib --test audit_p2p3_regressions --test scroll_speed_1250",
         "refused": [
           [
+            "r#refuse",
+            "refused_revisions_live_and_end"
+          ],
+          [
+            "r#drain",
+            "command_only_drain_waits_while_a_scene_is_in_flight"
+          ],
+          [
+            "r#resolve",
+            "reveal_spacing_follows"
+          ],
+          [
+            "r#record",
+            "local_card_drop"
+          ],
+          [
+            "r#freeze",
+            "dialog_commands_follow_action_order"
+          ],
+          [
+            "r#take_parts",
+            "deltas_behind_fold_into_the_change"
+          ],
+          [
+            "r#active",
+            "local_card_drop"
+          ],
+          [
             "ce_input_control",
             "ce_control_range_delivery"
           ],
@@ -340,6 +390,10 @@
           [
             "ce_dispatch_native_reorder_drop",
             "reorder_drop_validates"
+          ],
+          [
+            "ce_input_covered_path",
+            "a_list_mounted_under_a_covered_entry"
           ],
           [
             "ce_report_scroll",
@@ -381,12 +435,13 @@
             "ce_input_mask",
             "secure_field_sites_mask"
           ]
-        ]
+        ],
+        "default_command": "cargo test --offline --locked --target-dir default --no-run --message-format=json -p exact-core-engine --lib"
       }
     }
   },
   "passed": false,
-  "source_sha256": "659f5555b867fd016faf0d6ef3794565bc19f95c6b8ed0f1b098a1baa9d35927",
+  "source_sha256": "a21bfe0dd9bc34555470d87b19aa41870d41c9de2d4ce12e5a191110342c081e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verified_rung": 2
 }

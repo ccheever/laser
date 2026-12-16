@@ -1,0 +1,64 @@
+// Treat each child list and string as a loan into the source packet.
+// There are two variable payloads in the revision, including root IDs
+// at the start of the children column.
+fn ce_pack_window(tag: u32, bounded: bool, tables, revision: Slice[u8]) -> bool:
+	facets fuel
+	var producer=scene_producer_new(session:1,generation:1)
+	if tag==3:
+		if scene_producer_offer(edit p:producer,tables:1)!=0: return false
+		if scene_producer_take(edit p:producer)!=1: return false
+		if scene_producer_acknowledge(edit p:producer,session:1,generation:1,revision:1)!=0: return false
+		if scene_producer_take_acknowledged(edit p:producer)!=1: return false
+		if scene_producer_offer_from(edit p:producer,tables:2,projection:1)!=0: return false
+	else:
+		if scene_producer_offer(edit p:producer,tables:2)!=0: return false
+	let n=scene_producer_take(edit p:producer)
+	if producer.session!=revision.read_u64_le(0) or producer.generation!=revision.read_u32_le(8): return false
+	if n!=revision.read_u64_le(12) or producer.base!=revision.read_u64_le(20): return false
+	if (producer.base==0)!=(revision.read_u32_le(28)!=0): return false
+	let roots=tables.read_u32_le(0)
+	let nodes=tables.read_u32_le(4)
+	let labels=tables.read_u32_le(8)
+	if roots!=revision.read_u32_le(32) or nodes!=revision.read_u32_le(36): return false
+	if labels!=revision.read_u32_le(40): return false
+	var links: Arena[u32]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var cursor: u32=12
+	var clones: u32=0
+	for i in 0..<roots:
+		if not links.push(tables.read_u32_le(cursor)): return false
+		cursor+=4
+	var dest: u32=44
+	for i in 0..<nodes:
+		let id=tables.read_u32_le(cursor)
+		let generation=tables.read_u32_le(cursor+4)
+		let count=tables.read_u32_le(cursor+8)
+		if id!=revision.read_u32_le(dest) or generation!=revision.read_u32_le(dest+4): return false
+		if links.len!=revision.read_u32_le(dest+8) or count!=revision.read_u32_le(dest+12): return false
+		dest+=16
+		cursor+=12
+		if tag==1 and count!=0: clones+=1
+		for j in 0..<count:
+			if not links.push(tables.read_u32_le(cursor)): return false
+			cursor+=4
+	for i in 0..<labels:
+		let id=tables.read_u32_le(cursor)
+		let count=tables.read_u32_le(cursor+4)
+		if id!=revision.read_u32_le(dest) or text.len!=revision.read_u32_le(dest+4): return false
+		if count!=revision.read_u32_le(dest+8): return false
+		dest+=12
+		cursor+=8
+		if tag==2 and count!=0: clones+=1
+		for j in 0..<count:
+			if not text.push(tables[cursor]): return false
+			cursor+=1
+	if cursor!=tables.len or links.len!=revision.read_u32_le(dest): return false
+	dest+=4
+	for i in 0..<links.len:
+		if links[i]!=revision.read_u32_le(dest): return false
+		dest+=4
+	if text.len!=revision.len-dest: return false
+	for i in 0..<text.len:
+		if text[i]!=revision[dest+i]: return false
+	// The seeded clone loops allocate once per nonempty copied value.
+	return (clones<=8)==bounded

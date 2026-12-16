@@ -40,14 +40,17 @@ def run(*args, **opts):
     return subprocess.check_output(args, text=True, **opts)
 
 
-def mutation(name):
+def mutation(name, *, fast=False):
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
         root = Path(work)
         stage(root)
-        print(run(os.environ['LASER'], 'test', root / (name + '_test.lsrk')))
         wasm = root / (name + '.wasm')
         run(os.environ['LASER'], 'build', root / (name + '_test.lsrk'), '--lean', '--release',
             '--target=wasm32', '-o', wasm)
+        run('node', 'oracle/wasm_test.js', wasm)
+        if fast:
+            return
+        print(run(os.environ['LASER'], 'test', root / (name + '_test.lsrk')))
         probe = Path('shared') / (name + '_wasm.js')
         if probe.exists():
             run('node', probe, wasm, 'contracts')
@@ -59,7 +62,8 @@ def mutation(name):
 
 
 if __name__ == '__main__':
-    mutation(sys.argv[1])
+    assert sys.argv[2:] in ([], ['--fast'])
+    mutation(sys.argv[1], fast=bool(sys.argv[2:]))
 
 
 def posted_adapter(c):
@@ -108,6 +112,7 @@ def probe(c):
         passed, total = map(int, re.search(r'(\d+)/(\d+) passed', text).groups())
         assert passed == total and passed > 0
         data = results[name] = dict(tests=passed, arms=['Native -O3', 'ASan/UBSan', 'Pilot'],
+                                    test_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                                     sha256=hashlib.sha256((root / (name + '.lsrk')).read_bytes()).hexdigest())
         wasm = source.with_suffix('.wasm')
         for arch in ['native64', 'wasm32']:

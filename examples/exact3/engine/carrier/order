@@ -47,4 +47,5 @@ vendor/logic_abi/encode.lsrk
 walk.lsrk
 vendor/toml/position.lsrk
 vendor/toml/reader.lsrk
+vendor/toml/diagnostic.lsrk
 cargo.lsrk

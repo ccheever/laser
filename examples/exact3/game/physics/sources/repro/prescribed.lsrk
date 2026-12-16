@@ -1,3 +1,3 @@
-// The volume visitor needs the current caller's editable scratch loan.
-pub fn ps_emit(closed: fn(u32, edit Slice[u64]) -> u32, box_id: u32, edit used: Slice[u64]) -> u32:
-	return closed(box_id, edit used)
+// Visit the caller's volume while scratch is lent.
+pub fn ps_emit(closed: fn(box_id: u32, edit used: Slice[u64]) -> u32, box_id: u32, edit used: Slice[u64]) -> u32:
+	return closed(box_id:, edit used:)

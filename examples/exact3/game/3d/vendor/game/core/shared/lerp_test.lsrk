@@ -1,0 +1,130 @@
+from "sampling.lsrk" import gc_sampling_exact_track_fraction, gc_sampling_exact_track_ease
+from "lerp.lsrk" import GMV2, GMV3, GMQuat, GMPose, gm_lerp, gm_channel, gm_colour, gm_v2_lerp, gm_v3_lerp, gm_q_lerp, gm_pose_lerp, gm_array_f32, gm_array_u8, gm_array_q, gm_array_pose
+
+// Compare the interpolation fields of a Rust cases.rs packet through imports.
+pub fn track_packet(row: Slice[u32]) -> bool:
+	if row.len!=173: return false
+	let a=f32_from_bits(row[2])
+	let b=f32_from_bits(row[3])
+	let t=f32_from_bits(row[4])
+	let c=f32_from_bits(row[2]^0x3fac31ce)
+	let d=f32_from_bits(row[3]^0x3e3779b9)
+	if f32_to_bits(gm_lerp(a:, b:, t:))!=row[5]: return false
+	if as_u32(gm_channel(a: as_u8(row[2]), b: as_u8(row[3]), t:))!=row[171]: return false
+	if gm_colour(a: row[2], b: row[3], t:)!=row[170]: return false
+	let uv=gm_v2_lerp(a: GMV2(x: a, y: b), b: GMV2(x: t, y: a), t:)
+	if f32_to_bits(uv.x)!=row[35] or f32_to_bits(uv.y)!=row[36]: return false
+	let x=GMV3(x: a, y: b, z: c)
+	let y=GMV3(x: t, y: d, z: a)
+	let z=GMV3(x: b, y: c, z: d)
+	let v=gm_v3_lerp(a: x, b: y, t:)
+	if f32_to_bits(v.x)!=row[61] or f32_to_bits(v.y)!=row[62] or f32_to_bits(v.z)!=row[63]: return false
+	let q=GMQuat(x: a, y: b, z: c, w: d)
+	let h=GMQuat(x: t, y: c, z: d, w: a)
+	let r=gm_q_lerp(a: q, b: h, t:)
+	if f32_to_bits(r.x)!=row[96] or f32_to_bits(r.y)!=row[97]: return false
+	if f32_to_bits(r.z)!=row[98] or f32_to_bits(r.w)!=row[99]: return false
+	let p=gm_pose_lerp(a: GMPose(t: x, q:, s: z), b: GMPose(t: y, q: h, s: x), phase: t)
+	if f32_to_bits(p.t.x)!=row[128] or f32_to_bits(p.t.y)!=row[129] or f32_to_bits(p.t.z)!=row[130]: return false
+	if f32_to_bits(p.q.x)!=row[131] or f32_to_bits(p.q.y)!=row[132]: return false
+	if f32_to_bits(p.q.z)!=row[133] or f32_to_bits(p.q.w)!=row[134]: return false
+	return f32_to_bits(p.s.x)==row[135] and f32_to_bits(p.s.y)==row[136] and f32_to_bits(p.s.z)==row[137]
+
+pub fn test_track_values() -> bool:
+	if gm_lerp(a: -2.0, b: 6.0, t: 0.25)!=0.0: return false
+	if gm_channel(a: 0, b: 255, t: 0.5)!=128: return false
+	if gm_colour(a: 0xff00ff00, b: 0xffff00ff, t: 0.5)!=0xff808080: return false
+	let u=gm_v2_lerp(a: GMV2(x: 1.0, y: -1.0), b: GMV2(x: 5.0, y: 7.0), t: 0.25)
+	if u.x!=2.0 or u.y!=1.0: return false
+	let a=GMV3(x: 0.0, y: 2.0, z: 4.0)
+	let b=GMV3(x: 8.0, y: 6.0, z: -4.0)
+	let v=gm_v3_lerp(a:, b:, t: 0.25)
+	if v.x!=2.0 or v.y!=3.0 or v.z!=2.0: return false
+	let q=GMQuat(x: 0.0, y: 0.0, z: 1.0, w: 0.0)
+	let h=GMQuat(x: 0.0, y: 0.0, z: -1.0, w: 0.0)
+	let r=gm_q_lerp(a: q, b: h, t: 0.5)
+	if r.z!=1.0 or r.w!=0.0: return false
+	let p=gm_pose_lerp(a: GMPose(t: a, q:, s: b), b: GMPose(t: b, q: h, s: a), phase: 0.25)
+	return p.t.y==3.0 and p.q.z==1.0 and p.s.x==6.0 and p.s.z==-2.0
+
+pub fn test_track_arrays() -> bool:
+	var a: FixedArray[u8, 4]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	b[2]=255
+	if not gm_array_u8(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.5): return false
+	if a[2]!=128 or a[1]!=0: return false
+	var x: FixedArray[f32, 4]=fixed_new()
+	var y: FixedArray[f32, 4]=fixed_new()
+	x[1]=1.0
+	y[1]=-1.0
+	if not gm_array_q(edit a: x.as_mut_slice(), b: y.as_slice(), t: 0.5): return false
+	if x[1]!=1.0: return false
+	if not gm_array_f32(edit a: x.as_mut_slice(), b: y.as_slice(), t: 0.5): return false
+	if x[1]!=0.0: return false
+	var p: FixedArray[f32, 10]=fixed_new()
+	var s: FixedArray[f32, 10]=fixed_new()
+	p[0]=8.0
+	p[3]=1.0
+	s[3]=-1.0
+	s[9]=4.0
+	if not gm_array_pose(edit a: p.as_mut_slice(), b: s.as_slice(), t: 0.25): return false
+	return p[0]==6.0 and p[3]==1.0 and p[9]==1.0
+
+pub fn test_track_shape() -> bool:
+	var a: FixedArray[f32, 3]=fixed_new()
+	var b: FixedArray[f32, 3]=fixed_new()
+	var c: FixedArray[u8, 1]=fixed_new()
+	var d: FixedArray[u8, 2]=fixed_new()
+	a[0]=9.0
+	c[0]=2
+	let src=b.as_slice()
+	if gm_array_f32(edit a: a.as_mut_slice(), b: src.take(2), t: 0.5): return false
+	if gm_array_q(edit a: a.as_mut_slice(), b: src, t: 0.5): return false
+	if gm_array_pose(edit a: a.as_mut_slice(), b: src, t: 0.5): return false
+	if gm_array_u8(edit a: c.as_mut_slice(), b: d.as_slice(), t: 0.5): return false
+	return a[0]==9.0 and c[0]==2
+
+// Exercise the same composition as Track::sample for a rotation and
+// a pair of channels. Neither endpoint may be normalized or rounded.
+fn gc_track_case(curve, offset: u32, full: bool, edit dst: Slice[u32]) -> bool:
+	requires curve<5
+	requires offset<6
+	if dst.len!=6: return false
+	let tick=as_u64(4294967294)+as_u64(offset)
+	let fraction=gc_sampling_exact_track_fraction(tick_lo: as_u32(tick), tick_hi: as_u32(tick>>32), phase: f32_from_bits(0x3e800101), start_lo: 4294967295, start_hi: 0, start_phase: 16384, ticks: 3, curve:, full:)
+	let a=GMQuat(x: -0.0, y: 0.0, z: 2.0, w: 0.0)
+	let b=GMQuat(x: 0.0, y: 0.0, z: -1.0, w: 1.0)
+	var q=a
+	var x: u8=0
+	var y: u8=255
+	if fraction>=1.0:
+		q=b
+		x=255
+		y=1
+	else if fraction>0.0:
+		let t=gc_sampling_exact_track_ease(curve:, t: fraction)
+		q=gm_q_lerp(a:, b:, t:)
+		x=gm_channel(a: 0, b: 255, t:)
+		y=gm_channel(a: 255, b: 1, t:)
+	dst[0]=f32_to_bits(q.x)
+	dst[1]=f32_to_bits(q.y)
+	dst[2]=f32_to_bits(q.z)
+	dst[3]=f32_to_bits(q.w)
+	dst[4]=as_u32(x)
+	dst[5]=as_u32(y)
+	return true
+
+@export_abi
+pub fn gc_lerp_trace(edit dst: Slice[u32]) -> bool:
+	if dst.len!=360: return false
+	for i in 0..<60:
+		if not gc_track_case(curve: i/12, offset: i%6, full: i%12>=6, edit dst: dst.tail_mut(6*i).take_mut(6)): return false
+	return true
+
+pub fn test_track_ends() -> bool:
+	var words: FixedArray[u32, 360]=fixed_new()
+	if not gc_lerp_trace(edit dst: words.as_mut_slice()): return false
+	for i in 0..<10:
+		if words[i*36]!=0x80000000 or words[i*36+2]!=0x40000000: return false
+		if words[i*36+32]!=0xbf800000 or words[i*36+35]!=1: return false
+	return words[16]==85 and words[304]==0

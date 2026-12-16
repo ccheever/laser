@@ -1,43 +1,172 @@
 ## For the lead
 
-The input to ks_calc_value, ks_calc_write and ks_calc_limits is
-a preorder sequence of pairs of u64 words. The low byte is the
-wire node tag. Bits 8 through 31 of the first word hold the unit,
-environment descriptor, direct child count or clamp presence mask.
-Segment indices are in bits 16 through 31. Bit 32 marks an absent
-environment value for evaluation. The second word carries the
-binary64 value or the requested environment result. Keep it zero
-on other nodes. There are no new shared types.
+Use SOURCES.txt in order with the parent's shared/types.lsrk,
+shared/records.lsrk, shared/comparison.lsrk, shared/props.lsrk,
+shared/environment.lsrk and linked dimension and value exports.
+Use the normal base, num, environment, word and viewport providers.
+The focused check selects those same declarations. The root check
+can continue using KS_JOINED_CHECK=1. The public interchange stays
+preorder pairs. A KsCalcNode borrows this arena, with first pointing
+at the first child and count giving the number of direct children.
+Advance across a child's entire subtree before reading its sibling.
 
-* Give ks_calc_value one stack word per node. On success the first
+These operations are still needed at the group boundary.
+
+* For mod.rs and wire.rs, expose a dynamic row conversion that takes
+  StyleId, KsStyleValue, borrowed UTF-8, admits_auto and the link bits.
+  It must return the actual KsRowValue and KsRelative entries or
+  KsError. A Compare needs its held expression or exact authored key.
+  The published ks_style_validate status 9 requests a codec. Its
+  successful dimension link may also retain unresolved math as text.
+  Neither result supplies the generated StyleProps setter's row or
+  its ordered relative entries. The adapter still calls the external
+  row conversion. K requests Auto or Text and checks the response.
+  A reprint via ks_style_css would lose authored bytes in a text key.
+* For mod.rs the adapter now gives every tree an immutable pool
+  filled by ks_calc_hold. The pool key is local to the registration.
+  It retains unprojected words and the flags computed at publication.
+  Evaluation resolves into fresh scratch and never writes through
+  the stored view. The Rust receiver also retains a Node for node().
+  A borrowed K view cannot yet supply this stable Rust reference
+  through Arc clones. The edge-specific strict diagnostic is still
+  delivered through Env::local_inset when K requests an edge.
+* For intern.rs and mod.rs, expose a locked key/hash request with
+  equality and weak-upgrade completions and an identity-protected
+  last-drop event. The public generic Table returns Arc<Value<K,V>>.
+  K cannot observe arbitrary clones, weak upgrades or user-defined
+  Eq and Hash through KsInternEntry.refs. One active host registration
+  is visible until final drop. K owns both indexes and the decision
+  to reclaim their backing. Rust owns generic values and weak refs.
+
+* parse.rs now runs reduction and canonical grid limits in the
+  same K operation. The ordinary and font wire paths likewise
+  finish canonical validation and select compact or font refusal
+  in K. The text wire path still needs the actual receiving row.
+  For substitute.rs the explicit Dimension::resolve and wide calls
+  have been eliminated. K chooses the scalar, viewport, segment,
+  comparison or fallback operation. A request to the text receiver
+  has the same dependency as mod.rs.
+* The authored input to parse.rs and owner.rs is borrowed before
+  style.rs applies the 16 MiB limit on retained fallback text. For
+  input longer than one u32 slice, the shared parser interface needs
+  a way to ask for a byte window by u64 offset, report the final
+  window and retain offsets for a split token or block. KsCalcState
+  carries counters and mode. It provides no source window or pending
+  token. This affects the initial owner scan as well as a raw parse.
+  The adapter grows ordinary workspace up to u32::MAX. No claim is
+  made for a larger authored string.
+
+The K parse, simplification, CSS writer, substitution and wire checks
+use no copied provider declarations. Keep the immutable comparison
+pool, text and row owners alive for their entire borrowing interval.
+The focus build normalizes imports only in the scratch join.
+
+## Tree contract
+
+Each node occupies two u64 words. The low byte is the wire node tag.
+Bits 8 through 31 hold the unit, environment descriptor, direct child
+count or clamp presence mask. Segment x and y occupy bits 16 through
+31. Descriptor 40 + 4 × region + edge and 60 are transient owner
+terms for local regions and keyboard bottom. Never serialize them.
+Bit 32 marks a missing environment result in a resolved snapshot.
+The second word carries binary64 bits for a value or resolved leaf
+and zero otherwise. Callers must never publish scratch after a refusal.
+
+* ks_calc_parse accepts a UTF-8 slice, mode, limits flag, segment
+  link bit and raw output words. Modes 0 through 5 mean length,
+  grid, font, owner, owner without keyboard and public candidate.
+  Mode 6 is line height and rejects percentages before folding.
+  On success the high word counts raw nodes. Low-word errors 1
+  through 18 follow parse.rs refusal declaration order. 19 and 20
+  reject grid or font operands. 33 through 37 carry EnvRefusal,
+  49 through 53 its comparison reason, and 64 means no candidate.
+  Low word 0xffffffff asks for more raw words. Retry from byte zero.
+* ks_calc_simplify takes raw pairs, scratch words and destination.
+  The result counts pairs. Zero is malformed and 0xffffffff retries.
+  Four scratch words per raw node plus four and room for distributed
+  negations are required. The adapter starts at twice that node count
+  and doubles on refusal. ks_calc_fold remains the flat child reducer.
+* ks_calc_dimension returns a Dimension ordinal and two u32 payloads.
+  For Calc these are percent and px. Viewport returns magnitude then
+  ordinal. Environment forms return plus then the term descriptor.
+  Compare requires interning the original simplified pairs.
+* ks_calc_dependencies returns percent and rem bits from the shared
+  comparison provider. Bits 2 through 4 indicate viewport, container
+  and environment. Bits 8 through 11 mark local edges and bits 12
+  through 15 mark safe-area edges. ks_calc_localize consumes an
+  editable tree and four binary32 inset words. Simplify after an edit.
+* ks_calc_value takes one stack word per node. On success the first
   is the result. Context words are flags, basis bits, viewport,
   screen and root font size. Flag one supplies basis and flag two
   supplies screen. Pack each size with binary32 width first.
-* Give ks_calc_limits one u32 per node. Give ks_calc_write an
-  extra u64 frame beyond node count. It returns the required byte
-  size. Ten bytes per node suffice including clamp presence bytes.
-  ks_calc_write_text prefixes tag 9 and little-endian size.
-* ks_calc_read consumes exactly one raw tree, leaving any following
-  bytes. The high word is node count, zero for a refusal, all ones
-  for workspace retry. The low word is cursor advance, including on
-  refusal. Two words per input byte up to 2,112 nodes suffice.
-  Call ks_calc_limits separately. For the canonical comparison the
-  caller still checks the parse of the serialized tree.
-* ks_calc_fold accepts direct child pairs for a sum, min, max or
-  product sort. Give it an equal number of output words. The high
-  half of each returned header indexes the original child. The
-  low half and payload give the reduced term. All ones as the
-  count means invalid scratch, shape or operation.
-* ks_calc_literal returns the required length. The longest finite
-  binary64 decimal including the sign fits in 327 bytes before the
-  unit. ks_calc_number returns zero for invalid input and otherwise
-  writes one value and returns the byte offset of its suffix.
-  ks_calc_unit uses the container tags 13 through 18.
-* ks_calc_next reserves three high bits on both target widths.
-  ks_calc_unlink compares address tokens only. Never dereference
-  them. The mutex holder must perform both requested removals
-  before unlocking. Arc and Weak storage are still in the adapter.
+  ks_calc_snapshot additionally takes a nonzero key and backing
+  of tree.len + 2 words. Its pool view expires at the end of the call.
+* ks_comparison_css and ks_calc_write take one extra u64 frame beyond
+  node count. Zero is invalid. The byte count returned may exceed
+  capacity. Retry with that many bytes. ks_calc_write_text prefixes
+  tag 9 and little-endian size. The string key alone adds the row.
+* ks_calc_read consumes one raw tree and leaves any following bytes.
+  The high word is node count, zero for refusal, all ones for retry.
+  The low word gives cursor advance even on refusal. Two words per
+  input byte up to 2,112 nodes suffice. ks_calc_limits takes one
+  u32 per node. ks_calc_checked checks author limits and compares
+  the CSS reparse bitwise. It returns 2 for a workspace retry.
+* ks_calc_entry reads a comparison prefix. The high word selects a
+  raw tree (0), complete text (1), short input (2), excessive length
+  (3) or invalid UTF-8 (4). The low word gives committed bytes.
+  The detail slice receives needed and available. For text request
+  conversion by the receiving row, then check its full canonical
+  key with ks_calc_text_accept.
+* ks_calc_fallback reports 64 for a substitution, 0 for none or a
+  refusal as in parse. ks_calc_substitute takes columns, rows, segment
+  count and title-bar presence. Its frame slice has three words per
+  level including the root. High word 1 commits the low word byte
+  count. High word 2 requests more bytes and 3 requests more frame
+  words. Zero rejects. Retry from the original source.
+* ks_calc_request stages one three-word StyleValue. A nonzero
+  request is Text (1) or Auto (3). ks_calc_response accepts only
+  the dimension row tag (28) with an empty relative projection.
+* ks_calc_resolve edits a fresh tree projection. Supply four raw
+  inset words, cols, rows, regions and title-bar presence, four
+  local insets, five groups of four region insets, the title-bar
+  rectangle, then segment rectangles. Each rectangle is x, y,
+  width and height in binary32 bits. Return 2 marks absent leaves,
+  1 means defined, and 0 rejects malformed buffers.
+* ks_calc_index owns two bucket chains and a free list. Zero six
+  words for metadata plus six per slot before first use. Call op 0
+  again after growing. ks_calc_lookup with ID zero requests generic
+  comparison at a hash candidate, then takes the rejected slot as
+  cursor. Nonzero ID selects identity lookup. Serialized publication
+  uses op 3 with a fresh ID from ks_calc_next. Last drop uses op 4
+  with slot and ID under the same lock. Op 5 permits reclamation
+  only after the last removal. Stale drops leave replacement
+  slots linked. The Rust host transports generic values and Weak.
+  Only scratch bytes or word offsets cross calls, never borrowed
+  references.
 
-Grid and relative should use alternate module paths for adapters
-to hashed sources as in oracle/overlay.py. Monitor the calc
-comparison boundary when integrating the general row codec.
+
+## Combined operations
+
+* ks_calc_build uses the parse modes above. Mode 7 is canonical
+  grid and 8 is Comparison::from_css. The high word counts reduced
+  nodes. Zero means the low word carries a refusal or a retry.
+* ks_calc_owner_decision preserves ordinary substitution refusals.
+  Otherwise it requests the typed owner grammar only on a candidate.
+  Return 64 means substitution, 0 means no and 0xffffffff retries.
+* ks_calc_hold writes a local pool and returns the first pair offset
+  above the 32-bit dependency mask. The stored tree is immutable.
+  ks_calc_execute resolves and evaluates a copy. Context bit 2
+  selects AArch64 zero ties. Bit 3 supplies the segment link.
+* ks_calc_wire_tree selects ordinary (0), font (1) or line height (2).
+  An all-ones count requests more scratch with no external advance.
+  Count 0xfffffffe refuses a relative length after decoding a valid
+  tree. Zero refuses a comparison. The low word commits the cursor.
+* ks_calc_sub_dimension takes a KsDimension, optional borrowed
+  comparison, context and environment. Status 1 returns a wide
+  answer in stack[0]. Status 0 means undefined. Respond to status
+  2 with the substituted row and 3 with the localized dimension.
+* ks_calc_publish returns slot in the low word or a required row
+  count in the high word. Grow both arrays before retry. Zero is
+  exhaustion or invalid state. The metadata at word 3 preserves
+  the last ID until retirement. ks_calc_retire releases one ID
+  and slot and reports 2 when the allocation can be freed.

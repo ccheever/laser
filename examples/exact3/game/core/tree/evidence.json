@@ -1,8 +1,14 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "joined_sha256": "69e02426fd437a776de88eb9d47ffe0a138c27f014ee5f19599737ba13d74232",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sources": [
+    "$KPORT/compiler-pin",
+    "K_PIN",
+    "LASER_PIN",
+    "laser --version"
+  ],
+  "joined_sha256": "d7f415e6de651bfcb0e4f9f92d8a484afd1933579b14abad040a1f7945172c0e",
   "rung1": {
     "commands": [
       "laser verify tree.lsrk --target=native64 --lean --json",
@@ -12,12 +18,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 1958,
-        "residual": 1532
+        "approved": 2031,
+        "residual": 1585
       },
       "wasm32": {
-        "approved": 1958,
-        "residual": 1532
+        "approved": 2031,
+        "residual": 1585
       }
     }
   },
@@ -32,10 +38,10 @@
       "rustc --edition=2021 ./record.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -o ./record",
       "./record",
       "node oracle/wasm.mjs",
-      "laser test tests.lsrk --target=native64",
+      "laser test tests.lsrk --target=native64 --json --native-timeout-ms 3600000",
       "cargo test --offline --locked -p exact-game-core --test suite -- hier:: --include-ignored",
       "cargo test --offline --locked -p exact-game-core --lib -- hier_tests:: --include-ignored",
-      "laser test mutants.lsrk --target=native64"
+      "laser test mutants.lsrk --target=native64 --json --native-timeout-ms 3600000"
     ],
     "reference_cases": 90,
     "generated": {
@@ -57,6 +63,7 @@
     "signatures": 3,
     "edits": 60,
     "forged": 74,
+    "encodings": 75,
     "query_loads": 14,
     "capacities": 84,
     "mutants": [
@@ -135,6 +142,9 @@
       "observe",
       "runerror",
       "digits",
+      "audit_b3",
+      "audit_b5",
+      "audit_b6",
       "sample0",
       "sample4",
       "sample5",
@@ -212,11 +222,21 @@
       "sample421",
       "sample425",
       "sample426",
-      "sample428"
+      "sample428",
+      "sample466",
+      "sample467",
+      "sample473",
+      "sample505",
+      "sample508",
+      "sample516",
+      "sample521",
+      "sample522",
+      "sample576",
+      "sample591"
     ],
-    "tests": 168,
-    "vectors_sha256": "9138ffab942a1f45249491b821973d6386caec597b4247a5c14a30b685c9e60a",
-    "test_join_sha256": "7c39205165f467472046710f4b747a92d8d4704b26b9ef94950cd991979e9776"
+    "tests": 252,
+    "vectors_sha256": "16a0d4ca3d5c4eeb819b0eeb55d9ebcffa74168292459dbe2f91c27ef3e4e7a6",
+    "test_join_sha256": "3458b10012a3892a57f7643375d89d9177ce6709279144e4c2cac851fda25433"
   },
   "rung3": {
     "wide": {
@@ -246,6 +266,7 @@
       ]
     },
     "abi_calls": [
+      "gc_read_epoch_slot",
       "gc_read_epochs_start_over",
       "gc_read_pose_epoch",
       "gc_read_poses_marked",
@@ -258,7 +279,9 @@
       "gc_tree_decode",
       "gc_tree_dependency",
       "gc_tree_despawn",
+      "gc_tree_encode",
       "gc_tree_epoch",
+      "gc_tree_epoch_slot",
       "gc_tree_fault",
       "gc_tree_feed",
       "gc_tree_grow",
@@ -296,6 +319,12 @@
     ],
     "bypass_driver": "python3 oracle/adapter/bypass.py",
     "bypass": [
+      {
+        "skipped": "gc_read_epoch_slot",
+        "case": "hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing",
+        "command": "suite hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing --exact --include-ignored",
+        "detected": "result"
+      },
       {
         "skipped": "gc_read_epochs_start_over",
         "case": "hier::breaks::the_epochs_start_over_at_a_restore_a_load_and_an_open",
@@ -369,9 +398,21 @@
         "detected": "result"
       },
       {
+        "skipped": "gc_tree_encode",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
         "skipped": "gc_tree_epoch",
         "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
         "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_epoch_slot",
+        "case": "hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing",
+        "command": "suite hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing --exact --include-ignored",
         "detected": "result"
       },
       {
@@ -579,7 +620,7 @@
         "detected": "result"
       }
     ],
-    "library_sha256": "6e6cbfabef16e16b6bc457613c5d2a4527ce9669ee62adb997b104a40b803c70",
+    "library_sha256": "c64fd2d04777b0e5b992ac251808135433a3309c50738d71712397a91783086a",
     "driver": "python3 oracle/adapter/run.py"
   }
 }

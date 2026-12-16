@@ -28,6 +28,14 @@ def bindings(work,run):
         return Ok(Default::default());
     }}
 '''
+        if name in ('cl_expr_typed','cl_expr_finish'):
+            # Corrupt the returned Code after the real call. Never
+            # confuse an instruction's type ID with an admitted offset.
+            guard='!fragment && ' if name=='cl_expr_typed' else ''
+            probe+=f'''    if {guard}std::env::var("CL_EXPRESSIONS_CORRUPT").as_deref()==Ok("{name}") {{
+        out_ret ^= 1u64 << 32;
+    }}
+'''
         code=code[:start]+skip+code[start:end]+probe+code[end:]
     (work/'observed.rs').write_text(code)
     run('bindings','rustc','--edition=2021','--crate-name=cl_ffi','--crate-type=rlib','-O',
@@ -146,23 +154,15 @@ impl FnBudget {
 }
 '''
     path.write_text(data)
-    # Split the reference builder exactly at its interning boundary. Bodies
-    # returned from K have already been patched and terminated.
-    asm=lower.parents[2]/'plan/src/asm.rs'
-    asm.write_text(asm.read_text()+"""
-impl Asm {
-    /// Append an already assembled, branch-free K fragment.
-    pub fn expressions_append(&mut self, bytes:&[u8]) { self.w.bytes(bytes); }
-}
-""")
-    builder=lower.parents[2]/'plan/src/builder.rs'
-    replace(builder,'        let bytes = asm.finish();','        if let Some(code) = self.bodies.get(&bytes)', '''
-        self.expressions_body(asm.finish())
-    }
-
-    /// Intern a complete body assembled by the K evaluation adapter.
-    pub fn expressions_body(&mut self, bytes:Vec<u8>) -> Code {
-''')
+    # Lend writer and pool representations, leaving Plan's normal
+    # constructors untouched for callers outside this projection.
+    for module in ('asm','builder'):
+        with (lower.parents[2]/'plan/src'/(module+'.rs')).open('a') as file:
+            file.write('\n'+part(module))
+    lib=lower/'lib.rs'
+    old='Ok((self.b.code(asm), ty))'
+    assert lib.read_text().count(old)==1
+    lib.write_text(lib.read_text().replace(old,'Ok((expr::finish(&mut self.b,asm), ty))'))
     path=lower/'asserts.rs'
     path.write_text(path.read_text().replace('match l.expr_code(expr,&scope,0) {',
         'match literal_body(&mut l,expr).map(Ok).unwrap_or_else(||l.expr_code(expr,&scope,0)) {')+part('literals'))

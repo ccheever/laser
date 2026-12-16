@@ -1,0 +1,10 @@
+file	line	was	became	reason
+owner.lsrk	9	row.hi<row.lo	true	Sealed byte starts and limits are exactly the successive widths of validated scalar rows. Both paths append identical columns when the source endpoints are ordered.
+owner.lsrk	9	<	<=	Equal endpoints are admitted by the shared column constructor. Both paths append the same row.
+owner.lsrk	111	not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:)	false	The three reference words are private stack scratch. Publication always has one live hold on slot zero. Omitting the last release changes only the discarded local slot. The separate layout lifetime test observes the hold count.
+owner.lsrk	112	false	true	The owner checks destination size against j.bytes before publishing exactly those scalar widths. A successful publication cannot have a different length.
+owner.lsrk	112	p.text.count!=dst.len	false	The count mismatch is unreachable after a successful publication into an exact-size buffer.
+store.lsrk	114	>	>=	This branch requires an opening in the stack. Each live opening already has a corresponding row. A failed write poisons the owner before any close can reach this branch.
+item_owner.lsrk	113	false	true	Every live kind 4 row was checked against cells.len before insertion. The atomic arena never shrinks and the owner checks the row index and state before this lookup.
+item_owner.lsrk	113	>=	>	The missing-cell sentinel is unreachable for a live, validated atomic item. No owner operation can remove its allocated cell.
+items.lsrk	78	<	<=	The equality case immediately returns the stored UTF-16 offset before the less-than branch.
