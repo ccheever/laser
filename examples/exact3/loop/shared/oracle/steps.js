@@ -2,7 +2,7 @@
 // command lines against a model of shlex 2.0.1 (bytes::Shlex, split) and
 // of evidence::steps, written from their Rust. Buffers are sometimes
 // short: the call must then answer TOP|LONG exactly when what it would
-// write exceeds one of them.
+// write exceeds one of them. Calls at the size limits must stop.
 //
 //   node steps.js corpus N            the first N seeded lines, in hex
 //   node steps.js WASM ROUNDS [RUST]  the replay; RUST is steps_ref's
@@ -233,12 +233,45 @@ for (const name of ['split_words', 'split_refusals', 'nested', 'edges']) {
   assert.equal(Buffer.from(api.memory.buffer).readUInt8(base) & 1, 1, name)
 }
 
+// The size preconditions, at and just below each limit. The headers
+// claim the length; the calls below a limit touch only the first cells,
+// which lie in memory, and a call at a limit stops before writing any.
+function limit(name, lens) {
+  const b = Buffer.from(api.memory.buffer)
+  b.fill(0x21, base, base + 4096)
+  b.write('ab', base + 256)
+  b.writeUInt32LE(base + 256, base + 16)
+  b.writeUInt32LE(2, base + 20)
+  lens.forEach((len, i) => {
+    b.writeUInt32LE(base + 1024 * (i + 1), base + 48 + 32 * i)
+    b.writeUInt32LE(len, base + 52 + 32 * i)
+  })
+  const code = api['laser_' + name](base + 16, ...lens.map((_, i) => base + 48 + 32 * i), base)
+  const o = Buffer.from(api.memory.buffer)
+  const untouched = lens.every((_, i) => o.readBigUInt64LE(base + 1024 * (i + 1)) === 0x2121212121212121n)
+  return { code, result: o.readBigUInt64LE(base), untouched }
+}
+const LIMITS = [['lo_steps_abi', [0x40000000, 8, 8], 0], ['lo_steps_abi', [64, 0x1000000, 8], 1], ['lo_steps_abi', [64, 8, 0x40000000], 2],
+  ['lo_shlex_split_abi', [0x40000000, 8], 0]]
+let stopped = 0
+for (const [name, lens, k] of LIMITS) {
+  const at = limit(name, lens)
+  assert.deepEqual(at, { code: 4, result: 0x2121212121212121n, untouched: true }, `${name} stops at limit ${k}`)
+  stopped++
+  const below = lens.slice()
+  below[k] -= 1
+  const under = limit(name, below)
+  assert.equal(under.code, 0, `${name} runs below limit ${k}`)
+  // "ab" is one step of one word, and one word.
+  assert.equal(under.result, 1n, `${name} below limit ${k}`)
+}
+
 const hex = h => [...Buffer.from(h, 'hex')]
 const JOINED = { '2626': 1, '7c7c': 2, '3b': 3, '7c': 4 }
 // Every line comes first, so the first N are the corpus whatever the
 // buffers draw.
 const lines = Array.from({ length: rounds }, () => [...Buffer.from(line(3))])
-let calls = 0, refusals = 0, shorts = 0, nested = 0
+let calls = 2 * LIMITS.length, refusals = 0, shorts = 0, nested = 0
 for (let r = 0; r < rounds; ++r) {
   const b = lines[r]
   const n = b.length
@@ -302,4 +335,4 @@ for (let r = 0; r < rounds; ++r) {
   }
 }
 assert(refusals > 0 && shorts > 0 && nested > 0 && rust.length <= rounds)
-console.log(calls, 0, 0, refusals, shorts, nested, Math.min(rust.length, rounds))
+console.log(calls, 0, stopped, refusals, shorts, nested, Math.min(rust.length, rounds))
