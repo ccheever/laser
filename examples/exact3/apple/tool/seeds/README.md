@@ -46,8 +46,8 @@ replay-evidence.json under CARGO_TARGET_DIR/at_seeds. Set SEEDS_WORK_NAME
 to choose a different work directory under the same Cargo target. The default also runs
 the original Rust control, linked libraries and platform tests. It records
 a missing simulator by name. Use './check.sh bench' for the section, staging
-and long-anchor timings. All outputs except evidence.json
-and bench.json go to scratch.
+and long-anchor timings. All outputs except evidence.json,
+bench.json and large.json go to scratch.
 
 `at_registry(edit dst)` publishes a copy of the fixed table. The first
 three little-endian u32 values are schema version, retired count and
@@ -127,7 +127,9 @@ UTF-8 bytes between reads and quotes each diagnostic field across windows.
 The host executes K's moves and adopts returned data only after success.
 The input and output paths themselves are still bounded by the shared
 portable path interface. Large-file tests simulate offsets at and beyond
-2^32 and force small transfers. They do not allocate a 4 GiB file.
+2^32 and force small transfers. Run `./check.sh large` separately on
+a 64-bit host with enough free memory for a 12 GiB working set to
+[exercise real 4 GiB values](large.json).
 
 ## Limits and evidence
 
@@ -155,7 +157,7 @@ identical before-and-after pairs for portable replay. See
 ## Scope of the counts
 
 The seven production K files total 740 lines, including a four-line
-table of byte literals. The oracle has 2,092 top-level lines of Python,
+table of byte literals. The oracle has 2,205 top-level lines of Python,
 Rust, K and JavaScript. The Rust adapter adds 609 lines. These counts
 exclude fixtures, manifests, generated bindings and unchanged base 007
 text. Only the original Rust rows count toward coverage.

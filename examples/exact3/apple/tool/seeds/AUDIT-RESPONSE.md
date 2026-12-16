@@ -94,9 +94,14 @@ Before the fix the last-block growth test failed. The new direct tests
 cross 2^32 in the read cursor, the match position, replacement length
 and write job. They also cover EOF and a further byte, invalid UTF-8,
 diagnostics, unchanged output and publication. Tiny-window differential
-tests force split anchors and scalar boundaries. A full 4 GiB allocation
-was not exercised. Individual K loans and host path arguments retain
-the shared u32 ABI. The paged operations carry byte positions in u64.
+tests force split anchors and scalar boundaries. The [native size check](oracle/large.rs)
+also used a real 4 GiB retired name, a source of 4,294,967,302 bytes
+with the match beyond u32::MAX and a sparse file of 4,294,967,297
+bytes. Membership, distinct files, the restored patch result and the
+90-byte refusal matched Rust exactly. [The run](large.json) peaked
+at 12,887,719,936 bytes of RSS. Run `./check.sh large` separately on
+a 64-bit host with sufficient memory. Individual K loans and host
+path arguments retain the shared u32 ABI. The paged operations carry byte positions in u64.
 
 ## G7 · Distinguishable outcomes
 

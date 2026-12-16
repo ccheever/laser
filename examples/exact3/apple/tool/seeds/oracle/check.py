@@ -133,10 +133,14 @@ def mutation_results():
 def main():
     proof=build()
     if sys.argv[1:]==['build']: return
+    if sys.argv[1:]==['large']:
+        import large
+        save(Path('large.json'),large.compare(rust,proof))
+        return
     if sys.argv[1:]==['bench']:
         save(Path('bench.json'),benchmark(rust))
         return
-    if sys.argv[1:] not in ([],['replay']): raise SystemExit('usage: ./check.sh [build|bench|replay]')
+    if sys.argv[1:] not in ([],['replay']): raise SystemExit('usage: ./check.sh [build|bench|large|replay]')
     inputs=reference()
     differential()
     wave_vectors.check_waves(kenv)
