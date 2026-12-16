@@ -151,3 +151,10 @@ respective fixed K cases to Wasm and run them with Node. They stop on
 the first refusal. The normal check includes the three-arm replay, the
 full Rust comparison and verification of mutation input hashes. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for findings and evidence.
+
+The paired detach and live probes use distinct Cargo target directories.
+The driver extracts the executable names from Cargo output and checks
+their surface symbols with `nm`. The stock arm must have none. The
+joined arm must define the extent, drawable, reservation and stop
+functions. Both live binary digests are retained in evidence and must
+differ. An equal failure set is still reported as failed live cases.
