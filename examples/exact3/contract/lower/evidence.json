@@ -73963,6 +73963,35 @@
         "matched": "fleet-recipe31",
         "patch_sha256": "da9a92bf9ef135b68f26431b194e792d38754c21639b0746e58c923e95f82678",
         "scope": "Five script backport to the clean measured revision. No K, Rust or vector changes."
+      },
+      "fleet-2eb": {
+        "base": "2eb275736a72d5392cb86dd60a52584210ea6b83",
+        "commit": "2eb275736a72d5392cb86dd60a52584210ea6b83",
+        "inputs": 720,
+        "cold": true,
+        "seconds": 334.4,
+        "maximum_rss_kib": 1961748,
+        "approved": 45181,
+        "sites": 73485,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "api.lsrk": "ae2ab23656f081177017f612ba584f9cb3ba1f502e461b638504c5aab14e27b1",
+          "combined.lsrk": "98e546bc5b49887235b57be12943afb1c01ef66bfd7c33310f4e2f8bf36b5dc6",
+          "libcombined.a": "6706e86d794a5048970039300798b0a4c84493ba6a48d3e348be64bf66d7ce37",
+          "combined.wasm": "3ed54e169b9b7ad70558fe09d6b415c73c2d11e9769d1bad91868eff612e3789"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "5aff13111511694ab1501557405f006775f56ca5ade0798bd6410ef30b628ea6",
+          "oracle/groups.py": "c7a3b80ca357e09f9f975724d12febdc6016afa553bab2935ad0888f95d4af43",
+          "oracle/join.py": "782bf068a59114dabed400ba9f9a9e4a2ab03e6b55a058abf0d43737bb4a8dfe",
+          "oracle/shared.py": "464b87c6ea8079440d60984962c8d82e78278cfeccdb0dd41ec34391f5afbc02",
+          "assets/oracle/plan.py": "eb041ea8ffc4f460f54e6d782dfc7f76d9ea97d3a29d28d87ac7099a21f6e10b",
+          "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
+          "params/oracle/style.py": "a8052a64f600e9885baff6c71f89453758b1c54f6e0d7738295bb7bb11b12170",
+          "oracle/check.py": "47de29c222451551a89969ef872881332fce3c39472f342bc7f06b7382642c51"
+        },
+        "scope": "Clean unmodified integration branch."
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",

@@ -398,7 +398,10 @@ def check(run,work,laser):
         target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
         with group_output(target,folder.name):
             evidence=folder/'evidence.json'
-            evidence.unlink(missing_ok=True)
+            # Term reads the previous campaign to carry unchanged files.
+            # Its pass condition is a new, independently stamped target report.
+            if folder.name!='term':
+                evidence.unlink(missing_ok=True)
             if folder.name in outputs:
                 output=target/outputs[folder.name]
                 previous=stamp(output)
