@@ -2430,3 +2430,11 @@ boundary and retires the Dropper at teardown. Three K tests and 112
 Rust observations matched both targets, with skip and replacement
 refused. Two additional allocation refusal checks closed the first
 mutation gaps. All 48 faults failed in the second sweep.
+
+### Detached presentation proof
+
+The root captures a physical slot prefix, dependencies and pending
+breaks with independent retains and unwind. Five tests and 120 Rust
+observations matched on both targets. Both bypasses failed. After
+strengthening the failure and cleanup cases, the second mutation run
+rejected all 143 edits, including the 14 missed in the first run.

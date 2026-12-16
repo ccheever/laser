@@ -482,3 +482,23 @@ freezes the store and dispatches registered hooks in order.
 
 Only the registered Probe hook has a body here. A missing hook in
 the registration is skipped by World.
+
+## Detached presentation proof
+
+Import shared/proof.lsrk and look_buffer.lsrk. The detached run has
+its own row, scope and break arenas. Keep these captured prefixes
+immutable until release. Clone the log, sorted index and free index
+with the existing Looks operations. The two stores may use separate
+physical layouts only after the proof clone has been checked.
+
+| Name | Contract |
+|---|---|
+| GcProofSnapshot, gc_proof_empty | Idle root. Settings value 32 represents None, outside the five settings bits. Faults start at zero. |
+| gc_proof_snapshot | Capture full ten-word physical slots, four-word dependencies and pending break pairs before presenting. Retain the immutable current and previous tokens in each live slot. Failure unwinds acquired claims and leaves the root idle. |
+| gc_proof_retire | Release precisely the saved claims and reset a live root. Only retire after the last detached reader has finished. |
+
+These functions require the Looks layout and a single immutable look
+pool. Snapshot the physical rows through the slot count, including
+holes. Never pass inline values in the two token fields. A previous
+token at offset 8 is owned when the word at offset 9 is nonzero.
+A zero birth at offset 4 means both tokens in that slot are dead.

@@ -2586,3 +2586,34 @@ checkpoint. A restore appends to it at the restored tick.
 For src/save.rs use a fresh probe and tick arena on load. Run one
 boundary at the loaded tick after rebuilding derived state. Do not
 copy old log entries from the source world.
+
+## Detached scope and look snapshots
+
+### Frames
+
+For src/present.rs and src/present/driver.rs use gc_proof_snapshot
+in shared/proof.lsrk before running either branch. Pass the original
+four-word read bank and the pending breaks before consuming them.
+Reset proof faults and use 32 for absent settings, preserving the
+sequence publication bit. The separate active run then observes a
+settings change even for all-zero settings. Clone indices and log
+using gc_looks_clone. Check slots, holes and hidden previous tokens
+before modifying a candidate. Release all captured claims through
+gc_proof_retire on completion or interruption. For
+src/tests/present_prepare.rs and tests/present_fixes.rs exercise a
+second-slot retain failure and a previous token with no visible change.
+
+### Views
+
+For src/sim/presentation.rs give the detached bank from
+shared/proof.lsrk its own pending breaks and scope cursor. Keep
+the original report for success. Before gc_looks_first_unlike,
+resolve immutable tokens by type and value, including any previous
+value visible at each serial. A pool id alone cannot establish
+equality of two independently allocated equivalent values.
+
+### History
+
+For tests/poison.rs retain live and detached roots separately.
+An interrupted comparison or proof drops the detached claims only.
+The committed live presentation remains readable on retry.

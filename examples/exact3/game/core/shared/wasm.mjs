@@ -303,3 +303,17 @@ if (name === 'boundary') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 112)], values)
   console.log('Wasm matched', values.length, 'Rust boundary observations')
 }
+
+if (name === 'proof') {
+  const values = readFileSync(new URL('../oracle/base/proof.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 120)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 120, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 120 * 8).fill(0xff)
+  assert.equal(k.laser_gc_proof_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 120)], values)
+  console.log('Wasm matched', values.length, 'Rust proof observations')
+}
