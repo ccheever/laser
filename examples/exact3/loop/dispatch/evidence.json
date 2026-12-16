@@ -226,21 +226,19 @@
   "scope": "Group checks only. No dependent and no whole crate replacement.",
   "rung3": {
     "stock": {
-      "ok": 54,
-      "FAILED": 6,
-      "ignored": 3
+      "ok": 59,
+      "ignored": 3,
+      "FAILED": 2
     },
     "adapter": {
       "ok": 57,
-      "FAILED": 4,
-      "ignored": 3
+      "ignored": 3,
+      "FAILED": 4
     },
     "command": "cargo test --locked --offline -p exact-loop --lib -- hourly::tier_tests:: hourly::platform_tests:: hourly::regressions_tests:: hourly::subset:: tests::subset:: tests::followup:: a_record_from_before_the_browser_pool_reads missing_processor_queries_are_refused --skip hourly::regressions_tests::cargo_admission:: --test-threads=1",
     "different_failures": [
-      "hourly::regressions_tests::a_nested_guard_without_completion_names_the_missing_event",
-      "hourly::regressions_tests::cargo_output_overrides_follow_directory_ownership",
-      "hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row",
-      "hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader"
+      "hourly::regressions_tests::private_guards_keep_nested_fixture_domains_separate",
+      "hourly::regressions_tests::private_rows_keep_only_declared_native_cache_outputs"
     ],
     "negative_controls": {
       "worker": "missing_processor_queries_are_refused",
@@ -250,9 +248,7 @@
       "commands": "hourly_partition_keeps_the_order_of_commands_and_grouped_rows"
     },
     "case_log": "oracle/integration.json",
-    "additional_adapter_only": [
-      "hourly::schedule::checks::warm_tests::missing_processor_queries_are_refused"
-    ],
+    "additional_adapter_only": [],
     "outer_owner": {
       "ok": 5,
       "FAILED": 0,
@@ -286,18 +282,7 @@
     },
     "live_command": "cargo test --locked --offline -p exact-loop --lib -- tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail --test-threads=1",
     "owner_command": "cargo test --locked --offline -p exact-loop --lib -- tests::subset:: hourly::tier_tests::a_run_takes_only_its_tier_and_records_it hourly::tier_tests::each_tier_selects_its_rows --test-threads=1",
-    "retries": {
-      "retry-stock": {
-        "ok": 5,
-        "FAILED": 0,
-        "ignored": 0
-      },
-      "retry-adapter": {
-        "ok": 5,
-        "FAILED": 0,
-        "ignored": 0
-      }
-    },
+    "retries": {},
     "body_controls": {
       "command": "python3 -B oracle/bypass.py",
       "sampled": 19,
