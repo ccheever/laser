@@ -408,6 +408,10 @@ impl Session {
     code=mount_pin[first:mount_pin.index("        let base = link.kept.map",first)]
     (work/"original_regboot_mount.rs").write_text("{"+code.replace("crate::","")+
         "Ok([(link.shape)().into(),link.direct.into(),keyed.is_some().into(),windows.is_some().into(),positions.into()])}")
+    first=mount_pin.index("            let b = p.binding(index);",mount_pin.index("    let mut fields = Vec::with_capacity(order.len());"))
+    code=mount_pin[first:mount_pin.index("\n        }\n        fields.push(bindings);",first)]
+    (work/"original_fieldboot.rs").write_text("{"+code.replace("crate::","")+"}")
+    shutil.copy(Path(__file__).with_name("fieldboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("regboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("program_step.rs"),work)
     shutil.copy(Path(__file__).with_name("init_step.rs"),work)

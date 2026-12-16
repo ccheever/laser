@@ -167,6 +167,7 @@ mod hook_step;
 mod design_scan;
 mod batch_step;
 mod header_step;
+mod fieldboot_step;
 mod regboot_step;
 mod program_step;
 mod init_step;
@@ -203,6 +204,7 @@ fn fold_cases() {
     init_step::cases();
     program_step::cases();
     regboot_step::cases();
+    fieldboot_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

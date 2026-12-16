@@ -402,6 +402,8 @@ impl Session {
     install_derives(state, directory, replace)
     from .binding_overlay import install_bindings
     install_bindings(directory, replace)
+    replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
+            Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes
     install_panes(directory, replace)
     from .pane_overlay import install_pane_props

@@ -71,3 +71,17 @@ QUEUE_EDITS.update({
     "regboot_step_regions": ("if (shape&8)!=0: requests+=4", "if (shape&8)==0: requests+=4"),
     "regboot_step_positions": ("if result!=0 and kept: result+=4", "if result!=0: result+=4"),
 })
+
+QUEUE_EDITS.update({
+    "fieldboot_step_terminal": ("if phase==1 and terminal: return 2", "if phase==1 and not terminal: return 2"),
+    "fieldboot_step_extra": ("if phase!=3: return 3", "if phase==3: return 3"),
+    "fieldboot_step_context": ("if contextual: return 5", "if not contextual: return 5"),
+    "fieldboot_step_words": ("(selection&CP_LINKS_PROPERTY_WORDS)!=0 and columns and input", "(selection&CP_LINKS_PROPERTY_WORDS)==0 and columns and input"),
+    "fieldboot_step_column": ("(selection&CP_LINKS_PROPERTY_WORDS)!=0 and columns and input", "(selection&CP_LINKS_PROPERTY_WORDS)!=0 and input"),
+    "fieldboot_step_input": ("(selection&CP_LINKS_PROPERTY_WORDS)!=0 and columns and input", "(selection&CP_LINKS_PROPERTY_WORDS)!=0 and columns"),
+    "fieldboot_step_paint": ("if reply==2: return 6\n\t\treturn 7", "if reply==1: return 6\n\t\treturn 7"),
+    "fieldboot_step_literal": ("if phase==6:\n\t\tif reply!=0: return 0", "if phase==6:\n\t\tif reply==0: return 0"),
+    "fieldboot_step_lengths": ("if data and (selection&CP_LINKS_PAGINATED)!=0: return 8", "if (selection&CP_LINKS_PAGINATED)!=0: return 8"),
+    "fieldboot_step_failure": ("if reply!=0: return 13\n\tif phase==7:", "if reply==0: return 13\n\tif phase==7:"),
+    "fieldboot_step_journal": ("phase==8 or phase==10:\n\t\tif reply!=0: return 15", "phase==8 or phase==9:\n\t\tif reply!=0: return 15"),
+})

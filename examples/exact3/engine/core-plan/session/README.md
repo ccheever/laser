@@ -1906,3 +1906,12 @@ and window callbacks, cp_session_regboot_rows gates the index reader.
 The provider lends a program, typed row links, windows and graph clock.
 Op 236 compares callback order and the resulting choices with the
 original mount and region selection bodies.
+
+## Initial binding resolution
+
+cp_session_fieldboot_step chooses the next rule table, switches
+ControlType to the dynamic field provider, and suppresses literal
+host paint before lowering. Pagination needs both data and the
+paginated selection. The evaluator journal is merged before style
+preparation. Op 237 observes lookup order, the first failure, journal
+length and whether the binding reached the mounted table.

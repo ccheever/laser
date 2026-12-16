@@ -2737,3 +2737,11 @@ the rows callback for a discarded index. The test extracts the
 original decisions with typed callbacks recording their invocations.
 It uses the original NodeType value and includes independent switches
 for the product and property masks.
+
+### Initial binding order
+
+A found rule with no field terminates lookup. Only an absent rule can
+reach another provider. A static paint literal terminates before any
+evaluator request. The original loop supplied 8,192 combinations
+of provider and product flags, including lower, evaluation and style
+failures. The Rust probe lends the individual provider replies.

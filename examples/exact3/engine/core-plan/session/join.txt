@@ -64,6 +64,7 @@ mount.lsrk
 init_step.lsrk
 program_step.lsrk
 regboot_step.lsrk
+fieldboot_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

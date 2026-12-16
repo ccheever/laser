@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,276 production K lines. The index handoff preserves 1,770
+with 6,311 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2951,3 +2951,13 @@ Wasm32 replay passed 1,446/1,446 after a 57,094 ms build with LEAN
 is running. The independent program cursor sweep rejected 202/211
 with no timeouts. Additional count and cursor reuse assertions passed
 10/10 focused tests after this full replay. The sweep is rerunning.
+
+### Initial binding setup
+
+The program cursor rerun rejected 211/211 independent faults, no
+timeouts. Op 237 added 8,192 cases, reaching 114,290 default and
+90 AppKit rows. Focused replay passed 33/33 and caught 11/11 faults.
+Native three-arm passed 1,479/1,479 in 101,737 ms. Wasm32 replay
+passed 1,479/1,479 after a 61,930 ms build with LEAN 12,012/16,608.
+Adapter metadata passed with 15 warnings. The region overlay has
+passed 457/458 in core-plan with only the stock census failure.

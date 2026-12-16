@@ -288,7 +288,7 @@ def implementation():
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_LISTS", "CP_LINKS_IMAGES", "CP_LINKS_CONTROLS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_PROPERTY_WORDS", "CP_LINKS_LISTS", "CP_LINKS_IMAGES", "CP_LINKS_CONTROLS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
