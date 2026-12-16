@@ -49,6 +49,16 @@ size 20 Heading together. test_painted_bad_pool_and_parent checks an
 invalid lead byte, an incomplete UTF-8 sequence and a self-parenting root.
 The mutation list includes the audit's P5, P8 and P12 changes. The old
 sibling-scan mutations are replaced by faults in tie and root ordering.
+The first P12 mutant walked a cycle and was stopped. The same malformed
+root now also has an invalid kind. Dropping the parent guard reaches the
+missing-kind diagnostic before following the cycle, which differs from
+the required -2.
+
+An earlier random sweep also accepted concatenating a child's label to
+a parent's explicit label, and ignoring inherited authored inertness
+during accessibility projection. The new tests check that the explicit
+label stands alone and that both reachability and input eligibility are
+cleared and restored. Both changes fail in the repeat sweep.
 
 ## Integration limits
 
