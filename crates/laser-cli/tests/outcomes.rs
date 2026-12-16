@@ -9,6 +9,8 @@ mod branch_facts;
 mod choices;
 #[path = "outcomes/edits.rs"]
 mod edits;
+#[path = "outcomes/arms.rs"]
+mod arms;
 #[path = "outcomes/answers.rs"]
 mod answers;
 #[path = "outcomes/bundled.rs"]

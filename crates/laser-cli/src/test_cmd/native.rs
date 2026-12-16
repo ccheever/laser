@@ -42,10 +42,12 @@ fn driver(tests: &[Case], external: bool) -> String {
         let sentinel = i32::from(test.ty.representation() != Ty::Scalar(ScalarTy::Bool));
         let _ = writeln!(
             calls,
-            r#"    {{ {c_ret} r = {sentinel}; uint32_t st = laser_{tf}(&r); printf("{tf} %u {conversion}\n", st, ({cast})r); }}"#
+            r#"    {{ {c_ret} r = {sentinel}; uint32_t st = laser_{tf}(&r); printf("{tf} %u {conversion}\n", (unsigned)st, ({cast})r); }}"#
         );
     }
-    c.push_str("int main(void) {\n");
+    // Preserve LF-delimited rows on hosts with text-mode stdout.
+    c.push_str("#ifdef _WIN32\n#include <fcntl.h>\n#include <io.h>\n#endif\n");
+    c.push_str("int main(void) {\n#ifdef _WIN32\nif (_setmode(_fileno(stdout), _O_BINARY) == -1) return 1;\n#endif\n");
     c.push_str(&calls);
     c.push_str("    return 0;\n}\n");
     c
@@ -174,22 +176,36 @@ fn rows(out: &str, tests: &[Case]) -> Result<Vec<String>, String> {
     Ok(result)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Build {
+    Optimized,
+    Checked,
+}
+
+impl Build {
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Optimized => "native-o3",
+            Self::Checked => "native-asan-ubsan",
+        }
+    }
+}
+
 pub(super) fn run(
     modules: &[IrModule],
     root: usize,
     tests: &[Case],
     timeout: Duration,
-) -> Result<(Vec<String>, Vec<String>), String> {
-    let tmp = Scratch::new().map_err(|e| format!("create test directory: {e}"))?;
+    build: Build,
+) -> Result<Vec<String>, String> {
+    let name = build.name();
+    let tmp = Scratch::new().map_err(|e| format!("{name}: create test directory: {e}"))?;
     let driver = driver(tests, modules.len() > 1);
-    let arm = |name: &str, checked: bool| {
-        let bin = tmp.0.join(name);
-        compile(modules, root, &driver, &bin, checked)
-            .and_then(|_| execute(&bin, timeout))
-            .and_then(|out| rows(&out, tests))
-            .map_err(|e| format!("{name}: {e}"))
-    };
-    Ok((arm("native-o3", false)?, arm("native-asan-ubsan", true)?))
+    let bin = tmp.0.join(format!("{name}{}", env::consts::EXE_SUFFIX));
+    compile(modules, root, &driver, &bin, build == Build::Checked)
+        .and_then(|_| execute(&bin, timeout))
+        .and_then(|out| rows(&out, tests))
+        .map_err(|e| format!("{name}: {e}"))
 }
 
 #[cfg(test)]

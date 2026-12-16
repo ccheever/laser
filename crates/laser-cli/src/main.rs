@@ -4,7 +4,7 @@
 //! - `laser check <file.lsr> [--json]`
 //! - `laser verify <file.lsr> [--explain] [--json]`
 //! - `laser build <file.lsr> [--dev|--release] [--emit-abi <dir>] [--json]`
-//! - `laser test <file.lsr|file.lsrk>... [--json]` (three-arm differential parity)
+//! - `laser test <file.lsr|file.lsrk>... [--arm <name>] [--json]` (three arms by default)
 //! - `laser fmt <file.lsr> [--check] [--stdout]`
 //! - `laser query facts <file.lsr|file.lsrk>:<line>`
 //! - `laser query layout <file.lsr> <Type>`
@@ -85,6 +85,12 @@ fn main() {
         && (args[0] != "build" || options.iter().any(|s| s == "--exe" || s.starts_with("--exe=")))
     {
         eprintln!("--emit-object-listing applies to laser build only");
+        process::exit(2);
+    }
+    if args[0] != "test"
+        && options.iter().any(|s| s == "--arm" || s.starts_with("--arm="))
+    {
+        eprintln!("--arm applies to laser test only");
         process::exit(2);
     }
     if args[0] != "test"
@@ -209,7 +215,7 @@ fn print_help() {
            laser build <file.lsrk> --owner <Name> --target=wasm32 -o <file.wasm> [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged] [--target=native32|native64]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
-           laser test <file.lsr|file.lsrk>... [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\
+           laser test <file.lsr|file.lsrk>... [--arm pilot|native-o3|native-asan-ubsan] [--std-dir <dir>] [--pilot-fuel <steps>] [--native-timeout-ms <ms>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\

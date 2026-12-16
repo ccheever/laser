@@ -9,7 +9,35 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+// @ref LLP 0043.026.002#selection — default comparison or one explicit run.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arm {
+    Pilot,
+    Native(native::Build),
+}
+
+impl Arm {
+    fn parse(value: &str) -> Result<Self, String> {
+        match value {
+            "pilot" => Ok(Self::Pilot),
+            "native-o3" => Ok(Self::Native(native::Build::Optimized)),
+            "native-asan-ubsan" => Ok(Self::Native(native::Build::Checked)),
+            _ => Err(format!(
+                "unknown test arm {value:?}. Expected pilot, native-o3 or native-asan-ubsan"
+            )),
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Pilot => "pilot",
+            Self::Native(build) => build.name(),
+        }
+    }
+}
+
 struct Options<'a> {
+    arm: Option<Arm>,
     files: Vec<&'a str>,
     std_dir: Option<&'a Path>,
     fuel: u64,
@@ -22,6 +50,7 @@ fn options(args: &[String], target: Target) -> Result<Options<'_>, String> {
     let mut seen = BTreeSet::new();
     let mut unresolved = BTreeSet::new();
     let mut std_dir = None;
+    let mut arm = None;
     let mut fuel = None;
     let mut timeout = None;
     let mut words = args.iter().map(String::as_str);
@@ -50,10 +79,17 @@ fn options(args: &[String], target: Target) -> Result<Options<'_>, String> {
         };
         match key {
             "--json" if value.is_none() => (),
+            "--arm" => {
+                if arm.is_some() {
+                    return Err("specify --arm only once".into());
+                }
+                arm = Some(Arm::parse(read()?)?);
+            }
             "--target" => {
                 read()?;
             } // Validated centrally by Target::parse.
             "--std-dir" if std_dir.is_none() => std_dir = Some(Path::new(read()?)),
+            "--std-dir" => return Err("specify --std-dir only once".into()),
             "--pilot-fuel" | "--native-timeout-ms" => {
                 let slot = if key == "--pilot-fuel" {
                     &mut fuel
@@ -74,9 +110,17 @@ fn options(args: &[String], target: Target) -> Result<Options<'_>, String> {
         }
     }
     if files.is_empty() {
-        return Err("usage: laser test <file.lsr|file.lsrk>... [--json]".into());
+        return Err("usage: laser test <file.lsr|file.lsrk>... [--arm pilot|native-o3|native-asan-ubsan] [--json]".into());
+    }
+    match arm {
+        Some(Arm::Pilot) if timeout.is_some() => {
+            return Err("--native-timeout-ms requires a native arm".into());
+        }
+        Some(Arm::Native(_)) if fuel.is_some() => return Err("--pilot-fuel requires Pilot".into()),
+        _ => (),
     }
     Ok(Options {
+        arm,
         files,
         std_dir,
         target,
@@ -213,13 +257,103 @@ fn compare(
     }
 
     entry.started = true;
+    for test in &mut entry.tests {
+        test.status = "invalidated";
+    }
+    let compare_all = [
+        Arm::Pilot,
+        Arm::Native(native::Build::Optimized),
+        Arm::Native(native::Build::Checked),
+    ];
+    let selected = opts
+        .arm
+        .as_ref()
+        .map_or(compare_all.as_slice(), std::slice::from_ref);
+    let mut batches = Vec::with_capacity(selected.len());
+    for &arm in selected {
+        let batch = match arm {
+            Arm::Pilot => Batch::Pilot(run_pilot(m, &modules, entry, opts)?),
+            Arm::Native(build) => Batch::Native(native::run(
+                &modules,
+                root,
+                &entry.tests,
+                opts.timeout,
+                build,
+            )?),
+        };
+        batches.push((arm.name(), batch));
+    }
+
+    // No totals are recorded until every requested batch is valid.
+    for (i, test) in entry.tests.iter_mut().enumerate() {
+        let name = &test.name;
+        let want = i128::from(test.ty.representation() == Ty::Scalar(ScalarTy::Bool));
+        if batches.iter().all(|(_, batch)| batch.passed(i, name, want)) {
+            test.status = "passed";
+            total.passed += 1;
+            continue;
+        }
+        test.status = "failed";
+        total.failed += 1;
+        if json {
+            let mut fields = format!(r#""test":{},"path":{}"#, jstr(name), jstr(path));
+            for (arm, batch) in &batches {
+                fields.push_str(&format!(r#","{arm}":{}"#, jstr(&batch.answer(i))));
+            }
+            if opts.arm.is_none() {
+                fields.push_str(r#","o3_success":true,"checked_success":true"#);
+            }
+            total.failures.push(format!("{{{fields}}}"));
+        } else if let Some(arm) = opts.arm {
+            println!(
+                "  FAIL {name}: {}={} ({path})",
+                arm.name(),
+                batches[0].1.answer(i)
+            );
+        } else {
+            println!(
+                "  FAIL {name}: pilot={} arm1=`{}` arm2=`{}` ({path})",
+                batches[0].1.answer(i),
+                batches[1].1.answer(i),
+                batches[2].1.answer(i)
+            );
+        }
+    }
+    Ok(())
+}
+
+enum Batch {
+    Pilot(Vec<Result<i128, String>>),
+    Native(Vec<String>),
+}
+
+impl Batch {
+    fn passed(&self, i: usize, name: &str, want: i128) -> bool {
+        match self {
+            Self::Pilot(values) => values[i] == Ok(want),
+            Self::Native(lines) => lines[i] == format!("{name} 0 {want}"),
+        }
+    }
+    fn answer(&self, i: usize) -> String {
+        match self {
+            Self::Pilot(values) => format!("{:?}", values[i]),
+            Self::Native(lines) => lines[i].clone(),
+        }
+    }
+}
+
+fn run_pilot(
+    m: &IrModule,
+    modules: &[IrModule],
+    entry: &mut Entry,
+    opts: &Options,
+) -> Result<Vec<Result<i128, String>>, String> {
     // @ref LLP 0041#pilot-test-costs — state and allowance start over
     // for every case, even when two roots share a dependency.
     let mut answers = Vec::with_capacity(entry.tests.len());
-    for test in &mut entry.tests {
-        test.status = "invalidated";
+    for test in &entry.tests {
         let mut pilot = if modules.len() > 1 {
-            PilotState::new_program(m, &modules, opts.fuel)
+            PilotState::new_program(m, modules, opts.fuel)
         } else {
             PilotState::new(m, opts.fuel)
         };
@@ -227,47 +361,55 @@ fn compare(
         if matches!(out, ExecOutcome::Trap(PilotTrap::FuelExhausted)) {
             entry.exhausted += 1;
         }
+        validate_pilot(test.ty, &out).map_err(|e| format!("pilot: {}: {e}", test.name))?;
         answers.push(match out {
             ExecOutcome::Return(Val::Bool(b)) => Ok(i128::from(b)),
             ExecOutcome::Return(Val::Int(n)) => Ok(n),
             other => Err(format!("{other:?}")),
         });
     }
+    Ok(answers)
+}
 
-    let (fast, checked) = native::run(&modules, root, &entry.tests, opts.timeout)?;
-    for (i, (test, pilot)) in entry.tests.iter_mut().zip(answers).enumerate() {
-        let name = &test.name;
-        let want = i128::from(test.ty.representation() == Ty::Scalar(ScalarTy::Bool));
-        let line = format!("{name} 0 {want}");
-        if pilot == Ok(want) && fast[i] == line && checked[i] == line {
-            test.status = "passed";
-            total.passed += 1;
-        } else {
-            test.status = "failed";
-            total.failed += 1;
-            if json {
-                total.failures.push(format!(
-                    r#"{{"test":{},"path":{},"pilot":{},"native-o3":{},"native-asan-ubsan":{},"o3_success":true,"checked_success":true}}"#,
-                    jstr(name), jstr(path), jstr(&format!("{pilot:?}")), jstr(&fast[i]), jstr(&checked[i])
-                ));
-            } else {
-                println!(
-                    "  FAIL {name}: pilot={pilot:?} arm1=`{}` arm2=`{}` ({path})",
-                    fast[i], checked[i]
-                );
-            }
+// Preserve the returned kind until after checking it. An interpreter
+// limitation invalidates a batch just as a missing native row does.
+fn validate_pilot(ty: Ty, out: &ExecOutcome) -> Result<(), String> {
+    use ExecOutcome::{Fail, Return, Trap};
+    match out {
+        Return(Val::Bool(_)) if ty.representation() == Ty::Scalar(ScalarTy::Bool) => Ok(()),
+        Return(Val::Int(n))
+            if matches!(ty.representation(),Ty::Scalar(sc)
+            if sc.is_int() && sc.bounds().is_some_and(|(lo,hi)| (lo..=hi).contains(n))) =>
+        {
+            Ok(())
         }
+        Fail(_)
+        | Trap(
+            PilotTrap::Bounds { .. }
+            | PilotTrap::Overflow { .. }
+            | PilotTrap::DivByZero
+            | PilotTrap::ContractViolation { .. }
+            | PilotTrap::FuelExhausted,
+        ) => Ok(()),
+        Trap(PilotTrap::Unsupported(msg)) => Err(format!("unsupported operation: {msg}")),
+        Return(_) => Err(format!("invalid result for {ty:?}: {out:?}")),
     }
-    Ok(())
 }
 
 impl Entry {
-    fn report(&self, path: &str, error: Option<&str>) -> String {
+    fn report(&self, path: &str, error: Option<&str>, arm: Option<Arm>) -> String {
         let status = match error {
+            None if arm.is_some() && self.exhausted != 0 => "exhausted",
             None => "complete",
             Some(_) if self.started => "invalidated",
             Some(_) => "rejected",
         };
+        let coverage = arm.map_or_else(String::new, |arm| {
+            let name = jstr(arm.name());
+            let attempted = if self.started { &name } else { "" };
+            let completed = if status == "complete" { &name } else { "" };
+            format!(r#","attempted_arms":[{attempted}],"completed_arms":[{completed}]"#)
+        });
         let tests = self
             .tests
             .iter()
@@ -281,7 +423,7 @@ impl Entry {
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            r#"{{"path":{},"status":"{status}","tests":[{tests}],"imported_tests":[{imports}],"fuel_exhausted":{},"error":{}{}}}"#,
+            r#"{{"path":{},"status":"{status}","tests":[{tests}],"imported_tests":[{imports}],"fuel_exhausted":{},"error":{}{}{coverage}}}"#,
             jstr(path),
             self.exhausted,
             error.map_or_else(|| "null".into(), jstr),
@@ -304,11 +446,19 @@ pub(super) fn run(args: &[String], json: bool, target: Target) -> i32 {
     for &path in &opts.files {
         let begin = Instant::now();
         let mut entry = Entry::default();
+        if !json && let Some(arm) = opts.arm {
+            println!("{} test {path}", arm.name());
+        }
         let error = compare(path, &opts, &mut entry, &mut summary, json).err();
-        summary.errors += usize::from(error.is_some());
+        // @ref LLP 0043.026.002#final-trial-contract — fuel is an
+        // incomplete selection, even when other tests have failed.
+        summary.errors +=
+            usize::from(error.is_some() || (opts.arm.is_some() && entry.exhausted != 0));
         summary.exhausted += entry.exhausted;
         if json {
-            summary.entries.push(entry.report(path, error.as_deref()));
+            summary
+                .entries
+                .push(entry.report(path, error.as_deref(), opts.arm));
             if opts.files.len() == 1 {
                 width = entry.width;
             }
@@ -323,21 +473,53 @@ pub(super) fn run(args: &[String], json: bool, target: Target) -> i32 {
                 eprintln!("{path}: {msg}");
             } else {
                 let passed = entry.tests.iter().filter(|t| t.status == "passed").count();
-                println!(
-                    "3-arm parity test {path}: {passed}/{} passed (Native -O3 == ASan/UBSan == Pilot) in {:.2} ms",
-                    entry.tests.len(),
-                    begin.elapsed().as_secs_f64() * 1000.0
-                );
+                if opts.arm.is_some() {
+                    if entry.exhausted != 0 {
+                        println!(
+                            "  incomplete, {} test(s) exhausted Pilot fuel",
+                            entry.exhausted
+                        );
+                    }
+                    println!(
+                        "  {passed}/{} passed in {:.2} ms",
+                        entry.tests.len(),
+                        begin.elapsed().as_secs_f64() * 1000.0
+                    );
+                } else {
+                    println!(
+                        "3-arm parity test {path}: {passed}/{} passed (Native -O3 == ASan/UBSan == Pilot) in {:.2} ms",
+                        entry.tests.len(),
+                        begin.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
             }
         }
     }
     let ok = summary.failed == 0 && summary.errors == 0;
     if json {
+        let (version, limits, coverage) = if let Some(arm) = opts.arm {
+            let name = jstr(arm.name());
+            let completed = if summary.errors == 0 { &name } else { "" };
+            let limits = match arm {
+                Arm::Pilot => format!(r#""pilot_fuel":{}"#, opts.fuel),
+                Arm::Native(_) => format!(r#""native_timeout_ms":{}"#, opts.timeout.as_millis()),
+            };
+            (
+                3,
+                limits,
+                format!(r#""arms":[{completed}],"requested_arm":{name},"comparison":false"#),
+            )
+        } else {
+            (
+                2,
+                format!(r#""pilot_fuel":{}"#, opts.fuel),
+                r#""arms":["native-o3","native-asan-ubsan","pilot"]"#.to_owned(),
+            )
+        };
         println!(
-            r#"{{"ok":{ok},"passed":{},"failed":{},"pilot_fuel":{},"fuel_exhausted":{},"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{}],"elapsed_ms":{:.3}{width},"test_report_version":2,"entry_errors":{},"entries":[{}]}}"#,
+            r#"{{"ok":{ok},"passed":{},"failed":{},{limits},"fuel_exhausted":{},{coverage},"failures":[{}],"elapsed_ms":{:.3}{width},"test_report_version":{version},"entry_errors":{},"entries":[{}]}}"#,
             summary.passed,
             summary.failed,
-            opts.fuel,
             summary.exhausted,
             summary.failures.join(","),
             start.elapsed().as_secs_f64() * 1000.0,
@@ -350,5 +532,28 @@ pub(super) fn run(args: &[String], json: bool, target: Target) -> i32 {
             summary.exhausted, opts.fuel
         );
     }
-    i32::from(!ok)
+    if opts.arm.is_some() && summary.errors != 0 {
+        3
+    } else {
+        i32::from(!ok)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_interpreter_answers_cannot_pass_or_count_as_faults() {
+        use ExecOutcome::{Return, Trap};
+        let flag = Ty::Scalar(ScalarTy::Bool);
+        let byte = Ty::Scalar(ScalarTy::U8);
+        assert!(validate_pilot(flag, &Return(Val::Bool(true))).is_ok());
+        assert!(validate_pilot(byte, &Return(Val::Int(0))).is_ok());
+        assert!(validate_pilot(flag, &Return(Val::Int(1))).is_err());
+        assert!(validate_pilot(byte, &Return(Val::Bool(false))).is_err());
+        assert!(validate_pilot(byte, &Return(Val::Int(256))).is_err());
+        assert!(validate_pilot(byte, &Trap(PilotTrap::Unsupported("example".into()))).is_err());
+        assert!(validate_pilot(flag, &Trap(PilotTrap::DivByZero)).is_ok());
+    }
 }
