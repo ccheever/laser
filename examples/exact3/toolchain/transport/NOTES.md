@@ -20,6 +20,11 @@ does not cancel a kernel operation already in progress.
 
 ## For the lead
 
+Extend the independent binding contract with xtc_place_chain,
+xtc_cache_pack and xtc_cache_payload as requested by storage/NOTES.md.
+The joined adapter here adds those three required calls for the
+current graph. No previous entry was removed.
+
 The aggregate at 31a620780c also omits storage/imports.lsrk. Include
 its three import lines and stage shared/{parent,complete,index}/xtc_*.lsrk
 as in storage/oracle/graph.py. Without them the joined verify reports

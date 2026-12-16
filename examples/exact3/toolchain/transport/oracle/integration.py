@@ -39,12 +39,14 @@ def joined(root, target, report, run, sha):
     env.setdefault('XTC_SESSION_TMP', str(target.parent))
     env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
     env.setdefault('CARGO_PROFILE_TEST_DEBUG', '0')
-    adapter = root / 'oracle/adapter/run.py'
+    adapter = root / 'transport/oracle/joined_adapter.py'
+    third['shared_driver_sha256'] = sha((root/'oracle/adapter/run.py').read_bytes())
+    third['shared_audit_sha256'] = sha((root/'oracle/adapter/audit.py').read_bytes())
     # The shared driver indexes both trees and gives stock a fresh target.
     third['scratch_index'] = True
     result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
                             capture_output=True, text=True, env=env, timeout=7200)
-    third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
+    third['commands'].append(dict(command='python3 -B $CRATE/transport/oracle/joined_adapter.py exact-cli',
                                   exit=result.returncode, adapter_sha256=sha(adapter.read_bytes())))
     exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(',
                   '\n'.join(p.read_text() for p in (root / 'transport').glob('*.lsrk'))))

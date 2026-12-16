@@ -354,7 +354,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,857 oracle lines and 1,504 adapter lines
+The scaffold has 4,871 oracle lines and 1,504 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
@@ -369,7 +369,8 @@ Run `./check.sh` for native differential, Lean, three-arm replay,
 Wasm, seeded edits and the joined Unix Cargo audit. The audit compares both suites with stock Rust.
 A matching stock failure still leaves rung 3 failed. Inspect the two
 Cargo exits and failure output in evidence.json separately from the
-comparison result. The combined audit uses the lead's adapter and
+comparison result. The combined audit adds three storage bindings to the lead's required
+set. It uses the lead's adapter and
 the current storage and archive groups in a scratch copy of the
 pinned tree.
 
