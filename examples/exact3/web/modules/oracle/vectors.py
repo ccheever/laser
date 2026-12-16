@@ -132,7 +132,7 @@ def admit(r):
     else:
         yield f'\treturn n=={len(answer.encode())} and buf.as_slice().eq_at(0,{literal(answer)})\n'
 
-def replay():
+def cases():
     for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         r=json.loads(line)
         op=r['op']
@@ -227,3 +227,35 @@ def replay():
         if op=='digest':
             yield '\tif bounds[3]!=3 or order[0]!=2 or order[1]!=1 or order[2]!=0: return false'
         yield f'\treturn n=={n} and buf.as_slice().eq_at(0,{literal(answer)})\n'
+
+SIZED=('origin','head','send','admit')
+
+def replay():
+    """The fixed vectors, then a size test for each answer written to dst.
+
+    Size tests are separate items, so every earlier test body stays intact.
+    Below the answer's length each dst must ask for more space. Answers over
+    4096 bytes check every size in their first and last 512 bytes and every
+    61st size between, to keep Pilot runs bounded.
+    """
+    import re
+    text='\n'.join(cases())
+    yield text
+    for item in re.split(r'(?m)^(?=pub fn test_web_modules_)',text):
+        m=re.match(r'pub fn test_web_modules_([a-z]+)_(\d+)\(\)',item)
+        if not m or m[1] in SIZED: continue
+        lines=item.rstrip('\n').split('\n')
+        calls=[l for l in lines if l.startswith('\tlet n=') and l.endswith('edit dst: buf.as_mut_slice())')]
+        last=re.match(r'\treturn n==(\d+) and buf\.as_slice\(\)\.eq_at\(0,(.*)\)$',lines[-1])
+        if len(calls)!=1 or not last: continue
+        n=int(last[1])
+        call=calls[0][len('\tlet n='):-len('edit dst: buf.as_mut_slice())')]
+        setup=lines[1:lines.index(calls[0])]
+        yield f'pub fn test_web_modules_{m[1]}_sizes_{m[2]}() -> bool:\n\tfacets fuel'
+        yield '\n'.join(setup)
+        yield f'\tvar size: u32=0\n\twhile size<{n}:'
+        yield '\t\tif '+call+'edit dst: buf.as_mut_slice().take_mut(size))!= -1: return false'
+        if n>4096: yield f'\t\tif size>=512 and size+512<{n}: size+=60'
+        yield '\t\tsize+=1'
+        yield calls[0]
+        yield lines[-1]+'\n'
