@@ -17,20 +17,7 @@ if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(canonical_dir "$RUST_TREE")
 w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(canonical_dir "$w")"
 echo "$TMPDIR"
-(
-    cd ..
-    for manifest in base/join base/data.join; do
-        while IFS= read -r path; do cat "$path"; done < "$manifest"
-    done
-    PYTHONPATH=oracle python3 -c 'from pathlib import Path; from base.wire_provider import source; print(source(Path.cwd(),False),end="")'
-    PYTHONPATH=oracle python3 -c 'from shared import joined; print(joined(),end="")'
-    for owner in delivery schema world; do
-        while read -r path; do
-            if [[ $owner == delivery ]] && grep -Fxq "$owner/$path" base/data.join; then continue; fi
-            cat "$owner/$path"
-        done < "$owner/join"
-    done
-) > "$w/content.lsrk"
+python3 oracle/providers.py > "$w/content.lsrk"
 python3 oracle/history.py >> "$w/content.lsrk"
 while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
