@@ -2,8 +2,16 @@
   "json_types.lsrk": {
     "name": "audit_json_types.lsrk",
     "cwd": "$WORK/faults_json_types",
-    "command": "kmutate json_types.lsrk --root . --max 40 --seed 1 --timeout 150 --jobs 2 --out $WORK/json_types.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy json_types json_types.lsrk'",
+    "command": "kmutate json_types.lsrk --root . --max 40 --seed 1 --timeout 1200 --jobs 2 --out $WORK/json_types.lsrk.audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py fast json_types json_types.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py generated json_types json_types.lsrk'",
+    "env": {
+      "CLI_PACKAGE_WORK": "$WORK",
+      "CLI_PACKAGE_RESULTS": "$WORK/generated_faults_json_types.lsrk"
+    },
     "exit": 1,
+    "fast_refused": 33,
+    "generated_runs": 7,
+    "generated_refused": 0,
+    "generated_sha256": "a421253a725db4e32e4b9aaf081fadc8486a32fd63feb6c4cb1bfa1b63f08878",
     "possible": 213,
     "seeded": 40,
     "refused": 33,
@@ -15,7 +23,7 @@
         "was": "<",
         "became": "<=",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "5",
         "source": "while i<hi:"
       },
       {
@@ -25,7 +33,7 @@
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "5",
         "source": "while j>lo and (s[j]&192)==128: j-=1"
       },
       {
@@ -35,7 +43,7 @@
         "was": ">=",
         "became": ">",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if n>=2 and s.eq_at(hi-2,b\"[]\"):"
       },
       {
@@ -45,7 +53,7 @@
         "was": "false",
         "became": "true",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "4",
         "source": "return false"
       },
       {
@@ -55,7 +63,7 @@
         "was": ">=",
         "became": ">",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "4",
         "source": "if n>=2 and s.eq_at(hi-2,b\"[]\"):"
       },
       {
@@ -65,7 +73,7 @@
         "was": ">=",
         "became": ">",
         "result": "SURVIVED",
-        "seconds": "2",
+        "seconds": "4",
         "source": "else if n>=7 and s.eq_at(lo,b\"option<\"):"
       },
       {
@@ -75,38 +83,62 @@
         "was": "false",
         "became": "true",
         "result": "SURVIVED",
-        "seconds": "1",
+        "seconds": "5",
         "source": "return false"
       }
     ],
-    "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "input_sha256": "78f746a2447875bb6043c3537119701eddff906a2721c5972a9a77249f2536d3",
-    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269"
+    "input_sha256": "6c14a2e3962bc9ab93d7498118733b42ea197656179918db824565d8d01905fc"
   },
   "permissions.lsrk": {
     "name": "audit_permissions.lsrk",
     "cwd": "$WORK/faults_permissions",
-    "command": "kmutate permissions.lsrk --root . --max 8 --seed 1 --timeout 150 --jobs 2 --out $WORK/permissions.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy permissions store.lsrk permissions.lsrk'",
+    "command": "kmutate permissions.lsrk --root . --max 40 --seed 1 --timeout 1200 --jobs 2 --out $WORK/permissions.lsrk.audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py fast permissions store.lsrk permissions.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py generated permissions store.lsrk permissions.lsrk'",
+    "env": {
+      "CLI_PACKAGE_WORK": "$WORK",
+      "CLI_PACKAGE_RESULTS": "$WORK/generated_faults_permissions.lsrk"
+    },
     "exit": 0,
+    "fast_refused": 40,
+    "generated_runs": 0,
+    "generated_refused": 0,
+    "generated_sha256": "a421253a725db4e32e4b9aaf081fadc8486a32fd63feb6c4cb1bfa1b63f08878",
     "possible": 106,
-    "seeded": 8,
-    "refused": 8,
+    "seeded": 40,
+    "refused": 40,
     "survivors": [],
-    "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "input_sha256": "37c8dc90571ba97cbdc26d8a26ae480788ba031017efd2edbd740096e0b65499",
-    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269"
+    "input_sha256": "f1d203022c5a80611c1f1e6ccb6bab84dc1df1abb9665f1f3ca52deed1b3034a"
   },
   "store.lsrk": {
     "name": "audit_store.lsrk",
     "cwd": "$WORK/faults_permissions",
-    "command": "kmutate store.lsrk --root . --max 8 --seed 1 --timeout 150 --jobs 2 --out $WORK/store.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy permissions store.lsrk permissions.lsrk'",
+    "command": "kmutate store.lsrk --root . --max 40 --seed 1 --timeout 1200 --jobs 2 --out $WORK/store.lsrk.audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py fast permissions store.lsrk permissions.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B mutation_generated.py generated permissions store.lsrk permissions.lsrk'",
+    "env": {
+      "CLI_PACKAGE_WORK": "$WORK",
+      "CLI_PACKAGE_RESULTS": "$WORK/generated_faults_store.lsrk"
+    },
     "exit": 1,
+    "fast_refused": 38,
+    "generated_runs": 2,
+    "generated_refused": 0,
+    "generated_sha256": "a421253a725db4e32e4b9aaf081fadc8486a32fd63feb6c4cb1bfa1b63f08878",
     "possible": 48,
-    "seeded": 8,
-    "refused": 7,
+    "seeded": 40,
+    "refused": 38,
     "survivors": [
+      {
+        "file": "store.lsrk",
+        "line": "10",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "SURVIVED",
+        "seconds": "13",
+        "source": "let rows=as_u32(d[1])"
+      },
       {
         "file": "store.lsrk",
         "line": "26",
@@ -114,14 +146,13 @@
         "was": "id==CLI_M_NONE",
         "became": "false",
         "result": "SURVIVED",
-        "seconds": "2",
+        "seconds": "13",
         "source": "if id==CLI_M_NONE: return 0"
       }
     ],
-    "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "input_sha256": "9c3be85f11dcd7e25700739ffb9f7460257cfe57260454419195edb2031b9cf4",
-    "runner_sha256": "f097d7a79b88fc126d16767f8304fd07a175e30b40a604dc3c60596f3180e269"
+    "input_sha256": "8b8a62eec1d1dee20252159c69c3e32908628c2d2cfac9018b2c396a2b49571f"
   },
   "files.lsrk": {
     "name": "audit_files.lsrk",
