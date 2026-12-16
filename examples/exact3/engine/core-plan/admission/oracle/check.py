@@ -33,7 +33,9 @@ def run(r,*args,cwd=None,label=None,**options):
     if m:
         row['approved']=int(m[1])
         row['residual']=int(m[2])-int(m[1])
-    if r==1 and not m:
+    if r==1 and 'Lean CheckIr (no sites)' in proc.stdout+proc.stderr:
+        row.update(approved=0,residual=0)
+    elif r==1 and not m:
         m=re.search(r"LEAN ([0-9]+)\/([0-9]+)",proc.stdout+proc.stderr)
         assert m,proc.stdout+proc.stderr
         row.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
@@ -146,7 +148,10 @@ def harvested():
     from cases import cases
     cmd='cargo test --offline --locked --no-run --message-format=json -p exact-core-plan -p exact-engine-origin'
     p,_=run(2,*cmd.split(),cwd=rust)
-    cases(work,rust,run,libraries(p.stdout),compare,evidence)
+    from container import containers
+    libs=libraries(p.stdout)
+    cases(work,rust,run,libs,compare,evidence)
+    containers(work,rust,laser,run,libs)
 
 def mutation_results(path,row):
     with path.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
@@ -159,7 +164,7 @@ def mutation_commands():
     for f in Path('join.txt').read_text().splitlines():
         if f.startswith('vendor/'): continue
         name=Path(f).stem
-        limit=['--max','12'] if name in ('inspection','lookup','entry') else []
+        limit=['--max','12'] if name in ('inspection','lookup','entry','findings') else []
         yield f,['kmutate',f,'--root','.',*limit,'--run','python3 -B oracle/mutant.py','--out',work/(f+'.tsv')]
 
 def mutations():

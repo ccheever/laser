@@ -42,7 +42,7 @@ def lookup_tests():
 
 def suite_for(name):
     if name=='lookup': return lookup_tests()
-    if name=='entry': return Path('oracle/entry_tests.lsrk').read_text()
+    if name in ('entry','findings'): return Path('oracle',name+'_tests.lsrk').read_text()
     if name=='status': return ''
     if name=='admission': return Path('oracle/counts.lsrk').read_text()
     if name=='selection': return selection_tests()

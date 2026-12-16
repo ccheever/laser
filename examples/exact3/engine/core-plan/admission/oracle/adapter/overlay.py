@@ -107,7 +107,12 @@ def overlay(src,out,lib):
         mapped("routes.pattern.literal".into(),counts as u32 as usize);
     }
 '''+s[end:]
-    s=put(s,'    for (key, &n) in &a.used {','    a.used=book.finish();\n    for (key, &n) in &a.used {')
+    s=put(s,'    let mut a = Admission::default();','')
+    begin=s.index('    for (key, &n) in &a.used {')
+    end=s.index('    if let Some(check) = block_guard.filter',begin)
+    providers=s.index('    if let Some((proof, _, bases)) = offsets',end)
+    s=s[:begin]+"""    book.review(duplicate_layout, |key| links.supports::<DATA, SELECT>(key, &lookup, p.router.is_some(), controls()));
+""" + s[end:providers].replace('a.count(', 'book.count(') + '    let mut a=book.admission();\n' + s[providers:]
     begin=s.index('    if DATA\n        && !p.fetches.is_empty()')
     end=s.index('            p.each_code',begin)
     s=s[:begin]+'''    if adm::cp_admission_failure_gap(DATA,p.fetches.len() as u32,needs_failure_records(&a.used),links.fetches.is_some(),links.fetches.is_some_and(|f|f.failure.is_some())).unwrap() {

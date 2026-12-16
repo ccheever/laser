@@ -1,5 +1,4 @@
-// Caller supplies an immutable plan and the link flags. Stage 0 requests
-// validation. Stage 1 checks the schema before allocating any census row.
+// Select the full validator only when the product admits page tables.
 @export_abi
 pub fn cp_inspect_selected(select, mask: u32, pages: bool) -> bool:
 	return (select&mask&524288)!=0 and pages

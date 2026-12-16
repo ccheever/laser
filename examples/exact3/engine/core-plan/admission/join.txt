@@ -7,3 +7,4 @@ vendor/core/admission.lsrk
 inspection.lsrk
 lookup.lsrk
 entry.lsrk
+findings.lsrk
