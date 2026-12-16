@@ -36,8 +36,42 @@ fn vectors(){
         writeln!(v,"\tif ct_next({})!={}: return false",mood as u32,mood.next() as u32).unwrap();
     }
     writeln!(v,"\treturn ct_default()=={}",Args::default().stride).unwrap();
+    scene(&mut v);
+    trace(&mut v);
+    catalog(&mut v);
     std::fs::write(env!("VECTORS"),v).unwrap();
 }
 fn check(v:&mut String,r:Rover){
     writeln!(v,"\tif r[0]!={} or r[1]!={} or r[2]!={} or r[3]!={}: return false",r.x,r.z,r.target_x,r.target_z).unwrap();
 }
+fn scene(v:&mut String){
+    let sim=Sim::new::<TheGame>(Args::default(),SEED,IDENTITY).unwrap();
+    let c=courtyard_camera(&sim.world()).pose;
+    let t=c.translation;
+    let q=c.rotation;
+    writeln!(v,"pub fn test_camera() -> bool:\n\tvar a:FixedArray[f32,7]=fixed_new()\n\tif not ct_camera(x:-24,z:72,edit pose:a.as_mut_slice()): return false").unwrap();
+    for (i,x) in [t.x,t.y,t.z,q.x,q.y,q.z,q.w].into_iter().enumerate(){
+        writeln!(v,"\tif f32_to_bits(a[{i}])!={}: return false",x.to_bits()).unwrap();
+    }
+    writeln!(v,"\treturn true").unwrap();
+    for mood in [Mood::GoldenHour,Mood::Day,Mood::Twilight,Mood::Night]{
+        let e=mood.lighting().exposure;
+        let g=powf(2.,-e);
+        let tag=mood as u32;
+        let gain=[10.,6.,22.,28.][tag as usize];
+        writeln!(v,"pub fn test_lamp_{tag}() -> bool:\n\tvar b:FixedArray[f32,6]=fixed_new()\n\tif not ct_glow(mood:{tag},exposure:f32_from_bits({}),edit values:b.as_mut_slice()): return false",e.to_bits()).unwrap();
+        for (i,x) in [g*2.2,g*1.15,g*0.34,g*1.85,g*gain,g].into_iter().enumerate(){
+            writeln!(v,"\tif f32_to_bits(b[{i}])!={}: return false",x.to_bits()).unwrap();
+        }
+        writeln!(v,"\treturn true").unwrap();
+    }
+    writeln!(v,"pub fn test_height() -> bool:").unwrap();
+    for (x,z) in [(0.0,0.0),(11.0,3.0),(21.0,-7.0),(-60.0,60.0)]{
+        let y=height(x,z);
+        writeln!(v,"\tif f32_to_bits(ct_height(x:{x:?},z:{z:?}))!={}: return false",y.to_bits()).unwrap();
+    }
+    writeln!(v,"\treturn true").unwrap();
+}
+include!("height.rs");
+include!("trace.rs");
+include!("catalog.rs");

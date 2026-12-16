@@ -34,6 +34,13 @@ def cargo(*args,**kw):
 
 def harvest():
     prepare()
+    text=lib.read_text()
+    assets=text[text.index("    let terrain ="):text.index("    solids\n}")]
+    (lib.parent/"catalog.rs").write_text((oracle/"catalog.rs").read_text()+"\nfn register(solids:&mut Catalog){"+assets.replace("Shape::","Model::")+"}")
+    body=text[text.index("            let lighting = mood.lighting();"):text.index("        });\n\n        present.each")]
+    (lib.parent/"trace.rs").write_text((oracle/"trace.rs").read_text()+"\nfn record(out:&mut Trace,mood:Mood){"+body.replace("lighting.present_with_atmosphere(out);","")+"}")
+    height=text[text.index("        let r2 ="):text.index("    });",text.index("        let r2 ="))]
+    (lib.parent/"height.rs").write_text("fn height(x:f32,z:f32)->f32{"+height+"}")
     shutil.copy(oracle/'harvest.rs',lib.parent/'harvest.rs')
     lib.write_text(lib.read_text()+'\n#[cfg(test)] mod harvest;\n')
     assert cargo('--lib','harvest::vectors')['passed']==1
@@ -55,8 +62,11 @@ def integrated():
     dep=(oracle/'dependent').read_text().strip()
     if dep: args+=['-p',dep]
     stock=cargo(*args,baseline=True)
+    control=launchers()
     install()
     candidate=cargo(*args,baseline=True)
+    e["launchers"]=launchers()
+    assert e["launchers"]==control
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -85,3 +95,11 @@ def bench():
         pairs.append(pair)
         print(pair)
     (root/'baseline.json').write_text(json.dumps(dict(host=e['host'],compiler=e['compiler'],rustc=e['rustc'],workload=src.splitlines()[0],pairs=pairs),indent=2)+'\n')
+def launchers():
+    def invoke(*args):
+        return run('cargo','run','--offline','--locked','-p',package,*args,cwd=game)
+    path=work/'drive.bin'
+    invoke('--example','drive','--','write',path)
+    results=[invoke('--example','drive','--','run',path),invoke('--example','schema'),invoke('--bin',package,'--','--held','--ticks','60','--hash')]
+    assert all(r.strip() for r in results)
+    return [hashlib.sha256(r.encode()).hexdigest() for r in results]

@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 10,
+      "passed": 53,
       "failed": 0
     },
     {
@@ -50,13 +50,13 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 4,
+      "passed": 47,
       "failed": 6
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 9,
+      "passed": 52,
       "failed": 1
     },
     {
@@ -68,12 +68,44 @@
       "failures": []
     },
     {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-starter-3d --no-fail-fast",
       "exit": 0,
       "passed": 9,
       "failed": 0,
       "ignored": 0,
       "failures": []
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d -- --held --ticks 60 --hash",
+      "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-game-starter-3d --test game",
@@ -89,17 +121,22 @@
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "73f1709040dc373fb4bc45c54799a057c5083f24fb96cc912cbbcd6390bbc13a",
+  "source": "51cfd2abb536f690041c9b7d475020e7ec5f9ed9ae280a2307fe94f4bf0ae3b4",
   "lean": {
-    "approved": 25,
-    "residual": 13
+    "approved": 802,
+    "residual": 97
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "vectors": "91e365ba1b471eb161f1e8022ada37c41327d25769448bf16d497e7e20729a87",
-  "three_arm": 10,
-  "wasm": 10,
+  "vectors": "068e6944f58847a9a3b03550dd737e91ea2aa1d0bd846c4e22f5e26e012400cf",
+  "three_arm": 53,
+  "wasm": 53,
   "mutations": 2,
+  "launchers": [
+    "ffd3a56e6955e313008b418cc10eca9732f3f4c4b1aeb440650498c665e8e0ab",
+    "3800910edef650fc5b8ab785a9c264eff52aeca8bb66e85102c74eacbebf0959",
+    "dc6a11e2c272b4800e661ad2675de777e9e79893f28d39a8807e7c9042bd79f0"
+  ],
   "adapter": {
     "reference": 9,
     "passed": 9,
