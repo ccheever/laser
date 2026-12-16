@@ -62,7 +62,7 @@ entry per node: a `u32` length followed by the bytes. A default may be
 | Operation | Contract |
 |---|---|
 | gds_graph | An empty graph. |
-| gds_shape_decode | `Shape::decode` from the front of src, as a save header holds it. The result has no names, capacities, retired tags or defaults. read is the number of bytes consumed. Refusals match Rust, including nesting over 64 and repeated tags. |
+| gds_shape_decode | `Shape::decode` from the front of src, as a save header holds it. The result has no names, capacities, retired tags or defaults. read is the number of bytes consumed. Refusals match Rust, including nesting over 64 and repeated tags. Code 8 asks for a header (12 words) and eight words for each node the decode reaches; bytes after the shape do not count. |
 | gds_shape_declare | A shape a build declares, given its whole wire encoding plus per-node names, type names, defaults, retired (node index, tag) pairs and marks. Marks hold the capacity for Str and Seq, the planned flag (0 or 1) for a variant, and `u32::MAX` for anything else. An empty stream or list means none. The call refuses with code 9 in these cases (why): bad names or a label not on a field or variant (2); a type name not on a record or enum (3); a default that is not one whole value of its field, or that sits on a non-field (4); a retired pair not naming a record or variant (5); a bad mark (6). Trailing wire bytes are refused as Invalid "the end of the value". |
 | gds_shape_read | The header of a valid handle. |
 | gds_shape_find | The first record or enum shape with this id, or `u32::MAX`. |
@@ -126,7 +126,7 @@ writes any bytes.
 | Operation | Contract |
 |---|---|
 | gds_read_begin | A cursor at byte start of src. |
-| gds_read_next | The next event. Refusals repeat. When the stack is too short the call returns code 8 and keeps its place. |
+| gds_read_next | The next event. Refusals repeat. When the stack is too short the call returns code 8 and keeps its place; the next call, with a stack that holds the words already used, retries the step. |
 | gds_read_fail | The caller's refusal, with code 1–7, its own at and its own why. Returns false when the cursor was already refused or done. |
 | gds_write_begin | A writer at byte start of dst. |
 | gds_write_number | A number or bool, with floats written as `Writer::f32` and `Writer::f64` canonicalize NaN. |

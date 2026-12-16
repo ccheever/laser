@@ -35,11 +35,12 @@ pub fn test_gds_shape_decode_round_trip() -> bool:
 @export_abi
 pub fn test_gds_shape_room() -> bool:
 	var list0: FixedArray[u32, 1]=fixed_new()
-	var small: FixedArray[u64, 40]=fixed_new()
+	// One word short of a header and three nodes.
+	var small: FixedArray[u64, 35]=fixed_new()
 	var bytes: FixedArray[u8, 8]=fixed_new()
 	var graph=gds_graph()
 	let s=gds_shape_declare(edit graph:, edit words: small.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: GDT_OLD_NAMES, types: b"", defaults: b"", retired: list0.as_slice().take(0), marks: list0.as_slice().take(0))
-	if s.code!=8 or s.words!=12+8*GDT_OLD.len or s.bytes!=GDT_OLD_NAMES.len: return false
+	if s.code!=8 or s.words!=36 or s.bytes!=GDT_OLD_NAMES.len: return false
 	if graph.shapes!=0 or graph.words!=0 or graph.bytes!=0: return false
 	var words: FixedArray[u64, 512]=fixed_new()
 	var room: FixedArray[u8, 64]=fixed_new()
@@ -183,7 +184,7 @@ pub fn test_gds_shape_guards() -> bool:
 	if s.code!=8 or s.words!=1024 or s.bytes!=GDT_OLD_NAMES.len: return false
 	var small: FixedArray[u64, 16]=fixed_new()
 	let t=gds_shape_declare(edit graph: other, edit words: small.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: GDT_OLD_NAMES, types: b"", defaults: b"", retired: e.take(0), marks: e.take(0))
-	if t.code!=8 or t.words!=12+8*GDT_OLD.len or t.bytes!=256: return false
+	if t.code!=8 or t.words!=36 or t.bytes!=256: return false
 	// Copying into exactly the used words asks for the copy's size.
 	let c=gds_shape_copy(edit graph:, edit words: words.as_mut_slice().take_mut(end), shape: a)
 	if c.code!=8 or c.words!=end+36 or graph.shapes!=2: return false
@@ -249,3 +250,41 @@ pub fn test_gds_shape_migration_guards() -> bool:
 	if gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes-1), old:, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0).why!=1: return false
 	let c=gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes), old:, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0)
 	return c.code==0 and c.written==4 and gdt_same(a: conv.as_slice().take(4), b: b"\x03\x05\x01\x01")
+
+// E06: U8 [42] evolved with no offset slots asks for one slot; with the
+// slot and no output it asks for one byte; with both it writes 42.
+pub fn test_gds_shape_evolve_room() -> bool:
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	var graph=gds_graph()
+	let a=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x01")
+	let b=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x01")
+	if a.code!=0 or b.code!=0: return false
+	var zero8: FixedArray[u8, 1]=fixed_new()
+	var zero32: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var offsets: FixedArray[u32, 1]=fixed_new()
+	let s=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src: b"\x2a", edit dst: zero8.as_mut_slice().take_mut(0), edit offsets: zero32.as_mut_slice().take_mut(0), fault: 0, read_limit: GDT_NONE)
+	if s.code!=8 or s.words!=1: return false
+	let t=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src: b"\x2a", edit dst: zero8.as_mut_slice().take_mut(0), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE)
+	if t.code!=8 or t.words!=1 or t.bytes!=1: return false
+	let u=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src: b"\x2a", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE)
+	return u.code==0 and u.written==1 and u.read==1 and dst[0]==42
+
+// E27 in small: a Bool shape at the front of 4,096 zero bytes reads one
+// byte into a header and one node, however long the rest is. A record
+// of one U8 field asks for exactly its two nodes.
+pub fn test_gds_shape_decode_front() -> bool:
+	var zeros: FixedArray[u8, 4096]=fixed_new()
+	var words: FixedArray[u64, 64]=fixed_new()
+	var graph=gds_graph()
+	let one=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(GDT_HEAD+8), src: zeros.as_slice())
+	if one.code!=0 or one.read!=1 or one.shape!=0 or graph.words!=GDT_HEAD+8: return false
+	var rec: FixedArray[u8, 4096]=fixed_new()
+	let wire: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01"
+	for i in 0..<wire.len:
+		rec[i]=wire[i]
+	let short=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(2*GDT_HEAD+8), src: rec.as_slice())
+	if short.code!=8 or short.words!=2*GDT_HEAD+24: return false
+	let two=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(2*GDT_HEAD+24), src: rec.as_slice())
+	return two.code==0 and two.read==wire.len and graph.shapes==2
