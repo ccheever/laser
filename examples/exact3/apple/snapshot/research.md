@@ -121,3 +121,17 @@ for Rust, 20.272 ms for the K release ABI and 13.516 ms for the Rust
 repeat. The repeat ranged from 5.131 to 51.806 ms on the shared machine.
 This variation prevents a speed conclusion. The measurement excludes
 scene construction, process RSS and adapter storage. See [samples](oracle/bench.csv).
+
+## Recorded run
+
+The release build verified 1,023 sites and left 1,039 residual checks.
+The 253 stock records comprise 202 admission decisions, 36 scene turns,
+seven point sequences, six foreign rows, one document and one stacking
+case. Replay groups consecutive turns into one test. The 255 tests,
+including private probes, passed on native O3, ASan/UBSan, Pilot and
+Wasm. All 17 focused changes were rejected. The separate native profile
+passed 11 session cases and the image ABI case in both builds. Disabling
+any of its eight selected calls caused an exit or changed a returned
+value. In the default profile, suppressing the two cache operations
+changed only the call trace. Those two controls show execution, while
+the private ready-bit probes check the state transitions directly.
