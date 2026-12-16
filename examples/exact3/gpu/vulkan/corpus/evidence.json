@@ -9,7 +9,18 @@
     "residual": 1179,
     "sha256": "55570220e4bedab603624f6f972df9679078743ab4d52bbbbd056d2e696bd9f8"
   },
+  "rust_lines": {
+    "gpu/vulkan/tests/support/bake_corpus.rs": 218,
+    "gpu/vulkan/tests/support/corpus.rs": 1406,
+    "gpu/vulkan/tests/support/fixtures.rs": 616,
+    "gpu/vulkan/tests/support/generated.rs": 336,
+    "gpu/vulkan/tests/support/generated_frames.rs": 513,
+    "gpu/vulkan/build.rs": 11
+  },
   "native": {
+    "precedence_checks": 54,
+    "entries": 8,
+    "refused": 8,
     "gallery_scenes": 38,
     "combined_kinds": 31,
     "campaigns": {
@@ -145,7 +156,7 @@
       "gm_sha_chunk"
     ],
     "fixture_expected_bytes": 6697686,
-    "tests": 9
+    "tests": 11
   },
   "shader_bake": {
     "blocked": "provide the pinned validator with EXACT_SPIRV_VAL",
@@ -162,7 +173,7 @@
     "shader_sources": 26,
     "device_sha256": "10df30916092abf031e723f7811249ba652741503611d058f4f71a77b63f99ac",
     "shader_sha256": "3d1599144f5e7c55545ff2d6958f40a525fdd980cabf8e6c456d60f443330973",
-    "tests": 126,
+    "tests": 130,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -173,14 +184,15 @@
       "queue": 781
     },
     "wasm": {
-      "tests": 126,
+      "tests": 130,
       "lean": [
-        293,
-        374
+        317,
+        401
       ]
     },
     "mutations": {
-      "sha256": "38c63735bbfa833303c0e66345082400e5a602ff1715e6aae3d657aeef543339",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "fcefaccf9658f1af6cb63aa8fed4fa4fa159f0ee28b3e7ab28e9c1866367fee0",
       "refused": {
         "shader": {
           "failed": 1,
@@ -227,11 +239,51 @@
         "frames.xz": "2a71922d64eb9daab74c2089b67038fade8651317dc2c6860db005ed511585ae",
         "inputs.xz": "62b3c3bcfe6454967556a24f94c24d0c30120a80feb6fcc92544dd67b801179f",
         "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "replay.py": "748ac53496b5f0dcf42856cd8b13229f301eb63afa4bdda158b8c5e87e4897b8",
+        "replay.py": "8241ffe3875efb7e1e7d002049920131f102f2dfe8bf170d1e0cfb4796c3d591",
         "source": "3578559d1d7b2c2875ec426dedbc3c306ae8779867fc0b52f7f7a3b5fec01c23",
-        "tests": "b4010ed9784d6dc742f885ef22dc8edf1020bfe01afccf32e047df7eddc2f75d",
+        "tests": "0986baad8d37c30a6eefdf30e5b95543cd5a00b62b057cedac2e4fcca5cbf10e",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       }
+    },
+    "sweep": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "build.py": "0c012f055ff4c645baeacc5be84bf4ac4a272c8191152a343d65fb3d4fd0c457",
+        "fault_run.py": "a3f60bb8b763dbacc0238b4a1edff15ec42081490419e0daaa5cab813d3101a0",
+        "frames.xz": "2a71922d64eb9daab74c2089b67038fade8651317dc2c6860db005ed511585ae",
+        "inputs.xz": "62b3c3bcfe6454967556a24f94c24d0c30120a80feb6fcc92544dd67b801179f",
+        "owners": "3578559d1d7b2c2875ec426dedbc3c306ae8779867fc0b52f7f7a3b5fec01c23",
+        "probes.py": "015826ca0b2a4d040ded36e8c7f7bec174f80081333c80667fc6ebc496f1d23b",
+        "replay.lsrk": "7b6ce3d01717b177dbcc6b865229d41148b0c4a0100b6a1c80bd48fea2b76475",
+        "replay.py": "8241ffe3875efb7e1e7d002049920131f102f2dfe8bf170d1e0cfb4796c3d591",
+        "tests": "9f9d980fa357f9cfb37d178ae4c5539a787467e56931c43997d10bfd6f7f5924",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "replay.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$CORPUS_ENV\" ]; then . \"$CORPUS_ENV\" || exit 1; fi; cat owners replay.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$CORPUS_ENV\" ]; then . \"$CORPUS_ENV\" || exit 1; fi; cat owners replay.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "b5269ef6efc3731f810d16d589c24c345b42143dd2b1fab880e54cb2038d292a",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0
     }
   },
   "integration": {
@@ -265,39 +317,39 @@
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_commands_classify $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gv_commands_classify $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_queue_reap $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gv_queue_reap $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gd_init $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gd_init $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gd_validate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gd_validate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gd_reason $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gd_reason $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gd_commit $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gd_commit $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gm_sha_chunk $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture --exact work::boundary",
+      "command": "GV_BYPASS=gm_sha_chunk $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture --exact work::boundary",
       "exit": 101
     },
     {
-      "command": "GV_CAPTURE=$S/capture GV_CALLED=$S/called GV_SHADERS=$S/shaders GV_DEVICE=$S/device $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/219b425c2d5fb80d/out/gv_corpus-219b425c2d5fb80d --test-threads=1 --nocapture",
+      "command": "GV_CAPTURE=$S/capture GV_CALLED=$S/called GV_SHADERS=$S/shaders GV_DEVICE=$S/device $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f5cdad49a298720c/out/gv_corpus-f5cdad49a298720c --test-threads=1 --nocapture",
       "exit": 0
     },
     {

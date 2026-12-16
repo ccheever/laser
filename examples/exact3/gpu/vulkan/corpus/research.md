@@ -74,7 +74,7 @@ generators, simulated observations, expected answers and host memory.
 No result implies a working shader bake or an executing Vulkan queue.
 
 [observed] The four-column baseline remains in commit 2fa8fd0ea6.
-In the five-column follow-up in bench.json the median time ratios to
+In the five-column follow-up at bcfb4fad0e the median time ratios to
 Rust were 2.34 prepacked, 3.96 with a new loan and 3.52 with reuse.
 The observed ranges were 0.38–4.98, 0.98–5.58 and 1.55–7.00. Even
 the Rust repeat ranged from 0.15 to 1.29. Reuse needed one 2,672-byte
@@ -92,9 +92,9 @@ author's assessment. The brief barred reviewers and remote calls. Astra
 
 ## Reproducibility
 
-[observed] With RUST_TREE pointing at a nonexistent path, ./check.sh replay
+[observed] With RUST_TREE unset, ./check.sh replay
 rebuilt the same K module under Lean. It read the two compressed files and
-passed 126 tests per arm and 126 wasm32 tests. The full runner regenerates
+passed 130 tests per arm and 130 wasm32 tests. The full runner regenerates
 both input streams before replaying the saved records. The fixed-vector
 mutation key includes the two archives, owner text, generated tests,
 checker source and compiler pin. Reused mutation answers do not imply a
@@ -105,3 +105,26 @@ frame reader with access to immutable command rows could eliminate the
 second representation needed by the classifier. That is a provider
 request already identified in the Vulkan plan. It requires no change to
 the language here.
+
+## Pre-audit comparison, 2026-12-16
+
+[observed] The latest [twelve pairs](bench.json) cover the same 447
+frames and 128 passes. Each arm consumes all four answers with checked
+conversion. Prepacked K took 2.38 times the optimized Rust time at the
+median (range 0.89–4.59). Including a fresh conversion took 4.35 times
+(1.65–8.88), and reuse took 3.72 times (1.01–8.90). The second Rust
+measurement ranged from 0.39 to 2.44 times the first. The typed
+commands occupied 1,719,296 bytes. Prepacking added 336,672 bytes,
+and one reusable buffer required 2,672 bytes. No device executed.
+
+[observed] The first helper sweep accepted a return of true on a
+classifier error. Every packed loan had a length of four plus three
+times the command count. A separate comparison function now receives
+short and misaligned loans too. Their zero words would match the
+supplied zero answers if the function ignored the refusal. All 40
+mutants failed, including that return change.
+
+[inferred] Keep shipping Rust. The high variability prevents attributing
+a precise cost to the ABI, and the conversion results leave a substantial
+gap. No integrated claim is possible until submit, poll and the physical
+adapter are available. These test changes need no new language feature.

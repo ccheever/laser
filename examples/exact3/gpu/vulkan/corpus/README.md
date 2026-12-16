@@ -8,26 +8,31 @@ fixtures.rs and generated_frames.rs. The renderer tests remain outstanding.
 
 ## Reproduce
 
-With the lane environment sourced, run from this directory or invoke by path.
+Set RUST_TREE to the pinned Exact3 root and provide LASER,
+LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR, CARGO_TARGET_DIR
+and the pinned Rust toolchain in the environment. Keep both output
+directories outside the checkout. Use Python 3, Node, offline locked
+Cargo and the sibling Vulkan checker modules from the same commit.
+Run from this directory or invoke the script by path.
 
 ```sh
 ./check.sh
-./check.sh replay
 ./check.sh bench
+unset RUST_TREE
+./check.sh replay
 ```
 
-Outside a lane set RUST_TREE to the pinned Exact3 root and provide LASER,
-LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR, CARGO_TARGET_DIR and
-the pinned Rust toolchain. The harness uses Python 3, Node, offline locked
-Cargo and the lead's checker modules. It builds in the Cargo target tree.
-The default compares the regenerated vectors to the committed files and
-writes [evidence.json](evidence.json). The replay argument checks the committed K inputs without opening the
-Exact3 tree. It does not rerun Rust device validation. The separate
-benchmark prints pairs
-and writes [bench.json](bench.json). The record argument is for deliberate
-vector regeneration after a reviewed change of inputs.
+The default compares the regenerated vectors to the committed files.
+It writes `$CARGO_TARGET_DIR/vulkan_corpus/evidence.json`. The benchmark
+writes `$CARGO_TARGET_DIR/vulkan_corpus_bench/bench.json`. The committed
+[evidence](evidence.json) and [measurement](bench.json) are snapshots.
+Replay builds the K owners and tests the saved projections without
+opening Exact3. Full Rust device validation requires the default run.
+For a deliberate fixture update, `./check.sh record` stages candidate
+archives under `$CARGO_TARGET_DIR/vulkan_corpus_record`. Review the
+differences before replacing any snapshot.
 
-A successful replay can report a blocked shader bake. The check accepts
+The default run can report a blocked shader bake. The check accepts
 only the precise missing-validator diagnostic or a successful bake. Other
 build failures fail the check. See [the handoff](REPORT.md) for test
 counts and remaining work.
@@ -71,10 +76,19 @@ counts and remaining work.
 - Each used ABI entry has an independent bypass check. Fixed-vector
   mutations change the actual owner sources in scratch. The production
   files and their broad kmutate sweeps belong to the respective owners.
-  This directory contains only test scaffolding.
+  The [local sweep](oracle/sweep.json) covers the K test helper. It runs
+  a fixed subset of the committed vectors and deliberately bad answers
+  through development wasm32, then checks survivors on all native arms.
+  The checker verifies input hashes and stages refreshed mutation records
+  alongside the run outputs when the inputs change.
+- The separate limit tests challenge truncated and malformed loans,
+  counts above u32, and arena growth up to the ABI limit. They insert
+  a pass-order error before and after each capability failure and check
+  which reason and command index win. These challenges stay out of the
+  original ordered input streams.
 
 Before expansion the harness had 42 Rust and 40 Python lines. There are
-now 500 Rust oracle and measurement lines, 156 Rust adapter lines, 411
-Python lines and 58 K test lines. Counts exclude the shared checker,
+now 571 Rust oracle and measurement lines, 161 Rust adapter lines, 512
+Python lines and 64 K test lines. Counts exclude the shared checker,
 pinned Rust excerpts, generated bindings and vectors. No scaffolding
 counts as ported source.
