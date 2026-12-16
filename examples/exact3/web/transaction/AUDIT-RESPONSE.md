@@ -119,6 +119,20 @@ passed, with 73 mechanisms, 2,628 pairs and 6,486 documents. The
 isolated repeat exercised 23 K entries. This shows variation. It does
 not determine the cause of the first mismatch.
 
+The [clean repeat](evidence.json) at 9713016521 exited 0. Both whole
+runs reported 1,041 passes, 43 failures and 250 ignored across 88 targets.
+Both passed the matrix. Both Cargo statuses were 101. Names, locations,
+inventories and counts matched, including the five route failures.
+The assigned, bake and negative controls reproduced. The two clean
+exports produced identical rung 1 and rung 2 records. The check code and
+production inputs were identical. The intervening commits added the
+separate Plan benchmark, results and documentation.
+
+These controls establish a matching failure set on the repeat. Neither
+Rust suite is green. No rung 3 row is claimed. The [coverage table](coverage.csv)
+keeps tx_patch and tx_wake at rung 2 within the documented ABI, four
+source rows partial at rung 2, and two test rows replayed at rung 1.
+
 # Earlier response before 706f048172
 
 The reviewer found four untested edits and no wrong K output on the

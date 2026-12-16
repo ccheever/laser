@@ -123,3 +123,14 @@ retain segmented drafts through publication. Independent prefix calls
 on the two halves of a data-k attribute returned 15 bytes where the
 whole call returned three. A transaction reader needs state across
 these windows. See research.md, sub-RFC D.
+
+## Verification after 2eb275736a
+
+The merge at 1412182eb5 leaves types.lsrk, shared/file_map.lsrk,
+shared/adapter/file_map.rs, the transaction sources and base snapshot
+unchanged. The 42-group join and the 41-group control again report
+the identical ten declarations listed above. The newly published style
+parts apply to other groups. The Plan value store supplies values and
+their encoding. The keep digest needs the entire Plan encoding, including
+the owner's PlanTable, PlanText and cell arenas. The borrowed Plan
+boundary remains open.

@@ -718,3 +718,14 @@ positions and the map conversions identified above. Try lending columns
 once per Plan or filling fixed-size batches on demand and rerun the
 affected section and integrated workloads. The time saved on a synthetic
 query does not predict its share of a real publication.
+
+### Clean comparison outcome
+
+[observed] The [first full run](audit-recorder-first.json) had one extra
+adapted failure. The mechanism matrix reported TextColor BadColor.
+A standalone repeat of the same adapted executable passed. In the
+[second comparison](evidence.json) both passed that test and the 43
+remaining failures matched by name and panic location. The stock and
+adapted routes runs had the same five failures. The audit response
+records the full totals. The result supports retaining rung 2 evidence.
+The variation and remaining failures preclude rung 3.
