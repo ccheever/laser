@@ -8,6 +8,15 @@ that group's implementation or report.
 
 ## Current handoff
 
+For the coordinator, merge the whole `lane/apple-lead` branch. The
+standalone equivalent through 5a84efcf93 is `apple-9103dc16d5.patch`
+in the lead lane root. It supersedes the earlier ten-file build patch.
+The clean build took 49.619 seconds on patched 9103dc16d5 and 49.664
+seconds on the local merge with 31a620780c. Both linked 20 archives.
+The [receipt](build-evidence.json) includes the patch digest and the
+tree of each checkout. No group needs to edit its vendor directory
+to reproduce the joined build.
+
 The merge through 9103dc16d5 brought in the staffed snapshot lane,
 which now owns that directory. It supersedes the lead's independent
 cache and accessibility implementation. The assignments remain fixed.

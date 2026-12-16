@@ -894,3 +894,31 @@ diagnostic run after it reproduced the two store survivors. The final
 run verified all six current mutation digests, rechecked the published
 text and Canvas receipts and used fresh group reports. No live group
 files or reference tests were changed.
+
+### Rechecking the coordinator's clean build
+
+At 9103dc16d5 the coordinator reported an assertion on
+`vendor/scene/pixel_grid.lsrk`, 15 archives and failures in Canvas,
+link, session, shared and snapshot. The branch lacked the lead's
+provider staging and joined build changes. I checked all five provider
+digests directly against the published blobs at aa4e82d684. The
+projection keeps each original group check and supplies that exact
+release in scratch when the upstream copy has changed.
+
+With a valid previous build, changing one byte in the snapshot provider
+also exposed a separate failure. The runner attempted to link 18 archives
+and retained the old native and Wasm libraries. Commit 5a84efcf93 clears
+old build results first and skips the link if the fleet build fails.
+Changing one vendored file at a time in snapshot, Canvas and session
+now leaves no joined binaries. Each check exits 1. Forcing either final
+compiler to exit 73 also stops before linking and removes stale output.
+
+I applied the complete 27-file lead patch to 9103dc16d5 and built from
+a clean clone in 49.619 seconds. Independently, the clean local merge
+with 31a620780c passed in 49.664 seconds. Applying the same patch to
+the latter base in an isolated Git index produced the merge tree
+exactly. Both builds used empty target and compiler cache directories.
+The traces show 22 Lean release builds with no Rust build or test run.
+The joined K and both binary hashes matched the full run. The
+[integration recheck](build-evidence.json) records the two checkout
+trees, the patch digest and the five failure controls.

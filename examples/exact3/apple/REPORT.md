@@ -15,11 +15,13 @@ The coordinator still needs to integrate the lane into the shared branch.
 
 | Clean checkout | Seconds | Exit | ABI functions on each target |
 | --- | ---: | ---: | ---: |
+| 9103dc16d5 with the complete 27-file patch | 49.619 | 0 | 771 |
+| Local merge of 31a620780c and 5a84efcf93 | 49.664 | 0 | 771 |
 | Local merge of 31a620780c and 03f1bf9994 | 54.071 | 0 | 771 |
 | Local merge of 9103dc16d5 and 332573b9ce | 64.070 | 0 | 771 |
 | 9103dc16d5 with the ten-file build patch | 56.376 | 0 | 771 |
 
-All three trees stayed clean. The guarded trace recorded 22 Lean release
+All five trees stayed clean. The guarded trace recorded 22 Lean release
 builds per checkout. Both outputs included all 760 ABI functions from
 the component sources. They also included the additional provider
 exports. The combined source, native archive and Wasm module were
@@ -28,6 +30,13 @@ and left 8,857 runtime checks. Forcing either final compilation to exit 73
 in a directory with previous outputs made the build exit 1 and discard
 the stale result. The compiler was 3214567e, Exact3 was fa6a2bcc and
 rustc for the separate comparison was 1.100.1 on macOS arm64.
+
+The coordinator's audit at 9103dc16d5 stopped at
+`vendor/scene/pixel_grid.lsrk` and attempted a link with 15 archives.
+The complete patch through 5a84efcf93 also applies to 31a620780c and
+produces the exact tree of the local merge. It changes only lead files.
+Separate runs with a changed snapshot, Canvas or session provider now
+reject the file, remove old outputs and skip the incomplete link.
 
 [Build evidence](build-evidence.json) records trees, hashes and
 [provider revisions](oracle/provider-pins.json). Five vendored files in
@@ -138,8 +147,7 @@ pump traces. Its default library passed 42 cases and the focused and
 dependent profiles passed three each. All five Canvas omission checks
 failed as intended. These Cargo profiles overlap.
 
-The final offline repository check took 24.28 seconds and passed all
-22 budget regression cases,
+The offline repository check passed all 22 budget regression cases,
 issue validation and 2,475 references in 337 LLP documents. It reported
 zero errors and zero unchecked references.
 

@@ -361,5 +361,106 @@
       "valid_fleet_receipt": false,
       "stale_target_present": false
     }
+  },
+  "integration_recheck": {
+    "python": "3.9.6",
+    "command": "./check.sh build",
+    "unavailable": [
+      "LANE_ROOT",
+      "RUST_TREE"
+    ],
+    "fresh_directories": [
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR"
+    ],
+    "patched_checkout": {
+      "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+      "tree": "872fd467a01693c18227d9bbb46272dc9bf871d0",
+      "apple_tree": "04eb66f0a6a99b9d40333a73f09c620bb8de9d2a",
+      "seconds": 49.619,
+      "exit": 0,
+      "patch_sha256": "716545f02306ea5480235c429ec528f8f8de28334a6062cf346850d08e406756",
+      "patch_files": 27
+    },
+    "local_merge": {
+      "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+      "tree": "120b25aae9db3665a21166e7a0feabe7abd1f2ea",
+      "apple_tree": "04eb66f0a6a99b9d40333a73f09c620bb8de9d2a",
+      "seconds": 49.664,
+      "exit": 0,
+      "lane": "5a84efcf9349b24e15f876803f232bdac433203d"
+    },
+    "binary_and_source_hashes_match_previous_merge": true,
+    "native_archives": 20,
+    "lean_release_builds": 22,
+    "abi_exports_on_both_targets": 771,
+    "provider_rejections": {
+      "before": {
+        "rejection": "Unrecognized snapshot provider scene/pixel_grid.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "link",
+          "snapshot"
+        ],
+        "archives_submitted_to_link": 18,
+        "remaining_binaries": [
+          "fleet/libjoined.a",
+          "fleet/joined.wasm"
+        ]
+      },
+      "canvas": {
+        "rejection": "Unrecognized canvas provider canvas/list.lsrk",
+        "exit": 1,
+        "failed": [
+          "canvas",
+          "fleet"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      },
+      "session": {
+        "rejection": "Unrecognized session provider plan/observe/vendor/num/records.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "session"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      },
+      "snapshot": {
+        "rejection": "Unrecognized snapshot provider scene/pixel_grid.lsrk",
+        "exit": 1,
+        "failed": [
+          "fleet",
+          "snapshot"
+        ],
+        "archives_submitted_to_link": 0,
+        "remaining_binaries": []
+      }
+    },
+    "patch_matches_latest_merge_tree": true,
+    "patch_filename": "apple-9103dc16d5.patch",
+    "target_rejections": {
+      "native64": {
+        "compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ],
+        "stale_target_present": false,
+        "link_attempted": false
+      },
+      "wasm32": {
+        "compiler_exit": 73,
+        "build_exit": 1,
+        "failed": [
+          "fleet"
+        ],
+        "stale_target_present": false,
+        "link_attempted": false
+      }
+    }
   }
 }
