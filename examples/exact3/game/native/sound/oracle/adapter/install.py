@@ -85,3 +85,32 @@ s=s.replace('if on {\n            self.counts','let op=k::ns_suspend(on,self.que
 s=s.replace('if self.queue.is_some() {\n            self.output.pause','if op&2!=0 {\n            self.output.pause')
 lib.write_text(s)
 exec((oracle/"adapter/launcher.py").read_text(),globals())
+s=lib.read_text()
+s=replace(s,'    rate: Option<u32>,','\n}', '')
+s=s.replace('    generation: u64,','    state:[u64;7],').replace('            generation: 0,','            state:[0;7],')
+s=s.replace('    retry: u64,\n    reported: bool,','').replace('            retry: 0,\n            reported: false,','')
+s=s.replace('        self.generation += 1;','').replace('            self.generation,','            self.state[0],')
+s=replace(s,'        let (rate, commands, silenced)','\n    }','        self.queue=Some(Queue{handed,back,link});')
+s=replace(s,'            let op=k::ns_told','            match (op,told)', '''            let rate=match &told{Told::Opened(Ok(f))=>f.rate,_=>0};
+            let untagged=self.is(Seed::Untagged);
+            let panic_loss=self.is(Seed::PanicOnLoss);
+            let op=k::ns_complete(&mut self.state,generation,kind,rate,untagged,panic_loss).unwrap();
+''')
+s=s.replace('self.retry=0;','').replace('self.reported=true;','').replace('self.retry=RETRY;','').replace('self.queue.as_mut().unwrap().rate=Some(f.rate);','')
+s=replace(s,'        let Some(queue @ Queue','        while queue.back','''        if self.state[3]!=2 {return}
+        let queue=self.queue.as_mut().unwrap();
+''')
+s=s.replace('k::ns_hand(queue.commands,done,n)','k::ns_offer(&self.state,done,n)')
+s=replace(s,'        if sent {','\n    }','''        match k::ns_sent(&mut self.state,n,sent,gap).unwrap(){
+            1=>{self.counts.handed(n);self.play_out();}
+            2=>{self.counts.count(Event::Full);self.sound.open(self.state[4] as u32);}
+            3=>self.counts.count(Event::Full),
+            _=>unreachable!()
+        }''')
+s=s.replace('let why = queue.link.refused.get().filter(|_| !queue.silenced)?;','let why=queue.link.refused.get()?;').replace('queue.silenced = true;','if !k::ns_silenced(&mut self.state).unwrap(){return None}')
+s=s.replace('k::ns_open(self.queue.is_some(),self.retry,suspended)','k::ns_begin(&mut self.state,suspended)').replace('self.retry = k::ns_retry(self.retry).unwrap();','')
+s=s.replace('let rate = self.queue.as_ref()?.rate?;','if self.state[3]!=2{return None}let rate=self.state[4] as u32;')
+s=s.replace('Some(format!("sound {digest:016x} {frames} frames at {rate} Hz"))','''let mut b=[0;80];
+        let n=k::ns_finish(digest,frames,rate,&mut b).unwrap();
+        Some(String::from_utf8(b[..n as usize].to_vec()).unwrap())''')
+lib.write_text(s)

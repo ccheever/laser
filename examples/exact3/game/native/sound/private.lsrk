@@ -86,3 +86,49 @@ pub fn test_window_capacity() -> bool:
 	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice().take_mut(1),edit args:c.as_mut_slice())!=0: return false
 	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice().take_mut(1))!=0: return false
 	return ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())==51
+
+pub fn test_retry() -> bool:
+	var a:FixedArray[u64,7]=fixed_new()
+	if ns_begin(edit state:a.as_mut_slice(),suspended:true): return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if a[0]!=1 or a[3]!=1: return false
+	if ns_offer(state:a.as_slice(),done:0,n:1): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:true,gap:false)!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:1,kind:3,rate:0,untagged:false,panic_loss:false)!=3: return false
+	if a[1]!=120 or a[2]!=1 or a[3]!=0 or ns_silenced(edit state:a.as_mut_slice()): return false
+	for i in 0..<120:
+		if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:1,kind:1,rate:0,untagged:false,panic_loss:false)!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:2,kind:2,rate:44100,untagged:false,panic_loss:false)!=2: return false
+	if a[4]!=44100 or a[3]!=2 or a[2]!=1: return false
+	if not ns_offer(state:a.as_slice(),done:0,n:1024): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1024,sent:true,gap:false)!=1: return false
+	if ns_offer(state:a.as_slice(),done:0,n:1): return false
+	if not ns_offer(state:a.as_slice(),done:1,n:1): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:false,gap:true)!=3: return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:false,gap:false)!=2: return false
+	if a[5]!=1024: return false
+	if not ns_silenced(edit state:a.as_mut_slice()): return false
+	if ns_silenced(edit state:a.as_mut_slice()): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:2,kind:1,rate:0,untagged:false,panic_loss:false)!=1: return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if a[3]!=1 or a[4]!=0 or a[5]!=0 or a[6]!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:3,kind:3,rate:0,untagged:false,panic_loss:false)!=4: return false
+	return a[1]==120 and a[3]==0
+
+pub fn test_session_size() -> bool:
+	var a:FixedArray[u64,6]=fixed_new()
+	if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:0,kind:3,rate:1,untagged:false,panic_loss:false)!=0: return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:true,gap:false)!=0: return false
+	if ns_offer(state:a.as_slice(),done:0,n:0): return false
+	return not ns_silenced(edit state:a.as_mut_slice())
+
+pub fn test_digest() -> bool:
+	var b:FixedArray[u8,80]=fixed_new()
+	let s=b"sound a2d1e411cb24e07c 480000 frames at 48000 Hz"
+	if ns_finish(digest:0,frames:0,rate:0,edit dst:b.as_mut_slice().take_mut(79))!=0: return false
+	let n=ns_finish(digest:0xa2d1e411cb24e07c,frames:480000,rate:48000,edit dst:b.as_mut_slice())
+	return n==s.len and b.as_slice().eq_at(0,s)

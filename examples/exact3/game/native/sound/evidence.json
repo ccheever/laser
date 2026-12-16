@@ -36,7 +36,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 46,
+      "passed": 50,
       "failed": 0
     },
     {
@@ -50,31 +50,37 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 45,
+      "passed": 49,
       "failed": 1
     },
     {
       "command": "$LASER test fault1.lsrk --json",
       "exit": 1,
-      "passed": 42,
+      "passed": 46,
       "failed": 4
     },
     {
       "command": "$LASER test fault2.lsrk --json",
       "exit": 1,
-      "passed": 45,
-      "failed": 1
+      "passed": 48,
+      "failed": 2
     },
     {
       "command": "$LASER test fault3.lsrk --json",
       "exit": 1,
-      "passed": 44,
+      "passed": 48,
       "failed": 2
     },
     {
       "command": "$LASER test fault4.lsrk --json",
       "exit": 1,
-      "passed": 45,
+      "passed": 49,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault5.lsrk --json",
+      "exit": 1,
+      "passed": 49,
       "failed": 1
     },
     {
@@ -122,17 +128,17 @@
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "4edf4ff3c9f85910943e65cae33a32b5f6babbf550cae285cf73e1c08ec02d35",
+  "source": "d4f55560f2e491065634a959948ef2a42fa8986735b371de837f3417390a1a4f",
   "lean": {
-    "approved": 95,
-    "residual": 24
+    "approved": 190,
+    "residual": 76
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "vectors": "613662e81277863aab2f2a94474050179c6710d346d8c272c8fc55cb80031a63",
-  "three_arm": 46,
-  "wasm": 46,
-  "mutations": 5,
+  "three_arm": 50,
+  "wasm": 50,
+  "mutations": 6,
   "generated_cases": 1000000,
   "held": "441f6fad72b036ac\nsound a2d1e411cb24e07c 480000 frames at 48000 Hz",
   "adapter": {

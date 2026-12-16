@@ -1,3 +1,4 @@
+vendor/data/text.lsrk
 ring.lsrk
 handoff.lsrk
 heard.lsrk
@@ -5,3 +6,4 @@ device.lsrk
 system.lsrk
 private.lsrk
 launch.lsrk
+session.lsrk
