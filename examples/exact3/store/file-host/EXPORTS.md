@@ -238,3 +238,9 @@ Use trace_begin and trace_call for the recorded file operations and injection or
 [`shared/observer.lsrk`](shared/observer.lsrk) exports `ObserverSlot`, `observer_empty`, `observer_bind`, `observer_take`, `observer_end`.
 
 Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot.
+
+### Made
+
+[`shared/made_files.lsrk`](shared/made_files.lsrk) exports `MadeFiles`, `made_file`, `made_synced`, `made_next`.
+
+Use made_file for newly created numbers and made_synced for the release point. On Drop repeat made_next through the end sentinel, including after cleanup errors.
