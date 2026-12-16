@@ -378,7 +378,7 @@ ordinary suite. Do not add the columns across runs.
 | Routes dependent | 86 | 5 | 21 |
 | Stock routes control | 86 | 5 | 21 |
 
-[observed] In the first round-two run the stock and linked targets
+[observed] In both round-two runs the stock and linked targets
 had identical counts and failure names. All 43 names also occur in the
 [lead's stock transcript](../oracle/failures/stock-exact-static-web.txt).
 That comparison covers names only. It cannot exclude additional changes

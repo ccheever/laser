@@ -2,12 +2,12 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
-    Finished `test` profile [unoptimized] target(s) in 28.44s
+    Finished `test` profile [unoptimized] target(s) in 27.12s
      Running tests/account_admission.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/2c1d32e5b5bea10d/out/account_admission-2c1d32e5b5bea10d)
 
 running 12 tests
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.12s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
 
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/dcbc325e9289ee88/out/authored_data-dcbc325e9289ee88)
 
@@ -19,7 +19,7 @@ failures:
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (1068464072) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (1072539012) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
@@ -29,14 +29,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 14.98s
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.43s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/back_hint.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/4bbb4ff28ca1698c/out/back_hint-4bbb4ff28ca1698c)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
      Running tests/baked_arrangement.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/3d4d98c1393e3ae7/out/baked_arrangement-3d4d98c1393e3ae7)
 
@@ -44,13 +44,13 @@ running 2 tests
 test baked_arrangement_omits_dead_menus ... ignored, requires the optional exact-web-bake executable
 test baked_arrangement_reports_live_menu_refusals ... ignored, requires the optional exact-web-bake executable
 
-test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running tests/bar.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/290d8deea45dffb0/out/bar-290d8deea45dffb0)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
 
      Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9f48201d759ab79f/out/browser_fixture-9f48201d759ab79f)
 
@@ -66,50 +66,65 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (1068501832) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (1072554299) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (1068501987) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (1072555165) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.4.2 (744846f84)
 
 running 1 test
-SITE_URL=http://127.0.0.1:56514
+SITE_URL=http://127.0.0.1:52822
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.93s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 3.90s
 
 
 web/tests/browser.test.mjs:
 error: Cannot find module '$TMPDIR/stock/node_modules/playwright-core' from '$TMPDIR/stock/tools/browser/launch.mjs'
-(fail) (unnamed) [1476.40ms]
+(fail) (unnamed) [3007.94ms]
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [2.05s]
+Ran 1 test across 1 file. [4.11s]
 
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (1068502386) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (1072555909) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
 web/tests/browser.test.mjs:
-    Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/stock/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/stock/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 59.24s
 killed 1 dangling process
-(fail) (unnamed) [60023.11ms]
+(fail) (unnamed) [60001.25ms]
   ^ a beforeEach/afterEach hook timed out for this test.
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> ($TMPDIR/stock/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [8.37ms]
 
  0 pass
- 1 fail
-Ran 1 test across 1 file. [60.06s]
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [60.05s]
 
   left: false
  right: true
@@ -120,7 +135,7 @@ failures:
     seeded_active_browser_steps
     seeded_text_geometry
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.48s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 61.18s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 error: 2 targets failed:

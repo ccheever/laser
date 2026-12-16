@@ -548,7 +548,7 @@
       ],
       "trace": "oracle/dependent-calls.json",
       "observed": 75,
-      "invocations": 146743
+      "invocations": 146764
     },
     "fixtures": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test modal_derive --test state_inputs -- --include-ignored --nocapture",

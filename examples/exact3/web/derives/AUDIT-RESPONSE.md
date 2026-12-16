@@ -102,6 +102,30 @@ calls passed their checks.
   Other single-slice plan and publication interfaces still have u32
   lengths. The table keeps all three rows partial.
 
+### Integrated verification
+
+I edited the shell wrapper during the first full check. Bash read a
+partial trailing command and exited 1 after Python wrote the results.
+I repeated `env -u LANE_ROOT ./check.sh check` with the wrapper unchanged
+throughout. The [saved comparison](evidence.json) passed again, with
+no unmatched runs. Both doctests passed. I separately verified the
+saved traces and recomputed the comparison from the recorded results.
+
+The 17 assigned cases and five probes passed. The linked library
+passed 460 tests and ignored 117. Across 86 integration targets,
+stock and linked each passed 585, failed 43 and ignored 133. The 43
+failure names matched each other and the lead's stock transcript.
+Both routes runs passed 86, failed five and ignored 21. The five
+panic sites and first lines matched. The raw suites remain red.
+[Research notes](research.md) describe the failures and an earlier
+window discrepancy that did not recur in either full comparison.
+
+All four exports matched stock byte for byte. Across nine optimized
+[publication pairs](publication.csv) per workload, the median linked
+time divided by stock time was 1.057 for modal and 0.975 for state
+inputs. Both ranges crossed one. The leaf helper and descending
+inputs were slower in every pair. Keep shipping Rust.
+
 ## Earlier audit regressions
 
 ### F2 · Input order

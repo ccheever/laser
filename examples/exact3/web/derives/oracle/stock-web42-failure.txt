@@ -1,44 +1,46 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
-    Finished `test` profile [unoptimized] target(s) in 33.11s
+    Finished `test` profile [unoptimized] target(s) in 21.04s
      Running tests/omitted.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/25af63d9ec716cd2/out/omitted-25af63d9ec716cd2)
 
 running 21 tests
-test release_recorder_changes_only_selected_rows ... FAILED
 test release_publications_keep_every_byte ... FAILED
+test release_recorder_changes_only_selected_rows ... FAILED
 
 failures:
 
----- release_recorder_changes_only_selected_rows stdout ----
-
-thread 'release_recorder_changes_only_selected_rows' (1069931073) panicked at web/tests/omitted.rs:228:5:
-list tracked inputs for apps/web-fixture
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
 ---- release_publications_keep_every_byte stdout ----
 
-thread 'release_publications_keep_every_byte' (1069930576) panicked at web/tests/omitted.rs:228:5:
+thread 'release_publications_keep_every_byte' (1073447334) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/chronobounce
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- release_recorder_changes_only_selected_rows stdout ----
+
+thread 'release_recorder_changes_only_selected_rows' (1073447497) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/web-fixture
 
 
 failures:
     release_publications_keep_every_byte
     release_recorder_changes_only_selected_rows
 
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.83s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.44s
 
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
      Running tests/package_admission.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/c80d5d6229814942/out/package_admission-c80d5d6229814942)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
 
      Running tests/pages.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/774582eb07679758/out/pages-774582eb07679758)
 
 running 5 tests
 test pages_builds_its_first_paint ... ignored, Route-derived resource and Navigation API lowering is not implemented
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.28s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.20s
 
      Running tests/paint_edits.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/f9bf0c8e927ae0f2/out/paint_edits-f9bf0c8e927ae0f2)
 
@@ -49,7 +51,7 @@ failures:
 
 ---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
 
-thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1069955577) panicked at web/tests/paint_edits/accepted.rs:207:5:
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1073458653) panicked at web/tests/paint_edits/accepted.rs:207:5:
 assertion `left == right` failed
   left: String("opacity:0;")
  right: "opacity:-0;"
@@ -59,14 +61,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
 
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.91s
 
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
      Running tests/pinned_modules.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/c1d67fbde53437bf/out/pinned_modules-c1d67fbde53437bf)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/products.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/182dfab1fa0b552c/out/products-182dfab1fa0b552c)
 
@@ -78,13 +80,13 @@ failures:
 
 ---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (1069972719) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (1073470389) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_products_zero_ceiling stdout ----
 
-thread 'seeded_products_zero_ceiling' (1069975257) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (1073470764) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -92,7 +94,7 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
 error: 3 targets failed:

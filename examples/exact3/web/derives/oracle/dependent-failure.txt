@@ -1,7 +1,3 @@
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `carries` is never used
   --> web/src/address_check.rs:67:15
    |
@@ -24,24 +20,14 @@ warning: constant `LEAF` is never used
 
 warning: `exact-static-web` (lib) generated 3 warnings
    Compiling exact-web-routes-check v0.1.0 ($TMPDIR/linked/web/tests/routes)
-    Finished `test` profile [unoptimized] target(s) in 28.97s
+    Finished `test` profile [unoptimized] target(s) in 6.44s
      Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09)
 
 running 112 tests
-address_refusal::ordinary_addresses_publish web_derives_length
-address_refusal::ordinary_addresses_publish web_derives_length
-address_refusal::ordinary_addresses_publish web_derives_field
- web_derives_length
-address_refusal::seeded_delegated_range_limit web_address_control
- web_derives_field
-address_refusal::seeded_one_time_code web_address_seeds
-address_refusal::seeded_ordinary_publication_checks web_derives_length
-address_refusal::seeded_ordinary_publication_checks web_derives_length
+ok
+ web_derives_property
 
-awaited::seeded_routes_awaited_stale_missing_and_wrong_reason web_derives_validates
- web_active_walk
-
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1067919151) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1072245349) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -63,67 +49,65 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
-declared_split::declared_split_byte_record web_derives_standalone
+
 test declared_split::declared_split_regression_publication ... ignored, the browser checks publish named split fixtures
-
-thread 'declared_split::declared_split_byte_record' (1067920772) panicked at web/tests/routes/declared_split.rs:92:5:
+thread 'declared_split::declared_split_byte_record' (1072246625) panicked at web/tests/routes/declared_split.rs:92:5:
 paired split byte delta differs in ["release"]
+declared_split::published_pushing_list_requires_a_declared_split web_derives_standalone
 test declared_split::declared_split_byte_record ... FAILED
- web_derives_resources
-test history::publish_history_fixture ... ignored, publishes the history matrix for the browser assertions
 
-thread 'declared_split::seeded_split_covered_list_cannot_be_top' (1067931461) panicked at web/tests/routes/declared_split.rs:21:5:
+thread 'declared_split::seeded_split_covered_list_cannot_be_top' (1072254087) panicked at web/tests/routes/declared_split.rs:21:5:
 cold list carries the non-top fact
-HISTORY_ROUTER_CHECKPOINTS=29; browser entry order, reload and cache restore have no core verb
-test history_commits::publish_history_commit_matrix ... ignored, hourly: publishes the history commit browser matrix
-ignored, Chrome keyboard comparison and its seeds run hourly
-keyboard::seeded_keyboard_hostless_comparison web_derives_enabled
+ok
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (1067932623) panicked at web/tests/routes/keyboard.rs:193:13:
+test history::publish_history_fixture ... ignored, publishes the history matrix for the browser assertions
+ web_derives_property
+test history_commits::publish_history_commit_matrix ... ignored, hourly: publishes the history commit browser matrix
+test keyboard::routes_emitted_comparison_awaits_url_lowering_keyboard ... ignored, Chrome keyboard comparison and its seeds run hourly
+HISTORY_FIXTURE_BYTES={"brotli":1775,"file":"index.html","raw":13756}
+
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1072254815) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 test keyboard::seeded_keyboard_hostless_comparison ... FAILED
-{"hostless":1,"frames":2,"ms":10.887624999999986}
-ok
-ignored, Chrome links and browser history state run hourly
-
-ok
+{"hostless":1,"frames":2,"ms":22.546583000000012}
+test links::links_browser_acceptance ... ignored, Chrome links and browser history state run hourly
+history::routed_history_fixture_publishes web_active_walk
+ web_derives_length
 ROUTED_STATE_BYTES={"brotli":702,"raw":1970,"script":624,"script_brotli":357}
 test links::routes_capture_release_artifacts ... ignored, Explicit release-byte capture for the thirteen-app baseline
 test links::routes_emitted_comparison_awaits_url_lowering_visit_state ... ignored, Chrome visit entry state runs hourly
- web_derives_pending
- web_derives_length
- web_derives_enabled
-
-test publish_model::route_model_delivery_orders_sample ... history::routed_history_fixture_publishes web_derives_length
+test publish_model::route_model_delivery_orders ... ignored, The full delivery order comparison runs hourly
+test publish_model::route_model_delivery_orders_sample ... ignored, The delivery order sample has its own gate unit
 test publish_model::route_model_emitted ... ignored, The route model comparison has its own gate unit
-history::routed_history_fixture_publishestest publish_model::route_model_publish_orders ...  web_derives_length
-ignored, Used by the delivery order recorder and source comparator
-
-web/tests/saves-recorder.test.mjs:
-history::routed_history_fixture_publishes web_derives_length
-history::routed_history_fixture_publishes(pass) a counted seed refuses an absent or duplicate hook [1.24ms]
-
-web/tests/routes-publication.test.mjs:
- web_derives_length
-(pass) routes table serves pattern documents and refuses a root fallback [153.70ms]
-(pass) route commands refuse unexpected, passing, reference and harness failures [3.19ms]
-
- 4 pass
- 0 fail
- 5 expect() calls
-Ran 4 tests across 2 files. [5.41s]
-ok
-
-history::routed_history_fixture_publishes web_derives_length
+test publish_model::route_model_publish_orders ... ignored, Used by the delivery order recorder and source comparator
+bun test v1.4.2 (744846f84)
 routes check: 20933/20935
 test routes_emitted_comparison_awaits_url_lowering ... ignored, Chrome movement and emitted seed comparison runs hourly
 test routes_emitted_comparison_awaits_url_lowering_notes ... ignored, Chrome notes publication and emitted seeds run hourly
 test routes_emitted_comparison_awaits_url_lowering_notes_release_save ... ignored, Chrome drives the Notes release publication hourly
 test routes_emitted_comparison_awaits_url_lowering_placeholder ... ignored, Chrome placeholder dimension runs hourly
 test routes_gates_emitted_comparison_awaits_url_lowering ... ignored, Awaits gate route publication and emitted routing
-{"hostless":2,"frames":4,"ms":31.738166000000035}
+{"hostless":2,"frames":4,"ms":5.843250000000001}
+
+web/tests/saves-recorder.test.mjs:
+(pass) saves slow recorder waits for the server event [0.30ms]
+(pass) a counted seed refuses an absent or duplicate hook [0.17ms]
+
+web/tests/routes-publication.test.mjs:
+(pass) routes table serves pattern documents and refuses a root fallback [396.88ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [2.74ms]
+
+ 4 pass
+ 0 fail
+ 5 expect() calls
+Ran 4 tests across 2 files. [5.88s]
 test routes_history_product_hourly ... ignored, The whole history product runs hourly
- web_derives_pending
+history product: 561 runs, 1747 checkpoints agreed, 0 observed disagreements, 7237 carrier ms
+routes history product: 561 segments, 0 failed, 1747 checkpoints in agreeing segments, 0 distinct failing prefixes, 7.70s wall
+  visit,visits = 0
+  stack = 0
+  value = 0
+  other = 0
 hostless seed refused: back-does-not-cancel
 hostless seed refused: double-back
 hostless seed refused: entry-on-load
@@ -140,25 +124,19 @@ hostless seed refused: redo-visit
 hostless seed refused: refused-address
 hostless seed refused: stateless-script
 hostless runner seed refused: skip-launch (counter-back)
-{"hostless":71,"frames":236,"ms":1182.609833}
-hostless seed refused: entry-on-load
+{"hostless":71,"frames":236,"ms":576.6492079999999}
+test routes_payload ... ignored, Carrier payload entry; called with an explicit request
+ web_derives_length
 hostless seed refused: notes-back-request
 hostless seed refused: notes-drop-refresh
 hostless seed refused: notes-late-save
-hostless seed refused: notes-wrong-id
+ web_derives_project
 hostless runner seed refused: skip-launch (newest-save)
-{"hostless":9,"frames":72,"ms":243.85437500000003}
-test routes_payload ... ignored, Carrier payload entry; called with an explicit request
-history product: 561 runs, 1747 checkpoints agreed, 0 observed disagreements, 9667 carrier ms
-routes history product: 561 segments, 0 failed, 1747 checkpoints in agreeing segments, 0 distinct failing prefixes, 11.15s wall
-  visit,visits = 0
-  stack = 0
-  value = 0
-  other = 0
+{"hostless":9,"frames":72,"ms":129.44129199999998}
 hostless runner seed refused: skip-launch (placeholder-before-reply)
-{"hostless":1,"frames":2,"ms":9.969250000000002}
+{"hostless":1,"frames":2,"ms":58.695958000000005}
 
-thread 'routes_publication_awaits_named_lowering' (1068005899) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (1072271788) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -180,28 +158,28 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 test routes_publication_awaits_named_lowering ... FAILED
 
-thread 'seeded_routes_ceiling_refuses_growth' (1068007191) panicked at web/tests/routes/check.rs:544:5:
+thread 'seeded_routes_ceiling_refuses_growth' (1072272410) panicked at web/tests/routes/check.rs:544:5:
 routes check: 20936/20935
 Engine literal rows: 562; runnable tokens: 440; named non-entry tokens: 122; unique URLs: 1447; admissions: 2894; refusals: 1356; operations: 23; sequences up to four: 292561
 test tab_stops::tab_stop_publications ... ignored, Build tab keyboard fixtures for the Chrome suite
 test tabs::routes_emitted_comparison_awaits_url_lowering_tabs ... ignored, Chrome routes, focus, seeds and cold entries run hourly
 test tabs::routes_history_product_hourly_tabs ... ignored, Every length-four tabs history runs hourly, including reload and cold-session suffixes
-{"hostless":1,"frames":3,"ms":13.840124999999972}
 URL plus seed refused at 12 applicable rows
-tabs history product: 100 segments, 0 failed, 300 checkpoints in agreeing segments, 0 distinct failing prefixes, 2.62s wall
-  visit,visits = 0
-  stack = 0
-  value = 0
-  other = 0
 URL plus seed refused at 0 applicable rows
+{"hostless":1,"frames":3,"ms":18.459834}
 URL plus seed refused at 0 applicable rows
 URL plus seed refused at 0 applicable rows
 8720 URL comparisons, 0 failures
 URL plus seed refused at 12 total rows
-hostless seed refused: drops-stack
+tabs history product: 100 segments, 0 failed, 300 checkpoints in agreeing segments, 0 distinct failing prefixes, 1.49s wall
+  visit,visits = 0
+  stack = 0
+  value = 0
+  other = 0
 hostless seed refused: resurrects-state
 hostless seed refused: survives-visit
 hostless seed refused: wrong-tab
+tabs::routes_tabs_named_refusals web_derives_length
 hostless development seed refused: fallback-initializes, checkpoint 5: value; "", expected "restored"
 hostless seed refused: fallback-initializes
 hostless development seed refused: redo-initializes, checkpoint 4: value; "", expected "typed"
@@ -211,13 +189,12 @@ hostless seed refused: reload-initializes
 hostless development seed refused: reload-keeps-root, checkpoint 4: count; "1", expected "0"
 hostless seed refused: reload-keeps-root
 hostless runner seed refused: skip-launch (cold-/products/a)
-{"hostless":17,"frames":61,"ms":219.299625}
-named refusal: owned-request: `Draft` owns a request
-ok
+{"hostless":17,"frames":61,"ms":297.323417}
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
+named refusal: owned-request: `Draft` owns a request
 routes source: 5861 lines
 
-thread 'tabs::routes_tabs_script_cost' (1068028226) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (1072280624) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 test tabs::routes_tabs_script_cost ... FAILED
 
@@ -230,7 +207,7 @@ failures:
     routes_publication_awaits_named_lowering
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 93.68s
+test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 46.84s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

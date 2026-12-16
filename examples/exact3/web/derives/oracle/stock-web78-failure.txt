@@ -1,13 +1,14 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
-    Finished `test` profile [unoptimized] target(s) in 49.34s
+    Finished `test` profile [unoptimized] target(s) in 29.00s
      Running tests/turn.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/8666d14af8bc3c9c/out/turn-8666d14af8bc3c9c)
 
 running 4 tests
 test turn_capture_publication_costs ... ignored, Explicit final publication byte capture
 
-test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.98s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.28s
 
      Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6c4a70ccbb8316ee/out/turn_correctness-6c4a70ccbb8316ee)
 
@@ -19,7 +20,7 @@ failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (1070753848) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (1073836571) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -102,7 +103,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 41.16s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 37.87s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
      Running tests/turn-journey.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9eaa21797b798097/out/turn_journey-9eaa21797b798097)
@@ -110,19 +111,19 @@ error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 running 9 tests
 test delivery_startup_publications has been running for over 60 seconds
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.42s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.82s
 
      Running tests/tx_split_adoption.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6d05c34c728d2d2b/out/tx_split_adoption-6d05c34c728d2d2b)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/value_projections.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6ee2ac7632076adf/out/value_projections-6ee2ac7632076adf)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
      Running tests/viewport.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/713bd69857b88b7a/out/viewport-713bd69857b88b7a)
 
@@ -148,7 +149,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (1070922490) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (1073946041) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -156,7 +157,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 92.63s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 94.48s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 2 targets failed:
