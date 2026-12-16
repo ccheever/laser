@@ -18,7 +18,7 @@ def source():
             read('bytes'),selected(read('shadow'),'scene_wire_error scene_nonnegative'),
             read('motion').split('@export_abi\nfn scene_effect_wire')[0]]
     parts.extend(p.read_text() for p in sorted(folder.glob('*.lsrk')) if p.name!='bounds.lsrk')
-    return re.sub('^from .*','', '\n'.join(parts),flags=re.M)+'\n\n'
+    return re.sub('^from .*','', '\n'.join(parts),flags=re.M)
 
 def oracle():
     probe=(tests/'motion_ios/probe.rs').read_text()
@@ -81,7 +81,7 @@ pub fn at_windows_wire_trial(input: Slice[u8], edit scratch: Slice[u8], edit dst
     counts=json.loads(execute('./compare',str(limit)))
     assert counts['generated']==limit
     answers={}
-    for name in ('main',):
+    for name in ('main','third'):
         docs=(temp/(name+'.bin')).read_bytes()
         ends=list(map(int,(temp/(name+'.ends')).read_text().split()))
         part=(temp/'third.swift').read_text() if name=='main' else ''

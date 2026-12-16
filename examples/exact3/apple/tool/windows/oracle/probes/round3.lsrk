@@ -1,0 +1,7 @@
+// Sixteen groups include the round-four and round-five regression vectors.
+@export_abi
+pub fn at_windows_probe_third(ends: Slice[u32], data: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len!=16: return -2
+	return at_probe_render(pattern: AT_PROBE_THIRD, ends:, data:, third: b"", edit scratch:, edit dst:)
+

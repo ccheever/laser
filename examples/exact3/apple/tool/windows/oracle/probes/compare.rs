@@ -81,12 +81,17 @@ fn main(){
     let (ends,data)=collect("main",&docs[..boundary]);
     let mut scratch=vec![0;4096];
     let mut result=vec![0;expected.len()];
-    fs::write("third.swift",&part).unwrap();
-    let size=k::at_windows_probe_main(&ends,&data,part.as_bytes(),&mut scratch,&mut result).unwrap();
+    let (child_ends,child_data)=collect("third",&children);
+    let mut rendered=vec![0;part.len()];
+    let n=k::at_windows_probe_third(&child_ends,&child_data,&mut scratch,&mut rendered).unwrap();
+    assert_eq!(n as usize,part.len());
+    assert_eq!(rendered.iter().zip(part.bytes()).position(|(a,b)|*a!=b),None);
+    fs::write("third.swift",&rendered).unwrap();
+    let size=k::at_windows_probe_main(&ends,&data,&rendered,&mut scratch,&mut result).unwrap();
     assert_eq!(size as usize,expected.len());
     assert_eq!(result.iter().zip(expected.bytes()).position(|(a,b)|*a!=b),None);
     fs::write("main.swift",&result).unwrap();
     let trials=generated(std::env::args().nth(1).unwrap().parse().unwrap());
-    println!("{{\"main_documents\":{},\"swift_bytes\":{},\"generated\":{trials}}}",ends.len(),result.len());
+    println!("{{\"main_documents\":{},\"third_documents\":{},\"swift_bytes\":{},\"generated\":{trials}}}",ends.len(),children.len(),result.len());
 }
 
