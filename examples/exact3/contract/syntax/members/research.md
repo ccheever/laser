@@ -187,7 +187,7 @@ from the completed run. Linux x86-64 has not been exercised here.
 The review exposed two different errors in the checks. The oversize
 probe expected a panic that the release reference never gave, while
 byte-for-byte driver equality accepted Rust implementations that skipped
-K. [The response](AUDIT-RESPONSE.md) lists the corrective tests and the
+K. [The response](AUDIT-RESPONSE-1.md) lists the corrective tests and the
 scope of the shared u32 slice limit.
 
 The first failing reproduction produced a TryFromIntError at the Rust
@@ -220,3 +220,31 @@ four engines, and the 72 negative checks include 42 targeted faults.
 matching checksums. Median batch times on this shared host were
 13,801,250 ns for Rust and 4,863,584 ns for K. The cumulative output
 capacities remained 2,100,000 and 1,550,000 bytes respectively.
+
+## Second audit and compiler 3214567e
+
+A successful call and an identical answer can coexist with a Rust
+fallback. The reviewer demonstrated this for argument, attr and text.
+[The second response](AUDIT-RESPONSE.md) describes the result probes,
+three actual fallback reproductions and the separate 160 controls.
+The new probes execute only in the test driver. They alter the result
+after the generated status check, leaving K and the ordinary reference
+comparison intact. The string case reserves at least one byte of output
+space in the test adapter.
+
+The generated comparison agreed on one million cases per text entry
+and rejected 128 malformed single bytes. The 23-source join approved
+973 of 1,543 sites under compiler 3214567e, up one from 91ed8193.
+The remaining 570 sites keep their runtime checks. Each laser test
+invocation names one file. All 587 replay cases passed on all four
+engines. The 74 negative cases include 42 targeted mutations.
+The earlier [seed 73 sample](oracle/review.tsv) remains historical
+evidence under 91ed8193.
+
+The [Tool::derive samples](oracle/round2-bench.csv) cover nine pairs
+of 100,000 results after warmup on a shared macOS arm64 host. The median
+was 4,919,417 ns in Rust and 4,368,875 ns through the K library. Both
+produced a checksum of 162,250,000 on every batch. Cumulative output
+capacity was 2,100,000 bytes for Rust and 1,550,000 bytes for K.
+These measurements cover the caller's result buffers. They give no
+estimate of peak resident memory.

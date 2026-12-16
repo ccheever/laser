@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/canonical.rs,120,src,complete,2,canonical.lsrk,Engine EXC1 image and event order on output loans. The session provider still supplies its own image
+engine/core-engine/src/development/mod.rs,1266,src,partial,2,place.lsrk development.lsrk runtime.lsrk publication.lsrk,Map publication and parsing plus history and mount operations. Rust still owns typed values and orchestration
+engine/core-engine/src/development/tests.rs,162,test,replayed,2,oracle/capture.tsv oracle/inputs.tsv,All three cases captured through stock and adapted engines with 96 canonical inputs replayed

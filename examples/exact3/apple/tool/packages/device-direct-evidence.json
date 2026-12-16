@@ -1,0 +1,11 @@
+{
+  "command": "$NATIVE_INPUT_LINKS_BINARY --ignored --test-threads=1",
+  "exit": 101,
+  "passed": 0,
+  "failed": 1,
+  "ignored": 0,
+  "output": "\nrunning 1 test\ntest control_readers_link_by_use ... FAILED\n\nfailures:\n\n---- control_readers_link_by_use stdout ----\nError: Environment(\"device catalogue for inputs fc1250d7b089bcc2c2d1d2b89ea8e408c9f1fd44486189246479d8a0b8327369 was not published or has a stale stamp; run exact-apple-tool prebuild device\")\n\n\nfailures:\n    control_readers_link_by_use\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 61.91s\n\n",
+  "source_sha256": "a79b7fd96debba709d6079f80130bb2df9338946e405e2948bcb8d3c8ab1be97",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

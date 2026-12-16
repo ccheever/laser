@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "3333b6107139b37198dac0dc430594dcbe720f9118bc0531a2d1b4b5ef4e7868",
@@ -231,14 +231,14 @@
       "native64": {
         "verified_fns": 93,
         "lean_total_sites": 427,
-        "lean_approved_sites": 396,
-        "residual_sites": 31
+        "lean_approved_sites": 397,
+        "residual_sites": 30
       },
       "wasm32": {
         "verified_fns": 93,
         "lean_total_sites": 427,
-        "lean_approved_sites": 396,
-        "residual_sites": 31
+        "lean_approved_sites": 397,
+        "residual_sites": 30
       }
     },
     "2": {
@@ -281,7 +281,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -321,8 +321,8 @@
           "bound_follows_an_unordered_draw"
         ],
         "spatial_transition": [
-          "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
+          "late_instance_bound_reaches_the_origin",
           "overflow_flip_keeps_the_previous_scale",
           "recycled_instance_bound_follows_its_first_place"
         ]

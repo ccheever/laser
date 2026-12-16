@@ -1,0 +1,66 @@
+pub fn test_ce_snapshot_branch() -> bool:
+	var s: CeProjection=CeProjection()
+	if not s.begin() or s.begin(): return false
+	let a=s.push_frame(prev:0,tag:1,region:8,position:4,value:9,key_text:17,key_value:19,definition:0,caller:0)
+	let b=s.push_frame(prev:a,tag:3,region:0,position:0,value:0,key_text:0,key_value:0,definition:1,caller:3)
+	let c=s.push_frame(prev:b,tag:2,region:6,position:1,value:12,key_text:0,key_value:0,definition:0,caller:0)
+	if a!=1 or b!=2 or c!=3 or s.frame_count()!=3: return false
+	if not s.bind(leaf:a,kind:4,key:0,payload:2): return false
+	if s.bind(leaf:a,kind:5,key:0,payload:2): return false
+	if not s.bind(leaf:b,kind:5,key:0,payload:3): return false
+	if not s.bind(leaf:b,kind:6,key:0,payload:4): return false
+	if not s.bind(leaf:c,kind:4,key:0,payload:7): return false
+	if s.lookup(leaf:b,kind:4,key:0)!=2 or s.lookup(leaf:c,kind:4,key:0)!=7: return false
+	if s.lookup(leaf:c,kind:5,key:0)!=3 or s.lookup(leaf:c,kind:6,key:0)!=4: return false
+	if s.branch_depth(leaf:c)!=3 or s.binding_count()!=4: return false
+	var links: FixedArray[u32,21]=fixed_new()
+	var keys: FixedArray[u32,3]=fixed_new()
+	var words: FixedArray[u32,16]=fixed_new()
+	if s.read_scope(leaf:c,query:1,key:1,rooted:false,edit links:links.as_mut_slice(),edit payloads:keys.as_mut_slice(),edit entries:words.as_mut_slice())!=9: return false
+	if s.read_scope(leaf:c,query:3,key:0,rooted:false,edit links:links.as_mut_slice(),edit payloads:keys.as_mut_slice(),edit entries:words.as_mut_slice())!=12: return false
+	if s.path(leaf:c,rendered:false,edit links:links.as_mut_slice(),edit keys:keys.as_mut_slice(),edit steps:words.as_mut_slice())!=2: return false
+	if words[0]!=0 or words[1]!=8 or words[2]!=19 or words[3]!=1 or words[4]!=6 or words[5]!=1: return false
+	if s.path(leaf:c,rendered:true,edit links:links.as_mut_slice(),edit keys:keys.as_mut_slice(),edit steps:words.as_mut_slice())!=2: return false
+	return words[2]==17
+
+pub fn test_ce_snapshot_identity() -> bool:
+	var s: CeProjection=CeProjection()
+	if not s.begin() or s.mount(node:0,leaf:0,tuple:7)!=1: return false
+	if s.resolve(node:1)!=0 or not s.publish(identity:true,applied:false): return false
+	if s.publish(identity:true,applied:true) or s.mount(node:1,leaf:0,tuple:1)!=0: return false
+	return s.resolve(node:1)==1 and s.reverse(view:1,strict:true)==1 and not s.dark()
+
+pub fn test_ce_snapshot_mounts() -> bool:
+	var s: CeProjection=CeProjection()
+	if not s.begin(): return false
+	let a=s.mount(node:25,leaf:0,tuple:7)
+	let b=s.mount(node:0,leaf:0,tuple:0)
+	let c=s.mount(node:3,leaf:0,tuple:8)
+	if s.view_count()!=3 or not s.set_tuple(id:a,tuple:9): return false
+	if not s.list_begin(id:a,count:64) or not s.list_begin(id:b,count:3): return false
+	if not s.list_add(id:a,index:0,root:b) or not s.list_add(id:b,index:2,root:c): return false
+	if not s.list_add(id:a,index:31,root:c) or s.list_add(id:a,index:32,root:c): return false
+	var data: FixedArray[u32,7]=fixed_new()
+	data[0]=45
+	data[1]=37
+	if not s.put_token(id:a,style:5,text:4,labels:data.as_slice().take(2)): return false
+	if not s.put_token(id:a,style:8,text:2,labels:data.as_slice().take(1)): return false
+	if not s.view(id:a,edit dst:data.as_mut_slice()): return false
+	if data[0]!=25 or data[1]!=0 or data[2]!=9 or data[3]!=2 or data[4]!=1 or data[5]!=64 or data[6]!=1: return false
+	if not s.list_next(link:1,edit dst:data.as_mut_slice()) or data[0]!=0 or data[1]!=b or data[2]!=3: return false
+	if not s.list_next(link:3,edit dst:data.as_mut_slice()) or data[0]!=31 or data[1]!=c or data[2]!=0: return false
+	if s.find_token(id:b,style:5)!=0 or s.find_token(id:a,style:5)!=1: return false
+	if not s.token(link:2,edit dst:data.as_mut_slice()): return false
+	if data[0]!=8 or data[1]!=2 or data[2]!=1 or data[3]!=2 or data[4]!=1: return false
+	if s.label(index:1)!=37 or s.label(index:2)!=45: return false
+	if not s.note(text:5) or not s.note(text:6) or s.note_count()!=2 or s.message_at(index:1)!=6: return false
+	if s.activate(region:2,arm:4294967296,present:1,caller:0)!=1: return false
+	if s.activate(region:2,arm:4294967296,present:0,caller:0)!=1: return false
+	if s.activate(region:2,arm:4294967296,present:1,caller:0)!=2: return false
+	var active: FixedArray[u64,4]=fixed_new()
+	if s.region_count()!=2 or not s.region_at(index:1,edit dst:active.as_mut_slice()): return false
+	if active[0]!=2 or active[1]!=4294967296 or active[2]!=1 or active[3]!=0: return false
+	if not s.pair(node:0,view:a) or not s.publish(identity:false,applied:true): return false
+	if s.resolve(node:0)!=a or s.reverse(view:a,strict:true)!=0 or s.reverse(view:b,strict:true)!= -1: return false
+	if s.reverse(view:b,strict:false)!=2 or s.pair_count()!=1: return false
+	return s.pair_at(index:0,edit dst:data.as_mut_slice()) and data[0]==0 and data[1]==25

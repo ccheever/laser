@@ -24,6 +24,9 @@ def replay(path):
         elif op==16:
             lines.append(f'\tlet code=web_url_inputs_read(d:, snapshot: 0)')
             lines.append(f'\treturn code>=0 and (code!=0)=={str(bool(answer[0])).lower()}')
+        elif op==17:
+            lines.append('\tvar site: FixedArray[u8,4]=fixed_new()')
+            lines.append(f'\treturn web_routespec_hrefs(d:, edit dst: site.as_mut_slice())=={[0,4,-4][answer[0]]}')
         elif op==11:
             lines.append(f'\treturn web_url_inputs_read(d:, snapshot: {answer[0]})=={answer[1]}')
         else:

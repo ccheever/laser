@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/authenticated/xtc_authenticated.lsrk	29	1	and	or	refused	1	requires mode<=2 and pin.len==4 and target_hash.len==32 and targets.len==32 and stamp.len==32 and (stamp_hash.len==0 or stamp_hash.len==32)
+shared/authenticated/xtc_authenticated.lsrk	29	1	==	!=	refused	1	requires mode<=2 and pin.len==4 and target_hash.len==32 and targets.len==32 and stamp.len==32 and (stamp_hash.len==0 or stamp_hash.len==32)
+shared/authenticated/xtc_authenticated.lsrk	29	1	==	!=	refused	1	requires mode<=2 and pin.len==4 and target_hash.len==32 and targets.len==32 and stamp.len==32 and (stamp_hash.len==0 or stamp_hash.len==32)
+shared/authenticated/xtc_authenticated.lsrk	33	1	>	>=	refused	1	var stamp_old=pin[2]>0
+shared/authenticated/xtc_authenticated.lsrk	35	1	==	!=	refused	1	stamp_old=row.stamp_seq<pin[2] or (row.stamp_seq==pin[2] and stamp_hash.len!=0 and row.stamp_kind==2 and not stamp_hash.eq_at(0,stamp))
+shared/authenticated/xtc_authenticated.lsrk	37	1	mode==1 and (target_old or stamp_old or row.clock<pin[3] or lost)	false	refused	1	if mode==1 and (target_old or stamp_old or row.clock<pin[3] or lost): return true

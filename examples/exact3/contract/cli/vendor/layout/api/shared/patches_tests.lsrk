@@ -1,0 +1,85 @@
+from "patches.lsrk" import LaPatchRow, LaPatchLink, LaPatchPool, la_patch_empty, la_patch_reserve, la_patch_find, la_patch_publish, la_patch_forget, la_patch_append, la_patch_pop, la_patch_snapshot, la_patch_restore
+
+pub fn test_la_patch_transfer() -> bool:
+	var links: Arena[LaPatchLink]=arena_new(0)
+	var pool=LaPatchPool(free: 0)
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	let node: u64=0x8000000000000000
+	let clear=la_patch_empty()
+	if clear.live!=0 or clear.count!=0 or clear.node!=0 or clear.head!=0 or clear.tail!=0 or clear.fragment!=0: return false
+	if la_patch_find(rows:, slot: 0, node:): return false
+	if la_patch_publish(edit rows:, slot: 0, node:, fragment: 0, edit reply: reply.as_mut_slice())!=0: return false
+	for i in 0..<2:
+		if not la_patch_reserve(edit rows:): return false
+		if la_patch_find(rows:, slot: i, node: 0): return false
+	if la_patch_forget(edit rows:, slot: 0, node:, edit reply: reply.as_mut_slice()): return false
+	if la_patch_append(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: 8): return false
+	if la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: 8): return false
+	if la_patch_publish(edit rows:, slot: 0, node:, fragment: 21, edit reply: reply.as_mut_slice())!=1: return false
+	if la_patch_find(rows:, slot: 0, node: 0) or not la_patch_find(rows:, slot: 0, node:): return false
+	if la_patch_publish(edit rows:, slot: 0, node: 0, fragment: 1, edit reply: reply.as_mut_slice())!=0: return false
+	if la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: 0): return false
+	for i in 0..<65:
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: as_u64(i)<<32): return false
+	if rows.at(0).count!=65 or rows.at(0).head!=1 or rows.at(0).tail!=65 or links.len!=65: return false
+	if la_patch_forget(edit rows:, slot: 0, node:, edit reply: reply.as_mut_slice()): return false
+	if la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: 0): return false
+	if la_patch_snapshot(edit links:, edit pool:, edit rows:, slot: 0, saved: 0, node:): return false
+	if la_patch_snapshot(edit links:, edit pool:, edit rows:, slot: 0, saved: 2, node:): return false
+	if not la_patch_snapshot(edit links:, edit pool:, edit rows:, slot: 0, saved: 1, node:): return false
+	if rows.at(1).count!=65 or rows.at(1).head!=66 or rows.at(1).tail!=130 or links.len!=130: return false
+	if la_patch_publish(edit rows:, slot: 0, node:, fragment: 23, edit reply: reply.as_mut_slice())!=2 or reply[0]!=21: return false
+	if la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent: 0): return false
+	for i in 0..<65:
+		let parent=as_u64(64-i)<<32
+		if not la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node:, parent:): return false
+		if rows.at(0).count!=64-i or pool.free!=65-i: return false
+	if not la_patch_forget(edit rows:, slot: 0, node:, edit reply: reply.as_mut_slice()) or reply[0]!=23: return false
+	if la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent: 0): return false
+	if la_patch_publish(edit rows:, slot: 0, node:, fragment: 21, edit reply: reply.as_mut_slice())!=1: return false
+	if la_patch_restore(edit links:, edit rows:, saved: 1, slot: 1, node:, parent: 0): return false
+	if la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent: 1): return false
+	for i in 0..<65:
+		if not la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent: as_u64(i)<<32): return false
+		if rows.at(1).count!=64-i or rows.at(0).count!=i+1: return false
+		if rows.at(0).tail!=66+i or links.at(rows.at(0).tail-1).after!=0: return false
+		if i<64 and links.at(rows.at(1).head-1).before!=0: return false
+	if la_patch_restore(edit links:, edit rows:, saved: 1, slot: 0, node:, parent: 0): return false
+	if not la_patch_forget(edit rows:, slot: 1, node:, edit reply: reply.as_mut_slice()) or reply[0]!=21: return false
+	if la_patch_find(rows:, slot: 1, node:): return false
+	if la_patch_publish(edit rows:, slot: 1, node: 0, fragment: 0, edit reply: reply.as_mut_slice())!=1: return false
+	if not la_patch_append(edit links:, edit pool:, edit rows:, slot: 1, node: 0, parent: 0xffffffffffffffff): return false
+	if pool.free!=2 or rows.at(1).head!=1 or links.at(0).node!=0xffffffffffffffff or links.at(0).before!=0 or links.at(0).after!=0: return false
+	return rows.at(0).head==66 and rows.at(0).tail==130 and rows.at(0).count==65 and links.len==130
+
+pub fn test_la_patch_allocation_refusal() -> bool:
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var links: Arena[LaPatchLink]=arena_new(1)
+	var pool=LaPatchPool(free: 0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	if not la_patch_reserve(edit rows:): return false
+	if la_patch_publish(edit rows:, slot: 0, node: 6, fragment: 4, edit reply: reply.as_mut_slice())!=1: return false
+	if la_patch_append(edit links:, edit pool:, edit rows:, slot: 0, node: 6, parent: 7): return false
+	return rows.at(0).count==0 and rows.at(0).head==0 and rows.at(0).tail==0 and links.len==0
+
+pub fn la_patch_guard(edit reply: Slice[u32], install: bool) -> bool:
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	if install: return la_patch_publish(edit rows:, slot: 0, node: 1, fragment: 2, edit reply:)==1
+	return la_patch_forget(edit rows:, slot: 0, node: 1, edit reply:)
+
+pub fn test_la_patch_snapshot_full() -> bool:
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var links: Arena[LaPatchLink]=arena_new(1024)
+	var pool=LaPatchPool(free: 0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	if not la_patch_reserve(edit rows:) or not la_patch_reserve(edit rows:): return false
+	if la_patch_publish(edit rows:, slot: 0, node: 5, fragment: 4, edit reply: reply.as_mut_slice())!=1: return false
+	for i in 0..<256:
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: 0, node: 5, parent: as_u64(i)): break
+	let n=links.len
+	if n<3 or n==256: return false
+	if not la_patch_pop(edit links:, edit pool:, edit rows:, slot: 0, node: 5, parent: as_u64(n-1)): return false
+	if la_patch_snapshot(edit links:, edit pool:, edit rows:, slot: 0, saved: 1, node: 5): return false
+	if rows.at(1).live!=0 or rows.at(1).count!=0 or pool.free!=n: return false
+	return rows.at(0).count==n-1 and rows.at(0).tail==n-1 and rows.at(0).head==1

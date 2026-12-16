@@ -74,18 +74,26 @@ Looks implementation. The fast path requires increasing physical slots
 and unchanged owners. A stale hint or a different order requests the
 general path. See [the loan contract](NOTES.md).
 
-This part is standalone K. The Rust adapter still manages heterogeneous
-Look comparison and allocation. The [warm vectors](oracle/warm.txt)
-come from the original instance and presentation cost tests. They
-cover unseeded counts and work for stable rows. They omit the seeded
-rejudgment, duplicate and allocation faults, dense arrivals and timing.
-The four execution paths use tiles of at most 32 descriptors. A native
-ABI check also plans each complete input in one call, up to 64,000
-rows, and checks every change descriptor.
+The [original warm vectors](oracle/warm.txt) describe the unseeded
+work bounds. Four execution paths check tiles of up to 32 descriptors.
+The [full loan](oracle/warm_full.lsrk) stages values in a shared Look
+pool and supplies real tokens to the refresh hints. K returns new
+claims on failure and consumes the retirement stream on success.
+The native Rust driver lends scratch space for up to 64,000 rows.
 
 ## Typed game replays
 
-Five additional K modules use the fixed game types of the source tests.
+The [staging path](staging.lsrk) appends ordered arrivals and probes
+retained slots using shared declarations, owner ids and births. The
+[batch path](batch.lsrk) reserves before publishing and resumes release
+at the first outstanding claim. The [Field game](field.lsrk) uses the
+same staging path on successive ticks. The full command runs the original
+two sizes, three faults and 120-step measurement. A native observer
+counts allocator calls around presentation and measures elapsed time.
+The plain library, instrumented executable, sanitizer build and wasm32
+must agree on the report, read count and fresh vector flag. Pilot runs
+the small controls. See [the measurements](research.md#shared-look-operations).
+
 The [preparation game](copies.lsrk) owns copies, retirement and retry
 after failure. The [machine game](machine.lsrk) owns the comparison
 and copy lifetimes for its four routes. It shares the linked
@@ -98,7 +106,8 @@ and switches from backward search to an open-addressed index once
 84 rows are live.
 
 The games import records from their defining modules and pass borrowed
-arenas within an invocation. Their scalar test entry points build as
+arenas within an invocation. The check copies the shared provider sources unchanged into scratch
+for sibling imports. Their scalar test entry points build as
 separate programs. Only the cleanup scheduler is also in the core join.
 Their observations establish replay for the stated game inputs.
 General registered Look operations, persistent mixed-owner maps and a
@@ -107,7 +116,7 @@ pinned World mark cursor remain outside these implementations.
 ## Running checks
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
-K_PIN and the pinned Rust toolchain. Use a shell with Python 3, Node
+K_PIN and the pinned Rust toolchain. Use a shell with Python 3.10 or later, Node, Clang, cc
 and Cargo on PATH and the locked dependencies cached. Core's registration
 test also needs Bun at least as new as the reference packageManager
 pin. The wrapper looks for an executable supplied by BUN, the
@@ -121,7 +130,7 @@ reference checkout for the second command.
 ./check.sh
 ```
 
-The first command verifies and builds the release library and the six
+The first command verifies and builds the release library and the nine
 separate K programs for native64 and wasm32 using committed sources. The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
 a scratch overlay. It prints a fresh directory on the first line and
@@ -138,7 +147,8 @@ before replacing the recorded file.
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
 for the fold tests. Use `./check.sh warm` for the retained rows.
-For the individual typed games, pass `copies`, `cleanup`, `machine`,
+For individual games, pass `field`, `batch`, `staging`, `copies`, `cleanup`,
+`machine`,
 `readers`, `instances` or `declarations` to `./check.sh`.
 The full command also runs the private storage fixtures and all
 replay programs on release wasm32. The adapter
@@ -153,10 +163,10 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The core join includes 804 lines of Frames K. The five additional
-game modules contain 411 lines of K. Separate scaffolding comprises
-824 lines of Rust harvesters, 1,927 lines of K tests and private
-providers, 1,008 lines of Python, 19 lines of JavaScript and a
-45-line shell entry. The adapter directory adds 552 lines of Rust,
-Python and shell. Counts exclude generated bindings, vectors and
-upstream fixtures.
+The core join includes 804 lines of Frames K. Eight additional
+modules contain 677 lines of K. Separate scaffolding comprises
+848 lines of Rust harvesters, 2,506 lines of K tests and private
+providers, 1,151 lines of Python, 36 lines of JavaScript, 70 lines
+of C including the allocator header and a 45-line shell entry.
+The adapter directory adds 552 lines of Rust, Python and shell.
+Counts exclude generated bindings, vectors and upstream fixtures.

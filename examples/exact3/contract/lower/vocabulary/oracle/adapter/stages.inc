@@ -29,5 +29,5 @@ let file=std::cell::OnceCell::new();
             5=>return Err(failures),
             _=>unreachable!(),
         }
-        stage=crate::cl_ffi::cl_editor_grammar_check_source(stage,failures.len() as u32).unwrap();
+        stage=crate::cl_ffi::cl_editor_grammar_check_source(stage,u32::try_from(failures.len()).unwrap()).unwrap();
     }

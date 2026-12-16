@@ -1,0 +1,62 @@
+// Short or corrupt frames must not issue directory or write operations.
+pub fn test_haptics_stage_bad_frames() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if at_haptics_stage(selection: b"\x00", cursor: 0, exists: true, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	let short=b"\x00\x00\xff\xff\xff\xff"
+	if at_haptics_stage(selection: short, cursor: 0, exists: false, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	let overflow=b"\x00\x00\x00\x00\xff\xff"
+	if at_haptics_stage(selection: overflow, cursor: 0, exists: false, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	let foreign=b"\x00\x00\x09\x00\x00\x00outside/a\x00\x00\x00\x00"
+	if at_haptics_stage(selection: foreign, cursor: 0, exists: false, failed: false, error: b"", edit job: job.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_haptics_cue_end(b"\x00\x01\x01\x09\x00\x00\x00haptics/a")!=0: return false
+	if at_haptics_cue_end(b"\x00\x01\x0a\x09\x00\x00\x00haptics/a")!=0: return false
+	if at_haptics_cue_end(b"\x00\x01\x00\xff\xff\xff\xff")!=0: return false
+	if at_haptics_cue_end(b"\x00\x01")!=0: return false
+	if at_haptics_link(selection: b"\x00", prefix: b"", actions: true, native: true, edit dst: dst.as_mut_slice())!=0: return false
+	return at_haptics_link(selection: b"\x00\x00", prefix: b"\xff", actions: true, native: true, edit dst: dst.as_mut_slice())==0
+
+pub fn test_haptics_view_types() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	c[0]=7
+	c[1]=1
+	if at_haptics_for_value(cells: c.as_slice().take(2), text: b"x", log: b"", edit dst: dst.as_mut_slice())!=0: return false
+	c[0]=3
+	c[1]=0
+	c[2]=5
+	c[3]=1
+	c[4]=4
+	c[5]=1
+	if at_haptics_for_value(cells: c.as_slice(), text: b"x", log: b"", edit dst: dst.as_mut_slice())!=0: return false
+	let s=b"\x00\x01\x07\x0e\x00\x00\x00haptics/x.ahap"
+	if at_haptics_cue(selection: s, name: b"SUCCESS")!=0: return false
+	if at_haptics_cue(selection: s.take(8), name: b"success")!=0: return false
+	return at_haptics_for_manifest(manifest: b"{", log: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_haptics_debug_bounds() -> bool:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(2): return false
+	at_haptics_debug(edit buf:, s: b"\r\t\x00\x01\x22\x5c")
+	let expected=b"\x02\x22\\r\\t\\0\\u{1}\\\x22\\\\\x22"
+	if buf.len!=expected.len or not buf.as_slice().eq_at(0,expected): return false
+	if at_haptics_escape(32) or at_haptics_escape(0) or not at_haptics_escape(1) or not at_haptics_escape(31) or not at_haptics_escape(127): return false
+	return not at_haptics_escape(126)
+
+pub fn test_haptics_manifest_lookup() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let array=b"{\"apple\":[\"haptics\",false]}"
+	if at_haptics_for_manifest(manifest: array, log: b"", edit dst: dst.as_mut_slice())!=2 or dst[0]!=0 or dst[1]!=0: return false
+	let scalar=b"{\"x\":\"apple\"}"
+	return at_haptics_for_manifest(manifest: scalar, log: b"", edit dst: dst.as_mut_slice())==2 and dst[0]==0 and dst[1]==0
+
+pub fn test_haptics_short_decode_window() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,1]=fixed_new()
+	var t: Arena[AtHapticToken]=arena_new(0)
+	var offset: u32=0
+	return at_haptics_parse(src: b"\"xx\"", edit text: text.as_mut_slice(), edit t:, edit offset:)==36

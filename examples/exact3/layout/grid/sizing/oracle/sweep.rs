@@ -348,6 +348,17 @@ fn axis_input(rng: &mut Rng, id: usize) -> Axis {
 
 const STEP_LIMIT: usize = 100_000;
 
+// The stock module takes the map. The adapter borrows coverage through
+// the placement accessor, answered here from the same map.
+macro_rules! lend {
+    (sizing, $map:expr) => {
+        Some($map)
+    };
+    (candidate, $map:expr) => {
+        &crate::lend::Placement(Some($map))
+    };
+}
+
 macro_rules! axis_case {
     ($m:ident, $a:expr, $out:expr, $tally:expr) => {{
         let a: &Axis = $a;
@@ -413,7 +424,7 @@ macro_rules! axis_case {
                             0,
                             a.items,
                             &repeat,
-                            Some(&a.coverage),
+                            lend!($m, &a.coverage),
                             #[cfg(debug_assertions)]
                             &mut budget,
                         )
