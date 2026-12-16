@@ -1,9 +1,12 @@
-fn ss_check_diagram(k,n,m: u32,s: Slice[u8],code: u64,wire,labels: Slice[u8]) -> bool:
+fn ss_check_diagram(k,n,m: u32,s: Slice[u8],code: u64,wire,labels,message: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var t: FixedArray[u64,963]=fixed_new()
 	var dst: FixedArray[u8,20000]=fixed_new()
 	let got=ss_layout_diagram(k:,n:,m:,s:,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
-	if code!=0: return got==code
+	if code!=0:
+		if got!=code: return false
+		let size=ss_diagram_message(status: got,n:,s:,edit dst: dst.as_mut_slice())
+		return size==message.len and sw_eq(b: dst.as_slice(),p: 0,text: message)
 	if got!=(as_u64(wire.len)<<32): return false
 	if base_compare(a: dst.as_slice().take(wire.len),b: wire)!=0: return false
 	let lbl=ss_diagram_lowering_encode_labels_wire(s:,edit labels: t.as_mut_slice(),edit dst: dst.as_mut_slice())
@@ -583,3 +586,56 @@ fn ss_check_policies(s: Slice[u8],status: u32,expected: Slice[u8]) -> bool:
 			if k==0 or sw_len(k)!=sw_len(v): return false
 			if not sw_eq(b: pool.as_slice(),p: as_u32(v),text: expected.tail(as_u32(k)).take(sw_len(k))): return false
 	return c.p==expected.len
+
+fn ss_check_url(url: Slice[u8],dev: bool,code: u32,message: Slice[u8]) -> bool:
+	if ss_validate_first_party_url(url:,dev:)!=code: return false
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=ss_url_message(code:,edit dst: buf.as_mut_slice())
+	return n==message.len and sw_eq(b: buf.as_slice(),p: 0,text: message)
+
+fn ss_check_rule_edge(s,wire,message: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let r=ss_lower_math_rules_to_vector(s:,edit dst: dst.as_mut_slice())
+	if message.len==0: return r==(as_u64(wire.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
+	let n=ss_rule_message(status: r,edit dst: dst.as_mut_slice())
+	return as_u32(r)!=0 and n==message.len and sw_eq(b: dst.as_slice(),p: 0,text: message)
+
+fn ss_check_display_error(fix: Slice[u8],present: bool,expected: Slice[u8]) -> bool:
+	var tag: FixedArray[u8,64]=fixed_new()
+	let n=ss_error_code(source: 0,status: 2,edit dst: tag.as_mut_slice())
+	var render: FixedArray[u8,128]=fixed_new()
+	let size=ss_template_display(code: tag.as_slice().take(n),message: b"style \xce\xb2",fix:,present:,edit dst: render.as_mut_slice())
+	return size==expected.len and sw_eq(b: render.as_slice(),p: 0,text: expected)
+
+fn ss_check_syntax(input,message: Slice[u8]) -> bool:
+	var links: FixedArray[u32,256]=fixed_new()
+	var json: FixedArray[u8,2048]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var t: FixedArray[u64,512]=fixed_new()
+	var counts: FixedArray[u32,7]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	let r=ss_jsonl_line(s: input,done: false,counts: counts.as_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit pool: pool.as_mut_slice(),edit t: t.as_mut_slice())
+	if as_u32(r)!=1: return false
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: t.as_slice(),a: t.as_slice(),pool: pool.as_slice(),edit dst: json.as_mut_slice(),edit spans: spans.as_mut_slice())
+	return n==message.len and sw_eq(b: json.as_slice(),p: 0,text: message)
+
+fn ss_check_rejection(line,field: Slice[u8],status: u64) -> bool:
+	var d: FixedArray[u64,1825]=fixed_new()
+	var pool: FixedArray[u8,1024]=fixed_new()
+	var a: FixedArray[u64,1024]=fixed_new()
+	var links: FixedArray[u32,128]=fixed_new()
+	var json: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u64,128]=fixed_new()
+	var tmp: FixedArray[u64,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	if not ss_jsonl_new(edit d: d.as_mut_slice()): return false
+	let r=ss_jsonl_feed_line_checked(line:,edit state: d.as_mut_slice(),edit pool: pool.as_mut_slice(),edit a: a.as_mut_slice(),edit links: links.as_mut_slice(),edit json: json.as_mut_slice(),edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit sizes: sizes.as_mut_slice())
+	if as_u32(r)!=11 or d[13]!=1 or d[6]!=0 or d[5]!=0: return false
+	spans[2]=11
+	let n=ss_diagnostic(r:,t: t.as_slice(),p: d.as_slice(),a: a.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice(),edit spans: spans.as_mut_slice())
+	if spans[2]!=status: return false
+	if field.len==0: return n==0 and spans[1]==0
+	if sw_len(spans[1])!=field.len or not sw_eq(b: pool.as_slice(),p: as_u32(spans[1]),text: field): return false
+	return n>4 and n==dst.as_slice().read_u32_le(0) and dst.as_slice().eq_at(4,b"ParseError(")

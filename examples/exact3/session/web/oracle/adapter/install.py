@@ -101,4 +101,14 @@ def install(src):
     span('        if !self.closed {\n            if self\n                .exchange(', '\n    }\n}\n\n#[cfg(test)]','''        let _=self.sw_retire(true,true);''')
     from .state import session,exchange
     from .wire import wire,receive,restart
-    return restart(receive(wire(exchange(session(src,here),here),here),here),here)
+    src=restart(receive(wire(exchange(session(src,here),here),here),here),here)
+    change('reply["port"]\n            .as_u64()', 'sw_value(self.payload.port)')
+    change('reply["offer"].as_u64()', 'sw_value(self.payload.offer)')
+    change('reply["candidate_port"].as_u64()', 'sw_value(self.payload.candidate)')
+    change('reply["offer_url"].as_str().map(str::to_owned)', 'sw_text(&self.text,self.payload.url).map(str::to_owned)')
+    change('reply["inputRefusal"].as_str()', 'sw_text(&self.text,self.payload.refusal)')
+    assert src.count('reply["error"].as_str()')==3
+    src=src.replace('reply["error"].as_str()', 'sw_text(&self.text,self.payload.error)')
+    change('serde_json::from_value(reply).map_err(|error| format!("Web answer:', 'sw_answer(self.payload,reply).map_err(|error| format!("Web answer:')
+    # Project the K record at the call site. The host retains no mirror.
+    return src.replace('self.at,','self.live(),').replace('self.replaying','self.session.replay != 0')

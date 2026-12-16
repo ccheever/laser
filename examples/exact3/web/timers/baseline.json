@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
@@ -10,23 +10,23 @@
       "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
     ],
-    "base": "$HOME/k-port/lanes/web-g-timers/laser/examples/exact3/web/timers/vendor/base: 3 files match 006, copied 0",
-    "declarations": 56,
-    "sha256": "e50077ddc98e1a7fe8a1fe005d6757570321c71f29a9d09831aa52319556dc34",
+    "base": "$GROUP/vendor/base: 3 files match 007, copied 0",
+    "declarations": 60,
+    "sha256": "26fe3baf7b6f8e6dff8b0fa02dbddf45d39d9f5e95dedc9bbd1fd9aeaffdb681",
     "native64": {
-      "approved": 423,
-      "residual": 140,
+      "approved": 428,
+      "residual": 148,
       "graph": {
-        "approved": 630,
-        "residual": 322
+        "approved": 636,
+        "residual": 329
       }
     },
     "wasm32": {
-      "approved": 423,
-      "residual": 140,
+      "approved": 428,
+      "residual": 148,
       "graph": {
-        "approved": 630,
-        "residual": 322
+        "approved": 636,
+        "residual": 329
       }
     }
   },
@@ -46,44 +46,44 @@
   ],
   "rust_k_ns": [
     [
-      10647970,
-      101086846
+      72199477,
+      213691652
     ],
     [
-      5382885,
-      90672486
+      15508534,
+      205149714
     ],
     [
-      5358640,
-      75482712
+      13371294,
+      158031198
     ],
     [
-      6009474,
-      78822575
+      8755200,
+      134083869
     ],
     [
-      6652104,
-      92628014
+      7769916,
+      143031742
     ],
     [
-      4073503,
-      71350448
+      5496299,
+      104543941
     ],
     [
-      4076949,
-      64862504
+      5389919,
+      86457909
     ],
     [
-      4075156,
-      68092490
+      5584044,
+      100161758
     ],
     [
-      4310338,
-      75110241
+      5512039,
+      106796809
     ],
     [
-      4468726,
-      73836996
+      5561022,
+      107112132
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"

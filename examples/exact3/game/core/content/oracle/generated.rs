@@ -75,6 +75,30 @@ fn schema() -> Description {
             kind: String::new(),
         });
     }
+    for (node, extent) in [
+        (7, [0., 3e9]),
+        (9, [f64::NEG_INFINITY, f64::INFINITY]),
+        (10, [f64::NEG_INFINITY, f64::INFINITY]),
+    ] {
+        nodes.push(Node::Hint {
+            node,
+            extent: Some(extent),
+            step: None,
+            group: String::new(),
+            kind: String::new(),
+        });
+    }
+    for form in [Form::Named, Form::Positional] {
+        let node = nodes.len() as u32;
+        nodes.push(Node::Record(1, vec![], form, vec![member(1, 0, "x")]));
+        nodes.push(Node::Hint {
+            node,
+            extent: Some([0., 1.]),
+            step: None,
+            group: String::new(),
+            kind: String::new(),
+        });
+    }
     Description {
         format: 2,
         hz: 60,
@@ -141,6 +165,15 @@ fn compose(root: u32, v: &mut Vec<u8>, x: u64) {
         18 => v.extend([1; 30]),
         19..=21 | 23 => v.extend(x.to_le_bytes()),
         22 => v.extend((x as u32).to_le_bytes()),
+        24 => v.extend([i32::MIN, i32::MAX, x as i32][x as usize % 3].to_le_bytes()),
+        25 => v.extend(
+            [f32::NEG_INFINITY, f32::INFINITY, f32::from_bits(x as u32)][x as usize % 3]
+                .to_le_bytes(),
+        ),
+        26 => v.extend(
+            [f64::NEG_INFINITY, f64::INFINITY, f64::from_bits(x)][x as usize % 3].to_le_bytes(),
+        ),
+        27..=30 => v.push((x % 3) as u8),
         _ => v.extend(x.to_le_bytes()),
     }
 }
@@ -171,7 +204,7 @@ fn main() {
         } else if i < 512 {
             13
         } else {
-            (x >> 32) as u32 % 25
+            (x >> 32) as u32 % (d.nodes.len() as u32 + 1)
         };
         v.clear();
         if i < 256 {
@@ -240,6 +273,39 @@ fn main() {
             rust, answer,
             "seed={SEED:x} case={i} expected={expected} bytes={v:02x?}"
         );
+        // Replay the open decoder protocol on the same input. The game's
+        // Style type has one u32, so its Data codec consumes four bytes.
+        let mut spans = [0; 12];
+        let mut cursor = k::gc_content_part_unpack(&v, &mut spans).unwrap();
+        let mut code = k::gc_content_part_header(
+            cursor.description,
+            expected,
+            cursor.checksum,
+            k::gc_look_part_digest(&v).unwrap(),
+        )
+        .unwrap();
+        while code == 0 {
+            let req = k::gc_content_part_next(&mut cursor, &spans, &v, &[id]).unwrap();
+            if req.action == 0 {
+                break;
+            }
+            if req.action != 1 || req.reader != 0 || req.count != 4 {
+                code = 753;
+                break;
+            }
+            assert_eq!(
+                v[req.first as usize..][..req.count as usize],
+                x.to_le_bytes()[..4]
+            );
+            let spelling = &v[req.name as usize..][..req.size as usize];
+            assert_eq!(data::fnv1a(spelling), cursor.key);
+        }
+        let open = if code == 0 {
+            Ok(cursor.decoded as u64)
+        } else {
+            Err(format!("E{code:04}"))
+        };
+        assert_eq!(rust, open, "seed={SEED:x} open case={i} bytes={v:02x?}");
         total[1] += 1;
         accepted[1] += usize::from(rust.is_ok());
         let y = draw.next();

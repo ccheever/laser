@@ -3,11 +3,11 @@ from pathlib import Path
 import os,re,subprocess,sys,tempfile
 suites={
     "sdk":"url urlguard","diagram":"diagram kind scale angle diagramguard","diagnostics":"edit closest fields field schema fix","math":"tex rule rulelimit mathguard",
-    "template":"session stream init preset presetguard","push":"ring resume snapshot override publish tx",
-    "demo":"demo artifact demoguard","expr_parser":"formula","jsonl":"cell line lineguard","example":"query host policies",
+    "template":"seedguard session stream init preset presetguard","push":"ring resume snapshot override publish tx",
+    "demo":"demo artifact demoguard","expr_parser":"formula formula_guard","jsonl":"cell line lineguard syntax workspace","example":"query host policies",
     "manifest":"manifest","lower":"tree","contract_screen":"plan planguard","demo_screen":"showcase frames frameguard",
-    "capabilities":"caps typeguard","widget":"doc","node":"doc","stream":"doc","patch":"doc",
-    "hints":"doc","builder":"builder builderguard","preview":"doc","demo_widgets":"payload widgetguard",
+    "capabilities":"caps typeguard","widget":"doc exprguard","node":"doc exprguard","stream":"doc workspace","patch":"doc patchguard",
+    "hints":"doc syntax patchguard fmtguard styleguard exprguard hintguard","builder":"builder builderguard","preview":"doc previewguard","demo_widgets":"payload widgetguard",
     "demo_payload":"payload payloadguard","lib":"batch",
 }
 def program(module):
@@ -37,4 +37,9 @@ if __name__=="__main__":
     with tempfile.TemporaryDirectory() as td:
         f=Path(td)/"replay.lsrk"
         f.write_text(program(sys.argv[1]))
-        sys.exit(subprocess.call([os.environ["LASER"],"test",str(f)]))
+        import test_report
+        result=subprocess.run([os.environ["LASER"],"test",str(f),*test_report.args],capture_output=True,text=True)
+        if result.returncode not in (0,1):
+            sys.exit(result.stderr)
+        test_report.report(f,result.stdout,result.returncode==1)
+        sys.exit(result.returncode)

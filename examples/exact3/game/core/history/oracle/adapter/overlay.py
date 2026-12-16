@@ -35,6 +35,9 @@ def section(start, end, new):
 p = src / 'sim.rs'
 s = p.read_text()
 replace('use crate::hier::Epochs;', 'use crate::history as k;\nuse crate::hier::Epochs;')
+section('        fn decode<G: Game>(', '            let mut r = Reader::evolving(bytes, wire);',
+        Path(__file__).with_name('scalars.rs').read_text())
+replace('encode_args: |a, w| args::<G>(a).encode(w),', 'encode_args: encode::<G>,')
 replace('self.confirmed.checked_sub(1).map(Tick)', '''match k::gc_sim_confirmed_through(self.confirmed).unwrap() {
             u64::MAX => None,
             at => Some(Tick(at)),
@@ -45,6 +48,20 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
+section('        self.paused = self.args_paused;', '\n    }', '''        let mut state = k::gc_history_preview(self.world.tick, self.args_paused,
+                                                self.folded, &[], &[]).unwrap();
+        for part in self.queued.chunks(256) {
+            let mut ticks = [0; 256];
+            let mut bits = [0; 256];
+            for (i, (tick, _, paused)) in part.iter().enumerate() {
+                ticks[i] = tick.0;
+                bits[i] = u8::from(*paused);
+            }
+            state = k::gc_history_preview(self.world.tick, state.paused, state.folded,
+                                           &ticks[..part.len()], &bits[..part.len()]).unwrap();
+        }
+        self.paused = state.paused;
+        self.folded = state.folded;''')
 section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
 section('        if let Some(install) = resources {', '    /// A simulation over a world',
         Path(__file__).with_name('setup.rs').read_text() + '\n')
@@ -98,7 +115,7 @@ section('if checkpoint.lifetime != self.lifetime', '        let watched', '''let
             origin, prior, r.value, self.tick().0, self.view_edits, checkpoint.view_edits).unwrap();
 ''')
 replace('bytes += cost;\n                if bytes > budget.bytes {', '''let r = k::gc_history_charge(bytes, cost, budget.bytes).unwrap();
-                assert_ne!(r.status, 6, "checkpoint byte count overflow");
+                assert!(r.status != 6, "attempt to add with overflow");
                 bytes = r.value;
                 if r.status != 0 {''')
 p.write_text(s)
@@ -130,10 +147,10 @@ replace('Lifetime(Rc::new(()))', '''thread_local! {
 replace('Rc::ptr_eq(&self.0, &other.0)', 'crate::history::gc_history_equal(self.0, other.0).unwrap()')
 replace('Self::Content(e) => crate::content::display(e, f)', '''Self::Content(e) => {
                 #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-                let detail = e.data.code;
+                let detail = "";
                 #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
                 let detail = &e.to_string();
-                render(f, 0, 0, 0, detail)
+                render_content(f, e.data.code, detail, cfg!(all(target_arch = "wasm32", not(debug_assertions))))
             }''')
 replace('f.write_str("Lifetime")', 'render(f, 10, 0, 0, "")')
 section('write!(\n            f,\n            "a fork would copy', '\n    }', 'render(f, 9, self.bytes, self.budget, self.capability)')
@@ -153,14 +170,7 @@ section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self:
                 DecodeError::TooLong { capacity, len } => render(f, 16, capacity as u64, len as u64, ""),
                 DecodeError::Reshaped { ty } => render(f, 17, ty, 0, ""),
             },''')
-p.write_text(s + '''
-fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> fmt::Result {
-    let mut dst = vec![0; text.len() + 384];
-    let len = crate::history::gc_history_display(&mut dst, tag, a, b, text.as_bytes()).unwrap();
-    let bytes = dst.get(..len as usize).ok_or(fmt::Error)?;
-    f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)
-}
-''')
+p.write_text(s + '\n' + Path(__file__).with_name('render.rs').read_text())
 
 from track import instrument
 instrument(work, src)

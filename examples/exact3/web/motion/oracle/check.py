@@ -10,7 +10,10 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from host import test_environment
+from numerics import numerics, platform_trace
 from bench import benchmark
+from scale import scale
 from integration import run_tests, trace, abi_test, test_count, bypass
 from join import source
 from mutate import mutants
@@ -32,7 +35,9 @@ def identify():
         raise RuntimeError('Expected a full K compiler commit')
     return pin
 
-evidence = dict(compiler_pin=identify(), host=platform.platform(), failures=[])
+evidence = dict(compiler_pin=identify(), host=platform.platform(), failures=[],
+                native_linker="system" if sys.platform=="darwin" else "lld",
+                release_lto=env.get("CARGO_PROFILE_RELEASE_LTO"))
 if not k_only:
     evidence.update(rust_pin=env['EXACT3_PIN'],
                     rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
@@ -45,7 +50,7 @@ def run(*args, reject=False, **kw):
         if env.get(key): cmd=cmd.replace(env[key],'$'+key)
     if 'env' in kw:
         cmd=' '.join(k+'='+v.replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
-                     for k,v in kw['env'].items() if env.get(k)!=v)+' '+cmd
+                     for k,v in kw['env'].items() if env.get(k)!=v and k not in ('PATH','WM_CLANG'))+' '+cmd
     stage['commands'].append(cmd)
     p=subprocess.run(args, text=True, capture_output=True, **kw)
     if bool(p.returncode)!=reject:
@@ -90,7 +95,7 @@ def harvest(name,libs):
 
 def three_arm(src,body,mutant=False):
     src.write_text(body)
-    v=json.loads(run(laser,'test',src,'--json',reject=mutant))
+    v=json.loads(run(laser,'test',src,'--json',reject=mutant,env=test_environment(work)))
     assert v['arms']==arms
     if mutant:
         assert v['failed']>0 and not v['ok'],v
@@ -131,14 +136,30 @@ def grammar(libs,ref):
     return results
 
 
+def audit_faults():
+    ids=[row.split()[0] for row in Path('oracle/audit.tsv').read_text().splitlines()]
+    assert len(set(ids))==len(ids) and ids
+    for name in ids:
+        log=run('python3','-B','oracle/native_replay.py','--browser',name)
+        assert name+' refused' in log
+        print('Audit fault',name,'refused',flush=True)
+    return ids
+
+
 def replay(body):
     global stage
     stage=evidence['rung2']={'commands':[],'vectors':{},'arms':arms,'passed':0,'refused':[]}
     log=cargo('test')
     stage['stock_tests']=test_count(log)
     libs=stock()
+    stage['math']=numerics(run,cargo,work,rust,env)
+    stage['node_counts']=[r['nodes'] for r in scale(run,work,env,libs,[1000,4000,16000])]
+    stage['commands'].append('Compare $TMPDIR/nodes-rust N and $TMPDIR/nodes-k N via oracle/scale.py for each node count')
     tests=Path('oracle/results.lsrk').read_text()+harvest('node',libs)+harvest('codec',libs)
+    platform_rows,original,more,_=run_tests(run,cargo,rust,work,env,'platform')
     rows,stock_tests,extra,_=run_tests(run,cargo,rust,work,env,True)
+    assert (stock_tests,extra)==(original,more)
+    stage['platform_trace']=platform_trace(rows,platform_rows)
     assert stock_tests==stage['stock_tests']
     stage['extra_tests']=extra
     assert [r.rstrip() for r in rows]==Path('oracle/trace.txt').read_text().splitlines()
@@ -156,7 +177,8 @@ def replay(body):
     with ThreadPoolExecutor(max_workers=1) as tests_pool:
         builds=tests_pool.submit(mutants,work,laser,ref)
         generated=tests_pool.submit(grammar,libs,ref)
-        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text()+Path('oracle/abi_private.lsrk').read_text())
+        audit=tests_pool.submit(audit_faults)
+        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/math.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text()+Path('oracle/abi_private.lsrk').read_text())
         codec=Path('codec.lsrk').read_text()
         for line in Path('oracle/mutations.tsv').read_text().splitlines():
             label,before,after=line.split('\t')
@@ -166,6 +188,7 @@ def replay(body):
         print('codec mutations',len(stage['refused']),flush=True)
         results=builds.result()
         stage['generated']=generated.result()
+        stage['audit_refused']=audit.result()
         assert results.pop('skip browser adapter')
         stage['skipped_browser_refused']=True
     stage['commands'].extend([
@@ -183,7 +206,7 @@ def integrate():
     _,original,extra,libs=run_tests(run,cargo,rust,work,env,False)
     assert original==evidence['rung2']['stock_tests'] and extra==evidence['rung2']['extra_tests']
     stage.update(adapter_tests=original,additional_tests=extra)
-    stage['skipped_adapter_failures']=bypass(run,libs,rust,work,env)
+    stage['skipped_adapter_failures'],stage['method_operations']=bypass(run,libs,rust,work,env)
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)
@@ -205,7 +228,9 @@ def main():
     native=(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libwm.a')
     if sys.argv[1:]==['bench']:
         run(*native)
-        benchmark(run,work,env,stock())
+        libs=stock()
+        benchmark(run,work,env,libs)
+        scale(run,work,env,libs,[1000,4000,16000])
         return
     assert not sys.argv[1:] or k_only
     wasm.parent.mkdir(parents=True,exist_ok=True)

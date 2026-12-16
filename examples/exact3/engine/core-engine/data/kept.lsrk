@@ -1,0 +1,36 @@
+fn ce_data_header(name, lower: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len!=lower.len: return false
+	for i in 0..<name.len:
+		var b=name[i]
+		if b>=65 and b<=90: b+=32
+		if b!=lower[i]: return false
+	return true
+
+@export_abi
+pub fn ce_data_conditional(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return ce_data_header(name:, lower: b"if-none-match") or ce_data_header(name:, lower: b"if-modified-since")
+
+@export_abi
+pub fn ce_released_http(forced, current, declared, conditional, etag, modified: bool) -> u32:
+	if forced or current or not declared or conditional: return 0
+	var mask: u32=0
+	if etag: mask=1
+	if modified: mask=mask|2
+	return mask
+
+@export_abi
+pub fn ce_data_revalidate(resource, expected: u64, key, saved: Slice[u8]) -> bool:
+	if resource!=expected or key.len!=32 or saved.len!=32: return false
+	return key.eq_at(0,saved)
+
+// The answer must actually land. A no-store response takes precedence
+// over validator updates, including a successful conditional refresh.
+@export_abi
+pub fn ce_data_keep_commit(http, value, committed, asked, forbidden, resolved, same: bool) -> u32:
+	if not http or not value or not committed or not asked: return 0
+	if forbidden: return 1
+	if not resolved: return 3
+	if same: return 2
+	return 0

@@ -1,19 +1,21 @@
-import re, os, shutil, subprocess, json
-from prepare import tree, root, work, regions, prepare
+import re, os, subprocess, json
+from prepare import tree, work, regions, prepare, view_import
 from pathlib import Path
 
 adapter=Path('oracle/adapter').resolve()
 
 def install():
     prepare()
-    shutil.copyfile(root/'web/src/regions.rs',tree/'web/src/regions.rs')
     with (tree/'web/src/regions.rs').open('a') as f:
         f.write('\n'+(adapter/'bridge.rs').read_text())
+        shared=Path(os.environ.get('WEB_PARENT','..'))/'shared/adapter/file_map.rs'
+        f.write('\nmod split_map {\n'+shared.read_text()+'\n}\n')
     for file,name in [('data_library','semantic'),('data_arms','selector')]:
         with (regions/(file+'.rs')).open('a') as out:
+            if file=='data_arms': out.write('\n'+view_import())
             out.write('\n'+(adapter/(name+'.rs')).read_text())
     with (regions/'data_library.rs').open('a') as out:
-        out.write('\n'+(adapter/'move.rs').read_text())
+        out.write('\n'+(adapter/'initializers.rs').read_text()+'\n'+(adapter/'move.rs').read_text())
     a=regions/'data_arms.rs'
     a.write_text(a.read_text().replace('fn parses(', 'pub(super) fn parses('))
     parts=re.split(r'^// (\w+) (\w+)$',(adapter/'entries.rs').read_text(),flags=re.M)
@@ -28,13 +30,23 @@ def install():
     s=doc.read_text()
     a=s.index('    let mut routes: BTreeMap')
     b=s.index('    let mut placed',a)
-    s=s[:a]+'    let mut candidates=Vec::new();\n'+s[b:]
+    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+(adapter/'activations.rs').read_text()+s[b:]
+    assert s.count('&files[file][range.clone()]')==1
+    s=s.replace('        let activation =\n            std::str::from_utf8(&files[file][range.clone()])',
+        '        let (raw,rest)=source.split_at(range.len());\n        source=rest;\n        let activation=std::str::from_utf8(raw)')
+    a=s.index('        let mut module = route_module(')
+    b=s.index('        let (shared, agrees)',a)
+    s=s[:a]+'''        let raw=route_module(activation,census)?;
+        let module=super::split_write(raw.len()+64,|dst|split_k::web_split_styles(
+            &surface_store,&surface_rows,header_count,raw.as_bytes(),dst))?;
+'''+s[b:]
     for start,end,source in [('        let (shared, agrees)', '    let library = match', 'group'),
-                             ('    let armed: BTreeSet','    if outcome.scripted.is_empty()', 'publish')]:
+                             ('    let armed: BTreeSet','    files.append(&mut region_files)', 'publish')]:
         a=s.index(start)
         b=s.index(end,a)
         s=s[:a]+(adapter/(source+'.rs')).read_text()+s[b:]
-    doc.write_text(s)
+    assert s.count('    files.append(&mut region_files);')==1
+    doc.write_text(s.replace('    files.append(&mut region_files);',''))
     (work/'safe.rs').write_text((work/'websplit.rs').read_text())
     subprocess.run(['rustc','--edition=2021','--crate-name=split_k','--crate-type=rlib',work/'safe.rs',
                     '-O','-L',work,'-lstatic=websplit','-o',work/'libsplit_k.rlib'],check=True)
@@ -42,32 +54,55 @@ def install():
 def suite(label,args):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast',*args]
     path=work/(label+'.log')
+    scratch=work.parent
     with path.open('w') as fp:
         proc=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS='2',SPLIT_LIB=str(work),
+            CARGO_NET_OFFLINE='true',TMPDIR=str(scratch),
+            NODE_OPTIONS='--require='+str(adapter/'tmp.cjs'),
             RUSTC_WRAPPER=str(adapter/'wrapper.py'),RUSTDOCFLAGS=f'-L dependency={work} --extern split_k={work}/libsplit_k.rlib'),stdout=fp,stderr=subprocess.STDOUT)
-    log=path.read_text()
-    matches=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
-    result=dict(command=' '.join(cmd),code=proc.returncode,suites=len(matches),
-        **{k:sum(int(x[i]) for x in matches) for i,k in enumerate(['passed','failed','ignored'])})
-    if proc.returncode:
-        result['errors']=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
-        result['output']=log[-1800:].replace(str(work),'$TMPDIR')
-    print(label,result,flush=True)
+    from comparison import summarize
+    result=summarize(label,cmd,proc.returncode)
+    print(label,result['passed'],result['failed'],flush=True)
     return result
 
 if __name__=='__main__':
     install()
     suite('adapted',['-p','exact-static-web','--lib','data_split'])
 
+def subjects():
+    from prepare import root
+    path=regions/'data_arms.rs'
+    original=(root/'web/src/regions/data_arms.rs').read_text()
+    i=original.index('pub(crate) fn route_test')
+    j=original.index('\n}',i)+2
+    body=original[i:j].replace('fn route_test','fn original_route_test',1)
+    saved=path.read_text()
+    try:
+        path.write_text(saved+'\n#[cfg(test)]\n'+body+'\n'+Path('oracle/selector_cases.rs').read_text())
+        res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_subjects','--','--nocapture'])
+        if res['code']==0:
+            rows=json.loads(re.search(r'SPLIT-SUBJECTS (\[.*?\])',(work/'subjects.log').read_text())[1])
+            assert sum(rows)==1000000 and all(rows)
+            res['cases']=dict(zip(['matched','no_match','malformed'],rows))
+        return res
+    finally:
+        path.write_text(saved)
+
 def integrated():
     install()
-    results={}
+    results={'subjects':subjects()}
     for key,args in [
         ('adapted',['-p','exact-static-web','--lib','data_split']),
         ('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),
-        ('dependent',['-p','exact-session-web']),
-        ('web',['-p','exact-static-web'])
+        ('dependent',['-p','exact-web-routes-check']),
+        ('web',['-p','exact-static-web']),
+        ('sdui',['-p','exact-sdui-server'])
     ]:
         results[key]=suite(key,args)
         (work/'integration.json').write_text(json.dumps(results,indent=2)+'\n')
+    import trace, sites
+    results['traced']=trace.trace()
+    (work/'integration.json').write_text(json.dumps(results,indent=2)+'\n')
+    results.update(sites.compare())
+    (work/'integration.json').write_text(json.dumps(results,indent=2)+'\n')
     return results

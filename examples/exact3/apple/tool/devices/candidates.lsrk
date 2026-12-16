@@ -1,0 +1,181 @@
+from "types.lsrk" import AtHumanSimulator
+from "text.lsrk" import base_compare
+from "ascii.lsrk" import base_ascii_eq
+from "json.lsrk" import base_quote
+
+// All text handles refer to this call's decoded JSON token store.
+// A candidate retains the original order even after a stable sort.
+record AtDevicesCandidate:
+	sim: AtHumanSimulator
+	ordinal: u32
+	inventory: bool
+	booted: bool
+	phone: bool
+	pro: bool
+	remembered: bool
+	installed: bool
+	version: AtDevicesVersion
+
+fn at_devices_cmp(b: Slice[u8], x,y: AtDevicesToken) -> i32:
+	facets fuel
+	return base_compare(a: b.take(x.hi).tail(x.lo), b: b.take(y.hi).tail(y.lo))
+
+fn at_devices_before(b: Slice[u8], t: Arena[AtDevicesToken], a,c: AtDevicesCandidate) -> bool:
+	facets fuel
+	if a.booted!=c.booted: return a.booted
+	if a.remembered!=c.remembered: return a.remembered
+	let x=a.version
+	let y=c.version
+	if x.major!=y.major: return x.major>y.major
+	if x.minor!=y.minor: return x.minor>y.minor
+	if x.patch!=y.patch: return x.patch>y.patch
+	let by_name=at_devices_cmp(b:, x: t.at(a.sim.name), y: t.at(c.sim.name))
+	if by_name!=0: return by_name<0
+	let by_id=at_devices_cmp(b:, x: t.at(a.sim.udid), y: t.at(c.sim.udid))
+	if by_id!=0: return by_id<0
+	// serde_json visits object keys in sorted order before the stable sort.
+	return a.inventory and at_devices_cmp(b:, x: t.at(a.sim.runtime), y: t.at(c.sim.runtime))<0
+
+fn at_devices_sort(b: Slice[u8], t: Arena[AtDevicesToken], edit rows: Arena[AtDevicesCandidate]) -> bool:
+	facets fuel
+	for i in 1..<rows.len:
+		let value=rows.at(i)
+		var j=i
+		while j>0:
+			let prior=rows.at(j-1)
+			if not at_devices_before(b:, t:, a: value, c: prior): break
+			rows[j]=prior
+			j-=1
+		rows[j]=value
+	return true
+
+// A set crosses the ABI as consecutive little-endian lengths and UTF-8.
+fn at_devices_set(ids, value: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var found: u32=0
+	while i<ids.len:
+		if ids.len-i<4: return 2
+		let n=ids.read_u32_le(i)
+		i+=4
+		if n>ids.len-i: return 2
+		let part=ids.tail(i).take(n)
+		if base_validate(part)!=as_u64(n): return 2
+		if at_devices_same(a: part, b: value): found=1
+		i+=n
+	return found
+
+fn at_devices_add(b: Slice[u8], t: Arena[AtDevicesToken], idx, key: u32, inventory: bool, ids, last: Slice[u8], present: bool, edit rows: Arena[AtDevicesCandidate]) -> bool:
+	facets fuel
+	let udid=at_devices_member(b:, t:, parent: idx, key: b"udid")
+	let name=at_devices_member(b:, t:, parent: idx, key: b"name")
+	let state=at_devices_member(b:, t:, parent: idx, key: b"state")
+	var runtime=key
+	var ty: u32=0
+	if inventory:
+		let available=at_devices_member(b:, t:, parent: idx, key: b"isAvailable")
+		if t.at(available).tag==12: return true
+		ty=at_devices_member(b:, t:, parent: idx, key: b"deviceTypeIdentifier")
+	else:
+		ty=at_devices_member(b:, t:, parent: idx, key: b"device_type")
+		runtime=at_devices_member(b:, t:, parent: idx, key: b"runtime")
+		if t.at(runtime).tag!=6 or t.at(state).tag!=6 or t.at(ty).tag!=6: return false
+	return at_devices_push_candidate(b:, t:, sim: AtHumanSimulator(udid:, name:, runtime:, state:, device_type: ty), inventory:, ids:, last:, present:, edit rows:)
+
+fn at_devices_push_candidate(b: Slice[u8], t: Arena[AtDevicesToken], sim: AtHumanSimulator, inventory: bool, ids,last: Slice[u8], present: bool, edit rows: Arena[AtDevicesCandidate]) -> bool:
+	facets fuel
+	let udid=sim.udid
+	let name=sim.name
+	let state=sim.state
+	let runtime=sim.runtime
+	var ty=sim.device_type
+	let u=t.at(udid)
+	let n=t.at(name)
+	if u.tag!=6 or n.tag!=6: return inventory
+	let id=b.take(u.hi).tail(u.lo)
+	let title=b.take(n.hi).tail(n.lo)
+	let member=at_devices_set(ids:, value: id)
+	if member==2: return false
+	if inventory and (member==1 or at_devices_prefix(a: title, b: b"exact3-")): return true
+	let r=t.at(runtime)
+	let v=at_devices_version(b.take(r.hi).tail(r.lo))
+	if inventory and v.major<16: return true
+	let dt=t.at(ty)
+	if dt.tag!=6: ty=0
+	let device=b.take(t.at(ty).hi).tail(t.at(ty).lo)
+	let phone=at_is_iphone(name: title, device_type: device)
+	let boot=at_devices_eq(b:, token: t.at(state), key: b"Booted")
+	let pro=at_devices_suffix(a: device, b: b"-Pro") or at_devices_suffix(a: title, b: b" Pro")
+	let remembered=present and at_devices_same(a: id, b: last)
+	let human=AtHumanSimulator(udid:, name:, runtime:, state:, device_type: ty)
+	let row=AtDevicesCandidate(sim: human, ordinal: rows.len, inventory:, booted: boot, phone:, pro:, remembered:, installed: member==1, version: v)
+	return rows.push(row)
+
+fn at_devices_quote(b: Slice[u8], tok: AtDevicesToken, p: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if p>d.len: return at_devices_bad
+	let n=base_quote(s: b.take(tok.hi).tail(tok.lo), edit dst: d.tail_mut(p))
+	if n<0: return at_devices_bad
+	return p+as_u32(n)
+
+fn at_devices_encode(b: Slice[u8], t: Arena[AtDevicesToken], rows: Arena[AtDevicesCandidate], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=at_devices_put(edit d:, p: 0, s: b"[")
+	for i in 0..<rows.len:
+		let sim=rows.at(i).sim
+		if i>0: p=at_devices_put(edit d:, p:, s: b",")
+		p=at_devices_put(edit d:, p:, s: b"{\"udid\":")
+		p=at_devices_quote(b:, tok: t.at(sim.udid), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b",\"name\":")
+		p=at_devices_quote(b:, tok: t.at(sim.name), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b",\"runtime\":")
+		p=at_devices_quote(b:, tok: t.at(sim.runtime), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b",\"state\":")
+		if t.at(sim.state).tag==6:
+			p=at_devices_quote(b:, tok: t.at(sim.state), p:, edit d:)
+		else: p=at_devices_put(edit d:, p:, s: b"\"Shutdown\"")
+		p=at_devices_put(edit d:, p:, s: b",\"device_type\":")
+		p=at_devices_quote(b:, tok: t.at(sim.device_type), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b"}")
+	return at_devices_put(edit d:, p:, s: b"]")
+
+@export_abi
+pub fn at_parse_available_simulators(s, pool: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	return at_devices_inventory(s:, pool:, framed: false, edit d:)
+
+@export_abi
+pub fn at_available_rows(s, pool: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets fuel
+	return at_devices_inventory(s:, pool:, framed: true, edit d:)
+
+fn at_devices_inventory(s, pool: Slice[u8], framed: bool, edit d: Slice[u8]) -> u64:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var rows: Arena[AtDevicesCandidate]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff
+	var cursor: u32=0
+	let code=at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)
+	if code==36: return 0xffffffffffffffff
+	if code!=0:
+		let p=at_devices_put(edit d:, p: 0, s: b"simctl device inventory is not JSON: ")
+		return at_devices_result(code: 2, n: at_devices_error(s:, code:, cursor:, start: p, edit d:))
+	let b=text.as_slice()
+	let devices=at_devices_member(b:, t:, parent: 1, key: b"devices")
+	let obj=t.at(devices)
+	if obj.tag!=3: return at_devices_result(code: 2, n: at_devices_put(edit d:, p: 0, s: b"simctl device inventory has no devices object"))
+	var i=devices+1
+	while i<obj.end:
+		let key=t.at(i)
+		let name=b.take(key.hi).tail(key.lo)
+		let a=t.at(i+1)
+		if a.tag==1 and at_devices_member(b:, t:, parent: devices, key: name)==i+1:
+			var j=i+2
+			while j<a.end:
+				if not at_devices_add(b:, t:, idx: j, key: i, inventory: true, ids: pool, last: b"", present: false, edit rows:): return 0xffffffffffffffff
+				j=t.at(j).end
+		i=a.end
+	if not at_devices_sort(b:, t:, edit rows:): return 0xffffffffffffffff
+	if framed: return at_devices_rows(b:, t:, rows:, edit d:)
+	return at_devices_result(code: 0, n: at_devices_encode(b:, t:, rows:, edit d:))

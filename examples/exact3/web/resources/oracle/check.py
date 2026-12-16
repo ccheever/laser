@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import script, regions
+import script, regions, shards, plans, walk
 import os, sys, json, platform, subprocess, shutil, re, shlex
 env=os.environ
 work=P(env['TMPDIR'])
@@ -52,8 +52,13 @@ def tests():
             test+=f'''\tif not buf.as_slice().eq_at(0,{lit(data)}): return false
 \treturn web_resource_each_runtime(source:, flat: {flat}, scoped: {scoped}, edit dst: buf.as_mut_slice().take_mut({n-1}))==-1
 '''
+        elif code<0:
+            test+=f'''\tvar why: FixedArray[u8,{len(data)}]=fixed_new()
+\tif web_resource_hook_error(reason: {-code}, edit dst: why.as_mut_slice())!={len(data)}: return false
+\treturn why.as_slice().eq_at(0,{lit(data)})
+'''
         else: test+='\treturn true\n'
-        yield test
+        yield test.replace('facets no_gc, fuel','facets fuel') if code<0 else test
     yield '''pub fn test_web_resources_bad_input() -> bool:
 \tfacets no_gc, fuel
 \tvar buf: FixedArray[u8,1]=fixed_new()
@@ -62,15 +67,48 @@ def tests():
 \treturn web_resource_each_runtime(source: b"", flat: 0, scoped: 2, edit dst: buf.as_mut_slice())==-3
 '''
 
+def laser_test(path, expected, reject=False):
+    result=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000',
+                          '--native-timeout-ms','3600000',reject=reject))
+    assert result['test_report_version']==2 and not result['entry_errors'],result
+    entry,=result['entries']
+    assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete',entry
+    assert len(entry['tests'])==expected and all(
+        t['status']==('failed' if reject else 'passed') for t in entry['tests']),entry
+    assert result['ok']==(not reject)
+    return result
+
 def main():
     global stage
-    base=P('vendor/base/006')
+    base=P('vendor/base/007')
     for p in base.glob('*.lsrk'):
-        assert p.read_bytes()==(web.parent/'base/snapshot/006'/p.name).read_bytes()
+        assert p.read_bytes()==(web.parent/'base/snapshot/007'/p.name).read_bytes()
+        print(p.name, 'matches snapshot 007', flush=True)
         shutil.copy(p,work)
+    # The plan reader certifies no_alloc through base_validate only within
+    # one module. Keep text and walk together for this isolated graph.
+    active=web/'active'
+    auth=(active/'auth.lsrk').read_text()
+    helper=auth[auth.index('fn web_active_index'):auth.index('@export_abi',auth.index('fn web_active_index'))]
+    parts=[(base/'text.lsrk').read_text()]
+    parts.extend((active/line).read_text() for line in (active/'order').read_text().splitlines()
+                 if line.startswith('vendor/plan/'))
+    parts.extend([helper,(active/'walk.lsrk').read_text()])
+    (work/'text.lsrk').write_text('\n'.join(parts))
+    shutil.copy(web/'shared/plan_view.lsrk',work)
     shutil.copy(web/'types.lsrk',work)
     shutil.copy(web/'routing/bytes.lsrk',work)
-    shutil.copy(web/'expressions/number_rows.lsrk',work)
+    expressions=web/'expressions'
+    (work/'number_rows.lsrk').write_text((expressions/'number_rows.lsrk').read_text()+'\n'+
+                                         (expressions/'expr_script.lsrk').read_text())
+    events=web/'events'
+    edits=(events/'edits.lsrk').read_text()
+    first=edits.index('@export_abi\npub fn web_events_hook_error(')
+    last=edits.index('@export_abi',first+1)
+    put=(events/'bytes.lsrk').read_text().split('fn web_events_copy(')[0]
+    diagnostic=(events/'diagnostic.lsrk').read_text().splitlines()
+    diagnostic.sort(key=lambda s: not s.startswith('from '))
+    (work/'diagnostic.lsrk').write_text('\n'.join(diagnostic)+'\n'+put+edits[first:last])
     sanitize=(web/'sanitize/sanitize.lsrk').read_text()
     start=sanitize.index('fn web_sanitize_append(')
     end=sanitize.index('@export_abi\npub fn web_escape_inline_style')
@@ -81,14 +119,19 @@ def main():
     (work/'expr_print.lsrk').write_text('from "text.lsrk" import base_validate\n'+form+put)
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
-    lines=body.splitlines()
+    body+='\n'+P('oracle/adapter/siblings.lsrk').read_text()
+    lines=body.replace('from "walk.lsrk"', 'from "text.lsrk"').splitlines()
     body='\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
     src.write_text(body)
+    if mode=='stage': return
     if mode!='replay':
         report['rustc']=run('rustc','--version').strip()
         harvest()
         script.harvest(work,run,mode)
         regions.harvest(work,run,mode)
+        shards.harvest(work,run,mode)
+        if mode in ('plans','integrate'):
+            stage['reference']=plans.collect(mode=='plans')
     if mode!='replay':
         for target in ['native64','wasm32']:
             result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -102,29 +145,27 @@ def main():
     if mode=='bench':
         shutil.copy('oracle/bench.rs',work)
         run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
-        samples=run(work/'bench')
+        samples=run('python3','-B','oracle/rss.py',work/'bench')
         print(samples)
         P('baseline.txt').write_text(samples)
         return
-    if mode=='integrate':
-        stage=report['integration']={'commands':[]}
-        try:
-            run('python3','-B','oracle/adapter/install.py')
-        finally:
-            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
-    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))
+    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))+list(shards.cases(lit))+list(plans.cases(lit))
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
-    result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
+    stage['plan_reference']=json.loads(P('oracle/plan-harvest.json').read_text())
+    stage['vectors']={f.stem:len(f.read_text().splitlines()) for f in sorted(P('oracle').glob('*.tsv'))}
+    result=laser_test(replay,len(cases))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
-    print(result,flush=True)
+    print({k:v for k,v in result.items() if k!='entries'},flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    faults=[('code==6:', 'code==16:', 'decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
+    faults=[('id: 52)==none','id: 53)==none','outlet()'),('selected[r]!=i','selected[r]==i','shell()'),('op>=53','op>53','pane()'),('ends[i]=used','ends[i]=0','inputs()'),('wanted: u32=34','wanted: u32=6','walk()'),('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
+            ('web_escape_inline_script(raw: scratch.take(as_u32(n)),','web_escape_inline_script(raw: scratch.take(as_u32(n)-1),','plan_quote_6'),
+            ('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
             ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
     changed=body
     selected=[]
@@ -133,10 +174,18 @@ def main():
         changed=changed.replace(old,new,1)
         selected.append(next(t for t in cases if 'test_web_resources_'+case+'(' in t or 'test_web_resources_'+case+' ->' in t))
     bad.write_text(changed+'\n'+'\n'.join(selected))
-    rejected=json.loads(run(laser,'test',bad,'--json','--pilot-fuel','200000000',reject=True))
+    rejected=laser_test(bad,len(faults),True)
     assert not rejected['ok'] and rejected['failed']==len(faults),rejected
     stage['mutations_refused']=len(faults)
     stage['faults']=faults
+    stage['bytecode']=walk.compare(work,run)
+    if mode=='integrate':
+        stage=report['integration']={'commands':[]}
+        try:
+            run('python3','-B','oracle/adapter/install.py')
+        finally:
+            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
+
 
 try:
     main()
@@ -144,4 +193,4 @@ except Exception as e:
     report['failure']=str(e)
     raise
 finally:
-    if mode in ('check','harvest','integrate'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('check','harvest','integrate','plans'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

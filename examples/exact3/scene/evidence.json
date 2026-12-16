@@ -1,8 +1,8 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rungs": {
     "1": [
       {
@@ -16,8 +16,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-native64.log",
-        "approved": 1706,
-        "residual": 1186
+        "approved": 1816,
+        "residual": 1271
       },
       {
         "stage": "verify-wasm32",
@@ -30,8 +30,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-wasm32.log",
-        "approved": 1706,
-        "residual": 1186
+        "approved": 1816,
+        "residual": 1271
       },
       {
         "stage": "build",
@@ -106,7 +106,7 @@
         ],
         "exit": 0,
         "log": "scene-wasm-run.log",
-        "passed": 64
+        "passed": 69
       }
     ],
     "2": [
@@ -155,11 +155,17 @@
           "$LASER",
           "test",
           "replay.lsrk",
-          "--target=native64"
+          "--target=native64",
+          "--json"
         ],
         "exit": 0,
         "log": "scene-replay.log",
-        "passed": 67,
+        "passed": 74,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "vector_groups": 28
       },
       {
@@ -173,13 +179,25 @@
         "log": "scene-compare.log",
         "matches": [
           "1000022 reorder results matched",
+          "12 sparse grid updates and 86052 frames matched",
           "400 grid updates and 13200 frames matched",
-          "1112064 Unicode White_Space answers matched",
+          "1112064 Unicode White_Space and upper/lower mappings matched",
           "2000600 role lookups and 1024 image styles matched",
-          "1000000 generated raw and base64 cases per EXGL, shadow and motion decoder matched",
+          "1000000 generated raw and base64 cases per EXGL, shadow and motion decoder and motion encoder matched",
           "44 retained navigation updates matched",
           "10000 producer transitions matched",
-          "10130 mask and node key pairs matched"
+          "10130 mask and node key pairs matched",
+          "105009 strided stack lookups and counts matched"
+        ],
+        "stack_builds": [
+          "5000 strided visits indexed by Rust in 221.373\u00b5s, K in 456.806\u00b5s",
+          "20000 strided visits indexed by Rust in 821.844\u00b5s, K in 5.059516ms",
+          "80000 strided visits indexed by Rust in 8.743035ms, K in 13.599086ms"
+        ],
+        "sparse_builds": [
+          "1024 sparse IDs, four K updates in 1.046551ms",
+          "4096 sparse IDs, four K updates in 4.649452ms",
+          "16384 sparse IDs, four K updates in 46.482762ms"
         ]
       },
       {
@@ -210,7 +228,38 @@
           "scene_effect_wire",
           "scene_producer_trace",
           "scene_table_bit",
-          "scene_node_key"
+          "scene_node_key",
+          "scene_apply",
+          "scene_collect_from_revision",
+          "scene_collect_pairs",
+          "scene_emit_layout",
+          "scene_encode_shadow",
+          "scene_feature_tables",
+          "scene_generate_exgl",
+          "scene_generate_motion",
+          "scene_generate_native",
+          "scene_generate_shadow",
+          "scene_grid_slot",
+          "scene_inert",
+          "scene_input_count",
+          "scene_layout",
+          "scene_measure_complete",
+          "scene_measure_request",
+          "scene_measure_rich",
+          "scene_native_trait",
+          "scene_positions",
+          "scene_present",
+          "scene_raising",
+          "scene_refresh",
+          "scene_resolve",
+          "scene_resolve_entries",
+          "scene_select_stack",
+          "scene_snapshot_covered_entry_roots",
+          "scene_sparse_frame",
+          "scene_sparse_update",
+          "scene_stack",
+          "scene_tier",
+          "scene_vector_select"
         ]
       },
       {
@@ -240,13 +289,13 @@
         ],
         "exit": 0,
         "log": "scene-mutation.log",
-        "rejected": 105,
+        "rejected": 130,
         "modules": {
-          "pixel_grid": 9,
+          "pixel_grid": 12,
           "entry_index": 5,
           "producer": 5,
           "read": 3,
-          "layout_source": 6,
+          "layout_source": 7,
           "native_source": 6,
           "tier": 6,
           "motion_source": 2,
@@ -256,17 +305,17 @@
           "vector_build": 7,
           "text": 3,
           "row_pairs": 11,
-          "presented_stack": 5,
+          "presented_stack": 9,
           "native_build": 2,
-          "shadow": 2,
-          "motion": 3,
+          "shadow": 4,
+          "motion": 8,
           "sides": 1,
-          "record_layout": 2,
+          "record_layout": 3,
           "codegen_layout": 1,
-          "walk_stub": 3,
-          "exgl": 4,
-          "symbol": 1,
-          "reorder_payload": 5,
+          "walk_stub": 4,
+          "exgl": 5,
+          "symbol": 2,
+          "reorder_payload": 11,
           "revision": 4
         }
       }
@@ -280,7 +329,7 @@
         ],
         "exit": 101,
         "log": "scene-integration.log",
-        "failure": "t snapshot::apply_refusal_tests::receipt_publication_refuses_removal_of_an_entry_node_or_outlet ... ok\ntest snapshot::apply_refusal_tests::seeded_skipping_ahead_validation_for_one_table_fails_refusal_check ... ok\ntest snapshot::apply_refusal_tests::seeded_stale_outlet_top_fails_the_rebuild_comparison ... ok\ntest snapshot::apply_tests::apply_10_row_change_cost_is_independent_of_retained_scene_size ... ok\ntest snapshot::apply_tests::clone_reference_counts_incoming_rows_without_installing_an_index ... ok\ntest snapshot::apply_tests::measuring_a_snapshot_clone_keeps_the_other_sample_independent ... ok\ntest snapshot::apply_tests::vector_hit_target_updates_and_removals_keep_their_table_identity ... ok\ntest snapshot::pixel_grid::tests::adjacent_edges_use_the_absolute_layout_position ... ok\ntest snapshot::pixel_grid::tests::delta_frames_match_the_absolute_edges_of_a_fresh_tree ... ok\ntest snapshot::pixel_grid::tests::only_moves_that_change_a_parent_fraction_revisit_its_descendants ... ok\ntest snapshot::tests::an_effect_only_apply_copies_no_retained_rows ... ok\ntest snapshot::tests::modal_group_covers_all_split_columns_and_keeps_descendant_and_fullscreen_in_modals ... ok\ntest snapshot::tests::split_column_resize_delta_updates_coverage_and_matches_reference ... ok\n\ntest result: ok. 37 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 20.27s\n\nerror: 3 targets failed:\n    `-p exact-painted --test pixels`\n    `-p exact-scene --lib`\n    `-p exact-scene --test cfg_matrix`\n",
+        "failure": "  |      ^^^^^^^^^\n\nwarning: `exact-scene-images` (lib) generated 16 warnings (run `cargo fix --lib -p exact-scene-images` to apply 2 suggestions)\nwarning: unused import: `crate::*`\n --> $TMPDIR/stock-facts.rs:1:5\n  |\n1 | use crate::*;\n  |     ^^^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-scene-images` (example \"scene_forwarding\") generated 1 warning (run `cargo fix --example \"scene_forwarding\" -p exact-scene-images` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.56s\n     Running `$TMPDIR/integration-target/debug/examples/scene_forwarding`\nsupplemental image adapter records 64\nobserved integration calls base_encode64 scene_authored scene_collect_pairs scene_decode_exgl scene_decode_exgl64 scene_decode_shadow scene_effect_wire scene_emit_layout scene_encode_exgl scene_encode_shadow scene_for_image scene_generate_exgl scene_generate_motion scene_generate_native scene_generate_shadow scene_grid_slot scene_index_finish scene_index_prepare scene_inert scene_input_count scene_motion scene_node_key scene_parse_reorder_drop_payload scene_positions scene_present scene_references_end scene_referring scene_role_error scene_snapshot_covered_entry_roots scene_sparse_frame scene_sparse_update scene_stack scene_table_bit scene_tier scene_vector_select\nintegration call audit passed\n",
         "counts": {
           "passed": 180,
           "failed": 5,
@@ -307,11 +356,54 @@
           "exact-scene-images",
           "exact-painted"
         ],
-        "cargo": "cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
+        "cargo": "cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests",
+        "calls": [
+          "base_encode64",
+          "scene_authored",
+          "scene_collect_pairs",
+          "scene_decode_exgl",
+          "scene_decode_exgl64",
+          "scene_decode_shadow",
+          "scene_effect_wire",
+          "scene_emit_layout",
+          "scene_encode_exgl",
+          "scene_encode_shadow",
+          "scene_for_image",
+          "scene_generate_exgl",
+          "scene_generate_motion",
+          "scene_generate_native",
+          "scene_generate_shadow",
+          "scene_grid_slot",
+          "scene_index_finish",
+          "scene_index_prepare",
+          "scene_inert",
+          "scene_input_count",
+          "scene_motion",
+          "scene_node_key",
+          "scene_parse_reorder_drop_payload",
+          "scene_positions",
+          "scene_present",
+          "scene_references_end",
+          "scene_referring",
+          "scene_role_error",
+          "scene_snapshot_covered_entry_roots",
+          "scene_sparse_frame",
+          "scene_sparse_update",
+          "scene_stack",
+          "scene_table_bit",
+          "scene_tier",
+          "scene_vector_select"
+        ],
+        "overlay_edits_rejected": 41,
+        "calls_verified": true
       }
     ]
   },
-  "audited_declarations": 302,
+  "base": {
+    "codec.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "audited_declarations": 323,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
     "navigation": {
@@ -325,9 +417,9 @@
       "sha256": "009ffa23e66dfa457e577608b50069338e4725d1d67b7cb1a0477fc30e21f099"
     },
     "payload": {
-      "cases": 74,
-      "bytes": 9780,
-      "sha256": "7ffbcb3f5da1d68a3d4299cf1d70cf1224e231a7578f4c909979d9db65e8cf97"
+      "cases": 87,
+      "bytes": 10366,
+      "sha256": "2ac4ef960236c0eb1de0e0e4aba7fab87273d33588eb9ac021037573b48bfd8a"
     },
     "roles": {
       "cases": 99,
@@ -356,9 +448,9 @@
       "sha256": "d30feb97278810afb5eac88f0cae20e8dda3bd124014c6c3eb5fbd369050ebd3"
     },
     "exgl": {
-      "cases": 94,
-      "bytes": 23962,
-      "sha256": "97ee672695cfa2253ab18d2733cd1224c0eca3446a8c04553e3adf0672ed9b14"
+      "cases": 97,
+      "bytes": 24312,
+      "sha256": "135009e309bed7903b122959d212a650d2edebd0e250dff237a0adcbbb7c757e"
     },
     "layouts": {
       "cases": 37,
@@ -377,32 +469,32 @@
       "sha256": "85f4b3dd654451ab53b42d5c2132319dc92445fb7b42d0a05e2369029118ee40"
     },
     "wire": {
-      "cases": 115,
+      "cases": 129,
       "shadow": 49,
-      "refusals": 77,
-      "motion": 66,
-      "bytes": 19370,
-      "sha256": "612c1bfa6e5a26e13f13c8a926b60f6033e81162f9050e21c1d6c80b28396309"
+      "refusals": 88,
+      "motion": 80,
+      "bytes": 21535,
+      "sha256": "5c2f4fd912d31ffadd1ec6c43b34149c1291b147f273fcc20f4ead60b0bbced3"
     },
     "pairs": {
-      "cases": 51,
-      "replacements": 47,
+      "cases": 57,
+      "replacements": 59,
       "indexed": 8,
       "requests": 19,
       "seeds": 4,
-      "measured": 2,
-      "bytes": 112476,
-      "sha256": "c1e064298519db15c7b05f453702abae474f8039d04b7c8dcd25751409987e57"
+      "measured": 5,
+      "bytes": 115868,
+      "sha256": "521b95cd328b299a8dd70e435c084f6bef414a909c37154c06331866441b637b"
     },
     "image_pairs": {
-      "cases": 51,
-      "replacements": 47,
+      "cases": 57,
+      "replacements": 59,
       "indexed": 8,
       "requests": 19,
       "seeds": 4,
-      "measured": 2,
-      "bytes": 112476,
-      "sha256": "4c28fd57afb4950c6d809fbf001aacd2db0320b91409510b24fc648cce8c4a94"
+      "measured": 5,
+      "bytes": 115868,
+      "sha256": "11260af68a727ee509a722368de70c2addc1fda001efb2f310e3082b675925e2"
     },
     "traits": {
       "cases": 261,
@@ -464,27 +556,27 @@
       "sha256": "9a104742878a5997c21930f5ad299e74d8ee6f28c602adb601d4f7ea515e002c"
     },
     "ui": {
-      "cases": 4,
-      "bytes": 26947,
-      "sha256": "ac518483bc6d264384cbe76968fe8cdce496ca067e73659f8201e5978d8e9f1f"
+      "cases": 6,
+      "bytes": 30186,
+      "sha256": "21e2ed18df7692f9cd8ad59ee1e177226e0662a12d741f01f3c2420a63e1ff9f"
     },
     "motion_source": {
-      "cases": 4,
-      "bytes": 45856,
-      "sha256": "9b8d5f8ebe64a42c4dab79cb243c292fe7d77967761693153c803df97db7a9c6"
+      "cases": 6,
+      "bytes": 68781,
+      "sha256": "9d5cc2d793bee4a6bfae97c2cc50c12cdf2b3e9ab22d31116ab600bdd8ab1c79"
     },
     "shadow_source": {
-      "cases": 6,
-      "bytes": 23086,
-      "sha256": "006d7873a176ca3dacf8638f143899cca53bdb7eafd8787a161a3c88c260d4e8"
+      "cases": 9,
+      "bytes": 34626,
+      "sha256": "61ddadfd6078d7d7d26d07a8b8f04dba6acbcd5715e6a7e0a0be184c71172dde"
     },
     "exgl_source": {
-      "cases": 6,
-      "bytes": 59934,
-      "sha256": "d86f47fd7e0285601e2b8659dcfe1f1908717afa0623b64207bf277a772fda0a"
+      "cases": 9,
+      "bytes": 89901,
+      "sha256": "77ea15917db34d47ae110aba0326d6f79d77962e22566171dbad69fe8e01a52a"
     }
   },
-  "replay_declarations": 379,
+  "replay_declarations": 406,
   "standalone_checks_passed": true,
   "row_vectors": {
     "scene/build.rs": [
@@ -602,9 +694,9 @@
   },
   "coverage": {
     "status": {
-      "partial": 8,
-      "complete": 15,
+      "partial": 16,
       "untouched": 18,
+      "complete": 7,
       "replayed": 5
     },
     "rung": {

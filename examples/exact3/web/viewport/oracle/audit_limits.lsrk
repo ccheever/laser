@@ -102,3 +102,124 @@ pub fn test_web_viewport_pointer_edges() -> bool:
 	nodes[2]=1
 	if web_viewport_lower(nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())!=0: return false
 	return mount[0]==0 and hidden[0]==0
+
+// The first advance may be the first byte. Still require exactly two.
+pub fn test_web_viewport_cursor_at_zero() -> bool:
+	facets fuel
+	let source=b"cursor=cursor.nextElementSibling;const old=new Map();for(const n of parent.children)old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);let cursor=parent.firstElementChild;for(const row of rows){let node=old.get(row.key);node.dataset.k=row.key;}cursor=cursor.nextElementSibling;"
+	var dst: FixedArray[u8,611]=fixed_new()
+	return web_viewport_list_emit(op: 3,flags: 15,id: 0,source:,extra: b"",edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_viewport_density_and_scheme() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var m: FixedArray[u32,13]=fixed_new()
+	m[0]=2
+	m[6]=4
+	m[8]=16
+	m[9]=1
+	m[10]=3
+	m[11]=16
+	m[12]=18
+	let names=b"devicePixelRatioprefersColorScheme"
+	let n=web_viewport_row(op: 16,flags: 0,id: 0,source: names,extra: b"",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	if web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"[null,\"light\"]",start: 0)<0: return false
+	if web_viewport_find(s: dst.as_slice().take(as_u32(n)),anchor: b"i===1?(n==='light'||n==='dark'):",start: 0)<0: return false
+	m[6]=2
+	let k=web_viewport_row(op: 16,flags: 0,id: 0,source: names,extra: b"",meta: m.as_slice(),edit dst: dst.as_mut_slice())
+	if k<=0: return false
+	let required=dst.as_slice().take(as_u32(k))
+	return web_viewport_find(s: required,anchor: b"[1,\"light\"]",start: 0)>=0 and web_viewport_find(s: required,anchor: b"n===null",start: 0)<0
+
+pub fn test_web_viewport_owner_limits() -> bool:
+	facets fuel
+	var owners: FixedArray[u32,2]=fixed_new()
+	var regions: FixedArray[u32,12]=fixed_new()
+	var roots: Arena[u32]=arena_new(0)
+	if web_viewport_branch(nodes: owners.as_slice().take(0),regions: regions.as_slice(),owners: owners.as_slice(),arm: 2,edit roots:): return false
+	// Malformed shared child. The third visit exceeds the two-arm bound.
+	for i in 0..<2:
+		regions[i*6]=1
+		regions[i*6+2]=1
+		regions[i*6+3]=1
+		regions[i*6+4]=1
+	return not web_viewport_branch(nodes: owners.as_slice().take(0),regions: regions.as_slice(),owners: owners.as_slice(),arm: 0,edit roots:)
+
+pub fn test_web_viewport_column_lengths() -> bool:
+	facets fuel
+	var offsets: FixedArray[u32,4]=fixed_new()
+	var uses: FixedArray[u32,1]=fixed_new()
+	var marks: FixedArray[u8,1]=fixed_new()
+	if web_viewport_bake(available: b"",offsets: offsets.as_slice().take(2),refs: offsets.as_slice(),edit uses: uses.as_mut_slice(),edit bake: marks.as_mut_slice())!=-3: return false
+	if web_viewport_bake(available: b"\x00",offsets: offsets.as_slice().take(2),refs: offsets.as_slice(),edit uses: uses.as_mut_slice(),edit bake: marks.as_mut_slice().tail_mut(1))!=-3: return false
+	if web_viewport_bake(available: b"\x00",offsets: offsets.as_slice(),refs: offsets.as_slice(),edit uses: uses.as_mut_slice(),edit bake: marks.as_mut_slice())!=-3: return false
+	var data: FixedArray[u8,6]=fixed_new()
+	let a=b"\x01\x01"
+	if web_viewport_choices(id: 0,fine: a,coarse: a,none: a,edit ends: offsets.as_mut_slice(),edit ready: marks.as_mut_slice().tail_mut(1),edit data: data.as_mut_slice())!=-3: return false
+	if web_viewport_choices(id: 0,fine: a,coarse: a,none: a,edit ends: offsets.as_mut_slice().tail_mut(1),edit ready: marks.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	marks[0]=1
+	if web_viewport_choices(id: 0,fine: b"",coarse: b"",none: b"",edit ends: offsets.as_mut_slice(),edit ready: marks.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	if marks[0]!=0: return false
+	var span: FixedArray[u32,2]=fixed_new()
+	if web_viewport_choice(id: 1,sample: 0,used: 6,ends: offsets.as_slice(),ready: marks.as_slice(),edit span: span.as_mut_slice()): return false
+	marks[0]=1
+	offsets[1]=2
+	return not web_viewport_choice(id: 0,sample: 3,used: 6,ends: offsets.as_slice(),ready: marks.as_slice(),edit span: span.as_mut_slice())
+
+// A single-region query must leave every other region's row unchanged.
+// Reject each undersized borrowed column before scanning any ancestor.
+pub fn test_web_viewport_region_bounds() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var ancestors: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	let pitch=b"\x00"
+	let none=web_view_none()
+	regions[1]=none
+	regions[2]=none
+	regions[11]=none
+	regions[12]=none
+	tags[3]=1
+	for i in 0..<6:
+		flags[0]=1
+		flags[1]=1
+		var nf: u32=0
+		var np: u32=1
+		var nt: u32=4
+		var mode=none
+		if i==0: nf=1
+		if i==1: np=0
+		if i==2: nt=3
+		if i==3: mode=0
+		if i==4: mode=1
+		let rc=web_viewport_lists(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),tags: tags.as_slice().take(nt),pitch: pitch.take(np),platforms: true,mode:,edit ancestors: ancestors.as_mut_slice(),edit flags: flags.as_mut_slice().tail_mut(nf))
+		if i<3:
+			if rc!=-3 or flags[0]!=1 or flags[1]!=1: return false
+		else:
+			if rc!=0: return false
+			if i==3 and (flags[0]!=0 or flags[1]!=1): return false
+			if i==4 and (flags[0]!=1 or flags[1]!=0): return false
+			if i==5 and (flags[0]!=0 or flags[1]!=0): return false
+	return true
+
+// With no branches, later work cannot independently reject a surplus
+// owner word. The visibility input check must do so before clearing it.
+pub fn test_web_viewport_owner_shape() -> bool:
+	facets fuel
+	var tags: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ins: FixedArray[u64,1]=fixed_new()
+	var bodies: FixedArray[u64,1]=fixed_new()
+	var sites: FixedArray[u32,1]=fixed_new()
+	var branches: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var hidden: FixedArray[u32,1]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	owners[0]=7
+	let empty=tags.as_slice().take(0)
+	let rc=web_viewport_visibility(nodes: empty,regions: empty,arms: empty,bindings: empty,baked: empty,tags: tags.as_slice(),local: empty,surfaces: b"",marked: b"",component: b"",choices: b"",data: b"",derives: bodies.as_slice().take(0),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice(),edit sites: sites.as_mut_slice().tail_mut(1),edit branches: branches.as_mut_slice().tail_mut(1),edit owners: owners.as_mut_slice(),edit hidden: hidden.as_mut_slice().tail_mut(1),edit mount: mount.as_mut_slice().tail_mut(1))
+	return rc==-3 and owners[0]==7

@@ -33,6 +33,76 @@ fn cp_clock_generated_text() {
         let mut rows = [0; 14];
         let mut data = [0; 320];
         let mut meta = [0; 4];
+        // A page boundary can split a scalar. Compare the raw common
+        // prefix with Rust before any UTF-8 conversion.
+        let right = match (i / 16) % 4 {
+            0 => bytes,
+            1 => &bytes[..bytes.len() / 2],
+            2 => b"UTC".as_slice(),
+            _ => b"".as_slice(),
+        };
+        let mut mismatch = [0; 2];
+        let mut tail = [0; 704];
+        let width = 1 + (seed as usize % 63);
+        for start in (0..bytes.len().max(right.len())).step_by(width) {
+            let a = &bytes[start.min(bytes.len())..(start + width).min(bytes.len())];
+            let b = &right[start.min(right.len())..(start + width).min(right.len())];
+            assert_eq!(
+                k::cp_clocks_context_chunk(a, b, &mut mismatch, &mut tail),
+                Ok(0),
+                "chunk {i} {bytes:?} {right:?} at {start}"
+            );
+        }
+        let suffix = bytes.strip_prefix(right);
+        assert_eq!(
+            mismatch[1] == 0,
+            suffix.is_some(),
+            "prefix {i} {bytes:?} {right:?}"
+        );
+        if let Some(value) = suffix {
+            assert_eq!(
+                &tail[..mismatch[0] as usize],
+                value,
+                "tail {i} {bytes:?} {right:?}"
+            );
+        }
+        let mut sample = [0; 14];
+        sample[0] = 1;
+        sample[2] = 1;
+        sample[10] = 1;
+        let mut events = [0; 7];
+        assert_eq!(
+            k::cp_clocks_stage_stream(
+                &mut sample,
+                &mut data,
+                &mut events,
+                now,
+                &meta,
+                &meta,
+                &mismatch,
+                &tail,
+                true
+            ),
+            Ok(0),
+            "stage {i} {bytes:?} {right:?}"
+        );
+        assert_eq!(
+            events[0],
+            u64::from(bytes != right),
+            "effects {i} {bytes:?} {right:?}"
+        );
+        let mut message = [0; 140];
+        let expected = [b"timer boot: ".as_slice(), bytes].concat();
+        assert_eq!(
+            k::cp_clocks_boot_error(bytes, &mut message),
+            Ok(expected.len() as u64),
+            "diagnostic length {i} {bytes:?}"
+        );
+        assert_eq!(
+            &message[..expected.len()],
+            expected,
+            "diagnostic {i} {bytes:?}"
+        );
         let mut ctx = [0; 132];
         let status = k::cp_time_context(
             false,
@@ -144,4 +214,81 @@ fn cp_clock_generated_math() {
         count += 1;
     }
     println!("GENERATED math {count} differences {diffs:?} maximum_bit_distance {distances:?}");
+}
+
+// Apply the same writes to a BTreeMap and to the public K staging ABI.
+// Recycle slot numbers across generations and check publication ordering,
+// payload, text and implicit ancestor removals at the end of each batch.
+#[test]
+fn cp_clock_generated_slots() {
+    use crate::clock_abi as k;
+    let mut seed = 41u64;
+    let mut model = BTreeMap::new();
+    let mut count = 0;
+    let mut rows = vec![0; 1 + 13 * 1024];
+    let mut data = vec![0; 320 * 1024];
+    let mut effects = vec![0; 1 + 6 * 1024];
+    let mut erasures = 0;
+    for batch in 0..1024 {
+        for _ in 0..1024 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let slot = (seed >> 32) & 255;
+            let generation = (seed >> 48) & 3;
+            let id = (generation << 32) | slot;
+            let dt = (seed % 28) as f64 * 86400000.;
+            if seed >> 63 == 0 {
+                erasures += usize::from(model.remove(&(slot, generation)).is_some());
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 3, false, 0, b""),
+                    Ok(0)
+                );
+            } else {
+                model.insert((slot, generation), dt);
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 0, true, 0, b"time"),
+                    Ok(0)
+                );
+                assert_eq!(
+                    k::cp_live_times_write(&mut rows, &mut data, id, 1, true, dt.to_bits(), b""),
+                    Ok(0)
+                );
+            }
+            count += 1;
+            assert_eq!(rows[0], model.len() as u64);
+        }
+        let mut cursor = [0; 3];
+        let mut keep = false;
+        while k::cp_clocks_prune(&mut rows, &mut data, &mut cursor, keep).unwrap() == 1 {
+            let slot = cursor[2] & 0xffff_ffff;
+            let generation = cursor[2] >> 32;
+            keep = (slot + batch) % 17 != 0;
+            if !keep {
+                assert!(model.remove(&(slot, generation)).is_some());
+            }
+        }
+        assert_eq!(cursor[0], 2);
+        assert_eq!(
+            k::cp_live_times_stage(&mut rows, &mut data, &mut effects, 0., 0., 0., false),
+            Ok(0)
+        );
+        assert_eq!(rows[0], model.len() as u64);
+        for (i, (&(slot, generation), &dt)) in model.iter().enumerate() {
+            assert_eq!(rows[1 + 13 * i], (generation << 32) | slot);
+            assert_eq!(rows[4 + 13 * i], dt.to_bits());
+            let want = english(&TimeRequest {
+                datetime: dt,
+                now: 0.,
+                format: "date-medium",
+                locale: "en-US",
+                time_zone: "UTC",
+                utc_offset: 0.,
+            })
+            .unwrap();
+            assert_eq!(
+                &data[320 * i..320 * i + rows[9 + 13 * i] as usize],
+                want.as_bytes()
+            );
+        }
+    }
+    println!("GENERATED slots {count} matched {erasures} explicit removals");
 }

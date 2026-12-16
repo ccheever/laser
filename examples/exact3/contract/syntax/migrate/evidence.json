@@ -1,0 +1,295 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sources": {
+    "ids.lsrk": "f4662b10486922a88afe2506de89e2007b0ade65f6d80d2174a86560a8ebb785",
+    "repairs.lsrk": "dbf74285c8b64a32865f09d8b99f5f7aaab9e629aa7e351921771585b9f11632",
+    "driver.lsrk": "5017904718c360cf77d390a8487dc288371a65f087a04a035f6cf9d12fb57f87",
+    "list.lsrk": "9269d1c8a7bf52daac24fabf0c82fd009a7b7bbb4b0a2f7e653b92574ddbf9ec",
+    "scale.lsrk": "6ddaa615d11cf0b48dc25ff51355b56306ce1828ff446226b2174aac6eba7e05",
+    "placement.lsrk": "d3d9b0c6bf0c6835e45640525ab922f6275b6efc38c03edb4179aab3f88a5433",
+    "paint.lsrk": "2f665fe08e67866e2b0c95287e18cb9c139a63d77213de59678e98bf33789306",
+    "press.lsrk": "36bdc45918c1aba9420f6d2ef59bfeacbe43ec0d23a3fab5f403712d8f33f67d"
+  },
+  "rung1": {
+    "commands": [
+      "python3 ../oracle/join.py . lex tree members cursor migrate",
+      "python3 oracle/focus.py joined.lsrk --abi >migration.lsrk",
+      "laser verify migration.lsrk --lean --target=native64",
+      "laser build migration.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libmigration.a",
+      "laser build migration.lsrk --lean --release --target=wasm32",
+      "laser build graph.lsrk --lean --release --target=wasm32"
+    ],
+    "approved": 528,
+    "residual": 511,
+    "total": 1039,
+    "wasm_bytes": 97523,
+    "focused_sha256": "3ae98c45c7b71ebf68d3ec4db3ffce746f0540cf690622600db910eb435b2ea8",
+    "graph_sha256": "d22dfa133b4f4861eaf7550b4b9e6de42d432d84c89e3fd35b448d44cf53e693",
+    "modules": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/text.lsrk",
+      "vendor/base/radix.lsrk",
+      "vendor/base/number.lsrk",
+      "shared.lsrk",
+      "lex/grammar_table.lsrk",
+      "lex/text.lsrk",
+      "lex/lib.lsrk",
+      "lex/debug_ranges.lsrk",
+      "lex/type_display.lsrk",
+      "lex/lex_raw.lsrk",
+      "lex/literals.lsrk",
+      "lex/rows.lsrk",
+      "lex/cook.lsrk",
+      "lex/lexer.lsrk",
+      "lex/queries.lsrk",
+      "tree/state.lsrk",
+      "tree/spelling.lsrk",
+      "tree/schema.lsrk",
+      "tree/store.lsrk",
+      "tree/controls.lsrk",
+      "tree/collections.lsrk",
+      "tree/vnext.lsrk",
+      "tree/merge.lsrk",
+      "tree/ast.lsrk",
+      "tree/transfer.lsrk",
+      "members/tool.lsrk",
+      "members/idioms.lsrk",
+      "members/test_steps.lsrk",
+      "members/params.lsrk",
+      "members/anatomy.lsrk",
+      "members/members.lsrk",
+      "members/payload.lsrk",
+      "shared/session.lsrk",
+      "shared/locations.lsrk",
+      "shared/edits.lsrk",
+      "shared/occurrences.lsrk",
+      "cursor/parser.lsrk",
+      "cursor/blocks.lsrk",
+      "cursor/declarations.lsrk",
+      "cursor/names.lsrk",
+      "cursor/cst_build.lsrk",
+      "cursor/cst.lsrk",
+      "cursor/migration.lsrk",
+      "cursor/resolution.lsrk",
+      "cursor/attributes.lsrk",
+      "cursor/signatures.lsrk",
+      "cursor/nodes.lsrk",
+      "cursor/statements.lsrk",
+      "cursor/branches.lsrk",
+      "cursor/matches.lsrk",
+      "cursor/side.lsrk",
+      "cursor/entry_session.lsrk",
+      "cursor/extent_loan.lsrk",
+      "migrate/ids.lsrk",
+      "migrate/repairs.lsrk",
+      "migrate/driver.lsrk",
+      "migrate/list.lsrk",
+      "migrate/scale.lsrk",
+      "migrate/placement.lsrk",
+      "migrate/paint.lsrk",
+      "migrate/press.lsrk"
+    ]
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-syntax",
+      "./capture",
+      "./inputs",
+      "./compare verify",
+      "./compare generate",
+      "python3 oracle/skip.py test",
+      "laser test replay.lsrk --json --pilot-fuel 200000000",
+      "node oracle/wasm.js migration.wasm",
+      "node oracle/wasm.js graph.wasm",
+      "kmutate FILE --root . --run \"python3 -B oracle/mutant.py\" --max 2 --seed 1741"
+    ],
+    "harvested": 132,
+    "cases": 29,
+    "calls_sha256": "0549e474a6a7bb605a1fee79e3c916bdfbca29095a0b8fd1b23c2fe83820c00e",
+    "observed_sha256": "e7da18dd3c96655ed98e1369f5533643efec44cc7933d878d5f088dd12dd88f6",
+    "replay_sha256": "328395ac7294cfe449a0cf391f2c9a2b32a6b081185d09b2452be3ae835903cf",
+    "compared": 132,
+    "generated_per_public_entry": 1000000,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 443,
+    "wasm": 440,
+    "graph_wasm": 440,
+    "bypasses_refused": [
+      "cs_is_retired",
+      "cs_is_slate_legacy",
+      "cs_apply_edits",
+      "cs_retired_edits",
+      "cs_migrate",
+      "cs_mg_press"
+    ],
+    "mutations_refused": 16,
+    "mutations": [
+      {
+        "file": "ids.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "cs_p_exact_id(id:, word: b\"syntax-legacy-shape\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if cs_p_exact_id(id:, word: b\"syntax-legacy-shape\"): return true"
+      },
+      {
+        "file": "ids.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "cs_p_exact_id(id:, word: b\"syntax-legacy-fn-return\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if cs_p_exact_id(id:, word: b\"syntax-legacy-fn-return\"): return true"
+      },
+      {
+        "file": "repairs.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "clip",
+        "became": "false",
+        "result": "refused",
+        "source": "if clip: return src.len"
+      },
+      {
+        "file": "repairs.lsrk",
+        "line": "93",
+        "class": "1",
+        "was": "not cs_mg_edit(src:, spans:, text:, clip: false, edit rows:)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not cs_mg_edit(src:, spans:, text:, clip: false, edit rows:): return CS_NONE"
+      },
+      {
+        "file": "driver.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "n>=keep.len",
+        "became": "true",
+        "result": "refused",
+        "source": "if n>=keep.len: return CS_NONE"
+      },
+      {
+        "file": "driver.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if n==0: return CS_MG_REPAIR"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while first<t.len:"
+      },
+      {
+        "file": "list.lsrk",
+        "line": "105",
+        "class": "1",
+        "was": "cs_mg_name(text:, data: a, i:, word: b\"class\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if cs_mg_name(text:, data: a, i:, word: b\"class\"): return true"
+      },
+      {
+        "file": "scale.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "k<o.len and o[k]==0",
+        "became": "false",
+        "result": "refused",
+        "source": "while k<o.len and o[k]==0:"
+      },
+      {
+        "file": "scale.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "r.reason==5",
+        "became": "false",
+        "result": "refused",
+        "source": "if r.reason==5: n=cs_bytes(edit dst:, pos: n, src: b\"\\x60 writes \\x60scale\\x60\")"
+      },
+      {
+        "file": "placement.lsrk",
+        "line": "59",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while i<paints.len:"
+      },
+      {
+        "file": "placement.lsrk",
+        "line": "107",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while i<end:"
+      },
+      {
+        "file": "paint.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "cs_mg_property(row)==3",
+        "became": "false",
+        "result": "refused",
+        "source": "if cs_mg_property(row)==3:"
+      },
+      {
+        "file": "paint.lsrk",
+        "line": "128",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if paints.len==0: return 0"
+      },
+      {
+        "file": "press.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while h<o.len:"
+      },
+      {
+        "file": "press.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "not contexts.push(child)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not contexts.push(child): return CS_NONE"
+      }
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p contract-syntax -p contract-lower"
+    ],
+    "tests": {
+      "contract-syntax": 167,
+      "contract-lower": 205
+    },
+    "migration_cases": 29,
+    "adapter": {
+      "bridge.rs": "2226886e60174005122eaf2e66ad0923761080235749cc605b8e8e9b7eee284d",
+      "document.rs": "7ddff93f73de40bba9a07c75196582c4605a811892cdd77e4531604d1bb67feb",
+      "press.rs": "b25d4c47fb71bc00466eba881f91556868e7df8f0e9ef06346eb56337c206722"
+    }
+  }
+}

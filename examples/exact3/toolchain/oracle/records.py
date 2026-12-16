@@ -26,17 +26,25 @@ def sources(declarations):
                 terms.append((field,v))
             args=', '.join(f'{k}: {v}' for k,v in terms)
             if who=='xtc_records_local':
-                body+=f'\tlet row{n}=xtc_pass{n}({record}({args}))\n'
+                body+=f'\tvar row{n}=xtc_pass{n}({record}({args}))\n'
             else:
                 body+=f'\tlet row{n}={record}({args})\n'
             for k,v in terms:
                 body+=f'\tif row{n}.{k}!={v}: return false\n'
+            if who=='xtc_records_local':
+                body+=f'\tif not xtc_edit{n}(edit r: row{n}): return false\n'
+                for j,(k,_) in enumerate(terms):
+                    body+=f'\tif row{n}.{k}!={j+1}: return false\n'
         return body+'\treturn true\n'
     peer=imports+'\n'+consumer('xtc_records_peer',1)
     passes=[]
     for n,record in enumerate(rows):
         peer+=f'\npub fn xtc_pass{n}(r: {record}) -> {record}:\n\tfacets no_gc, fuel\n\treturn r\n'
-        passes.append('xtc_pass'+str(n))
+        peer+=f'\npub fn xtc_edit{n}(edit r: {record}) -> bool:\n\tfacets no_gc, fuel\n'
+        for j,(k,_) in enumerate(rows[record]):
+            peer+=f'\tr.{k}={j+1}\n'
+        peer+='\treturn true\n'
+        passes.extend(['xtc_pass'+str(n),'xtc_edit'+str(n)])
     app=imports+'from "peer.lsrk" import xtc_records_peer, '+', '.join(passes)+'\n\n'+consumer('xtc_records_local',64)
     app+='\n@export_abi\npub fn test_xtc_shared() -> bool:\n\tfacets no_gc, fuel\n\treturn xtc_records_local() and xtc_records_peer()\n'
     return rows,peer,app
@@ -64,6 +72,62 @@ def probe(root,work):
     log=call(laser,'test','consumer.lsrk')
     assert '1/1 passed' in log, log[-1200:]
     result['three_arm']=True
+    result['edited']=len(rows)
+    # Use the same imported row and sibling copy for K-local and host storage.
+    imports='from "types.lsrk" import '+', '.join(rows)+'\n'
+    copies=imports
+    tables=imports+'from "copies.lsrk" import '+', '.join('xtc_copy'+str(n) for n in range(len(rows)))+'\n'
+    for n,r in enumerate(rows):
+        signature=f'(src: Slice[{r}],edit dst: Slice[{r}]) -> bool:\n\tfacets no_gc, fuel\n'
+        copies+=f'\npub fn xtc_copy{n}'+signature+'\tif src.len==0 or dst.len==0: return false\n\tdst[0]=src[0]\n\treturn true\n'
+        tables+=f'\n@export_abi\npub fn xtc_table{n}'+signature+f'\treturn xtc_copy{n}(src:,edit dst:)\n'
+    # Read both rows once the mutable loan ends. Use a private
+    # local per type so the frame limits apply to one three-row trial.
+    arrays=imports+'from "copies.lsrk" import '+', '.join('xtc_copy'+str(n) for n in range(len(rows)))+'\n'
+    for n,(r,fields) in enumerate(rows.items()):
+        args=', '.join(f'{k}: {-(i+1) if kind.startswith("i") else i+1}'
+                       for i,(k,kind) in enumerate(fields))
+        arrays+=f"""
+fn local_{n}() -> bool:
+    facets no_gc, fuel
+    var src:FixedArray[{r},1]=fixed_new()
+    var dst:FixedArray[{r},2]=fixed_new()
+    src[0]={r}({args})
+    if not xtc_copy{n}(src:src.as_slice(),edit dst:dst.as_mut_slice()): return false
+"""
+        for field,_ in fields:
+            arrays+=f'    if dst[0].{field}!=src[0].{field} or dst[1].{field}!=0: return false\n'
+        arrays+='    return true\n'
+    arrays+='\n@export_abi\npub fn test_local_rows() -> bool:\n    facets no_gc, fuel\n'
+    arrays+=''.join(f'    if not local_{n}(): return false\n' for n in range(len(rows)))
+    (work/'arrays.lsrk').write_text((arrays+'    return true\n').replace('    ','\t'))
+    (work/'copies.lsrk').write_text(copies)
+    log=call(laser,'test','arrays.lsrk')
+    assert '1/1 passed' in log, log[-1200:]
+    result['local_row_copies']=len(rows)
+    (work/'tables.lsrk').write_text(tables)
+    call(laser,'check','tables.lsrk')
+    result['row_signatures_checked']=len(rows)
+    call(laser,'build','tables.lsrk','--release','--lean','--emit-abi','.','--static-lib','libtables.a')
+    driver=['mod tables;', 'use tables::*;', 'fn main() {']
+    for n,(r,fields) in enumerate(rows.items()):
+        args=', '.join(f'{k}: {-(i+1) if kind.startswith("i") else i+1}'
+                       for i,(k,kind) in enumerate(fields))
+        driver.extend([
+            f'let row = {r} {{ {args} }};',
+            f'let blank = {r}::default();',
+            'let mut dst = [blank, blank];',
+            f'assert!(!xtc_table{n}(&[], &mut dst).unwrap());',
+            f'assert!(!xtc_table{n}(&[row], &mut []).unwrap());',
+            'assert_eq!(dst, [blank, blank]);',
+            f'assert!(xtc_table{n}(&[row, blank], &mut dst).unwrap());',
+            'assert_eq!(dst, [row, blank]);',
+        ])
+    (work/'loans.rs').write_text('\n'.join(driver+['}'])+'\n')
+    call('rustc','--edition=2021','loans.rs','-L','.','-l','static=tables','-o','loans')
+    call('./loans')
+    result['native_row_copies']=len(rows)
+    result['empty_row_refusals']=2*len(rows)
     call(laser,'build','consumer.lsrk','--release','--lean','--static-lib','records.a')
     if shutil.which('wasm-ld') and shutil.which('node'):
         call(laser,'build','consumer.lsrk','--release','--lean','--target=wasm32','-o','records.wasm')
@@ -74,6 +138,11 @@ if(m.laser_test_xtc_shared(pos)!==0 || new Uint8Array(m.memory.buffer)[pos]!==1)
 """)
         call('node','records.js')
         result['wasm32']=True
+        call(laser,'build','arrays.lsrk','--release','--lean','--target=wasm32','-o','arrays.wasm')
+        arrays_js=(work/'records.js').read_text().replace('records.wasm','arrays.wasm').replace('laser_test_xtc_shared','laser_test_local_rows')
+        (work/'arrays.js').write_text(arrays_js)
+        call('node','arrays.js')
+        result['wasm_local_row_copies']=len(rows)
     return result
 
 if __name__=='__main__':

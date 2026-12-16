@@ -85,8 +85,38 @@ assert f"{replays['roll']} rolls and {replays['block']} blocks" in text('wasm.lo
 assert f"{replays['addresses']} additional" in text('wasm.log')
 mutants = int(re.fullmatch(r'rejected (\d+) mutations', text('mutations.log'))[1])
 assert mutants > 0
+graph_checks = re.search(r'(\d+)/(\d+) passed', text('record-graph/native.log'))
+assert graph_checks and graph_checks[1] == graph_checks[2] and int(graph_checks[1]) > 0
+graph_edits = re.fullmatch(r'Wasm matched (\d+) nested cue edits', text('record-graph/wasm.log'))
+assert graph_edits and int(graph_edits[1]) > 0
 bypasses = read('bypass/refused.json')
 assert bypasses and all(v for v in bypasses.values())
+assert {'gs_allocator_matches', 'gs_listed_slot'} <= bypasses.keys()
+for method in ('new','create','append','take','read'):
+    assert bypasses['owner_'+method] == 'paged_breaks'
+for method in ('new','create','admit','finish'):
+    assert bypasses['stage_owner_'+method] == 'staging_keys'
+assert Path('stage-owner/stage_owner.lsrk').read_bytes().endswith((g/'world/stage_owner.lsrk').read_bytes())
+assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsrk')
+for method in ('new','create','add','find'):
+    assert bypasses['column_owner_'+method] == 'staging_keys'
+assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.lsrk')
+for method in ('new','create','register','slot'):
+    assert bypasses['list_owner_'+method] == 'resource_refusals'
+assert bypasses['gs_listed_slot'] == 'resource_refusals'
+for method in ('new','create','register','read','set','swap','cache'):
+    assert bypasses['cell_owner_'+method] == 'resource_cells'
+assert Path('cell-owner/cell_owner.lsrk').read_bytes().endswith((g/'world/cell_owner.lsrk').read_bytes())
+for method in ('new','create','register','open','close'):
+    assert bypasses['guard_owner_'+method] == 'resource_refusals'
+assert bypasses['gc_resource_open'] and bypasses['gc_resource_close'] == 'resource_refusals'
+assert Path('guard-owner/guard_owner.lsrk').read_bytes().endswith((g/'world/guard_owner.lsrk').read_bytes())
+assert Path('list-owner/list_owner.lsrk').read_bytes().endswith((g/'world/list_owner.lsrk').read_bytes())
+for method in ('new','create','take','give'):
+    assert bypasses['scratch_owner_'+method] == 'nested_scratch'
+for method in ('start','begin','snapshot'):
+    assert bypasses['scratch_owner_'+method] == 'scratch_epochs'
+assert Path('scratch-owner/scratch_owner.lsrk').read_bytes().endswith((g/'world/scratch_owner.lsrk').read_bytes())
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
@@ -104,12 +134,201 @@ if 'delivery' in groups:
         'skipped_bindings_refused': skipped,
         'bridge_sha256': digest(g/'delivery/oracle/adapter/names.rs'),
     }
+
+
+def shared_checks():
+    from test_report import verified
+    reports = {}
+    for driver in sorted((g/'shared').glob('*_test.lsrk')):
+        name = driver.stem.removesuffix('_test')
+        assert digest(driver) == digest(Path('shared')/driver.name)
+        names = verified(driver.name, f'shared/{name}.tests.json')
+        count = len(names)
+        assert text(f'shared/{name}.run').splitlines()[0] == f'{name} Wasm passed {count} imported tests'
+        targets = {}
+        for target, suffix in [('native64', 'native'), ('wasm32', 'build')]:
+            match = re.search(r'LEAN (\d+)/(\d+)', text(f'shared/{name}.{suffix}'))
+            approved, total = map(int, match.groups())
+            assert total >= approved
+            targets[target] = dict(approved=approved, total=total, residual=total-approved)
+        reports[name] = dict(three_arm=count, names=names, wasm=count, lean=targets,
+                             sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
+    assert reports['look']['three_arm'] >= 5
+
+    def verify_trace(name, tests_min, metric, expected, description, prefix=None, reference_name=None):
+        assert reports[name]['three_arm'] >= tests_min
+        if prefix is None:
+            prefix = name + '-'
+            reference, actual = prefix+'rust.txt', prefix+'k.txt'
+        else:
+            reference, actual = prefix+'reference.txt', prefix+'actual.txt'
+        checked = digest(g/'oracle/base'/((reference_name or name)+'.txt'))
+        assert checked == digest(reference) == digest(actual)
+        refused = []
+        for fault in ('skip', 'replace'):
+            assert checked != digest(prefix+fault+'.txt')
+            refused.append(fault)
+        observed = len(text(reference).splitlines())
+        assert observed == expected
+        assert f'Wasm matched {observed} Rust {description}' in text(f'shared/{name}.run')
+        reports[name][metric] = observed
+        reports[name].update(trace_sha256=checked, refused=refused)
+
+    verify_trace('payload', 5, 'bytes', 160, 'resource observations')
+    verify_trace('declaration', 3, 'words', 144, 'declaration observations')
+    verify_trace('calls', 3, 'words', 528, 'setup and tick observations')
+    verify_trace('registration', 3, 'words', 128, 'registration observations')
+    verify_trace('rebuild', 3, 'words', 72, 'rebuild observations')
+    verify_trace('presentation', 3, 'words', 228, 'presentation observations')
+    verify_trace('pending', 4, 'words', 72, 'pending observations')
+    verify_trace('typed', 2, 'words', 144, 'typed observations')
+    verify_trace('instance', 2, 'cases', 576, 'owner comparisons')
+    verify_trace('capability', 2, 'words', 120, 'capability observations')
+    verify_trace('capwire', 2, 'words', 300, 'capability wire observations')
+    verify_trace('columnkind', 2, 'words', 240, 'column kind observations')
+    assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
+    verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
+    assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('held', 4, 'words', 64, 'held observations')
+    assert digest(g/'oracle/base/held-input.txt') == digest('held-input.txt')
+    verify_trace('maker', 3, 'words', 62, 'maker observations')
+    assert digest(g/'oracle/base/maker-input.txt') == digest('maker-input.txt')
+    verify_trace('anchors', 4, 'words', 608, 'anchors observations')
+    assert digest(g/'oracle/base/anchors-input.txt') == digest('anchors-input.txt')
+    verify_trace('actions', 3, 'words', 180, 'actions observations')
+    assert digest(g/'oracle/base/actions-input.txt') == digest('actions-input.txt')
+    verify_trace('mail', 3, 'words', 102, 'mail observations')
+    assert digest(g/'oracle/base/mail-input.txt') == digest('mail-input.txt')
+    verify_trace('breaks', 4, 'words', 720, 'breaks observations')
+    assert digest(g/'oracle/base/breaks-input.txt') == digest('breaks-input.txt')
+    from breaks_provider import source as breaks_source
+    assert Path('shared/break_ops.lsrk').read_text() == breaks_source(g)
+    from mail_provider import source as mail_source
+    assert Path('shared/mail_ops.lsrk').read_text() == mail_source(g)
+    from anchors_provider import source as anchors_source
+    assert Path('shared/anchor_ops.lsrk').read_text() == anchors_source(g)
+    from maker_provider import source as maker_source
+    assert Path('shared/maker_ops.lsrk').read_text() == maker_source(g)
+    verify_trace('recording', 4, 'words', 1572, 'recording observations')
+    assert digest(g/'oracle/base/recording-input.txt') == digest('recording-input.txt')
+    from recording_provider import source as recording_source
+    assert Path('shared/read_ops.lsrk').read_text() == recording_source(g)
+    verify_trace('resourceinfo', 2, 'words', 111, 'resourceinfo observations')
+    assert digest(g/'oracle/base/resourceinfo-input.txt') == digest('resourceinfo-input.txt')
+    verify_trace('loadhook', 3, 'words', 450, 'load hook observations')
+    assert digest(g/'oracle/base/loadhook-input.txt') == digest('loadhook-input.txt')
+    from loadhook_provider import source as loadhook_source
+    assert Path('shared/load_routes.lsrk').read_text() == loadhook_source(g)
+    verify_trace('resourcewire', 3, 'words', 441, 'resourcewire observations')
+    assert digest(g/'oracle/base/resourcewire-input.txt') == digest('resourcewire-input.txt')
+    verify_trace('seal', 3, 'words', 252, 'seal observations')
+    assert digest(g/'oracle/base/seal-input.txt') == digest('seal-input.txt')
+    from seal_provider import source as seal_source
+    assert Path('shared/seal_hash.lsrk').read_text() == seal_source(g)
+    verify_trace('projection', 6, 'words', 264, 'projection observations')
+    assert digest(g/'oracle/base/projection-input.txt') == digest('projection-input.txt')
+    from projection_provider import source as projection_source
+    assert Path('shared/projection_ops.lsrk').read_text() == projection_source(g)
+    from save_provider import source as save_source
+    assert Path('shared/save_parser.lsrk').read_text() == save_source(g)
+    verify_trace('lerp', 4, 'words', 360, 'track observations')
+    for provider, minimum in [('kind', 4), ('banks', 4), ('versions', 3), ('detached', 4),
+                              ('fetch', 3), ('effective', 2), ('meter', 3)]:
+        assert reports[provider]['three_arm'] >= minimum
+    for provider, minimum in [('shapes', 8), ('values', 6), ('diagnostics', 3),
+                              ('fields', 2), ('sort', 3)]:
+        assert reports[provider]['three_arm'] >= minimum
+    assert reports['loan']['three_arm'] >= 3
+    assert reports['slot']['three_arm'] >= 4
+    assert digest(g/'motion/sampling.lsrk') == digest('shared/sampling.lsrk')
+    verify_trace('until', 2, 'words', 148, 'until observations')
+    verify_trace('owner', 2, 'words', 256, 'render owner comparisons')
+    verify_trace('simread', 5, 'words', 64, 'simulation observations')
+    verify_trace('camera', 4, 'words', 96, 'camera observations')
+    verify_trace('boundary', 3, 'words', 112, 'boundary observations')
+    verify_trace('proof', 5, 'words', 120, 'proof observations')
+    verify_trace('change', 4, 'words', 54, 'look change observations')
+    assert 'test_gc_render_retry' in reports['render']['names']
+    verify_trace('arguments', 4, 'words', 192, 'argument observations')
+    verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
+    verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')
+    wire = reports['argwire']
+    assert wire['three_arm'] >= 2
+    pattern = r'accepted (\d+) ended (\d+) invalid (\d+)'
+    native = re.fullmatch('Native '+pattern, text('wire-native.log'))
+    wasm = re.fullmatch('Wasm '+pattern, text('wire-wasm.log'))
+    assert native and wasm and native.groups() == wasm.groups()
+    counts = list(map(int, native.groups()))
+    assert sum(counts) == 1_000_008 and min(counts) > 0
+    for control in ('skip', 'replace'):
+        assert text('wire-'+control+'.log').startswith('Mismatch at ')
+    wire.update(generated=sum(counts), seed='0x46edc70abe60752f',
+                accepted=counts[0], end=counts[1], invalid=counts[2],
+                refused=['skip', 'replace'])
+    manifest = text(g/'shared/join').splitlines()
+    for name in manifest:
+        assert digest(g/'shared'/name) == digest(Path('shared')/name)
+    return dict(command='bash shared/check.sh "$out"', tests=reports,
+                sources={name: digest(g/'shared'/name) for name in manifest})
+
+
+def data_checks():
+    from test_report import verified
+    names = verified('data.lsrk', 'data/tests.json')
+    counts = read('data/shared/replay.json')
+    assert counts == dict(gdsequal=576, schema=264, evolution=512, convert=72, pathname=12,
+                          slot=17, gdsvalue=565, gdsfragment=10, gdsdecode=20,
+                          gdssort=216, gdsfields=27, sort=28)
+    assert sum(n.startswith('test_gds_bad_') for n in names) == 22
+    assert len(names) == 48 and text('data/wasm.log') == f'wasm32 {len(names)} passed'
+    return dict(vectors=counts, three_arm=len(names), wasm=len(names), altered=22,
+                source_sha256=digest('data/data.lsrk'), wasm_sha256=digest('data/data.wasm'))
+
+
 laser_hash, checker_hash = Path('compiler-pair').read_text().splitlines()
 assert all(re.fullmatch('[0-9a-f]{64}', value) for value in (laser_hash, checker_hash))
 receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'shared_providers': shared_checks(),
+    'data_providers': data_checks(),
+    'resource_cells': {
+        'owner_sha256': digest('cell-owner/cell_owner.lsrk'),
+        'binding_sha256': digest('cell-owner/abi/cell_owner.rs'),
+        'archive_sha256': digest('libcells.a'),
+    },
+    'resource_guards': {
+        'owner_sha256': digest('guard-owner/guard_owner.lsrk'),
+        'binding_sha256': digest('guard-owner/abi/guard_owner.rs'),
+        'archive_sha256': digest('libguards.a'),
+    },
+    'resource_lists': {
+        'owner_sha256': digest('list-owner/list_owner.lsrk'),
+        'binding_sha256': digest('list-owner/abi/list_owner.rs'),
+        'archive_sha256': digest('liblists.a'),
+    },
+    'scratch_loans': {
+        'owner_sha256': digest('scratch-owner/scratch_owner.lsrk'),
+        'binding_sha256': digest('scratch-owner/abi/scratch_owner.rs'),
+        'archive_sha256': digest('libscratch.a'),
+    },
+    'stage_directory': {
+        'owner_sha256': digest('column-owner/column_owner.lsrk'),
+        'binding_sha256': digest('column-owner/abi/column_owner.rs'),
+        'archive_sha256': digest('libcolumns.a'),
+    },
+    'stage_keys': {
+        'owner_sha256': digest('stage-owner/stage_owner.lsrk'),
+        'binding_sha256': digest('stage-owner/abi/stage_owner.rs'),
+        'archive_sha256': digest('libstage.a'),
+    },
+    'break_page': {
+        'owner_sha256': digest('break-owner/break_owner.lsrk'),
+        'source_fields_sha256': digest('break-owner/fields.lsrk'),
+        'binding_sha256': digest('break-owner/abi/break_owner.rs'),
+        'archive_sha256': digest('libbreaks.a'),
+    },
     'joined': {
         'sources': read('sources.json'),
         'source_sha256': digest('joined.lsrk'),
@@ -118,6 +337,7 @@ receipt = {
         'commands': ['./check.sh build', 'bash check.sh (from each listed group)'],
         'group_checks_passed': text('checks').splitlines(),
         'group_receipts': groups,
+        'record_graph': {'tests': int(graph_checks[1]), 'wasm_edits': int(graph_edits[1])},
         'native_imports': read('imports.json'), 'runtime_probes': probes,
     },
     'exact3_pin': text('exact3-pin'),

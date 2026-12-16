@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/sync/xtc_sync.lsrk	20	1	==	!=	refused	1	if site==3: return XtcSyncSite.Witness
+shared/sync/xtc_sync.lsrk	50	1	or	and	refused	1	if row.pending==0 or row.pending!=op or row.ticket!=ticket: return 255
+shared/sync/xtc_sync.lsrk	52	1	not ok	false	refused	1	if not ok:
+shared/sync/xtc_sync.lsrk	52	1	not	(removed)	refused	1	if not ok:
+shared/sync/xtc_sync.lsrk	52	1	not ok	true	refused	1	if not ok:
+shared/sync/xtc_sync.lsrk	60	1	row.observed	true	refused	1	if row.observed:

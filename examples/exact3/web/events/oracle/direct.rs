@@ -1,5 +1,11 @@
 // Test-only sibling modules in a copy of the original publisher.
-// The four reference implementations are the pinned Rust source files.
+// The reference implementations are the pinned Rust source files.
+#[path = "event_commands.rs"]
+mod commands;
+#[path = "event_destructive.rs"]
+mod destructive;
+#[path = "event_focus.rs"]
+mod focus;
 #[path = "event_press_haptic.rs"]
 mod haptic;
 #[path = "press_rows.rs"]
@@ -10,7 +16,9 @@ mod rows;
 mod shortcuts;
 #[path = "event_tooltip.rs"]
 mod tooltip;
+extern crate event_bindings;
 use crate::{plan::Plan, projection::Page};
+use event_bindings::require_calls;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -22,6 +30,41 @@ fn skipped(entry: &str) -> bool {
 fn adapters() {
     let compiled=contract::compile("component App:\n  action tap:\n    focus(\"go\")\n  view:\n    button id=\"go\" aria-keyshortcuts=\"Escape\" press=tap:\n      text \"Go\"\n").unwrap();
     let (p, q) = (Plan::new(&compiled), Plan::new(&compiled));
+    compare_events(&compiled);
+    for (site, _) in p.view_nodes() {
+        assert_eq!(
+            crate::projection::props::destructive::uses_ink(&p, site),
+            require_calls("destructive.uses_ink", &["web_events_ink_view"], || {
+                destructive::uses_ink(&q, site)
+            })
+        );
+    }
+    assert_eq!(
+        crate::focus::reachable(&p, 0),
+        require_calls(
+            "focus.reachable",
+            &["web_focus_path", "web_focus_reachable"],
+            || focus::reachable(&q, 0)
+        )
+    );
+    assert_eq!(
+        crate::focus::validate(&p, None, "go", "focus"),
+        require_calls(
+            "focus.validate",
+            &["web_focus_next", "web_focus_step", "web_focus_result"],
+            || focus::validate(&q, None, "go", "focus")
+        )
+    );
+    for name in ["focus", "Focus", "showModal"] {
+        let expected = crate::commands::reaches_command(&p, name);
+        assert_eq!(expected, name == "focus");
+        let actual = require_calls(
+            "commands.reaches_command",
+            &["web_commands_resources", "web_commands_walk"],
+            || commands::reaches_command(&q, name),
+        );
+        assert_eq!(expected, actual, "{name}");
+    }
     let manifest = json!({"web_shortcuts":{"repeat":["Ctrl+K","-->"],"when_hidden":["<"]},
         "web_tooltips":{"show_shortcuts":true,"dismiss_on_keydown":true,"hover_delay_ms":123,"placement":"below"}});
     let (mut a, mut b) = (Page::default(), Page::default());
@@ -29,22 +72,36 @@ fn adapters() {
         &crate::shortcuts::read(&manifest, &p).unwrap().unwrap(),
         &mut a,
     );
-    let read = shortcuts::read(&manifest, &q).unwrap();
+    let read = require_calls(
+        "shortcuts.read",
+        &["web_events_policy", "web_events_shortcuts_used"],
+        || shortcuts::read(&manifest, &q),
+    )
+    .unwrap();
     assert!(read.is_some(), "shortcuts.read");
-    shortcuts::publish(&read.unwrap(), &mut b);
+    require_calls("shortcuts.publish", &["web_events_chords"], || {
+        shortcuts::publish(&read.unwrap(), &mut b)
+    });
     assert_eq!(a.html, b.html, "shortcuts.publish");
     let invalid = json!({"web_shortcuts":{"repeat":[0]}});
     assert_eq!(
         crate::shortcuts::read(&invalid, &p).err(),
-        shortcuts::read(&invalid, &q).err(),
+        require_calls("shortcuts.refusal", &["web_events_policy"], || {
+            shortcuts::read(&invalid, &q)
+        })
+        .err(),
         "shortcuts.refusal"
     );
     crate::tooltip::Policy::from_manifest(&manifest)
         .unwrap()
         .publish(&p, &mut a);
-    tooltip::Policy::from_manifest(&manifest)
-        .unwrap()
-        .publish(&q, &mut b);
+    let policy = require_calls("tooltip.from_manifest", &["web_events_policy"], || {
+        tooltip::Policy::from_manifest(&manifest)
+    })
+    .unwrap();
+    require_calls("tooltip.publish", &["web_events_tooltip_part"], || {
+        policy.publish(&q, &mut b)
+    });
     assert_eq!(a.html, b.html, "tooltip.publish");
     assert_eq!(
         *p.facts.part_rules.borrow(),
@@ -57,19 +114,22 @@ fn adapters() {
         crate::tooltip::Policy::from_manifest(&invalid)
             .err()
             .map(|d| d.message),
-        tooltip::Policy::from_manifest(&invalid)
-            .err()
-            .map(|d| d.message),
+        require_calls("tooltip.refusal", &["web_events_policy"], || {
+            tooltip::Policy::from_manifest(&invalid)
+        })
+        .err()
+        .map(|d| d.message),
         "tooltip.refusal"
     );
     let (mut a, mut b) = (Page::default(), Page::default());
-    assert_eq!(
-        crate::press_haptic::install("p"),
-        haptic::install("p"),
-        "haptic.install"
-    );
+    let expected = crate::press_haptic::install("p");
+    require_calls("press_haptic.install", &["web_events_install"], || {
+        assert_eq!(expected, haptic::install("p"), "haptic.install");
+    });
     crate::press_haptic::publish(&mut a);
-    haptic::publish(&mut b);
+    require_calls("press_haptic.publish", &["web_events_haptic"], || {
+        haptic::publish(&mut b)
+    });
     assert_eq!(a.html, b.html, "haptic.publish");
     assert_eq!(a.has_inline_script, b.has_inline_script);
     let src = include_str!("../tests/native_controls.rs")
@@ -84,31 +144,43 @@ fn adapters() {
         .0;
     let plan = contract::compile(src).unwrap();
     let (p, q) = (Plan::new(&plan), Plan::new(&plan));
-    let mut used = false;
-    for (site, _) in p.view_nodes() {
-        let id = exact_plan::NodesId(site as u32);
-        for tag in ["div", "button", "input"] {
-            let value = crate::press_haptic::marker(&p, id, tag);
-            used |= value.is_some();
-            assert_eq!(value, haptic::marker(&q, id, tag), "haptic.marker");
-            assert_eq!(
-                p.facts.has_press_haptic.get(),
-                q.facts.has_press_haptic.get(),
-                "haptic.cache"
-            );
-            assert_eq!(
-                p.facts.emitted_press_haptic.get(),
-                q.facts.emitted_press_haptic.get(),
-                "haptic.emitted"
-            );
-        }
-    }
-    assert!(used);
+    require_calls(
+        "press_haptic.marker",
+        &[
+            "web_events_cues",
+            "web_events_effect",
+            "web_events_attribute",
+        ],
+        || {
+            let mut used = false;
+            for (site, _) in p.view_nodes() {
+                let id = exact_plan::NodesId(site as u32);
+                for tag in ["div", "button", "input"] {
+                    let value = crate::press_haptic::marker(&p, id, tag);
+                    used |= value.is_some();
+                    assert_eq!(value, haptic::marker(&q, id, tag), "haptic.marker");
+                    assert_eq!(
+                        p.facts.has_press_haptic.get(),
+                        q.facts.has_press_haptic.get(),
+                        "haptic.cache"
+                    );
+                    assert_eq!(
+                        p.facts.emitted_press_haptic.get(),
+                        q.facts.emitted_press_haptic.get(),
+                        "haptic.emitted"
+                    );
+                }
+            }
+            assert!(used);
+        },
+    );
     let route = contract::compile(include_str!(
         "../../apps/web-fixture/routes/navigate/app.contract"
     ))
     .unwrap();
-    compare(&Plan::new(&route), "alias", "other", false, 0);
+    require_calls("press_rows.press_rows", &["web_events_press_map"], || {
+        compare(&Plan::new(&route), "alias", "other", false, 0)
+    });
 }
 fn compare(p: &Plan, a: &str, b: &str, redirects: bool, case: usize) {
     let paths = p

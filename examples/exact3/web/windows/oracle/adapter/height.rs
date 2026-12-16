@@ -1,46 +1,94 @@
+use crate::{shared_plan_view as shared, windows_k as k};
+
+fn scan(plan: &Plan, v: &shared::View, live: &mut [u32]) -> i32 {
+    let baked = shared::baked(
+        plan.regions.len(),
+        plan.baked_arms()
+            .iter()
+            .map(|(id, &arm)| (id.0 as usize, arm as usize)),
+    );
+    let inputs: Vec<_> = plan.facts.route_inputs.iter().map(|&i| i as u32).collect();
+    let mask = k::web_height_scan(
+        &v.nodes,
+        &v.regions,
+        &v.arms,
+        &v.bindings,
+        &v.handlers,
+        &inputs,
+        &baked,
+        PropId::HeightDragFor as u32,
+        live,
+    )
+    .unwrap();
+    assert!(mask >= 0);
+    k::observed("height_scan");
+    mask
+}
+
 pub(crate) fn releases(plan: &Plan) -> bool {
-    let events: Vec<_> = plan.view_handlers().map(|h| h.event as u8).collect();
-    crate::windows_k::web_height_releases(&events).unwrap()
+    scan(plan, &shared::view(plan), &mut vec![0; plan.nodes.len()]) & 1 != 0
 }
 
 fn shape(plan: &Plan) -> Checked {
-    use crate::{projection::props, windows_k as k};
-    let mut names = BTreeMap::new();
-    let mut id = |s: &str| {
-        let next = names.len() as u32 + 1;
-        *names.entry(s.to_owned()).or_insert(next)
-    };
-    let mut rows = vec![0; plan.nodes.len() * 6];
-    for (site, node) in plan.nodes.iter().enumerate() {
-        let at = site * 6;
-        rows[at] = parent(plan, NodesId(site as u32)).map_or(0, |p| p.0 + 1);
-        rows[at + 1] = props::binding(plan, site, PropId::Id)
-            .and_then(|b| literal(plan, b.expr))
-            .map_or(0, &mut id);
-        rows[at + 3] = 16;
-        if !plan.baked_site(&node) {
-            continue;
-        }
-        let inc = crate::regions::included(plan, node.parent, node.arm);
-        let dead = crate::bindings::dead_length_site(plan, &node);
-        let release = node
-            .handlers
-            .iter()
-            .any(|h| plan.handler(h).event == EventKind::Heightrelease);
-        rows[at + 2] = props::binding(plan, site, PropId::HeightDragFor)
-            .map_or(0, |b| literal(plan, b.expr).map_or(u32::MAX, &mut id));
-        rows[at + 3] = k::flags(&[
-            inc,
-            dead,
-            release,
-            crate::events::node_has_gesture(plan, site),
-            true,
-        ]);
+    let v = shared::view(plan);
+    let mut live = vec![0; plan.nodes.len()];
+    if scan(plan, &v, &mut live) == 0 {
+        return Ok(HeightDrags::default());
     }
-    let mut table = vec![0; plan.nodes.len() * 2];
-    let status = k::web_height_drag_read(&rows, false, &mut table).unwrap();
+    let facts = plan
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(site, node)| {
+            if live[site] == 0 {
+                return 0;
+            }
+            k::flags(&[
+                crate::regions::included(plan, node.parent, node.arm),
+                crate::bindings::dead_length_site(plan, &node),
+                false,
+                crate::events::node_has_gesture(plan, site),
+            ])
+        })
+        .collect::<Vec<_>>();
+    let words = v
+        .strs
+        .chunks_exact(2)
+        .map(|s| k::WebWindowsWord {
+            start: s[0],
+            size: s[1],
+        })
+        .collect::<Vec<_>>();
+    let keys = [PropId::Id as u32, PropId::HeightDragFor as u32];
+    let mut table = vec![0; 2 * live.len()];
+    let mut requests = vec![0; live.len()];
+    let mut count = [0];
+    let status = k::web_height_view(
+        &v.nodes,
+        &v.regions,
+        &v.arms,
+        &v.bindings,
+        &plan.code,
+        &live,
+        &facts,
+        &keys,
+        &words,
+        &v.text,
+        &mut vec![0; words.len()],
+        &mut vec![0; words.len()],
+        &mut vec![0; 6 * live.len()],
+        &mut table,
+        &mut requests,
+        &mut count,
+    )
+    .unwrap();
+    assert!(status >= 0);
     k::observed("height");
+    let n = count[0];
     let mut drags = HeightDrags::default();
+    drags
+        .targets
+        .resize(n.try_into().unwrap(), Default::default());
     for (site, entry) in table.chunks_exact(2).enumerate() {
         if status > 1 && status >> 32 == site as i64 {
             let text = k::bytes("drag_error", |dst| {
@@ -48,22 +96,34 @@ fn shape(plan: &Plan) -> Checked {
             });
             return Err((NodesId(site as u32), text));
         }
-        if entry[1] == 0 {
+        if requests[site] == 0 {
             continue;
         }
         let target = NodesId(entry[1] - 1);
-        if let std::collections::btree_map::Entry::Vacant(slot) = drags.targets.entry(target.0) {
+        {
+            let first = drags.spans.len() as u32;
             let node = plan.node(target);
             let choices = match crate::mode::style(plan, &node, StyleId::Transition) {
                 None => vec![Transitions::default()],
                 Some(binding) => transition_choices(plan, target, &binding)?,
             };
             validate(plan, target, &choices)?;
-            slot.insert(choices);
+            for choice in &choices {
+                drags.append(choice);
+            }
+            assert!(k::web_height_target(
+                &mut drags.targets,
+                requests[site],
+                target.0,
+                first,
+                drags.spans.len() as u32
+            )
+            .unwrap());
+            k::observed("target");
         }
     }
     assert!(status == 0 || status == 1);
-    drags.table=table;
+    drags.table = table;
     Ok(drags)
 }
 

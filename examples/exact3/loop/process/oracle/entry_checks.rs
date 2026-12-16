@@ -7,6 +7,28 @@ fn lo_entry_witness() {
     let dir=root.path();
     let only=std::env::var("LO_SKIP_ENTRY").unwrap_or_default();
     let enabled=|name:&str|only.is_empty()||only==name;
+    if enabled("usage") {
+        let a=libc::timeval{tv_sec:2,tv_usec:999};
+        let b=libc::timeval{tv_sec:1,tv_usec:2};
+        // PINNED_MICROS
+        let measured=micros(a)+micros(b);
+        assert_eq!(measured,3_001_001);
+        // USAGE
+    }
+    if enabled("home") || only=="home_control" {
+        let cargo=dir.join("external");
+        std::fs::create_dir(&cargo).unwrap();
+        std::fs::write(cargo.join("config.toml"),"a=1").unwrap();
+        if std::env::var_os("LO_HOME_CHILD").is_some() {
+            assert_eq!(cargo_configuration(dir).unwrap(),configuration_digest(dir,Some(&cargo)).unwrap());
+        } else {
+            let child=Command::new(std::env::current_exe().unwrap())
+                .args(["process::lo_entry_witness","--exact","--nocapture"])
+                .env("LO_HOME_CHILD","1").env("LO_SKIP_ENTRY",if only.is_empty() {"home_control"} else {"home"})
+                .env("CARGO_HOME","external").output().unwrap();
+            assert!(child.status.success(),"{}",String::from_utf8_lossy(&child.stderr));
+        }
+    }
     // ABI probes
     if enabled("scrubbed") {assert!(scrubbed("RUSTFLAGS"));}
     if enabled("reason") {assert!(stopped("interrupted"));}
@@ -37,7 +59,7 @@ fn lo_entry_witness() {
         assert_eq!(crate::lease::Lease::acquire(Path::new(""),Duration::ZERO).err().unwrap(),
                    "lock needs a parent directory");
     }
-    if enabled("step_lease") || enabled("holder_error") {
+    if enabled("step_lease") || enabled("holder_error") || enabled("lease_failure") {
         // Rust derives the directory entry ".." for "..b". Publication
         // must fail in this private subdirectory and leave no live holder.
         let parent=dir.join("double-dot");
@@ -64,6 +86,11 @@ fn lo_entry_witness() {
         assert!(watch.is_some());
         drop(watch);
     }
+    if enabled("log_prefix") {
+        let script=r"printf '%08191d' 0; printf '\342\202\254\377'";
+        let want=format!("{}€�","0".repeat(8191));
+        assert_eq!(capture_lossy(dir,&["sh","-c",script],&[],None).unwrap(),want);
+    }
     if enabled("step_run") || enabled("lossy") || enabled("capture_text") {
         assert_eq!(capture_lossy(dir,&["sh","-c","printf '\\377'"],&[],None).unwrap(),"�");
     }
@@ -78,6 +105,18 @@ fn lo_entry_witness() {
         result.unwrap();
         assert!(!record.exists());
     }
+    if enabled("config_error") {
+        let cargo=dir.join(".cargo");
+        std::fs::create_dir_all(&cargo).unwrap();
+        let path=cargo.join("config.toml");
+        for (doc,reason) in [(b"a=".as_slice(),"TOML parse error at line 1, column 3\n  |\n1 | a=\n  |   ^\nstring values must be quoted, expected literal string\n"),
+                             (b"\xff","invalid utf-8 sequence of 1 bytes from index 0"),
+                             (b"include=7","include names a path, a list of paths or tables with a path")] {
+            std::fs::write(&path,doc).unwrap();
+            assert_eq!(configuration_digest(dir,None).unwrap_err(),
+                format!("{}: {reason}; Cargo reads this configuration, so it must be a readable file",path.display()));
+        }
+    }
     if enabled("step_config") || enabled("includes") || enabled("base_sha256") {
         let cargo=dir.join(".cargo");
         std::fs::create_dir_all(&cargo).unwrap();
@@ -88,13 +127,29 @@ fn lo_entry_witness() {
         std::fs::write(cargo.join("child"),"a=2").unwrap();
         assert_ne!(a,configuration_digest(dir,None).unwrap());
     }
-    if enabled("channel") || enabled("resolve") {
+    if enabled("subscription") {
+        let guard=Interrupts::new().unwrap();
+        guard.check().unwrap();
+        // REGISTERED
+        guard.0.store(true,std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(guard.check().unwrap_err(),"interrupted: retry the command");
+    }
+    if enabled("channel") || enabled("resolve") || enabled("tool") || enabled("environment") || enabled("pin_file") {
         let tool=dir.join("rust-toolchain.toml");
+        std::fs::write(dir.join("rust-toolchain"),env!("RUSTUP_TOOLCHAIN")).unwrap();
+        assert!(BlockingEnvironment::resolve(dir,None).is_ok());
         std::fs::write(&tool,"toolchain.channel=7").unwrap();
         let e=BlockingEnvironment::resolve(dir,None).err().unwrap();
         assert_eq!(e,"rust-toolchain.toml: declare toolchain.channel");
         std::fs::write(&tool,format!("toolchain.channel='{}'",env!("RUSTUP_TOOLCHAIN"))).unwrap();
         let env=BlockingEnvironment::resolve(dir,None).unwrap();
-        assert!(!env.toolchain.is_empty());
+        let mut cmd=Command::new("true");
+        env.apply(&mut cmd);
+        let settings=cmd.get_envs().collect::<std::collections::BTreeMap<_,_>>();
+        let value=|name:&str|settings[std::ffi::OsStr::new(name)];
+        assert!(!value("RUSTUP_TOOLCHAIN").unwrap().is_empty());
+        assert!(value("PATH").unwrap().len()>1);
+        assert_eq!(value("NO_COLOR").unwrap(),"1");
+        assert_eq!(value("FORCE_COLOR"),None);
     }
 }

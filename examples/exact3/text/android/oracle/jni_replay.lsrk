@@ -1,0 +1,120 @@
+// Stock vectors use symbolic VM/environment handles 1/2. Nonzero
+// object and method tokens deliberately span both halves of a u64.
+fn ta_jni_trace(data: Slice[u8]) -> u32:
+	facets fuel
+	var a: TaJni=TaJni()
+	var v: FixedArray[u64, 5]=fixed_new()
+	var q: FixedArray[u64, 11]=fixed_new()
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var units: FixedArray[u32, 128]=fixed_new()
+	var raw: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u32, 128]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let job=data.read_u32_le(p)
+		p+=4
+		for i in 0..<5:
+			v[i]=data.read_u64_le(p)
+			p+=8
+		let text=data.tail(p)
+		p+=12+text.read_u32_le(0)+text.read_u32_le(4)+text.read_u32_le(8)
+		let wire_n=data.read_u32_le(p)
+		p+=4
+		let wire=data.tail(p)
+		p+=wire_n
+		let raw_n=data.read_u32_le(p)
+		p+=4
+		for i in 0..<raw_n:
+			raw[i]=data.read_u32_le(p)
+			p+=4
+		let events=data.read_u32_le(p)
+		p+=4
+		var op=job
+		var answer: u64=0
+		var code: u32=0
+		for j in 0..<events:
+			let slot=a.turn(op:, v: v.as_slice(), answer:, code:, edit q: q.as_mut_slice())
+			if slot!=data.read_u32_le(p): return p
+			if slot==6:
+				if q[0]!=1: return p
+			else if q[0]!=2: return p
+			op=5
+			answer=data.read_u64_le(p+4)
+			code=data.read_u32_le(p+12)
+			let n=data.read_u32_le(p+16)
+			p+=20
+			if slot==33:
+				if q[1]!=data.read_u64_le(p): return p
+				let offset=a.method(edit dst: buf.as_mut_slice())
+				if as_u64(offset)!=data.read_u64_le(p+8): return p
+				for i in 2..<n:
+					if as_u64(buf[i-2])!=data.read_u64_le(p+8*i): return p
+			else if slot==163:
+				let k=as_u32(q[1])
+				var start: u32=12
+				for i in 0..<k: start+=text.read_u32_le(i*4)
+				let s=text.tail(start)
+				if a.units(text: s.take(text.read_u32_le(k*4)), edit dst: units.as_mut_slice())!=n: return p
+				for i in 0..<n:
+					if as_u64(units[i])!=data.read_u64_le(p+8*i): return p
+			else:
+				for i in 0..<n:
+					if q[i+1]!=data.read_u64_le(p+8*i): return p
+			p+=n*8
+		let ok=a.turn(op:, v: v.as_slice(), answer:, code:, edit q: q.as_mut_slice())
+		if ok>1: return p
+		let expected=data.read_u32_le(p)
+		p+=4
+		let end=p+4*expected
+		if job==0:
+			if (ok==1)!=(expected!=0): return p
+			if ok!=0:
+				if a.version(edit dst: buf.as_mut_slice())!=expected: return p
+				for i in 0..<expected:
+					if as_u32(buf[i])!=data.read_u32_le(p): return p
+					p+=4
+		else if job!=4:
+			let n=a.finish(ok:, size: as_u32(v[2]), wire: wire.take(wire_n), raw: raw.as_slice().take(raw_n))
+			if n==0 or not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return p
+			if job==1:
+				if dst[0]!=data.read_u32_le(p): return p
+				p+=4
+				var i: u32=1
+				while i<n:
+					if dst[i]!=data.read_u32_le(p) or dst[i+2]!=data.read_u32_le(p+4): return p
+					for j in 0..<4:
+						if dst[i+3+j]!=data.read_u32_le(p+8+j*4): return p
+					p+=24
+					for j in 0..<dst[i+2]:
+						if as_u32(wire[dst[i+1]+j])!=data.read_u32_le(p): return p
+						p+=4
+					i+=7
+			else:
+				for i in 0..<n:
+					var bits=dst[i]
+					if job==2 and ok==0 and (bits&0x7fffffff)>0x7f800000: bits=0x7fc00000
+					if bits!=data.read_u32_le(p): return p
+					p+=4
+		if p!=end: return p
+	return 0
+
+pub fn test_ta_jni_private() -> bool:
+	var a: TaJni=TaJni()
+	var d: FixedArray[u32, 4]=fixed_new()
+	if a.read(edit dst: d.as_mut_slice()): return false
+	return a.units(text: b"\xff", edit dst: d.as_mut_slice())==0xffffffff
+
+fn ta_jni_short(job, budget: u32) -> bool:
+	facets fuel
+	var reply: Arena[u32]=arena_new(budget)
+	var raw: FixedArray[u32, 3]=fixed_new()
+	return ta_jni_finish(job:, ok: 1, size: 0, wire: b"", raw: raw.as_slice(), edit reply:)==0
+
+pub fn test_ta_jni_refusals() -> bool:
+	facets fuel
+	if not ta_jni_short(job: 1, budget: 1): return false
+	if not ta_jni_short(job: 3, budget: 1): return false
+	if not ta_jni_short(job: 3, budget: 4): return false
+	for i in 0..<7:
+		if not ta_jni_short(job: 2, budget: 1+4*i): return false
+	return true

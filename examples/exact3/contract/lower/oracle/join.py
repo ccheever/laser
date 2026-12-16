@@ -8,7 +8,21 @@ parts = ['identity', 'operand', 'bytes', 'error', 'warning_rank', 'style_table',
 
 def joined(path):
     lines = path.read_text().splitlines(True)
-    return ''.join(line for line in lines if not line.startswith('from '))
+    body = ''.join(line for line in lines if not line.startswith('from '))
+    # Shared arena loans stay inside the module. In the flattened build
+    # a public K helper would otherwise become a Wasm host entry.
+    if path.parent == src/'vendor/contract/syntax/shared':
+        return body.replace('pub fn cs_', 'fn cs_')
+    if path.parent == src/'vendor/contract/types/shared':
+        return body.replace('pub fn ct_', 'fn ct_')
+    if path.parent == src/'shared':
+        # The flat Plan join hides PlanError. Its enclosing builder
+        # must have the same visibility here. The sibling module keeps
+        # both records public for CLI consumers.
+        if path.name == 'cli_result.lsrk':
+            body=body.replace('pub record ClCliBuild:', 'record ClCliBuild:')
+        return body.replace('pub fn cl_', 'fn cl_')
+    return body
 
 
 syntax_parts = ['shared','lex/lib','lex/text','lex/grammar_table','tree/state']

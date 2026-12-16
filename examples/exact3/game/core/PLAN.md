@@ -50,7 +50,10 @@ boundaries follow [PORTING](../../PORTING.md).
 The root check starts with [base/join](base/join) including types.lsrk
 and the vendored data files once. Append [base/data.join](base/data.join)
 for the shared reader, codec and shape operations used by Delivery,
-Schema, Events and Tree. Both manifests use paths relative to core.
+Schema, Events and Tree. This includes the caller-stack version
+of gd_traverse needed by Game Data's wire fixture. Its sibling
+gd_skip still uses Delivery's bounded stack. Both manifests use
+paths relative to core.
 Skip those exact paths when reading Delivery's standalone manifest.
 All other duplicates are errors. Append group libraries in GROUPS.tsv
 order, then test functions only in their own test builds. List production
@@ -103,33 +106,68 @@ The [interface index](README.md) fixes the corresponding K names.
 
 ## Native imports and portable builds
 
-At 9d7587d8, 22 of 49 shared record layouts passed an import and field
-access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
-GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
-GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId, GcViewReport,
-GcVec3, GcQuat, GcSize, GcRect and GcInsets. The last five have flat
-f32 fields and first qualified in Update 4.
+The Update 7 import and field probe on 3214567e accepted the same
+37 of 49 shared record layouts as 335a4d45. The eligible names are GcTick, GcPlayer,
+GcEntity, GcIdentity, GcClock, GcRollKey, GcDraw, GcSpan, GcHandle,
+GcBlockResult, GcLifetime, GcForkBudget, GcForkRefused, GcCapture,
+GcRay, GcInbound, GcAxis, GcContentEdit, GcCueKind, GcCueKey,
+GcMessage, GcCue, GcVec3, GcQuat, GcPose, GcTransform, GcWorldPose,
+GcSettings, GcPhase, GcPresentReport, GcSize, GcRect, GcInsets,
+GcViewId, GcViewReport, GcDescription and GcSaveHeader.
 Keep GcPhase private because its valid range is narrower than its field.
 
-For a consumer confined to plain records, use
-`python3 "$core/oracle/imports.py" "$work" GcTick GcClock` with the names
-needed. The script projects the unchanged declarations from types.lsrk
-into a single public fields.lsrk in the work directory. Start each
-sibling that uses these types with
-`from "fields.lsrk" import GcTick, GcClock`. A caller importing a
-function with a record parameter or result needs the direct type
-import too. Pass --target=native64 or --target=wasm32 as usual.
+For consumers of these public layouts, generate one provider with
+`python3 "$core/oracle/imports.py" "$work" GcCue` or name all
+the records the graph needs together. The script emits fields.lsrk
+and includes all necessary declarations in definition order. Each
+sibling imports the types directly from that file, nested ones
+included. For the cue example both modules start with the following.
+
+```text
+from "fields.lsrk" import GcCue, GcCueKey, GcTick, GcEntity, GcSpan
+```
+
+See [the three-module test](oracle/record_graph/app.lsrk) and its
+[editing function](oracle/record_graph/keys.lsrk). A record with a
+boolean field travels one at a time. Slice rows must contain only
+numeric fields, including those inside other records. Give each
+public record one definition. Use the same explicit targets as the
+joined build, native64 and wasm32.
 
 The chance replay imports five records. Its address tests call
 gc_draw across files and receive GcDraw. The compact replay imports
 GcBlockResult and projects the four status constants from types.lsrk.
 List plain implementation bodies without generated imports in the
-group join manifest. Nested fields, sums and boolean flags still
-require an ordered join in the combined library. The root
+group join manifest. Keep GcProgress, GcRefusal, GcPointer,
+GcContact, GcInputEvent, GcEmission, GcOwner, GcLens, GcCamera,
+GcShot, GcLoadFailure and GcDifference in the ordered join. Each
+depends on a sum. The combined library uses that join for the
+complete graph and its private helpers. The root
 `./check.sh build` builds the combined production library on both targets
 without the Rust tree. The full check also runs every landed group check,
-the lead's differential replay and adapter. The root evidence distinguishes
+the lead's differential replay and adapter. Each test entry must be
+complete in the version 2 report with a successful process exit and
+a true ok field. Imported tests run when their own file is named.
+An invalidated native run needs a rerun with a longer timeout. The root evidence distinguishes
 group check exits from coverage claims in individual ledgers.
+
+## Persistent native owners
+
+[oracle/build.sh](oracle/build.sh) also runs the
+[owner build](oracle/adapter/owner.py). Each native owner has one
+entry file, one generated Rust binding and one static archive. Keep
+the executable methods and private helpers together in that entry.
+Share imported public records through fields.lsrk. The break page
+imports GcEntity there. When a helper also has a public joined ABI,
+the private entry drops the export annotation to avoid a second
+definition at link time. Keep these owner files out of the flat join.
+
+For Wasm, create the owner inside the replay, pass loans for inputs
+and results and compare the same sequence of calls in one invocation.
+The World receipt checks that each driver starts with its native
+source. The [runtime audit](oracle/adapter/bypass.py) instruments
+each method and both construction calls. Keep the packed controls
+in a separate executable so their omissions remain testable too.
 
 ## Exchange vocabulary
 
@@ -347,3 +385,22 @@ All paths are relative to `game/core/`. Inline tests and cfg arms stay with thei
 | integration | `tests/measure_lists.rs` | test | 88 |
 | integration | `tests/slice.rs` | test | 1321 |
 | integration | `tests/suite.rs` | test | 137 |
+
+## Shared K interfaces after Update 6
+
+[SEAMS.tsv](SEAMS.tsv) ranks Rust-held values and operations by the full
+size of their waiting rows. A file can wait on several providers. Count
+its lines once within a seam and once across the union. The totals use
+the inventory above, including the final empty line. The first inventory
+used every landed coverage ledger, the group notes, Content's blocker
+file and the corresponding declarations in the pinned Rust source.
+Tools and Integration have no group ledger yet. Their untouched rows are
+outside this inventory. Check the current table with
+`python3 oracle/ledger.py --groups | python3 oracle/seams.py`.
+
+An open entry needs a K provider. Published means consumers can import
+a tested contract for the documented specialization. Adopted means a
+consumer has replaced the corresponding Rust work and checked the result.
+Remove a waiting path only when its work has actually moved. A publication
+does not promote a coverage row. See [NEEDS.md](NEEDS.md) for other
+crates' providers. Keep types.lsrk and each published layout fixed.

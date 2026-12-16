@@ -1,6 +1,6 @@
 # Looks integration
 
-Append join after base, motion, content and their dependencies.
+Append join after base, shared, motion, content and their dependencies.
 The frozen GcOwner has a
 key range into canonical bytes. The view and frame owners must keep that
 range alive while the row or log entry is visible. GcPhase is constructed
@@ -26,8 +26,60 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
-record changes requested. Frames now supplies a stable
+At aa4e82d684 the aggregate provider check stops at shared/records.lsrk.
+Please refresh the Core copies of game/data/shared/records.lsrk and
+shapes_test.lsrk, values_test.lsrk and diagnostics_test.lsrk. The Data
+files add 49, 112, 73 and 63 lines respectively. The three implementation
+files shapes.lsrk, values.lsrk and diagnostics.lsrk compare equal.
+
+The transitive record probe now accepts the GcStatus dependency.
+The production and replay joins use the new Game Data prelude.
+Looks uses the lead's shared providers in manifest order. No change
+to the shared declarations is requested for this specialization.
+
+For src/looks.rs the shared GcLookBuffer holds one u64. We still
+need a per-registration payload representation with construction,
+clone, replacement and ordered release for non-Copy values, including
+aliases with observable Drop and panic. GcLookBox and gc_look_typed
+return words. A caller of get::<L> needs a loan of the live L and
+its optional predecessor. GcLookRule and GcUntilRule need the game's
+comparison and deadline bodies with shared mutable state and unwinding.
+The built-in lerps are covered. Custom Lerp needs the game's body too.
+
+GcDeclaration and GcResolved operate on one arena of word slots. For
+the live Indexed map we need sparse slot reservation, predecessor and
+successor lookups for ownership, staging and rollback across scope
+handoffs, plus capacity, failure and comparison controls. GsPreparedBanks
+stores sorted key projections and slot/version. It exposes exact find,
+without the neighboring owners or a way to invoke a game comparator.
+GcInstanceKey interning works for the closed case. The live Rust
+Owner::Instance exposes shared key bytes, so it also needs key loans
+and claims spanning prepared maps, frames and retained logs.
+
+GcLooksStamp, GcLooksArrival and GcLooksLife are private to the Looks
+group. No copy of another group's type is needed. The frame bindings
+now consume these records from the generated ABI. Keep the PLAN join
+for integration. oracle/graph.lsrk imports the records by name to
+exercise the same public types across files.
+
+For src/publish.rs the GdsGraph reader and writer cover Data events.
+The overlay now uses them for primitive values and fixed arrays of
+primitives. To remove the remaining Rust, please supply a producer
+for each custom Data declaration, including default and named fields,
+About metadata, alternate encodings, callback refusal positions and
+construction and rollback of owned T. Matching a Shape alone cannot
+select a decoder. A game can intentionally reject otherwise valid bytes.
+GcTypedLook returns a u64 and cannot loan a Published with its Rc byte
+claim, static name, lazy shape callback and optional refusal. We need
+that projection and its retain and release operations across both the
+live list and the ordered change log. Formatting also needs the game's
+exact Shape Debug and DecodeError Display fragments.
+
+The group now compares the actual shape rows, including names. A
+wire shape omits names, so it cannot substitute for the live declaration.
+
+The ff3c572c and d45a2a5d3 handoffs cover immutable values.
+Frames supplies a stable
 interned u64 token for immutable values with one claim per declaration and releases the
 returned token after each gc_looks_retire. The current specialization
 compares tokens. A producer whose equality can change under a shared
@@ -46,9 +98,8 @@ gc_looks_projection_step with eight-word descriptors and a bounded
 text loan. It supports a compact birth table as well. A failed
 prepared edit abandons the candidate.
 
-The audit found that the lead's vendor/game/data/text.lsrk and
-digest.lsrk differ from game/data. Their hashes still differ at
-9f4afdc09. Please review these two files when updating base/join.
+The lead confirmed the paired vendor/game/data/text.lsrk and
+digest.lsrk snapshot at cbfeab835 for the standalone definitions.
 Looks has no private vendor directory or STALE-BASE.tsv entry.
 
 For consecutive integer keys, lend gc_looks_index_batch a zeroed
@@ -80,3 +131,75 @@ last serial. For expiry, bound is the new presentation serial. Preserve
 the same log and bound until the probe finishes. The checked reader
 entry is gc_looks_cursor. The low-level gc_looks_starts_over predicate
 assumes a cursor for which adding two is representable.
+
+
+## Native state and loans on Update 6
+
+Keep one GcLooksStamp per slot. Zero is the absent scope tag, including
+an overlay claim in the current epoch. A retained key without a claim
+leaves its stamp alone. A matching right neighbour takes precedence
+even if its scope is absent. K updates the GcLooksLife candidate on
+commit. The adapter installs it after the requested payload exchange,
+preserving the order around a seeded late clone failure.
+
+Begin each publication batch with an empty GcLooksBatch. Lend one
+initialized GcLooksPending per enqueue. Action 1 stores a value slot,
+action 2 indexes the separately retained static names. Feed successive
+windows of the same rows to gc_looks_dequeue with their absolute base.
+Action 3 resets the batch and permits release of both buffers. Invalid
+windows leave the cursor in place. The pending index is u64 even when
+the loan does not span the entire queue.
+
+Each GcLooksField identifies its field and type names in the concatenated
+name bytes. The field begins at first and the type follows it. A variant
+stores its name as the type and its discriminant in the node argument.
+The record or enum ID and the field tag remain distinct. The declaration
+lives through comparison and refusal formatting only.
+
+
+## Closed scalar history on Update 7
+
+Pass gc_looks_scalar_history a canonical instance key and a sequence
+of u32 values widened to u64. MAX omits the key. Each presentation
+declares one instance and projects its value under the same name.
+Reserve six u64 output words per edit. A capacity of three payload
+slots covers any sequence. One slot covers an insertion and identical
+repeats. On false discard the output, including any prefix already
+written. No arena survives the call.
+
+The first four result words hold current, visible predecessor, typed
+publication and publication birth. Missing values use MAX and missing
+birth uses zero. The last two words hold changes in presentation order
+within the two-frame window, padded with MAX. MAX minus one means
+withdrawal. The pending log owns a separate claim on an immutable
+payload. The instance key is released after final retirement.
+The provider scope and type are fixed for the duration of a call.
+This is one game specialization. A live open game still needs the
+type-specific providers requested above.
+
+## Built-in interpolation, deadlines and scalar directory
+
+The scratch overlay passes typed arrays to gc_looks_mix only for interior
+Track samples, including eased zero and one. The built-ins are f32, u8,
+Vec2, Vec3, Quat and Pose. Arrays recurse through their element type.
+The default method still calls the game's Lerp for other types.
+gc_looks_until takes an empty or full box, a Still or Tracks rule and
+the typed track prefix. The derive supplies those fields before commit.
+A successful zero deadline is distinct from absence and overflow.
+
+gc_looks_scalar_history now pins a second key claim until final
+settlement. Its prepared map stores slot and birth. It charges one
+lookup per edit and replays insertions and withdrawals. Supplying five
+extra result words returns lookups, replays, visits, copies and allocations.
+
+## Registered publication values
+
+gc_looks_encode and gc_looks_decode use the game/data leaf tags 0
+through 10 for bool, integers and floats. Set array for a single fixed
+array of those elements. Supply one u64 per primitive, low bits first,
+and the exact byte extent. The writer canonicalizes NaNs. The reader
+retains the input bits. Successful decode returns zero. Failure returns
+the byte position in the upper half and a reason in the lower half
+(1 short input, 2 invalid bool, 3 trailing bytes, 4 invalid layout).
+Discard detached storage on failure. Only the concrete implementations
+in the scratch Data crate supply these conversion hooks.

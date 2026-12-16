@@ -1,0 +1,189 @@
+// Preorder row header: exclusive end, parent, coordinate key, text length,
+// occurrence and kind. Zero is the root and the absent child. See NOTES.md.
+const CL_WC_BAD: u32=4294967295
+const CL_WC_FULL: u32=4294967294
+
+fn cl_wc_first(t: Slice[u8],p: u32) -> u32:
+  return p+21+t.read_u32_le(p+12)
+
+fn cl_wc_valid(t: Slice[u8]) -> bool:
+  return cl_wc_validate(t:,counts:false)
+
+fn cl_wc_validate(t: Slice[u8],counts:bool) -> bool:
+  facets no_gc, fuel
+  if t.len<21 or t.read_u32_le(0)!=t.len or t[0+20]!=0: return false
+  var parent:u32=0
+  var p:u32=0
+  var index:u32=0
+  while p<t.len:
+    while parent!=0 and p==t.read_u32_le(parent):
+      parent=t.read_u32_le(parent+4)
+    if t.len-p<21 or t.read_u32_le(p+4)!=parent or t.read_u32_le(p+16)!=index: return false
+    let stop=t.read_u32_le(p)
+    if stop>t.read_u32_le(parent) or stop<p+21 or t.read_u32_le(p+12)>stop-p-21: return false
+    let text=t.tail(p+21).take(t.read_u32_le(p+12))
+    let tag=t[p+20]
+    if counts and tag==53:
+      if text.len!=16: return false
+    else if counts and tag==54:
+      if text.len!=17 or text[16]>2: return false
+    else if counts and tag==56:
+      if text.len!=8: return false
+    else if base_validate(text)!=as_u64(text.len): return false
+    parent=p
+    p=cl_wc_first(t:,p:p)
+    index+=1
+  return true
+
+fn cl_wc_eq(a,b: Slice[u8]) -> bool:
+  return a.len==b.len and a.eq_at(0,b)
+
+fn cl_wc_is(t: Slice[u8],p:u32,name:Slice[u8]) -> bool:
+  return p!=0 and cl_wc_eq(a:t.tail(p+21).take(t.read_u32_le(p+12)),b:name)
+
+fn cl_wc_body(t: Slice[u8],p:u32) -> u32:
+  facets no_gc, fuel
+  var i=cl_wc_first(t:,p:p)
+  while i<t.read_u32_le(p) and t[i+20]>=10:
+    i=t.read_u32_le(i)
+  return i
+
+fn cl_wc_attr(t: Slice[u8],p:u32,name:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i=cl_wc_first(t:,p:p)
+  var found:u32=0
+  while i<t.read_u32_le(p) and t[i+20]>=10:
+    if (t[i+20]==10 or t[i+20]==11) and cl_wc_is(t:,p:i,name:name): found=i
+    i=t.read_u32_le(i)
+  return found
+
+fn cl_wc_literal(t:Slice[u8],p:u32) -> u32:
+  if p==0: return 0
+  let x=cl_wc_first(t:,p:p)
+  if x<t.read_u32_le(p) and t[x+20]==20: return x
+  return 0
+
+fn cl_wc_has_value(t:Slice[u8],p:u32,name,value:Slice[u8]) -> bool:
+  let a=cl_wc_attr(t:,p:p,name:name)
+  let v=cl_wc_literal(t:,p:a)
+  return cl_wc_is(t:,p:v,name:value)
+
+fn cl_wc_lower(c:u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn cl_wc_ci(a,b:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if cl_wc_lower(a[i])!=b[i]: return false
+  return true
+
+fn cl_wc_trim(s:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var i:u32=0
+  var lo=s.len
+  var hi=s.len
+  while i<s.len:
+    let scalar=base_scalar(s:,at:i)
+    let next=as_u32(scalar>>32)
+    if not base_whitespace(as_u32(scalar)):
+      if lo==s.len: lo=i
+      hi=next
+    i=next
+  return (as_u64(lo)<<32)|as_u64(hi)
+
+fn cl_wc_word(s,list:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0: return false
+  var i:u32=0
+  while i<list.len:
+    let start=i
+    while i<list.len and list[i]!=32: i+=1
+    if i-start==s.len and list.eq_at(start,s): return true
+    if i<list.len: i+=1
+  return false
+
+fn cl_wc_put(edit dst:Slice[u8],edit n:u32,s:Slice[u8]) -> unit:
+  facets no_gc, fuel
+  if n>=CL_WC_FULL: return
+  if n>dst.len or s.len>dst.len-n or s.len>=CL_WC_FULL-n:
+    n=CL_WC_FULL
+    return
+  for i in 0..<s.len:
+    dst[n]=s[i]
+    n+=1
+
+fn cl_wc_u32(edit dst:Slice[u8],at,x:u32) -> unit:
+  for i in 0..<4:
+    dst[at+i]=as_u8(x>>(i*8))
+
+fn cl_wc_begin(edit dst:Slice[u8],edit n:u32,p,code:u32) -> u32:
+  let start=n
+  if n>=CL_WC_FULL-12 or n>dst.len or dst.len-n<12:
+    n=CL_WC_FULL
+    return n
+  cl_wc_u32(edit dst:,at:n+4,x:p)
+  cl_wc_u32(edit dst:,at:n+8,x:code)
+  n+=12
+  return start
+
+fn cl_wc_finish(edit dst:Slice[u8],start,n:u32) -> unit:
+  if n<CL_WC_FULL: cl_wc_u32(edit dst:,at:start,x:n)
+
+fn cl_wc_seen(t,dst:Slice[u8],n,p:u32) -> bool:
+  facets no_gc, fuel
+  var i:u32=0
+  while i<n and n<CL_WC_FULL:
+    let site=dst.read_u32_le(i+4)
+    if t.read_u32_le(site+8)==t.read_u32_le(p+8): return true
+    i=dst.read_u32_le(i)
+  return false
+
+// Push direct children once, then take the last pending node. The
+// caller processes that node before asking for its children.
+fn cl_wc_reverse(t:Slice[u8],p:u32,edit stack:Arena[u32]) -> u32:
+  facets no_gc, fuel
+  var child=cl_wc_body(t:,p:)
+  while child<t.read_u32_le(p):
+    if not stack.push(child): return CL_WC_BAD
+    child=t.read_u32_le(child)
+  if stack.len==0: return 0
+  let next=stack.at(stack.len-1)
+  stack.pop()
+  return next
+
+// The adapter lends four coordinates per occurrence. Slot zero is
+// empty. Occupied slots point one past the first matching byte offset.
+// Compare every coordinate even on a hash match.
+pub fn cl_warnings_span_keys(edit t:Slice[u8],spans:Slice[u32],edit slots:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_wc_valid(t) or spans.len%4!=0 or slots.len<=spans.len/4: return false
+  var end:u32=0
+  var count:u32=0
+  while end<t.len:
+    count+=1
+    end=cl_wc_first(t:,p:end)
+  if count!=spans.len/4: return false
+  for i in 0..<slots.len: slots[i]=0
+  var next:u32=0
+  var p:u32=0
+  while p<t.len:
+    let a=t.read_u32_le(p+16)*4
+    var hash:u32=2166136261
+    for j in 0..<4: hash=(hash^spans[a+j])*%16777619
+    var slot=hash%slots.len
+    var key=next
+    while slots[slot]!=0:
+      let prior=slots[slot]-1
+      let b=t.read_u32_le(prior+16)*4
+      if spans[a]==spans[b] and spans[a+1]==spans[b+1] and spans[a+2]==spans[b+2] and spans[a+3]==spans[b+3]:
+        key=t.read_u32_le(prior+8)
+        break
+      slot=(slot+1)%slots.len
+    if slots[slot]==0:
+      slots[slot]=p+1
+      next+=1
+    cl_wc_u32(edit dst:t,at:p+8,x:key)
+    p=cl_wc_first(t:,p:)
+  return true

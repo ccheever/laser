@@ -1,0 +1,49 @@
+from "types.lsrk" import AtSpan
+from "json.lsrk" import base_json
+from "pull.lsrk" import base_pull
+
+// The byte loan holds canonical JSON, including arrays and scalar
+// values. Keep the source offset so filtered lines never renumber it.
+pub record AtCargoMessage:
+	source: u32
+	value: AtSpan
+
+pub fn at_cargo_messages(edit rows: Arena[AtCargoMessage], output: Slice[u8], edit tape: Slice[u32], edit bytes: Slice[u8]) -> bool:
+	facets fuel
+	if rows.len!=0: return false
+	var first: u32=0
+	var next: u32=0
+	var ok=true
+	for i in 0..<output.len:
+		var end=i
+		if output[i]!=10:
+			if i+1!=output.len: continue
+			end=output.len
+		let line=output.tail(first).take(end-first)
+		let written=base_json(s: line, edit tape:, edit dst: bytes.tail_mut(next))
+		if written == -1: return false
+		if written != -2:
+			let size=as_u32(written)
+			let value=AtSpan(start: next, length: size)
+			ok=ok and rows.push(AtCargoMessage(source: first, value:))
+			next+=size
+		first=i+1
+	return ok
+
+pub fn at_cargo_message_find(rows: Arena[AtCargoMessage], source: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).source==source: return i
+	return 4294967295
+
+// Look up a canonical quoted name in one compact object. The base
+// codec has already decoded escapes and kept the final duplicate.
+// A match returns the local offset immediately after the colon.
+pub fn at_cargo_field(value, quoted: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	for i in 0..<value.len:
+		let tag=base_pull(s: value, edit state: st.as_mut_slice())
+		if tag==5 and st[1]==1 and st[4]-st[3]==quoted.len and value.eq_at(st[3],quoted):
+			return st[4]+1
+	return 4294967295

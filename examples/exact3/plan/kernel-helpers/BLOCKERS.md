@@ -2,34 +2,47 @@
 
 ## Remaining shared dependency
 
-The missing capability for both partial rows is the K kernel-style
-runtime that commits typed style values to a shared patch and owns
-their scoped color handles. The shared KsStyleProps declaration stores
-indices. The build_dynamic generator emits Rust. Neither implements a
-K call that commits a Height value or produces the kernel's typed
-WrongKind diagnostic. A private handle allocator here would not
-publish colors visible to the kernel and its other consumers.
+Both unfinished files are stopped by one capability: the
+exact-kernel-style runtime in K. It is not a compiler limit. It is
+another crate whose port is still partial, and this crate may only
+vendor it unchanged. Declaring the StyleProps patch or the colour
+interners here would fork kernel/style's types file. Rechecked after
+merging port/exact3 at compiler 3214567e (update 7) on 2026-12-16.
 
-Both reduced K files in repro/ run as part of the main suite. They
-use the real helper implementations with the same three-byte Height
-value. Each reaches the point where the typed setter must decide.
-These are reproducible requests for a missing dependency. Both compile.
-
-| File | Reproducer | Rust function spans that depend on this runtime |
+| File | Reproducer | Lines held back |
 | --- | --- | --- |
-| decorations.rs | repro/decorations.lsrk | 18–49 and 202–210, 41/328 lines (12.5%) |
-| bridge.rs | repro/bridge.lsrk | 176–217, 349–407, 565–567, 575–662, 777–783, 787–808, 811–815, 820–844, 847–856, 858–867, 870–949 and 988–1001, 365/1,038 lines (35.2%) |
+| bridge.rs | repro/bridge.lsrk | 176–217, 349–407, 565–567, 575–662, 777–783, 787–808, 811–815, 820–844, 847–856, 858–867, 870–949 and 988–1001: 365 of 1,037 (35.2%) |
+| decorations.rs | repro/decorations.lsrk | 18–49 and 202–210: 41 of 327 (12.5%) |
 
-These are inclusive function spans, an upper bound on the affected
-lines. K already chooses the write, sorts names, advances the request
-cursor and decides whether a setter refusal wins over a later invalid
-row. K also owns JSON, wire output, lazy lookup and the paint journal.
-The integrated adapter still invokes the kernel's typed setter, holds
-its masks, binds scoped declarations and asks the external interners
-for wide, platform and profiled handles and their canonical text.
-Motion uses the default color links. Other process-wide link
-configurations have not been verified. Replacing the host completion
-requires the corresponding shared runtime functions.
+The spans are inclusive function spans, an upper bound: 406 lines in
+all. Each reproducer joins the real helper library, passes a
+three-byte Height value and stops where the kernel's typed setter must
+either commit the row or return its generated WrongKind error. Both
+run in the main suite on every check.
+
+What the adapter still calls, and where each piece stands in the
+kernel/style lane (its coverage.csv at this merge):
+
+| Call in oracle/adapter | Kernel file | Status there |
+| --- | --- | --- |
+| StyleProps::set_dynamic, clear, written | src/generated.rs (storage) | partial: "Rust holds typed payloads and relative rows" |
+| theme::kinded, bind, bound, resolved, names | src/style/theme.rs (lengths) | partial |
+| metrics::column | src/style/metrics.rs (lengths) | partial |
+| profiled::declarations, parse_profiled | src/style/profiled.rs (colors) | partial |
+| wide::parse_wide | src/style/wide.rs (colors) | partial |
+| roles::parse_platform, install, column | src/style/roles.rs (roles) | partial |
+| gradient::color_text | src/gradient.rs (gradients) | partial |
+
+K already chooses each write, sorts names, advances the request cursor,
+decides whether a setter refusal wins over a later invalid row, and
+owns JSON, wire output, lazy lookup, the theme cache decisions and the
+paint journal. The rest of the adapter converts K's answers into the
+kernel-style and Motion Rust types that callers receive. When those
+kernel files reach K, the adapter calls move into vendored K and both
+rows can be raised.
+
+Motion uses the default colour links. Other process-wide link
+configurations have not been verified.
 
 ## History
 
@@ -177,3 +190,29 @@ buffers carry the parsed cells and state across both reads. Both checks
 run. The standalone nine-test Wasm suite now passes. No smaller example
 is known. The replay uses a 1 MiB Wasm stack for Motion's 13,056 f64
 cells and its helper frames.
+
+## Shared Motion colour math (audit finding 4)
+
+vendor/motion/vendor/color/math.lsrk and trig.lsrk define colour_pow,
+exp, log, cbrt, atan, atan2 and sincos as the colour port's own
+reductions of libm 0.2.16, not calls into examples/exact3/base/libm/.
+They are byte-identical to examples/exact3/motion/vendor/color, which
+is where this crate's copy comes from, and the rule here is to vendor
+shared code unchanged. They are reached only for linked wide colours.
+This crate's Rust process never links them, and the audit's 4,000
+wide and color-mix keyframes were refused alike by Rust and K. The
+switch to base/libm belongs to the colour and Motion lanes. When their
+copy changes, this crate takes it unchanged.
+
+## Friction on compilers 91ed8193, 335a4d45 and 3214567e
+
+* A helper that returns a slice of its argument is refused:
+
+      fn kh_key_text(j: Slice[u32], d: Slice[u8], a: u32) -> Slice[u8]:
+      	return d.tail(j[a+4]).take(j[a+5])
+
+  gives LSR1002 (a function cannot return a slice view without a
+  `project` root). The JSON key merge sort needed two keys at once, so
+  kh_key_cmp takes both node indices and compares inside one function.
+  I would prefer a returned view tied to its argument's loan. The same
+  reproducer still gives LSR1002 on 335a4d45 and 3214567e.

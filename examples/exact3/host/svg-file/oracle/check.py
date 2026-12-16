@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from integrate import adapt
-from generated import calls, generated
+from generated import calls, generated, trace_calls
 from mutations import mutants, seeds
 from regressions import regressions
 from parts import collect, documents, joined, make_cases
@@ -20,6 +20,17 @@ laser = os.environ["LASER"]
 tree = d / "tree"
 svg = tree / "host/svg-file"
 os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
+def complete_entry(report, file):
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0
+    entry, = report["entries"]
+    assert entry["path"] == str(file) and entry["status"] == "complete", entry
+    tests = entry["tests"]
+    assert tests and all(t["status"] in ("passed", "failed") for t in tests)
+    assert sum(t["status"] == "passed" for t in tests) == report["passed"]
+    assert sum(t["status"] == "failed" for t in tests) == report["failed"]
+    entry["path"] = "$TMPDIR/" + file.name
+
+
 def identify():
     compiler = os.environ.get("LASER_PIN") or os.environ.get("K_PIN")
     if not compiler:
@@ -32,6 +43,22 @@ def identify():
                 host=platform.platform(),commands=[])
 
 
+def check_base():
+    snapshots = sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))
+    latest = snapshots[-1]
+    result = {}
+    for file in sorted(Path("vendor/base").glob("*.lsrk")):
+        matches = [s for s in snapshots if (s/file.name).is_file()
+                   and file.read_bytes()==(s/file.name).read_bytes()]
+        assert matches, f"{file} differs from every base snapshot"
+        print(file, "matches base snapshot", matches[-1].name, flush=True)
+        assert matches[-1]==latest, f"refresh {file} from {latest}"
+        result[file.name] = latest.name
+    assert result
+    return result
+
+
+base = check_base()
 if sys.argv[1:] == ["k-only"]:
     source = d / "svg.lsrk"
     source.write_text(joined())
@@ -41,6 +68,7 @@ if sys.argv[1:] == ["k-only"]:
 
 rust = Path(os.environ["RUST_TREE"])
 results = identify()
+results['base'] = base
 
 
 def run(*args, cwd=None, reject=False):
@@ -68,6 +96,16 @@ def passing(log):
 def original_tests():
     return {"exact-svg-file":passing(cargo()),"contract-lower":passing(run(
         "cargo","test","--offline","--locked","-p","contract-lower",cwd=tree))}
+
+
+def wide_bounds():
+    path = svg/"src/css.rs"
+    saved = path.read_text()
+    try:
+        path.write_text(saved + Path("oracle/wide.rs").read_text())
+        return passing(cargo("--lib","--","--exact","css::wide_bounds"))
+    finally:
+        path.write_text(saved)
 
 
 def dump(label):
@@ -115,7 +153,9 @@ shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","ta
 (svg/"src/lib.rs").touch()
 (svg/"tests").mkdir(exist_ok=True)
 baseline = original_tests()
-entry_tests = calls(svg,run)
+results['wide_bounds'] = wide_bounds()
+entry_tests = trace_calls(svg,run,stock=True)
+results["stock_missing_calls"]=entry_tests
 harvest = svg/"tests/harvest.rs"
 harvest.write_text(collect(lib,(svg/"src/xml.rs").read_text()))
 log = cargo("--test","harvest","--","--nocapture","--test-threads=1")
@@ -127,6 +167,7 @@ results["vectors"] = counts
 file = d/"cases.lsrk"
 file.write_text(code+cases)
 r = json.loads(run(laser,"test",file,"--json"))
+complete_entry(r, file)
 assert r["ok"] and r["passed"]>=sum(counts.values())
 results["rung2"] = r
 run(laser,"build",file,"--release","--lean","--target=wasm32","-o",d/"svg.wasm")
@@ -157,7 +198,9 @@ assert Path("oracle/documents.sha256").read_text().splitlines()==answers, "docum
 adapted = original_tests()
 assert adapted==baseline, {k:set(v)^set(baseline[k]) for k,v in adapted.items()}
 results["rung3"] = {k:len(v) for k,v in adapted.items()}
+assert wide_bounds()==results['wide_bounds']
 assert calls(svg,run)==entry_tests
+results["ffi_returns"]=trace_calls(svg,run)
 results["generated"] = generated(svg,rust,run)
 results["bypass"] = calls(svg,run,skip=True)
 with (svg/"src/lib.rs").open("a") as out:

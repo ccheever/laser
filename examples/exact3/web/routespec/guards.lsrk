@@ -1,3 +1,5 @@
+from "number.lsrk" import base_digits
+
 // The use of quoted strings in guards must also escape script terminators.
 // Predicate source itself is emitted verbatim by the expression group.
 fn web_routespec_js(edit w: WebRoutespecWriter, edit dst: Slice[u8], edit buf: Slice[u8], s: Slice[u8]) -> bool:
@@ -34,6 +36,23 @@ fn web_routespec_accepts_next(d: Slice[u8], rows: Arena[WebRoutespecRow], target
 		if (q.tag==4 or (q.tag==3 and q.x==target)) and web_routespec_same(d:, r: q, name: b"next"): return true
 	return false
 
+// Rust finds the hold slot with reached.binary_search, which the caller
+// need not have sorted. This is the pinned toolchain's binary_search_by
+// step for step (one probe per halving, no early exit), so an unsorted or
+// repeated list gives Rust's index. Returns reached.len when absent.
+fn web_routespec_search(reached: Arena[u32], value: u32) -> u32:
+	facets no_gc, fuel
+	var size=reached.len
+	if size==0: return 0
+	var base: u32=0
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		if reached.at(mid)<=value: base=mid
+		size-=half
+	if reached.at(base)==value: return base
+	return reached.len
+
 @export_abi
 pub fn web_routespec_guards(d: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -55,16 +74,16 @@ pub fn web_routespec_guards(d: Slice[u8], edit buf: Slice[u8], edit dst: Slice[u
 	var w=web_routespec_writer()
 	if settled:
 		let _=web_routespec_put(edit w:, edit dst:, s: b"const routeSettled=new Set();let routeHolding=false;function routeSetHold(v){routeHolding=!!v;")
-		var n: u32=0
-		for j in 0..<rows.len:
-			let s=rows.at(j)
-			if s.tag!=10: continue
-			if hold!=0 and s.x==hold-1:
+		if hold!=0:
+			var reached: Arena[u32]=arena_new(0)
+			for j in 0..<rows.len:
+				let s=rows.at(j)
+				if s.tag==10 and not reached.push(s.x): return -1
+			let at=web_routespec_search(reached:, value: hold-1)
+			if at<reached.len:
 				let _=web_routespec_put(edit w:, edit dst:, s: b"s")
-				let _=web_routespec_number(edit w:, edit dst:, v: n)
+				let _=web_routespec_number(edit w:, edit dst:, v: at)
 				let _=web_routespec_put(edit w:, edit dst:, s: b"=v;")
-				break
-			n+=1
 		let _=web_routespec_put(edit w:, edit dst:, s: b"}")
 	let _=web_routespec_put(edit w:, edit dst:, s: b"const routeGuards={")
 	var prev=rows.len
@@ -147,10 +166,14 @@ pub fn web_routespec_guard_expr(d: Slice[u8], edit buf: Slice[u8], edit dst: Sli
 				let _=web_routespec_js(edit w:, edit dst:, edit buf:, s: d.tail(r.b).take(r.c-r.b))
 			let _=web_routespec_put(edit w:, edit dst:, s: b")")
 		else if r.x==5:
+			var digits: FixedArray[u8,20]=fixed_new()
+			let slot=(as_u64(r.z)<<32)|as_u64(r.y)
+			let n=base_digits(bits: slot, is_signed: false, edit dst: digits.as_mut_slice())
+			if n<0: return n
 			let _=web_routespec_put(edit w:, edit dst:, s: b"(typeof s")
-			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: digits.as_slice().take(as_u32(n)))
 			let _=web_routespec_put(edit w:, edit dst:, s: b"!=='undefined'&&Boolean(s")
-			let _=web_routespec_number(edit w:, edit dst:, v: r.y)
+			let _=web_routespec_put(edit w:, edit dst:, s: digits.as_slice().take(as_u32(n)))
 			let _=web_routespec_put(edit w:, edit dst:, s: b"))")
 		else if r.y==0 and r.x!=6:
 			if r.x==7:

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/calls.lsrk	12	1	>	>=	refused	1	requires file>0 and span>0
+shared/calls.lsrk	12	1	and	or	refused	1	requires file>0 and span>0
+shared/calls.lsrk	13	1	false	true	refused	1	if first>limit or count>limit-first: return false
+shared/calls.lsrk	18	1	false	true	refused	1	if slot>=sites.len: return false
+shared/calls.lsrk	23	1	true	false	refused	1	return true
+shared/calls.lsrk	27	1	ticket>sites.len	false	refused	1	if ticket>sites.len: return 0
+shared/calls.lsrk	29	1	index>=site.count	true	refused	1	if index>=site.count: return 0
+shared/calls.lsrk	29	1	index>=site.count	false	refused	1	if index>=site.count: return 0

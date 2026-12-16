@@ -15,8 +15,47 @@ fn atom<'a>(seed: &mut u64, words: &[&'a str]) -> &'a str {
         .wrapping_add(1442695040888963407);
     words[(*seed >> 32) as usize % words.len()]
 }
+
+// The iterator may lend the same syntax repeatedly. Its logical byte count
+// need not fit one range even when the projected text fits comfortably.
+fn wide_stream() {
+    let span = Span::point(1, 1);
+    let attr = |name: &str, text: String| Attr {
+        name: name.into(),
+        value: Expr::Str(text, span),
+        span,
+        written: true,
+    };
+    let repeated = attr("other", "x".repeat(1 << 20));
+    let last = attr("overflow", "clip auto".into());
+    let attrs = || std::iter::repeat_n(&repeated, 4097).chain([&last]);
+    let bytes: u64 = attrs()
+        .map(|a| match &a.value {
+            Expr::Str(s, _) => s.len() as u64,
+            _ => unreachable!(),
+        })
+        .sum();
+    assert!(bytes > u64::from(u32::MAX));
+    let expected = overflow::Overflow::of(attrs(), "visible");
+    let actual = crate::overflow::Overflow::of(attrs(), "visible");
+    assert_eq!(expected.0, actual.0);
+    assert_eq!(expected.may_scroll(), actual.may_scroll());
+    assert_eq!(expected.may_scroll_y(), actual.may_scroll_y());
+    assert_eq!(expected.scrolls_y(), actual.scrolls_y());
+
+    // Reuse a range whose two interior axes must still borrow the right text.
+    let pair = attr("overflow", format!("{}é auto", " ".repeat(65536)));
+    let other = attr("other", "ignored".into());
+    let attrs = [&pair, &other, &pair, &pair];
+    let expected = overflow::Overflow::of(attrs, "visible");
+    let actual = crate::overflow::Overflow::of(attrs, "visible");
+    assert_eq!(expected.0, actual.0);
+    eprintln!("wide stream {bytes} literal bytes");
+}
+
 #[test]
 fn cross_check() {
+    wide_stream();
     let mut seed = 0xd011_f00d_bace_1055;
     let at = Span::point(1, 3);
     let mut cx = crate::cx::LowerCx::default();
@@ -323,6 +362,19 @@ fn cross_check() {
         let r = crate::edits::role_hint(&wrapped, colour)
             .map(|r| (r.clause(), r.lead("color", &wrapped)));
         assert_eq!(l, r, "role {i} {wrapped:?}");
+
+        // Keep the original random stream intact. Vary separators independently
+        // of colour context and include both aliases and non-alias role names.
+        let boundary = ["", ")", "(", ",", "\u{85}", "  "][i % 6];
+        let word = [role, "-exact-label", "-exact-tint", "-apple-system-label",
+            "-apple-system-accentcolor", "-APPLE-SYSTEM-TINT", "-apple-system-"][(i / 6) % 7];
+        let source = format!("({word}{boundary}{ws}{a})");
+        let colour_context = (i / 42) % 2 == 0;
+        let left = edits::role_hint(&source, colour_context)
+            .map(|r| (r.clause(), r.lead("color", &source)));
+        let right = crate::edits::role_hint(&source, colour_context)
+            .map(|r| (r.clause(), r.lead("color", &source)));
+        assert_eq!(left, right, "role boundary {i} {source:?} colour={colour_context}");
         let err = StyleValueError::WrongKind {
             style: StyleId::LineHeight,
             expected: "",
@@ -415,6 +467,7 @@ fn cross_check() {
         "contains_absolute",
         "positioned",
         "role_hint",
+        "role_boundaries",
         "value_edit",
         "grid_tokens",
         "check_prop_value",

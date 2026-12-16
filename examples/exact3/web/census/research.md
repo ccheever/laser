@@ -4,12 +4,12 @@
 
 [Observed] Rust 1.100.1 at the Exact3 pin compiled the unmodified method
 bodies in a scratch tree. A child test of census reads the private
-expected set. The scratch build adds that test and the link search path.
+expected set. The scratch build adds that test, a diagnostic adapter module and the link search path.
 Source in RUST_TREE and the crate's existing tests stay unchanged.
 A second tree replaces selected bodies for the integration run. See
 [evidence](evidence.json) for pins, commands, counts and results.
 
-[Observed] The original crate supplied 237 answers. These include a
+[Observed] Before the independent audit, the original crate supplied 237 answers. These include a
 compiled feed plan, the four omission keys from the census tests,
 handler undercounts, conflicting classes, duplicate entries, binding
 settlement, refusal order, reserved dataset words and account errors.
@@ -19,40 +19,47 @@ one destination, empty and non-ASCII keys and repeated classes. The
 fixture includes class sets larger than the two-class mixed exception.
 Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] With 30 additional private-state and malformed-input cases
-and one cross-group plan fixture, all 268 passed on native-o3, ASan/UBSan, Pilot and Wasm. The separate
-native Rust run also compared one million generated dataset names with
-projection::props::data_name and one million destination masks with
-Census::record. Every 256th iteration also rejected invalid UTF-8.
-These runs exercise classification. They give no distributional
-evidence about complete app publications, timeouts, retries or caches.
-The ownership and hatch placement helpers in sites.lsrk have K boundary
-tests only.
+[Observed] On 335a4d45, with 35 boundary cases and one facts fixture, the initial 273 passed
+on native-o3, ASan/UBSan, Pilot and Wasm. The linked Rust harness ran
+one million inputs per entry for dataset names, record destinations,
+site kind and index, line offset, source index, account compiler fix and
+warning ID. Three more million-input comparisons exercise delta encoding,
+the ordered class index and the live record stream against both original
+Rust maps, including duplicates, stale cache rows and resets. It regenerates the expected byte strings, offset and tag
+choices from the Rust code and standard library on every run. It tests
+malformed UTF-8 for the first two every 256th iteration. This generator
+does not cover full publication, arbitrary malformed event streams or all OS paths.
 
-[Observed] The final Lean runs approved 289 of 432 sites on each target.
-The remaining 143 sites retain checks, including offsets derived from
-row lengths, indexes into caller slices and arithmetic in the ordered
-tables. The earlier 9d7587d8 runs are superseded for these counts.
-The new Lean checker ran against the joined production sources. The actual
-Wasm tests ran under Node. The local clang first failed with
-`posix_spawn failed: No such file or directory` because wasm-ld was
-absent. Exposing the active toolchain's rust-lld as wasm-ld in scratch
-fixed linking. The compiler itself stayed unchanged.
+[Observed] On the first diagnostic build on 3214567e both native64 and wasm32
+received 349 Lean approvals out of 502. Its 153 residual sites keep runtime
+checks on row extents, caller slices and arithmetic in the private
+tables. The earlier graph on 335a4d45 had 322 of 475.
+On this host clang needed the toolchain's rust-lld exposed as wasm-ld
+in scratch. The compiler itself stayed unchanged.
+
+[Observed] The silent-result audit found five dynamic needles in the
+group. Equal lengths bound byte equality and previous keys, the word
+prefix checks its minimum size and both fix suffixes check the remaining
+length after the delimiter. A new replay covers different bytes at equal
+length, short needles and haystacks, exact matches, duplicate keys and
+prefix boundaries. The production join compiled with no unresolved or
+duplicate declaration. The production fixed arrays hold ten or twenty decimal digits. All internal arenas use the zero budget form. There is
+no f32 arithmetic, Slice[i64] or NaN comparison in these sources.
 
 ## State and dependencies
 
-[Observed] Snapshot 006 of base supplies byte comparison, UTF-8 validation,
+[Observed] Snapshot 007 of base supplies byte comparison, UTF-8 validation,
 search and decimal parsing and rendering. WebSpan imports directly
 from the lead's types.lsrk. Private records and helpers share a unit in
-the order file. The standalone build stages records/names.lsrk with its
-private dg_utf helper from the same group's vendored diagnostic text.
-The path API supplies relative path offsets. After the integration merge at 85595e109, facts supplies
+the order file. The standalone build stages the reachable records functions and their
+private helpers in names.lsrk. Its path API supplies relative path offsets.
+The lead's web join resolves the records declarations in place. After the integration merge at 85595e109, facts supplies
 web_plan_baked_path. The standalone harness stages the sibling's own
 two path functions and their PLAN_NONE definition. The combined web
 module already contains those declarations. Census consumes the immutable
 node, region and arm rows and marks visibility and dead-length claims.
 A cross-group test uses the facts Rust fixture in both dead-length
-extremes. The earlier linked adapter used Rust for these facts. Route
+extremes. The refreshed adapter passes this same plan layout to K. Route
 inclusion and active expression dependencies still come from Rust.
 
 [Observed] The local data.lsrk implements the portion of contract/lower
@@ -67,18 +74,30 @@ compressing the observed classes to missing, single, markup/script pair
 or conflict and retaining a build bit. The independent full index returns
 all classes. The refusal table implements both replacing admission and
 first-wins insertion, with distinct keys for command sites. A caller
-can discard a failed call and retry from immutable bytes. Inserting a
-reverse-ordered key moves a suffix, so this approach takes quadratic
-time in the worst case. Rebuilding tables also repeats work the Rust
+can discard a failed call and retry from immutable bytes. The original insertion loop moved a suffix for each reverse-ordered key. The audit follow-up replaces this loop. Rebuilding tables also repeats work the Rust
 publisher does once. The lead accepted WebCensusEmission at the integration merge d4768576f.
 The K consumer validates both byte spans and the destination mask before
 serializing an event. A cache entry from another document can still
-contribute a publication class. Live publication still uses Rust maps.
-Projection directly clears handlers. Activation cache and region
-transactions mutate the maps. Other groups must emit deltas before K
-can be the sole publication owner.
+contribute a publication class. The new adapter intercepts projection resets,
+activation cache extensions and region transactions. Its two byte logs
+retain static class references for Rust snapshot compatibility. K
+indexes them in a private arena and emits the actual stream that feeds
+handler counting and settlement. The remaining Rust maps are boundary
+snapshots for the cache, serialization and direct iteration. Rust also
+owns lifetime and allocation of the backing transport buffers. The
+groups sharing compilation and publication must supply the rest of the
+attempt context before Census can be independently K-owned.
 
 ## Audit and limitations
+
+[Observed] In the new adapter, expected keys are appended in input
+order. K deduplicates during settlement. Diagnostic inserts use the K
+refusal index, then retain serialized K answers at the returned ordinals.
+The original adapter rebuilt the table on each insert. The current adapter collects a log and defers K indexing until a read. Editor state uses the lead's WebRequest,
+WebCompletion and WebProgress. The state machine accepts synchronous replies for the current session handle. A failed root
+canonicalization requests the original app path. A compiler refusal
+never requests preparation. The two [reproductions](repro) distinguish
+the missing external effects and the required outputs.
 
 [Observed] The explicit mutation gate first builds and runs an unchanged
 Wasm control, then requires an assertion failure on each of 38 changed
@@ -86,8 +105,7 @@ programs. The larger kmutate audit exercised all candidates on common
 and census, and sampled the other files. The audit uses the actual
 private functions and a reduced import closure to keep each link small.
 The three-arm differential and released Wasm runs use the full imports.
-The first sweep used the smaller accounting corpus. Later sweeps used
-the expanded corpus available at the time. Initial survivors included
+The refreshed sweep uses the full replay corpus. Initial survivors included
 propagation of short writes, the exact handler prefix, the wrong mixed
 pair in either order, malformed UTF-8, a hint at offset zero and a
 zero command distinct from absent. The boundary tests and targeted
@@ -99,60 +117,190 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 5.68 ms for Rust and 19.01 ms for K. Both
-median process peaks were 2,316 KiB. Startup is excluded from elapsed
+Median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
+process peaks were 2,532 and 2,340 KiB respectively. K samples ranged
+from 8.51 to 12.39 ms on the shared machine. These samples do not
+establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
 
-[Observed] Across ten implementation files kmutate attempted 465 of
-1,700 possible changes. It rejected 435 initially. Nine of the 30
-survivors are equivalent. Twenty targeted comparisons cover the first
-17 behavior changes and alternate operator positions. Two of these
-needed both node zero as a first owner and a malformed intermediate
-end offset whose last offset still consumed the table. The last four
-exposed incomplete tests for a zero-length key and class at exact
-capacity and an odd-length span table with two otherwise valid handles.
-On the second sweep all 16 delta faults were refused.
-The first nine sweeps use compiler 9d7587d8. The typed emission sweep,
-38 explicit mutations, complete vector comparison and baseline use
-91ed8193 and its updated Lean checker.
+[Observed] On 335a4d45 the 11 kmutate sweeps attempted 481 of
+1,989 possible changes. All 317 census and 20 common edits ran,
+plus 16 sampled edits for each of nine other files. The first run
+rejected 470. Ten survivors are equivalent, including a less-than
+comparison reached only after an equality return. One fault escaped. A changed return value reported success when the
+private arena rejected an insertion. The
+[recheck](oracle/entry-recheck.json) uses a one-byte arena, an exact
+16-byte arena and a duplicate that must fit at capacity. All 274
+cases passed on all four targets. The unchanged set of 16 entries
+mutations went from 14 refusals to 15. The resulting 471 rejected
+changes and ten documented equivalents cover this sample. Commit
+bad96f2a83 retains the earlier driver output and its mutation failure.
 
-## Integrated experiment
+[Observed] Twenty targeted rechecks cover old misses and alternate
+operator positions. The generated ABI control ran all 42 entries and
+returned early at each one in turn. All 42 omissions failed the
+post-call count. These are call-presence tests with default arguments,
+separate from comparisons of returned values on the real inputs.
 
-[Observed] Cargo ran the original library, all 86 test targets and
-documentation tests on a scratch overlay. It ran the three assigned
-integration targets once, with the library. Of the remaining 83 targets,
-the first 52 ran in groups of four to limit disk use. Once free space
-increased, the last 31 shared one invocation. The one doc test passed.
-Totals are 1,033 passed, 51 failed and 250 ignored. The 51 failures
-include the four missing TypeScript tools cases and the development
-popover receipt. The Rust test bodies are unchanged. The lead's Linux
-runner disables Internet sockets. [Raw output](oracle/failures/exact-static-web.txt)
-includes messages from nested test processes. Count the enclosing Cargo
-targets once. Comparing panic names, all stock names appeared, plus
-every_browser_fixture_script_parses_without_a_browser, which requires
-the unavailable rolldown/parseAst module. Matching names alone cannot
-rule out additional defects.
+[Observed] The original 91ed8193 run was superseded during the
+mechanism matrix test by compiler 335a4d45. The completed library and
+Duo Lab outputs remain in [superseded.txt](oracle/failures/superseded.txt).
+The new graph uses the records module after its path-end addition,
+the same facts path query and the new K live reader. All fresh runs
+started with the compiler and Lean checker named by the environment.
 
-[Observed] The dependent exact-web-routes-check first passed 83, failed
-eight and ignored 21. Two tests wrote files into the workspace target
-directory. Using CARGO_TARGET_DIR outside the tree left that directory
-absent. Creating it and rerunning the unchanged test executable passed
-85, failed six and ignored 21. The six panic names match the lead's stock
-failures. Both the [first run](oracle/failures/routes-before-output-directory.txt)
-and [repeat](oracle/failures/exact-web-routes-check.txt) are preserved.
-The driver now creates the directory before running the tests.
+## Diagnostic ownership on 3214567e
 
-[Observed] The test-thread trace saw 25 distinct K bindings in the
-package and 15 in the dependent. A trace row records the first successful
-binding call with that name per thread. It is not a call-volume measure.
-The package run used the 9d7587d8 archive linked before the separate
-full-index, refusal, site, claims and emission consumer modules were
-added. The fresh 91ed8193 checks cover both targets, replay, the generated
-native comparison and benchmark. The older integration failures and
-mixed ownership prevent a rung 3 claim. The test files remain at rung 0.
+[Observed] The published diagnostic interface points to the Exact3 diag
+owner. Its record and builder helpers are private. Census imports the
+lead's WebDiagnostic and the records owner's diagnostic, range and path
+functions. The standalone transport imports dg_run from the runtime
+assembled by the diag owner's join. The staging code selects its reachable
+declarations and makes duplicate base exports private. This avoids a
+second TOML build entry and a second public base_Decimal. No definition
+of DgRange or WebDiagnostic is maintained in this group.
 
-[Observed] The repository gate exceeded its 60-second wall budget. Its
-four parts passed separately on the merged tree, including 22 caps tests
-and the check of 2,028 references across 45,954 files. See the
-[combined timeout output](oracle/failures/repository.txt).
+[Observed] The light web record lacks expected, ordered fixes, host facts,
+related records and consequences. K emits a field operation and argument.
+The diag runtime updates the complete record, preserving other fields.
+The adapter provides scratch buffers, carries serialized payloads through
+the refusal index and converts at the typed Rust API. A mutable message
+callback in the publisher, Debug quoting of hatch words, source
+provenance and the session and publication graph still involve Rust.
+[Notes for the lead](NOTES.md) specify the missing handle and callbacks.
+
+[Observed] The first replay passed 281 tests on the three native arms
+and Wasm. All 38 explicit faults were rejected and all 50 generated
+entry omissions detected. The changed implementation files have 201
+possible kmutate edits. The first sweep rejected 46 of 52 attempts.
+Two edits to common and one to issue are equivalent. The other three
+revealed two uncovered Unix path rules. Rust Path::strip_prefix with an
+empty app still shortens a/. to a. A literal backslash stays intact in a
+file name with or without the app prefix. These checks are now in
+oracle/issue_tests.lsrk. The [identical sample](oracle/location-recheck.json)
+then rejected all 16 changes in admit_issue. The three updated files
+therefore account for 49 refusals and three equivalent edits.
+The expanded replay passed 282 tests on each native arm and Wasm and
+rejected all 38 explicit faults. Its production source hash matches the
+initial full build. The ten unedited files retain their hash-checked
+335a4d45 results in commit dd2c99324a. The audit follow-up replaces that historical sample.
+
+[Observed] The Rust comparison matched all 237 saved rows and 18 groups
+of one million native comparisons. The eight new groups compare refusal
+construction, field updates, the applied diagnostic, node labels, repeated
+site and hatch messages, compiler refusals and account locations.
+The harness checked each generated wrapper twice, once with a skipped
+call and once after replacing its returned length or status with zero.
+All 16 checks detected the injected fault. These are comparisons against
+the Rust answers and assertions on returned bytes and lengths. The broader
+50-entry call count check independently tests whether each entry ran.
+
+[Observed] The [repeat](oracle/capacity-recheck.json) capped workspace
+growth for each slice at u32::MAX, including the table of u64 elements.
+All comparisons and the 16 controls passed again. The boundary assertions
+exercise capacity arithmetic, without allocating multi-gigabyte buffers.
+The owner's dg_run requires contiguous input and output slices. Inputs
+or encoded records beyond that binding still need a streaming interface.
+
+## Independent audit follow-up
+
+[Observed] The [audit response](AUDIT-RESPONSE.md) describes the fault
+controls and the changes to settlement. The revised native64 and wasm32
+builds each have 353 approvals and 168 residual checks. The additional
+sites include the span merge, the borrowed walk storage and overflow
+paths. The Rust oracle produced 386 vectors, including every reserved
+word. The additional admission cases isolate each request bit and test
+single-slot, two-slot and three-slot work stacks. An error in the first
+borrowed stack test used a u64 budget where K requires u32, then moved
+a loan in a loop. Separate arenas allowed the tests to compile.
+
+[Observed] On the shared machine the [repository gate](oracle/failures/repository-audit.txt)
+exceeded the 60 second limit. [Separate checks](oracle/failures/repository-audit-parts.txt)
+passed the source budgets, 22 caps tests, issue format and reference
+validation. The latter found zero errors in 2,307 references and 61,800
+files. The Darwin SDK selection was exercised against simulated SDK paths
+on Linux, including an explicit override. A real macOS run is outstanding.
+
+## Earlier integrated experiment on 335a4d45
+
+The original evidence and failure logs for this section are in commit
+bad96f2a83. The current package logs are replaced on each full run.
+
+[Observed] With the 335a4d45 archive, the scratch overlay ran the original
+library, all 86 Cargo integration targets and documentation. The library
+and three assigned targets ran together, then the dependent, then the
+remaining 83 package targets in seven batches of at most 12, then the
+doc test. Separating the links limited disk use. The package passed
+1,032, failed 52 and ignored 250. The [package log](oracle/failures/exact-static-web.txt)
+includes nested test output. Totals count each enclosing Cargo target
+once. The [dependent](oracle/failures/exact-web-routes-check.txt)
+passed 85, failed six and ignored 21. An earlier [run](oracle/failures/routes-before-output-directory.txt)
+also failed two file writes. Creating the scratch workspace target
+directory fixed those two cases. The lead's Linux runner denied Internet
+sockets, including loopback. Four library cases lacked bin/esbuild.
+Other failures include versioned output names and byte limits.
+
+[Observed] All 50 package failures in the [lead's stock results](../stock.json)
+matched by name and panic site. All six dependent failures matched by
+name and five by site. The [local controls](oracle/local-controls.json)
+reran the three differences on both the original and the adapter under
+the same settings. Both builds passed the drawing regression that had
+taken 1.111 seconds against a one-second limit. Both failed the browser
+fixture parser and declared split byte record at the same locations with
+missing rolldown/parseAst. This leaves the full runs failing. Matching
+a panic site cannot establish that all earlier values were identical.
+
+[Observed] Trace records after the binding returned successfully show 35
+distinct K calls in the package and 20 in the dependent. All required
+names were present. Each test thread records a name once. This measures
+presence only. Some assigned tests have no direct calls on their own
+threads. For example, the transitive resource test still exercises Rust
+traversal. In the editor probe, passing a double reference to the Rust
+overlay setter initially prevented compilation. Destructuring the extra
+reference fixed the probe. All 12 observations then matched on the two
+trees, with the path prefix normalized. The six buffers cover the saved
+feed, a valid edit, missing name, unclosed string, empty source and a
+return to the saved feed. Each used both a fresh and a reused session.
+This checks real diagnostics, including error ranges, on those paths.
+The state machine is also tested with synthetic cancelled and stale
+replies. The Rust probe does not force those replies.
+
+[Observed] The assigned files account for 26 ordinary passes, one failure
+and six opt-in cases. All ten matrix tests passed, including the 2,701
+publications. Both package cases, four author cases and five ordinary
+census cases passed. Five Duo Lab cases passed and the development
+popover reached 36,009 raw and 10,228 Brotli bytes against limits of
+35,717 and 10,086. The lead's [stock output](../oracle/failures/stock-exact-static-web.txt)
+shows the identical overrun. All three extra census cases passed separately.
+The first Duo Lab preparation wrote two censuses, but the
+[census](oracle/failures/extra-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/extra-duo_lab_publication_matches_its_awaited_refusals.txt)
+checks both reported a missing exact-web-bake. Building that workspace
+package offline and passing the Cargo artifact via EXACT_WEB_BAKE
+allows the same staged executable to use the pinned evaluator.
+
+[Observed] A second attempt inherited CARGO_PROFILE_RELEASE_LTO=false
+from the harness. The [census](oracle/failures/bake-no-lto-duo_lab_census_matches_its_awaited_refusals.txt)
+and [publication](oracle/failures/bake-no-lto-duo_lab_publication_matches_its_awaited_refusals.txt)
+reported exhausted WebAssembly fuel at the document source. Removing
+that override for the Duo Lab processes restored the evaluator's own
+fat LTO setting. All three cases then passed with the original fuel and
+byte limits. Preparation and live publication each reached 18 bindings
+including settlement. The saved census comparison reads the resulting
+JSON in Rust. The earlier evidence preserves both attempts. Across
+the assigned ordinary and opt-in cases the final count is 32 passes
+and one failure. Full K ownership of the providers is still missing.
+Both source rows remain partial at rung 2 and all test rows at rung 0.
+
+[Observed] The [first repository check](oracle/failures/repository.txt)
+exceeded the 60-second wall budget. All [four parts](oracle/failures/repository-parts.txt)
+passed separately. The [repeat](oracle/failures/repository-repeat.txt)
+passed the budget checks, 22 caps tests and issue formatting before
+timing out during reference validation. Running the latter on its own
+checked 2,169 references across 49,102 files with zero errors.
+
+[Observed] On 3214567e the [repository gate](oracle/failures/repository-diagnostic.txt)
+passed budgets but exceeded 60 seconds. [Separate runs](oracle/failures/repository-diagnostic-parts.txt)
+passed all four checks, including 22 caps cases and 2,305 references in
+60,871 files. The original timeout remains a failed run.

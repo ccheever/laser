@@ -1,5 +1,6 @@
 from pathlib import Path
 import hashlib
+import owned
 import csv
 import re
 from adapter.receipt import integration
@@ -34,6 +35,7 @@ def sample_summary(refused):
     for directory in (root,root/'seed13'):
         summary={}
         for name in (oracle.parent/'join').read_text().splitlines():
+            if Path(name).stem in owned.subjects: continue
             # The first sample predates the retained-row implementation.
             if directory==root and name=='warm.lsrk': continue
             path=directory/Path(name).with_suffix('.tsv')
@@ -46,7 +48,7 @@ def sample_summary(refused):
                                refused_on_replay=sum(k in live for k in survivors),
                                equivalent=sum(k in equivalent for k in survivors))
         summaries.append(summary)
-    assert explained==equivalent
+    assert explained=={k for k in equivalent if Path(k[0]).stem not in owned.subjects}
     return summaries
 
 
@@ -58,6 +60,9 @@ def finish(result,output,integrated):
     assert samples>=1_000_000 and valid and refused and valid+refused==samples
     r['key_inputs']=dict(per_entry=samples,valid_utf8=valid,invalid_utf8=refused)
     r['arms']=['native -O3','ASan/UBSan forced checks','Pilot','wasm32']
+    inputs,equal,short=map(int,(output/'owners.log').read_text().split())
+    assert inputs>=1_000_000 and 0<equal<inputs and 0<short<=inputs
+    r['owner_inputs']=dict(per_entry=inputs,equal=equal,short_pool_refusals=short)
     r['replay_sha256']=hashlib.sha256((output/'tests.lsrk').read_bytes()).hexdigest()
     r['extra_sha256']=hashlib.sha256((output/'extra/tests.lsrk').read_bytes()).hexdigest()
     r['warm_sha256']=hashlib.sha256((output/'warm/tests.lsrk').read_bytes()).hexdigest()

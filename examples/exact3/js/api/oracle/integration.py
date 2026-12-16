@@ -1,24 +1,8 @@
-# Supplemental ABI checks use private K operations and committed Rust fixtures.
-boundary = Path("oracle/boundaries.lsrk")
-if boundary.exists():
-    phase="boundaries"
-    boundary_text=Path("oracle/helpers.lsrk").read_text()+chr(10)+boundary.read_text()
-    program=work/(short+"_boundary.lsrk")
-    program.write_text(code+chr(10)+boundary_text)
-    info=json.loads(run(laser,"test",program,"--json"))
-    assert info["ok"] and info["passed"]==boundary_text.count("pub fn test_")
-    assert set(info["arms"])==set(e["arms"])
-    wasm=program.with_suffix(".wasm")
-    run(laser,"build",program,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",wasm)
-    assert int(run("node",Path(__file__).with_name("wasm.js"),wasm).split()[-1])==info["passed"]
-    e["extra_cases"]=boundary.read_text().count("pub fn test_")
-    e["boundary_sha256"]=sha(boundary.read_bytes())
-    print("additional ABI cases",e["extra_cases"],flush=True)
 phase='rung3'
-os.environ["CARGO_TARGET_DIR"] = str(work/"cargo-integration")
 dest=stage(work/'integration')
 adapter=Path('oracle/adapter')
 header='mod k {include!(env!("K_ABI"));}\n'
+header+=Path(__file__).with_name("fragments.rs").read_text()
 link_library(dest,'bridge' if short=='ja' else short)
 exec((adapter/'install.py').read_text())
 dep='exact-js-intl-pack' if short=='jc' else 'exact-js-ibex'

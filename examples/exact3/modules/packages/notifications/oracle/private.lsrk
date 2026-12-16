@@ -138,3 +138,59 @@ pub fn test_nt_ascii_fields() -> bool:
   if nt_skip(s: b"\x00\x00\x00\x00\x00\x00\x00\x00", at: 0, count: 1)!=4: return false
   if nt_eq(a: b"a", b: b"b"): return false
   return nt_eq(a: b"AZ", b: b"az")
+
+pub fn test_nt_trim_next_line() -> bool:
+  if not nt_ws(133) or nt_ws(132) or nt_ws(134): return false
+  let span=nt_trim(b"\xc2\x85x\xc2\x85")
+  return as_u32(span)==3 and as_u32(span>>32)==2
+
+pub fn test_nt_wakeup_rows() -> bool:
+  var words: FixedArray[u64, 8]=fixed_new()
+  if nt_wake_queue(edit words: words.as_mut_slice().take_mut(3), push: false, request: 0, lease: 0)!=-1: return false
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: false, request: 0, lease: 0)!=0: return false
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: true, request: 7, lease: 9)!=1: return false
+  if nt_wake_queue(edit words: words.as_mut_slice().take_mut(6), push: true, request: 2, lease: 4)!=-1: return false
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: true, request: 2, lease: 4)!=1: return false
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: false, request: 0, lease: 0)!=1 or words[2]!=7 or words[3]!=9: return false
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: false, request: 0, lease: 0)!=1 or words[2]!=2 or words[3]!=4: return false
+  if words[0]!=0 or words[1]!=0: return false
+  words[0]=1
+  if nt_wake_queue(edit words: words.as_mut_slice(), push: true, request: 0, lease: 0)!=-2: return false
+  words[0]=0
+  words[1]=4294967296
+  return nt_wake_queue(edit words: words.as_mut_slice(), push: false, request: 0, lease: 0)==-2
+
+pub fn test_nt_full_image_and_queue_limits() -> bool:
+  var buf: FixedArray[u8, 4]=fixed_new()
+  if nt_table(op: 0, old: b"\xff", key: b"a", value: b"b", edit dst: buf.as_mut_slice())!=1 or buf[0]!=255: return false
+  var s: FixedArray[u64, 2]=fixed_new()
+  if nt_fifo(edit state: s.as_mut_slice().take_mut(1), op: 1)!=0: return false
+  s[0]=4
+  return nt_batch(edit state: s.as_mut_slice(), op: 32)==1
+
+pub fn test_nt_retry_stream() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  var d: FixedArray[u8, 128]=fixed_new()
+  for i in 0..<21:
+    if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"AB", label: b"", flag: true, has_url: true, url: b"x", data: b"", edit dst: d.as_mut_slice().take_mut(i))!=-1: return false
+    if s[0]!=0 or s[1]!=0 or s[2]!=0: return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"AB", label: b"", flag: true, has_url: true, url: b"x", data: b"", edit dst: d.as_mut_slice().take_mut(21))!=1: return false
+  if not d.as_slice().eq_at(0, b"\x11\x00\x00\x00\x01\x01\x02\x00\x00\x00AB\x00\x00\x00\x00\x01\x00\x00\x00x"): return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"", label: b"ignored", flag: false, has_url: false, url: b"ignored", data: b"", edit dst: d.as_mut_slice().take_mut(20))!=-1: return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"", label: b"ignored", flag: false, has_url: false, url: b"ignored", data: b"", edit dst: d.as_mut_slice())!=2: return false
+  if not d.as_slice().eq_at(21, b"\x06\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+  if nt_take(edit state: s.as_mut_slice())!=31 or s[0]!=0 or s[2]!=0: return false
+  if nt_take(edit state: s.as_mut_slice())!=0: return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: false, id: b"", label: b"", flag: false, has_url: false, url: b"", data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: false, id: b"", label: b"", flag: false, has_url: false, url: b"", data: b"0", edit dst: d.as_mut_slice())!=1: return false
+  if not d.as_slice().eq_at(4, b"{\x22notificationId\x22:\x22\x22,\x22actionId\x22:\x22\x22,\x22foreground\x22:false,\x22navigate\x22:null,\x22data\x22:0}"): return false
+  if nt_batch(edit state: s.as_mut_slice(), op: 35)!=0: return false
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"a", label: b"", flag: true, has_url: true, url: b"", data: b"", edit dst: d.as_mut_slice())!=0: return false
+  return nt_take(edit state: s.as_mut_slice())==as_u64(d.as_slice().read_u32_le(0))+4
+
+pub fn test_nt_oversized_cursor() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  s[2]=4294967296
+  var d: FixedArray[u8, 40]=fixed_new()
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"X", label: b"", flag: false, has_url: false, url: b"", data: b"", edit dst: d.as_mut_slice())!=-1: return false
+  return s[2]==4294967296 and s[0]==0

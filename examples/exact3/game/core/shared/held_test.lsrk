@@ -1,0 +1,141 @@
+from "data_shape.lsrk" import gd_fnv1a
+from "held.lsrk" import GcHeldRow, GcHeldDirectory, gc_held_empty, gc_held_set, gc_held_get, gc_held_changed, gc_held_fits
+
+fn gc_held_changes(dir: GcHeldDirectory, edit rows: Arena[GcHeldRow], other: GcHeldDirectory, edit prior: Arena[GcHeldRow], removal: bool, at: u32, edit dst: Slice[u64]) -> unit:
+	requires other.count<=prior.len
+	for i in 0..<dir.count:
+		let item=rows.at(i)
+		if gc_held_changed(item:, other:, edit rows: prior, removal:):
+			dst[at+5]+=1
+			dst[at+6]=(dst[at+6]*%257+%item.row)*%257+%item.key
+
+fn gc_held_turn(edit dir: GcHeldDirectory, edit rows: Arena[GcHeldRow], edit bytes: Arena[u8], old: GcHeldDirectory, edit prior: Arena[GcHeldRow], src: Slice[u64], edit pos: u32, at: u32, edit dst: Slice[u64]) -> bool:
+	requires old.count<=prior.len
+	dir=gc_held_empty()
+	let n=as_u32(src[pos])
+	pos+=1
+	var key: FixedArray[u8, 8]=fixed_new()
+	for i in 0..<n:
+		let size=as_u32(src[pos])
+		pos+=1
+		if size>8: return false
+		for j in 0..<size: key[j]=as_u8(src[pos+j])
+		pos+=size
+		if dir.count>rows.len or dir.used>bytes.len: return false
+		if not gc_held_set(edit dir:, edit rows:, edit bytes:, row: src[0], token: 7, spelling: key.as_slice().take(size), value: as_u32(src[pos])): return false
+		pos+=1
+	var hash: u64=0
+	var values: u64=0
+	for i in 0..<dir.count:
+		let item=rows.at(i)
+		var spelling: u64=0
+		for j in 0..<item.size:
+			key[j]=bytes.at(item.start+j)
+			spelling=spelling*%257+%as_u64(key[j])
+		hash=((hash*%257+%item.row)*%257+%item.key)*%257+%spelling
+		hash=hash*%257+%as_u64(item.value)
+		if dir.count>rows.len: return false
+		let value=gc_held_get(edit dir:, edit rows:, row: src[0], token: 7, spelling: key.as_slice().take(item.size), declared: true, debug: true)
+		if value>4294967295: return false
+		values=values*%257+%value
+	dst[at]=as_u64(dir.count)
+	dst[at+1]=hash
+	dst[at+2]=values
+	dst[at+3]=dir.searches
+	dst[at+4]=0
+	dst[at+5]=0
+	dst[at+6]=0
+	dst[at+7]=0
+	if at!=0: dst[at+7]=as_u64(old.count)
+	if dir.count>rows.len: return false
+	gc_held_changes(dir:, edit rows:, other: old, edit prior:, removal: false, at:, edit dst:)
+	gc_held_changes(dir: old, edit rows: prior, other: dir, edit prior: rows, removal: true, at:, edit dst:)
+	return true
+
+@export_abi
+pub fn gc_held_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=1082 or dst.len!=64: return false
+	var a=gc_held_empty()
+	var b=gc_held_empty()
+	var x: Arena[GcHeldRow]=arena_new(8192)
+	var y: Arena[GcHeldRow]=arena_new(8192)
+	var left: Arena[u8]=arena_new(4096)
+	var right: Arena[u8]=arena_new(4096)
+	if not gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: src[0], token: 7, spelling: b"global", value: 0): return false
+	if a.count>x.len or a.used>left.len: return false
+	if not gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: src[0], token: 7, spelling: b"r1", value: 7): return false
+	var pos: u32=1
+	for i in 0..<4:
+		if a.count>x.len: return false
+		if not gc_held_turn(edit dir: b, edit rows: y, edit bytes: right, old: a, edit prior: x, src:, edit pos:, at: i*16, edit dst:): return false
+		if b.count>y.len: return false
+		if not gc_held_turn(edit dir: a, edit rows: x, edit bytes: left, old: b, edit prior: y, src:, edit pos:, at: i*16+8, edit dst:): return false
+	return pos==src.len
+
+@export_abi
+pub fn test_gc_held_collision() -> bool:
+	var a=gc_held_empty()
+	var x: Arena[GcHeldRow]=arena_new(4096)
+	var left: Arena[u8]=arena_new(4096)
+	if not gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: 9, token: 4, spelling: b"a", value: 77): return false
+	var item=x.at(0)
+	item.key=gd_fnv1a(data: b"b")
+	x[0]=item
+	if a.count>x.len or a.used>left.len: return false
+	if gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: 9, token: 4, spelling: b"b", value: 78): return false
+	if x.at(0).value!=77 or left.at(0)!=97: return false
+	item.key=gd_fnv1a(data: b"ac")
+	x[0]=item
+	if a.count>x.len or a.used>left.len: return false
+	if gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: 9, token: 4, spelling: b"ac", value: 79): return false
+	return a.used==1 and a.count==1 and x.at(0).value==77
+
+@export_abi
+pub fn test_gc_held_types() -> bool:
+	var a=gc_held_empty()
+	var x: Arena[GcHeldRow]=arena_new(4096)
+	var left: Arena[u8]=arena_new(4096)
+	if gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: 3, token: 1, spelling: b"\xff", value: 99): return false
+	for i in 0..<4:
+		if a.count>x.len or a.used>left.len: return false
+		if not gc_held_set(edit dir: a, edit rows: x, edit bytes: left, row: as_u64(4-i), token: 7, spelling: b"", value: i): return false
+	if a.count!=4 or a.used!=0: return false
+	for i in 0..<4:
+		if x.at(i).row!=as_u64(i+1): return false
+		if a.count>x.len: return false
+		if gc_held_get(edit dir: a, edit rows: x, row: as_u64(i+1), token: 7, spelling: b"", declared: true, debug: false)!=as_u64(3-i): return false
+	if a.searches!=0 or a.count>x.len: return false
+	if gc_held_get(edit dir: a, edit rows: x, row: 2, token: 8, spelling: b"", declared: true, debug: true)!=18446744073709551615: return false
+	if a.count>x.len: return false
+	if gc_held_get(edit dir: a, edit rows: x, row: 2, token: 7, spelling: b"", declared: false, debug: true)!=18446744073709551615: return false
+	if a.count>x.len: return false
+	if gc_held_get(edit dir: a, edit rows: x, row: 5, token: 7, spelling: b"", declared: true, debug: true)!=18446744073709551615: return false
+	return a.searches==6
+
+@export_abi
+pub fn test_gc_held_reservation() -> bool:
+	var a=gc_held_empty()
+	var tiny: Arena[GcHeldRow]=arena_new(1)
+	var rows: Arena[GcHeldRow]=arena_new(8192)
+	var little: Arena[u8]=arena_new(1)
+	var bytes: Arena[u8]=arena_new(4096)
+	if gc_held_set(edit dir: a, edit rows: tiny, edit bytes:, row: 5, token: 9, spelling: b"alpha", value: 17): return false
+	if a.count!=0 or a.used!=0: return false
+	if gc_held_set(edit dir: a, edit rows:, edit bytes: little, row: 5, token: 9, spelling: b"alpha", value: 17): return false
+	if a.count!=0 or a.used!=0: return false
+	if not gc_held_set(edit dir: a, edit rows:, edit bytes:, row: 5, token: 9, spelling: b"alpha", value: 17): return false
+	if a.used!=5 or a.count!=1 or a.count>rows.len: return false
+	if gc_held_get(edit dir: a, edit rows:, row: 5, token: 9, spelling: b"\xff", declared: true, debug: true)!=18446744073709551615: return false
+	return a.searches==0
+
+@export_abi
+pub fn test_gc_held_extent() -> bool:
+	var a=gc_held_empty()
+	a.used=4294967290
+	a.count=4294967294
+	if not gc_held_fits(dir: a, extra: 5): return false
+	if gc_held_fits(dir: a, extra: 6): return false
+	a.used=4294967295
+	if not gc_held_fits(dir: a, extra: 0): return false
+	a.count=4294967295
+	return not gc_held_fits(dir: a, extra: 0)

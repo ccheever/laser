@@ -14,7 +14,7 @@ Later runs compared decoded values and re-encoded bytes, as detailed below.
 The private path and distance probes copy unmodified leaf definitions from
 the pin. Search uses the actual Scenes.part answers for the fixture. Direct
 resolve comparisons cover the header and rate. The adapter also checks node
-ownership, ordered tables and the permutation with temporary columns.
+ownership and hole paths with typed rows, and table order with a seen bitmap.
 Rust still supplies resources, schema evolution, typed probes and staging.
 
 The generated unsafe ABI must live in a separate package because scene forbids unsafe code. The scratch package is recorded in the scratch lockfile before the locked build. The registration failure occurs in stock as well. No test was disabled. All data helpers and shared core declarations are unchanged copies. Record arguments and private fields require an ordered join. Lean accepted the row mapping after separating validation from publication.
@@ -62,7 +62,7 @@ the length-prefixed sequence. The supplied and resolved hashes are
 78b1bd5191fecc18 and 2f56275f57732455. This is not a spawned-world hash.
 The key text check compares first and second installation, malformed UTF-8,
 truncation and mismatched identity with the original Scenes owner. The
-updated data text helper uses the unchanged base snapshot 002 text module.
+updated data text helper uses the unchanged base snapshot 006 text module.
 
 ## Runtime assembly
 
@@ -76,7 +76,7 @@ fixture's hole packing into a helper with its own validated size.
 
 ## Development text
 
-The scene error renderer uses the unchanged base 002 number module for
+The scene error renderer uses the unchanged base 006 number module for
 decimal fields. A local formatter writes exactly 16 lowercase hex digits
 after the prefix for IDs. Two-byte slots in the committed templates select
 a positional field. The input is a separate UTF-8 loan, so a message that
@@ -93,7 +93,7 @@ checks. The main production join has no eq_at calls, signed i64 slices, arena ex
 or nonzero arena budgets. I checked f32 arithmetic against workaround
 03. The duration and coefficient calculations that use inline decimal
 literals operate in f64. The Wasm library and replay request a one MiB
-stack and the runtime checks the heap base. The harness queries the compiler checkout with Git and records
+stack and the runtime checks the heap base. The harness takes the compiler revision from `K_PIN` and records
 the executable hash and the output of `rustc --version`.
 
 All original field, wire, text and index replays still pass after
@@ -110,28 +110,51 @@ on failed assembly, duplicate labels, UTF-8, conflict order and invalid
 receipt arity. A hole at the last byte boundary is legal. The assembly
 checks compare the first writable byte even for a shifted destination.
 
-The default kmutate sample across 10 top-level K files produced
-349 edits. The native vector runner exited nonzero for 341 and accepted
-8. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 12 top-level K files produced
+389 edits. The native vector runner exited nonzero for 371 and accepted
+18. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
 files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
+[Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
+Unchanged sources retain their original mutation samples.
+
+## Typed scene layout
+
+The adapter passes one node row per input node and a flat tag pool.
+K checks the parent chain, row extents, path order and prefab constraints
+before writing a plan. Each plan row gives its node and hole range.
+K orders the paths lexicographically with an ordinal tie break. The
+unconsumed suffix is checked after typed conversion so a malformed
+later hole cannot mask an earlier decode failure.
+
+The generator uses the unchanged node_of_rows function and the actual
+data shared sort. It compared one million plans, including 611,255
+accepted node layouts. Cases cover empty and equal paths, invalid parents,
+excess counts, prefab key restrictions and missing rows. The adapter
+uses the resulting permutation to lend paths to the registered reader.
+That game-selected reader and schema migration remain Rust calls.
+
 ## Recorded run
 
-The full check used Laser 378c10b8 and rustc 1.100.1 (20ddd0171 2026-11-25).
+The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 4,640 comparison units including fields, records and calls.
-All 26 targeted K edits caused replay failures. Lean reported
-713 approved and 470 residual sites per target. The remaining
-checks run at runtime.
+All 29 targeted parity edits caused replay failures.
+Lean reported 762 approved and 520 residual sites on native64,
+and 762 approved and 520 residual sites on wasm32.
+Runtime checks remain at residual sites.
+
+The early-return experiment refused 21 skipped runtime calls.
+The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 6,428,062.5 | 1,982,464 |
-| K | 15,056,833.5 | 1,982,464 |
+| Rust | 2,295,416.5 | 1,966,080 |
+| K | 10,093,666.5 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

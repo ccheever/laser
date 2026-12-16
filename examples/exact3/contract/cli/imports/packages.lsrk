@@ -1,0 +1,38 @@
+// Linked packages precede vendored packages. Keep the first spelling of
+// each canonical root, including the first of several installed aliases.
+@export_abi
+pub fn cli_packages(roots: Slice[u32],edit kept: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 0..<roots.len:
+		var seen=false
+		for j in 0..<count:
+			if roots[kept[j]]==roots[i]:
+				seen=true
+				break
+		if seen: continue
+		if count==kept.len: return -1
+		kept[count]=i
+		count+=1
+	return as_i64(count)
+
+// The optional absence probe is observed even if a later design fails.
+// Return 0 to skip, 1 to read, 2 for an escape or failed canonicalization.
+@export_abi
+pub fn cli_import_read(root,path,real: Slice[u8],named,file,exists,resolved: bool) -> u32:
+	if not named and not file: return 0
+	if cli_under(root:,path:)<0: return 2
+	if exists and (not resolved or cli_under(root:,path: real)<0): return 2
+	return 1
+
+fn cli_imp_namespace(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=name.len
+	while i>0:
+		if name[i-1]==47: return i
+		i-=1
+	return 0
+
+@export_abi
+pub fn cli_import_namespace_conflict(a,b: Slice[u8]) -> bool:
+	return cli_imp_eq(a: a.tail(cli_imp_namespace(a)),b: b.tail(cli_imp_namespace(b)))

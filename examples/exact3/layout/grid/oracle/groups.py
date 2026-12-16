@@ -73,7 +73,7 @@ def inventory(rust=None):
             assert int(row['rust_lines']) == source.read_bytes().count(b'\n'), source
     # oracle and vendor are shared build inputs, not solver groups.
     extra = sorted(d.name for d in Path('.').iterdir()
-                   if d.is_dir() and d.name not in ('oracle','vendor') and d.name not in groups
+                   if d.is_dir() and d.name not in ('oracle','vendor','shared') and d.name not in groups
                    and ((d/'check.sh').exists() or (d/'SOURCES').exists() or any(d.glob('*.lsrk'))))
     assert not extra, 'missing GROUPS.tsv rows: '+', '.join(extra)
     if rust:
@@ -187,9 +187,15 @@ def position_source():
     code=production([Path('geometry')],schema.read_text(),distribution=False)
     return code.replace('@export_abi\n','')+'\n'+'\n'.join(p.read_text() for p in sources([Path('position')]))
 
+def joined_source(groups, names):
+    from seams import shared_source
+    text=production(groups,names)+'\n'+shared_source()
+    audit_join(text)
+    return text
+
 def joined(run, laser, work, groups, names):
     src=work/"joined.lsrk"
-    src.write_text(production(groups,names))
+    src.write_text(joined_source(groups,names))
     proof=json.loads(run(laser,"build",src,"--lean","--release","--static-lib",work/"libjoined.a","--json"))
     assert proof["verification_mode"]=="lean4"
     assert proof["ok"] and (work/"libjoined.a").stat().st_size > 0
@@ -197,6 +203,44 @@ def joined(run, laser, work, groups, names):
                residual=proof["lean_total"]-proof["lean_approved"],sha256=hashlib.sha256(src.read_bytes()).hexdigest())
     print('Grid join',stats,flush=True)
     return stats
+
+def validate_staged_tests(folder):
+    # All provider invocations currently name one entry. Keep each runner's
+    # exit-status and result checks, and check version 2's entry list too.
+    helper=Path('oracle/test_entries.py').read_text()
+    pattern=r"""\b((?:c\.)?run)\(((?:c\.)?laser), *['"]test['"], *(\w+), *['"]--json['"](, *reject=\w+)?\)"""
+    for file in (folder/'oracle').rglob('*.py'):
+        source=file.read_text()
+        edited,n=re.subn(pattern,r'grid_json_test(\1,\2,\3\4)',source)
+        if n:
+            before,sep,after=edited.partition('\ndef ')
+            assert sep,file
+            edited=before+'\n'+helper+'\n'+sep+after
+            compile(edited,str(file),'exec')
+            file.write_text(edited)
+
+
+def sizing_fixture(folder):
+    """Adapt only the disposable runner to the already integrated frame."""
+    script=folder/'oracle/check.py'
+    runner=script.read_text()
+    runner=runner.replace('output=run(laser,"test",src,reject=True)',
+                          'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
+    script.write_text(runner)
+    # The placement overlay now also performs the two frame replacements
+    # formerly done by sizing. Check its output before running the controls.
+    script=folder/'oracle/integration.py'
+    runner=script.read_text()
+    if 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text():
+        start=runner.index('    replace(grid/"src/lib.rs",SEAM_FLAGS,')
+        end=runner.index('    for name in ("lib","placement","sizing"):',start)
+        runner=runner[:start]+'''    frame=(grid/"src/lib.rs").read_text()
+    assert "placement.repeat_flags |= 4 << axis;" in frame
+    assert "let coverage = self.placement.as_ref().unwrap();" in frame
+'''+runner[end:]
+        compile(runner,str(script),'exec')
+        script.write_text(runner)
+
 
 def group_directory(group, work):
     # Stage each writer's sources and imports without changing its checkout.
@@ -209,29 +253,62 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        for sibling in ('shared','place'):
+            shutil.copytree(sibling,stage/sibling)
+        (stage/'oracle').mkdir()
+        for src in Path('oracle').glob('*.py'):
+            shutil.copyfile(src,stage/src)
+        sizing_fixture(stage/group.name)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
-    from arena_stage import enable
-    enable(stage/group.name)
+    else:
+        from arena_stage import enable
+        enable(stage/group.name)
     return stage/group.name
 
 def track_inputs():
     return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
 
+def placement_capture(data):
+    # The stock suite embeds its scratch path in the v2 per-test report.
+    # Keep every test and use the same path as its recorded command.
+    stock=data['fixtures']['stock']
+    if 'entries' in stock:
+        from test_entries import validate_grid_report
+        entry,=stock['entries']
+        assert Path(entry['path']).name=='stock.lsrk'
+        validate_grid_report(json.dumps(stock),[entry['path']],False)
+        entry['path']='$WORK/stock.lsrk'
+    return data
+
+
 def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
+    if group.name=='place':
+        placement_capture(data)
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
-            'targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
+            'edge_probes','release_sweep','owner_cases','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
     info={k:data[k] for k in fields if k in data}
     info['command']='cd '+str(group)+' && bash ./check.sh'
     info['staged']=staged
     return info
 
-def checks(groups,work,details=None):
+def checks(groups,work,details,cache):
+    import fixed
     # The production archive already built in dependency order. Independent
     # replays write to disjoint directories. Collect them in manifest order.
+    # Some group runners write vectors and evidence alongside their inputs.
+    # Give them a disposable grid tree, including the sibling imports.
+    replay=work/'replays'
+    replay.mkdir()
+    shutil.copyfile(schema,replay/schema)
+    for folder in [Path('oracle'),Path('vendor'),Path('shared'),Path('names'),*groups]:
+        shutil.copytree(folder,replay/folder)
+    for filename in ('GROUPS.tsv','coverage.csv'):
+        shutil.copyfile(filename,replay/filename)
+
     def run_group(group):
         script=group/'check.sh'
         if not script.exists():
@@ -239,8 +316,16 @@ def checks(groups,work,details=None):
             return None, None
         print('Running',script,flush=True)
         directory=group_directory(group,work)
+        adapted=directory!=group
+        if not adapted:
+            directory=replay/group
+            # A successful process must produce its own fresh result.
+            if group.name not in ('geometry','place'):
+                (directory/'evidence.json').unlink(missing_ok=True)
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
+        validate_staged_tests(directory)
         env=os.environ.copy()
-        if directory!=group or group.name in ('geometry','place'):
+        if adapted or group.name in ('geometry','place'):
             target=work/('cargo-'+group.name)
             env['CARGO_TARGET_DIR']=str(target)
             if env.get('GRID_COMPILER_COMMIT'):
@@ -253,12 +338,16 @@ def checks(groups,work,details=None):
             artifact=target/'geometry-results/evidence.json'
         elif group.name=='place':
             (artifact,)=target.glob('grid-place-*/evidence.json')
-        elif directory!=group:
+        elif adapted:
             # Tracks writes beside its sources. Sizing writes under its target.
             outputs=list(target.glob('*/evidence.json'))
             if artifact.exists(): outputs.append(artifact)
             (artifact,)=outputs
-        return status,summary(group,artifact,directory!=group)
+        if group.name == 'place' and group.name in cache.hits:
+            assert (directory/'oracle/vectors.txt').read_bytes() == (group/'oracle/vectors.txt').read_bytes()
+        report=summary(group,artifact,adapted)
+        cache.check_replay(group.name, report)
+        return status,report
 
     workers=int(os.environ.get('GRID_CHECK_JOBS','1'))
     assert workers in (1,2)

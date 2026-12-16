@@ -6,7 +6,11 @@ from collections import Counter
 def trial():
     d=Path(os.environ['VP_AUDIT'])
     root=Path(os.environ['VP_ROOT'])
-    private=(d/'private.txt').read_text().replace('pub fn test_', '@export_abi\npub fn test_')
+    from pressure import limited
+    private=(d/'private.txt').read_text()
+    if d.name=='pointer.lsrk':
+        private+=limited(Path('pointer.lsrk').read_text())
+    private=private.replace('pub fn test_', '@export_abi\npub fn test_')
     src=d/'trial.lsrk'
     src.write_text('\n'.join(Path(p).read_text() for p in (d/'order').read_text().splitlines())+'\n'+private)
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--release','--lean','-o',d/'trial.wasm'],check=True)
@@ -23,11 +27,13 @@ def main(files):
         src.mkdir(parents=True,exist_ok=True)
         shutil.copy('order',d)
         for p in Path('order').read_text().splitlines(): shutil.copy(p,src)
-        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('../sanitize/sanitize.lsrk')]:
+        for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
             shutil.copy(p,d)
         from stage import stage
         stage(d)
+        from fingerprint import digest
         (d/'private.txt').write_text(tests())
+        (d/'inputs.sha256').write_text(digest(d,tests())+'\n')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/audit.py" trial'
         args=['kmutate',src/f,'--root',src,'--run',cmd,'--out',d/'faults.tsv']
         env=dict(os.environ,VP_ROOT=str(Path.cwd()),VP_AUDIT=str(d),TMPDIR=str(d))
@@ -44,4 +50,4 @@ def main(files):
 
 if __name__=='__main__':
     if sys.argv[1:]==['trial']: trial()
-    else: sys.exit(main(sys.argv[1:] or Path('order').read_text().splitlines()))
+    else: sys.exit(main(sys.argv[1:] or Path('round2.order').read_text().splitlines()))

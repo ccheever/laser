@@ -1,0 +1,98 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "fields.lsrk": "007",
+    "number.lsrk": "007",
+    "text.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/jobs.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/jobs.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/jobs.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libjobs.a",
+      "$LASER build $BUILD/jobs.lsrk --lean --release --target=wasm32 -o $BUILD/jobs.wasm"
+    ],
+    "native64": {
+      "approved": 119,
+      "residual": 115
+    },
+    "wasm32": {
+      "approved": 119,
+      "residual": 115
+    }
+  },
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 -O $BUILD/probe.rs -Lnative=$BUILD -lstatic=jobs -o $BUILD/probe",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe rust",
+      "/usr/bin/time -o $BUILD/rss -f %M $BUILD/probe k"
+    ],
+    "workload": "1,000,000 Unix host component validations over 16 paths",
+    "pairs": [
+      {
+        "rust_ns": 15729046,
+        "rust_peak_kib": 1536,
+        "valid": 562500,
+        "k_ns": 8230998,
+        "k_peak_kib": 1536
+      },
+      {
+        "k_ns": 6257796,
+        "k_peak_kib": 1536,
+        "valid": 562500,
+        "rust_ns": 12121089,
+        "rust_peak_kib": 1536
+      },
+      {
+        "rust_ns": 18236792,
+        "rust_peak_kib": 1536,
+        "valid": 562500,
+        "k_ns": 7633181,
+        "k_peak_kib": 1536
+      },
+      {
+        "k_ns": 7440491,
+        "k_peak_kib": 1536,
+        "valid": 562500,
+        "rust_ns": 19858476,
+        "rust_peak_kib": 1536
+      },
+      {
+        "rust_ns": 19358416,
+        "rust_peak_kib": 1536,
+        "valid": 562500,
+        "k_ns": 7569405,
+        "k_peak_kib": 1536
+      },
+      {
+        "k_ns": 7456045,
+        "k_peak_kib": 1536,
+        "valid": 562500,
+        "rust_ns": 19296944,
+        "rust_peak_kib": 1536
+      },
+      {
+        "rust_ns": 20527531,
+        "rust_peak_kib": 1536,
+        "valid": 562500,
+        "k_ns": 7395854,
+        "k_peak_kib": 1536
+      }
+    ]
+  }
+}

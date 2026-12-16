@@ -55,26 +55,6 @@ The original call produced "[LSR0105] argument `digest` of
 I used a second shorter array. A mutable prefix preserving the loan
 would express the capacity test directly.
 
-## Remaining ownership
-
-* app_data.rs and app_data_rust_plan.rs need a settled facts Plan,
-  active resource input spans, a persistent builder, settlement through
-  contract::bake, typed answer conformance and page-key rebuilds. The
-  available facts implementation supplies baked arms and list diagnostics. The live-replies
-  refusal in app_data_tests and dataset cases in authored_data exercise
-  other owners. The K route now handles source-free publications.
-* app_data_esm.rs needs a scope-aware TypeScript parser and semantic
-  references, the JS build package, module operations and family,
-  expression and page providers. No complete K providers in the join.
-* app_data_types.rs needs contract publication declarations, the JS
-  checker and diagnostic projection. app_data_rust.rs needs a complete
-  plan codec, packed toolchain component resolution, refusal-object
-  diagnostics and process completions coordinated with publication.
-* The authored_data script parser fails to resolve rolldown/parseAst.
-  Its snapshot assertion and the original reference comparison are in
-  the lane evidence. The full web suite produces 86 integration
-  binaries. Split into Cargo batches to keep scratch usage bounded.
-
 ## Friction with the digest length
 
 In the grouped framing loop from app_data_esm.rs,
@@ -102,10 +82,9 @@ The required offline harness denies Internet sockets. Some unassigned
 browser and delivery tests attempt them. Additional web tests fail on
 publication hashes, byte caps, source anchors, browser or JS behavior,
 drawing diagnostics, list counts and script parsing. The check outputs
-live under data/oracle/failures. Eight additional Cargo batches on the
-superseded archive completed before the run was interrupted during the
-mechanism matrix. The npm gate also exhausted the 60-second budget on
-the shared machine. The four constituent checks run independently.
+live under data/oracle/failures. The combined npm gate exhausted its
+60-second budget on the shared machine. See REPORT.md for the separate
+constituent checks and the current Cargo results.
 
 ## Remaining capabilities by Rust file
 
@@ -123,8 +102,44 @@ each missing capability, including any partial subroutines inside them.
   their TypeScript check. Lines 18–32 and 44–71 cover 43 of 72 lines
   (60%). See repro/declarations.lsrk. The checker requires generated
   declarations even when the captured input map contains valid app.ts.
-  Tools::resolve, SourceMap::publication_declarations, check_collected
-  and conversion to the shared Diagnostic still use Rust.
+  Tools::resolve, SourceMap::publication_declarations, input lookup and
+  check_collected still use Rust. K constructs
+  the warning, input refusal and checker error with exact-diag.
+* app_data_rust.rs needs a complete K evaluator exchange codec. Lines
+  69–87 cover 19 of 153 lines (12%). See repro/evaluator.lsrk. A
+  successful process still requires decoding the binary suffix and
+  transferring the accepted plan to the publication owner. The plan
+  group has a Format-7 codec. This join has no path from its decoded
+  rows to a live, settled web plan. K reads the digest and ordinary
+  refusal fields, including extras and sequence input. Rust retains
+  Plan::encode and Plan::decode, serde_json error rendering, compatibility
+  outside base limits, packed toolchain discovery and provenance
+  lookup. K constructs the refusal record.
+* app_data_rust_plan.rs needs a K Contract bake runner that schedules
+  requests against a settling plan. Lines 110–143 and 369–414 cover
+  80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
+  wire values now uses the plan group's K implementation. Rust keeps
+  the public set carrier, in-memory values beyond wire limits,
+  diagnostic formatting and the host callback. K now stores the
+  wire answers and builds the selected source and type tables. The plan view now uses
+  the active group’s K implementation for resource input spans.
+* app_data_esm.rs needs a K TypeScript syntax and lexical binding graph.
+  Lines 254–788 cover 535 of 1,330 lines (40%). See repro/modules.lsrk.
+  The same identifier Date can be a parameter or an ambient reference.
+  A name list cannot distinguish them. OXC still supplies parsing and
+  scope, and Rust owns the import graph, local package bundling, export
+  set and assignment to the plan. K now builds the input and asset maps
+  and merges assets through WebFile. The file host executes I/O under
+  K request control.
+
+## Tests outside the data entry points
+
+In app_data_tests.rs the simultaneous page and stream rejection
+(lines 303–309, 7 of 428 or 2%) calls live Replies::read. A data-only
+adapter cannot intercept this owner's decision. In authored_data.rs,
+the dataset formatter case alone (lines 57–74, 18 of 1,214 or 1.5%)
+requires the dataset writer. The invalid manifest and browser paths
+also need other groups. Neither test file qualifies as replayed.
 
 ## Friction with request dispatch
 
@@ -132,22 +147,32 @@ An earlier request loop used `elif operation==5 or operation==8:`
 after a one-line if. The compiler reported "K line 16: invalid assignment
 target". Separate guarded if statements now express the branches. A
 diagnostic identifying the unsupported elif would have saved a retry.
-* app_data_rust.rs needs a complete K evaluator exchange codec. Lines
-  69–87 cover 19 of 153 lines (12%). See repro/evaluator.lsrk. A
-  successful process still requires plan decoding. K decodes the
-  digest and ordinary refusal object. Rust retains Plan::encode,
-  Plan::decode, serde compatibility forms and JSON error rendering,
-  packed toolchain discovery and the final diagnostic record.
-* app_data_rust_plan.rs needs a K Contract bake runner that schedules
-  requests against a settling plan. Lines 110–143 and 369–414 cover
-  80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
-  wire values now uses the plan group's K implementation. Rust keeps
-  the live value pool, in-memory values beyond wire limits, diagnostic
-  formatting and the host callback. The plan view also needs the active
-  group's resource input spans.
-* app_data_esm.rs needs a K TypeScript syntax and lexical binding graph.
-  Lines 254–788 cover 535 of 1,330 lines (40%). See repro/modules.lsrk.
-  The same identifier Date can be a parameter or an ambient reference.
-  A name list cannot distinguish them. OXC still supplies parsing and
-  scope, and Rust owns the import map, local package bundling and asset
-  transfer. The file host executes I/O under K request control.
+
+
+The per-file mutation join used to stop a function at a blank line.
+Two unchanged vendored functions then appeared to fall through with
+no result. Removing blank lines in the scratch definition scanner
+keeps the full bodies. See oracle/failures/probe-values.txt and
+probe-requests.txt for both failed attempts.
+
+
+## Friction with the published diagnostic module
+
+Linking a second full static library produced duplicate native symbols
+for laser_base_validate and laser_base_encode_scalar. Importing the
+owner's module directly then reported a shared type conflict at
+base_Decimal. The first bridge isolated those names in scratch. The
+shared Diagnostic record published in aa4e82d684 resolves both problems.
+The vendor link now imports only the shared K module. The provider
+stores ranges. The checker still needs a local K calculation to turn
+one-based byte positions into Unicode columns.
+
+A local slice binding cannot switch between a borrowed id and static
+text (LSR1013). Selecting which bytes to append before constructing
+DiagnosticText expresses the choice without rebinding any slice. I
+wanted a single let with a conditional expression over borrowed slices.
+
+A diagnostic test kept an immutable prefix of dst while lending dst for
+the next call. The compiler correctly rejected the alias with LSR1003.
+Reading each prefix inline fixed the test. All five interrupted runtime copies were replayed individually after
+that change. Four failed a named test and the other edit was equivalent.

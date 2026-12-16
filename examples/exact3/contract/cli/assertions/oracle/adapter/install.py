@@ -19,18 +19,33 @@ def install(work,rust):
         (tree/src/(name+'.rs')).write_text(body+f'\n// Native library {digest}\n')
     write('route_pages',(here/'pages.rs').read_text())
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
-    vn+='\n'+(here/'value.rs').read_text()
-    vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
-    vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Vec<Value>,')
-    vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Vec::new(),')
-    vn=splice(vn,'    fn derive(&mut self','    fn executable','derive.rs')
+    vn+='\n'+(here/'value.rs').read_text()+'\n'+(here/'payload.rs').read_text()
+    vn=splice(vn,"pub(crate) struct PureAssertScope","    fn executable","derive.rs")
     vn=vn[:vn.index('fn eval_code')]+vn[vn.index('pub(crate) fn assert_err'):]
     vn=splice(vn,'/// Evaluate all top-level','/// Export all source-resident','asserts.rs')
     vn=splice(vn,'pub fn previews_json','/// Answer','preview.rs')
     vn+='\n'+(here/'preview_input.rs').read_text()
     vn=splice(vn,'pub fn why_path_json','struct ProvenanceCtx','query.rs')
+    vn=splice(vn,'struct ProvenanceCtx','fn collect_why_matches','provenance.rs')
+    vn=vn.replace("Option<&ProvenanceCtx<'_>>","Option<&PathLoans<'_>>")
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
-    vn+='\n'+(here/'edges.rs').read_text()
+    edges=(here/'edges.rs').read_text()
+    edges=edges[:edges.index('    for (name,components)')]+"""    for p in &c.provides {
+        for component in injectors.get(2,&p.name) {edge(4,&p.name,component);}
+    }
+"""+edges[edges.index('    let names ='):]
+    vn+='\n'+edges+'\n'+(here/'links.rs').read_text()
+    vn=vn.replace('&BTreeMap<String,Vec<String>>',"&WhyLinks<'_>")
+    vn=vn.replace('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeSet;')
+    vn=vn[:vn.index('    // Precompute cross-file')]+"""    let providers_of=WhyLinks::new(&file.components,true);
+    let injectors_of=WhyLinks::new(&file.components,false);
+""" +vn[vn.index('    // Top-level `fn`.'):]
+    for recv,mode,count in [('providers_of.get(&inj.name)',0,1),('injectors_of.get(&b.name)',1,2)]:
+        old=recv+'.cloned().unwrap_or_default()'
+        assert vn.count(old)==count
+        vn=vn.replace(old,recv.replace('get(',f'get({mode},'))
+    assert 'ProvenanceCtx' not in vn and '.strip_prefix(' not in vn
+
     vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')
     vn+='\n'+(here/'refs_input.rs').read_text()
     i=vn.index('fn collect_why_matches')
@@ -52,20 +67,8 @@ def install(work,rust):
     sc=read('assert_scenarios')
     sc=splice(sc,"fn format_snapshot","fn value_is_finite","diff.rs")
     sc+="\n"+(here/"slot_bytes.rs").read_text()
-    sc=sc.replace("write_slots: Option<&'a mut [Value]>,","transaction: Option<(&'a mut [u32], &'a mut [Value])>,")
-    sc=sc.replace("    allowed_writes: Option<&'a [SlotsId]>,","").replace('allowed_writes: None,','')
-    sc=sc.replace("write_slots: None,", "transaction: None,")
-    sc=sc.replace('        self.read_slots','''        if let Some((state,values))=&self.transaction {
-            let handle=cli_k::cli_scenario_read(slot.0,state).unwrap();
-            return values.get(handle as usize).cloned().ok_or(Trap::Malformed {pc});
-        }
-        self.read_slots''')
-    sc=sc[:sc.index('        if let Some(allowed)')]+'''        let Some((state,values))=&mut self.transaction else { return Err(Trap::Malformed {pc}) };
-        let handle=cli_k::cli_scenario_store(slot.0,state).unwrap();
-        if handle==u32::MAX-1 { return Err(Trap::WriteNotDeclared {pc,slot:slot.0}); }
-        *values.get_mut(handle as usize).ok_or(Trap::Malformed {pc})?=val;
-        Ok(())
-''' +sc[sc.index('    }\n}\n\nimpl PureScenario'):]
+    sc=splice(sc,"struct PureScenario","    fn act(&mut self,","scope.rs")
+    sc=sc.replace('snapshot_slots(runner: &PureScenario','snapshot_slots(runner: &mut PureScenario').replace('snapshot_slots(&runner,','snapshot_slots(&mut runner,')
     sc=splice(sc,'        let saved = self.slots.clone();','    }\n}\n\n/// Evaluate every','action.rs')
     sc=splice(sc,"    let mut turns = 0usize;","fn check_component_purity","turns.rs")
     for role,pattern,j in [(2,'req_{step_idx}_{req_idx}','req_idx'),(3,'arg_{step_idx}_{arg_idx}','arg_idx'),

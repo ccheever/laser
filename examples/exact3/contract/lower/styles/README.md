@@ -15,11 +15,11 @@ selection arms, omitted spans, calls and budgets.
 | shorthands::bind_shorthand | cl_styles_bind_shorthand emits validation and publication commands. The caller supplies typing and Plan services. |
 | class::rows, rows_mapped, scroll_sheet, declare_styles | cl_styles_class_index and cl_styles_class_publish plan declarations. cl_styles_class_store and cl_styles_class_read index both views. cl_styles_class_select, cl_styles_class_single, cl_styles_class_cover, cl_styles_class_pairs and cl_styles_class_merge select and pair rows. The caller stores syntax and choices. |
 | states::admitted, literal_rows, refusal, checked_as, row_name | cl_styles_admitted, cl_styles_literal_rows, cl_styles_refusal, cl_styles_checked_as and cl_styles_row_name select valid targets, diagnostic text and names. |
-| states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
-| decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
+| states::choose, press_row, fold_states | cl_styles_state_choose, cl_styles_state_slots, cl_styles_state_press and cl_styles_state_place plan branches and press rows. cl_styles_state_route, cl_styles_state_conditions, cl_styles_state_order, cl_styles_state_under, cl_styles_state_write and cl_styles_state_source control the fold. Rust supplies type and selection services. |
+| decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint_batch, cl_styles_paint, cl_styles_paint_append, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
-| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
+| keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold_next owns pending calls and their patches. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_declare, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 See [coverage](coverage.csv) for the tested scope of each file and
 [sources](sources.txt) for the order of the K declarations.
@@ -268,20 +268,27 @@ A row is a tag and four little-endian u32 words. Pointers are absolute
 byte offsets. Strings use start and byte length. Lists are arrays of
 u32 row offsets. Each function has one shared body, even in a cycle.
 
-The [name index](fold_link.lsrk) uses the base byte map. Each graph
-has one append-only name buffer and a zeroed u64 slice holding a
-count followed by key and metadata pairs. Only K writes the index.
-Pass the name at the end of the buffer and the byte offset of the
-call's target word to cl_styles_fold_link for keyframes (call tag
-6) or cl_styles_computed_link for shorthands (call tag 7). The
-keyframe target is a byte offset and the shorthand target is a node
-number. A new graph needs a fresh index. Zero reserves the first
-use. Patch that word with the body row or CL_NONE before the next
-lookup. A high word of one reuses the low word as the target and
-allows discarding the duplicate name. Two requests a larger slice.
-Call cl_styles_fold_grow with the old slice and replace it only on
-success. Three indicates malformed input. Drop the index and its
-name storage once the graph is resolved.
+For keyframes, start with a zeroed three-word state, a zeroed index
+of 17 u64 words and a reply of zero. Each projected call initially
+holds a length-prefixed name offset in its first word. The fourth
+word is K's pending link. [cl_styles_fold_next](fold_requests.lsrk)
+walks the projected body with the shared occurrence arena. It requests
+each distinct function name once in reverse discovery order. Tag 1
+identifies a name offset. Append the requested function projection
+and return its definition offset, or CL_NONE on a miss. On tag 2
+call cl_styles_fold_grow with the full graph and replace the index
+only on success. A zero result publishes the linked graph. Discard
+malformed data on tag 3. Rust supplies only the projected input and
+the function lookup callback. K patches references and reuses misses
+and recursive definitions.
+
+The [name index](fold_link.lsrk) uses the base byte map. Its first
+word holds a count followed by key and metadata pairs. Only K writes
+the index. Earlier names may occur after the current name in the graph,
+so keep all bytes visible during lookup. The standalone low-level
+cl_styles_fold_link and cl_styles_computed_link accept a name at the
+end of the buffer. Computed lists retain their separate node-number
+protocol. The table below describes the linked graph.
 
 | Tag | Row words in order |
 |---|---|
@@ -554,12 +561,15 @@ encoding or reply.
 
 ### Indexing declarations
 
-Supply existing names as for class_find. Encode the file's declarations
-as a u32 parameter count and a length-prefixed UTF-8 name for each
-style. cl_styles_class_index emits three u32 words per nonparameterized
-style in file order. They are the zero-based file index, a duplicate
-flag and the byte offset of the name length in the declaration loan.
-The result counts words, or CL_NONE on refusal.
+Encode the file's declarations as a u32 parameter count and a
+length-prefixed UTF-8 name for each style. Start a four-word u32
+cursor at zero. Pass the current class registry, declarations and
+cursor to cl_styles_class_index. It returns 1 for a selected style,
+0 at end of file or CL_NONE on refusal. On selection, the words hold
+the next byte offset, zero-based file index, duplicate flag and
+byte offset of the name length. Keep the declaration loan and cursor
+together. Publish and store each result before resuming the cursor.
+Parameterized styles never enter the registry.
 
 After validation and inheritance partition, call cl_styles_class_publish
 with the selected name, duplicate flag and number of omitted attributes.
@@ -574,7 +584,7 @@ The [class registry](class_store.lsrk) shares a single handle between
 the kept and omitted views. Start with three zero u32 words. Their
 values are the distinct name count, number of name bytes in use and
 number of names with omitted rows. The name arena is the exact
-length-prefixed stream consumed by cl_styles_class_index. The index
+length-prefixed stream used by cl_styles_class_read. The index
 follows the header with three words per distinct name, in UTF-8 byte
 order. Those words hold the name offset, stable one-based row handle
 and omitted bit.
@@ -601,12 +611,44 @@ a malformed input or reply.
 
 ### Literal decoration declarations
 
+Call cl_styles_paint_batch with one u32 attribute count per
+declaration and six zero words. The cursor holds the staged byte
+count, component phase, declaration ordinal, attribute ordinal,
+confirmed byte count and outstanding request. Keep the counts
+unchanged for the file. The high word identifies the operation.
+
+* Operation 1 requests the attribute in the low word. Use the
+  declaration in cursor word 2. Lend the first two words to
+  cl_styles_paint_append. Reply 1 only after validation succeeds.
+* Operation 2 requests insertion of the prefix counted by the low
+  word, including an empty prefix for an empty declaration. Reply 2
+  once insertion and duplicate checking succeed.
+* Operation 3 finishes the file. The low word counts declarations.
+* Reply 3 on either service failure. Operation 4 returns the failing
+  declaration ordinal and closes the cursor. Propagate the original
+  refusal, retaining any previously completed insertions.
+
+Start with reply 0. Reject an all-ones result. Discard the private
+buffer on failure and reuse it across successful declarations.
+
 Call cl_styles_paint with the declaration name, attribute name and
 expression kind (0 other, 1 string, 2 number). The upper result word
 holds the operation. For 1 and 2, check a string or number at the
 style ID in the low word. For 3, expand the shorthand at the component
 index in the low word and resubmit the resulting kind plus three.
 Propagate component and style failures before publishing any rows.
+
+For a declaration stream, cl_styles_paint_append accepts the same
+expression kinds, the projected string or binary64 bits, two state
+words and caller storage. Start with zero words for the byte count
+and phase. The append operation carries the component phase across
+calls. Resubmit the literal kind without adding three. A request
+leaves the row count in bytes unchanged. A string row uses six bytes
+plus its UTF-8 payload. A number uses ten bytes. The two leading
+bytes are the style ID and literal kind. On a short buffer neither
+the byte cursor nor the phase advances. Keep all rows private until
+the corresponding style checks succeed. Drop the entire stream on
+any service failure. Insert only on the batch insertion request.
 
 After inserting a declaration, supply kind 6 for a fresh key or 7
 for replacement. Operation 4 accepts the new binding. Operation 5
@@ -630,6 +672,16 @@ by zero-based index. Read offsets in the alias buffer when scoped,
 otherwise in the declaration buffer. Consume both before releasing
 the borrowed generation. CL_NONE rejects malformed input or capacity.
 
+For stored decorations call cl_styles_decor_size with these keys,
+aliases, the scope count, source ID, index and packed data. It writes
+the same plan and returns the exact selected byte count. Each selected
+alias contributes its counted local name and the counted rows of its
+target. The maximum u64 refuses bad input or an unrepresentable size.
+Lend that count to cl_styles_decor_select with unchanged inputs.
+Selection rebuilds the plan and checks every extent again. A smaller
+output returns the maximum u32. Compare the selected count to the
+planned count before rendering.
+
 ### TextDecorations bindings
 
 cl_styles_decor_bind takes a tag, a record name (empty for nonrecord
@@ -649,7 +701,8 @@ return. The all-ones result indicates unavailable space or bad input.
 
 ### Decoration JSON
 
-Use cl_styles_decor_json on the result of the scope plan. Each selected
+Use cl_styles_decor_json_size on the result of the scope plan. Lend
+that many bytes to cl_styles_decor_json with the same input. Each selected
 entry contains a counted UTF-8 name and counted row bytes. Lengths are
 u32 little endian. Each row begins with a style ID byte and a kind
 byte. A string (1) is a counted UTF-8 field. A number (2) is the
@@ -658,11 +711,18 @@ each entry. Global and alias order both come from cl_styles_decor_table.
 
 K writes the JSON object and nested arrays. Nonfinite numbers become
 null. All other numbers use base_display in JSON mode. Keys and values
-use base_quote. Lend separate formatting and result buffers. The u64
-result is the number of bytes, or the u32 maximum to request more space
-in both buffers. The u64 maximum rejects malformed input. Discard any
-partial bytes on either refusal. Release temporary storage after copying
-the completed payload into the expression generation.
+use base_quote. Both formatters borrow the unwritten suffix of the
+result buffer. The u64 result is the number of bytes, or the u32
+maximum to request more space. The u64 maximum rejects malformed
+input. Discard any partial bytes on either refusal. Release the buffer
+after copying the completed payload into the expression generation.
+
+Both JSON size functions use the same parsers as their writers.
+They count valid UTF-8 bytes directly and pass control bytes, quotes
+and backslashes through base_quote. A finite number goes through
+base_display in JSON mode using a local scratch buffer. Reject
+either maximum value from a size call before allocating the output.
+Check the writer returned exactly the planned count before publishing.
 
 ### Atom declaration forms
 
@@ -679,9 +739,23 @@ bytes written to the caller's buffer. Discard output on u64 maximum.
 | 3 or 4, new or replaced map entry | Finish (7) or reject the duplicate after insertion. |
 
 Action 8 carries a diagnostic ID, NUL and detail. Use the attribute span
-during phase 0 and the declaration span afterward. The adapter retains
-the maps, style service and final rows and releases scratch bytes after
-each call.
+during phase 0 and the declaration span afterward.
+
+cl_styles_atom_declare walks all attributes up to the next style request
+or refusal. Encode each attribute as a counted key, a one-byte string
+literal flag and counted text. Use little-endian u32 lengths. Start
+with six zero words. The cursor holds the next input byte and attribute
+ordinal, the chosen form and normalized byte length, then the offset
+and length of the last valid role in the input. Preserve both the field
+bytes and the normalized output across calls. Allow the input length,
+the name length and 256 further bytes for the output and diagnostics.
+
+On action 4 the low word is the ordinal of the style request. Resume
+only if the style check succeeds. On action 5 the output prefix holds
+the form for packing. On action 8 the diagnostic follows that prefix.
+The cursor ordinal selects the failing attribute, or the declaration
+when it equals the attribute count. Call phase 3 or 4 after insertion.
+The maximum u64 rejects a malformed projection or inadequate storage.
 
 ### Atom face bindings
 
@@ -708,10 +782,14 @@ Action 1 publishes one four-word record per selected name in input
 order. It contains byte offset, byte length, zero-based declaration
 index and private form offset. Action 2 publishes the diagnostic ID,
 NUL and detail. The low word counts records or bytes respectively.
-The plan doubles as sorting scratch for quoted names in errors.
-Reserve at least four words per token and one word per visible key
-and discard the plan on any error. The maximum u64 rejects malformed
-descriptors or insufficient space.
+Use cl_styles_atom_workspace with the names and both input byte
+lengths before resolving. The high word counts four words per token
+using the resolver's Unicode whitespace rules. The low word reserves
+diagnostic bytes for both conflicting names, a form value or visible
+key list, and the fixed message text. An unknown name builds a private
+K arena of offsets sorted by the backtick-quoted spellings. Release
+the arena on return. Discard the plan on any error. The maximum u64
+rejects malformed descriptors or insufficient space.
 
 ### Measured atom styles
 
@@ -772,20 +850,41 @@ field rules to this store and preserves the width span for a refusal.
 Read slots in order with cl_styles_atom_rows. Zero ends the sequence.
 The high word is the state key plus one and the low word counts bytes.
 The stream uses the decoration writer's binary literal representation.
-One text value can serve four color rows. Allow four times the arena
-length plus ten bytes per paint row. Store and input arena remain
-borrowed until the final state is copied. The adapter maintains only
-the span handles, lends buffers and forwards color validation.
+One text value can serve four color rows. For a separate row stream,
+four times the arena length plus ten bytes per paint row suffices.
+
+For a declaration, call cl_styles_atom_capacity with the lengths of
+the name, value, role and arena, and the final store. Keep the store
+and arena unchanged while cl_styles_atom_pack writes into the result.
+The capacity counts each reference separately and includes an empty
+base state when absent. It is exact for a valid declaration. For a
+width refusal it reserves the name length plus 640 bytes, including
+the decimal spelling and message. The maximum u32 refuses malformed
+storage or an unrepresentable capacity. The packer lends the suffix
+after each five-byte header to the row writer and fills the tag and
+byte count on success. Its upper word is 1 for a declaration or 2
+for an error message. The low word counts bytes. Discard all bytes on
+the maximum u64. The adapter tracks spans and forwards color checks.
 
 ### Atom table rendering and binding
 
-cl_styles_atom_json consumes one row per selected local name. Each
+Call cl_styles_atom_sizes with the names, selection plan and stored
+declarations. The high word counts kind bytes and the low word counts
+paint bytes, including every repeated local alias in plan order. The
+maximum u64 rejects invalid input or a length reaching the reserved
+maximum u32. Keep those inputs unchanged and lend both exact buffers
+to cl_styles_atom_gather. Check that the returned counts agree before
+publishing either buffer. The maximum u32 alone reports a short buffer.
+
+Call cl_styles_atom_json_size on the kind rows. Lend its exact byte
+count to cl_styles_atom_json with the same rows. Each
 row starts with the form tag, a border presence byte and eight
 little-endian binary64 bits, followed by counted gap, icon size,
 normalized form, local name, padding and role. Empty optional values
 are omitted. K writes members in JSON map order, escaping the name
-and formatting the border through base. The maximum u32 requests
-larger buffers and the maximum u64 rejects malformed rows.
+and formatting the border directly into the remaining output slice
+through base. The maximum u32 requests a larger result buffer and
+the maximum u64 rejects malformed rows.
 
 cl_styles_atom_publish requests the atom list first and paint second.
 Reply 0 starts. Reply 1 publishes the list property and requests paint.
@@ -799,10 +898,13 @@ if the second service call fails.
 cl_styles_atom_paint receives each selected name as a u32-length
 string, a state byte (base, hover, checked) and a counted binary row
 stream. It constructs the qualified keys, sorts by UTF-8 bytes and
-replaces an earlier equal key with the latest rows. Two u32 plan
-words per entry and twice the input size in each byte buffer suffice.
-The result is the number of bytes to send to cl_styles_decor_json.
-The maximum u32 rejects malformed descriptors or short buffers.
+replaces an earlier equal key with the latest rows. K owns a byte
+arena for qualified names and a sorted u64 arena for pairs of key
+and row offsets. It finds the insertion point by binary search.
+An equal name updates the existing slot. Both arenas die on return.
+Lend a result buffer up to twice the input length. The result is the
+number of bytes to send to cl_styles_decor_json. The maximum u32
+rejects malformed descriptors, short buffers and allocation failures.
 
 ## State parts
 
@@ -817,6 +919,39 @@ press checks, discarded duplicates, output slots, early indices and
 class boundary. The adapter supplies the separate disabled-look
 service and reconstructs syntax values and spans. See coverage.csv
 for the remaining Rust and evidence.json for each replay snapshot.
+
+`cl_styles_state_finish` takes the exact header and placement triples
+from cl_styles_state_place and one byte per folded row for class
+provenance. Lend one u32 per base row for early press indices and a
+byte per row after the base. K checks contiguous output positions,
+copies the fold flags and appends the late press flags in output order.
+The return value counts the early indices. On CL_NONE discard both
+outputs. Rust converts the two completed views to the syntax types.
+
+`cl_styles_state_choose` receives preorder triples of kind, variable
+offset and variable length. K stores the subtree end and unset bit in
+a local arena of ClStateShape records. The path, inherited bindings
+and command stream use private u32 arenas. Each call releases these
+arenas on return. Pass false for snapshot and an empty work slice to
+receive just the result. A high word of 1 reports the command count,
+2 the diagnostic byte count and 3 the exact required command count
+for retry. The plan stays unchanged on errors and short output.
+An all-ones result indicates invalid input or storage failure.
+
+The optional snapshot returns four words per expression in preorder.
+The first two are the exclusive subtree end and unset flag. The last
+two are reserved and zeroed. This form retains the old short-plan
+reply of CL_NONE and rejects an undersized work slice.
+
+`cl_styles_state_slots` takes the successful prefix plan, the number
+of source expressions and a writable u32 per command. Zero means
+an invalid command, source, tree shape or short buffer. Otherwise
+the result is the number of expression slots to lend. Run the
+commands in reverse. Each given slot is the destination. For a
+three-child command, take children from offsets 2, 1 and 0, in
+that order. For two children use offsets 1 and 0. For a single
+child take the destination itself before replacing it. The root
+occupies slot zero.
 
 ### Conditions and folded rows
 
@@ -888,7 +1023,14 @@ Each node has a kind byte and a binary64 payload slot. Two stack
 words and three plan words per node suffice. The caller follows the
 triples of source ordinal, operation and component index. Leaf services
 execute left to right. Constructors follow their children. They reuse
-conditions, subjects, binders and source spans. The width operation
+conditions, subjects, binders and source spans. K reuses the traversal
+stack to publish the result storage plan. Word zero is the maximum
+number of live expressions. For step i the destination is word 2i+1.
+A leaf takes an empty destination. A let replaces its body in that
+slot. A conditional or match also consumes the second input in word
+2i. On success slot zero holds the only remaining expression. Release
+the other loans and return that expression. On failure release all
+live expressions. The width operation
 preserves named lengths, converts point lengths by four thirds, and
 parses the original text at binary64 precision after CSS admission at
 binary32. Numeric errors use the vendored number formatter.
@@ -909,6 +1051,14 @@ range with cl_edits_shifted and renders the proposal with cl_edits_lead.
 Zero means absent. A positive length returns the lead bytes. Discard
 output on CL_NONE. Rust supplies the kernel colour and design services.
 
+After a successful parse, lend the three counted fields to
+`cl_styles_border_part`. Slot 0 selects width, 1 selects style and
+2 selects colour. The function validates every field and the final
+offset. Result 0 borrows a string from the reply using the byte
+offset and size in the low and high halves of the output word.
+Result 1 returns binary64 width bits in that word. CL_NONE refuses
+a malformed reply, invalid slot or missing output word.
+
 `cl_styles_bind_shorthand` publishes triples for normalization,
 component selection, typed compilation, validation, row publication
 and the implied font marker. A type-font request returns before any
@@ -917,3 +1067,15 @@ the font compiles once and validates all nine rows before publication.
 A normal component publishes as soon as its check succeeds. A later
 failure retains that prefix. An invalid projection or short exchange
 buffer returns CL_TAGS_BAD and publishes no command.
+
+### Retained fold sources
+
+For an element with multiple state contributions, use
+[fold_sources.lsrk](../shared/fold_sources.lsrk) and the
+[shared staging recipe](../EXPORTS.md#folded-state-sources).
+cl_fold_write retains the complete history behind each ClFold.
+cl_fold_heads emits the latest row of each longhand in final order.
+cl_fold_select delegates the candidate and condition ordering and
+numeric leaf rebasing to the sites group's selection routine. The
+standalone Rust adapter still constructs the live choice expressions.
+The stage-specific tests belong to the parent shared check.

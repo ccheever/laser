@@ -64,37 +64,21 @@ pub(super) fn spans(rows: &[Span]) -> Vec<u32> {
         .collect()
 }
 
-pub(super) fn writes(rows: &[(Span, CollectionWrite)]) -> Vec<u32> {
-    rows.iter()
-        .flat_map(|(s, w)| {
-            [
-                s.source_id,
-                s.line,
-                s.col,
-                s.end_col,
-                match w.op {
-                    CollectionOp::Add => 0,
-                    CollectionOp::Put => 1,
-                    CollectionOp::Set => 2,
-                    CollectionOp::Remove => 3,
-                },
-                u32::from(w.result.is_some()),
-            ]
-        })
-        .collect()
-}
-
-pub(super) fn type_tag(ty: &contract_types::Ty) -> u32 {
-    use contract_syntax::IdCarrier;
-    use contract_types::Ty;
-    match ty {
-        Ty::String => 1,
-        Ty::Number => 2,
-        Ty::Bool => 3,
-        Ty::Enum(_) => 4,
-        Ty::Id(_, IdCarrier::String) => 5,
-        Ty::Id(_, IdCarrier::Number) => 6,
-        Ty::Option(inner) => 8 + type_tag(inner),
-        _ => 0,
-    }
+pub(super) fn writes<'a>(rows: impl Iterator<Item = (&'a Span, &'a CollectionWrite)>) -> Vec<u32> {
+    rows.flat_map(|(s, w)| {
+        [
+            s.source_id,
+            s.line,
+            s.col,
+            s.end_col,
+            match w.op {
+                CollectionOp::Add => 0,
+                CollectionOp::Put => 1,
+                CollectionOp::Set => 2,
+                CollectionOp::Remove => 3,
+            },
+            u32::from(w.result.is_some()),
+        ]
+    })
+    .collect()
 }

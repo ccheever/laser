@@ -25,6 +25,11 @@ This includes one FFI call per K sample. Neither kernel allocates. The
 shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
 
+A [repeat with 3214567e](oracle/bench7.txt) kept the same checksum in
+18 measurements. Rust took 1.81 to 8.16 ms with a median of 4.83 ms.
+K took 4.99 to 10.60 ms with a median of 6.42 ms. Both reached 1,536 KiB.
+The ranges overlap. The machine was running other checks throughout.
+
 No Exact3 stand-in is needed for rng.rs. Follow the frozen layout for
 subsequent modules. K now plans batches and claims work in each phase.
 Rust still supplies process and thread primitives. K routes the command
@@ -35,7 +40,7 @@ and parses verify arguments.
 Shared DtRoot, DtCursor and DtFinding now use sibling imports. The build
 joins the unchanged private declarations of exact-plan and exact-core to
 consume PLAN_MAX_VALUE_DEPTH and CoreSlotId. The lead files need only
-these parts of the upstream ports. Base snapshot 006 supplies validation,
+these parts of the upstream ports. Base snapshot 007 supplies validation,
 Unicode word boundaries, hexadecimal digits and decimal printing. Vendor
 copies are checked byte for byte. Plan columns borrow the wire order of
 plan/observe. The projection preserves slots with owners and keeps every
@@ -64,7 +69,8 @@ the original assertions. It collected nine item calls, 38 reasons and
 three step batches. The path vectors include the pinned observation-paths
 plan and real boot output. Each run compares freshly harvested bytes
 with the committed vectors before replay. The supplementary generators
-compare one million native cases at each of five boundaries. Repeated
+compare a million cases each for Lean quoting, mirror updates, census,
+refusal classification, state items and state paths. Repeated
 census calls compare the accumulated state. Mirror comparisons apply a
 seed then the drawn packet, checking errors, preorder and IDs after each.
 The generated comparisons run on the native ABI. The vectors and private
@@ -78,12 +84,12 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 1,958 Lean-approved and 1,490 residual sites.
+build has 2,156 Lean-approved and 1,632 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
 faults failed a replay. The harness also exercised four slice guards and
-rejected early returns in all 15 adapter entry points. The integration
+rejected early returns in all 16 adapter entry points. The integration
 build records the first completed call to each binding in a process.
 No return switch is present in that build. The public stream check reaches every
 RNG method through Cargo. After both generation and walk moved their
@@ -130,8 +136,8 @@ binary and the K adapter.
     not suggested without existing block: caltrain: chooseScheme writes only none
 
 This is consistent with the earlier [observe](../../plan/observe/research.md)
-and [lower](../../contract/lower/research.md) runs. The full check retains
-the failure and exits nonzero. The dependent's 14 tests passed, including
+and [lower](../../contract/lower/research.md) runs. The original gate exited nonzero.
+The current comparison retains the failure under its test name. The dependent's 14 tests passed, including
 the program ledger and actual Lean execution. No lead row claims rung 3.
 
 In an earlier comparison both 105-test library executables ran with
@@ -241,6 +247,276 @@ Merge 513a16a27 supplied the compiler sources and a new Contract
 matches upstream and builds with the base_validate import on both native
 and Wasm. It is staged for the remaining module emitters and event
 rendering. There was no private K stand-in for that writer to replace.
-Those paths still call Rust's contract::lean::string. Literal escaping
-alone cannot emit a checked program or compile a mapped path. This
-vendor file has no credit in the coverage or joined library counts.
+This was the pre-Update 6 boundary. The newer integration described
+below links the vendor writer. Literal escaping alone cannot emit a
+checked program or compile a mapped path.
+
+## Update 6 shared storage
+
+The initial [inventory](SEAMS.tsv) counts the 29 partial rows at the pin.
+The 27 users of ordered strings overlap 13,431 lines. The first caller
+is the 117-line generator read tracker. The K table replaces an existing
+key only after collecting its closure from the prior view. Ordered
+membership, direct and indirect stale queries, branch joins, path
+rewrites and destructive binding emission all use the same cursor.
+The new [adapter](generate/oracle/reads.rs) only translates arguments,
+loans memory and publishes the returned prefix. The generator still
+uses Rust for control flow and its separate action-to-writes map.
+
+At 335a4d45 the final joined library built on native and wasm32 with 1,996
+approved and 1,558 residual sites per target. The generator passed 43
+tests on each of four arms, rejected 20 selected faults and detected
+eight adapter bypasses. Its 466 vectors include 12 state traces. Splitting
+the short-buffer loops and dot scan into private replay helpers addressed
+the Lean cutpoint refusal described by workaround 49. The test still
+checks every insufficient length before trying exact capacity.
+
+Provider probes read the original CliSourceMap, CtChecked and
+CpSessionRoot layouts. Origin-state time calls its private os_bit
+and Num decimal helpers. Stage those unmodified bodies together and
+import os_wall and os_place from the result. No new provider type or
+local replacement implementation is involved.
+
+## Publishing the remaining interfaces
+
+Every entry in [the inventory](SEAMS.tsv) has a public K surface or an
+adopting group. Each sequence uses an arena loan, first-match lookup
+from a starting index, budgeted append and in-place replacement.
+Ordered maps take numeric tuple keys. For string keys these are ranks
+in byte order. The name interner and the rank mapping are caller work
+until the corresponding rows adopt them. Insertion can shift rows.
+The sorted string set instead stores the original bytes. Predicates
+sort by variant, then fields, with absent action before a named one.
+A test lends a one-byte arena for every insertion operation and checks
+that a failed first allocation leaves an empty store.
+
+Named K operations cover the observation sink, predicate tests, trace
+recording, list element requests, the two AST visitor passes, memo
+selection and three command jobs. Stored choices are interpreted by
+tag and match. The jobs carry handles for downstream operations. They
+do not by themselves compile an expression, run a process, evaluate a
+property or traverse a foreign syntax tree. The 92 published entries
+still need adoption by their production callers. Their tests exercise
+the interface, with no additional complete source credit.
+
+The [publication log](shared/checks.tsv) records module tests on native
+optimized, native sanitizer, Pilot and wasm32. The two adopted entries
+share the final strings probe. Their full behavioral replays are in
+[generator evidence](generate/evidence.json). Subsequent lines show
+the cumulative probe for the named module at each commit. Source hashes
+refer to that publication. Later entries can add functions and tests to
+a module without changing earlier declarations. The current declaration
+order is checked against [the stable interface](shared/interface.tsv).
+The focused check reuses an unchanged joined source closure. Full
+checks always recompile the joined graph.
+
+The Update 6 mutation [sample](oracle/update6-mutations.tsv) used
+compiler 335a4d45, seed 1 and one worker per command. It covers every
+candidate in strings (121) and generator reads (221), plus up to 40
+per additional implementation file. It rejected 844 of 882, with
+[37 survivors](mutation-survivors.tsv) and one timeout. The timeout
+changes the dot scan from `dot+=1` to `dot+=0`. It stalls on the first
+non-dot byte. Both the initial 60-second run and the final 20-second
+run timed out. Neither counts as a rejection. Added tests cover invalid
+cursors, empty final frames, nonzero offsets, exact capacity, malformed
+spans, allocation failure and both sort directions for a second launch
+key. The remaining precondition changes only relax the domain. The
+other survivors have individual explanations. Earlier mutation evidence
+retains its original pins and source versions.
+
+## Contract proof provider at 549c1a092f
+
+Copy the writer in the order specified by its owner. Stage the CLI
+schema, proof store, parent path module and snapshot 007 text as
+siblings. [The probe](oracle/proof.py) checks five unmodified fixture
+rows against the provider ledger before testing normal, plain,
+component, sharing and refusal outputs. It also checks ordered path
+requests and early termination on a failed or out-of-sequence completion.
+The provider's Wasm arena growth exposed a stale DataView in the host
+test harness. Reacquire the view after growth before reading the result.
+
+The joined library now includes the literal writer itself. Script event
+terms, oracle text, expansion modules and lowering strings call the
+owner through generated bindings. The direct generator compares a
+million strings, with control characters, empty strings and multibyte
+text. The adapter only converts and retries a short loan. The checked
+emitter requires a typed document and selector results. Building those
+documents from real programs still requires the live Rust frontend.
+
+## Update 7 and generator navigation
+
+At 3214567e the test report records a status per file and per test.
+The six runners use [the same checks](oracle/test_report.py) for one
+complete file per invocation. Both native mutation paths also require
+a complete entry with a failed test. A bad file, missing name or
+invalidated run cannot count as a caught fault.
+
+Core moved CoreStyleValue into its own shared style file. Joining the
+owner's unmodified [style module](vendor/engine/core/shared/style.lsrk)
+before the new type file restores the mirror's dependency order. The
+first joined build had 2,063 approved and 1,571 residual sites on each
+target before adding navigation. The final library added 92 approved
+sites and 39 residual checks on each target.
+
+The [navigation probe](generate/research.md) compares a million live
+statements plus complete generated programs. In the focused Cargo run,
+both original generator tests passed and reached all twelve generator
+bindings. Each skipped call failed its own comparison. The first
+mutation sample exposed insufficient coverage of the short-buffer
+branches in the string argument writer and the inclusive capacity
+guard in the parameter helper. A new private replay covers every
+insufficient length, exact fit, a full buffer with no further arguments
+and a full buffer with an outstanding argument.
+
+The same sample then rejected 40 of 40 changes. This sample is separate
+from the 28 fixed generator faults verified on every full run.
+
+### Checking adapter results
+
+The direct harnesses now exercise two ways to break an entry. One
+skips it. The other alters the completed binding reply, or the field
+read from that reply for the property input accessor. The selected
+entry scopes the change. Batch workers receive the caller's flag when
+they start. A witness from the changed path and a failed comparison
+or a violated batch completion invariant are required. Generated code
+lives in scratch. The Cargo runs use the ordinary adapters.
+
+The first action probe forged a span starting at 4294967295. The first
+type probe forged an impossible tag, and the verify probe tried to
+execute an incomplete success result. Those failed before the expected
+comparison. Returning no action, another valid literal or a file error
+now takes each probe to the original equality check. The first batch
+probe failed to propagate its flag to a worker and missed a skipped
+ticket. The test now checks the worker's completed claim.
+
+For the 16 lead entries a third control executes the selected adapter
+and substitutes the original Rust answer. Independent copies of
+the RNG, mirror and census preserve the stock state. The original
+answer masks the altered K result. The harness detects a substitution
+because it requires the altered result to cause a mismatch. The validation
+group also tests replacement at each of its five entries. See the
+later sections for the other groups and the distinction between
+direct Rust calls and results observed through their callers.
+
+### Limits and suite results
+
+The Lean writer now partitions at Unicode boundaries before the
+maximum escaped output could exceed a K slice. The probe forces short
+loans and checks the joined result against Contract. Lowering hex
+uses a separate two-byte output bound. The gate encoder caps its
+initial allocations and each retry. Aggregate record inputs, packed
+observations and other tables still have single-loan limits. No multi-gigabyte allocation is part of the proof.
+
+The [suite reader](oracle/parity.py) checks complete libtest counts,
+sorted case names, the failure and ignored lists and the process exit.
+The negative controls change completeness, names, failures and exit
+independently. The raw results remain available even when both builds
+show the same failure. The dependent and both individual live Lean
+tests must pass. Matching failures leave rung 3 blocked.
+
+### Refresh at aa4e82d684
+
+The merge added the six-line NumAction declaration to the Exact Num
+record file. The consumer imports the owner's copy verbatim for number
+formatting and the Origin State provider probe. With that file refreshed,
+the initial joined build had 2,155 approved and 1,610 residual sites.
+The category parser added one approval and 22 residual sites. Both
+initial root runs were interrupted before validation so the complete
+runs could start with the revised parser already in the joined library.
+
+See [the validation study](validation/research.md) for the new split
+input comparison and the control that exposed a changed Rust slice.
+The live compiler and session requirements remain. The upstream
+`cp_live_times_due` selects a deadline from prepared clock rows.
+It cannot produce session events or execute the due work.
+
+### Detecting substituted answers
+
+The [probe generator](oracle/substitute.py) now checks 35 more entries
+in driver, scripts, properties, semantics, verification and commands.
+It wraps the same entry list used for early returns. The normal probe
+compares Rust with K. Poisoning the selected reply must break that
+comparison. A second run keeps the poison and returns the original
+Rust answer after the adapter finishes. The comparison must then
+succeed, with a witness inside the selected call. A real substitution
+in the adapter would make the first poisoned comparison pass and
+fail the gate. The second run keeps fixed cases and uses the first
+256 generated iterations. It has no effect on harvested vectors.
+
+Mutable state needs the input to the call. The control saves the
+original RNG or digest limbs and restores the corresponding Rust
+transition. For the mutation clock it copies the pending driver
+and cursor. For property frames it rebuilds steps from the original
+lines. These controls live only in the probe, outside the installed
+adapter. The verification input drawer uses the same fixed fixture
+as the two callers in its probe.
+
+For the other 57 entries see the [generator](generate/research.md)
+and [comparison](compare/research.md) controls. They check the effect
+of each changed reply at the Rust operation that consumes it. Internal
+loan counts and offsets need not exist in Rust. For those helpers the
+control uses the corresponding Rust expressions or restores the enclosing
+operation's answer. The evidence counts selected entries. It does not
+count 113 independent implementations of the underlying ABI in Rust.
+
+### Repeating the mutation checks
+
+The [runner](oracle/sweeps.py) stores a [receipt](oracle/seeded)
+for each fixed replay. It checks the SHA-256 hashes of the actual
+assembled test and every transitive K import, the scripts and the
+Rust vectors. The record includes both pins, every replacement and
+the first failing Wasm test with its status and result. The ordinary
+unmodified replay must still pass all four builds before any reuse.
+A changed input runs the faults again. A build error, signal or
+unrecognized Node error cannot provide a rejection witness.
+
+Use `DT_REFRESH_SWEEPS=1 ./check.sh k` to replace all the records at
+freeze. The validation sample runs a separate fast stage and compares
+its survivor list to the explanations in mutation-survivors.tsv.
+The ordinary root check also regenerates the Rust answers. Earlier
+exploratory sweeps remain tied to their original source revisions.
+To check that changed inputs and corrupt results invalidate reuse, run
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_sweeps.py`
+after creating that scratch directory.
+
+### Production build and module imports at 3214567e
+
+The earlier launcher treated `build` as a group. The new branch
+dispatches before the Rust tree lookup and skips both test probes.
+The joined build still runs those probes. Both paths use the same
+assembler and require a successful Lean report and a nonempty file
+for each target. The [driver regression tests](oracle/test_build.py)
+substitute a compiler only to inspect command dispatch and failure
+propagation. Run them with
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_build.py`.
+
+I verified the real compiler in two clean local sparse clones, each
+with only this crate checked out and a separate empty Laser cache.
+The first clone used aa4e82d684f plus only the build driver change
+from 3fa04f96f6. The second used the lane at 3fa04f96f6. Neither had
+RUST_TREE, EXACT3_BASE, LANE_ROOT, CARGO_TARGET_DIR or either pin
+variable set. A recording launcher forwarded only Laser builds to
+the compiler. Cargo, rustc and Node were set to fail if invoked.
+Both clones stayed clean. The source hash in each pair of commands
+matched that checkout's joined.json.
+
+| Tree | Elapsed for both builds | Approved per target | Residual per target |
+|---|---:|---:|---:|
+| Integration with the driver patch | 12 s | 2,155 | 1,610 |
+| Lane with streaming categories | 12 s | 2,156 | 1,632 |
+
+No implementation or vector changed for this mode. The four lead
+sweep receipts included the root launcher in their input list. The
+only edit to that launcher inserted the early build branch. Removing
+it reproduced the previous bytes exactly. I checked the old receipt
+hashes and the remaining inputs, retained the old launcher and receipt
+hashes under `launcher_update` and updated the launcher fingerprint.
+The recorded failures are unchanged. Neither check re-seeded them.
+
+Both targets still reject private records, constants and functions,
+public sums and owners at module boundaries. The previous nested
+numeric record and borrowed arena examples now build. An additional
+round trip preserved all 32 bits of a nested field. A borrowed
+arena reported lengths zero and one across a push. Both examples
+passed the native, sanitizer, Pilot and Wasm replays. The 42 existing
+record names and their 194 fields remain unchanged.

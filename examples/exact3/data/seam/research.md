@@ -1,5 +1,9 @@
 # Data seam trials
 
+The latest results follow the historical checkpoints below. See the
+[independent audit response](AUDIT-RESPONSE.md) and the section on
+compiler 3214567e for the current code and test boundaries.
+
 ## First slice
 
 The harvested manifest case gives eleven names. Another 32 use seed 42.
@@ -668,3 +672,243 @@ closing quotes and malformed numbers cannot fire on that representation.
 The focused runner rejects traps and CPU-limit exits as well as different
 results. A refused sample does not by itself establish which mechanism
 stopped it. The separate 140 edits require a positive failing-test count.
+
+## Independent reviews and compiler 91ed8193
+
+The dependency baseline is 513a16a27, including base 006. The previous
+grant fallback is gone. The current compiler accepts the upstream
+Unicode and origin code with Lean. All twelve base directories are
+checked before either build. The original first-slice timing and RSS
+measurements above remain the baseline.
+
+The old adapter transformed a parsed JSON value into text and then
+called the shared text reader. That imposed a limit Rust did not have.
+Both sides now walk the same existing typed value. A heap stack lends
+nodes to K in preorder and retains their borrowed references on the Rust
+side. The K reader reconstructs parent links and child counts, retaining
+integer tags. It can reject a malformed loan without interpreting it as
+a new JSON document. Stock and K-backed lookups agree through 512 levels
+for the tested arrays and objects.
+
+The key index and grant validation changes remove two separate sources
+of repeated work. The key trie stores four u32 fields per distinct byte
+prefix. It trades memory proportional to input key bytes for bounded
+sibling walks. The copied grant parser orders and deduplicates a set for
+later queries. Validation only needs the first error, so the seam uses
+the same entry parser with a fresh scratch offset per line. Grant
+normalization and admission still have their own algorithms. The
+scaling test checks both sides of the late-refusal cases. No timing
+threshold is imposed on a shared machine.
+
+The original seeded generator runs against the direct ABI. The new
+million-round comparison links the same public caller to each release
+library. Rust thin LTO is necessary here because the pinned Cargo
+profile emits LLVM bitcode that the local system linker cannot consume
+directly. The first exploratory run matched 1,000 digests of 1,000
+cases each. The separate paired vector collector compares the actual
+records, including each rendered error.
+
+The old trace saw an arbitrary successful ABI call. Each method now
+requires a named set. Lazy callbacks are traced when called. The
+independent negative control demonstrated the distinction particularly
+well for field_str. A fallback to the Rust body still entered a real K
+after_key helper as well as the dummy call, while never entering the K
+string decoder. The named check catches that case. Four result
+perturbations additionally verify dependence on the ABI answers.
+
+Portable replay exercises 2,018 vectors and 51 guards. Hosted replay
+exercises 79 vectors and seven guards plus two private js/value tests.
+The same guarded sources feed the main mutation pass. A separate
+per-file sample gives the results in oracle/kmutate.tsv. The local
+arena probe and the complete hosted Wasm run both succeeded. Remaining
+interop issues involve borrowed results tied to mutable storage, weak
+ownership, retained callable values and open trait dispatch. See the
+probe notes and coverage table for ordinary implementation work as well.
+
+### Repeated scale measurements
+
+I ran the two executables from the clean check seven more times with
+the argument `scale`, alternating which executable ran first. The table
+shows median elapsed milliseconds. Raw nanoseconds for every trial are
+in [the scale samples](oracle/scaling-91ed8193.tsv). Stock uses the Rust
+release profile. The overlay uses a debug Rust caller and the release
+K archive. These wall times include scheduling delays and are unsuitable
+for a claim about which implementation is faster.
+
+| Call | Size | Stock ms | Overlay ms |
+|---|---:|---:|---:|
+| Duplicate keys | 500 | 0.082 | 0.060 |
+| Duplicate keys | 2,000 | 0.245 | 0.172 |
+| Duplicate keys | 5,000 | 0.633 | 0.491 |
+| Session parse | 500 | 0.087 | 0.158 |
+| Session parse | 2,000 | 0.304 | 0.616 |
+| Session parse | 5,000 | 0.762 | 2.135 |
+| Grant validation | 2,500 | 1.472 | 0.923 |
+| Grant validation | 5,000 | 2.786 | 1.825 |
+| Grant validation | 10,000 | 4.666 | 4.087 |
+| Grant validation | 20,000 | 19.730 | 12.072 |
+
+The [91ed8193 preload benchmark](oracle/bench-91ed8193.txt) ran 550,000
+validations per arm per iteration with 200,000 accepted in each.
+K took less time in seven of nine post-warmup pairs. The peak RSS for
+the combined process was 2,097,152 bytes. This measures the two paths
+in oracle/bench.rs and includes the caller's temporary string.
+
+## Shared DataSource and Store on compiler 335a4d45
+
+The CLI bake loop checks app IDs, supplies an empty Store, selects a
+ready source, saves per-call read and entropy deltas and revisits host
+facts with the original arguments. The interface in
+[shared/data.lsrk](shared/data.lsrk) owns the call and result rows.
+It covers this synchronous subset. A K caller supplies a named driver,
+keeps the arenas alive and supplies the Plan encoding and type checks.
+[EXPORTS.md](EXPORTS.md) records the tags, required trust in snapshot
+decisions and single-invocation lifetime.
+
+I used public nested records and sibling arena loans for this caller.
+The build copies one file verbatim beside an independent caller.
+The caller dispatches by driver and operation, reads the snapshot,
+completes the active ticket and updates host facts without an app call.
+No K join, Rust adapter or imported host function participates in this
+test. The original joined library still supplies the integrated Rust ABI.
+Open trait implementations, retained captured callbacks and the full
+transactional Store remain separate work. The compiler probes still
+give the diagnostics in [repro](repro/README.md).
+
+The new Rust collector calls the stock trait, including the default
+query wrapper, and reads a real Store. It checks three reserved prefixes,
+an absent key, invalid text, a locked name, entropy and an external read.
+It emits 15 rows. Placeholder and flag expectations encode the branches
+in contract/cli/src/bake/mod.rs in the collector. These expectations
+model those branches. The CLI itself stays outside the test. The test request
+uses its URL as the payload. The K interface carries arbitrary payload
+bytes. The probe uses text arguments and does not test a full Plan codec.
+
+The initial import probe reported LSR0202 for unused imports and then
+LSR0102 when the refresh import was omitted. Importing just the required
+set fixed it. The first standalone Rust link reported “could not parse
+bitcode object file”. Matching the stock thin LTO settings fixed it.
+The first 40-fault sweep missed six edits. The final caller separately
+checks the shorter and longer prefix of a name and bad span bounds. A
+second copy with only the pool ceiling reduced from u32::MAX to eight
+bytes forces capacity refusal on payload, reason and placeholder. It
+checks the old row and ticket after each failure. This exercises the
+ceiling calculation and failure paths without testing actual allocator
+exhaustion. A duplicated block during that harness edit gave a Python
+NameError for root. I removed it and reran the checks.
+
+The 18 ordinary tests comprise 15 stock cases and three direct K tests.
+They passed under optimized native, ASan/UBSan, Pilot and Wasm. The
+capacity probe runs on the first three. Evidence for this interface is
+reported separately under `shared`. No original Rust file changes rung.
+
+Using the stock dependencies, ABI and release archive from the full
+check under 335a4d45, I reran [the same preload benchmark](oracle/bench-335a4d45.txt)
+while the checks were active. Each batch accepted 200,000 of 550,000
+names on each side. K took less elapsed time in four of nine measured
+pairs. The combined process peaked at 2,129,920 bytes RSS. The variation
+between runs and shared-machine load preclude a speed claim.
+
+The rerun of `./oracle/audit.sh shared/data` rejected all 40 edits
+with seed 1 and no timeouts. The 30 unchanged modules retain the
+91ed8193 sweep (1,153 refused of 1,175 with 22 explained survivors).
+[The combined sample](oracle/kmutate.tsv) identifies the module for
+each change. Only shared/data.lsrk was sampled under 335a4d45.
+
+## Independent audit round 3 and compiler 3214567e
+
+The [response](AUDIT-RESPONSE.md) describes G1 through G3. The original
+K functions agreed with Rust on the new edge inputs. Their missing
+vectors let two wrong edits pass. Adding 48 stock records changed the
+portable comparison to 2,066 rows in 177 groups. The 79 hosted records
+still run in ten groups including the two private dependency tests.
+Both generators agreed for one million rounds each. Independently
+building the two edited libraries broke the direct generator at rounds
+15 and 0. The [main list](oracle/mutations.tsv) now has 150 rejected
+changes. Version 2 test reports must identify the one requested path,
+list the passed or failed tests and report a complete run. Native and
+Wasm Lean approvals rose from 3,640 to 3,647 per portable target and
+from 5,232 to 5,240 for the hosted verification.
+
+### Result dependence
+
+The check runs a normal overlay and a second, disposable build with
+stock body switches. Each method has a fresh process and a targeted
+result fault. A successful normal call must be sensitive to the change.
+An unchanged stock answer under that fault fails the dependency gate.
+The stock branches were refused for all 207 entries. Of the modified
+K results, 121 changed output bytes, six failed a stock test suite and
+80 reached a Rust panic in the probe. All 80 panics occurred with a
+deliberately altered K result. They include checks on enum ranges, lengths
+and lifecycle receipts. A failure of such a check establishes less than
+a different decoded value. Neither claim proves that every branch uses
+all of its inputs. The two audit examples changed real output lines and
+the original bodies kept those lines unchanged after calling K.
+
+The first trial caught no effect for five constructors. They consumed
+the header fields without needing the scalar end position. Changing a
+returned stream bit covers all ten constructors. A trial of the
+loopback fallback also changed a nested URL parse, which masked the
+discarded loopback result. Restricting that probe to the exact ABI
+symbol isolates it. The negative build boxes four iterators for a common
+return type and restores all eight retirement methods together. Their
+Rust Arc representation is incompatible with the replacement's K
+reference counts. The measured overlay contains no fallback switches.
+
+During setup an exploratory Cargo invocation reused an old target and
+rustc reported missing probe methods. Passing an explicit target path
+fixed this. A draft fallback generator stopped at a closing delimiter
+inside the presence closure. Matching the whole closing line fixed it.
+A trial also pointed the negative manifest at the measured workspace.
+The branch-hit marker caught the error. These trials were in scratch.
+The complete check uses a new target for each of stock, overlay and
+fallback and asserts each switch hit. Probe processes have a time bound.
+Only an observed change, failing Rust test or diagnosed Rust panic
+provides evidence. A build error or a timed-out comparison aborts.
+
+### Standalone native session
+
+I continued source.rs in [shared/native.lsrk](shared/native.lsrk).
+The single-session K module owns handler IDs, synchronous answer bytes
+and the ordered index. It validates the full replacement before editing
+the active rows, reuses high-water storage, and binary-searches keys.
+The snapshot input is ordered like the source BTreeMap. The caller lends
+a key and holds a host ID by value. The K module sees the latest table
+at invocation time. A caller replacing that table with an empty map
+still has a synchronized session. Host IDs stand for named operations.
+The Rust overlay still owns its open-ended, shared callback lifetimes,
+mutexes and table. The K caller exercises the table independently of
+the key parser, which already has its own integration checks.
+
+The new collector holds two callable handles across a host replacement
+and removal, then publishes and clears a table through cloned Native
+handles. Thirty stock cases cover delegation, missing names, owner
+suffixes, cached binary bytes and empty values. Three K tests cover
+registration changes, malformed replacements, duplicate keys, prefix
+order and empty names. The 33 tests passed on all four paths. Lean
+approved 73 sites per target and retained four checks. The existing
+DataSource caller still has 18 groups and one capacity refusal test.
+K-only mode ran from a fresh git archive without Rust sources.
+
+In the first native slot sweep a mutant deleted an append and left
+a length-controlled loop spinning. I stopped that run and changed the
+growth loops to use the initial deficits. Search is bounded by the 32
+bits of its index. The next sweep missed an empty key, a reversed
+prefix and an incomplete final triple when the preceding bytes were
+otherwise valid. The extra direct test isolates those boundaries.
+The first scripted edit of the collector path had a quoting error.
+The corrected collector compiled and matched the committed cases.
+
+[Preload samples](oracle/bench-3214567e.txt) used the full check's
+release library and the stock artifacts. K took less time in seven of
+nine measured pairs. Each arm accepted 200,000 names out of 550,000.
+Peak RSS of the combined process was 2,113,536 bytes. These are timings
+of a single operation on a shared macOS arm64 machine.
+
+With the empty and prefix cases in place, the final native slot sweep
+refused 40 of 40 edits with no timeouts. The current compiler runs also
+refused 40 auth edits and 37 encoding edits. The other three encoding
+edits preserve the answer. Together with the retained samples, the
+32 modules have 1,233 refusals and 22 documented equivalent edits.
+[The receipts](oracle/sweeps.json) identify the compiler and source
+snapshot for each sample. The recurring 150 edits run separately.

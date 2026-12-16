@@ -26,7 +26,7 @@ impl Rng {
         }
     }
 }
-fn compare_decode<const N: usize>(s: &str) -> bool {
+pub(super) fn compare_decode<const N: usize>(s: &str) -> bool {
     let a = decode::<N>(s);
     let mut v = [0; N];
     let b = xtc::xtc_release_decode(s.as_bytes(), &mut v)
@@ -40,7 +40,9 @@ pub fn run() {
     let mut rng = Rng(seed);
     let ascii: Vec<u8> = (0..128).collect();
     let all: Vec<u8> = (0..=255).collect();
-    let mut counts = [0; 10];
+    let mut counts = [0; 12];
+    let mut paths = Rng(seed);
+    let mut ticks = Rng(seed);
     let host = "aarch64-apple-darwin";
     let h = "ac".repeat(32);
     let record = serde_json::to_vec(&json!({"commit":"test","hash":h,
@@ -58,6 +60,26 @@ pub fn run() {
     let partial = serde_json::to_vec(&altered).unwrap();
     let mut s = vec![];
     for i in 0..1_000_000 {
+        let mut path = [0u8; 48];
+        let n = paths.at(path.len() + 1);
+        for byte in &mut path[..n] {
+            *byte = b"///...ab\x00\xff"[paths.at(10)];
+        }
+        counts[11] += parents::compare(&path[..n], false) as usize;
+        use std::time::Duration;
+        let seconds = ticks.next();
+        let nanos = ticks.at(1_000_000_000) as u32;
+        let now = Duration::new(seconds, nanos);
+        let end = match i % 6 {
+            0 => None,
+            1 => Some(now),
+            2 => Some(Duration::new(seconds.saturating_add(1), 0)),
+            3 => Some(Duration::new(seconds, ticks.at(1_000_000_000) as u32)),
+            _ => Some(Duration::new(ticks.next(), ticks.at(1_000_000_000) as u32)),
+        };
+        let expected = end.and_then(|v| v.checked_sub(now));
+        assert_eq!(driver::clock_left(end, now), expected, "remaining {i}");
+        counts[10] += expected.is_some() as usize;
         s.clear();
         // Most draws exercise the decoder without paying for a curve
         // multiplication. Periodically exercise a full valid or damaged head.
@@ -208,7 +230,7 @@ pub fn run() {
     }
     for (kind, ok) in [
         "label", "origin", "timeout", "decode32", "decode64", "commit", "headers", "head",
-        "record", "pem",
+        "record", "pem", "remaining", "root_path",
     ]
     .iter()
     .zip(counts)

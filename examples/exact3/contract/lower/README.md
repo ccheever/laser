@@ -8,6 +8,27 @@ layout and the group split. Only the lead updates the aggregate files.
 
 ## Running
 
+[SEAMS.tsv](SEAMS.tsv) ranks shared work by the size of waiting rows.
+[EXPORTS.md](EXPORTS.md) gives the stable K contracts and
+[NEEDS.md](NEEDS.md) lists the missing operations from other crates.
+Run `./check.sh shared` for direct sibling imports, the frozen records,
+the joined native and Wasm builds and the joined Wasm callback probe.
+This mode does not run the Rust suites. `./check.sh adapter` adds them.
+
+For the [CLI exports](EXPORTS.md#contractcli), run
+`python3 -B oracle/cli.py "$OUTPUT" --check` with a fresh output directory.
+This also checks that the names, imports and base records work together
+in one consumer. The shared check runs the same consumer with Rust
+answers for plan, row, site and resolver operations. It also checks a
+[mapped generation](oracle/cli_handoff.lsrk) using all four interfaces.
+Omit `--check` to emit only the K siblings.
+
+For the separate [atom consumer](oracle/linked_style.lsrk), run
+`python3 -B oracle/linked_style.py "$OUTPUT"` with a different new
+directory. This checks how a CLI row's physical IDs correspond to the
+atom planner and to the linked kernel color validator. It writes
+`report.json`. The shared check also runs this consumer.
+
 Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE pointing to the chosen tools, scratch
 locations and pinned Exact3 root. Use Python 3, Node, Clang, GNU time and
@@ -409,6 +430,8 @@ identifies its own K source hash. The 277-file joins include expressions
 and values. The 278-file library adds the function name index. The
 285-file library includes the class registry and the new validation
 and expression modules from the 513a16a27 merge.
+The 288-file assembly adds the expressions and values changes
+from 7ed7c602af and the first graphics predicates.
 Check each snapshot's own compiler, checker and suite records before
 using it to describe the current integration.
 
@@ -417,18 +440,23 @@ using it to describe the current integration.
 The check discovers group drivers in [manifest order](GROUPS.tsv),
 runs each one, tests imported record calls on native and Wasm,
 and builds a single library for the adapter. The four foundation modules,
-the four modules in [tags](tags/README.md), the eight partial
+the four modules in [tags](tags/README.md), the eight
 [styles](styles/README.md) modules and the [values](values/README.md),
 [locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
 [sources](sources/README.md), [termination](term/README.md),
-[transforms](transforms/README.md), [collections](collections/README.md), [assets](assets/README.md)
-and [layout warnings](warnings_layout/README.md)
+[transforms](transforms/README.md), [collections](collections/README.md),
+[params](params/README.md), [assets](assets/README.md)
+[graphics](graphics/README.md) and [layout warnings](warnings_layout/README.md)
 adapters use the same library. Both lower and origin must reach K through
 tag and value calls, locale services, site capture, selection programs, shape declarations,
 source declarations, collection flows and tree transforms. Eight
 collection work tests run again with the group's alternate bindings,
 alongside four boundary tests. Their names are checked against the
-stock results before counting them as supplemental cases. The 205 lower tests, 110 CLI
+stock results before counting them as supplemental cases. The
+parameter call inventory is checked against the five installed
+modules. Both lower and the 25 core evaluation tests must reach
+their required parameter entries. The evaluation suite must also
+reach layout and asset services. The 205 lower tests, 110 CLI
 library tests and 12 CLI termination cases each require a completed
 analysis pass plus completed termination calls. The origin suite
 lowers plans without requesting this analysis at the pin. Lower
@@ -436,10 +464,15 @@ must also reach ten layout operations and the asset entries for
 fonts, sounds, images, icons and color. The asset projection uses
 the vendored SVG adapter with the same generated bindings. A separate layout probe replays
 the group's vectors with the joined library and checks every recorded
-operation. The width
-suite must also reach the collection width, local and field limits.
-The driver records the SHA-256 of every changed Rust source before
-appending private probes. It traces completed calls in a scratch copy
+operation. A separate SVG probe checks the four joined entry points,
+440 tag inputs and the precedence of parent and child errors. The
+group supplies the refusal code. Rust renders its pinned diagnostic
+and passes through the source span. The width suite must also reach the collection width, local and field limits.
+Before compiling the stock suites, the driver checks the 105 inline
+lower tests and all 282 external Rust test files across four packages
+against the pinned checkout. It records SHA-256 digests of the external
+tests, generated bindings and changed projections. A second manifest
+captures the files that add the private probes. It traces completed calls in a scratch copy
 of the generated bindings. The styles installer obtains the
 seven PAIRS from the values declaration so the remaining Rust callers
 see the same row order as K. The original
@@ -449,6 +482,11 @@ Rust module graph. K builds without the Rust tree. A projection of
 constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
+For a standalone snapshot keep the crate at `contract/lower`,
+the published `base/snapshot` tree, `base/refresh.py` and the shared
+`num` sources at the same revision. The params driver checks its
+vendored numbers against the independent originals before compiling.
+
 Run `./check.sh joined` for the group drivers, import probes and joined
 build alone. Concurrent parent runs sharing a Cargo target lock each
 group's output until the evidence has been read. Different groups
@@ -456,6 +494,19 @@ can proceed in parallel. A group failure fails both commands. When the library
 still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
+
+Run `./check.sh foundation` to repeat the foundation tests on a new
+compiler without waiting for the group drivers. It includes Rust
+capture, generated inputs, bypass and mutation checks, and native
+and Wasm replay. It writes only a scratch `foundation.json`.
+
+For a focused replay run `./check.sh adapter`. This tests the record
+imports, builds the full joined library and runs the same adapter
+suites as the default check. It saves `shared.json` after the library
+checks and `adapter.json` after the Rust suites in the printed scratch
+directory. It excludes the standalone group and foundation
+drivers and cannot update the crate's evidence. The report separates
+existing Rust files modified in the overlay from new Rust modules.
 
 Run `python3 -B oracle/coverage.py > "$work/aggregate.csv"`
 with a scratch directory in work to read all ledgers in one table.
@@ -469,12 +520,12 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 887 | 220 | 36 | 26 |
-| oracle/adapter | 230 | 502 | 0 | 0 | 0 |
+| oracle | 824 | 927 | 220 | 36 | 26 |
+| oracle/adapter | 267 | 772 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 8,163 | 1,712 | 2,218 | 13 | 27 |
-| styles/oracle/adapter | 3,907 | 413 | 0 | 0 | 0 |
+| styles/oracle | 9,071 | 1,926 | 2,637 | 13 | 27 |
+| styles/oracle/adapter | 4,015 | 432 | 0 | 0 | 0 |
 | values/oracle | 1,758 | 335 | 350 | 13 | 8 |
 | values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
 

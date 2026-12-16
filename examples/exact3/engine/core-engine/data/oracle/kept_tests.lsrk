@@ -1,0 +1,27 @@
+pub fn test_ce_data_headers() -> bool:
+	if not ce_data_conditional(b"If-None-Match") or not ce_data_conditional(b"IF-MODIFIED-SINCE"): return false
+	if ce_data_conditional(b"if-none-matcH ") or ce_data_conditional(b"if-none-matcX"): return false
+	if ce_data_conditional(b"if-Zone-match") or ce_data_conditional(b"if-@one-match"): return false
+	if ce_released_http(forced: false,current: false,declared: true,conditional: false,etag: true,modified: true)!=3: return false
+	if ce_released_http(forced: true,current: false,declared: true,conditional: false,etag: true,modified: true)!=0: return false
+	if ce_released_http(forced: false,current: true,declared: true,conditional: false,etag: true,modified: true)!=0: return false
+	if ce_released_http(forced: false,current: false,declared: false,conditional: false,etag: true,modified: true)!=0: return false
+	if ce_released_http(forced: false,current: false,declared: true,conditional: true,etag: true,modified: true)!=0: return false
+	if ce_released_http(forced: false,current: false,declared: true,conditional: false,etag: false,modified: false)!=0: return false
+	let key=b"12345678901234567890123456789012"
+	if not ce_data_revalidate(resource: 0,expected: 0,key:,saved: key): return false
+	if ce_data_revalidate(resource: 1,expected: 0,key:,saved: key): return false
+	if ce_data_revalidate(resource: 0,expected: 0,key:,saved: b""): return false
+	if ce_data_revalidate(resource: 0,expected: 0,key: b"",saved: key): return false
+	return not ce_data_revalidate(resource: 0,expected: 0,key:,saved: b"12345678901234567890123456789010")
+
+pub fn test_ce_data_kept_policy() -> bool:
+	if not ce_data_header(name: b"AZ",lower: b"az"): return false
+	if ce_data_keep_commit(http: true,value: true,committed: true,asked: true,forbidden: true,resolved: true,same: true)!=1: return false
+	if ce_data_keep_commit(http: true,value: true,committed: true,asked: true,forbidden: false,resolved: true,same: true)!=2: return false
+	if ce_data_keep_commit(http: true,value: true,committed: true,asked: true,forbidden: false,resolved: false,same: true)!=3: return false
+	if ce_data_keep_commit(http: true,value: true,committed: true,asked: true,forbidden: false,resolved: true,same: false)!=0: return false
+	if ce_data_keep_commit(http: false,value: true,committed: true,asked: true,forbidden: true,resolved: true,same: true)!=0: return false
+	if ce_data_keep_commit(http: true,value: false,committed: true,asked: true,forbidden: true,resolved: true,same: true)!=0: return false
+	if ce_data_keep_commit(http: true,value: true,committed: false,asked: true,forbidden: true,resolved: true,same: true)!=0: return false
+	return ce_data_keep_commit(http: true,value: true,committed: true,asked: false,forbidden: true,resolved: true,same: true)==0

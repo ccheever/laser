@@ -1,0 +1,66 @@
+from "number.lsrk" import base_digits
+
+fn xtc_client_put(edit dst: Slice[u8], off: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		dst[off+i]=text[i]
+	return off+text.len
+
+fn xtc_client_hash(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=64: return false
+	for i in 0..<64:
+		let c=data[i]
+		if (c<48 or c>57) and (c<97 or c>102): return false
+	return true
+
+// Invalid local state precedes rollback checks. A higher sequence is
+// a new release. Equal sequences pin both the hash and the signing time.
+@export_abi
+pub fn xtc_update_receipt(old: u64, saved: Slice[u8], dated: bool, date,seq,signed: u64, head: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if old==0 or not xtc_client_hash(data: saved): return 2
+	if seq>old: return 0
+	if seq<old or not dated or date!=signed: return 3
+	if head.len!=64 or not saved.eq_at(0,head): return 3
+	return 1
+
+// A negative age is reported as a positive lead. The two unsigned
+// differences cannot both be nonzero. 2 means a conflicting applied pin.
+@export_abi
+pub fn xtc_update_age(now,signed: u64,current: bool, prior,core: Slice[u8],edit delta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if delta.len!=2: return 255
+	if current and (prior.len!=core.len or not prior.eq_at(0,core)): return 2
+	delta[0]=0
+	delta[1]=0
+	if now<signed: delta[1]=signed-now
+	else: delta[0]=now-signed
+	if delta[0]>259200: return 1
+	return 0
+
+@export_abi
+pub fn xtc_update_text(status: u32,previous,tool: Slice[u8],age,ahead: u64,warn: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status>2 or dst.len<320: return 0
+	if previous.len>dst.len-320 or tool.len>dst.len-320-previous.len: return 0
+	var n: u32=0
+	if status==2: n=xtc_client_put(edit dst:,off: 0,text: b"Updated toolchain to ")
+	else: n=xtc_client_put(edit dst:,off: 0,text: b"Toolchain ")
+	n=xtc_client_put(edit dst:,off: n,text: tool)
+	if status==0: n=xtc_client_put(edit dst:,off: n,text: b" is current")
+	if status==1:
+		n=xtc_client_put(edit dst:,off: n,text: b" is available; retaining ")
+		n=xtc_client_put(edit dst:,off: n,text: previous)
+	if ahead==0 and warn:
+		n=xtc_client_put(edit dst:,off: n,text: b"\nWARNING: the origin head's signed time is ")
+		let size=base_digits(bits: age,is_signed: false,edit dst: dst.tail_mut(n))
+		return xtc_client_put(edit dst:,off: n+as_u32(size),text: b" s old (older than three days). The origin may be withholding newer releases. Contact the release operator to confirm the current head.")
+	n=xtc_client_put(edit dst:,off: n,text: b"\nThe head's signed time is ")
+	if ahead>0:
+		let width=base_digits(bits: ahead,is_signed: false,edit dst: dst.tail_mut(n))
+		n=xtc_client_put(edit dst:,off: n+as_u32(width),text: b" s ahead of this clock")
+		if ahead>300: n=xtc_client_put(edit dst:,off: n,text: b"; check this clock and the signer's")
+		return xtc_client_put(edit dst:,off: n,text: b".")
+	let count=base_digits(bits: age,is_signed: false,edit dst: dst.tail_mut(n))
+	return xtc_client_put(edit dst:,off: n+as_u32(count),text: b" s old.")

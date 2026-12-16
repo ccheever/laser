@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -44,11 +44,11 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding laser_test_g3_socket_geometry laser_test_g3_socket_actions laser_test_g3_socket_bindings laser_test_g3_socket_dispatch laser_test_g3_socket_wgsl laser_test_g3_socket_bad_wgsl laser_test_g3_socket_page",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding laser_test_g3_socket_geometry laser_test_g3_socket_actions laser_test_g3_socket_bindings laser_test_g3_socket_dispatch laser_test_g3_socket_wgsl laser_test_g3_socket_bad_wgsl laser_test_g3_socket_page laser_test_g3_socket_lengths laser_test_g3_socket_assembly_space laser_test_g3_socket_max_stream laser_test_g3_socket_replacement_space",
       "exit": 0
     },
     {
-      "command": "$LASER test faults_0.lsrk --json",
+      "command": "verify cached fault report faults_0.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -162,15 +162,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "c30d3aca72d6d94c6cc74291d8246c8803ff6350bd380aae1937594314dda326",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "1a009c81e095609a5a77d4bf55bef86a4defa99534a70c5e69c4532258ceab08"
     },
     {
-      "command": "$LASER test faults_10.lsrk --json",
+      "command": "verify cached fault report faults_10.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -287,15 +303,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "64f349a2954c2387bffa84936d7ba28a7de3f90691fa85a3de21230f46fc1541",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "8d10a8638e95726c4b999a88ff2df4c4bff7d6f1fd3c96fc68df1b6480559a9b"
     },
     {
-      "command": "$LASER test faults_20.lsrk --json",
+      "command": "verify cached fault report faults_20.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -413,15 +445,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "f4a7341b8e39945c36a0a0e3518b1daaa5919e6a04bf500776439d98670163a5",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "fddd7bb009bba477f2e1ebd81a280f9734ee9f26abf93c0cbd4fc8dc9e3f3bde"
     },
     {
-      "command": "$LASER test faults_30.lsrk --json",
+      "command": "verify cached fault report faults_30.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -535,15 +583,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "0d673900ac7bc13f345d419d2b0ea63ec260bd5497ae55d955d5504d157671e7",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "b554a7b1c994683b988acad9d24decd4d626856b5c7b405275bed278af60830e"
     },
     {
-      "command": "$LASER test faults_40.lsrk --json",
+      "command": "verify cached fault report faults_40.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -663,15 +727,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "267d1bb0fb6c83bceccc69d3074d15b50efc95dcd24f7d587df5965080cf61cd",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "b43af84cc5dc25daedca42014965aaace8546ce05ee864bbcf34a6f611da9600"
     },
     {
-      "command": "$LASER test faults_50.lsrk --json",
+      "command": "verify cached fault report faults_50.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -785,15 +865,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "e0ea41019c2427ea580ee9e8f4e7848ce5faedd97e514d5d4aa860ef98a5ac91",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "2e9fbb273fd8ba0d44b37be35059864dc28c4fc91e974b788c84332c7993eb3d"
     },
     {
-      "command": "$LASER test faults_60.lsrk --json",
+      "command": "verify cached fault report faults_60.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -907,15 +1003,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "4f82050f349834097a7bc078418337654d66f8429aafc406ea65acb037cbf416",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "c5940910de6e918a697a1a8c1bc98291812da6666e599f0bcc630d727707477b"
     },
     {
-      "command": "$LASER test faults_70.lsrk --json",
+      "command": "verify cached fault report faults_70.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1033,15 +1145,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "736847e7d2d9817953a9c54697d1797fb5bd9e629d0d72c8eb836d3fb70fa5a6",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "9897a2630a7c599aef04eea1f7fd60ae891977b5f1c398c9f9f8382a71cfea78"
     },
     {
-      "command": "$LASER test faults_80.lsrk --json",
+      "command": "verify cached fault report faults_80.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1074,7 +1202,8 @@
             "if part>b.read_u32_le(16): return 2"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1085,7 +1214,8 @@
             "let pos=s[0]+(first+i)*32"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1096,7 +1226,8 @@
             "local: xyz.as_slice(), view:, size: n, edit bounds:)==0"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1107,6 +1238,7 @@
             "if first!=GD_NONE: return g3_model_refuse(1)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1119,6 +1251,7 @@
             "if end!=GD_NONE: return g3_model_refuse(1)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1131,6 +1264,7 @@
             "as_u64(end)+1, remaining: 0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1143,7 +1277,9 @@
             "let first=gd_find(src:, pat: b\"out.tangent = \")"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1155,20 +1291,38 @@
             "if kind!=3: pos=gd_copy"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "41c5bc6774e254d5c41d7386e35903ad924e2fea78de0a0d6d154891bc9c4202",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "8476b4bae6944652ecaaa18ad41d2550252c5339a6258048eb0d7bc0e574089d"
     },
     {
-      "command": "$LASER test faults_90.lsrk --json",
+      "command": "verify cached fault report faults_90.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1179,7 +1333,9 @@
             "src: expr.take(end).tail(12)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1191,7 +1347,9 @@
             "socket_row(record.payload, (record.word1 & 0x10000000u)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1203,7 +1361,9 @@
             "socket_point(socket, pose, ax)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1215,7 +1375,9 @@
             "socket_point(socket, pose, deformation.normal)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1227,7 +1389,9 @@
             "socket.flag.x > 0.0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1239,7 +1403,9 @@
             "socket.flag.x < 0.0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1251,7 +1417,9 @@
             "if kind!=2: return gd_replace"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1263,7 +1431,9 @@
             "b\"socket_row(record.word1,\""
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1292,15 +1462,31 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "e0c4a710ab17fadea5c4b58fc03e0ec478d2aea7c7b31304f3aacf18a56a2706",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "7023c9bdf9ca9f6f84dd40bf25149df77379595f9c2e6755f025af46c09456d1"
     },
     {
-      "command": "$LASER test faults_100.lsrk --json",
+      "command": "verify cached fault report faults_100.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1329,23 +1515,25 @@
         },
         {
           "check": "test_g3_refuse_102",
-          "target": "g3_socket_frames",
+          "target": "g3_socket_frame_size",
           "mutation": [
-            "as_u64(third.len)+16",
-            "as_u64(third.len)+17"
+            "as_u64(c)+16",
+            "as_u64(c)+17"
           ],
           "cases": [
+            "test_g3_socket_max_stream",
             "test_g3_socket_page"
           ]
         },
         {
           "check": "test_g3_refuse_103",
-          "target": "g3_socket_frames",
+          "target": "g3_socket_frame_size",
           "mutation": [
-            "if size>as_u64(dst.len): return G3Progress(status: 10",
-            "if size>=as_u64(dst.len): return G3Progress(status: 10"
+            "if size>as_u64(space): return G3Progress(status: 10",
+            "if size>=as_u64(space): return G3Progress(status: 10"
           ],
           "cases": [
+            "test_g3_socket_max_stream",
             "test_g3_socket_page"
           ]
         },
@@ -1403,31 +1591,59 @@
           "cases": [
             "test_g3_socket_page"
           ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_socket_frame_size",
+          "mutation": [
+            "if size>4294967295: return g3_model_refuse(5)",
+            "if size>=4294967295: return g3_model_refuse(5)"
+          ],
+          "cases": [
+            "test_g3_socket_max_stream",
+            "test_g3_socket_page"
+          ]
         }
       ],
-      "passed": 25,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69",
+        "batch": "f7ceaad93abd8e3d80fd115ed33cbf5ef83f967401fc3c94f7a5fbf16f5708d3",
+        "args": [
+          "test",
+          "faults_100.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "acf9a06fe512710225fa93e63a866af2f28dd639c4d617e3cfde819dd8e55e57"
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 591,
-        "residual": 447
+        "approved": 594,
+        "residual": 445
       },
       "wasm32": {
-        "approved": 591,
-        "residual": 447
+        "approved": 594,
+        "residual": 445
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 16,
+        "passed": 20,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1437,24 +1653,120 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 16
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_joint_looks",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_rows",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_registry",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_joint_motion",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_joint_names",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_refusals",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_phases",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_joint_ends",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_winding",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_geometry",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_actions",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_bindings",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_dispatch",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_wgsl",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_bad_wgsl",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_page",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_lengths",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_assembly_space",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_max_stream",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_socket_replacement_space",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 20
       },
-      "mutations_refused": 109
+      "mutations_refused": 110
     }
   },
   "base_snapshots": {
-    "vendor/base/006/checksum.lsrk": [
+    "vendor/base/007/checksum.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/number.lsrk": [
-      "006"
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
     ],
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

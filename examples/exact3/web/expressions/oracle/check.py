@@ -6,7 +6,7 @@ work = Path(env['TMPDIR']).resolve()
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 vectors = Path('oracle/vectors.tsv')
-report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'])
+report = dict(invocation=shlex.join(['./check.sh',*sys.argv[1:]]),host=platform.platform(), compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'])
 one = report['rung1'] = dict(commands=[])
 two = report['rung2'] = dict(commands=[])
 
@@ -77,6 +77,19 @@ def main():
         from combined import combined
         combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
         if mode=='combined': return
+    if mode=='wasm':
+        import hashlib
+        built=json.loads((work/'checked.json').read_text())
+        assert built['compiler_pin']==report['compiler_pin'] and built['rust_pin']==report['rust_pin']
+        result=dict(compiler_pin=report['compiler_pin'],rust_pin=report['rust_pin'],commands=[])
+        for name,path,record in [('standalone',work/'expressions.wasm',built['rung2']['wasm']),
+                                 ('joined',work/'webjoin/webjoined.wasm',built['joined']['wasm_replay'])]:
+            measured=json.loads(run(result,'node','oracle/wasm.mjs',path))
+            assert measured['bytes']==record['bytes'] and measured['calls']>=record['calls']
+            result[name]=dict(measured,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        result['probe_sha256']=hashlib.sha256(Path('oracle/wasm.mjs').read_bytes()).hexdigest()
+        Path('oracle/wasm-replay.json').write_text(json.dumps(result,indent=2)+'\n')
+        return
     if mode=='compare-turns':
         from turn import turns,compare_turns
         turns(work,run,two,False)
@@ -98,10 +111,21 @@ def main():
         from turn import turns
         turns(work,run,two,mode in ['turn','harvest'])
     if mode=='turn': return
-    if mode=='mutate':
-        from audit import sweep
+    if mode=='collect-mutations':
+        from audit import summarize
         from join import files
-        return sweep(work,sys.argv[2:] or files)
+        folders=[work/sub for sub in sys.argv[2:]]
+        assert all(d.resolve().parent==work for d in folders)
+        if summarize(work,files,{},folders): raise RuntimeError('unreviewed mutation survivors')
+        return
+    if mode=='mutate':
+        from audit import sweep, summarize
+        from join import files
+        requested=sys.argv[2:]
+        assert set(requested)<=set(files)
+        sweep(work,files,force=requested)
+        if summarize(work,files,{}): raise RuntimeError("unreviewed mutation survivors")
+        return
     if mode=='relink':
         from integration import integrate
         return integrate(work,run,json.loads((work/'integrated.json').read_text()),relink=True)
@@ -120,7 +144,7 @@ def main():
     if mode in ['harvest','vectors']: harvest()
     if mode=='harvest': return
     assert mode in ['check','k','fast','bench','vectors','replay']
-    source=join(work)
+    source=join(work,one)
     path=work/'expressions.lsrk'
     path.write_text(source)
     for target in ['native64','wasm32']:
@@ -136,17 +160,20 @@ def main():
         compare_turns(work,run,two)
         from bench import benchmark
         benchmark(run,report.setdefault('benchmark',dict(commands=[])),work)
+        report['benchmark']['results']='baseline.json'
     if mode=='bench':
         from bench import benchmark
         return benchmark(run,two,work)
     body='\n'.join([Path('oracle/replay.lsrk').read_text(),*tests(two)])
     replay=work/'replay.lsrk'
     replay.write_text(source+'\n'+body)
-    log=json.loads(run(two,laser,'test',replay,'--json'))
+    log=json.loads(run(two,laser,'test',replay,'--native-timeout-ms','3600000','--json'))
     assert log['ok'] and log['passed']==body.count('pub fn test_web_')
+    entry,=log['entries']
+    assert entry['path']==str(replay) and entry['status']=='complete' and log['failed']==0
     assert log['arms']==['native-o3','native-asan-ubsan','pilot']
     two.update(passed=log['passed'],arms=log['arms'])
-    print(log,flush=True)
+    print('K replay',log['passed'],log['arms'],flush=True)
     two["wasm"]=json.loads(run(two,"node","oracle/wasm.mjs",work/"expressions.wasm"))
     if mode=='k': (work/'k.json').write_text(json.dumps(report,indent=2)+'\n')
     if mode in ['fast','k','replay']: return
@@ -154,18 +181,18 @@ def main():
     from join import files
     if mode=='check':
         (work/'checked.json').write_text(json.dumps(report,indent=2)+'\n')
-    stage=report.setdefault('mutations',dict(commands=['./check.sh mutate']))
+    stage=report.setdefault('mutations',dict(results='mutation-results.tsv',review='mutation-survivors.tsv'))
     if mode=='check':
         from integration import integrate
-        from concurrent.futures import ThreadPoolExecutor
-        # One mutation job, two Cargo jobs. Collect diagnostics from both.
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            mutations=pool.submit(sweep,work,files)
-            try:
-                integrate(work,run,report.setdefault('rung3',dict(commands=[])))
-            finally:
-                mutations.result()
-                count=summarize(work,files,stage)
+        from repository import repository
+        # Preserve the observed failures even if another stage fails.
+        try:
+            integrate(work,run,report.setdefault('rung3',dict(commands=[])))
+        finally:
+            sweep(work,files)
+            count=summarize(work,files,stage)
+            report['repository']=repository(work)
+        if any(report['repository']['exits'].values()): raise RuntimeError('Repository checks failed')
     else:
         sweep(work,files)
         count=summarize(work,files,stage)

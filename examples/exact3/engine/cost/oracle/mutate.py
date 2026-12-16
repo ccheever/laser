@@ -3,6 +3,23 @@ from pathlib import Path
 import re, os, subprocess, sys
 
 mutations=[
+ ('nested_phase_limits','ops[limit]<=90','ops[limit]<90'),
+ ('witness','count>texts.len-at','count>=texts.len-at'),
+ ('witness','if row==0: return ec_rows_check','if row!=0: return ec_rows_check'),
+ ('press_report','offset: at, length: n','offset: 0, length: n'),
+ ('press_report','ROW_PHASE ','ROW_PHAZE '),
+ ('press_report','ns: lows[2*j+1]','ns: lows[2*j]'),
+ ('press_report','4*(i/7)+j','4*(i/7)'),
+
+ ('drain','if r.by_node!=0','if r.by_node==0'),
+ ('drain','if r.table==0','if r.table!=0'),
+ ('drain','s.count+=1','s.count+=0'),
+ ('drain','s.completed+=1','s.completed+=2'),
+ ('drain','if op==112: value=k','if op==112: value=0'),
+ ('values','parent.value+=1','parent.value+=2'),
+ ('values','as_u64(st[6])<<32','as_u64(st[6])<<31'),
+ ('values','v.offset=p','v.offset=0'),
+ ('values_report','if size==EC_SHORT: return EC_SHORT','if size!=EC_SHORT: return EC_SHORT'),
  ('trial','size*3+p','size*2+p'),
  ('trial','b"row-"','b"Row-"'),
  ('trial','b"positions.10"','b"positions.11"'),
@@ -44,7 +61,7 @@ mutations=[
  ('same','not frames or','not frames and'),
  ('font','factor: f32=0.8','factor: f32=0.7'),
  ('font','f64(trunc+1)','f64(trunc+2)'),
- ('font','u32_to_f64(text.len)','u32_to_f64(count)'),
+ ('font','u32_to_f64(bytes)','u32_to_f64(count)'),
  ('styled','offer==2: w=', 'offer==1: w='),
  ('summary','dst[column*3+2]=minimum','dst[column*3+2]=0'),
  ('summary','value.ns+%pairs','value.ns-%pairs'),
@@ -95,6 +112,19 @@ mutations=[
  ('report','x: pubs[i]','x: pubs[0]'),
  ('layout','rows[i]&0xffffffff','rows[i]'),
  ('layout','if status==2: count','if status==1: count'),
+ ('calibration','/ec_float(low)>0.02','/ec_float(high)>0.02'),
+ ('calibration','(x>>1)|(x&1)','(x>>1)'),
+ ('font','q<8388608.0','q<4194304.0'),
+ ('law','or old<=bound',''),
+ ('ceiling','count>limit','count>limit+%1'),
+ ('pool','clz64(n-1)','clz64(n)'),
+ ('pool','value+EC_SLAB','value+EC_SLAB-16'),
+ ('report','s.len>dst.len-pos','s.len>=dst.len-pos'),
+ ('bracket_request','value-%state[1]','value-state[1]'),
+ ('median','p<end/2','p<(end-1)/2'),
+ ('text_boundaries','if n<0: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8', 'if false: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8'),
+ ('styled_runs','if prefer_width: measured=w','if false: measured=w'),
+ ('styled_runs','runs.read_u32_le(0)','runs.read_u32_le(4)'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))

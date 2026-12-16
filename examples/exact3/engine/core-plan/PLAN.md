@@ -1,8 +1,8 @@
 # exact-core-plan ownership and integration
 
 Exact3 fa6a2bcc. [GROUPS.tsv](GROUPS.tsv) assigns all 115 paths once, in
-dependency order. The lead writes the root files, vendor snapshots and
-`index/` and `session/`. Every other group has one writer, confined to its named directory,
+dependency order. The lead writes the root files, vendor snapshots,
+`shared/` and `session/`. The index writer inherits the existing K owner. Every other group has one writer, confined to its named directory,
 including its own oracle, check, evidence, coverage and research. A method
 belongs to the file defining it, including extensions of Session. Submit
 coverage by original path. The lead merges rows and checks counts. A type
@@ -13,7 +13,7 @@ integration fixtures, never alternate production bodies.
 
 [types.lsrk](types.lsrk) SHA-256
 `1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680`
-is the only definition site for shared records and sums. Changes go
+is the definition site for the original shared records and sums. Changes go
 through the lead. Use the same declaration once per graph, including
 dependency types from their original vendors. Private implementation
 details and checked constructors stay private to their group. Use
@@ -44,15 +44,24 @@ Native and wasm32 each certified 181/181 sites. The native three-arm
 test and the Node replay both passed. The index scalar suite now imports
 the types file. The portable session suite imports clock and turns.
 
-**Build order.** Import pure functions using scalar, slice and shared
-integer record signatures. A mutable arena argument still fails with
-LSR0203. A native --owner build still needs a single source. Join those
-fragments in scratch with the frozen schema once, required dependency
-declarations in their own published order, group functions in TSV
-order, caller after callee, then one owner or the replay entry points.
-See BLOCKERS.md for probes. At 9d7587d8 local arenas work in standalone wasm32 traces.
-Keep the arena inside the call. Persistent handles need the native
-owner build. Compile the upstream regions provider in its own archive
+**Build order.** With compiler 335a4d45, copy the exact types.lsrk
+beside each native owner. Import only the records the owner uses.
+The index imports CpMeasurementToken. The session imports
+CpInstruction, CpLiteral and CpTimeContext. The helper generator
+verifies the entire frozen schema before replacing that prefix
+with the used imports. Keep executable helpers in the owner entry
+file. Sibling functions still fail in --owner mode. Order the
+dependency declarations in their own published order, group functions
+in TSV order, caller after callee, then one owner.
+
+For ordinary native and wasm32 modules, an imported function can edit
+shared records, numeric row slices and borrowed arenas. Import each
+named type from its defining file, including nested types. The loan
+probe in oracle/schema.py edits a nested record and appends a token
+to the caller's arena through a sibling. The nested wrapper belongs
+only to the test. The shared schema is unchanged. An arena loan
+lasts within one invocation. A persistent handle still needs the
+native owner build. Compile the upstream regions provider in its own archive
 and include it in the final link. Never
 translate callback logic into a host closure. A link indexes an explicit
 dispatch table. At cycles, split prepare and commit and exchange command
@@ -216,7 +225,7 @@ A group without a claim contributes untouched paths from the inventory.
 
 ## Current base and group builds
 
-The lead now vendors snapshot 006 under vendor/base, including libm
+The lead now vendors snapshot 007 under vendor/base, including libm
 and its license. Keep its published sibling paths. Use the complete
 base_flags, BASE_PAGES and BASE_FLAGS definitions when projecting
 base_whitespace. The parent copies the numbered snapshots and
@@ -226,3 +235,28 @@ CP_BASE_DIR points to the published base directory in a checkout
 and to that frozen copy in a child runner. PAINT_SNAPSHOTS points
 to its snapshot directory. Each group remains the sole writer of
 the files it vendors.
+
+## Shared interfaces after compiler update 6
+
+The original 90 layouts in `types.lsrk` remain frozen. Each new
+shared declaration has one defining module under `shared/`.
+Import a record directly from that module. Import its operations
+from their defining sibling. Owner entry files still need joined
+executable bodies. The checks exercise ordinary cross-module calls
+as well as the owner projection. Published layouts stay fixed. Add
+a distinct record if a layout must change.
+
+`SEAMS.tsv` covers the 17 partial source files at 03cc742837.
+Each line counts the entire physical length of each waiting path
+once. Paths overlap between lines. Across the inventory they cover
+11,232 distinct lines still partial. The additional 1,999 lines
+in the CLI entry count three downstream consumers once across
+both requests. They are outside the crate totals. The closed 169-line boot row
+remains on its two adopted interfaces for traceability. The list excludes solved interfaces and
+the census discrepancy. Rust-held adapters in complete groups
+are not new coverage claims. A published interface has tested K
+code available to consumers. Adoption requires a consumer using it.
+Neither state promotes a whole file by itself. Retain the adoption
+history with its original path weights when a row becomes complete.
+Use `NEEDS.md` for dependencies owned by another crate and
+`EXPORTS.md` for the supported K entry points.

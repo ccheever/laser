@@ -1,0 +1,73 @@
+fn lo_inventory_work_trace(tree,listing: Slice[u8], lookups,captures: u64, attempts: u32) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8,16384]=fixed_new()
+	var rows: FixedArray[u64,2]=fixed_new()
+	var args: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u64,12]=fixed_new()
+	var n: u32=0
+	for i in 0..<attempts:
+		let hit=lo_inventory_listing(tree:,rows:rows.as_slice().take(n),data:data.as_slice(),edit words:words.as_mut_slice(),debug:true,edit args:args.as_mut_slice())
+		if hit==0xffffffffffffffff:
+			if not args.as_slice().eq_at(0,b"git\x00ls-tree\x00-r\x00-z\x00"): return false
+			if not lo_inventory_capture(first:args.as_slice().take(3),edit words:words.as_mut_slice(),debug:true): return false
+			if not lo_inventory_store(tree:,listing:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),used:0,count:0): return false
+			n=2
+		else:
+			if as_u32(hit)!=listing.len or not data.as_slice().eq_at(as_u32(hit>>32),listing): return false
+	return words[2]==lookups and words[3]==captures
+
+pub fn test_lo_inventory_counters() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,18]=fixed_new()
+	if not lo_inventory_count(edit words:words.as_mut_slice(),slot:0,amount:42,debug:false): return false
+	if words[0]!=0 or lo_inventory_count(edit words:words.as_mut_slice(),slot:18,amount:1,debug:true): return false
+	if not lo_inventory_capture(first:b"sh",edit words:words.as_mut_slice(),debug:true) or words[3]!=0: return false
+	if not lo_inventory_count(edit words:words.as_mut_slice(),slot:11,amount:0xffffffffffffffff,debug:true): return false
+	return not lo_inventory_count(edit words:words.as_mut_slice(),slot:11,amount:1,debug:true)
+
+pub fn test_lo_inventory_malformed_store() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u8,32]=fixed_new()
+	var args: FixedArray[u8,32]=fixed_new()
+	var words: FixedArray[u64,12]=fixed_new()
+	if lo_inventory_store(tree:b"a",listing:b"",edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),used:0,count:1): return false
+	if lo_inventory_store(tree:b"a",listing:b"\xff",edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),used:0,count:0): return false
+	rows[1]=33
+	return lo_inventory_listing(tree:b"",rows:rows.as_slice(),data:data.as_slice(),edit words:words.as_mut_slice(),debug:true,edit args:args.as_mut_slice())==0xfffffffffffffffe
+
+pub fn test_lo_inventory_counter_modes() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,12]=fixed_new()
+	words[11]=0xffffffffffffffff
+	if lo_inventory_tally(edit words:words.as_mut_slice(),slot:12,amount:1,enabled:true,checked:true): return false
+	if lo_inventory_tally(edit words:words.as_mut_slice().take_mut(11),slot:0,amount:1,enabled:true,checked:true): return false
+	if not lo_inventory_tally(edit words:words.as_mut_slice(),slot:11,amount:1,enabled:false,checked:false): return false
+	if lo_inventory_tally(edit words:words.as_mut_slice(),slot:11,amount:1,enabled:true,checked:true): return false
+	if words[11]!=0xffffffffffffffff: return false
+	if not lo_inventory_tally(edit words:words.as_mut_slice(),slot:11,amount:2,enabled:true,checked:false): return false
+	return words[11]==1
+
+pub fn test_lo_inventory_sorted_listings() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var args: FixedArray[u8,32]=fixed_new()
+	var words: FixedArray[u64,12]=fixed_new()
+	let keys=b"zab"
+	for i in 0..<3:
+		if not lo_inventory_store(tree:keys.tail(i).take(1),listing:b"x",edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),used:2*i,count:i): return false
+	if lo_inventory_store(tree:b"a",listing:b"x",edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),used:6,count:3): return false
+	for i in 0..<3:
+		let got=lo_inventory_listing(tree:keys.tail(i).take(1),rows:rows.as_slice().take(6),data:data.as_slice(),edit words:words.as_mut_slice(),debug:true,edit args:args.as_mut_slice())
+		if got!=((as_u64(i*2+1)<<32)|1): return false
+	return words[2]==0 and rows[0]==0x200000001 and rows[4]==1
+
+pub fn test_lo_inventory_bad_lookup() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,12]=fixed_new()
+	var args: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u64,1]=fixed_new()
+	if lo_inventory_listing(tree:b"a",rows:rows.as_slice(),data:b"",edit words:words.as_mut_slice(),debug:true,edit args:args.as_mut_slice())!=0xfffffffffffffffe: return false
+	if lo_inventory_listing(tree:b"\xff",rows:rows.as_slice().take(0),data:b"",edit words:words.as_mut_slice(),debug:true,edit args:args.as_mut_slice())!=0xfffffffffffffffe: return false
+	return words[2]==0

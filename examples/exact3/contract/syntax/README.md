@@ -22,10 +22,11 @@ argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
-The shared base helpers in vendor/base come from snapshot 006. The
-production graph imports flat integer records from a generated sibling
-module on native64 and Wasm. PLAN.md describes the remaining local
+The shared base helpers in vendor/base come from snapshot 007. The
+production graph imports the 18 records it uses from a sibling
+module that defines all 123 shared records on native64 and Wasm. PLAN.md describes the remaining local
 declarations and the single-file build used for focused tests.
+The [K parser package](EXPORTS.md#parser-calls-for-independent-k-modules) publishes child frames, pending calls, attribute values and source line lookups. The [expansion row and collection write interfaces](EXPORTS.md#expansion-rows-and-collection-writes) use the document lease.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -59,7 +60,7 @@ or CS_NONE. See the [research notes](research.md) for limits.
 
 ## Calling and owning the interface
 
-All files join into one K module. The Rust modules in the table map to
+The flat replay joins production K into one module. The linked graph uses sibling modules for shared records, storage and document access. The Rust modules in the table map to
 source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
 for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an
@@ -770,10 +771,12 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 3,483 lines in check.sh and
-the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
-check and oracle add 8,380 lines, including its adapter. The compiler
-emits bindings in scratch. None of these lines count as ported.
+Scaffolding measured with wc -l comprises 4,707 lines in check.sh
+and the top level of oracle/, plus 554 lines in oracle/adapter/.
+The cursor check and oracle add 9,252 lines, including its adapter
+and omission checks. The shared scripts, generators and test files
+add 1,573 lines. Compiler bindings live in scratch. These figures
+are excluded from the ported totals.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
 cycles the lead can point it at private scratch to reuse passing lex
@@ -812,12 +815,24 @@ kmutate cursor/blocks.lsrk --root . --seed 1 --max 5 --jobs 1 \
   --run 'python3 -B oracle/audit.py cursor'
 ```
 
-The graph exports cs_p_action_line. The [ABI guide](cursor/README.md)
-describes the fresh statement generation. The combined check replays
-the Rust statement capture against Wasm, then checks the native
-binding against every published field, cell, byte, event and log
-entry from that run. Conditional and match samples verify dispatch
-only in this particular comparison.
+The graph exports cs_p_action_line and cs_p_action. The latter
+owns nested control statements. The [ABI guide](cursor/README.md)
+describes the fresh statement generation and fallback on collection
+writes. The combined check replays 115 Rust statement samples and
+178 conditional and match samples against Wasm. Native K then checks
+every published field, cell, byte, event and log entry from that run.
+The two control families also run under laser test. A separate
+million-input native comparison checks statement kind, root span,
+cursor progress, restored depth and refusal details. It uses the
+original parser with the cursor group's scratch accessors. See
+[the generator](oracle/nested.rs) for its seed and supported grammar.
+For a mutation of cursor/assembly.lsrk, use the joined tests in the
+disposable copy.
+
+```bash
+kmutate cursor/assembly.lsrk --root . --seed 1 --max 5 --jobs 1 \
+  --run 'python3 -B oracle/join.py . && python3 -B oracle/assembly.py --prepare && "$LASER" test assembled.lsrk'
+```
 
 The full lex corpus remains in the normal check. This audit uses the
 focused cases to keep repeated mutations practical.
@@ -860,7 +875,7 @@ checks at the revisions listed there. The eighth combined check
 crossed a compiler change and its members fixture failed to compile.
 The isolated cursor check began after the switch. The corrected
 members fixture passed the ninth check. The root evidence file
-remains the last successful lexer run with its own pins and scope.
+records the latest combined run with each group's own report.
 
 The seventeenth merge at d3b9ae7f4 used compiler 9d7587d8. Both
 build forms on both targets approved 6,734 of 10,636 sites. All
@@ -882,8 +897,8 @@ beside the contract directory, including when testing an archive.
 
 The nineteenth join at e03ed7bd3 used compiler 9d7587d8 and base
 006. Both forms on both targets approved 6,873 of 10,825 sites
-with 3,952 residual. The [cursor results](cursor/evidence.json)
-come from a full run of that group at a8f5b5be5. The four focused
+with 3,952 residual. The cursor later
+passed a full run at a8f5b5be5. The four focused
 changes through 0fc117ad6 are separate entries in lead-evidence.json.
 The lexer regenerated matching input bytes and reused 52 passing
 parity shards from the independent base 006 run.
@@ -905,19 +920,31 @@ These two entries in lead-evidence.json give the scope of each run.
 ## Combined evidence on base 006
 
 [evidence.json](evidence.json) records the successful combined run
-at 39a698bc3 on compiler 9d7587d8. Its coverage predates the three
-expression audit restorations. That snapshot had 43 complete files
-at rung 3, three complete at rung 2, seven partial and 40 untouched.
-All seven group commands and the root lexer passed. The lexer
-regenerated all 52 corpus shards and reused their matching parity
-logs. Both ABIs matched 17,332 vectors and all 168 integration
-tests passed. The tree comparison includes the same three failing
-CLI assertions on the stock and adapted builds.
+at 1f1d42eb45 on compiler 335a4d45 and Exact3 fa6a2bcc. All seven
+group commands and the root lexer passed. The two build forms agreed
+on native64 and wasm32. Lean certified 7,014 of 11,068 sites. The
+remaining 4,054 retain runtime checks. The record readers passed
+123 tests. The joint checks passed 18 tests, 115 traces and 59
+mutations. Both lexer targets matched 17,332 vectors. All 52
+corpus shards ran independently on this same compiler, then the
+root check verified matching inputs and reused those parity logs.
 
-The [separate cursor report](cursor/evidence.json) is at a8f5b5be5
-with 88 tests, 433 rejected mutations and 168 integrations. The
-21st joined build at a8f5b5be5 passed 16 tests and 45 mutations.
-See lead-evidence.json for the distinction between the runs.
+The ledger covers 93 files and 41,181 lines. Of those, 46 files
+are complete at rung 3, three complete at rung 2, four partial and
+40 untouched. All 12 test files remain untouched. Rust integration
+tests and generated comparisons are evidence for the implementation
+rows. They do not constitute ports of the Rust test files.
+
+The tree CLI comparison has 28 passes and the same three failing
+assertions on stock and adapted builds. The view group reports 18
+inputs on which Rust stalled and K returned a diagnostic. Those
+are distinct outcomes. See research.md for details.
+
+The [cursor report](cursor/evidence.json) at 1f1d42eb45 on compiler
+335a4d45 covers 88 parity tests, 122 trees, 434 rejected mutations,
+168 integrations and 64 detected omissions. The million generated
+inputs include 496,809 partial parse refusals. The reference and
+installed outputs matched for all inputs.
 
 At d93169cd3, cs_p_collect_calls turns the expression log into
 the two call sections needed for resolution. The 18 joined tests
@@ -951,3 +978,56 @@ rows to distinguish a delimiter leaf from the end of a comment.
 Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
 mutation processes. The default is one. All jobs use separate
 filenames and require failure in the selected test family.
+
+## Current inventory on base 007
+
+The 168-source join at aa4e82d684 includes all 16 groups. The
+combined ledger uses all 93 paths and the 41,181 lines in the brief.
+The earlier combined evidence covers seven groups. The table below
+reports the strongest claim of each path's writer.
+
+| Claim | Files | Rust lines |
+| --- | ---: | ---: |
+| Complete at rung 3 | 61 | 21,174 |
+| Complete at rung 2 | 3 | 2,189 |
+| Partial at rung 3 | 2 | 781 |
+| Partial at rung 2 | 6 | 3,544 |
+| Partial at rung 1 | 3 | 2,828 |
+| Untouched | 18 | 10,665 |
+
+## File, expression and attribute consumers
+
+[EXPORTS.md](EXPORTS.md) lists the standalone shared/document.lsrk
+interface for contract/lower and contract/cli. File assembly accepts
+the live declaration stream in grammar order. The lease indexes the
+checked syntax tree, retains original source occurrences across
+expansion and rejects cycles before publishing a batch of edits.
+The source.lsrk reader feeds the merged normalizer for the supported
+declarations listed in EXPORTS.md. Unfinished productions return 4.
+The dependent requests in SEAMS.tsv overlap each other and are
+excluded from the Rust coverage totals.
+
+Run bash shared/source-check.sh with RUST_TREE set to compare source
+projections and first refusals against the pinned Rust implementation.
+The fixtures include every .contract file up to 480 bytes under
+the pinned contract directory. This size bound is for reproducible
+test coverage. Callers choose their own storage limits.
+The same check exercises full, verification, selective and typed
+component expansion, including ordered refusals, region tags,
+their declaring instances and direct action calls before and after
+caller hygiene. The host replays each Wasm
+input against the native library and compares the status, all 36
+summary words and all 1,024 output bytes, including untouched bytes.
+This verifies target agreement for the probe. The Rust oracle checks
+a subset of document fields and operand paths.
+The equality-check.sh and expanded-check.sh scripts under shared/
+exercise cleared-file comparison, thunks, owner and module lookup,
+scoped expressions and ambiguous calls independently.
+
+Run bash shared/document-check.sh for a sibling import, three-arm
+tests and freestanding probes. The full check additionally uses
+cursor/inspection.lsrk on the initialized prefixes returned by the
+joined lexer, expression and statement grammar. The host checks both
+preorder and direct child IDs against the independently decoded
+grammar fields. It compares all initialized native words with Wasm.
+The projection uses no Rust adapter inside the K parser.

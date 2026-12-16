@@ -1,0 +1,210 @@
+const RT_PLACEHOLDER_VISIT_BIT: u64=9223372036854775808
+const RT_COMPACT_MAX: u32=600
+
+fn rtField(a: u32, key: Slice[u8], h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtInt(a: rtGet(a: a, key: key, h: h), h: h)
+
+fn rtBit(v: bool) -> u32:
+  facets no_gc, fuel
+  if v: return 1
+  return 0
+
+fn rtMin(a, b: u32) -> u32:
+  facets no_gc, fuel
+  if a<b: return a
+  return b
+
+fn rtSat(a, b: u32) -> u32:
+  facets no_gc, fuel
+  if b>RT_NONE-a: return RT_NONE
+  return a+b
+
+fn rtHinge(req: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let width=rtField(a: req, key: b"width", h: h)
+  let dual=rtBit(v: rtFlag(a: req, key: b"dual", h: h))
+  let sep=rtBit(v: rtFlag(a: req, key: b"separating", h: h))
+  return route_hinge(width: width,dual: dual,separating: sep,x: rtField(a: req, key: b"x", h: h),w: rtField(a: req, key: b"w", h: h))
+
+fn rtRect(rows, x, w: u32, visible: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let r=rtNew(kind: RT_LIST, edit h: h)
+  let ignored26=rtAdd(a: r, v: rtN(n: rtLen(a: rows, h: h), edit h: h), edit h: h)
+  let ignored27=rtPair(a: r, k: rtN(n: x, edit h: h), v: rtN(n: w, edit h: h), edit h: h)
+  return rtAdd(a: rows, v: rtAdd(a: r, v: rtBool(v: visible, edit h: h), edit h: h), edit h: h)
+
+fn rtRects(req, specs: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ox=rtField(a: req, key: b"offset", h: h)
+  let width=rtField(a: req, key: b"outlet", h: h)
+  let rtl=rtFlag(a: req, key: b"rtl", h: h)
+  let n=rtMin(a: 3, b: rtLen(a: specs, h: h))
+  let rows=rtNew(kind: RT_LIST, edit h: h)
+  if n==0: return rows
+  if n==1: return rtRect(rows: rows, x: 0, w: width, visible: true, edit h: h)
+  let x=rtHinge(req: req, h: h)
+  let end=rtSat(a: x, b: rtField(a: req, key: b"w", h: h))
+  if x>ox and end<rtSat(a: ox, b: width):
+    let right=end-ox
+    if n==3:
+      let ignored43=rtRect(rows: rows, x: 0, w: 0, visible: false, edit h: h)
+    if rtl:
+      let ignored45=rtRect(rows: rows, x: right, w: width-right, visible: true, edit h: h)
+      return rtRect(rows: rows, x: 0, w: x-ox, visible: true, edit h: h)
+    let ignored47=rtRect(rows: rows, x: 0, w: x-ox, visible: true, edit h: h)
+    return rtRect(rows: rows, x: right, w: width-right, visible: true, edit h: h)
+  var used: u32=0
+  for i in 0..<n:
+    let spare=width-used
+    var w=spare
+    if i+1<n:
+      let reserve=n-1-i
+      var preferred: u32=320
+      if rtAt(a: specs, i: i, h: h)!=0: preferred=rtInt(a: rtAt(a: specs, i: i, h: h), h: h)
+      w=rtMin(a: preferred, b: spare-rtMin(a: spare, b: reserve))
+    var pos=used
+    if rtl: pos=spare-w
+    let ignored60=rtRect(rows: rows, x: pos, w: w, visible: true, edit h: h)
+    used+=w
+  return rows
+
+fn rtOpenSplit(req, row: u32, first: bool, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let specs=rtGet(a: req, key: b"splits", h: h)
+  let limit66=rtLen(a: specs, h: h)
+  for i in 0..<limit66:
+    let spec=rtAt(a: specs, i: i, h: h)
+    if rtInt(a: rtAt(a: spec, i: 0, h: h), h: h)!=row: continue
+    if route_is_open(width: rtField(a: req, key: b"width", h: h),minimum: rtInt(a: rtAt(a: spec, i: 2, h: h), h: h),dual: rtFlag(a: req, key: b"dual", h: h)): return spec
+    if first: break
+  return 0
+
+fn rtDescendant(t, ancestor, row: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var current=row
+  let limit75=rtCount(t: t, h: h)
+  for i in 0..<limit75:
+    current=rtParent(t: t, i: current, h: h)
+    if current==RT_NONE: return false
+    if current==ancestor: return true
+  return false
+
+fn rtProject(t, r, req: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let width=rtField(a: req, key: b"width", h: h)
+  let ps=rtGet(a: req, key: b"presentations", h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let rows=rtNew(kind: RT_LIST, edit h: h)
+  // Projection uses the last declaration of a repeated name, unlike
+  // path formatting. Keep this map separate from the published index.
+  let byName=rtNew(kind: RT_MAP, edit h: h)
+  var selected: u32=0
+  let limit87=rtCount(t: t, h: h)
+  for i in 0..<limit87:
+    let row=rtRow(t: t, i: i, h: h)
+    let replaced=rtInsert(a: byName, key: rtName(row: row, h: h), v: rtN(n: i, edit h: h), edit h: h)
+    if rtFlag(a: row, key: b"tab", h: h) and rtEq(a: rtName(row: row, h: h), b: rtTab(r: r, h: h), h: h): selected=i+1
+  let limit90=rtLen(a: tabs, h: h)
+  for j in 0..<limit90:
+    let tab=rtAt(a: tabs, i: j, h: h)
+    let active=rtEq(a: rtName(row: tab, h: h), b: rtTab(r: r, h: h), h: h)
+    var presented: u32=0
+    if active: presented=selected
+    let s=rtStack(tab: tab, h: h)
+    var modal: u32=0
+    var modalOrder: u32=0
+    var col: u32=0
+    var prev=RT_NONE
+    var owners: FixedArray[u32, 3]=fixed_new()
+    var orders: FixedArray[u32, 3]=fixed_new()
+    var tops: FixedArray[u32, 3]=fixed_new()
+    let limit103=rtLen(a: s, h: h)
+    for i in 0..<limit103:
+      let e=rtAt(a: s, i: i, h: h)
+      let id=rtGet(a: e, key: b"id", h: h)
+      let found=rtParam(a: byName, key: rtName(row: e, h: h), h: h)
+      var idx=RT_NONE
+      if found!=0: idx=rtInt(a: found, h: h)
+      var route: u32=0
+      if idx!=RT_NONE: route=idx+1
+      let kind=rtPresentation(raw: rtInt(a: rtAt(a: ps, i: idx, h: h), h: h), width: width)
+      if kind==1 or kind==2:
+        modal=id
+        modalOrder=0
+      var order: u32=0
+      var column: u32=0
+      if modal!=0:
+        order=modalOrder
+        modalOrder+=1
+      else:
+        if prev!=RT_NONE and idx!=RT_NONE:
+          if rtOpenSplit(req: req, row: prev, first: true, h: h)!=0 and (owners[col]==0 or owners[col]==prev+1) and rtDescendant(t: t, ancestor: prev, row: idx, h: h):
+            owners[col]=prev+1
+            col=rtMin(a: col+1, b: 2)
+        prev=idx
+        order=orders[col]
+        orders[col]=order+1
+        column=col
+      let top=active and i+1==rtLen(a: s, h: h)
+      if not active: order=0
+      let v=rtNew(kind: RT_LIST, edit h: h)
+      let ignored130=rtPair(a: v, k: id, v: rtN(n: route, edit h: h), edit h: h)
+      let ignored131=rtPair(a: v, k: rtN(n: presented, edit h: h), v: rtN(n: order, edit h: h), edit h: h)
+      let ignored132=rtPair(a: v, k: rtN(n: column, edit h: h), v: modal, edit h: h)
+      let ignored133=rtAdd(a: v, v: rtN(n: kind, edit h: h), edit h: h)
+      let ignored134=rtPair(a: v, k: rtBool(v: top, edit h: h), v: rtBool(v: not top, edit h: h), edit h: h)
+      let ignored135=rtAdd(a: rows, v: v, edit h: h)
+      if modal==0: tops[col]=v
+    if active and modal==0:
+      for k in 0..<3:
+        if tops[k]!=0:
+          let ignored140=rtSet(a: tops[k], i: 8, v: rtBool(v: false, edit h: h), edit h: h)
+  return rows
+
+fn rtLayout(req, r, projected: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var end: u32=0
+  let tabs=rtTabs(r: r, h: h)
+  let limit147=rtLen(a: tabs, h: h)
+  for i in 0..<limit147:
+    let tab=rtAt(a: tabs, i: i, h: h)
+    let n=rtLen(a: rtStack(tab: tab, h: h), h: h)
+    if rtEq(a: rtName(row: tab, h: h), b: rtTab(r: r, h: h), h: h):
+      end=rtMin(a: start+n, b: rtLen(a: projected, h: h))
+      break
+    start+=n
+  let specs=rtNew(kind: RT_LIST, edit h: h)
+  for j in 0..<3:
+    let ignored156=rtAdd(a: specs, v: 0, edit h: h)
+  var modal=false
+  var maxCol: u32=0
+  var last: u32=0
+  for i in start..<end:
+    let v=rtAt(a: projected, i: i, h: h)
+    if rtAt(a: v, i: 5, h: h)!=0:
+      modal=true
+      continue
+    last=v
+    let col=rtMin(a: rtInt(a: rtAt(a: v, i: 4, h: h), h: h), b: 2)
+    if col>maxCol: maxCol=col
+    let route=rtInt(a: rtAt(a: v, i: 1, h: h), h: h)
+    if route>0:
+      let spec=rtOpenSplit(req: req, row: route-1, first: false, h: h)
+      if spec!=0:
+        let ignored172=rtSet(a: specs, i: col, v: rtAt(a: spec, i: 1, h: h), edit h: h)
+  var placeholder: u32=0
+  let route=rtInt(a: rtAt(a: last, i: 1, h: h), h: h)
+  let col=rtInt(a: rtAt(a: last, i: 4, h: h), h: h)
+  if not modal and route>0 and col<2:
+    let spec=rtOpenSplit(req: req, row: route-1, first: false, h: h)
+    if spec!=0:
+      let ignored179=rtSet(a: specs, i: col, v: rtAt(a: spec, i: 1, h: h), edit h: h)
+      if col+1>maxCol: maxCol=col+1
+      if rtFlag(a: req, key: b"placeholder", h: h): placeholder=rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtN(n: route, edit h: h), v: rtN(n: col+1, edit h: h), edit h: h)
+  let ignored182=rtCut(a: specs, n: maxCol+1, edit h: h)
+  let answer=rtNew(kind: RT_LIST, edit h: h)
+  let ignored184=rtPair(a: answer, k: projected, v: rtRects(req: req, specs: specs, edit h: h), edit h: h)
+  let ignored185=rtAdd(a: answer, v: placeholder, edit h: h)
+  return rtPair(a: answer, k: rtN(n: start, edit h: h), v: rtN(n: end, edit h: h), edit h: h)

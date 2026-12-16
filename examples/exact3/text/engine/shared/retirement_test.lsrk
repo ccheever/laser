@@ -1,0 +1,22 @@
+from "retirement.lsrk" import TeReleasePage, TeReleaseHead, te_retire_page, te_retire_front, te_retire_commit
+
+@export_abi
+fn test_te_retirement() -> bool:
+	var rows: Arena[TeReleasePage]=arena_new(0)
+	var head=TeReleaseHead(next: 0)
+	if te_retire_front(rows:, head:)!=0xffffffff or te_retire_commit(rows:, edit head:, slot: 0, id: 7): return false
+	if te_retire_page(edit rows:, id: 0xffffffff, count: 256, last: true): return false
+	if te_retire_page(edit rows:, id: 0, count: 257, last: true): return false
+	if te_retire_page(edit rows:, id: 2, count: 255, last: false): return false
+	if not te_retire_page(edit rows:, id: 7, count: 256, last: false): return false
+	if not te_retire_page(edit rows:, id: 7, count: 256, last: true): return false
+	if not te_retire_page(edit rows:, id: 0, count: 0, last: true): return false
+	if te_retire_front(rows:, head:)!=7 or te_retire_commit(rows:, edit head:, slot: 0, id: 8): return false
+	if te_retire_commit(rows:, edit head:, slot: 1, id: 7): return false
+	if not te_retire_commit(rows:, edit head:, slot: 0, id: 7): return false
+	if te_retire_commit(rows:, edit head:, slot: 0, id: 7): return false
+	if not te_retire_commit(rows:, edit head:, slot: 1, id: 7): return false
+	if te_retire_front(rows:, head:)!=0: return false
+	if not te_retire_commit(rows:, edit head:, slot: 2, id: 0): return false
+	if rows.len<3: return false
+	return te_retire_front(rows:, head:)==0xffffffff and rows.at(0).last==0 and rows.at(1).last==1 and rows.at(2).count==0

@@ -44,7 +44,12 @@ and data lengths in Rust map order. Only the caller holds these snapshots.
 The K arena holds offsets for continuations, logical records, pages, keys,
 inline values and resolved pointers. The reader alone validates identities,
 CRCs, ordering and intervals and merges the sorted rows. All arenas die on
-return. Inputs and scratch offsets must fit u32.
+return. Inputs and scratch offsets are u32 inside one arena, so a store's
+bytes must total under 2^31 (the arena's 2,147,483,647-element limit;
+BLOCKERS.md). native_log_end takes its offset and the moving read its
+attempt count as u64, as Rust does; an offset at or past the log's end
+answers (offset, clean) as Rust's does. Probe copies made while scanning a
+log are released before the next probe, so scratch stays linear in the input.
 
 The status is 0 for a new store, 1 for published store, 2 for foreign bytes,
 3 or 4 for a different store kind, 10 through 20 for recovery rules in Rust
@@ -56,7 +61,8 @@ those three groups. Each row is two u32 lengths followed by key and value.
 A short destination gets no partial store.
 
 A moving read holds the first slots image outside the library across requests.
-Progress starts at two zero words. The adapter calls the supplied snapshot
+Progress starts at two zero words; fewer than two, or a second word above 1,
+answers 22. The adapter calls the supplied snapshot
 function on demand. K returns 23 to request a fresh view and 24 to replace the
 retained slots with that view and continue. K counts attempts and chooses
 when to try the durable head. The ABI represents a u128 partition by two u64
@@ -67,5 +73,7 @@ the generated ABI. They do no K recovery work. The adapter replaces public
 bodies in a scratch copy. The seeded build also substitutes read_seeded,
 unpack_log and both private range predicates. The reference test files stay
 unchanged for integration. K negative controls are generated only for tests.
-The oracle outside adapter has 780 lines and the adapter has 331 lines,
-excluding generated bindings and vectors. None counts toward the port.
+Counting .rs, .py, .sh, .js and .lsrk files, the oracle outside the adapter
+has 3,346 lines (the generator in oracle/generated is 2,063 of them) and the
+adapter has 396, excluding generated bindings and vectors (oracle/budget.lsrk,
+the vector archives). None counts toward the port.

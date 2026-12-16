@@ -32,7 +32,10 @@ os.execv({compiler!r},[{compiler!r}]+[a for a in sys.argv[1:] if a!='-fuse-ld=ll
     clang.chmod(0o755)
 os.environ['TMPDIR']=str(d)
 os.environ['PATH'] = f'{tools}:' + os.environ['PATH']
-laser = os.environ['LASER']
+laser = shutil.which(os.environ['LASER'])
+if not laser:
+    raise RuntimeError("LASER must name an executable")
+laser = str(Path(laser).absolute())
 work = scratch / 'reference'
 rel=Path(Path('coverage.csv').read_text().splitlines()[1].split(',')[0]).parents[1]
 crate=work/rel
@@ -47,8 +50,25 @@ def pin(filename, key):
             return file.read_text().strip()
     return os.environ[key]
 
-report=dict(
-            compiler_pin=pin('compiler-pin','K_PIN'),host=platform.platform())
+def identity():
+    version=subprocess.check_output([laser,'--version'],text=True).strip()
+    revision=re.search(r'\bgit=([0-9a-f]{40})\b',version)
+    expected=pin('compiler-pin','K_PIN')
+    if not revision or revision[1]!=expected:
+        raise RuntimeError(f'compiler pin mismatch: expected {expected}, got {version}')
+    return dict(compiler_pin=revision[1],compiler_version=version,
+                compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+
+
+compiler=identity()
+report=dict(compiler,host=platform.platform())
+
+
+def verify_identity():
+    if compiler!=identity():
+        raise RuntimeError('compiler changed during this run')
+
+
 commands = report['setup'] = []
 bench = sys.argv[1:] == ['bench']
 evidence = d/'evidence.json'
@@ -57,8 +77,16 @@ evidence = d/'evidence.json'
 def run(*args,cwd=d,mutant=False):
     commands.append(shlex.join([str(a) for a in args]).replace(str(scratch),'$SCRATCH').replace(laser,'$LASER').replace(str(root),'$CRATE'))
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if args[:2] == (laser, 'test'):
+        result = json.loads(p.stdout)
+        assert result['test_report_version']==2 and result['entry_errors']==0, p.stdout[-900:]
+        entry, = result['entries']
+        assert Path(entry['path'])==args[2] and entry['status']=='complete'
+        assert len(entry['tests'])==count
+        assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+        assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
     if mutant:
-        if p.returncode and json.loads(p.stdout)['failed']:
+        if p.returncode==1 and not result['ok'] and result['failed']:
             return p.stdout
     elif p.returncode == 0:
         return p.stdout
@@ -89,7 +117,6 @@ def build():
 
 
 report['base']=(root/'vendor/base/SNAPSHOT').read_text().strip()
-report['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
 from replay import joined
 body = joined()
 src = d/'port.lsrk'
@@ -98,6 +125,7 @@ if k_only:
     build()
     run(laser,'build',src,'--target=wasm32','--lean','--release','-o','port.wasm',
         '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    verify_identity()
     print(name, report['compiler_pin'], sha(body), 'native64 and wasm32 built', flush=True)
     sys.exit(0)
 
@@ -151,7 +179,7 @@ if not bench:
     assert int(wasm.split()[-1])==count
     one['wasm_tests']=count
     print('Lean',one['native64'],'Wasm',count,'mutations',len(two['refused']),flush=True)
-    assert report['compiler_pin']==pin('compiler-pin','K_PIN')
+    verify_identity()
 
 
 def integrate():
@@ -193,7 +221,7 @@ def integrate():
             else: (source/p.name).unlink(missing_ok=True)
         (source/'k.rs').unlink(missing_ok=True)
         link.unlink(missing_ok=True)
-    assert report['compiler_pin']==pin('compiler-pin','K_PIN')
+    verify_identity()
     evidence.write_text(json.dumps(report,indent=2)+'\n')
     print('Evidence', evidence, flush=True)
 
@@ -230,7 +258,8 @@ fn main(){
     sample('k')
     sample('rust')
     pairs=[{arm:sample(arm) for arm in (['k','rust'] if i%2 else ['rust','k'])} for i in range(7)]
-    result=dict(compiler_pin=report["compiler_pin"],rustc=report["rustc"],workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
+    verify_identity()
+    result=dict(compiler,rustc=report["rustc"],workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
                 medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
     print('Baseline',d/'baseline.json',flush=True)
     print(json.dumps(result,indent=2))

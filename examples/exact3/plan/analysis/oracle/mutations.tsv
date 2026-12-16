@@ -76,3 +76,10 @@ project	if reads[i]!=0:	if reads[i]==0:
 project	id<24 and reads[id]!=0	id<24 and reads[id]==0
 project	s: b"Unit"	s: b"UNIT"
 project	if op==2: return pa_key	if op==9: return pa_key
+scans	if depth>=64: return 0	if depth>64: return 0
+values	PA_CANVAS_MAX_BYTES: u64=16384	PA_CANVAS_MAX_BYTES: u64=16385
+surface	as_u64(bytes)>PA_SURFACE_MAX_BYTES	as_u64(bytes)>=PA_SURFACE_MAX_BYTES
+delivery	bytes>1048576	bytes>=1048576
+delivery	c>102	c>103
+viewport	(cells&4294967295)==1	cells==1
+delivery	return pa_flag(tag==pa_development_linked())	return pa_flag(tag!=pa_development_linked())

@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f16e950c997873f0f3520a9cf8b8c7aaf3886400c61233ce8efdfdb82f7b2eda",
+  "source_sha256": "eddcf44bb38bba83d1abc09bd1eda9c41e8bde3c969f2c32c4e1dd4d14b981f6",
   "1": {
     "commands": [
       "laser build $S/bake.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libbake.a",
@@ -12,45 +12,96 @@
       "laser verify $S/bake.lsrk --lean --target=wasm32 --json"
     ],
     "native64": {
-      "functions": 144,
-      "approved": 846,
-      "residual": 790
+      "functions": 772,
+      "approved": 5016,
+      "residual": 5253
     },
     "wasm32": {
-      "functions": 144,
-      "approved": 846,
-      "residual": 790
+      "functions": 772,
+      "approved": 5016,
+      "residual": 5253
     }
   },
-  "2": {
+  "snapshot": "2c61c77f0c",
+  "internal": {
+    "passed": 4,
     "commands": [
-      "cargo build --locked --offline -p exact-game-asset-bake",
-      "rustc --edition=2021 -O -C overflow-checks=yes $S/vectors.rs --extern exact_game_asset_bake=$CARGO_TARGET_DIR/debug/libexact_game_asset_bake.rlib",
-      "$S/vectors",
-      "laser test $S/suite.lsrk",
-      "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
-      "node oracle/wasm.mjs $S/suite.wasm",
-      "laser test $S/bad_json.lsrk",
-      "laser test $S/bad_uri.lsrk",
-      "laser test $S/bad_glb.lsrk",
-      "laser test $S/bad_near.lsrk",
-      "laser test $S/bad_facts.lsrk",
-      "laser test $S/bad_resolved.lsrk",
-      "laser test $S/bad_place.lsrk",
-      "laser test $S/bad_header.lsrk",
-      "laser test $S/bad_zlib.lsrk",
-      "laser test $S/bad_solid.lsrk",
-      "laser test $S/bad_wav.lsrk",
-      "laser test $S/bad_adler.lsrk",
-      "rustc oracle/fuzz.rs (linked stock and K)",
-      "$S/fuzz"
+      "./check.sh internal"
     ],
-    "parity": 596,
-    "wasm": 596,
+    "suite_sha256": "d572e985f3f5184ec8aba08702ed23d7fad56fe2f32822a12b124007c9794d97",
+    "note": "Two private boundary tests plus two existing vectors. Added after the full replay, no production changes."
+  },
+  "2": {
+    "parity": 1919,
+    "suite_sha256": "6a94eb43e5db9a6dc3db590fab358a61ec657a20e7005f18520434387ca3ab5e",
+    "wasm": 1919,
     "vectors": {
+      "sources": 4,
+      "animation": 21,
+      "ktx": 45,
+      "texturefault": 54,
+      "transcode": 4,
+      "z1digest": 1,
+      "pack": 27,
+      "disk": 10,
+      "directory": 8,
+      "ioissue": 3,
+      "sprite": 34,
+      "tagerror": 15,
+      "tagclip": 16,
+      "ticks": 28,
+      "layers": 17,
+      "timeline": 7,
+      "bind": 3,
+      "memo": 10,
+      "texturekey": 8,
+      "shape": 18,
+      "transaction": 9,
+      "material": 36,
+      "tree": 29,
+      "geometry": 34,
+      "motion": 11,
+      "keytime": 15,
+      "channel": 23,
+      "curves": 45,
+      "palette": 17,
+      "binding": 3,
+      "modeldigest": 1,
+      "outputs": 3,
+      "bundle": 15,
+      "bundlefault": 10,
+      "simulation": 5,
+      "admit": 13,
+      "nameerror": 17,
+      "bakeissue": 15,
+      "importaction": 9,
+      "collision": 6,
+      "factcheck": 84,
+      "namecheck": 16,
+      "rectcheck": 6,
+      "publish": 10,
+      "dispatch": 6,
+      "variants": 6,
+      "rig": 7,
+      "pose": 7,
+      "walk": 6,
+      "makesheet": 53,
+      "sheet": 55,
+      "layoutfault": 21,
+      "places4": 16,
+      "fittext": 21,
+      "modelstats": 21,
+      "normalize": 41,
+      "facterror": 86,
+      "resample": 10,
       "json": 40,
       "uri": 19,
       "glb": 16,
+      "getter": 36,
+      "access": 36,
+      "budget": 29,
+      "settings": 42,
+      "manifest": 27,
       "zlib": 71,
       "header": 129,
       "png": 129,
@@ -58,6 +109,8 @@
       "facts": 4,
       "resolved": 8,
       "place": 38,
+      "refusal": 4,
+      "makepcm": 28,
       "wav": 52,
       "solid": 4,
       "block": 18,
@@ -65,7 +118,83 @@
       "image": 8,
       "adler": 23
     },
+    "vectors_sha256": "e924d78e837ea4348a7228cc9d68405bd6762c7c26599c80a784e7c1e6ad20dd",
     "refused": [
+      "cells[i]=item-1",
+      "total+=used[g*2+c]",
+      "let bytes=as_u64(used[2*g]+used[2*g+1])",
+      "trimmed width or height differs",
+      "normalization scale ",
+      "ticks!=(k==2)",
+      "if repeated: continue",
+      "if want==1 and whole:",
+      "prev[index]=first",
+      "if kind==3 and tag==0:",
+      "if row[1]==2:",
+      "state[7]=base/5",
+      "if track==1: kind=3",
+      "have one id, 0x",
+      "failures[found+1]=total[0]",
+      " more than its pool of ",
+      "if (flags&2)!=0: return 16",
+      "if requests[j+3]!=0: continue",
+      "as a picture a sprite draws",
+      "invalid baked catalogue: E",
+      "larger than a layer of ",
+      "if kinds[i]==5: return 4",
+      "trailer[p+2]=records[3*i+2]",
+      "keys[order[i]]==keys[order[i+1]]",
+      "return mask|2",
+      "counters[2]=n+1",
+      "if value==9: dst[p+1]=116",
+      "if n!=y[0]:",
+      "families[3]=1",
+      "as_u64(sample)*32768",
+      "if ends.len<3: return 0",
+      "rows[base+2]=length",
+      "if t[name]!=0 and t[name]!=4: return 15",
+      "if sx==0.0 or sy==0.0",
+      "if same: return i",
+      "let ratio=seconds/",
+      "selected<=31",
+      "if dst.len<state[8]: return 252",
+      "if inv[9]!=0 and x!=0",
+      "if t[meshes]!=5: return 1\n",
+      "ticks[i]=tick\n",
+      "r[2]=as_u32(mesh)",
+      "pair[1]=s|(v<<2)",
+      "if decode: return false",
+      "data:b\"model-picture-2\"",
+      "boundary at tick ",
+      "if track<2: kind=5",
+      "if channels!=0: p=ga_put(edit b:dst, p:, v:0)",
+      "elapsed: u64=500",
+      "f[1]=as_u32(duration)",
+      "entry[0]==46",
+      "\t\t\tlet value=(ga_float(b:src, p:)-f32_from_bits(facts[9+j]))*scale",
+      "if index==0: sizes[1]",
+      "if rem>half or",
+      "facts[3]=facts[3]/3",
+      "marker time is outside the clip",
+      "if track>2: return 7+track",
+      "if kind!=0: assets[used-1]=item",
+      "if packed: delta=1",
+      "if h[18]>dst.len: return 259",
+      "let v=(a/n)|",
+      "s[0]==3 and s[1]==0: s[0]=5",
+      "s[2]+=1\n\t\t\ts[3]+=1",
+      "h[10]=t[0]",
+      "h[3]>16384",
+      "let weight=wx*wy",
+      "dst[0]=64\n\tfor i in 0..<8:",
+      "s:b\"KTX2 refused: \"",
+      "return 100+code\n\t\tstate[7]=header[1]",
+      "if vk==145 or vk==146: enc=3",
+      "edit info:info.as_mut_slice())!=0: return -1",
+      "rgba[p]=200",
+      "seen+=capacity[i]*as_u64(key_width)",
+      "state[6]=1",
+      "if t[list]!=5: return 47",
       "if b==110:",
       "if s[p+3]==61: pad=1",
       "if p!=20: return 44",
@@ -77,9 +206,54 @@
       "if sym==256: return 0",
       "dst[1]=253",
       "-128)*256",
-      "b+=a"
+      "b+=a\n",
+      "rows[6*index]=id"
     ],
-    "vectors_sha256": "5e3bea31308ac04ece3655ebe29b97a42d6596f52d849447f03f2f0c886e2262",
+    "commands": [
+      "rustc --edition=2021 -O oracle/escape.rs -o $S/escape",
+      "$S/escape",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/vectors.rs (stock debug rlib)",
+      "$S/vectors",
+      "laser test $S/suite.lsrk --json --native-timeout-ms 3600000",
+      "laser build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "node oracle/wasm.mjs $S/suite.wasm",
+      "laser test $S/bad_2.lsrk --json --native-timeout-ms 3600000",
+      "laser test $S/bad_batch.lsrk --json --native-timeout-ms 3600000",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/fuzz.rs (stock and K)",
+      "$S/fuzz",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/textures.rs (stock and K)",
+      "$S/textures",
+      "rustc --edition=2021 -O -C overflow-checks=yes $S/grammar.rs (stock and K)",
+      "$S/grammar"
+    ],
+    "test_report_version": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "entries": {
+      "suite.lsrk": {
+        "passed": 1919,
+        "failed": 0,
+        "status": "complete"
+      },
+      "bad_2.lsrk": {
+        "passed": 2,
+        "failed": 8,
+        "status": "complete"
+      },
+      "bad_batch.lsrk": {
+        "passed": 87,
+        "failed": 1,
+        "status": "complete"
+      }
+    },
+    "mutation_sources": {
+      "bad_2.lsrk": "a2938a6b223c211ed1f67c4a8094175f08c8f7331f44dd9989be7ab6f9dda507",
+      "bad_batch.lsrk": "67856bcc6d0db00c8f62035430c6c3ed5412cc106fb811cd1fe46ecec18a01f7"
+    },
+    "note": "Checked in stages. The source, corpus and library hashes agree across stages. The mutation batch asserts inequality. An inconclusive probe requires a failed original assertion in isolation.",
     "generated_wav": {
       "accepted": 337863,
       "refused": 662137
@@ -95,10 +269,72 @@
     "generated_png": {
       "accepted": 147374,
       "refused": 852626
-    }
+    },
+    "generated_settings": {
+      "accepted": 371255,
+      "refused": 628745
+    },
+    "generated_manifest": {
+      "accepted": 330204,
+      "refused": 669796
+    },
+    "generated_json": {
+      "accepted": 480336,
+      "refused": 519664
+    },
+    "generated_document": {
+      "accepted": 146004,
+      "refused": 853996
+    },
+    "generated_ktx": {
+      "accepted": 6957,
+      "refused": 993043
+    },
+    "full_chains": 20,
+    "textured_bundles": 1
   },
   "3": {
-    "commands": [],
-    "tests": 0
+    "mixed": true,
+    "qualified": false,
+    "packages": {}
+  },
+  "capacity": {
+    "passed": 3,
+    "refused": 6,
+    "suite_sha256": "1cb069be3978106ae7cc2ae67568365c2eeb538e17c74ac038b15fe3fd49cb01",
+    "mutation_sha256": "0ced1e80fb2a56030da2fb6afd46f71182b1b434b3e0e9989a05294c73265eb8",
+    "commands": [
+      "./check.sh capacity"
+    ]
+  },
+  "followup": {
+    "columns": 30,
+    "batch_mismatches": 22,
+    "isolated": {
+      "outputs": {
+        "tests": 3,
+        "failed": 3,
+        "sha256": "20b59d2bc0972ee7bcca1dbcf16b430f079fda8b3e0b7e14a66b4ea9682675d0"
+      },
+      "sources": {
+        "tests": 4,
+        "failed": 3,
+        "sha256": "b9dcdbec9fbcfd523c929e7efaf2d9099511aa43fcfda8c96369c1f3121bbfff"
+      }
+    },
+    "suite_sha256": "a258529b321e849ecf731fc54e1429462317de2cf0dd26caca4b511b8cd6349d",
+    "note": "Separate from the historical kmutate results. See capacity for six column-specific checks.",
+    "commands": [
+      "./check.sh followup"
+    ]
+  },
+  "kmutate": {
+    "source": "oracle/mutations.tsv",
+    "implementations": 65,
+    "samples": 130,
+    "counts": {
+      "refused": 107,
+      "SURVIVED": 23
+    }
   }
 }

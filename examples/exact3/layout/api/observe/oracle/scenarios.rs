@@ -98,3 +98,82 @@ fn summary_vectors() {
         let _=parent_summary_eq(&style,&a,&b);
     }
 }
+
+// Same question and answer, different accepted layout, pending prefix, or flags.
+#[test]
+fn restart_vectors() {
+    use crate::job::CacheInput;
+    for case in 0..5 {
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let mut style=BoxStyle::default();
+        style.display=Display::Block;
+        let node=tree.insert(Some(parent),style);
+        let mut j=LayoutJob::new(3,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let spaces:Vec<_>=(0..5).map(|i|j.arena().intern_space(
+            &ConstraintSpace{env:EnvRevision(i),..Default::default()},&SubtreeDeps::default())).collect();
+        assert_ne!(spaces[1],spaces[2]);
+        let ids:Vec<_>=(0..24).map(|index|j.arena().insert(
+            Fragment{node,index,key:(spaces[0],Epoch(1)),..Default::default()})).collect();
+        let mut ask=|run,space:usize,answer:usize| {
+            let (input,value)=if case==4 {
+                let x=IntrinsicInput{ignore_preferred_inline_size:space&1!=0,ignore_inline_bounds:space&2!=0,..Default::default()};
+                (CacheInput::Intrinsic(x),FrameAnswer::Intrinsic(MinMaxSizes{
+                    min_content:LayoutUnit::from_raw(7),max_content:LayoutUnit::from_raw(8)}))
+            } else {
+                let kind=if case<2 {CacheKind::Layout} else {CacheKind::Measure};
+                (CacheInput::Box(kind,spaces[space],Epoch(1)),FrameAnswer::Layout(ids[answer]))
+            };
+            j.record_observation_inner(Some((parent,Solver::Block,Epoch(3),run)),node,Solver::Block,input,value,None,false);
+            row(j.state.caches.observation(&node))
+        };
+        match case {
+            0|1=>{
+                ask(4,1,10);
+                ask(4,2,10+case);
+                let r=ask(5,1,10);
+                assert_eq!((r[3],r[7],r[10],r[13]),if case==0 {(4,1,2,(1<<32)|10)} else {(5,0,1,(1<<32)|10)});
+            }
+            2|3=>{
+                ask(4,1,20);
+                ask(4,2,21);
+                assert_eq!(&ask(7,1,20)[5..8],&[3,7,1]);
+                ask(0,3,22);
+                if case==3 {assert_eq!(ask(0,4,23)[11],2);}
+                let r=ask(7,1,20);
+                assert_eq!((r[10],r[11],r[23],r[33]),(2,1,22,20));
+            }
+            _=>for flags in 0..4 {
+                let r=ask(4,flags,0);
+                assert_eq!((r[10],r[22+flags*10]),(flags as u64+1,flags as u64));
+                assert_eq!(ask(4,flags,0),r);
+            }
+        }
+    }
+}
+
+#[test]
+fn isolated_serial_vectors() {
+    use crate::job::CacheInput;
+    for isolated in [9,10] {
+        let mut tree=SimpleTree::default();
+        let mut style=BoxStyle::default();
+        style.display=Display::Block;
+        let parent=tree.insert(None,style.clone());
+        let node=tree.insert(Some(parent),style);
+        let mut j=LayoutJob::new(3,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let spaces:Vec<_>=(0..2).map(|i|j.arena().intern_space(
+            &ConstraintSpace{env:EnvRevision(i),..Default::default()},&SubtreeDeps::default())).collect();
+        let ids:Vec<_>=(0..11).map(|index|j.arena().insert(
+            Fragment{node,index,key:(spaces[1],Epoch(1)),..Default::default()})).collect();
+        j.state.pass_serial=40;
+        for run in [4,5] {
+            if run==5 {j.state.txn.isolated.insert(node,(ids[isolated],77));}
+            j.record_observation_inner(Some((parent,Solver::Block,Epoch(3),run)),node,Solver::Block,
+                CacheInput::Box(CacheKind::Layout,spaces[1],Epoch(1)),FrameAnswer::Layout(ids[10]),None,false);
+            let obs=j.state.caches.observation(&node).unwrap();
+            assert_eq!(obs.parent_run,run);
+            assert_eq!(obs.run_serial,if run==5 && isolated==10 {77} else {41});
+        }
+    }
+}

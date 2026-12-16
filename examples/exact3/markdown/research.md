@@ -1,5 +1,10 @@
 # Markdown port observations
 
+The sections follow the order of implementation. For the current storage
+layout, see [the freeze review](#freeze-review-and-compiler-update-7)
+and [the current interface](README.md#native-size-contract). Earlier
+estimates and failure reports describe the revisions tested then.
+
 ## Initial slice before the revised instructions
 
 The original video workload used 256 passes over 4,096 validated
@@ -545,7 +550,103 @@ running both libraries, so this is not a K-only memory measurement.
 
 A third sweep sampled 153 changes including 32 in stream.lsrk. The
 13 new non-equivalent cases now fail at individual vectors or guards.
-The current full run and remaining resource limits are in the
+That revision’s full run and resource limits are in the
 [third review response](AUDIT-RESPONSE.md#third-review-december-15).
 The earlier full counts refer to their respective revisions. The
 video baseline remains the original one-shot measurement.
+
+## Fourth review and compiler update 6
+
+At 3991121d1 all seven large reproductions failed on the old interface.
+The stock operation completed in every comparison. The adapter reached
+its last u32 loan and reported the following panic.
+
+    Markdown exhausted the addressable word region
+
+Counting physical lines is useful for sizing, but cannot bound an
+unresolved paragraph. The change keeps that paragraph intact and
+widens the storage addresses. The full-document specializations share
+the original K parser and its byte-based source coordinates. The K
+source generator replaces a word reference with a call selecting the
+bank and local index. It snapshots both counted-loop endpoints and
+advances the induction variable before the loop body, preserving
+continue and break. It leaves the u64 wrapping footnote arithmetic
+alone. Selection endpoints after an edit narrow to u32 as in Rust.
+See [the generator](oracle/widen.py) and [the contract](README.md#native-size-contract).
+
+I tried rows of multiple u64 fields. On this pin a mutable record-slice
+ABI computes the byte count and checks it against INT32_MAX. Scalar
+slices of u64 have u32 element counts and support a larger address
+range on native64. Using a long list of disjoint banks also has a
+measurable cost. In scratch the 128-descriptor prototype took about
+1.7 seconds of CPU for a one-million-byte plain request. A four-bank
+prototype took about 0.03 seconds. The shipped eight-bank version
+covers the 256 MB cases with room for output, and larger loans switch
+to the full list. The wide variants rely on zero-filled storage and
+omit the reusable workspace's pass over every unused column.
+
+The initial paired run of [the six-operation comparison](oracle/ceiling.rs)
+and a real 4 GiB refusal test took 210 seconds on a shared machine.
+The process peaked at 37,059,903,488 bytes resident including the stock
+implementation. The 256 MB input is one paragraph with markup at both
+ends and a selection near the far end. The comparison checks exact bytes
+or full Debug values. The 4 GiB minus one check exercises reply admission,
+which can answer without a full parse. The wide replay also uses small
+bank strides so every bank boundary is reachable on the committed corpus
+and a long string of escaped zero bytes. Real memory remains a condition
+of running a dense parse. A complete 4 GiB parse was not measured.
+
+
+## Freeze review and compiler update 7
+
+The previous test at the u32 boundary encoded an assumption about a
+binding as a Markdown result. Rust can answer Bold immediately for an
+arbitrarily long argument. The old adapter checked every length before
+calling K, so its empty result differed from Rust. The same preflight
+lost the append to a nonempty JSON buffer. The replacement tests failed
+on the old adapter for Bold, Heading, Link, JSON and video. They now
+compare stock values directly.
+
+The wire operations need very little state. A command name has a
+bounded vocabulary. Every valid heading prefix after an optional plus
+is a decimal number in 0 through 6. A larger prefix can never return to
+range, even with an arbitrary number of following digits. Trailing path
+bytes and a flag for the start of a query or fragment suffice for video.
+JSON requires the two outer quote positions and UTF-8 boundaries at
+each append. The actual large JSON test compared 4,294,967,302 bytes
+including the original four-byte prefix.
+
+Staged documents use the full parser after byte expansion. Keeping the
+source at word 128 lets every scanner use its usual byte offsets. The
+host loans windows into the region, adds the newline counts from K and
+passes lengths to the parser. A test driver initially counted a literal
+backslash followed by n as a line break. A two-line quoted-code input
+showed overlapping block rows on that driver. Counting byte 10 resolved
+it. The 128-bank replay now compares the staged path as well as the
+contiguous path, excluding the dedicated video operation from staging.
+
+An actual byte offset can now equal 4,294,967,295. The staged segment
+format therefore uses u64::MAX as the owned-string marker. String byte
+counts also need the wider representation. Published UTF-16 offsets
+still use u32. For ASCII, Rust clips the byte position before casting.
+For non-ASCII, its table increments a u32 prefix counter. K reports the
+carry and the adapter applies the active Rust overflow checking policy.
+The isolated test compares the final increment with overflow checks
+enabled and disabled independently of debug assertions. It does not
+allocate the full four-billion-row table.
+
+The review's heading mutation and two input-dependent shortcuts passed
+the old checks. The new checks include both sides of the heading cap
+and the reply cap. A fresh trace distinguishes a correct stock answer
+from a missing K call. A changed return value or redirected binding
+distinguishes use of K's answer from a discarded call. In each control
+the unperturbed fixture must still agree with Rust. The negative test
+requires a failure at the selected entry.
+
+The 84,872-call trial and the 84,874-call archive capture both produced
+72,586 distinct mutation fixtures with the same decompressed hash.
+The extra calls affected the Pilot companion count. The archive used
+81,276 original inputs and 3,598 reduced cases in 2,215 batches.
+[The audit response](AUDIT-RESPONSE.md) records the final run and
+the untested capacity bound. Historical timings above belong to the
+compiler and host load on each earlier run.

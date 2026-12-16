@@ -12,35 +12,72 @@ research.md describe ownership, projections, dependencies and commands.
 | 1 | 0 | 0 | |
 | 2 | 4 | 571 | one complete source (167), one partial source (182), two replayed test files (222) |
 | 3 | 0 | 0 | integrated gate failed |
-| 4 | 0 | 0 | no independent review |
+| 4 | 0 | 0 | coordinator only |
 
 ## Checks
 
-The full `./check.sh` run used K 9d7587d8 and Rust 1.100.1 at
-Exact3 fa6a2bcc. It returned 1 and wrote evidence.json, including
-the eleven failure excerpts. No test target changed its set of
-failures relative to the stock control.
+K 3214567e and Rust 1.100.1 ran against Exact3 fa6a2bcc. Before
+any source edits the full check, with the original mutation sample
+retained, returned 1 for the same eleven failures as the fresh control.
+All 143 portable tests passed on four targets. Lean approved 1,545 of
+2,476 library sites and 3,764 of 4,697 suite sites. These counts
+increased by two each. No dependency lost approvals.
 
-* 140 of 140 tests on each of native O3, ASan and UBSan, Pilot and wasm32.
-  The library approved 1,542 sites with 933 residual. The replay approved
-  3,727 sites with 935 residual. The K-only build also passed without
-  RUST_TREE.
-* 106 recorded cases plus 18 presentation decisions agree. The native
-  comparisons cover one million cases apiece for operand splitting,
-  UTF-8, typed values, name lookup, bytecode and Plan images. Fourteen
-  complete Plans matched byte for byte (79,515 bytes including length
-  prefixes). Both decoders accepted 6,922 generated Plan inputs and
-  refused 993,078 with matching errors. All eight adapter early-return
-  faults were detected.
+The iOS wrapper in wait_conditions.rs remains partial. Four wasm32 ABI
+checks verify the exact argument bytes and one-byte-short buffer for
+each of open and wait. They cannot exercise a running simulator.
+In condition.rs K now receives raw file bytes, reports invalid UTF-8,
+stores the operand ranges in a typed SesWaitDraft, selects the insertion
+line, produces a packed name table and resolves the derive kind. Rust
+still supplies the Contract frontend. No coverage row changed rung.
+
+* All 149 tests passed on native O3, ASan and UBSan, Pilot and wasm32.
+  The version 2 report listed the expected file and all test names,
+  with zero entry errors or fuel exhaustion. The library approved 1,568
+  sites with 956 residual. The replay approved 3,853 sites with 972
+  residual. The K-only build also passed without RUST_TREE.
+* The 106 recorded cases and 18 presentation decisions agree. Eight
+  additional filesystem refusals compare public errors and their order.
+  Fourteen complete Plans matched byte for byte (79,515 bytes including
+  length prefixes). The native differential compares one million cases
+  per entry for operands, UTF-8, raw source, augmented source, typed
+  values, Plan images, derive lookup, paths and observed. Bytecode adds
+  six floating-point edge cases to its million inputs. A separate
+  million private name-table checks use harness expectations. See the
+  [audit response](AUDIT-RESPONSE.md).
+* All nine early returns and all eleven Rust substitutions were caught.
+  Replacing the compile entry reduced the completed K calls for reading,
+  draft creation, augmentation, type resolution and publication. Replacing
+  both path entries and observed left the same answer bytes but reduced
+  the K path and binding counts from 40 and 27 to zero.
 * Nine paired samples of 20,000 presentation decisions gave medians
-  of 4.894 ms for Rust and 5.363 ms through K. Per batch the measured
+  of 3.923 ms for Rust and 4.601 ms through K. Per batch the measured
   allocation requests were 30,000 totaling 3,680,000 bytes for Rust
   and 24,948 totaling 3,826,688 bytes through K.
-* The first samples of condition, compile and observed left six, six and fourteen
-  surviving mutations respectively. After strengthening the tests, 198 of 200
-  seeded changes are refused. The two equivalent changes affect an
-  ordering check after equality has returned and the unused region flag
-  in an indexed access. See mutation-survivors.tsv.
+* On 3214567e all 40 snapshot mutations were refused. The first
+  compile sweep refused 37 of 40. Additional tests of punctuation,
+  the string diagnostic and the largest u32 count brought this to
+  40 of 40. The unchanged condition, observed and schedule samples
+  and 14 reviewer mutations retain their 91ed8193 pin. Overall 291
+  of 293 mutations were refused, with zero timeouts. See the
+  [two equivalent changes](mutation-survivors.tsv) and the
+  [input hashes](oracle/mutation-pins.json).
+
+## Joined session build
+
+At 03cc742837 the lead's joined build passed for native64 and wasm32,
+including 49 record round trips. I ran it in a scratch copy of session
+with base snapshot 007 and Contract syntax. The first copy lacked these
+siblings and stopped in dependency staging. The direct `k-only` command
+then reported `transport has no joined vector renderer`. In scratch I
+selected transport's existing replay function. The wasm32 test build
+also required joining the archive pages provider as private helpers to
+use the larger stack. The lead's wasm runner reported `status 0 value
+undefined` after memory growth. The waits runner reacquires the result
+view after each call. All 1,075 group cases and 41 separate shared cases
+passed on native O3, sanitizers, Pilot and wasm32 in the scratch runs.
+See NOTES.md. This supplementary replay does not
+change any coverage row or the result of the lead's unmodified command.
 
 ## Integrated result
 
@@ -64,23 +101,21 @@ occur in the control. The full check runs the generator and
 integration serially, alongside the mutation samples.
 
 The repository gate passed all four checks including 22 caps cases.
-A branch-wide `git diff --check` reports `new blank line at EOF` for
+Before integration an earlier `git diff --check` reported
+`new blank line at EOF` for
 codec.lsrk and model.lsrk in the evaluator's vendored location files
 and generated/typed.lsrk in the Plan copy. All three are byte-identical
 to their source. I left them unchanged under
-the vendor rule. The same check excluding vendor passes.
+the vendor rule. The current audit changes pass `git diff --check`.
 
 ## Control and failed checks
 
-The reference run had 446 passing tests, 11 failures and 73 ignored
-across session and its engine host. The failing output is excerpted in
-oracle/stock.json. In that run the separate zero-test documentation
-targets also failed with E0463 for exact_core_engine and exact_session
-when an overlapping cargo build for the oracle replaced artifacts.
-The isolated offline Cargo retry built both targets successfully.
-Neither contains doctests. The normal check serializes Cargo invocations. The two ignored web
-tests are invoked separately, so they still appear in the ignored
-count of the main run.
+The control passed 446, failed 11 and ignored 73. Both empty
+documentation targets passed in this run. The two ignored web tests
+are invoked separately. The failing output is excerpted in
+oracle/stock.json. The two control and adapter workspaces use
+separate targets to avoid the E0463 documentation build errors of an
+earlier overlapping Cargo run.
 
 | Target | Failures | Output excerpt |
 |---|---:|---|

@@ -1,6 +1,8 @@
 # Whole-blob fault store in K
 
-A Store trait object becomes a direct call to the chosen K store functions.
+[Store v1](EXPORTS.md) publishes the K session used for archive roots
+and blobs. Its [manifest](shared/join) lists the files to vendor.
+A Store trait object becomes a K provider slot with one request in flight.
 The implementation here is the hostless fault model. The native K owner allocates
 packed sorted rows. The portable code also accepts an exclusive byte loan. K owns
 stop scheduling, commit, reads and recovery. Hosts implementing real
@@ -37,7 +39,7 @@ native-window binary. The hosted sources and tests remain unchanged.
 ## Using the K interface
 
 Join **types.lsrk**, **bytes.lsrk**, **name.lsrk**, **store.lsrk**,
-**refusal.lsrk** and **storage.lsrk**. This Store is the game blob
+**refusal.lsrk**, **shared/session.lsrk** and **storage.lsrk**. This Store is the game blob
 interface. It has no dependency on the byte-store contract in
 **../../store/api/store.lsrk**. gdur_plan checks the native reservation
 before narrowing. One store has at most 4,294,967,295 packed bytes
@@ -68,6 +70,9 @@ macOS if the default SDK is incompatible with lld.
 Each seeded mutation has a 60-second deadline. A timeout fails the
 check. Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
+When game/core is present the full check joins its archive cursors and
+fixtures with the Store v1 manifest. The archive test or its explicit
+skip is recorded under `rungs.2.archive_session`.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
@@ -76,8 +81,21 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 270 local lines and 441 shared lines
-in store/api/oracle. The adapter has 327 local lines and 192
+FaultStore Debug borrows row offsets from gdur_inspect and projects
+the K schedule into Rust's formatter. A get or names call first lends
+an empty buffer, then retries with the exact byte count K requested.
+
+The full check also compiles the staged adapter beside the original
+crate. Each probe requires the expected K entry counter to advance
+and the answer to match Rust. The generated comparisons and negative
+controls run in this separate binary. The join uses C locale ordering.
+After all stages run, a stale compiler or Rust pin, source hash, Lean
+total or required comparison count fails the check. Inspect the new
+report in the build directory before updating the committed copy.
+
+The differential harness has 435 local lines and 596 shared lines
+in store/api/oracle. These include the generated-input tests and call
+counter harness. The adapter has 402 local lines and 192
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

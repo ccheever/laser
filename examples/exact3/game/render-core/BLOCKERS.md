@@ -493,8 +493,8 @@ calls back through Records while the renderer is mutably borrowed.
 The current K API has no ownership of that callback or the backing
 maps. Feeding a second renderer its lease does fail in K. The
 remaining step is to suspend and resume each registration or sync
-request with a typed loan for the selected resource. The optional
-displayed-time and shader hooks also still live in Registered.
+request with a typed loan for the selected resource. The displayed-time
+writer now lives in K. Producer-specific shader and resource implementations remain external.
 The user-facing static Adding borrow remains a Rust restriction.
 See the clip conversion reproducer above for the phase cast.
 
@@ -589,3 +589,128 @@ source declarations and negative fixtures. A trace of the test
 contains no call to K. Keep that helper in the host and give it no
 renderer replay credit. The two renderer examples in tests/suite.rs
 have their own calls to the K schedule and draw builders.
+
+## Update 6 registration and remaining callback limits
+
+The sibling edit limitation above changed in 335a4d45. The new
+[registration test](shared/test.lsrk) checks an editable shared
+record and a borrowed arena on native64 and wasm32.
+
+### Arena visibility
+
+In shared/registered.lsrk the smallest affected signature is
+`pub fn rc_registration_find(edit rows: Arena[RcRegistrationState], renderer: u64, owner: u32) -> bool`.
+An imported sibling can use this function. Copy it into a file
+called joined.lsrk and run `laser build joined.lsrk --release --lean --target=wasm32 -o joined.wasm`.
+Leaving this helper public at the root produced the following error.
+
+```text
+error: joined.rc_registration_find: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+The host entry build keeps arena borrowers internal, as they are in
+the sibling graph. A source-level module visibility modifier would
+let a single module preserve the same boundary directly. Attempting
+`rows.as_slice()` for an arena of record rows first gave
+``[LSR0107] unknown Arena method `as_slice` ``. Borrow the arena itself
+and use rows.at(owner) after the length guard. A nonzero arena_new
+argument creates initialized elements. Starting the two-append test
+with arena_new(2) returned false in all three native arms and Wasm.
+The test now starts with arena_new(0) and checks the first append at
+slot zero.
+
+### Open producer implementations
+
+The header's five selectors and the displayed-time writer no longer
+need callbacks. The rest of Registered includes resource owners and
+producer-specific hooks. To see why the named operation rule alone
+cannot replace every producer, compare tests/producer_time.rs Idle
+with tests/displayed_tick.rs Probe. Idle::until mutates an Rc<Cell>
+even through a shared reference. Probe does not implement until.
+A producer may instead return its own mutable layer or modify Records
+while borrowing a view of Sim. A stored request can select such an
+operation. Its external implementation still has to hold the mutable
+payload and furnish that loan. Keep the trait calls in the host until
+those owners have a K contract. See NEEDS.md for dependencies.
+
+### Slot lookup across sibling modules
+
+A local FixedArray[RcSlotRoute,4] declared in a sibling of its
+definition failed with LSR1003, “a local record array needs a locally
+declared row”. Attempting as_mut_slice on that array gave LSR0107.
+The Wasm host and native probe now lend actual rows, with independent
+Map and BTreeMap oracles. In shared/slots.lsrk, passing the editable
+rows from rc_slot_bind directly to the read-only rc_slot_index
+failed with LSR0105, expected SlabView but found Slice. Registration
+checks backwards before moving the suffix. An explicit read-only
+reborrow scoped to one call would allow reuse of the search.
+
+The Slot still contains a Box of an external producer, a device
+shader key, storage with live users and a moved list sorted by
+(Scope, Owner). The private GcOwner declaration does not export a
+retained instance key or ordering and release operations. Copying
+its span to an independently owned table would outlive that loan.
+The live contract is listed in NEEDS.md.
+
+## Remaining owners after the shared changes
+
+The largest unmet external need is the live game/core Owner. The
+new immutable look buffer is for one-word closed values. Typed look
+boxes, staged look declarations and resource byte loans do not supply
+the shared instance identity, ordering, lifetime and clone/drop
+contract of an Owner. The game/store loans likewise describe
+ranges of bytes without the Component::LISTED type witness.
+See NEEDS.md for the consumers and line counts. No local replica
+of an externally owned type was introduced.
+
+The next internal owner, frame::Writer, crosses gpu/device on every
+command. In frame.rs Writer::write submits Command::WriteBuffer
+with a typed handle and a ByteRange into the final frame. The byte
+copy is in K. A Slice[u8] or an arena scoped to a Wasm call cannot
+keep the command and its borrowed ranges live across producer
+callbacks and frame handoff. A u32 command tag alone would still
+require Rust to make all the typed commands and retain the device
+owners. In renderer::Seat, reading the overlay can unwind while the
+seat is removed. The guard restores the live seat, its presentation
+lifetime, restart cursor and Owner set. The serial and rollback
+choices in K do not supply those loans. The same external constraints
+block fully replacing the device, the slot and the producer store.
+The per-file boundaries in the group ledgers remain authoritative.
+
+The local array part of LSR1003 above is resolved with 3214567e.
+The additional test_rc_slot_routes lends four imported fixed rows to
+rc_slot_bind and rc_slot_find. Both host-side guard tests still run.
+Such an array lasts only for one call and is limited to 4,096 bytes.
+The live producer directory can exceed that and survives every frame.
+Its caller lends storage for the occupied prefix and the spare row.
+
+### Reading a borrowed row
+
+The lookup in renderer.rs needs the same ordered search as insertion
+into the producer_of index. Here is a reduction of the attempted
+rc_slot_index call from rc_slot_bind on 3214567e.
+
+```text
+pub record Route:
+	look: u64
+
+fn first(rows: Slice[Route]) -> u64:
+	requires rows.len>0
+	return rows[0].look
+
+pub fn update(edit rows: Slice[Route], look: u64) -> u64:
+	requires rows.len>0
+	let old=first(rows:)
+	rows[0]=Route(look:)
+	return old
+```
+
+Building reloan.lsrk with --lean --release --emit-abi abi returned
+
+```text
+[LSR0105] argument `rows` of `first`: expected `SlabView[Route]`, found `Slice[Route]`
+```
+
+The working binder scans backwards in K before shifting the suffix.
+A [call-scoped read](readonly.rfc.md) would let it share the ordered
+search with the lookup operation and then resume writing.

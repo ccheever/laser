@@ -1,0 +1,44 @@
+file	line	was	became	reason
+themes/astryx.lsrk	35	false	true	The literal width contains no dash. Splitting it at dashes emits exactly one segment with the same bytes and digit guard.
+themes/tailwind.lsrk	14	false	true	The accepted step is a nonempty string of digits. Splitting it at dashes emits exactly one identical segment.
+themes/tailwind.lsrk	34	false	true	The literal base contains no dash. Both paths append it as one identical segment.
+themes/length.lsrk	13	>=	>	At exactly the suffix length only the literal px can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/length.lsrk	14	>=	>	At exactly the suffix length only the literal rem can pass this suffix check. Its numeric prefix is empty and fails to parse. The remaining em check sees a nonnumeric r.
+themes/length.lsrk	15	>=	>	At exactly the suffix length only the literal em can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/length.lsrk	16	>=	>	At exactly the suffix length only the literal % can pass this suffix check. Its numeric prefix is empty and fails to parse.
+themes/package.lsrk	21	at==0	false	An absent local object has offset zero. Reading the root tag as an end gives 3 so the loop starting at 8 has no iterations and returns zero.
+themes/package.lsrk	129	p==FORMA_SHORT	false	A failed local row leaves the cursor at FORMA_SHORT. Every later row carries that cursor through to the end unchanged.
+themes/targets.lsrk	36	<	<=	At equality the opening quote scan sees the required closing square bracket. It is not a quote so the extra comparison cannot advance.
+themes/axis.lsrk	18	slot==FORMA_SHORT	false	The insertion guard keeps the table at most half full. With positive bucket count the lookup always finds a key or an empty slot.
+themes/role.lsrk	24	forma_count(s:,field: 52)==0	false	When the axes list is empty all inner searches are empty. The function still returns false.
+themes/role.lsrk	44	>=	>	At exactly the end of the string xnext searches an empty range and returns zero. The next guard breaks before any effect.
+themes/role.lsrk	44	j>=text.len	false	The cursor never exceeds the string. At its end xnext returns zero and the next guard breaks.
+themes/offers.lsrk	80	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	82	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	88	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	92	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/drafts.lsrk	10	0	1	This word reserves space for a count. The final count replaces it unconditionally on success. A short write discards the whole output.
+themes/radius.lsrk	3	0	1	The word is replaced by the actual byte length in diag_close. No failed write publishes any bytes.
+themes/radius.lsrk	15	0	1	The preceding radius segment is always six bytes or longer. Neither zero nor one equals the cursor and both paths emit the dot.
+themes/radius.lsrk	24	0	1	The temporary length word is overwritten by the final byte count. A failed write discards this record.
+themes/owners.lsrk	16	<	<=	At exactly two bytes the subkey scan starts at the end and returns two, the same as the early return.
+themes/owners.lsrk	16	name.len<2	false	For a shorter lookup the scan starting at two has an empty range. It still returns the length.
+themes/owners.lsrk	28	false	true	The cascade has retained only one live slot per variable name. Indexing its first or last occurrence gives the same handle.
+themes/owners.lsrk	61	false	true	The caller ignores the registration result. The collision field was already written and the return still stops processing the key.
+themes/owners.lsrk	75	false	true	The caller ignores the registration result. The earlier base was already recorded before this return.
+themes/owners.lsrk	81	true	false	The registration result is unused. The table records the base, candidates and links regardless of the returned bit.
+themes/shadow.lsrk	58	found==0	false	A missing reference encodes zero start and end. The ensuing lookup of an empty string misses since every indexed CSS variable begins with two hyphens. The next guard skips the same edge.
+themes/slots.lsrk	41	wild!=0	true	When wild is zero the namespace table is empty. Every lookup in twqueue misses and its cursor stays unchanged. The guard only saves work.
+themes/compose.lsrk	54	p==FORMA_SHORT	false	The returned cursor stays short. All later failures forward it through the group report. A later success passes it to forma_write and exits at the header guard before lending a tail.
+themes/memo.lsrk	29	>	>=	At equality the assignment sets the length to the identical room value. Every other input follows the same branch.
+themes/settlement.lsrk	30	>	>=	When the name consumes the remaining bytes the mandatory presence flag is absent. Its guard refuses the reply too. No directory is published.
+themes/settlement.lsrk	34	false	true	The previous guard guarantees eight free bytes. Writing the first four cannot return a short cursor.
+themes/settlement.lsrk	34	field==FORMA_SHORT	false	The previous guard guarantees eight free bytes. Writing the first four cannot return a short cursor.
+themes/settlement.lsrk	89	p==FORMA_SHORT	false	The second pass emits moves only. Each subsequent move preserves a failed cursor and the directory count write does not change the returned cursor.
+themes/settlement.lsrk	97	>	>=	At equality the directory leaves at most three bytes. Even zero replies require another four-byte count. Both versions return short.
+themes/settlement.lsrk	95	<	<=	This is the packet comparison. At exactly 100 bytes there is space for the empty directory but no room for even the empty reply count. Both paths return short. The first length comparison on the same line was rejected.
+themes/sheet.lsrk	10	16	15	The looser bound adds unused iterations. Each committed packet consumes at least sixteen bytes and the first iteration at the end breaks. A truncated record returns immediately.
+themes/replies.lsrk	6	cursor!=0	true	At cursor zero the two assignments store zero in the already zeroed field and left. Every nonzero cursor executes the same assignments in both versions.
+themes/replies.lsrk	56	<	<=	Exactly 16 bytes can fit only the fixed group header. Even the count of the following owner list needs four more bytes. Both return short with no group published.
+themes/replies.lsrk	64	<	<=	Four bytes fit only the length word and no kind name. The shortest name is six bytes. Both refuse before publishing a kind.
+themes/replies.lsrk	85	<	<=	At eight bytes the two offsets fit but neither counted string does. Both versions return short before any completed pair.

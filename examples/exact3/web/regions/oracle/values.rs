@@ -3,6 +3,9 @@
 #[test]
 fn web_regions_value_stream() {
     use serde_json::{json, Value};
+    let max=(u32::MAX as usize).min(isize::MAX as usize);
+    assert_eq!(next_region_capacity(max/2+1),Some(max));
+    assert_eq!(next_region_capacity(max),None);
     let mut seed=0xa50c_ecf7_0312_f478u64;
     let mut compared=0;
     for i in 0..1_000_000u32 {
@@ -10,7 +13,19 @@ fn web_regions_value_stream() {
         let mut s=String::from(["","<","-->", "</script>", "\u{2028}\u{2029}", "\n\r\t", "雪π", "\\\""][i as usize % 8]);
         s.push(char::from((seed>>56) as u8));
         if i%8191==0 {s=s.repeat(1024);}
+        if i%4096==0 {s.clear();}
         let number=f64::from_bits(seed);
+        {
+            use exact_plan::Value as PlanValue;
+            let value=PlanValue::list(vec![
+                PlanValue::Number(number),PlanValue::from(s.as_str()),
+                PlanValue::record(vec![PlanValue::Unit,PlanValue::Option(None),
+                    PlanValue::Option(Some(PlanValue::Bool(i%2==0).into()))]),
+            ]);
+            let mut expected=String::new();
+            exact_data_seam::encoding::value_json(&value,&mut expected);
+            assert_eq!(super::region_settled(&value).unwrap(),expected,"stack {i}");
+        }
         let mut node=match (seed>>33)%8 {
             0=>Value::Null,1=>json!(true),2=>json!(false),3=>json!(s),
             4=>json!(seed),5=>json!(seed as i64),6 if number.is_finite()=>json!(number),

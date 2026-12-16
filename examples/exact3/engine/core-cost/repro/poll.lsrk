@@ -1,2 +1,3 @@
-fn cc_poll(emit: fn(u32) -> bool, delta: u32) -> bool:
+@export_abi
+pub fn cc_poll(emit: fn(u32) -> bool, delta: u32) -> bool:
 	return emit(delta)

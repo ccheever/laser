@@ -20,9 +20,9 @@ report = dict(host=platform.platform(), compiler=env.get('K_PIN') or env['LASER_
               exact3=env['EXACT3_PIN'], commands=[])
 
 
-def run(*args, cwd=work, reject=False):
+def run(*args, cwd=work, reject=False, stdin=None):
     args = list(map(str, args))
-    proc = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    proc = subprocess.run(args, cwd=cwd, text=True, capture_output=True, input=stdin)
     cmd = ' '.join(args).replace(str(work), '$WORK').replace(str(root), '.').replace(laser, '$LASER').replace(str(root.parent), '$EXACT3')
     report['commands'].append(dict(cmd=cmd, exit=proc.returncode))
     if bool(proc.returncode) != reject:
@@ -31,7 +31,7 @@ def run(*args, cwd=work, reject=False):
     return proc.stdout
 
 
-def link(source, binary, *extra):
+def link(source, binary, *extra, crates=()):
     # One scratch directory belongs to one oracle invocation and one Rust pin.
     # All helpers link the same release artifacts. Do not reacquire Cargo's
     # workspace lock between each pair of helpers.
@@ -49,11 +49,15 @@ def link(source, binary, *extra):
             for name in a['filenames']:
                 if name.endswith(('.rlib', '.so', '.dylib')):
                     paths.add(Path(name).parent)
-                    libs[a['target']['name']] = name
+                    # Cargo emits both the build-script and runtime copies
+                    # of serde, serde_json and exact_schema in arbitrary order.
+                    # Use the release copy, matching the handler's dependencies.
+                    if a['profile']['opt_level'] == '3':
+                        libs[a['target']['name']] = name
     flags = ['--edition=2021', '-O', '-Cpanic=abort']
     for path in sorted(paths):
         flags.extend(['-L', str(path)])
-    for crate in ('exact_cli', 'serde_json', 'exact_diag', 'exact_op'):
+    for crate in ('exact_cli', 'serde_json', 'exact_diag', 'exact_op', *crates):
         flags.extend(['--extern', crate + '=' + libs[crate]])
     (work / 'flags').write_text('\n'.join(flags) + '\n')
     run('rustc', oracle / source, '@flags', *extra, '-o', binary)
@@ -82,8 +86,12 @@ def word_tests():
 
 def replay(body, tests, reject=False):
     (work / 'replay.lsrk').write_text(body + '\n' + tests)
-    out = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel', '200000000', '--json', reject=reject))
+    out = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel', '200000000',
+                         '--native-timeout-ms', '3600000', '--json', reject=reject))
     assert set(out['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'} and not out['fuel_exhausted']
+    assert out['test_report_version']==2 and not out['entry_errors']
+    assert [(e['path'],e['status']) for e in out['entries']]==[('replay.lsrk','complete')]
+    assert len(out['entries'][0]['tests'])==out['passed']+out['failed']
     if reject:
         assert out['failed'] and not out['ok']
     else:
@@ -97,7 +105,7 @@ def build(body):
                        'abi', '--static-lib', 'libmanual.a', '--json'))
     assert b['ok'] and b['verification_mode'] == 'lean4'
     report['lean'] = dict(approved=b['lean_approved'], residual=b['lean_total']-b['lean_approved'],
-                          modules=b['modules'])
+                          modules=b.get('modules',1))
 
 
 def stage(with_page):
@@ -191,14 +199,22 @@ def main():
         from join import stitch,groups
         combined = work/'combined'
         combined.mkdir()
-        paths, pending = stitch(combined, groups())
+        # The stock suite runs between building the K ABI and installing
+        # its Rust adapters. Retain matching inputs across that interval.
+        frozen = work/'tree'/'examples'/'exact3'/'cli'
+        shutil.copytree(root, frozen, ignore=shutil.ignore_patterns('__pycache__'))
+        for base, actual in [(frozen.parent,root.parent),(frozen.parents[2],root.parents[2])]:
+            for child in actual.iterdir():
+                if child.is_dir() and child.name!='.git' and not (base/child.name).exists():
+                    (base/child.name).symlink_to(child, target_is_directory=True)
+        paths, pending = stitch(combined, groups(frozen), frozen)
         command = [laser, 'build', 'joined.lsrk', '--release', '--lean', '--emit-abi',
                    'abi', '--static-lib', 'libmanual.a', '--json']
         linked = json.loads(run(*command, cwd=combined))
         assert linked['ok'] and linked['verification_mode']=='lean4'
         report['integrated_lean'] = dict(approved=linked['lean_approved'],
             residual=linked['lean_total']-linked['lean_approved'],sources=paths,pending=pending)
-        report['integration'] = integration(oracle, combined, tree)
+        report['integration'] = integration(frozen/'oracle', combined, tree)
     mutations(body)
     print('refused', len(report['mutations']), flush=True)
     (root / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')

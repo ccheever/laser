@@ -36,53 +36,71 @@ An unsuccessful fresh index is discarded. A lookup refused for space
 does not change the file list. The same offsets, error bytes and lookup
 order were checked in all three arms and Wasm. The initial refusal test
 picked a single-path input so it failed to exercise exhaustion. Selecting
-the multi-path trace fixed it. SHA-256 and UTF-8 use base 006.
+the multi-path trace fixed it. SHA-256 and UTF-8 use base 007.
 The join normalizes indentation in scratch. See the read samples in
 evidence.json for scaling and exact checks on reverse-ordered inputs.
 
+The second reader handles inputs whose byte offsets exceed one loan.
+The SHA-256 compression and padding functions are the same ones used
+by the shared base. Intermediate pages are multiples of 64 bytes. The
+last page pads using the whole length. Two passes over the headers
+size an open-addressed table for the actual record count. A slot
+stores five u64 words including the complete ID and path offset.
+Tag zero marks vacancy. K chooses each slot and compares both key
+parts before accepting a row. The path length is a u32 in the file,
+so the path itself fits a loan even when its header and suffix would
+push a record over the limit. Every generated XST input goes through
+both readers and the pinned implementation.
+
 ## Publication
 
-The compact keyed store keeps both memberships on one node. A scan
-projects by key in node order. This trades logarithmic tree operations
-for linear lookup and movement. Removals now use stable binary partitions on
-the varying bits of the key, followed by varying schema rank bits.
-A stack of 32 u32 zero counts describes runs of power-of-two length.
-Three reversals rotate adjacent subranges, preserving input order
-within each half, including ties among different unknown tables.
-The last item folds the remaining stack. With the fixed schema the
-worst case is O(n log n) time and 128 bytes of count storage. A rank
-lookup scans the borrowed schema once per row for each varying rank
-bit and once to determine which bits vary. In the replay Rust
-performed the original map operations and sorted real Removal values.
+The compact store keeps both memberships on one node. Node lookup
+uses binary search and a key scan visits nodes in order. The overlay
+keeps separate flat columns for the public backs set and the reverse
+buckets. These also use K binary search. Insertion and deletion move
+a suffix, costing linear time in the worst case. Rust retains payload
+views because other groups borrow tuple and set references and index
+the nodes directly. An external back edit calls the same K set code.
+
+The stable sort recognizes monotone input in one pass. Equal rows
+prevent reversal. For mixed rows, two K arenas hold 12 bytes per row
+and a 256-bin histogram locates the next free position for each byte.
+Only varying bytes of the key and then the schema rank need passes.
+With a fixed schema this is linear in the number of rows. If the
+temporary rows cannot be allocated, binary partitions use a stack
+of 32 zero counts and rotate subranges with three reversals. This
+fallback costs O(n log n) time. It consumes the final stack entry
+before leaving the loop. No shift past bit 31 is needed. The Rust
+adapter lends bounded pages and stores the left run while K merges
+pages. The input, output and transport storage remain host-owned.
+
 The integrated adapter asks K for each cache and traversal step. A
 computed type or semantic-tag binding clears the earlier literal. The
 first direct cursor wins, even for an empty string. Enclosing arms
 advance the plan cursor without consuming a section level. The caller
 provides the external clip function and projection's Sites::kind result.
 The cache stores a handle for a successful lookup or a cached absence.
-The Rust-facing projection exposes three maps to other groups. K emits
-point edits against the previous key, old outlet and reverse membership
-count. An empty bucket is deleted only on its final removal. Candidate
-map storage in K moves whole rows for insertion. The sort samples in evidence.json use descending keys
-in a single table. Rust recognizes that input as a reversed run.
-K makes multiple passes. Timings include ordering and exclude input
-construction. Each sample also compares every sorted pair.
+The sort samples in evidence.json include descending keys in one
+table and seeded random keys with ties between unknown tables.
+Timings exclude input construction. The check compares every sorted
+pair and repeats the random sort with one-row or 137-row loans.
 
 ## Carried values
 
 The original video test round-trips its Boolean columns through a real
 Set. Other differential inputs include 15 keyboard records, 11 sources,
-4 native module payloads, 18 policy words, 8 progress fractions, 14 range
-cases, 20 material rows, 15 floating values, 26 Markdown inputs, five
-gap ordinals and 7 side table operations. These are 143 rows in addition to video, sites and
-publication. The oracle extracts the nine glass inputs from the two
-native tests in carried.rs. It uses the original gap closure and group
+4 native module payloads, 18 policy words, 10 progress fractions, 15 range
+cases, 20 material rows, 15 floating values, 26 Markdown inputs,
+five gap ordinals, three window keys and seven side table operations.
+These are 149 rows in addition to video, sites and publication.
+The oracle extracts the nine glass inputs from the two native tests
+in carried.rs. It uses the original gap closure and group
 match with a real layout style and column set. This checks their numeric
 policy. It does not exercise the native rendering pipeline.
 
 A second harvest uses an extra stock unit test on Linux with
-exact_native and exact_host_appkit. Its 42 rows include a site for
-publication and 41 more carried examples. The projection checks use
+exact_native and exact_host_appkit. Its 53 rows include a site for
+publication and 52 more carried examples. The projection checks use
 the real numbered slot and retained string order. The journal fixture
 has no entries. Positive journal order and section matches also have
 handwritten K tests. The stock side and keyed traces now drive both
@@ -95,7 +113,7 @@ operation mask and every published word against the Rust trace.
 The 15 floating examples check ordinary and scientific formatting,
 signed zero, a subnormal boundary and nonfinite values. They do not
 prove Debug formatting on every payload. The parser takes the pinned
-base 006 number and text sources. Range snapping uses the unchanged
+base 007 number and text sources. Range snapping uses the unchanged
 base/libm integral implementation. The harness compiles the original
 sanitizer twice, observing the platform operations and the Rust libm
 0.2.16 branch. NaN results are normalized by class. The vectors include
@@ -103,6 +121,22 @@ a negative NaN with a nonzero payload and an unsnapped negative zero.
 All other numerical results, including both signs of zero, must match
 bit for bit. See evidence.json for per-function differences. A zero
 span leaves authored state unchanged.
+
+The third audit exposed two target-dependent ties. Assigning the
+second operand to both ties reproduced the first x86-64 run but
+missed the arm64 range maximum and grid minimum. The four independent
+probe bits in README.md allow both operand orders to be tested locally
+without a CPU-name switch. The differential still compares the raw
+bounds, the grid spacing, the range value and the projected f32 row.
+The generated sanitizer checks include steps of 1e-10, small enough
+to make the ninth decimal place observable.
+
+For the animation wire, validating the easing first can conceal a
+bad offset. The shared scene encoder now validates offsets before
+the stop easing. The stock harness constructs the same typed animation
+as the reviewer, with one stop, then varies the offset and the easing
+at both the animation and stop levels. Success rows compare the wire
+and flags. Errors compare the whole node-prefixed message.
 
 The group uses unchanged helpers from kernel/schema for policy, edge
 unpacking and text operations, engine/stdlib for ISO dates, core-plan
@@ -134,8 +168,8 @@ payload handles. Rust supplies a lower bound and writes the selected
 payload back to the typed table. The same lower-bound loan lets K
 reject a nonmatching successor on an erase. These are logarithmic
 lookups per entry on the shared BTreeMaps. Other groups access those
-maps directly, including writes to the public backs set. The overlay
-therefore has no independent persistent K copy of those indexes.
+scene maps directly. The navigation indexes are separate from those
+scene payloads and use K-managed columns throughout.
 
 ## Mutation and performance observations
 
@@ -148,9 +182,19 @@ For a source row with several identical operators, oracle/recheck.py
 tries every occurrence because kmutate records the line without a
 column number. The separate retest files report those columns. The
 driver requires each survivor to fail a K test or have an equivalence
-argument in mutation-survivors.tsv. The explicit faults in the full
+argument in mutation-survivors.tsv at the exact file, line and column. The explicit faults in the full
 check independently require failed assertions. Sampling cannot show
 that every possible mutation would be rejected.
+
+For update 7 I resampled controls, effects, projection and sites.
+The other five samples retain their original compiler pins in REPORT.md.
+The new tests cover absent and non-finite press options, negative opacity,
+short rows and document headers, a partial shadow layer, truncated
+keyframe diagnostics, invalid stop ranges and the extra three words
+of a four-component stop. One accepted comparison on the diagnostic
+prefix has no effect because a decimal node ID needs at least one byte
+after the prefix. The recheck uses entry status and the failed test
+names to distinguish rejection of a mutation from a failed compilation.
 
 Earlier survivors exposed missing negative cases for short indexes,
 mixed tables, omitted policy and transforms, setting shortcuts, full
@@ -162,14 +206,14 @@ and exposed a missing short bounds slice test. The additional case
 caught that fault.
 
 In the eight checked batches of 128,000 calls, median elapsed time was
-21.02 ms for Rust and 21.89 ms for K including packing and the FFI.
-The mean times were 24.93 and 26.09 ms. Each checksum was 2,614,000.
+39.96 ms for Rust and 38.83 ms for K including packing and the FFI.
+The mean times were 39.26 and 40.09 ms. Each checksum was 2,614,000.
 Both inner loops read the same 128 immutable inputs with zero per-call
 heap allocations by inspection. K uses one u32 input word, a bundled
 Boolean, a u32 result and scalar locals. No caller scratch buffer is
 required. This is a working-storage baseline. It excludes runtime,
-stack frames, process RSS and the shared column objects. K was slower
-on this run. The repeated column lookups use the same Cargo dev
+stack frames, process RSS and the shared column objects. K had a lower
+median and a higher mean on this run. The repeated column lookups use the same Cargo dev
 dependencies. The two compared bodies ran with rustc -O and Laser
 --release. Shared-machine timings varied substantially.
 
@@ -179,12 +223,13 @@ The native import improvement helps independent record users. This
 group needs one explicit-target source on both targets and calls
 private helpers across files. It keeps all shared declarations in
 the lead's types.lsrk. Both builds normalize indentation. The standalone
-build uses unchanged base snapshot 006 files. The lead assembler selects
+build uses unchanged base snapshot 007 files. The lead assembler selects
 its own common number and text providers. Its dependencies.py obtains
 the fields provider list through join.py with two shared libm functions
 from state. See lead.json for the order.
 
-The Markdown reader uses the current upstream sources at 49a000de2.
+The Markdown reader includes the upstream stream and entry modules
+from b6a8643bd7.
 The previous private table had 1,682 Unicode alphanumeric boundaries.
 The current table and pinned Rust agree on 1,710. The checker compares
 the four shared base tables and Markdown boundaries over all 1,112,064

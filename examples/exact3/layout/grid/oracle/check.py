@@ -14,6 +14,9 @@ evidence = dict(rust=os.environ.get("EXACT3_PIN"), compiler=os.environ.get("K_PI
 
 def run(*args, cwd=root, reject=False, **kw):
     args = list(map(str, args))
+    testing=args[:2]==[laser,'test']
+    if testing and '--native-timeout-ms' not in args:
+        args.extend(['--native-timeout-ms','3600000'])
     cmd = shlex.join(args).replace(str(work), "$WORK").replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(root), "$GRID").replace(str(rust), "$RUST_TREE")
     evidence["commands"].append(cmd)
     print(cmd, flush=True)
@@ -21,6 +24,11 @@ def run(*args, cwd=root, reject=False, **kw):
     if (p.returncode != 0) != reject:
         print(p.stdout[-3000:])
         raise RuntimeError(cmd)
+    if testing:
+        from test_entries import validate_grid_report
+        paths=[p for p in args[2:] if p.endswith('.lsrk')]
+        assert paths and '--json' in args
+        validate_grid_report(p.stdout,paths,reject)
     return p.stdout
 
 def harness(bench=False):
@@ -35,7 +43,10 @@ def harness(bench=False):
         assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
     if os.environ.get("EXACT3_PIN"):
         evidence["rust"]=run("printenv","EXACT3_PIN").strip()
-    raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
+    # A sibling benchmark can select a different LTO profile. Cargo gives
+    # its top-level rlib the same path, even though its dependencies differ.
+    raw = run("cargo", "build", "--offline", "--locked", "--release",
+              "--target-dir", work/"reference-release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}
     for line in raw.splitlines():
@@ -157,6 +168,9 @@ def targets(rows):
 def integration(abi):
     from integration import overlay
     dst=overlay(rust,abi,work)
+    original=(rust/'layout/grid/src/named_lines.rs').read_text()
+    names=Path('oracle/adapter/named_lines.rs').read_text()
+    assert (dst/'layout/grid/src/named_lines.rs').read_text()==names+'\n'+original[original.index('#[cfg(test)]'):]
     info={"bypassed":["layout/grid/src/named_lines.rs"]}
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
@@ -177,6 +191,22 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'sizing.rs').exists():
+        # A live replacement can run on the integrated tests while the
+        # owning group still has outstanding differential checks.
+        import groups
+        row,=[r for r in groups.coverage_rows() if r['rust_path']=='layout/grid/src/sizing.rs']
+        if row['status']=='partial':
+            info['partial'][row['rust_path']]=[row['notes']]
+        # The arithmetic comparison describes these exact published bodies.
+        tracks='\n'.join(Path('tracks/oracle',f).read_text() for f in ('format.rs','adapter/tracks.rs'))
+        assert (dst/'layout/grid/src/tracks.rs').read_text()==tracks.replace(
+            'use gd_tracks::{ffi as k, session::host::Session};',
+            'use gd_native::{tracks::ffi as k, session::host::Session};')
+        sizing=Path('sizing/oracle/adapter/sizing.rs').read_text()
+        assert (dst/row['rust_path']).read_text()==sizing.replace(
+            'use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;')
+        assert 'check_products(0, cfg!(debug_assertions))' in sizing
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
@@ -209,9 +239,26 @@ def integration(abi):
         assert (dst/'layout/grid/src/oof.rs').read_text()==run_path('frame/oracle/install.py')['oof']()
         assert 'gd_frame_flow' in (abi/'frame.rs').read_text()
         info['bypassed'].append('layout/grid/src/oof.rs')
-        assert (dst/'layout/grid/src/lib.rs').read_text()==run_path('frame/oracle/install.py')['driver']()
+        import seams
+        assert (dst/'layout/grid/src/lib.rs').read_text()==seams.driver(run_path('frame/oracle/install.py')['driver']())
+        for name in ('lib','lanes'):
+            code=(dst/('layout/grid/src/'+name+'.rs')).read_text()
+            assert 'fn(NodeKey) -> BoxChildren' not in code and 'GdChildWalk' in code
+            assert 'crate::walk::Walk::start(self.children_of, ctx.node)' in code
+        assert 'gd_child_walk(init[9])' in (dst/'layout/grid/src/lib.rs').read_text()
+        assert 'gd_child_begin(plan,' in (dst/'layout/grid/src/walk.rs').read_text()
+        assert 'fn r#coverage(' in (abi/'cells.rs').read_text()
+        assert 'coverage.covered_line(axis, line)' in (dst/'layout/grid/src/sizing.rs').read_text()
+        for file in ('lib','placement','sizing'):
+            assert 'BTreeMap' not in (dst/('layout/grid/src/'+file+'.rs')).read_text()
+        driver=(dst/'layout/grid/src/lib.rs').read_text()
+        assert 'struct Distances(Vec<' not in driver and 'gd_frame_store' not in driver
+        assert Path('oracle/adapter/distances.rs').read_text() in driver
+        for op in ('lookup','insert'):
+            assert 'fn r#'+op+'(' in (abi/'baselines.rs').read_text() and 's.'+op+'(0,' in driver
+        assert 'gd_frame_baseline_key' in driver and 'gd_frame_record' in driver
         assert 'gd_frame_charge' in (abi/'frame.rs').read_text()
-        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_store','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
+        for fn in ['gd_frame_transition','gd_frame_queue','gd_frame_slot','gd_frame_question','gd_frame_contribution']:
             assert fn in (abi/'frame.rs').read_text() and fn in (dst/'layout/grid/src/lib.rs').read_text(),fn
         info['bypassed'].append('layout/grid/src/lib.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
@@ -264,29 +311,64 @@ def main():
         import audit
         audit.validate(rust, source(), evidence["base"])
         return
+    if sys.argv[1:] == ["sizing-bench"]:
+        import groups
+        stage=groups.group_directory(Path('sizing'),work)
+        env=dict(os.environ,CARGO_TARGET_DIR=str(work/'cargo-sizing'))
+        subprocess.run(['bash','./check.sh','bench'],cwd=stage,env=env,check=True)
+        return
+    if sys.argv[1:] == ["job-loans"]:
+        import job_loans
+        job_loans.verify(run, laser, work, evidence)
+        return
+    if sys.argv[1:] == ["name-controls"]:
+        import name_controls
+        name_controls.verify(run, rust, work, build(), harness(), evidence)
+        return
+    if sys.argv[1:] == ["arithmetic"]:
+        import arithmetic
+        arithmetic.compare(run, laser, rust, work, evidence)
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
-    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|profile|matrix|handoffs|stress|providers|audit]")
+    if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
+        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|job-loans|name-controls|arithmetic|seams|audit]")
+    if not sys.argv[1:]:
+        import sweep
+        sweep.verify()
+    import seams
     abi=build()
-    if sys.argv[1:] in ([],["build"]):
+    if sys.argv[1:] in ([],["build"],["seams"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
+    if sys.argv[1:] in ([], ["build"]):
+        import job_loans
+        job_loans.verify(run, laser, work, evidence, save=not sys.argv[1:])
     if sys.argv[1:]==["build"]:
+        print(seams.libraries(run,laser,work,abi))
         print(abi)
         return
     flags=harness(sys.argv[1:]==["bench"])
-    if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"]):
+    if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"],["seams"]):
         import groups
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
-        groups.provider_libraries(run,laser,work,abi)
+        if sys.argv[1:]!=["seams"]:
+            groups.provider_libraries(run,laser,work,abi)
         for group in ("geometry","place","lanes","support","lane_updates","patch","position","simple","frame"):
             run("bash",group+"/check.sh","build")
+        if sys.argv[1:]==["seams"]:
+            evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
+            evidence['rung3']=integration(abi)
+            report=work/'seams.json'
+            report.write_text(json.dumps(evidence,indent=2)+'\n')
+            print('Combined seam evidence', report,flush=True)
+            return
+        seams.libraries(run,laser,work,abi)
         if sys.argv[1:]==["handoffs"]:
             import handoffs
             evidence['rung3']=integration(abi)
@@ -302,16 +384,30 @@ def main():
         return
     os.environ["GRID_STAGE"]=str(abi)
     evidence["group_evidence"]={}
-    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"])
+    import fixed
+    cache=fixed.Cache(evidence, freeze=os.environ.get("GRID_FREEZE_FIXED") == "1")
+    cache.require_runnable()
+    evidence["groups"]=groups.checks(landed,work,evidence["group_evidence"],cache)
     assert (abi/"geo.rs").exists() and (abi/"place.rs").exists()
+    evidence['shared']=seams.verify(run,laser,work,abi,rust,flags)
     evidence["provider_checks"]=provider_checks()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)
     evidence["rung2"]=differentials(rows,suite)
-    evidence["rung2"]["rejected"]=mutations(suite)
+    if "names" in cache.hits:
+        evidence["rung2"]["rejected"]=cache.hits["names"]["fixed"]
+        cache.check_replay("names",evidence)
+    elif "names" in cache.fast:
+        import seed_probe
+        evidence["rung2"]["rejected"]=seed_probe.names(run,laser,work,source(),suite)
+    else:
+        evidence["rung2"]["rejected"]=mutations(suite)
     evidence["rung3"]=integration(abi)
     assert not any(evidence["groups"].values()),evidence["groups"]
+    cache.finish(evidence)
+    # The standalone geometry report belongs to its provider.
+    shutil.copyfile(work/'cargo-geometry/geometry-results/evidence.json', 'oracle/geometry-run.json')
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

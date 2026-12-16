@@ -1,0 +1,467 @@
+fn ses_transport_event(q: SesRequest, status: u32) -> SesCompletion:
+	return SesCompletion(session: q.session,epoch: q.epoch,serial: q.serial,status:,resource: q.resource,payload: 0,count: q.capacity)
+
+fn ses_transport_continue(edit q: SesRequest, status: u32, path: Slice[u8]) -> u32:
+	let c=ses_transport_event(q:,status:)
+	return ses_directory_done(edit q:,c:,absolute: path)
+
+pub fn test_ses_transport_prefix_retry() -> bool:
+	let path=b"/one/gone/../two/"
+	var q=ses_directory(session: 9,epoch: 13,op: 4)
+	let first=ses_transport_event(q:,status: 0)
+	if ses_transport_continue(edit q:,status: 0,path:)!=3 or q.serial!=2 or q.payload!=path.len: return false
+	if ses_directory_done(edit q:,c: first,absolute: path)!=4: return false
+	if ses_transport_continue(edit q:,status: 1,path:)!=3 or q.payload!=12: return false
+	if ses_transport_continue(edit q:,status: 1,path:)!=3 or q.payload!=9: return false
+	if ses_transport_continue(edit q:,status: 1,path:)!=3 or q.payload!=4: return false
+	if ses_transport_continue(edit q:,status: 0,path:)!=0 or q.op!=0: return false
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if ses_destination(absolute: path,prefix: q.payload,resolved: b"/real",edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"/real/two"): return false
+	if ses_destination(absolute: b"/a/./b/.",prefix: 2,resolved: b"/x",edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"/x/b"): return false
+	if ses_destination(absolute: b"/a/../..",prefix: 1,resolved: b"/",edit dst: dst.as_mut_slice())!=1: return false
+	if ses_destination(absolute: b"/a",prefix: 3,resolved: b"/",edit dst: dst.as_mut_slice())!=-2: return false
+	if ses_destination(absolute: b"/a",prefix: 1,resolved: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if ses_destination(absolute: b"/a",prefix: 1,resolved: b"tmp",edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<4:
+		if ses_destination(absolute: b"/a",prefix: 1,resolved: b"/r",edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return ses_destination(absolute: b"/a",prefix: 1,resolved: b"/r",edit dst: dst.as_mut_slice().take_mut(4))==4
+
+pub fn test_ses_transport_ignore() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if ses_ignore(root: b"tmp",edit dst: dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"tmp/.gitignore"): return false
+	if ses_root(app: b"./",edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"./.exact"): return false
+	if ses_ignore_body(edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if not ses_ignore_body(edit dst: dst.as_mut_slice().take_mut(2)) or not dst.as_slice().eq_at(0,b"*\n"): return false
+	for i in 0..<2:
+		var q=ses_directory(session: 9,epoch: 13,op: 6)
+		if ses_transport_continue(edit q:,status: 0,path: b"")!=3 or q.op!=7 or q.resource!=2 or q.capacity!=2: return false
+		if ses_transport_continue(edit q:,status: i,path: b"")!=3 or q.op!=8 or q.capacity!=0: return false
+		if ses_transport_continue(edit q:,status: 0,path: b"")!=i*2 or q.op!=0: return false
+	return true
+
+pub fn test_ses_transport_component_boundaries() -> bool:
+	if not ses_under_root(root: b"//a/.//.exact/",dir: b"/a/.exact/x"): return false
+	if ses_under_root(root: b"./a",dir: b"a"): return false
+	if ses_under_root(root: b".exact",dir: b".exactly"): return false
+	if ses_under_root(root: b"/a",dir: b"/b"): return false
+	if not ses_under_root(root: b".",dir: b"./x"): return false
+	if ses_under_root(root: b"../a",dir: b"./a"): return false
+	if not ses_under_root(root: b"",dir: b"/"): return false
+	var dst: FixedArray[u8, 10]=fixed_new()
+	if ses_root(app: b"abc",edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if ses_root(app: b"abc",edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	if ses_root(app: b"abc",edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if ses_root(app: b"abc",edit dst: dst.as_mut_slice())!=10: return false
+	if ses_socket(hash: 0,temp: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	return ses_default_dir(app: b"abc",resolved: b"/",edit dst: dst.as_mut_slice())==-1
+
+pub fn test_ses_transport_directory_errors() -> bool:
+	for i in 1..<7:
+		if i==5: continue
+		var q=ses_directory(session: 9,epoch: 13,op: i)
+		var want: u32=2
+		if i==2: want=1
+		if i==6: want=5
+		if ses_transport_continue(edit q:,status: 2,path: b"")!=want or q.op!=0: return false
+		if ses_transport_continue(edit q:,status: 0,path: b"")!=4: return false
+	var r=ses_directory(session: 9,epoch: 13,op: 4)
+	if ses_transport_continue(edit q: r,status: 0,path: b"/x")!=3: return false
+	if ses_transport_continue(edit q: r,status: 1,path: b"/x")!=3 or r.payload!=1: return false
+	if ses_transport_continue(edit q: r,status: 1,path: b"/x")!=2: return false
+	var z=ses_directory(session: 9,epoch: 13,op: 6)
+	return ses_transport_continue(edit q: z,status: 3,path: b"")==2
+
+fn ses_transport_ack(edit q: SesRequest, edit line: SesClient, status: u32) -> u32:
+	let c=ses_transport_event(q:,status:)
+	return ses_client_done(edit q:,edit line:,c:)
+
+pub fn test_ses_transport_lifecycle() -> bool:
+	var line=ses_client_new()
+	if line.stream!=0 or line.seq!=0 or line.refusals!=0 or line.checkpoint!=0: return false
+	var q=ses_client_attach(session: 7,epoch: 9,supplied: false)
+	if q.op!=10 or q.serial!=1 or q.session!=7 or q.epoch!=9 or q.resource!=1: return false
+	if ses_transport_ack(edit q:,edit line:,status: 1)!=2: return false
+	if ses_client_call(edit q:,edit line:,op: 7) or ses_client_detach(edit q:,line:): return false
+	q=ses_client_attach(session: 7,epoch: 9,supplied: false)
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1 or q.op!=11: return false
+	if ses_transport_ack(edit q:,edit line:,status: 1)!=1 or q.op!=14: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=2 or line.stream!=0: return false
+	q=ses_client_attach(session: 7,epoch: 9,supplied: true)
+	if q.op!=11 or ses_transport_ack(edit q:,edit line:,status: 0)!=0 or line.stream!=1: return false
+	if not ses_client_call(edit q:,edit line:,op: 26) or q.resource!=2 or q.op!=12 or q.payload!=26: return false
+	if ses_client_call(edit q:,edit line:,op: 7) or ses_client_detach(edit q:,line:): return false
+	if ses_transport_ack(edit q:,edit line:,status: 1)!=2 or line.seq!=1: return false
+	if not ses_client_detach(edit q:,line:) or q.op!=14 or q.resource!=1: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1 or q.op!=15 or q.resource!=2: return false
+	line.refusals=1
+	line.checkpoint=1
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=4: return false
+	return line.stream==0 and line.refusals==0 and line.checkpoint==0 and not ses_client_detach(edit q:,line:)
+
+pub fn test_ses_transport_stale() -> bool:
+	var line=ses_client_new()
+	var q=ses_client_attach(session: 2,epoch: 3,supplied: true)
+	for i in 0..<5:
+		var c=ses_transport_event(q:,status: 0)
+		if i==0: c.session+=1
+		if i==1: c.epoch+=1
+		if i==2: c.serial+=1
+		if i==3: c.resource+=1
+		if i==4: c.count+=1
+		if ses_client_done(edit q:,edit line:,c:)!=3: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
+	if not ses_client_call(edit q:,edit line:,op: 0): return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1 or q.op!=13 or q.resource!=1: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=3: return false
+	var buf: Arena[u8]=arena_new(0)
+	let c=ses_transport_event(q:,status: 0)
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"\xff",edit saved: buf,limit: 1)!=6: return false
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"ab",edit saved: buf,limit: 1)!=5: return false
+	if line.checkpoint!=0 or line.seq!=1: return false
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"a",edit saved: buf,limit: 1)!=0: return false
+	return ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"",edit saved: buf,limit: 1)==4
+
+pub fn test_ses_transport_storage() -> bool:
+	var line=ses_client_new()
+	var rows: Arena[SesTransportFailure]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ses_client_record(edit line:,code: 9,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=2: return false
+	if ses_client_record(edit line:,code: 8,text: b"\xff",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=2: return false
+	if ses_client_record(edit line:,code: 8,text: b"x",edit rows:,edit data:,max_rows: 0,max_bytes: 3)!=1: return false
+	if ses_client_record(edit line:,code: 8,text: b"x",edit rows:,edit data:,max_rows: 1,max_bytes: 1)!=0: return false
+	if ses_client_record(edit line:,code: 1,text: b"yzz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=1: return false
+	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 0)!=1: return false
+	if line.refusals!=1 or data.len!=1 or rows.len!=1: return false
+	if ses_client_record(edit line:,code: 1,text: b"yz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=0: return false
+	// A snapshot can expose fewer rows than the physical storage.
+	var prefix=line
+	prefix.refusals=1
+	if ses_client_refusal(line: prefix,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	prefix.refusals=3
+	if ses_client_refusal(line: prefix,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 2,text: b"")!=2: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 1,text: b"x")!=2: return false
+	if ses_client_refusal(line:,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=34359738369 or dst[0]!=120: return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=4294967298 or not dst.as_slice().eq_at(0,b"yz"): return false
+	if ses_client_refusal(line:,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if ses_client_record(edit line:,code: 0,text: b"",edit rows:,edit data:,max_rows: 3,max_bytes: 3)!=0: return false
+	if ses_client_refusal(line:,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=0: return false
+	if not rows.pop(): return false
+	line.refusals=2
+	if not data.pop(): return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if not rows.pop(): return false
+	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=1: return false
+	return line.refusals==2 and ses_client_pick(op: 99,answer: 13)==6
+
+pub fn test_ses_transport_owner() -> bool:
+	var live: SesTransportLine=SesTransportLine()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if live.detach()!=0 or live.completed(status: 0)!=99: return false
+	if live.begin_call(op: 7)!=0 or live.record_error(code: 0,text: b"bad"): return false
+	if live.attach(supplied: false)!=10 or live.attach(supplied: true)!=0: return false
+	if live.completed(status: 0)!=11 or live.completed(status: 0)!=0: return false
+	if live.attach(supplied: false)!=0 or live.begin_call(op: 6)!=1: return false
+	if live.completed(status: 0)!=13: return false
+	if live.receive(status: 0,seq: 1,text: b"first")!=0 or live.checkpoint_size()!=5: return false
+	if live.begin_call(op: 7)!=2 or live.completed(status: 0)!=13: return false
+	if live.receive(status: 1,seq: 19,text: b"ok")!=1 or live.checkpoint_size()!=2: return false
+	if live.checkpoint(edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ok"): return false
+	if live.begin_call(op: 7)!=3 or live.completed(status: 0)!=13: return false
+	if live.receive(status: 0,seq: 0,text: b"discarded")!=3 or live.checkpoint_size()!=2: return false
+	if live.error_size(index: 0)!=0 or live.error_copy(index: 0,edit dst: dst.as_mut_slice())!=-1: return false
+	if live.record_error(code: 9,text: b""): return false
+	for i in 0..<137:
+		if not live.record_error(code: i%9,text: b"unavailable"): return false
+		if live.error_count()!=i+1 or live.error_size(index: i)!=11: return false
+	for j in 0..<137:
+		let want=(as_i64(j%9)<<32)|11
+		if live.error_copy(index: j,edit dst: dst.as_mut_slice())!=want: return false
+		if not dst.as_slice().eq_at(0,b"unavailable"): return false
+	if live.detach()!=14 or live.completed(status: 0)!=15 or live.completed(status: 0)!=0: return false
+	if live.error_count()!=0 or live.error_size(index: 0)!=0 or live.checkpoint_size()!=0: return false
+	if live.attach(supplied: true)!=11 or live.completed(status: 0)!=0: return false
+	if not live.record_error(code: 1,text: b"") or live.error_count()!=1: return false
+	return live.error_copy(index: 0,edit dst: dst.as_mut_slice())==4294967296
+
+
+fn ses_transport_line(op, answer: u32, sent, actual: u64, old, named, expected: Slice[u8], status, action: u32) -> bool:
+	var q=ses_client_attach(session: 9,epoch: 11,supplied: true)
+	var line=ses_client_new()
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
+	var saved: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8, 32]=fixed_new()
+	line.checkpoint=old.len
+	line.seq=sent-1
+	for i in 0..<old.len:
+		if not saved.push(old[i]): return false
+	if not ses_client_call(edit q:,edit line:,op:) or line.seq!=sent or q.payload!=op: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1: return false
+	var wire: u32=0
+	if answer==255: wire=1
+	if answer==256: wire=2
+	let c=ses_transport_event(q:,status: wire)
+	let result=ses_client_reply(edit q:,edit line:,c:,seq: actual,checkpoint: named,edit saved:,limit: 32)
+	if result!=status or q.op!=0 or q.serial!=4: return false
+	let n=ses_client_checkpoint(line:,saved:,edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if op==99 or action==99: return true
+	var tag=answer
+	if result!=0: tag=0xffffffff
+	return ses_client_pick(op:,answer: tag)==action
+
+fn ses_transport_diagnostic(kind: u32, actual, sent: u64, detail, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=ses_client_message(kind:,actual:,expected: sent,detail:,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if ses_client_message(kind:,actual:,expected: sent,detail:,edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+pub fn test_ses_transport_invalid_records() -> bool:
+	var line=ses_client_new()
+	line.checkpoint=1
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var saved: Arena[u8]=arena_new(0)
+	if ses_client_checkpoint(line:,saved:,edit dst: buf.as_mut_slice())!=-1: return false
+	if ses_client_message(kind: 0,actual: 1,expected: 2,detail: b"\xff",edit dst: buf.as_mut_slice())!=-2: return false
+	if ses_client_message(kind: 5,actual: 1,expected: 2,detail: b"",edit dst: buf.as_mut_slice())!=-2: return false
+	for i in 0..<4:
+		let c=SesCapability(session: 9,generation: 2,owner: 5,kind: i,ticket: 0xffffffffffffffff)
+		let copy=ses_client_info(cap: c)
+		if copy.session!=9 or copy.generation!=2 or copy.owner!=5 or copy.kind!=i or copy.ticket!=c.ticket: return false
+	return true
+
+pub fn test_ses_transport_request_fields() -> bool:
+	var q=ses_directory(session: 22,epoch: 33,op: 1)
+	if q.session!=22 or q.epoch!=33 or q.serial!=1 or q.op!=1 or q.resource!=1 or q.payload!=0 or q.capacity!=0: return false
+	if ses_transport_continue(edit q:,status: 0,path: b"")!=0 or q.op!=0 or q.serial!=2: return false
+	q=ses_directory(session: 22,epoch: 33,op: 2)
+	if ses_transport_continue(edit q:,status: 0,path: b"")!=0: return false
+	q=ses_directory(session: 22,epoch: 33,op: 3)
+	if ses_transport_continue(edit q:,status: 0,path: b"")!=0: return false
+	q=ses_directory(session: 22,epoch: 33,op: 4)
+	if ses_transport_continue(edit q:,status: 0,path: b"/x")!=3: return false
+	if ses_transport_continue(edit q:,status: 3,path: b"/x")!=2: return false
+	q=ses_directory(session: 22,epoch: 33,op: 6)
+	if ses_transport_continue(edit q:,status: 1,path: b"")!=2: return false
+	q=ses_client_attach(session: 22,epoch: 33,supplied: false)
+	if ses_transport_continue(edit q:,status: 0,path: b"")!=4: return false
+	var line=ses_client_new()
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1: return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
+	if not ses_client_call(edit q:,edit line:,op: 27): return false
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=1: return false
+	var c=ses_transport_event(q:,status: 0)
+	c.epoch+=1
+	var buf: Arena[u8]=arena_new(0)
+	if ses_client_reply(edit q:,edit line:,c:,seq: 1,checkpoint: b"x",edit saved: buf,limit: 1)!=4: return false
+	return line.checkpoint==0 and q.op==13 and q.serial==4
+
+pub fn test_ses_transport_malformed_store() -> bool:
+	var l=ses_client_new()
+	l.refusals=1
+	var rows: Arena[SesTransportFailure]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if not rows.push(SesTransportFailure(code: 0,first: 1,size: 0)): return false
+	if ses_client_refusal(line: l,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	rows[0]=SesTransportFailure(code: 0,first: 0,size: 0)
+	if ses_client_refusal(line: l,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=0: return false
+	return ses_transport_copy(edit dst: dst.as_mut_slice(),at: 2,text: b"")==-1
+
+
+pub fn test_ses_transport_answer_kinds() -> bool:
+	for i in 0..<38:
+		if i!=13 and ses_client_pick(op: 6,answer: i)!=1: return false
+		if i!=13 and i!=16 and ses_client_pick(op: 8,answer: i)!=1: return false
+		if i!=19 and ses_client_pick(op: 17,answer: i)!=4: return false
+		if i!=20 and ses_client_pick(op: 21,answer: i)!=5: return false
+		if i!=17 and ses_client_pick(op: 15,answer: i)!=3: return false
+		if i!=18 and ses_client_pick(op: 16,answer: i)!=3: return false
+		if i!=21 and ses_client_pick(op: 26,answer: i)!=3: return false
+		if i!=23 and ses_client_pick(op: 27,answer: i)!=3: return false
+	return true
+
+pub fn test_ses_transport_invalid_operation() -> bool:
+	for i in 0..<8:
+		let q=ses_directory(session: 22,epoch: 33,op: i)
+		if i==0 or i==5 or i==7:
+			if q.op!=0 or q.resource!=0 or q.serial!=0: return false
+		else if q.op!=i or q.resource!=1 or q.serial!=1: return false
+	return true
+
+fn ses_transport_failed_send(op: u32, sent: u64) -> bool:
+	var q=ses_client_attach(session: 9,epoch: 11,supplied: true)
+	var line=ses_client_new()
+	if ses_transport_ack(edit q:,edit line:,status: 0)!=0: return false
+	line.seq=sent-1
+	if not ses_client_call(edit q:,edit line:,op:) or line.seq!=sent or q.payload!=op: return false
+	return ses_transport_ack(edit q:,edit line:,status: 1)==2 and line.seq==sent and q.op==0
+
+fn ses_transport_choice() -> SesRootCheck:
+	return ses_root_begin(session: 1,epoch: 1,serial: 0,direct: false)
+
+fn ses_transport_match_step(edit scan: SesTransportRoot, edit choice: SesRootCheck, root, dir: Slice[u8]) -> u32:
+	let done=ses_transport_event(q: choice.request,status: 0)
+	return ses_transport_root_step(edit scan:,edit choice:,done:,root:,dir:,root_end: true,dir_end: true)
+
+pub fn test_ses_transport_root_retry() -> bool:
+	var scan=ses_transport_scan()
+	var choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"./a",dir: b"/a")!=3: return false
+	if choice.request.op!=3 or choice.contained or choice.request.serial!=1: return false
+	if scan.left.at!=0 or scan.right.at!=0 or scan.pending!=0: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"/a",dir: b"/a/x")!=1: return false
+	if choice.request.op!=0 or not choice.contained: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"x",dir: b"/a/x")!=4 or not choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"ab")!=3: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"ab")!=0: return false
+	if choice.request.op!=0 or choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"b")!=3: return false
+	let failed=ses_transport_event(q: choice.request,status: 1)
+	if ses_transport_root_step(edit scan:,edit choice:,done: failed,root: b"",dir: b"",root_end: false,dir_end: false)!=0: return false
+	if choice.request.op!=0 or choice.contained: return false
+	choice=ses_transport_choice()
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"a",dir: b"a/b")!=1: return false
+	return choice.request.op==0 and choice.contained
+
+pub fn test_ses_transport_ticket() -> bool:
+	var scan=ses_transport_scan()
+	var choice=ses_transport_choice()
+	let init=ses_transport_event(q: choice.request,status: 0)
+	if ses_transport_root_step(edit scan:,edit choice:,done: init,root: b"a/",dir: b"a/",root_end: false,dir_end: false)!=2: return false
+	if ses_transport_match_step(edit scan:,edit choice:,root: b"b",dir: b"c")!=3: return false
+	if scan.left.at!=0 or scan.right.at!=0 or scan.pending!=0: return false
+	let ticket=choice.request
+	if ticket.resource!=1 or ticket.op!=3 or ticket.session!=1 or ticket.epoch!=1: return false
+	var done=ses_transport_event(q: ticket,status: 0)
+	done.serial+=1
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"q",dir: b"q",root_end: false,dir_end: false)!=4: return false
+	if scan.left.at!=0 or scan.right.at!=0 or choice.request.op!=3: return false
+	done.serial=ticket.serial
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"x",dir: b"x",root_end: false,dir_end: false)!=2: return false
+	if choice.request.op!=3 or choice.contained: return false
+	if ses_transport_root_step(edit scan:,edit choice:,done:,root: b"y",dir: b"y/z",root_end: true,dir_end: true)!=1: return false
+	return choice.request.op==0 and choice.contained
+
+pub fn test_ses_transport_root_pages() -> bool:
+	var scan=ses_transport_scan()
+	if ses_transport_compare(edit scan:,root: b"a/.",dir: b"a/",root_end: false,dir_end: false)!=2: return false
+	if scan.left.at!=3 or scan.right.at!=2 or scan.left.phase!=2: return false
+	if ses_transport_compare(edit scan:,root: b"/.exact",dir: b".",root_end: true,dir_end: false)!=2: return false
+	if scan.left.at!=5 or scan.right.at!=3 or scan.pending!=47: return false
+	if ses_transport_compare(edit scan:,root: b"exact",dir: b"exact/x",root_end: true,dir_end: true)!=1: return false
+	scan=ses_transport_scan()
+	scan.left.at=4294967295
+	scan.right.at=4294967295
+	if ses_transport_compare(edit scan:,root: b"a",dir: b"a",root_end: false,dir_end: false)!=2: return false
+	if scan.left.at!=4294967296 or scan.right.at!=4294967296: return false
+	return ses_transport_compare(edit scan:,root: b".",dir: b"./",root_end: true,dir_end: true)==1
+
+pub fn test_ses_transport_loans() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if not ses_directory_page(src: b"abc",edit dst: dst.as_mut_slice()) or not dst.as_slice().eq_at(0,b"abc"): return false
+	let first=ses_socket_feed(first: true,prior: 55,page: b"ab")
+	if ses_socket_feed(first: false,prior: first,page: b"c")!=ses_transport_hash(path: b"abc"): return false
+	if ses_directory_bytes(kind: 1,length: 0,resolved: 0)!=8: return false
+	if ses_directory_bytes(kind: 2,length: 1,resolved: 0)!=29: return false
+	if ses_directory_bytes(kind: 3,length: 4294967295,resolved: 0)!=4294967302: return false
+	if ses_directory_bytes(kind: 4,length: 5,resolved: 4)!=10: return false
+	if ses_directory_bytes(kind: 6,length: 3,resolved: 0)!=14: return false
+	if ses_directory_bytes(kind: 9,length: 2,resolved: 0)!=18: return false
+	return ses_directory_bytes(kind: 7,length: 2,resolved: 0)==0
+
+pub fn test_ses_transport_root_token() -> bool:
+	var cur=ses_transport_cursor()
+	if ses_transport_token(edit cursor: cur,page: b"/a",base: 0,last: true)!=258: return false
+	if ses_transport_token(edit cursor: cur,page: b"/a",base: 0,last: true)!=97: return false
+	if ses_transport_token(edit cursor: cur,page: b"/a",base: 0,last: true)!=259: return false
+	return ses_transport_token(edit cursor: cur,page: b"/a",base: 0,last: true)==256
+
+pub fn test_ses_transport_absolute() -> bool:
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var s=ses_absolute_start(first: b"")
+	if s.mode!=4: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b"",last: true,edit dst: buf.as_mut_slice().take_mut(33))!=-1: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b"",last: true,edit dst: buf.as_mut_slice().take_mut(34))!=34: return false
+	if not buf.as_slice().eq_at(0,b"cannot make an empty path absolute"): return false
+	s=ses_absolute_start(first: b"//")
+	if s.mode!=3 or ses_absolute_page(edit state: s,cwd: b"",page: b"//",last: true,edit dst: buf.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(0,b"//"): return false
+	s=ses_absolute_start(first: b"//a")
+	if s.mode!=3 or ses_absolute_page(edit state: s,cwd: b"",page: b"//a/../",last: true,edit dst: buf.as_mut_slice())!=7: return false
+	if not buf.as_slice().eq_at(0,b"//a/../"): return false
+	s=ses_absolute_start(first: b"///")
+	if s.mode!=2 or ses_absolute_page(edit state: s,cwd: b"",page: b"///./",last: true,edit dst: buf.as_mut_slice())!=1: return false
+	s=ses_absolute_start(first: b"/")
+	if s.mode!=2 or ses_absolute_page(edit state: s,cwd: b"",page: b"/a//./.",last: true,edit dst: buf.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(0,b"/a"): return false
+	s=ses_absolute_start(first: b"./x")
+	if s.mode!=1: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b"./x",last: true,edit dst: buf.as_mut_slice())!=-2: return false
+	if ses_absolute_page(edit state: s,cwd: b"x",page: b"./x",last: true,edit dst: buf.as_mut_slice())!=-2: return false
+	for i in 0..<7:
+		if ses_absolute_page(edit state: s,cwd: b"/",page: b"./x",last: true,edit dst: buf.as_mut_slice().take_mut(i))!=-1 or s.mode!=1: return false
+	if ses_absolute_page(edit state: s,cwd: b"/",page: b"./x",last: true,edit dst: buf.as_mut_slice().take_mut(7))!=2: return false
+	if not buf.as_slice().eq_at(0,b"/x"): return false
+	s=ses_absolute_start(first: b"app")
+	if ses_absolute_page(edit state: s,cwd: b"/deep",page: b"app",last: false,edit dst: buf.as_mut_slice())!=9: return false
+	if not buf.as_slice().eq_at(0,b"/deep/app") or s.phase!=2: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b".d/leaf",last: true,edit dst: buf.as_mut_slice())!=7: return false
+	if not buf.as_slice().eq_at(0,b".d/leaf"): return false
+	s=ses_absolute_start(first: b"a/.")
+	if ses_absolute_page(edit state: s,cwd: b"/w",page: b"a/.",last: false,edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"/w/a") or s.phase!=1 or s.mode!=0: return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b".//b/",last: false,edit dst: buf.as_mut_slice())!=5: return false
+	if not buf.as_slice().eq_at(0,b"/../b"): return false
+	if ses_absolute_page(edit state: s,cwd: b"",page: b".t/",last: true,edit dst: buf.as_mut_slice())!=4: return false
+	return buf.as_slice().eq_at(0,b"/.t/")
+
+pub fn test_ses_transport_root_leaf() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if ses_destination(absolute: b"/x",prefix: 1,resolved: b"/",edit dst: dst.as_mut_slice())!=2: return false
+	return dst.as_slice().eq_at(0,b"/x")
+
+pub fn test_ses_transport_pages() -> bool:
+	var pages: FixedArray[SesClientPage,3]=fixed_new()
+	var first: FixedArray[SesClientPage,1]=fixed_new()
+	var log=ses_transport_log()
+	var store: SesTransportLine=SesTransportLine()
+	if not store.init_page() or store.init_page() or store.attach(supplied: true)!=0: return false
+	var live: SesTransportLine=SesTransportLine()
+	if live.attach(supplied: true)!=11 or live.init_page(): return false
+	if ses_transport_growth(n: 0)!=1 or ses_transport_growth(n: 0xffffffff)!=0: return false
+	if ses_transport_growth(n: 0x7fffffff)!=0xffffffff or ses_transport_growth(n: 0x80000000)!=0xffffffff: return false
+	if log.count!=0 or log.pages!=0: return false
+	for i in 0..<16:
+		let plan=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+		if plan.grow!=0 or plan.page!=1 or plan.row!=i or plan.create!=(i==0): return false
+		if plan.expected!=as_u64(i): return false
+		if store.record_error(code: 9,text: b"x") or store.error_count()!=i: return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i): return false
+		if not store.record_error(code: 2,text: b"x"): return false
+		if not ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: store.error_count()): return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i+1): return false
+	pages[0]=first[0]
+	if pages[0].bytes!=16 or log.count!=16: return false
+	let prefix=log
+	let need=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+	if need.grow!=3 or need.page!=0 or need.create: return false
+	let big=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 0xffffffff)
+	if big.page!=2 or big.row!=0 or not big.create: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: big,size: 0xffffffff,written: 1): return false
+	let next=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 1)
+	if next.page!=3 or not next.create or next.expected!=17: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: next,size: 1,written: 1): return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 15)!=4294967311: return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 16)!=0: return false
+	if ses_transport_find(log:,pages: pages.as_slice(),ordinal: 16)!=8589934592: return false
+	return ses_transport_find(log:,pages: pages.as_slice(),ordinal: 17)==12884901888

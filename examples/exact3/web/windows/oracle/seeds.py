@@ -4,6 +4,16 @@ import json
 def mutations(src,work,run,laser):
     groups=[
         [
+            ('drag_scan','live[i]=5','live[i]=1','windows_drag_view'),
+            ('lazy_handler','h: first)!=0: value=value|256','h: first)==0: value=value|256','windows_lazy_view'),
+            ('card_view','card.card=1','card.card=0','windows_card_view'),
+            ('view','actions:,h:,offset: 2','actions:,h:,offset: 1','windows_view'),
+            ('page_key','if cr_own(body: key,index: true)','if not cr_own(body: key,index: true)','windows_lazy_key'),
+            ('prop','key==112 or key==170','key==112','windows_lazy_node'),
+            ('media','if first[card-1]!=0: continue','if first[card-1]==0: continue','windows_guards'),
+            ('compact','if patch.remove==1: continue','if patch.remove==0: continue','windows_compact'),
+            ('intern','dictionary[id]=next+1','dictionary[id]=next','windows_intern'),
+            ('lookup','if key==site: return mid+1','if key==site: return mid','windows_cache'),
             ('page','page=1+((mask>>24)&1)','page=1','windows_companions'),
             ('limits','raw>limit or brotli>compressed','raw>=limit or brotli>compressed','windows_limit_'),
             ('bodies','owners[i]=prior','owners[i]=i+1','windows_bodies'),
@@ -21,6 +31,7 @@ def mutations(src,work,run,laser):
             ('lazy','if arm==root: return result','if arm==root: return -1','windows_lazy'),
             ('grouped','s: b"inset-grouped")','s: b"inset")','sheet_inset_grouped_'),
             ('symbol','if sized: return 0','if sized: return 1','windows_symbols'),
+            ('schedule','slots[id-1]=0','slots[id-1]=1','windows_schedule'),
             ('drag','if snapshot: return web_windows_height_error','if not snapshot: return web_windows_height_error','windows_height'),
             ('sample','return sample.displacement','return sample.velocity','windows_sample_'),
             ('neutral','if kind==3 and n==2','if kind==2 and n==2','windows_neutral'),
@@ -36,7 +47,8 @@ def mutations(src,work,run,laser):
             mutant=mutant.replace(needle,bad,1)
         path=work/f'mutant{i}.lsrk'
         path.write_text(mutant)
-        report=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000',reject=True))
+        report=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--json','--pilot-fuel','200000000',reject=True))
+        complete(report,path)
         assert not report['fuel_exhausted']
         failures=[f['test'] for f in report['failures'] if f['pilot']=='Ok(0)' and
             f['native-o3'].endswith(' 0 0') and f['native-asan-ubsan'].endswith(' 0 0')]
@@ -47,3 +59,13 @@ def mutations(src,work,run,laser):
             assert hits,(name,failures)
             found[name]={'before':needle,'after':bad,'witness':hits[0]}
     return found
+
+def complete(report,path):
+    """A rejected or invalidated test file cannot witness any result."""
+    assert report['test_report_version']==2 and not report['entry_errors']
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete',entry
+    tests=entry['tests']
+    assert tests and len(tests)==report['passed']+report['failed']
+    assert all(t['status'] in ('passed','failed') for t in tests)
+    assert report['passed']==sum(t['status']=='passed' for t in tests)

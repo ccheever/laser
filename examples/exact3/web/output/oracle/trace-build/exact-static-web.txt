@@ -1,0 +1,295 @@
+Compiling cli-k v0.0.0 ($TMPDIR/reference/contract/cli/cli-k)
+   Compiling delivery-k v0.0.0 ($TMPDIR/reference/delivery/delivery-k)
+   Compiling contract v0.1.0 ($TMPDIR/reference/contract/cli)
+   Compiling web-output-k v0.0.0 ($TMPDIR/reference/web/output-k)
+   Compiling exact-trust v0.1.0 ($TMPDIR/reference/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/reference/delivery)
+error[E0425]: cannot find function `output_observe` in this scope
+  --> web/output-k/lib.rs:84:5
+   |
+84 |     output_observe("web_build_with_agent_manifest");
+   |     ^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing this function
+   |
+ 8 + use crate::output_observe;
+   |
+
+error[E0425]: cannot find function `output_observe` in this scope
+  --> web/output-k/lib.rs:94:5
+   |
+94 |     output_observe("web_build_recorded_with_agent_manifest");
+   |     ^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing this function
+   |
+ 8 + use crate::output_observe;
+   |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:106:5
+    |
+106 |     output_observe("web_output_agent_attach");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:119:5
+    |
+119 |     output_observe("web_output_config");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:131:5
+    |
+131 |     output_observe("web_delivery_attach_prepared");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:143:5
+    |
+143 |     output_observe("web_output_delivery_file");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:153:5
+    |
+153 |     output_observe("web_delivery_prepare");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:164:5
+    |
+164 |     output_observe("web_delivery_prepare_for_build");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:174:5
+    |
+174 |     output_observe("web_is_tabpanel");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:185:5
+    |
+185 |     output_observe("web_plan_has_tabpanel");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:195:5
+    |
+195 |     output_observe("web_covering_css");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:205:5
+    |
+205 |     output_observe("web_covering_script_if");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:216:5
+    |
+216 |     output_observe("web_append_scheme");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:227:5
+    |
+227 |     output_observe("web_document_sheet");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:239:5
+    |
+239 |     output_observe("web_open_document");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:250:5
+    |
+250 |     output_observe("web_output_folded");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:263:5
+    |
+263 |     output_observe("web_output_inventory");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:274:5
+    |
+274 |     output_observe("web_local_delivery_check");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:285:5
+    |
+285 |     output_observe("web_output_revision");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:294:5
+    |
+294 |     output_observe("web_brotli_bytes");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:308:5
+    |
+308 |     output_observe("web_measure_brotli_parallel");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:320:5
+    |
+320 |     output_observe("web_check_document_assets");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:332:5
+    |
+332 |     output_observe("web_output_conflict");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:344:5
+    |
+344 |     output_observe("web_output_write");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:355:5
+    |
+355 |     output_observe("web_escape_inline_script");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+error[E0425]: cannot find function `output_observe` in this scope
+   --> web/output-k/lib.rs:366:5
+    |
+366 |     output_observe("web_escape_inline_style");
+    |     ^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  8 + use crate::output_observe;
+    |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `web-output-k` (lib) due to 26 previous errors
+warning: build failed, waiting for other jobs to finish...

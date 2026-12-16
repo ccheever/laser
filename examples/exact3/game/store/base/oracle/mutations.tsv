@@ -1,0 +1,12 @@
+registry	register_class	class+codec!=1	class+codec==1
+registry	register_copy	GsTransfer.Bytes: return 1	GsTransfer.Bytes: return 2
+registry	register_clone	GsTransfer.Clone: return 2	GsTransfer.Clone: return 1
+registry	register_layout	alignment: align, offset:, size:, owned:	alignment: align, offset: size, size:, owned:
+registry	register_id	item=GsRegistration(id:, class:, rows:	item=GsRegistration(id: 0, class:, rows:
+registry	register_drops	size:, owned:, drops:, codec:)	size:, owned:, drops: 0, codec:)
+lifecycle	clone_predecessor	available: rest, before: copied	available: rest, before: 0
+lifecycle	release_predecessor	available: live, before: live	available: live, before: 0
+lifecycle	clone_policy	if item.owned!=1: return GsRowStep	if item.owned==1: return GsRowStep
+lifecycle	drop_policy	if item.drops!=1: return GsRowStep	if item.drops==1: return GsRowStep
+lifecycle	row_progress	row: (word<<6)+bit, state: 1	row: bit, state: 1
+statlabels	stats_labels	ColumnStats|id|name|class|row_bytes	ColumnStats|id|class|name|row_bytes

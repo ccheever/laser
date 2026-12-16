@@ -4,13 +4,27 @@ import re
 root = Path(__file__).resolve().parent
 def read(name):
     return (root/(name+'.lsrk')).read_text()
-def select(name, names):
-    text = read('vendor/analysis/'+name)
+def select(name, names, source='analysis'):
+    text = read('vendor/'+source+'/'+name)
     for n in names.split():
         m = re.search(r'^(?:record |(?:pub )?fn |const )'+n+r'\b.*(?:\n\t.*)*', text, re.M)
         assert m,n
         print(m[0],end='\n\n')
-print('from "text.lsrk" import base_validate, base_scalar')
+print('from "text.lsrk" import base_validate, base_scalar, base_whitespace')
+print('from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_tree_root, ks_style_tree_error')
+print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
+print('from "shared.lsrk" import CliResult, CliBakedSession, CliBakeEval, CliBakeFrame, CliTreeBuilder, CliLayoutFrame')
+print('from "layout_frames.lsrk" import CliViewFrame, cli_layout_child, cli_view_frame_find, cli_view_frame_set, cli_view_frame_get')
+print('from "tree_builder.lsrk" import cli_builder_begin, cli_builder_root, cli_builder_publish')
+print('from "view_sites.lsrk" import CliViewSite, cli_view_site_add, cli_view_site_get')
+print('from "bake_eval.lsrk" import CliBakeResource, CliBakeDerive, cli_bake_resource_empty, cli_bake_resource_at, cli_bake_resource_put, cli_bake_derive_add, cli_bake_derive_request, cli_bake_derive_save, cli_bake_derive_reset')
+print('from "bake_frames.lsrk" import CliBakeBinding, cli_bake_push, cli_bake_pop, cli_bake_cut, cli_binding_set')
+print('from "bake_scope.lsrk" import CliBakeQuery, CliBakeReply, cli_bake_dispatch')
+print('from "baked_session.lsrk" import CliBakeRefresh, cli_baked_add, cli_baked_find, cli_baked_set, cli_refresh_begin, cli_refresh_fact, cli_refresh_finish')
+print('from "bake_wire.lsrk" import cli_bake_catalog, cli_bake_memo, cli_tree_members')
+print('from "bake_memo.lsrk" import CliBakeMemo, cli_memo_pair, cli_memo_reset, cli_memo_find, cli_memo_save')
+print('from "bake_catalog.lsrk" import CliCatalogSession, cli_catalog_session, cli_catalog_find, cli_catalog_publish, cli_catalog_flags')
+print('from "builder_ops.lsrk" import CliStyleBatch, cli_ops_begin, cli_ops_push, cli_ops_write')
 select('types','PlanBytes')
 select('common','PA_FULL pa_eq pa_find pa_item')
 select('plan','PA_WIDTH pa_count pa_row pa_str')
@@ -31,5 +45,12 @@ select('unit_types','LuResult')
 select('units','LU_FIT_ALLOWANCE LU_FLOOR LU_CEIL LU_NEAREST LU_INVALID_MODE LU_NAN_INPUT LU_MAX LU_MIN LU_SATURATED lu_pixels lu_quantize lu_saturating')
 select('number_types','NumPoints')
 select('numbers','num_roundtrip_basis_points')
+select('common','SC_NONE sc_flag sc_finite','mono')
+select('types','ScTextMetrics ScEdges ScTrimmed','mono')
+select('enums','sc_over sc_under','mono')
+select('text','sc_ascent sc_nonnegative sc_trimmed','mono')
+select('utf8','num_utf8','mono')
+print(read('vendor/mono/mono').replace('@export_abi\n',''))
 for name in (root/'order').read_text().split():
-    print(read(name))
+    if name not in ('catalog','memo','members'):
+        print(read(name))

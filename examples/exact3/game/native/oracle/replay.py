@@ -1,5 +1,7 @@
 from pathlib import Path
 import sys
+import re
+from collections import Counter
 
 def literal(h):
     if h=="-": h=""
@@ -92,7 +94,7 @@ def replay(line):
         yield f'return gn_grab_words(start: {row[0]}, expected: {literal(row[1])})'
     elif op=='wheel':
         yield 'var a: FixedArray[u64, 3]=fixed_new()'
-        yield f'if not gn_wheel(x: {row[1]}, y: {row[2]}, pixels: {row[0]}, scale: {row[3]}, edit dst: a.as_mut_slice()): return false'
+        yield f'if not gn_wheel(x: {row[1]}, y: {row[2]}, pixels: {row[0]}, scale_bits: f64_to_bits({row[3]}), edit dst: a.as_mut_slice()): return false'
         yield 'return '+' and '.join(f'a[{i}]=={v}' for i,v in enumerate(row[4:]))
     elif op=='observe':
         yield f'return gn_observe(streak: {row[0]}, shown: {row[1]}, frame: {row[2]})=={row[3]}'
@@ -151,7 +153,7 @@ def replay(line):
         names='z Z a _ a.a a2 a- Aa b 0 9 aa'.split()
         packed=b''.join(bytes([len(n)])+n.encode().ljust(64,b'\0') for n in names)
         yield 'var dst: FixedArray[u32, 12]=fixed_new()'
-        yield f'if not gn_store_order(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
+        yield f'if not gn_order_case(names: {literal(packed.hex())},edit order: dst.as_mut_slice()): return false'
         yield 'return '+' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
     elif op=='atlas':
         yield 'var buf: FixedArray[u8, 128]=fixed_new()'
@@ -160,14 +162,81 @@ def replay(line):
         yield f'return buf.as_slice().eq_at(0,{literal(row[2])})'
     elif op=='verify':
         yield f'return gn_verify_edit(check: {row[0]},resized: {row[1]},checked: {row[2]},edits: {row[3]})=={row[4]}'
-    elif op=='key':
-        i='ArrowLeft KeyA ArrowRight KeyD Space ArrowDown KeyS'.split().index(row[1])
-        action='left right drop'.split().index(row[0])+1
-        yield f'return gn_wharf_key({i})=={256*(i+1)+action}'
+    elif op=='bind':
+        i,player,a,k=row
+        yield 'var d: FixedArray[u8, 25]=fixed_new()'
+        yield f'if gn_wharf_key(index: {i},accepted: true,edit dst: d.as_mut_slice())!={int(player)*65536+len(k)*256+len(a)}: return false'
+        yield f'return d.as_slice().eq_at(0,{literal((a+k).encode().hex())})'
+    elif op=='picture':
+        yield f'return GN_WHARF_WIDTH=={row[0]} and GN_WHARF_HEIGHT=={row[1]}'
     elif op=='pin':
         yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='gate':
+        app,apple,linux,msg=row
+        n=len(msg)//2
+        yield f'var b: FixedArray[u8, {max(1,n)}]=fixed_new()'
+        call=f'gn_gate(app: {app},apple: {apple},linux: {linux},edit dst: b.as_mut_slice()'
+        if n:
+            yield f'if {call}.take_mut({n-1}))!={n} or b[0]!=0: return false'
+        yield f'if {call})!={n}: return false'
+        yield 'return true' if not n else f'return b.as_slice().eq_at(0,{literal(msg)})'
+    elif op=='editor':
+        reply,code,msg,*args=row
+        yield 'var b: FixedArray[u8, 128]=fixed_new()'
+        def editor(req,ans,h='-'):
+            return f'gn_editor(previous: {req},reply: {ans},arg: {literal(h)},edit dst: b.as_mut_slice())'
+        yield f'if {editor(0,0)}!={1+18*256} or not b.as_slice().eq_at(0,b"live-atlas.shaders"): return false'
+        if code in ('5','6'):
+            yield f'if {editor(1,reply)}!={int(code)+len(msg)//2*256}: return false'
+            yield 'return true' if msg=='-' else f'return b.as_slice().eq_at(0,{literal(msg)})'
+        else:
+            yield f'if {editor(1,reply)}!=2: return false'
+            for arg in args:
+                if arg=='--check-window'.encode().hex():
+                    yield f'return {editor(2,1,arg)}=={code}'
+                    break
+                yield f'if {editor(2,1,arg)}!=2: return false'
+            else:yield f'return {editor(2,0)}=={code}'
+    elif op=='fixture':
+        game,seed,x,y,moths,producers,title=row
+        yield 'var p: FixedArray[u64, 4]=fixed_new()'
+        yield 'var b: FixedArray[u8, 13]=fixed_new()'
+        yield f'if gn_fixture(game: {game},drift: {seed if game=="0" else 0},width: 960,height: 540,edit plan: p.as_mut_slice(),edit dst: b.as_mut_slice())!={len(title)//2}: return false'
+        yield f'if not b.as_slice().eq_at(0,{literal(title)}): return false'
+        for i,v in enumerate([seed,x,y,moths]):yield f'if p[{i}]!={v}: return false'
+        for i,code in enumerate(producers):yield f'if gn_register(game: {game},index: {i})!={code}: return false'
+        yield f'return gn_register(game: {game},index: {len(producers)})==0'
+    elif op=='launch':
+        game,baked,case,trace=row
+        yield 'var b: FixedArray[u8, 13]=fixed_new()'
+        prev='0'
+        for step in trace:
+            reply=([0,2,1,1][int(case)] if prev=='2' else 2 if case=='3' else 1) if prev in '23' else 0
+            yield f'if gn_fixture_next(game: {game},baked: {baked},previous: {prev},reply: {reply},edit name: b.as_mut_slice())!={step}: return false'
+            if step=='2':
+                name=['drift.shaders','wharf.shaders'][int(game)]
+                yield f'if not b.as_slice().eq_at(0,b"{name}"): return false'
+            prev=step
+        yield 'return true'
+    elif op=='shader':
+        start,case,trace,status,name,reason,msg=row
+        first='0' if trace.startswith('1') else '1'
+        yield f'if gn_bundle(request: {start},ok: true,missing: false)!={first}: return false'
+        if first=='0':
+            nxt='4' if trace=='1' else '1'
+            yield f'if gn_bundle(request: 0,ok: {str(case!="0").lower()},missing: false)!={nxt}: return false'
+        if trace.endswith('2'):
+            yield f'if gn_bundle(request: 1,ok: {str(int(case)>=3).lower()},missing: {str(case=="1").lower()})!={status}: return false'
+        if msg!='-':
+            n=len(msg)//2
+            yield f'var buf: FixedArray[u8, {n}]=fixed_new()'
+            fn=f'gn_bundle_error(tag: {status},name: {literal(name)},cause: {literal(reason)},edit dst: buf.as_mut_slice()'
+            yield f'if {fn}.take_mut({n-1}))!={n} or buf[0]!=0: return false'
+            yield f'if {fn})!={n}: return false'
+            yield f'return buf.as_slice().eq_at(0,{literal(msg)})'
+        else: yield 'return true'
     elif op=='bundle':
-        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]},required: false)=={row[2]}'
+        yield f'return gn_bundle(request: 1,ok: {row[0]},missing: {row[1]})=={row[2]}'
     elif op=='admit':
         yield f'return gn_metal_admit(made: {row[0]},apple: {row[1]})=={row[2]}'
     elif op=='prepare':
@@ -233,9 +302,14 @@ def replay(line):
         raise ValueError(op)
 
 def joined(files):
-    deps={'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
-    names=list(dict.fromkeys(d for f in files for d in deps.get(f,[])))+files
-    return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
+    deps={'assets':['bundle', 'shelf', 'vendor/base/codec'],'preview':['atlas'],'refusal':['bundle'],'malformed':['bundle', 'names', 'vendor/base/codec', 'vendor/game/durable/name'],'choice':['bundle'],'admission':['bundle','vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/data/types','vendor/game/data/text','vendor/game/data/codec','vendor/game/data/digest','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash','vendor/game/render-core/keys/keys','examples'],'transaction':['writer','vendor/base/fields','vendor/base/number','vendor/base/codec','bundle','vendor/base/text','vendor/game/data/types','vendor/game/data/text'],'actions':['vendor/base/fields','vendor/base/number','vendor/base/codec','bundle','vendor/base/text','vendor/game/data/types','vendor/game/data/text'],'timing':['vendor/base/order'],'submission':['vendor/base/fields','vendor/base/number','vendor/base/codec','bundle','vendor/base/text','vendor/game/data/types','vendor/game/data/text'],'notices':['bundle','vendor/base/text','vendor/base/checksum'],'groups':['vendor/base/text'],'turn':['ledger'],'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['bundle','vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
+    names=list(dict.fromkeys([d for f in files for d in deps.get(f,[])]+files))
+    source=''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
+
+    declared=Counter(re.findall(r'(?m)^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',source))
+    duplicates=[k for k,n in declared.items() if n>1]
+    assert not duplicates,duplicates
+    return source
 
 def program(files):
     source=joined(files)

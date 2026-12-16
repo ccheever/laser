@@ -1,6 +1,6 @@
 # Data seam compiler probes
 
-These are small failing inputs and one ABI inspection. They are excluded
+These are small boundary checks and one ABI inspection. They are excluded
 from both implementation orders. From the crate directory run the following
 in a shell with the lane environment sourced.
 
@@ -17,11 +17,10 @@ mkdir -p "$CARGO_TARGET_DIR/seam-probe"
 grep seam_take "$CARGO_TARGET_DIR/seam-probe"/owned.{h,rs}
 ```
 
-At 2f0700f0 the weak owner, atomic, retained callable and reentry examples
+At 91ed8193, 335a4d45 and 3214567e the weak owner, atomic, retained callable and reentry examples
 give LSR0101. The stored loan gives LSR1001 and the unrooted return gives
 LSR1002. The attempted projected loan gives a parameter syntax error.
-Nested slice elements give LSR0102. Wasm emission fails in clang on a
-missing LaserArena type. The last probe builds successfully. Its C header
+Nested slice elements give LSR0102. The arena now builds for wasm32. The hosted replay also runs in Node. The last probe builds successfully. Its C header
 uses a LaserArena pointer. The generated Rust file now marks the entry
 C only and omits the wrapper. The seam never calls that ABI.
 

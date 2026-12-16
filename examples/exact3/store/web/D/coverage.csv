@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web/src/run.rs,1022,src,partial,3,index.lsrk open.lsrk cache.lsrk cursor.lsrk reader.lsrk answers.lsrk block.lsrk ../shared/pins.lsrk,"K owns open, paths, index search and verification, the index page cache's policy and rows (shared pins under the clock), read plans, block validation and point decisions. Rust holds the page loans at the rows K names, answer copies and visitor calls."
+store/web/src/run/build.rs,458,build,partial,3,build.lsrk index.lsrk block.lsrk cursor.lsrk,"K owns entry layout, row bounds, filters, checksums, level packing, footer, seek choice, cursor steps and release. Rust provides loans and holds root and cursor buffers."
+store/web/src/run/levels.rs,640,src,partial,3,pointers.lsrk index.lsrk reader.lsrk cursor.lsrk block.lsrk,"K owns tagged row ranges, part checks, point hits, intervals, forward position and credit. Rust keeps platform macros, loans and table handles."
+store/web/src/run/points.rs,83,src,complete,3,points.lsrk index.lsrk,"K drives batch seeks, group boundaries, long-block exclusions, filter probes and read requests. Adapter lends the path and invokes the selected reader."
+store/web/tests/checks/ahead.rs,247,test,replayed,3,index.lsrk cache.lsrk pointers.lsrk,All cases in the active and scheduled integrated runs.
+store/web/tests/checks/entries.rs,493,test,replayed,3,build.lsrk index.lsrk ../A/format.lsrk,"Eleven cases enter the K index, ordering, codec and filter paths. The job still uses Rust."
+store/web/tests/checks/levels.rs,581,test,replayed,3,../G/policy.lsrk,All ordinary and scheduled cases through the integrated adapter.
+store/web/tests/checks/pointer_hits.rs,179,test,replayed,3,pointers.lsrk,All three tests through pointer descriptors and interval positioning.
+store/web/tests/checks/read_buffers.rs,71,test,replayed,3,cache.lsrk index.lsrk build.lsrk,"Both cases through K page cache, search and writer. Rust retains block buffers."
+store/web/tests/checks/read_checksum.rs,144,test,replayed,3,../H/observe.lsrk ../A/work.lsrk ../A/crc.lsrk,Three ordinary cases and the observed hardware checksum case. Actual CPU instructions remain Rust.
+store/web/tests/checks/run.rs,156,test,replayed,3,open.lsrk build.lsrk index.lsrk ../A/crc.lsrk,"Five cases including damaged regions, maximum key and the writer."
+store/web/tests/checks/run_law.rs,478,test,replayed,3,build.lsrk open.lsrk cache.lsrk index.lsrk,Ordinary and scheduled cases including 512000 rows. File reads and policy still use Rust.
+store/web/tests/checks/tree_law.rs,802,test,replayed,3,open.lsrk cache.lsrk index.lsrk build.lsrk,All ordinary and scheduled cases through the integrated adapter.

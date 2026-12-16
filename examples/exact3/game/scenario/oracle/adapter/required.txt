@@ -35,6 +35,7 @@ sc_header
 sc_history
 sc_history_name
 sc_initialize
+sc_insert
 sc_joined
 sc_line_at
 sc_look
@@ -69,9 +70,13 @@ sc_replay
 sc_replay_message
 sc_reserve
 sc_resim
+sc_resim_tick
 sc_rollback_message
 sc_run_text
+sc_sample_put
+sc_sample_values
 sc_satisfied
+sc_screen_put
 sc_session
 sc_settings
 sc_start_drive
@@ -82,6 +87,7 @@ sc_transfer
 sc_triple
 sc_unit
 sc_validate
+sc_verdict_put
 sc_view_data
 sc_view_index
 sc_view_request

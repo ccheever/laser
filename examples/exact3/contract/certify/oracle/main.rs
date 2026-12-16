@@ -423,6 +423,17 @@ fn main() {
     for allowed in ["only writes x", "writes none"] {
         case(&format!("component A\n  state x = 0\n  action go\n    x = 1\n  after \"go\" \"frame\"\n    {allowed}\n  view\n    text \"a\"\n"),50000,false);
     }
+    generated_systems();
+    name_cases();
+}
+
+// Added after the kmutate pass on 91ed8193 and kept last so the numbers
+// of earlier vectors stay put. The linear systems use the private solver
+// and are defined after it; the public comparison drops that call.
+fn generated_systems() {
+    generated_linear();
+    // record_safe names the written variable, not the first domain.
+    case("component App:\n  state a: number = 0\n  state x: number = 0\n  always \"nonneg\":\n    expect x >= 0\n  action scale:\n    if x >= 0:\n      if x <= 100:\n        x = x + 1\n  view:\n    text `${x}`\n", 50000, false);
 }
 
 fn nan_capture() {
@@ -532,6 +543,58 @@ fn linear(rows: Vec<LinearIneq>, mut left: usize) {
         d.extend(w.to_le_bytes());
     }
     record(t.finish(), d);
+}
+// Linear systems drawn as oracle/fuzz.rs
+// draws them, from a fixed seed, so the mutation check reaches the
+// solver's normalization and pivot arithmetic.
+struct SystemRng(u64);
+impl SystemRng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+    fn big(&mut self) -> i128 {
+        match self.below(8) {
+            0 => 0,
+            1 => self.below(7) as i128 - 3,
+            2 => [i128::MAX, i128::MIN, i128::MAX - 1, i128::MIN + 1][self.below(4)],
+            3 => (self.next() as i64) as i128,
+            4 => (self.next() as i128) << 64 | self.next() as i128,
+            5 => [9007199254740991, -9007199254740991, 1 << 62, 1 << 100][self.below(4)],
+            _ => self.below(41) as i128 - 20,
+        }
+    }
+}
+fn generated_linear() {
+    let mut r = SystemRng(0x9e37_79b9_7f4a_7c15);
+    let vars = ["x", "y", "z", "b"];
+    for _ in 0..200 {
+        let rows: Vec<LinearIneq> = (0..r.below(7))
+            .map(|_| LinearIneq {
+                terms: (0..r.below(4)).map(|_| (vars[r.below(4)].to_string(), r.big())).collect(),
+                rhs: r.big(),
+            })
+            .collect();
+        let left = match r.below(4) {
+            0 => r.below(20),
+            1 => usize::MAX,
+            _ => 50000,
+        };
+        linear(rows, left);
+    }
+    // Witness weights may reach 2^127 as u128: an index shared by both
+    // rows of a combination, and a large multiplier on the negative row.
+    let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
+        terms: terms.iter().map(|(s, c)| (s.to_string(), *c)).collect(),
+        rhs,
+    };
+    linear(vec![iq(&[("x", 1)], -1), iq(&[("x", -(1 << 126)), ("y", -1)], 0), iq(&[("x", -(1 << 126)), ("y", 1)], 0)], 50000);
+    linear(vec![iq(&[("x", -2)], 0), iq(&[("y", 42535295865117307932921825928971026432)], -3), iq(&[("y", -864691128455135232)], 2305843009213693952), iq(&[("x", 15), ("y", -1)], 0), iq(&[("x", 7), ("x", 1152921504606846977), ("x", 192)], 0)], 50000);
 }
 fn extra() {
     let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
@@ -644,5 +707,91 @@ fn extra() {
             request(&e, c, &p, &caps, 50000, 0),
             answer(certify_property(&f, &e, c, &p, &caps)),
         );
+    }
+}
+
+// G1, added after the analyze re-vendoring and kept last. The vendored
+// analyze keeps an empty name apart from a missing one and frames NUL in
+// names. Parsed source has neither, but a caller can build both into the
+// AST: a call chain's callee or caller, the After target, a written slot
+// and an allowed list. A case whose expansion or certification fails in
+// Rust is left out (stderr).
+fn name_cases() {
+    let source = "component A\n  state x = 0\n  state y = 0\n  action help\n    y = 1\n  action go\n    x = 1\n    help()\n  after \"go\" \"frame\"\n    only writes x\n  view\n    text \"a\"\n";
+    for name in ["", "\0", "a\0", "help"] {
+        for part in 0..4 {
+            let mut f = contract_syntax::parse(source).unwrap();
+            let c = &mut f.components[0];
+            match part {
+                0 => {
+                    c.actions[0].name = name.into();
+                    for s in &mut c.actions[1].body {
+                        if let Stmt::Command { name: n, .. } = s {
+                            *n = name.into();
+                        }
+                    }
+                }
+                1 => {
+                    c.actions[1].name = name.into();
+                    c.properties[0].kind = PropertyKind::After(name.into());
+                }
+                2 => {
+                    c.states[1].name = name.into();
+                    if let Stmt::Assign { target, .. } = &mut c.actions[0].body[0] {
+                        *target = name.into();
+                    }
+                }
+                _ => {
+                    c.properties[0].lines[0].form =
+                        PropertyForm::OnlyWrites(vec![name.into(), "x".into()]);
+                }
+            }
+            let Ok(e) = contract_syntax::inline::expand(&f) else {
+                eprintln!("name_cases {name:?} {part}: expansion fails");
+                continue;
+            };
+            let c = &f.components[0];
+            let p = &c.properties[0];
+            let caps = Default::default();
+            let run = std::panic::AssertUnwindSafe(|| certify_property(&f, &e, c, p, &caps));
+            match std::panic::catch_unwind(run) {
+                Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
+                Err(_) => eprintln!("name_cases {name:?} {part}: Rust panics"),
+            }
+        }
+    }
+    // A send cycle (the mutation's `then` is the sender, named NAME),
+    // whose reason names the action and the chain in one framed text.
+    for name in ["", "\0", "a\0", "help"] {
+        let mut f = contract_syntax::parse(source).unwrap();
+        let span = f.components[0].states[0].span;
+        f.components[0].actions[1].name = name.into();
+        f.components[0].properties[0].kind = PropertyKind::After(name.into());
+        f.components[0].mutations.push(contract_syntax::MutationDecl {
+            name: "reply".into(),
+            shape: TypeExpr::Named("number".into(), span),
+            mode: contract_syntax::MutationMode::Queue,
+            refreshes: vec![],
+            then: Some((name.into(), span)),
+            span,
+        });
+        f.components[0].actions[1].body.push(Stmt::Send {
+            target: "reply".into(),
+            source: "source".into(),
+            args: vec![],
+            span,
+        });
+        let Ok(e) = contract_syntax::inline::expand(&f) else {
+            eprintln!("name_cases {name:?} cycle: expansion fails");
+            continue;
+        };
+        let c = &f.components[0];
+        let p = &c.properties[0];
+        let caps = Default::default();
+        let run = std::panic::AssertUnwindSafe(|| certify_property(&f, &e, c, p, &caps));
+        match std::panic::catch_unwind(run) {
+            Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
+            Err(_) => eprintln!("name_cases {name:?} cycle: Rust panics"),
+        }
     }
 }

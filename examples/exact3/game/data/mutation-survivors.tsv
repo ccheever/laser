@@ -1,7 +1,49 @@
 file	line	was	became	reason
 about.lsrk	74	kind!=0	true	For a zero kind, the validated nondecreasing order means every earlier kind is zero. The inner test excludes every earlier zero kind.
-convert.lsrk	174	r.code!=0	false	A failed u32 read returns n=0. For zero items gd_hollow charges zero and cannot overwrite the existing error. The unconditional status check at the end of phase zero returns it before appending anything.
+convert.lsrk	192	r.code!=0	false	A failed u32 read returns n=0. For zero items gd_hollow charges zero and cannot overwrite the existing error. The unconditional status check at the end of phase zero returns it before appending anything.
 index.lsrk	248	width>=n	false	After the final merge all remaining passes copy the only run to scratch and back. No pair or scratch word changes. The 31-pass cap keeps width representable. The mutant wastes work.
 message.lsrk	27	id==12	true	All other known ids already returned. For an unknown id p and q remain GD_NONE. The extra gd_copy rejects the sentinel without a write and returns GD_NONE.
-slots.lsrk	74	at>defaults.len	false	The cursor starts at zero and advances by four only with four bytes left, then by n only if n fits the remainder. It never exceeds defaults.len.
+slots.lsrk	116	at>defaults.len	false	The cursor starts at zero and advances by four only with four bytes left, then by n only if n fits the remainder. It never exceeds defaults.len.
 view.lsrk	115	>	>=	Only the two minimum positive normal magnitudes have exponent one and no fraction. Both shortest decimal candidates round upward (1.1754944e-38 and 2.2250738585072014e-308). Narrowing the lower margin cannot affect either choice or the independently written sign.
+migration.lsrk	174	false	true	gd_apply reads present only in phase 2. The header calls phase 0, which returns 1, 4 or 5 from step alone.
+codec.lsrk	177	r.code==0	true	gd_blob returns 0 on every refusal, so written is 0 either way.
+codec.lsrk	208	r.code==0	true	After a refused length n is 0. gd_take of zero bytes either succeeds without moving or refuses End at the same limit the length already reported.
+text.lsrk	79	pos==GD_NONE	false	Once pos is GD_NONE every later gd_copy refuses at>dst.len and every byte write refuses pos>=dst.len, so the call still returns GD_NONE.
+slots.lsrk	258	r.code!=0	false	In gd_decode stage 3 the seek reads offsets[saved/8], which stage 2 wrote for every saved field of this record before it could finish, so gd_seek never sees GD_NONE and cannot refuse.
+text.lsrk	35	n<0	true	The negative path passes (~bits)+1 and gd_digits negates it back, so base_digits receives the same bits with is_signed set. For n>=0 signed printing of those bits equals the unsigned path.
+text.lsrk	35	<	<=	For n=0 both paths print the bits 0 as a single digit 0.
+codec.lsrk	74	r.code!=0	false	After a refused length n is 0: the reader stays put, an empty span validates, and gd_blob returns 0 with the length's error kept.
+digest.lsrk	70	rounds==1	false	gd_single is gd_compress with one round inlined; for rounds 1 both compute the same state.
+digest.lsrk	91	held!=0	true	With nothing held the loop gathers the first eight bytes into the zero tail, the same word read_u64_le takes, or returns with the short input as the tail, as the final loop would.
+digest.lsrk	100	rounds==1	false	The one-round loop is gd_compress with one round inlined, as for line 70.
+digest.lsrk	102	at>=data.len	false	at never exceeds data.len and at==data.len leaves fewer than eight bytes, so the next test breaks.
+digest.lsrk	108	at>=data.len	false	As for line 102.
+digest.lsrk	108	>=	>	As for line 102.
+slots.lsrk	40	old[parent]>=15	true	Under an Option, Seq or Array parent gd_find_field with the child tag 0 returns target+8, the only child, so q, the owner and the outcome are unchanged.
+index.lsrk	46	true	false	Every caller of gd_link and gd_replace_node discards the returned flag.
+message.lsrk	21	id==1201	true	For ids 1202 and 12 the next lines assign p again. For any other id the function returns GD_NONE whatever p holds.
+convert.lsrk	187	<	<=	A record frame (kind 15) runs the container branch first, but the record branch then rewrites phase, cursor and limit, and only Seq sets the fast-path word.
+view.lsrk	191	<	<=	Kind 14 returns at line 180, so kind<=14 selects the same kinds 12 and 13.
+view.lsrk	93	false	true	Only a full destination (code 8) reaches this return. Code 8 asks the host to retry with a larger buffer, and the retry gives the answer the input determines, so the reported result is unchanged.
+view.lsrk	104	false	true	As for line 93.
+view.lsrk	134	false	true	As for line 93.
+index.lsrk	327	true	false	gd_reindex's flag is discarded by its only caller, gd_merge, which returns the header.
+index.lsrk	248	>=	>	With width equal to n the mutant runs one extra pass. As for the false mutant on this line, that pass copies the single sorted run to scratch and back, and scratch already holds the same words from the final merge.
+shape.lsrk	192	r.code!=0	false	A failed count read leaves n at zero. The width check then compares zero bytes and cannot fire, and the unconditional status check at line 205 returns false with the same reader before anything is pushed.
+view.lsrk	67	false	true	gd_quoted is reached only through gd_show_leaf, which returns its bool unchanged. The only caller of gd_show_leaf (line 170) discards the bool and returns, and the walker then reads r.code.
+view.lsrk	149	false	true	As for line 67: the only caller of gd_show_leaf discards its bool, and the walker reads r.code.
+convert.lsrk	210	r.code!=0	false	The status check at line 218 follows the record and variant block and returns the same reader. The frame words written in between are read only by the rollback, which restores the written count and placement count saved when the frame was pushed, unchanged since.
+digest.lsrk	102	>=	>	As for line 102: at never exceeds data.len, and at==data.len fails the eight-byte test that follows.
+convert.lsrk	148	r.code==0	false	On success no frame is left in phase 3: a reordered record sets phase 6 before it writes its parts, and modes 1 and 2 never classify a record. The loop then finds nothing to roll back and returns the same reader.
+slots.lsrk	257	true	false	As for line 258: stage 2 wrote offsets[saved/8] for every saved field of this record, so gd_seek never sees GD_NONE and the required flag is never consulted.
+view.lsrk	62	false	true	As for line 93: only a full destination (code 8) reaches this return.
+convert.lsrk	32	>	>=	With n equal to holes the mutant sets bare to n-holes, which is zero, the value it already has.
+shared/api/shapes.lsrk	40	at>graph.words	at>=graph.words	When at equals graph.words, graph.words-at is 0, below GDS_HEAD, so the second clause returns false either way.
+shared/api/shapes.lsrk	123	at>data.len	at>=data.len	When at equals data.len, data.len-at is 0, below 4, so the second clause returns GD_NONE either way.
+shared/api/values.lsrk	160	w.sp==0	true	Only gds_write_begin sets w.node, with sp 0, and gds_write_open takes the due node before it pushes a frame. So sp is 0 whenever w.node is set. A hand-built writer with node set below the root is outside the contract.
+shared/api/diagnostics.lsrk	14	total>4294967294	total>=4294967294	The total reaches 4294967294 only when the notes and the request together come near 4 GiB, which needs a byte slice of that size. K slices are u32 (the 4 GiB blocker), and no test can lend one here.
+shared/api/sort.lsrk	33	n>1073741823	n>=1073741823	Telling the two apart takes a keys slice of 2^30-1 items (8 GiB). K slices are u32 and no test can lend one (the 4 GiB blocker).
+shared/api/fields.lsrk	13	at>data.len	at>=data.len	When at equals data.len, data.len-at is 0, below 4, so the second clause returns GD_NONE either way.
+shared/api/fields.lsrk	16	n>data.len-at-4	n>=data.len-at-4	An earlier entry that ends exactly at the stream's end leaves at equal to data.len. The next pass then returns GD_NONE at line 13, as the mutant does at once. The entry sought is returned before this line.
+shared/api/fields.lsrk	73	>=	>	offset+w equals GD_NONE exactly only when the true offset is GD_NONE (an absorbed offset plus zero, or a sum of exactly 2^32-1). The mutant then stores offset+w, which is GD_NONE too.
+shared/api/fields.lsrk	82	x.names_len>0	x.names_len>=0	With no names the stream is empty, so gdsf_entry returns GD_NONE at once and the name stays GD_NONE, as when the branch is skipped.

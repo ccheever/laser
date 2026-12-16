@@ -3,17 +3,22 @@
 ## Implemented scope
 
 K selects workload cells, computes the independent page laws, maintains
-first-write and promotion state, saves old words into borrowed journal
-storage and executes packed and bitmap-driven joins. The timer consumes
+first-write and promotion state, saves complete old poses and stamps
+into typed journal storage and executes packed and bitmap-driven joins. The timer consumes
 one elapsed time per host callback. A capture action orders release and
 capture around a simulation tick. K also supplies forest transforms,
 parent links, movers and the timing schedule for both simulations.
+The CLI retains the measured fields in K-defined rows. K selects the
+first applicable baseline and computes the copy and join comparisons.
 
 In the adapter Rust still owns Sim, checkpoint handles, live component
 columns, the production query traversal, retained page payloads, clocks
 and report formatting. The independent K column and journal replays do
 not replace that engine. No Cargo package at the pin depends on this
 benchmark.
+
+Generated float probes compare arithmetic NaNs by class and all other
+results by bits, including signed zero.
 
 ## Checks
 
@@ -24,10 +29,10 @@ Run `./check.sh k` for the native and Wasm builds plus native replay
 against the committed [vectors](oracle/vectors.txt), with no Rust tree.
 
 For `./check.sh` also set `RUST_TREE` to the Exact3 root above `game/`
-and select its pinned Rust toolchain. The harness records the compiler
-checkout revision and the Rust checkout revision. Supply `LASER_SOURCE`
-if the compiler binary lives outside its build tree, or `K_PIN` for a
-packaged build. For a source archive set `EXACT3_PIN`. Use full Git hashes.
+and select its pinned Rust toolchain. Set `K_PIN` to the compiler's full
+Git hash. The check records that value, the binary hash, the output of
+`rustc --version` and the Rust checkout revision. For a Rust source
+archive set `EXACT3_PIN` to the reference's full Git hash.
 Cargo runs offline and locked. The check compares regenerated vectors,
 runs Lean on both targets, executes optimized native, ASan/UBSan, Pilot
 and Wasm, rejects targeted mutations, and runs the original Rust suites
@@ -41,13 +46,23 @@ refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
 For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 24 --run 'python3 -B oracle/mutate.py'`
+`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
 for each top-level implementation file.
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
 
-The harness and replay contain 748 lines, the adapter contains
-182 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+The [audit response](AUDIT-RESPONSE.md) maps the findings to their tests.
+The original integration counts exclude supplemental tests. A separate
+build returns early from one generated binding at a time and requires a
+passing test to fail with the injected error. Evidence lists the witness
+for each entry.
+
+Clock samples are nonnegative integer nanoseconds converted to f64. The
+direct fold also tests both orders of signed zeros by bit pattern. No
+computed NaN is part of the timing oracle.
+
+The harness and replay contain 1050 lines, the adapter contains
+360 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 
@@ -56,8 +71,9 @@ exclude generated bindings, vectors, TSV files and other build output.
 The table covers the Rust surface, including planned names. Consult the
 [ledger](coverage.csv) for the implemented subset. A planned name alone
 does not imply a callable function. Shared core declarations are vendored
-unchanged. The production modules avoid imports so private types can cross
-the joined source and the same file can build for Wasm.
+unchanged. New numeric rows have one public definition and explicit imports.
+The harness expands them once into the ordered native and Wasm joins,
+which also contain private vendor types.
 
 | Rust module | Rust surface | K counterpart | Owner and lifetime |
 |---|---|---|---|
@@ -75,7 +91,7 @@ the joined source and the same file can build for Wasm.
 | joins | Shape.law, Law(matched, words, pages), Counts(inspected, words, written, marked, prepared), count | gb_join_law, GbJoinLaw, GbCounts, gb_count | K predicts work independently of observed counters. |
 | joins | read, read_each, read_by_hand, read_packed, write, write_each, write_packed | gb_read, gb_read_each, gb_hand, gb_read_packed, gb_write, gb_write_each, gb_write_packed | Borrow pages for each query, edit C only on a write. |
 | joins | Row(shape, rows, write, law, counts, iter, each, hand, packed), measure | GbRow, gb_join_measure | Runner owns packed baselines and times. |
-| main | main (binary) | gb_report | Host prints measurement rows and bars. |
+| main | main (binary) | gb_baseline, gb_prices, GbCopyTime, GbJoinTime | K reads the measured rows in arrival order. Rust lends both buffers and prints the result. |
 
 ## Additional implemented entries
 
@@ -83,6 +99,6 @@ the joined source and the same file can build for Wasm.
 |---|---|---|---|
 | hier | Forest.setup, tick and measure | gb_forest, gb_translate, gb_profile, gb_measured | K requests spawn, parenting, movement, simulation and timing. The host retains the entity handles. |
 | lib | least callback | gb_time, gb_elapsed | K requests one sample at a time and retains the least. |
-| copies | Run.tick, Journal.tick | gb_capture, gb_journal | Host performs ordered capture actions. K writes row and page loans. |
+| copies | Run.tick, Journal.tick | gb_capture, gb_reset, gb_record, gb_journal | K retains row and promotion cursors. The host copies physical pages and holds checkpoints. |
 | joins | rows, read and write | gb_rows, gb_query | K updates matching entries of the borrowed C column. |
 | main | verdict and relative cost | gb_met, gb_bar, gb_added, gb_dearer | Host prints the result. |

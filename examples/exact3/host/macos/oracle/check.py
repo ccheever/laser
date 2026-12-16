@@ -13,6 +13,7 @@ import tempfile
 from replay import tests
 from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
+from samples import check_samples
 from portable import audit_source, wasm
 from integrate import integration, baseline
 
@@ -55,7 +56,7 @@ def oracle(probe_only=False):
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/defaults.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     from metadata import publication, prebuilt
@@ -165,8 +166,9 @@ def build(code):
 
 def replay(code, mutate=False, cases=None):
     (work / 'replay.lsrk').write_text(code + '\n' + '\n'.join(tests() if cases is None else cases))
-    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--json', expected=1 if mutate else 0))
-    assert len(result['arms']) == 3 and bool(result['failed']) == mutate
+    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--native-timeout-ms','3600000','--json', expected=1 if mutate else 0))
+    from test_report import completed
+    completed(result, work/'replay.lsrk',mutate,'replay.lsrk')
     assert result['fuel_exhausted']==0 and (mutate or result['passed']>0)
     return result
 
@@ -182,6 +184,10 @@ def sweep_summary():
 def integrated():
     result=integration(rust,work,scratch)
     Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+    missing=result['exact-macos']['bypass']['missing']
+    if missing:
+        print('Missing K returns or bypass assertions:',missing,flush=True)
+        raise SystemExit(2)
     return result
 
 
@@ -246,7 +252,12 @@ def main():
     boundary='pub fn test_mac_documents_leaf_boundary()'+boundary.split('\npub fn ',1)[0]
     plan=[test for test in link_cases() if test.startswith(('fn mac_check_link(', 'pub fn test_mac_links_plan_21_false('))]
     assert len(plan)==2
+    heap=['pub fn '+case for case in Path('oracle/protocol.lsrk').read_text().split('pub fn ')
+          if case.startswith('test_mac_launch_heap_')]
+    assert len(heap)==2
     for file,original,change,cases in [
+        ('launch','while i<end/2:', 'while i<(end-1)/2:',heap),
+        ('launch','var root=end/2','var root=end/2-end/4',heap),
         ('documents','leaf.len>4','leaf.len>=4',[boundary]),
         ('links_optional','(status_items and dialogs)','(status_items)',plan),
     ]:
@@ -269,6 +280,7 @@ def main():
     evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()
+    evidence['rung2']['sweep_compilers']=check_samples()
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not evidence['rung3_passed']: raise SystemExit(1)

@@ -17,6 +17,29 @@ for name,ans in [('kept_names','vec![]'),('check','vec![]'),('source_use','None'
     pattern=rf'(pub(?:\(crate\))? fn {name}\(.*?\).*?\{{)'
     impl,n=re.subn(pattern,r'\1\n    if crate::skip("'+name+'") {return '+ans+'}',impl)
     assert n==1
+# Faults at the K call itself, independent of the function-entry controls.
+append = 'fn append(&mut self, path: &Path) {'
+commit = 'assert!(id >= 0, "source paths exceed a K loan");'
+order = 'io.order.resize(io.cursor[1] as usize, 0);'
+sorted_ids = 'assert_eq!(n as usize, io.cursor[1] as usize);'
+assert all(impl.count(site) == 1 for site in (append, commit, order, sorted_ids))
+impl = impl.replace(append, append + ' if crate::skip("skip_path") { return; }')
+impl = impl.replace(commit, commit + ' if crate::skip("replace_path") { self.cursor = [0, 0]; }')
+impl = impl.replace(order, 'if !crate::skip("skip_order") { ' + order)
+impl = impl.replace(sorted_ids, sorted_ids + ' if crate::skip("replace_order") { io.order.reverse(); } }')
+collect = "let status = cli_k::cli_grant_collect("
+published = "self.lits.truncate(cursor[1] as usize);"
+assert impl.count(collect) == impl.count(published) == 1
+impl = impl.replace(collect, 'if crate::skip("skip_collect") { return None; } ' + collect)
+impl = impl.replace(published, published + ' if crate::skip("replace_collect") { self.lits.clear(); }')
+assert impl.count("let n = cli_k::cli_grant_publish(")==1
+impl=impl.replace("let n = cli_k::cli_grant_publish(",
+                  'if crate::skip("skip_publication") {break 0;} let n = cli_k::cli_grant_publish(')
+assert impl.count("if n == -5 {")==1
+impl=impl.replace("if n == -5 {", 'if crate::skip("replace_publication") && n > 0 {rows[1]^=1;} if n == -5 {')
+walk='let length = cli_k::cli_grant_walk(roots, &ends, &mut order).unwrap();'
+assert impl.count(walk)==1
+impl=impl.replace(walk, 'let length = if crate::skip("skip_walk") {0} else {cli_k::cli_grant_walk(roots, &ends, &mut order).unwrap()}; if crate::skip("replace_walk") {order.sort();}')
 Path('ported.rs').write_text('use crate::cli_k;\n'+impl)
 Path('ported/literals.rs').write_text('use crate::cli_k;\n'+(here/'adapter/literals.rs').read_text())
 Path('app_link.rs').write_text((here/'adapter/link.rs').read_text()+(here/'adapter/reader_link.rs').read_text())
@@ -61,3 +84,4 @@ Path('entries.rs').write_text(skip+"""
 fn classify(name:&std::ffi::OsStr, depth:usize, directory:bool)->i32 {
 """+fragment+'\n    9\n}\n')
 shutil.copyfile(here/'entries_cases.rs','entries_cases.rs')
+shutil.copyfile(here/'account_cases.rs','account_cases.rs')

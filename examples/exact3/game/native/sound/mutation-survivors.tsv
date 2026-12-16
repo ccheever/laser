@@ -1,0 +1,5 @@
+file	line	change	reason
+device.lsrk	16	< to <=	At equality the same frame and channel counts are multiplied on both paths.
+handoff.lsrk	5	true to false	The count flag selects the reader error reason. This function discards that local reason and returns zero on either error.
+handoff.lsrk	12	<= to <	Equal cursors give a zero difference and stride one. At a difference of two the fallthrough computes 2 minus 1, also one.
+platform.lsrk	17	0 to 1	Every valid message assigns the first copy result before reading n. An unknown stage returns immediately.

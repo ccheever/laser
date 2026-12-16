@@ -9,7 +9,7 @@ def execute(root,work,laser,run,record,data):
         record['vectors'][key]=record['vectors'].get(key,0)+1
     record['owner_assertions']=native.check_owner(work,laser,data,run)
     labelled={'portable':replay.source(data),
-              'admission':join.admission()+'\n'+replay.tests(data,['admit'])+'\n'+join.read('oracle/admission_private')}
+              'admission':join.admission()+'\n'+replay.tests(data,['admit'])+'\n'+join.read('oracle/admission_private')+'\n'+replay.diagnostics()}
     for name,source in labelled.items():
         path=work/(name+'_tests.lsrk')
         path.write_text(source)
@@ -34,16 +34,17 @@ def execute(root,work,laser,run,record,data):
         ('seek','pool:, kind: 4, cursor: 0','pool:, kind: 3, cursor: 0'),
         ('skip','return (flags & 32)==0','return (flags & 32)!=0'),
         ('revision','if array>last:', 'if array>=last:'),
+        ('revision','loan[1]=catalogue[at+1]', 'loan[1]=catalogue[at]'),
         ('header','if live: return 1','if live: return 0'),
         ('name','index>=3 and index<13','index>3 and index<13'),
         ('turn','if row.seen==0:', 'if row.seen==1:'),
         ('admit','ins.op==35','ins.op==36')]:
         if family=='turn':
-            source=join.read('types')+'\n'+join.read('identifiers')
+            source=join.shared(registry=False)+'\n'+join.read('identifiers')
         elif family=='admit':
             source=join.admission()
         else:
-            source=join.read('types')+'\n'+join.portable()
+            source=join.shared(cursor=False)+'\n'+join.portable()
         assert source.count(before)==1,(family,before)
         path=work/'seed.lsrk'
         path.write_text(source.replace(before,after)+'\n'+replay.tests(data,[family]))

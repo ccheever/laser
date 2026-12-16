@@ -1,0 +1,27 @@
+     Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3eb044ba5511cc2c/out/omitted-3eb044ba5511cc2c)
+
+running 21 tests
+test release_publications_keep_every_byte ... FAILED
+test release_recorder_changes_only_selected_rows ... FAILED
+
+failures:
+
+---- release_publications_keep_every_byte stdout ----
+
+thread 'release_publications_keep_every_byte' (1699928) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/apple-tabs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- release_recorder_changes_only_selected_rows stdout ----
+
+thread 'release_recorder_changes_only_selected_rows' (1700068) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/web-fixture
+
+
+failures:
+    release_publications_keep_every_byte
+    release_recorder_changes_only_selected_rows
+
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.25s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`

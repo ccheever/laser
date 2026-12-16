@@ -15,7 +15,7 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 
 | Rust public path | K counterpart | Sole owner |
 |---|---|---|
-| VERSION, grammar, operation | XCLI_VERSION, grammar, operation | Catalog publishes immutable data and borrows rows by offset |
+| VERSION, grammar, operation | build metadata, XCLI_GRAMMAR, xcli_operation | Catalog publishes immutable data and borrows rows by offset |
 | table::{HOSTS, GLOBAL_FLAGS, GLOBAL_REFUSALS, BUDGET, OPERATIONS} | XcliGrammar.hosts, global_flags, global_refusals, budget, ops | Catalog freezes the ordered lists and dispatch ordinals |
 | spec::{Budget, FlagSpec, ArgSpec, TargetSpec, OpSpec} | XcliBudget, XcliFlag, XcliArg, XcliTarget, XcliOp | Grammar holds texts and optional XcliBounds |
 | spec::ArgKind::{String, Path, Integer}, word | XcliArg.kind, word family 0 | Spec maps zero-based tags to immutable bytes |
@@ -31,7 +31,7 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 | parse::{refusal, help_fix, nearest, unknown_verb, parse} | refusal, help_fix, nearest, unknown_verb, parse | Parser owns edit distance, flags, args, request or ordered diagnostics |
 | ops::{target_at, session_unavailable} | target_at, session_unavailable | Parser selects the last target and produces a typed non-Unix refusal |
 | build_why::{revision, why} | revision, why | Release owns pin selection and build or session routing |
-| run, run_os, main | run, run_os, main | Process owns decoded arguments, clock, dispatch and receipt |
+| run, run_os, main | xcli_os_args, xcli_invoke, xcli_receipt_input, xcli_finish | Process owns decoded arguments, clock, dispatch and receipt |
 | public_location, internal, panic_record | public_location, internal, panic_record | Process owns path masking and diagnostic construction, host supplies panic payload |
 | build_signing_unavailable | signing_unavailable | Release owns host diagnostic |
 | output_failed, emit, render::envelope | output_failed, emit, render | Process owns stream, rendering, retry and exit. Host writes and flushes |
@@ -51,13 +51,40 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
+The [feedback group](feedback/README.md) owns redaction and URL filtering.
+
+The [launch group](launch/README.md) controls startup, sibling tools, static web
+and the resident session. Launch adapters live in the scratch binary. The
+library lends the same generated bindings to both entry points.
+
+The [process group](process/README.md) owns terminal envelope rendering,
+including the receipt input and diagnostic tree. K also constructs the panic and stream failure records. K controls printing through flush and failure. K now schedules invocation and projects the receipt, verdict and next commands. Rust lends handles and constructs the public types.
+
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
 parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing, both schemas, diagnostic explanation and table generation.
 [Fix](fix/README.md) projects decided items into rows, counts, artifacts,
-JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments,
+JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays, normalizes alternate forms, reports field errors,
 orders nested edits, groups aliases, checks metadata and plans edits.
 K controls sibling creation,
-write progress, the final revision check and cleanup. Rust supplies dispatch, OS access and the unported handlers. The manual
+write progress, the final revision check and cleanup. [Admission](admission/README.md)
+owns formatter decisions, diagnostic ranges, atomic file effects,
+check input selection, bounded reads, the editor buffer decoder,
+admission guidance, host finding order, module creation and inspection.
+It also projects compiler diagnostic messages, ranges and typed holes
+and constructs the final check result. [Release](release/README.md)
+validates replay commands and constructs the next commands for
+verification and wait results. K also chooses the toolchain operation,
+trust anchor, update refusals and stale-head warning. K selects Unix
+revisions and routes and renders build explanations. K requests host
+facts and constructs setup results and signing guidance. Push uses
+K to validate profiles, order reads and check both types of receipt.
+K requests the fault and archive in sequence, checks both digests,
+resolves sites with Delivery and builds each frame or refusal.
+K orders the migration walk and composes the stability inventory,
+platform policy and checklist. Contract provides the workspace
+and source migration calls.
+Contract still supplies the actual formatting pass. Rust supplies
+dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
 table.rs suite. It also tests host admission, fixtures and handlers
 owned by other groups. The caller supplies valid typed OpSpec fields,
@@ -94,17 +121,39 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   makes the command fail even if stock and adapter agree. See
   [joined.json](joined.json), [manual and integration evidence](evidence.json),
   [parser evidence](parse/evidence.json), [catalog evidence](catalog/evidence.json)
-  and [fix evidence](fix/evidence.json).
+  [fix evidence](fix/evidence.json), [admission evidence](admission/evidence.json)
+  [release evidence](release/evidence.json) and the
+  [update comparison](release/update-comparison.json) and the
+  [build explanation comparison](release/why-comparison.json) and the
+  [host setup comparison](release/setup-comparison.json) and
+  [push study](release/push-comparison.json) and
+  [symbolication study](release/symbols-comparison.json) and
+  [migration study](release/migration-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
 * Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,397 lines
-under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
-parse/oracle/adapter/. Catalog has 1,193 lines of harness
-and 276 lines of adapter. Fix adds 2,674 harness lines and 907 adapter
-lines. These counts exclude generated bindings and
+The following counts include the harness, benchmarks and integration
+drivers under each oracle directory. The adapter column counts handwritten
+Rust in its adapter subdirectory, including probes.
+
+| Directory | Harness lines | Adapter lines |
+|---|---:|---:|
+| Root | 1,683 | 319 |
+| parse | 1,495 | 352 |
+| catalog | 1,193 | 276 |
+| fix | 4,244 | 1,256 |
+| admission | 5,051 | 1,412 |
+| release | 5,125 | 1,426 |
+| process | 1,710 | 710 |
+| launch | 1,329 | 543 |
+| feedback | 1,513 | 579 |
+| Shared tests and driver | 1,190 | 0 |
+
+The module
+schema provider supplies another 313 lines of borrowed adapter code.
+The delivery provider supplies 78 lines for the typed site loan.
+These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

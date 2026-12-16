@@ -282,16 +282,8 @@ def audit():
         known = {tuple(row[:4]) for row in list(csv.reader(stream, delimiter='\t'))[1:] if row[4]}
     seen = set()
     for module in ('cap', 'excerpt', 'diff'):
-        path = work / (module+'-audit.tsv')
-        path.unlink(missing_ok=True)
-        command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-                   'exec "$LASER" test '+module+'_test.lsrk')
-        run(2, 'audit_'+module, ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2',
-            '--max', '40', '--seed', '1', '--timeout', '180', '--out', path, '--run', command],
-            cwd=root, audit=True)
-        entry = evidence['rungs']['2'][-1]
-        if not path.is_file():
-            raise RuntimeError('missing audit output for '+module+': '+clean((work/('audit_'+module+'.log')).read_text(errors='replace')[-1000:]))
+        import samples
+        path, _, entry = samples.sample(module,root,oracle,run,evidence,clean,audit=True)
         with path.open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
         entry['seeded'] = len(rows)
@@ -299,8 +291,10 @@ def audit():
         entry['timeouts'] = [r for r in rows if r['result']=='timeout']
         entry['survivors'] = [r for r in rows if r['result']=='SURVIVED']
         seen.update((r['file'],r['line'],r['was'],r['became']) for r in entry['survivors'])
-        if len(rows) != 40 or entry['refused_count']+len(entry['timeouts'])+len(entry['survivors']) != 40:
+        if len(rows) != 40 or entry['refused_count']+len(entry['survivors']) != 40:
             failures.append('incomplete mutation audit for '+module)
+        elif {r for r in seen if r[0]==module+'.lsrk'} == {r for r in known if r[0]==module+'.lsrk'}:
+            samples.retain(path,entry,evidence)
         print(module, entry['refused_count'], 'refused,', len(entry['timeouts']), 'timeout,',
               len(entry['survivors']), 'survived')
     for fault in sorted(seen-known):
@@ -380,7 +374,7 @@ def current_paths():
             if (Path(fresh)/joined).read_bytes() != (artifacts/built).read_bytes():
                 return False
     return all((driver/'adapter/directory'/f).read_bytes()==(artifacts/'cli_fs'/f).read_bytes()
-               for f in ('mod.rs','host.rs'))
+               for f in ('mod.rs','host.rs','walk.rs'))
 
 
 def integrate(groups='render'):
@@ -415,6 +409,7 @@ def integrate(groups='render'):
         required |= expected('tests/it/midi.rs','midi')
     if 'paths' in groups.split(','):
         required |= expected('tests/it/sdk_root.rs','sdk_root')
+        required |= expected('tests/it/asset_paths.rs','asset_paths')
     evidence['required_cases']=sorted(required)
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
@@ -440,7 +435,7 @@ def integrate(groups='render'):
         entry['fmt_direct'] = len(re.findall(r'^test fmt::\w+ \.\.\. ok$', output, re.M))
         entry['unsaved_direct'] = len(re.findall(r'^test unsaved::\w+ \.\.\. ok$', output, re.M))
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
-        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest'):
+        for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest', 'account_cli', 'midi', 'grants::literals::tests'):
             entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
         passed=set(re.findall(r'^test (\S+) \.\.\. ok$',output,re.M))
         entry['missing_cases']=sorted(required-passed)
@@ -481,6 +476,9 @@ def main():
     if not any(k.startswith("build_") for k in failures):
         sweep()
     wasm()
+    if not failures:
+        from audit_gate import before_audit
+        before_audit()
     mutate()
     audit()
     if not group_only and not any(k.startswith("build_") for k in failures):

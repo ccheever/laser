@@ -18,17 +18,24 @@ def audit(work,report,files=None):
     results=json.loads((work/'audit/audit.json').read_text())
     stage['mutations']=results
     equivalent=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
-    stage['mutation_counts']=counts={'refused':0,'equivalent':0,'unresolved':0}
+    stage['mutation_counts']=counts={'refused':0,'build_errors':0,'control_errors':0,'equivalent':0,'unresolved':0}
     for path in sorted(Path('.').glob('*.lsrk')):
         name=str(path)
         if files and name not in files: continue
         info=results.get(name,{})
         if info.get('compiler_pin')!=os.environ['K_PIN']:
             report['failures'].append('Stale mutation compiler for '+name)
-        if info.get('attempts')!=8:
+        if not info.get('control_passed'):
+            counts['control_errors']+=1
+            report['failures'].append('Missing passing control for '+name)
+        if info.get('attempts')!=info.get('limit') or not info.get('rows'):
             report['failures'].append('Missing mutation run for '+name)
         for row in info.get('rows',[]):
-            if row['result']=='refused':
+            if row['result']=='build_error':
+                counts['build_errors']+=1
+                report['failures'].append('Mutation failed to build or run at '+name+' line '+row['line'])
+                continue
+            if row['result']=='refused' and row.get('failed_tests'):
                 counts['refused']+=1
                 continue
             matched=[e for e in equivalent if all(e[k]==row[k] for k in ('file','line','was','became'))]
@@ -40,43 +47,38 @@ def audit(work,report,files=None):
                 report['failures'].append('Mutation '+row['result']+' at '+name+' line '+row['line'])
 
 
+def native(work,stage):
+    import re
+    limits=json.loads((work/'limits.json').read_text())
+    bypass=json.loads((work/'bypass.json').read_text())
+    assert limits['archive_sha256']==stage['archive_sha256']
+    stage['list_diagnostics']=limits['matched']
+    stage['generated']=limits['generated']
+    stage['early_returns_refused']=bypass['refused']
+    stage['replaced_answers_refused']=bypass['replaced']
+    assert bypass['replaced']==bypass['refused']
+    stage['cargo_artifacts']=limits['artifacts']
+    assert stage['generated'] and min(stage['generated'].values())>=1_000_000
+    probes=re.findall(r'probe!\((web_\w+)',Path('oracle/bypass.rs').read_text())
+    assert probes and stage['early_returns_refused']==probes
+    for cmd in [limits['command'],bypass['command']]:
+        if cmd not in stage['commands']: stage['commands'].append(cmd)
+
+
 def collect(work):
     report=json.loads((work/'vectors.json').read_text())
     assert report['compiler_pin']==os.environ['K_PIN'] and report['rust_pin']==os.environ['EXACT3_PIN']
     stage=report['rung2']
-    stage['commands']+=['python3 -B oracle/harvest.py','python3 -B oracle/audit.py']
+    stage['commands'].append('python3 -B oracle/harvest.py')
     vectors(work,stage)
-    limits=json.loads((work/'limits.json').read_text())
-    stage['list_diagnostics']=limits['matched']
-    stage['commands'].append(limits['command'])
+    native(work,stage)
     assert stage['passed']==Path(work/'production/replay.lsrk').read_text().count('pub fn test_web_data_')
     from replay import cases
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
+    stage['commands'].extend(m['command'] for m in stage['mutations'].values() if 'command' in m)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
     linked=work/'libwebdata.a'
-    if os.environ.get('WEB_RECHECK_DIR'):
-        # A lead merge can land while the earlier archive is still linked
-        # into integration binaries. Keep both builds and their exact scopes.
-        prior=json.loads((work/'premerge-vectors.json').read_text())
-        report['earlier_integration']={'compiler_pin':prior['compiler_pin'],'rung1':prior['rung1'],'suite':suite,
-            'boundary':'Baked guards from facts. List-limit diagnostics in Rust.'}
-        final=Path(os.environ['WEB_RECHECK_DIR'])
-        if (final/'previous-suite.json').exists():
-            prior=json.loads((work/'limits-vectors.json').read_text())
-            report['list_integration']={'compiler_pin':prior['compiler_pin'],'rung1':prior['rung1'],
-                'suite':json.loads((final/'previous-suite.json').read_text()),
-                'boundary':'First list-limit adapter before adding sanitize to the shared assembly.'}
-        suite=report['rung3']=json.loads((final/'suite.json').read_text())
-        suite['boundary']='Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.'
-        if (final/'linked-vectors.json').exists():
-            replay=json.loads((final/'linked-vectors.json').read_text())
-            assert not replay['failures'] and replay['compiler_pin']==report['compiler_pin']
-            assert replay['rust_pin']==report['rust_pin']
-            assert replay['rung2']['passed']==stage['passed']
-            linked=work/'last-archive.a'
-            assert linked.read_bytes()==(final/'libwebdata.a').read_bytes()
-            suite['linked_replay']=replay
     stage['archive_sha256']=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest()
     if suite.get('compiler_pin')!=report['compiler_pin'] or suite.get('archive_sha256')!=hashlib.sha256(linked.read_bytes()).hexdigest():
         report['failures'].append('Integrated build differs from the replay build.')

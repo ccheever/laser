@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+tokens.lsrk	29	1	cl_dr_match(text:,r: piece,keys:,slots:,hit:)	true	refused	21	if cl_dr_match(text:,r: piece,keys:,slots:,hit:): return 1
+tokens.lsrk	45	1	<	<=	refused	2	for i in 0..<meta.len/3:
+tokens.lsrk	56	1	not	(removed)	refused	21	if not keep and (left or not stale or not fonts):
+tokens.lsrk	76	1	prefix>2147483647 or prefix>ids.len or prefix>hit.len	true	refused	21	if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+tokens.lsrk	88	1	or	and	refused	14	if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
+tokens.lsrk	95	1	(tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i)	false	refused	23	if (tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i): return 18446744073709551615
+tokens.lsrk	120	1	not	(removed)	refused	23	if not keys.push(r): return false
+tokens.lsrk	142	1	used>=edges.len/2	false	refused	22	if used>=edges.len/2: return CL_NONE

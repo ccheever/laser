@@ -774,7 +774,7 @@ the effect of reusing the prepared artifacts across these edits.
 
 ## Integrated costs after editing
 
-[observed] The [26 workloads](bench.json) use 21 timed triples each
+[observed] The [26 workloads](pre-seams-bench.json) use 21 timed triples each
 and a separate 21 allocation triples each. For the public comparisons
 the reference is the unmodified release crate and the alternative
 is the same caller linked with the experimental K bodies. They use
@@ -860,7 +860,7 @@ alloc in the profile driver fixed the build. An exploratory metadata
 check also reproduced E0463 with a guessed deps directory. The committed
 driver reads the actual Cargo artifact paths.
 
-[The follow-up](cow-profile.json) compares stock, the integrated adapter,
+[The follow-up](pre-windows-cow-profile.json) compares stock, the integrated adapter,
 a candidate that provides a full destination immediately and a second
 stock run. Only the order of allocation changes. It calls the same
 verified K body and checks the same UTF-8 result and borrowed or owned
@@ -1056,3 +1056,360 @@ gives the exact guard and a small reproducer.
 carry a 64-bit source origin between chunks. Stress boundary histories,
 poll charges, late invalid input, cancellation and rollback before
 timing it. No change to the language is needed to try that protocol.
+
+## Update 6. Flow cells and paint ends
+
+[observed] The flow cell seam was the largest at 10,130 lines.
+Those are dependent files, with overlap across seams. Only the
+337-line ends module is the first adoption target. The paint group
+had no separate lane. The new shared slot adds a checked position to
+the compact cell. The K cursor requests a cell and, when needed, a
+trim table lookup. It preserves original fit, hyphen, position and
+charge across polls. Rust converts the requested row and provides
+the existing PreparedRef lookup. No paragraph-wide copy occurs per
+poll. Published phase and optional hyphen are projected into PaintJob.
+Storage for the input Flow and its typed payloads still belongs to
+the flow group.
+
+Predeclared comparison on 335a4d45. Repeat the existing 26 workloads,
+including layout and paint_lines. Add four paint passes over the
+same prepared paragraph with 512 interleaved spaces and out-of-flow
+boxes, from the unchanged worst-case test. Compare the complete
+line dump before timing. Keep the same 21 alternating triples, meter
+and decision rule. The targeted case includes public layout and line
+emission. It cannot isolate native call overhead.
+
+[observed] The original shared build rejected mixed shift and equality
+precedence with LSR0010. Parenthesizing the shifts fixed it. The engine
+Wasm build then refused "Wasm Arena, Pool and Handle values must stay
+inside a call". Borrowing functions stay public to siblings and private
+inside the flattened program. The first sibling verification said
+"could not prove imported te_slots_at requires at call site". The test
+now checks the actual length after the borrowed appends before each
+lookup. All checks on the shared module then passed on both targets.
+The unmodified paint suite passed with the typed cursor. Returning
+before te_end_tick and replacing a successful charged step with zero
+each independently failed the original paint-bound assertion.
+
+[observed] [Raw paired results](seams-bench.json) on the shared machine
+(load averages 117.83 and 86.79 at the ends) retained the full
+2,194-line layout dump. Stock Rust and the K adapter also matched on
+the additional prepared end-walk output.
+
+| Trial | Rust ns | K path ns | Paired change, 5th / median / 17th (%) | Control median (%) | Peak requested bytes, Rust / K |
+|---|---:|---:|---:|---:|---:|
+| 512 places | 104,417 | 166,958 | 4.77 / 61.30 / 122.22 | -0.84 | 145,888 / 145,888 |
+| Paint | 7,558,542 | 10,108,625 | 33.17 / 53.62 / 70.56 | -10.68 | 157,280 / 157,330 |
+| Full layout | 11,653,125 | 18,932,500 | 49.54 / 69.09 / 91.79 | 2.58 | 292,348 / 317,644 |
+
+[inferred] Keep shipping Rust. Per-read requests mean several calls
+per charged step. Replacing the Rust projection with a K-held flow
+would let a single call run to its budget. Keep the unchanged
+per-poll read assertion as the guard against batching too far.
+No new language feature is needed for the current cell loan.
+
+[observed] Update 6 checks the shared cell module and the edited
+paint file with eight sampled mutations each. All 16 were rejected.
+The earlier paint survivor belongs to the earlier file only. The
+unchanged files retain their earlier samples and compiler history.
+
+## Shared storage and callbacks on 335a4d45
+
+[observed] The ranking counts 29 distinct files and 14,737 lines once
+across all dependencies. Summing across interfaces would count some
+callers many times. The paint end walk is the only new ownership
+promotion. The import tests exercise the remaining interfaces before
+their callers migrate. A passing import test cannot show what a Rust
+caller did with an answer. [The run history](shared/checks.tsv) records
+the committed steps. [Stable exports](EXPORTS.md) fix each public layout.
+
+| Consumer | K state or operation | Ownership check and cost to investigate |
+|---|---|---|
+| Flow | Source and style columns | Ordered adjacent bytes, empty source ranges, wide lookup before narrowing. Compare the extra row width with compact identity flow. |
+| Bidi | Resolved rows and explicit status stack | Preserve original class, protect the base entry, close an isolate through nested overrides. Measure links on the paragraph fast path. |
+| Preparation | Core loans and break table | Refuse a new loan after detach. Exactly one final release. Compare the saved lookahead IDs and binary search with the compact Rust points. |
+| Shaping | Wait state and safety words | Refuse mismatched, duplicate and cancelled completion. Check truncated tails, all-safe semantics and high indices. Measure allocation for the mixed case only. |
+| Itemization | Run intervals and boxes | Gaps miss, empty boxes close, overlap is refused. A caller must supply the current open parent. Keep the original parent ID across the edit. |
+| Work | Poll residue and page retirement | Charge once and resume after the yield. Preserve 256-row parts, empty tails and acknowledgements by slot even for repeated IDs. |
+| Paint | Line spans, phase handoff and maps | Seal the placement span before lookup. Keep glyph ownership in layout. The two digital trees consume key bits in insertion order. Measure pointer chasing against HashMap on sparse and deep lines. |
+| Items | Nominal TeItem and TeAtomicCell rows | Refer directly to the original type definitions. Check the scalar, empty-inline flag and atomic range. Count any table copies before replacing the paged owner. |
+| Selection | Discretionaries, search and exclusions | Preserve the terminal exception, forced prefix and exact measurement pair. Check selector ordering, pending tabs and full-width bands. Measure callback traffic with a real shaper. |
+| Line breaking | Visible byte map and CJ policy | Reject an interior segmentation offset. Test both strict modes. Retain the original byte for each kept cell. Measure projection on omitted places. |
+| Editing | Cache keys and source pieces | Use exact canonical equivalence classes for restart state. An epoch mismatch prevents reuse. Test the first deepest cut, including a closing edge. Check retention through rollback before replacing Rc. |
+| Walking | Range visitor | Publish once and keep the first inexact observation. Keep layout's arithmetic for height. Compare callback and metrics-only paths. |
+| Scan | Immutable UTF-8 snapshot | Check epoch, length and bytes on renewal. The snapshot costs a full copy and renewal costs a full scan. Do not put this in a per-cell poll. |
+
+[inferred] A producer can replace an allocation only after its staged
+caller demonstrates a release and a refused or cancelled operation.
+The external protocols still need the owning crate. Per-invocation K
+arenas do not hold host objects between Wasm calls. The map keys,
+shape replies and core IDs refer to owner tables. Reusing IDs without
+retaining the matching table would invalidate those protocols.
+No speed or memory claim applies to an unpublished caller path.
+
+### Sub-RFC D. Propagate a field guard through a sibling call
+
+**Type** RFC · **Status** Draft · **Systems** Verification, Modules
+**Author** Codex · **Date** 2026-12-15
+
+[observed] The mutable import in [change.lsrk](oracle/imports/change.lsrk)
+now checks on native64 and wasm32. Update 6 supplies the record edit in
+sub-RFC A. Explicitly importing TeEndCursor from its defining sibling
+also resolved LSR0203 in the paint handoff test. The smaller [field
+guard example](BLOCKERS.md#friction) still reports a counterexample.
+A fresh Counter, guarded immediately before charge, should satisfy
+the upper bound on its steps.
+
+[inferred] Use the proof of a dominating check of a scalar projection
+at the entry to a borrowed call. Invalidate it on a write through any
+possible alias or a call with unknown effects. Keep the runtime guard
+when there is no proof. Test the direct example and a variant that
+stores 256 before the call. The first should lose the redundant check.
+The second must fail before editing. Compare emitted checks and
+runtime cost with an equivalent Rust precondition. For the current
+Work implementation u8 already represents the entire valid domain.
+
+### Failed attempts and follow-up checks
+
+[observed] Two faults on lines 15 and 28 of prepared_refs.lsrk first
+reported `timeout` at 90 seconds. Both use a disjunction or conjunction.
+The identical seed with a 420-second limit refused all five. The
+unchanged test alone took 155 seconds on the retry. The original
+timeout supplies no evidence of refusal.
+
+The first mutation sample found the following gaps. Keep the original
+tests and add the distinguishing cases before repeating the sample.
+
+| Module | Change accepted initially | Additional case |
+|---|---|---|
+| breaks | Disable the u32 byte bound | Submit 2^32 to an empty table so ordering cannot reject the wrapped byte. |
+| item_rows | Refuse flag 1 | Insert an empty inline with that legal flag. |
+| balance_poll | Permit equal endpoints in the precondition | Reject empty or reversed requests in the operation before attaching a pending job. The forced-prefix contract stays in place. |
+| alignment_map | Allow a lookup at the length | Query an uninitialized group table. |
+| piece_map | Allow descent to the length | Present a child link equal to the arena length. Check rejection without growth. |
+
+[observed] The repeated [copy profile](pre-windows-cow-profile.json) compared 271
+dirty and 271 clean cases. Eager allocation reduced median time against
+the K path by 27.56% on dirty input and increased it by 4.13% on clean
+input. The clean peak rose from zero to 6,274 requested bytes. Both
+K variants were slower than stock Rust. Keep the lazy path for these
+experiments. The laboratory was shared and the control timings vary.
+The next integrated trial should hold layout data in K for an entire
+poll, then rerun the unchanged ownership checks, role-matched Rust and
+the shipping path. The lane rule leaves Astra 6.3, Fable and Neon open.
+
+## Dependency refresh after the 24 publications
+
+[observed] Merge f7dc4617b0 brought snapshot 007 and the layout
+owner's updated paragraph allocator and schema. All three base
+implementations and the license still match 005, 006 and 007. The
+engine carries snapshot 007 unchanged. All 35 vendored K files matched
+their owners. The two changed layout files add the accepted-root record
+and retain a dense allocation hint with a heap for fragmented storage.
+Layout's host shaper operations remain private.
+
+[observed] [The publication builds](shared/checks.tsv) use the sources
+available at each commit. Their final entry has 1,402 symbols and
+1,373 approved and 829 residual sites per target. After refreshing
+dependencies the [joined build](shared/evidence.json) has 1,404 symbols,
+1,389 approved and 876 residual sites per target. The native and wasm32
+sibling suites each retain 25 tests. This refresh changed no engine K
+implementation or sibling test. The engine samples are preserved.
+The layout owner maintains its own mutations.
+
+[observed] Repeat the original 27 workloads with the refreshed paragraph
+owner. The [earlier run](seams-bench.json) and [refreshed run](pre-windows-bench.json)
+agree on all stored output hashes for layout, phase one and preparation.
+The output check also compares the stock and integrated 512-place lines
+before timing. Load averages at the start and end of the rerun were
+128.58 and 133.43.
+
+| Trial | Rust ns | K path ns | Paired change, 5th / median / 17th (%) | Rust control median (%) | Peak requested bytes, Rust / K |
+|---|---:|---:|---:|---:|---:|
+| 512 places | 103,375 | 166,792 | 29.08 / 60.70 / 66.07 | 0.44 | 145,888 / 145,888 |
+| Paint | 6,241,000 | 9,413,583 | 4.59 / 52.29 / 168.80 | -2.84 | 157,280 / 157,330 |
+| Full layout | 11,137,875 | 15,679,750 | -24.91 / 52.27 / 117.61 | -13.72 | 292,348 / 317,644 |
+
+[inferred] Noise spans both directions for the full layout and the
+control. The extra 25,296 requested bytes persist. The focused result
+still shows a time regression, even with equal peaks. There is no
+evidence for adopting the port or attributing a speed improvement to
+the refreshed allocator.
+
+## Update 7. Native text windows and page transfers
+
+[observed] The old owner accepted one immutable loan and retained
+the complete answer before readout. Its binding refuses more than
+i32::MAX bytes. A plain slice also has a finite length field. Passing
+a usize in place of the cursor alone would still leave a narrow loan
+and a narrow buffer holding eight words per opportunity.
+
+[decision] Keep the immutable str alive at the Rust interface and
+lend K up to 4,096 bytes from its requested position. Carry absolute
+positions in u64. The [K scanner](core/windows.lsrk) owns the
+classification pass, scalar cursor, pending work, lookahead, strictness
+requests, completion and output counts. It stops before a scalar
+that might cross a nonterminal window. Each renewal starts at the
+first unconsumed byte. This can repeat at most three undecoded bytes
+per renewal. When ASCII preflight spans loans, K requests an explicit
+rewind. Work starts after the classification decision. A CR on the
+last byte of a chunk suppresses the following LF exactly once.
+
+The token queue keeps two successors and an open last token. A mark
+or joiner can change the open token. Each new base closes one token.
+At end of input each pass consumes one slot, so three passes suffice.
+A CSS strictness response after a suspension reuses the paid scalar.
+The adapter lends space for 264 words. It moves complete rows directly
+to the return Vec. The only staged result is private to that call.
+The [old session](core/scan_owner.lsrk) remains useful as an independent
+check of rollback and explicit release. The published immutable-copy
+interface remains useful for bounded sources that lack a stable borrow.
+
+[observed] The [repacked vectors](window-replay.json) reuse the
+recorded Rust answers without computing a boundary in the harness.
+The 1,611 source cases produce 2,479 executions, including 868 extra
+line-offset projections for initially empty histories. Every batch runs
+on optimized native, ASan/UBSan, Pilot and wasm32. The simulator uses
+97 input bytes and 64 output words. The [generator](generated.json)
+varies loans from 4 to 20 bytes and fits one opportunity per output
+loan. Line scans use a virtual origin of 4,294,967,295. The generated
+valid cases cover grapheme offsets, line offsets and history rows.
+The CSS comparisons use the recorded token traces. All four modes
+reject malformed data. This checks the arithmetic at large positions
+without proving the cost of allocating a multi-gigabyte result.
+
+[decision] In [work](core/work.lsrk), keep the number of pages
+remaining and the partially paid cost of the next transfer in K.
+At a checkpoint the charged prefix survives, even when the final
+charge itself crosses 256. The next call can grant a transfer with
+zero further charge. Gather includes the tail and discard leaves it
+for the normal Rust drop. K reduces the wide chunk charge by 256
+before adding the residue. The older count and index representation
+for generic Parts still has u32 limits. Only the producer can supply
+the typed payloads and destructors needed to remove the Rust pages.
+
+### Failed and inconclusive checks on 3214567e
+
+[observed] The first short-output test tried to take a mutable prefix
+and failed with LSR0105. The [working test](oracle/windows.lsrk)
+uses an independently sized array. The first word mask needed explicit
+parentheses and the binding name out was reserved. The first manual
+negative build refreshed the Rust binding but linked a stale scratch
+archive. The linker reported an undefined _laser_te_work_due_wide.
+Recompiling generated_abi/engine.c and rebuilding libgenerated.a
+together with the bindings fixed that build.
+
+A forced scheduled visit survived the initial one-charge unscheduled
+case. Charging a full 256 units while disabled exposes the fault.
+All 16 sampled work changes then failed. One change to the empty
+second-slot predicate made an unbounded drain spin in native code.
+That campaign was interrupted and contributes no refusals. The
+production drain now has an explicit bound of three iterations.
+A subsequent sample missed a truncated ASCII preflight. A four-byte
+ASCII prefix and a four-byte non-ASCII suffix exercise the rewind
+and checkpoint order. The remaining postcondition changes are
+explained in [the survivor ledger](mutation-survivors.tsv).
+
+### Sub-RFC E. Publish a checked initialized prefix
+
+[proposal] Allow an ABI output loan with an initially empty initialized
+prefix and a monotonically increasing published length. A write can
+extend the prefix only by one complete element or a verified contiguous
+range. The return path supplies the length of that prefix. A host
+Vec can then expose exactly the rows initialized by K. Scope this
+first to plain numeric elements without destructors. Preserve the
+exclusive loan until return. On a trap or a cancelled operation,
+expose zero additional rows. Never retain a pointer in a suspended job.
+
+[experiment] Compare the current checked staging copy with a compiler
+generated, direct-to-spare-capacity binding. Measure cells copied,
+peak live bytes and the same paired times. Require identical offsets,
+callback order, pauses and release counts. Exercise zero capacity,
+interrupted publication, a failed final row, and reuse of an old
+length after cancellation. A hand-written unsafe adapter would defeat
+the ownership test. Keep the existing portable path until those
+obligations can be checked.
+
+[scope] This is the lane author's assessment. The brief prohibits
+agents and reviewers. The Astra 6.3, Fable and Neon seats remain open.
+
+### Integrated profiling and repeat
+
+[observed] The [original owner](pre-windows-bench.json) requested
+5,272 bytes for the short ASCII grapheme trial. The [first bounded
+version](first-windows-bench.json) requested 6,144 and took 9,288,750 ns
+at the median for 12,000 calls. The fixed 256-word output missed the
+last offset of the 257-byte CRLF input. The Vec grew again for that
+offset. Reserving once after ASCII classification, lending 264 words
+and grouping CR-free bytes by eight reduced the peak to 2,064 bytes,
+equal to shipping Rust. The [first repeat](ascii-bench.json) measured
+2,702,250 ns. The [final repeat](bench.json) includes the bounded drain
+and page visit changes. Phase one, preparation and all 2,194 lines of
+layout retain the same output digests in all four runs.
+
+The following rows each use 21 alternating Rust, K and Rust control
+samples after warm-up. Ordered changes 5, 11 and 17 describe paired
+uncertainty. The allocation build runs separately. Peaks measure
+requested heap bytes and exclude stack pages, code and Unicode tables.
+The scan rows compare checked destination slices with an equivalent
+Rust loop. The allocated rows compare public Vec results with shipping
+Rust. The latter include native dispatch and row conversion. The
+line-scan Rust reference keeps sliding lookahead. Shipping Rust creates
+the full token and opportunity vectors. The integrated trials retain
+the same remaining Rust components on both sides.
+
+| Workload | Rust median ns | K path median ns | Paired changes (%) | Control median (%) | Peak bytes Rust / K |
+|---|---:|---:|---:|---:|---:|
+| `parts_schedule` | 545,875 | 2,500,542 | +299.14 / +337.34 / +794.90 | -0.22 | 0 / 0 |
+| `parts_allocated` | 618,750 | 1,216,792 | +75.57 / +96.23 / +97.79 | -0.10 | 5,220 / 5,244 |
+| `ascii_scan` | 2,009,625 | 3,868,875 | -20.36 / +45.51 / +211.32 | +35.31 | 0 / 0 |
+| `ascii_allocated` | 775,292 | 2,830,541 | +243.28 / +269.64 / +1030.48 | +3.70 | 2,064 / 2,064 |
+| `ascii_line_scan` | 61,128,417 | 122,831,750 | +33.90 / +91.99 / +169.97 | -9.70 | 0 / 0 |
+| `ascii_line_allocated` | 63,257,042 | 107,879,625 | +34.14 / +54.32 / +128.10 | -9.89 | 4,368 / 32 |
+| `corpus_scan` | 3,212,791 | 4,238,958 | -5.39 / +32.14 / +34.43 | +0.57 | 0 / 0 |
+| `corpus_allocated` | 3,427,333 | 3,512,959 | +0.18 / +2.34 / +3.26 | +0.08 | 24,576 / 25,344 |
+| `corpus_line_scan` | 4,008,208 | 5,362,625 | +31.61 / +33.15 / +154.92 | -1.38 | 0 / 0 |
+| `corpus_line_allocated` | 4,782,916 | 5,328,250 | -4.86 / +3.22 / +89.82 | +1.13 | 149,376 / 12,672 |
+| `paint_512_places` | 102,583 | 166,416 | +59.52 / +62.40 / +120.80 | +0.12 | 145,888 / 145,888 |
+| `paint_lines` | 7,023,167 | 9,347,792 | +24.13 / +56.49 / +109.18 | -17.12 | 157,280 / 157,330 |
+| `layout` | 11,112,042 | 16,852,208 | +5.51 / +47.72 / +202.69 | -10.29 | 292,348 / 323,220 |
+
+[inferred] The lower ASCII allocation cost removes one growth step.
+The mixed grapheme peak increased by 768 bytes. The K line path uses
+less temporary heap than shipping Rust, but equivalent Rust with a
+sliding window remains faster at the median. The corpus comparison
+cannot establish parity. The final layout peak is 30,872 bytes higher.
+A separate [copy profile](cow-profile.json) measured no allocation
+for clean borrowed text and 6,274 bytes with an eager copy. On dirty
+text both allocate 6,274 bytes. Keep the borrowing contract. The wide
+control ranges and regressions rule out adoption. Keep shipping Rust.
+
+### Verification on the final graph
+
+[observed] The [integrated program](evidence.json) has 998 approved
+sites and 728 residual checks on each target. The [joined graph](shared/evidence.json)
+has 1,444 approved and 934 residual per target. The previous joined
+counts were 1,389 and 876. Both increased as the graph grew.
+The shared sibling suite retains 43 approved sites and no residual
+checks. No previously recorded approval count fell.
+
+The [default and release suites](evidence.json) matched in all 99
+executed cases per implementation. The supplemental observer matched
+292 values. The [fault build](skips.json) refused each of 104 early
+returns and detected four corrupted results after successful dispatch.
+Both implementations of the scan protocol passed eight cancellation
+cases. The window harness counted live Rust rows at cancellation and
+after releasing the private result. The prior session also exercised
+rollback and recreation of an empty owner.
+
+[scope] The root rerun uses scratch copies of each open group. The
+separate [group record](group-lean.json) keeps current verification
+counts without overwriting the records each group owns. Flow was
+repeated against the final core/work.lsrk after the integrated run.
+Its 762 input vectors, digests, 223 tests per arm, 33 Wasm tests and
+65 targeted refusals matched. The separate paragraph owner now has
+285 approved and 202 residual checks, matching the integrated build.
+The timed
+repository gate expired twice at the reference check. Its four
+components passed separately. The [blocker log](BLOCKERS.md#repository-gate-on-3214567e)
+preserves the wrapper failures.

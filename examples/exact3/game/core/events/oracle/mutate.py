@@ -34,8 +34,8 @@ def project(src, pattern):
 
 suites = {
     'wire': 'wire_|kind|bad_|slot|anchor|stale',
-    'contacts': 'contact_|slot|anchor|trim',
-    'state': 'state_|admit',
+    'contacts': 'contact_|slot|anchor|trim|rows_|save_corpus_limits|save2$|admit18$',
+    'state': 'state_|admit|pending_|queue_|validate',
     'development': 'topics|cap|dev',
     'commands': 'cap|dev',
     'store': 'store_|stale|kind',
@@ -50,7 +50,7 @@ suites = {
 
 
 def probe(group):
-    files = ['replay','vectors','private','pending_cases','admissions','corpus']
+    files = ['replay','vectors','private','pending_cases','admissions','corpus','admit_corpus','pending_corpus','snapshot_corpus']
     inputs = [root/'oracle'/(f+'.lsrk') for f in files]
     inputs += sorted((root/'oracle').glob('*_limits.lsrk'))
     src = library()+''.join(p.read_text() for p in inputs)

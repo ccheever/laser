@@ -1,0 +1,44 @@
+// Select the two cells of a caller's body slab. Only these cells cross
+// the ABI. The caller can transfer them without interpreting the row.
+pub fn p2_targets(op: u32, old: P2Constraint, relax: bool) -> P2Targets:
+	let zero: f32=0.0
+	let a=old.key.a
+	let b=old.key.b
+	let joint=old.key.joint!=0
+	let soft=old.custom and old.row.coeff.bias_rate>zero
+	let active=not (joint and (op==4 or (op==3 and relax and soft)))
+	if a>b: return P2Targets(active:, low: b, high: a)
+	return P2Targets(active:, low: a, high: b)
+
+fn p2_unpack_cell(cell: P2Cell) -> P2Endpoint:
+	let velocity=P2BodyVel(v: GMV2(x: cell.vx, y: cell.vy), spin: cell.spin, mass: cell.mass, inertia: cell.inertia)
+	return P2Endpoint(position: GMV2(x: cell.x, y: cell.y), rotation: GMV2(x: cell.c, y: cell.s), velocity:)
+
+// Keep a mutable pair of body cells locally. A shared endpoint has a
+// single live cell. The solver updates in row order, the transport
+// always reads and writes in body-array order.
+pub fn p2_window(op: u32, old: P2Constraint, c: P2Config, start: bool, low, high: P2Cell, ieee_zero: bool) -> P2Updated:
+	let targets=p2_targets(op:, old:, relax: c.relax)
+	var a: u32=0
+	var b: u32=0
+	if old.key.a!=targets.low: a=1
+	if old.key.b!=targets.low: b=1
+	var cells: FixedArray[P2Cell, 2]=fixed_new()
+	cells[0]=low
+	cells[1]=high
+	let next=p2_update(op:, old:, c:, start:, first: p2_unpack_cell(cells[a]), second: p2_unpack_cell(cells[b]), ieee_zero:)
+	var first=cells[a]
+	first.vx=next.pair.a.v.x
+	first.vy=next.pair.a.v.y
+	first.spin=next.pair.a.spin
+	cells[a]=first
+	var second=cells[b]
+	second.vx=next.pair.b.v.x
+	second.vy=next.pair.b.v.y
+	second.spin=next.pair.b.spin
+	cells[b]=second
+	var last: u32=1
+	if targets.low==targets.high: last=0
+	let left=p2_unpack_cell(cells[0])
+	let right=p2_unpack_cell(cells[last])
+	return P2Updated(state: next.state, pair: p2_pair(a: left.velocity, b: right.velocity))

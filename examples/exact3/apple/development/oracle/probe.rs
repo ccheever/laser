@@ -76,6 +76,7 @@ fn main() {
         assert_eq!(dev_slot(&mut [],0,true,0).unwrap(),-8);
         assert!(dev_rebuild(&[1],&mut [0;8]).unwrap());
         assert!(dev_order(&[1],&mut [0]).unwrap());
+        assert_eq!(dev_tickets(&[42],&mut []).unwrap(),4);
         assert!(dev_batch(1,b"[]",b"[]",b"null",b"",0,0,0,&mut []).unwrap()>0);
         assert_eq!(dev_held(true,true,4).unwrap(),2);
         assert_eq!(dev_sequence(1,1,true,true,true,true).unwrap(),1);
@@ -84,7 +85,7 @@ fn main() {
         assert_eq!(dev_plan_status(true,true,37).unwrap(),37);
         assert_eq!(dev_flags(true,true).unwrap(),3);
         assert_eq!(dev_candidate(0,&[1;5],&[1;5]).unwrap(),2);
-        assert_eq!(dev_missing(true,123,&[]).unwrap(),1);
+        assert_eq!(dev_missing(true,0).unwrap(),1);
         assert!(dev_role(b"x DIALOG",64).unwrap());
         assert_eq!(dev_disposition(false,true,false).unwrap(),2);
         assert_eq!(dev_submit(5,true).unwrap(),32);

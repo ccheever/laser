@@ -1,14 +1,63 @@
 //! Lend opaque Copy payloads to K by block and row. Rust borrows are
 //! scoped to one issued block. K owns all links, path copies and lengths.
 use super::*;
+use crate::page_cells::Column;
 use exact_game_store::{Count, Work};
 use std::{cell::RefCell, rc::Rc};
-type Cells<T> = Rc<Vec<Option<T>>>;
 
-pub(super) struct Blocks<T: Data + Copy> {
+// Lift the two typed field loans back into a Data value for game codecs.
+pub(super) trait Payload: Data + Copy + 'static {
+    type Key: Copy + 'static;
+    type Value: Copy + 'static;
+    fn split(self) -> (Self::Key, Self::Value);
+    fn pair(k: Self::Key, v: Self::Value) -> Self;
+}
+#[derive(Clone)]
+struct Leaf<T: Payload> {
+    keys: Column<T::Key>,
+    values: Column<T::Value>,
+}
+impl<T: Payload> Leaf<T> {
+    fn new(n: u32) -> Self {
+        Self {
+            keys: Column::new(n as usize),
+            values: Column::new(n as usize),
+        }
+    }
+    fn read(&self, i: u32) -> Option<T> {
+        Some(T::pair(*self.keys.get(i)?, *self.values.get(i)?))
+    }
+    fn exchange(&mut self, i: u32, next: Option<T>) -> Option<T> {
+        let fields = next.map(T::split);
+        let key = self.keys.exchange(i, fields.map(|r| r.0));
+        let value = self.values.exchange(i, fields.map(|r| r.1));
+        key.zip(value).map(|(k, v)| T::pair(k, v))
+    }
+}
+pub(super) struct Window<'a, T: Payload> {
+    leaf: &'a mut Leaf<T>,
+    start: u32,
+    count: u32,
+}
+impl<T: Payload> Window<'_, T> {
+    pub fn len(&self) -> usize {
+        self.count as usize
+    }
+    pub fn key(&self, offset: u32) -> Option<&T::Key> {
+        self.leaf.keys.get(self.start + offset)
+    }
+    pub fn write(&mut self, offset: u32, v: T::Value) {
+        self.leaf
+            .values
+            .exchange(self.start + offset, Some(v))
+            .unwrap();
+    }
+}
+
+pub(super) struct Blocks<T: Payload> {
     words: Rc<RefCell<Vec<u64>>>,
     root: u64,
-    bindings: crate::page_loans::Loans<Cells<T>>,
+    bindings: crate::page_loans::Loans<Rc<Leaf<T>>>,
     width: u32,
     work: Work,
     state: GcPagesControl,
@@ -18,20 +67,20 @@ fn reserve(words: &mut Vec<u64>, need: u32) {
     assert_ne!(size, 0);
     words.resize(size as usize, 0);
 }
-impl<T: Data + Copy> Drop for Blocks<T> {
+impl<T: Payload> Drop for Blocks<T> {
     fn drop(&mut self) {
         let retired = gc_pages_blocks_drop(&mut self.words.borrow_mut(), self.root).unwrap();
         assert!(retired <= u32::MAX as u64);
         self.work.add(Count::PagedRetired, retired);
     }
 }
-impl<T: Data + Copy> Clone for Blocks<T> {
+impl<T: Payload> Clone for Blocks<T> {
     fn clone(&self) -> Self {
         let mut p = self.words.borrow_mut();
-        let mut h = gc_paged_map_clone(&mut p, self.root).unwrap();
+        let mut h = gc_pages_clone_loan(&mut p, self.root).unwrap();
         if h == 0 {
             reserve(&mut p, 1);
-            h = gc_paged_map_clone(&mut p, self.root).unwrap();
+            h = gc_pages_clone_loan(&mut p, self.root).unwrap();
         }
         assert_ne!(h, 0);
         Self {
@@ -44,7 +93,7 @@ impl<T: Data + Copy> Clone for Blocks<T> {
         }
     }
 }
-impl<T: Data + Copy> PartialEq for Blocks<T> {
+impl<T: Payload> PartialEq for Blocks<T> {
     fn eq(&self, b: &Self) -> bool {
         // Only the injected identity comparison requests this operation.
         gc_pages_same(
@@ -57,7 +106,7 @@ impl<T: Data + Copy> PartialEq for Blocks<T> {
         .unwrap()
     }
 }
-impl<T: Data + Copy> Blocks<T> {
+impl<T: Payload> Blocks<T> {
     pub fn keyed() -> Self {
         let size = std::mem::size_of::<T>() as u64;
         let width = gc_pages_block_width(size).unwrap();
@@ -66,7 +115,7 @@ impl<T: Data + Copy> Blocks<T> {
         let root = gc_pages_blocks_new(&mut words, size).unwrap();
         assert_ne!(root, 0);
         let mut bindings = crate::page_loans::Loans::default();
-        *bindings.at(0) = Some(Rc::new(vec![None; width as usize]));
+        *bindings.at(0) = Some(Rc::new(Leaf::new(width)));
         Self {
             words: Rc::new(RefCell::new(words)),
             root,
@@ -89,7 +138,7 @@ impl<T: Data + Copy> Blocks<T> {
             .try_into()
             .unwrap()
     }
-    pub fn get(&self, i: u32) -> Option<&T> {
+    pub fn fields(&self, i: u32) -> Option<(&T::Key, &T::Value)> {
         let p = self.words.borrow();
         let r = gc_pages_block_at(&p, self.root, i).unwrap();
         if r.action == 0 {
@@ -99,7 +148,11 @@ impl<T: Data + Copy> Blocks<T> {
             Count::MarkPagesProbed,
             gc_paged_map_depth(&p, self.root).unwrap() as u64,
         );
-        self.bindings.get(r.block).unwrap()[r.row as usize].as_ref()
+        let leaf = self.bindings.get(r.block).unwrap();
+        Some((leaf.keys.get(r.row)?, leaf.values.get(r.row)?))
+    }
+    pub fn get(&self, i: u32) -> Option<T> {
+        self.fields(i).map(|(k, v)| T::pair(*k, *v))
     }
     fn prepare(&mut self, i: u32, op: u32) -> GcPagesBlock {
         let mut p = self.words.borrow_mut();
@@ -115,7 +168,7 @@ impl<T: Data + Copy> Blocks<T> {
             2 => {
                 let cell = self.bindings.at(r.block);
                 assert!(cell.is_none());
-                *cell = Some(Rc::new(vec![None; r.width as usize]));
+                *cell = Some(Rc::new(Leaf::new(r.width)));
                 self.work.add(Count::PagesAllocated, 1);
             }
             3 => {
@@ -134,28 +187,35 @@ impl<T: Data + Copy> Blocks<T> {
         self.work.add(Count::RowsWritten, 1);
         r
     }
-    fn span(&mut self, r: GcPagesBlock) -> &mut [Option<T>] {
-        let page = self.bindings.at(r.block).as_mut().unwrap();
-        let slice = Rc::get_mut(page).unwrap();
-        &mut slice[r.row as usize..][..r.count as usize]
+    fn leaf(&mut self, r: GcPagesBlock) -> &mut Leaf<T> {
+        Rc::get_mut(self.bindings.at(r.block).as_mut().unwrap()).unwrap()
     }
-    pub fn get_mut(&mut self, i: u32) -> Option<&mut T> {
-        self.get(i)?;
+    pub fn get_mut(&mut self, i: u32) -> Option<&mut T::Value> {
+        self.fields(i)?;
         let r = self.prepare(i, 0);
-        self.span(r)[0].as_mut()
+        self.leaf(r).values.get_mut(r.row)
     }
-    pub fn write_page(&mut self, i: u32) -> Option<&mut [Option<T>]> {
-        self.get(i)?;
+    pub fn replace(&mut self, i: u32, v: T::Value) -> T::Value {
+        self.fields(i).unwrap();
         let r = self.prepare(i, 0);
-        Some(self.span(r))
+        self.leaf(r).values.exchange(r.row, Some(v)).unwrap()
+    }
+    pub fn write_page(&mut self, i: u32) -> Option<Window<'_, T>> {
+        self.fields(i)?;
+        let r = self.prepare(i, 0);
+        Some(Window {
+            leaf: self.leaf(r),
+            start: r.row,
+            count: r.count,
+        })
     }
     pub fn push(&mut self, t: T) {
         let r = self.prepare(self.len(), 1);
-        self.span(r)[0] = Some(t);
+        assert!(self.leaf(r).exchange(r.row, Some(t)).is_none());
     }
     pub fn erase(&mut self, i: u32) {
         let r = self.prepare(i, 0);
-        self.span(r)[0] = None;
+        self.leaf(r).exchange(r.row, None).unwrap();
     }
     pub fn swap_remove_pair(&mut self, i: u32) -> Option<(T, Option<T>)> {
         let plan = gc_pages_swap_plan(&self.words.borrow(), self.root, i).unwrap();
@@ -164,7 +224,7 @@ impl<T: Data + Copy> Blocks<T> {
         }
         let tail = plan.slot;
         let r = self.prepare(tail, 2);
-        let end = self.span(r)[0].take().unwrap();
+        let end = self.leaf(r).exchange(r.row, None).unwrap();
         if r.trim != 0 {
             self.bindings.at(r.block).take().unwrap();
         }
@@ -179,7 +239,7 @@ impl<T: Data + Copy> Blocks<T> {
             3 => self.prepare(i, 0),
             _ => unreachable!(),
         };
-        let old = self.span(dst)[0].replace(end).unwrap();
+        let old = self.leaf(dst).exchange(dst.row, Some(end)).unwrap();
         Some((old, Some(end)))
     }
     pub fn digest(&self, cached: bool) -> u64 {
@@ -203,10 +263,8 @@ impl<T: Data + Copy> Blocks<T> {
             }
             assert_eq!(r.kind, 1);
             let mut sum = 0;
-            for row in self.bindings.get(r.key.try_into().unwrap()).unwrap()[..r.slot as usize]
-                .iter()
-                .flatten()
-            {
+            let leaf = self.bindings.get(r.key.try_into().unwrap()).unwrap();
+            for row in (0..r.slot).filter_map(|j| leaf.read(j)) {
                 bytes.clear();
                 row.encode(&mut bytes);
                 self.work
@@ -242,11 +300,11 @@ impl<T: Data + Copy> Blocks<T> {
                 right.clear();
                 self.bindings
                     .get(id)
-                    .and_then(|p| p[j as usize])
+                    .and_then(|p| p.read(j))
                     .encode(&mut left);
                 b.bindings
                     .get(id)
-                    .and_then(|p| p[j as usize])
+                    .and_then(|p| p.read(j))
                     .encode(&mut right);
                 let slot = gc_pages_changed_slot(
                     self.state,

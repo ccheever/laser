@@ -1,17 +1,17 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "dependencies": {
     "fetch": {
       "sites": [
         [
-          2005,
-          3941,
-          1936
+          2023,
+          3985,
+          1962
         ]
       ],
-      "sha256": "08ac7a84e4a19c4409078042cd945b7f0b1f0edbb574a6e238afaff08481710a"
+      "sha256": "309466c423d3aa637def11f47284071a91370f6b0140ebcdc6ea6cadec732f8c"
     },
     "diagnose": {
       "sites": [
@@ -21,7 +21,7 @@
           692
         ]
       ],
-      "sha256": "e4c32e6d27aaae9a40bee73ac777f8d64f3f05aed42e217dec3a4d68e6651865"
+      "sha256": "7cbf940c52fe4a31e3124f4a2580d19570a7a472a17f48708e9f7abfedf84782"
     },
     "state": {
       "sites": [],
@@ -30,9 +30,9 @@
     "time": {
       "sites": [
         [
-          151,
+          149,
           273,
-          122
+          124
         ]
       ],
       "sha256": "490f85a9c65f8bfdf8d99c64fde0b466671c5fed4b7206e42a5893e1fd549704"
@@ -40,29 +40,29 @@
     "eval": {
       "sites": [
         [
-          2214,
-          3638,
-          1424
+          2233,
+          3670,
+          1437
         ]
       ],
-      "sha256": "6e80e047640832ae03aeaf7917906974ef4042144816e566ec1e482c6e3618e9"
+      "sha256": "2abf91a9bb845c523a0091bb10f2a170f599a175b4746b98e7903036cc58ba6a"
     },
     "redirect": {
       "sites": [
         [
-          2214,
+          2217,
           2555,
-          341
+          338
         ]
       ],
       "sha256": "d7262c577afd0b2d2c6665d67edaa4abc983c2a7e8dd9927e4af3b21ed6184b6"
     }
   },
   "library": {
-    "approved": 450,
-    "sites": 722,
-    "residual": 272,
-    "sha256": "96cc13cee34ec8817ef7b2a3a9bd0f7f391e2e5ae6fc32aeb65bac916e540293"
+    "approved": 406,
+    "sites": 670,
+    "residual": 264,
+    "sha256": "76db884f7ab8fde773aeddb40f68fb35425543843a37fea3420ffd137d04694a"
   },
   "cases": {
     "passed": 182,
@@ -126,6 +126,14 @@
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
     ],
+    "eo_bind": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_bins": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
+    ],
     "eo_bits": [
       "eo_endpoints",
       "origin_endpoints"
@@ -133,6 +141,10 @@
     "eo_bound": [
       "exact_engine_origin",
       "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
+    ],
+    "eo_candidate": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_capture": [
       "exact_engine_origin",
@@ -186,6 +198,10 @@
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
     ],
+    "eo_field_kind": [
+      "exact_engine_origin",
+      "served_outcome_tests::existing_collection_shapes_keep_their_ids"
+    ],
     "eo_field_number": [
       "eo_endpoints",
       "origin_limits"
@@ -202,9 +218,17 @@
       "eo_endpoints",
       "origin_endpoints"
     ],
+    "eo_hash": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
+    ],
     "eo_http_ok": [
       "exact_engine_origin",
       "served_tests::seeded_replace_per_row_fails_the_law"
+    ],
+    "eo_index": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_inexact": [
       "exact_engine_origin",
@@ -236,7 +260,7 @@
     ],
     "eo_next": [
       "exact_engine_origin",
-      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_override": [
       "exact_engine_origin",
@@ -248,7 +272,7 @@
     ],
     "eo_page_result": [
       "exact_engine_origin",
-      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_part_fits": [
       "exact_engine_origin",
@@ -260,7 +284,7 @@
     ],
     "eo_prepare": [
       "exact_engine_origin",
-      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+      "served_tests::the_request_is_cancelled_at_close"
     ],
     "eo_prohibited": [
       "exact_engine_origin",
@@ -286,13 +310,17 @@
       "eo_endpoints",
       "origin_recovery"
     ],
+    "eo_reservation": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
     "eo_resources": [
       "eo_endpoints",
       "origin_endpoints"
     ],
     "eo_row": [
       "exact_engine_origin",
-      "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+      "development_tests::a_changed_app_reply_retries_the_owed_collection_failure"
     ],
     "eo_run": [
       "exact_engine_origin",
@@ -332,7 +360,7 @@
     ],
     "eo_store_cursor": [
       "exact_engine_origin",
-      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_style_host": [
       "exact_engine_origin",
@@ -341,6 +369,14 @@
     "eo_style_open": [
       "exact_engine_origin",
       "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_ticket_capacity": [
+      "exact_engine_origin",
+      "served_tests::the_request_is_cancelled_at_close"
+    ],
+    "eo_ticket_page": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
     ],
     "eo_turn": [
       "exact_engine_origin",
@@ -360,11 +396,117 @@
     ],
     "eo_with": [
       "exact_engine_origin",
-      "paged::paged_tests::the_repeated_place_check_refuses_a_loop_that_follows_one_again"
+      "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
     ],
     "eo_write": [
       "exact_engine_origin",
       "development_tests::reply_tests::an_equal_http_reply_wakes_the_projection"
+    ]
+  },
+  "wrong_results": {
+    "eo_account": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_admit": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_bind": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_bits": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_candidate": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+    ],
+    "eo_catalog": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_delivery": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_descriptor": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_development": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+    ],
+    "eo_executable": [
+      "exact_engine_origin",
+      "development_tests::reply_tests::a_failed_app_mutation_wakes_a_projection_without_writing_a_result"
+    ],
+    "eo_field_kind": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_index": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+    ],
+    "eo_layout": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_mint": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_page": [
+      "exact_engine_origin",
+      "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+    ],
+    "eo_part_fits": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_position": [
+      "exact_engine_origin",
+      "served_tests::nested_composite_served_order_law_holds_at_32_256_2048"
+    ],
+    "eo_prepare": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_record": [
+      "exact_engine_origin",
+      "served_outcome_tests::a_recorded_delivery_is_admitted_before_it_is_saved"
+    ],
+    "eo_reservation": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_running": [
+      "exact_engine_origin",
+      "development::tests::running_plan_opens_the_compiled_account_envelope"
+    ],
+    "eo_settle": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_shape_id": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_source": [
+      "eo_endpoints",
+      "origin_endpoints"
+    ],
+    "eo_style_host": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+    ],
+    "eo_style_open": [
+      "exact_engine_origin",
+      "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
     ]
   },
   "commands": [

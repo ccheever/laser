@@ -75,24 +75,27 @@ pub fn web_static_pages_read(url: Slice[u8], edit dst: Slice[u8]) -> i64:
 	return as_i64(n)
 
 @export_abi
-pub fn web_pages_enumerate(s: Slice[u8], offsets: Slice[u32], edit ids, edit tmp: Slice[u32]) -> i64:
+pub fn web_pages_enumerate(s: Slice[u8], offsets: Slice[u32], edit ids: Slice[u32]) -> i64:
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
-	if not web_pages_sort(s:, offsets:, edit ids:, edit tmp:): return -1
+	var sorted: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets:, edit ids: sorted): return -1
 	var n: u32=0
 	for i in 0..<offsets.len-1:
-		if n==0 or web_pages_compare(s:, offsets:, a: ids[n-1], b: ids[i])!=0:
-			ids[n]=ids[i]
+		if n==0 or web_pages_compare(s:, offsets:, a: ids[n-1], b: sorted[i])!=0:
+			if n>=ids.len: return -1
+			ids[n]=sorted[i]
 			n+=1
 	return as_i64(n)
 
 // Return how many new documents commit before a collision.
 @export_abi
-pub fn web_pages_push(s: Slice[u8], offsets: Slice[u32], existing: u32, edit ids, edit tmp: Slice[u32]) -> i64:
+pub fn web_pages_push(s: Slice[u8], offsets: Slice[u32], existing: u32) -> i64:
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
 	if existing>=offsets.len: return -3
-	if not web_pages_sort(s:, offsets:, edit ids:, edit tmp:): return -1
+	var ids: Arena[u32]=arena_new(0)
+	if not web_pages_sort(s:, offsets:, edit ids:): return -1
 	var stop=offsets.len-1
 	for i in 1..<offsets.len-1:
 		if ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0: stop=ids[i]
@@ -118,7 +121,7 @@ fn web_pages_matches(pattern, url: Slice[u8]) -> bool:
 	let u=web_pages_path(url)
 	let a=pattern.take(p.start+p.count)
 	let b=url.take(u.start+u.count)
-	if a.len==1 or b.len==1: return a.len==b.len
+	if web_pages_eq(a:, b: b"/") or web_pages_eq(a: b, b: b"/"): return web_pages_eq(a:, b:)
 	var i=p.start
 	var j=u.start
 	while true:
@@ -139,17 +142,32 @@ pub fn web_pages_continuity(s: Slice[u8], offsets: Slice[u32], previous, redirec
 	facets fuel
 	if not web_pages_table(s:, offsets:): return -2
 	if previous>redirects or redirects>=offsets.len: return -3
+	// Stable order puts old occurrences before every equal current key.
+	// Walk backwards to mark them, then emit in original publication order.
+	var ids: Arena[u32]=arena_new(0)
+	var covered: Arena[u8]=arena_new(0)
+	if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1
+	for i in 0..<previous:
+		if not covered.push(0): return -1
+	var next=redirects
+	var left=redirects
+	while left>0:
+		left-=1
+		let id=ids[left]
+		if id>=previous: next=id
+		else:
+			if next!=redirects and web_pages_compare(s:, offsets:, a: id, b: next)==0: covered[id]=1
 	var n: u32=0
 	for i in 0..<previous:
+		if covered[i]!=0: continue
 		let old=web_pages_span(offsets:, i:)
 		let url=s.tail(old.start).take(old.count)
 		var found=false
-		for j in previous..<offsets.len-1:
+		for j in redirects..<offsets.len-1:
 			let row=web_pages_span(offsets:, i: j)
-			let pattern=s.tail(row.start).take(row.count)
-			if j<redirects: found=web_pages_eq(a: url, b: pattern)
-			else: found=web_pages_matches(pattern:, url:)
-			if found: break
+			if web_pages_matches(pattern: s.tail(row.start).take(row.count), url:):
+				found=true
+				break
 		if not found:
 			if n==dropped.len: return -1
 			dropped[n]=i
@@ -165,3 +183,26 @@ pub fn web_pages_external(pattern, message: Slice[u8], edit dst: Slice[u8]) -> i
 	if not web_pages_write(edit dst:, edit n:, s: b" "): return -1
 	if not web_pages_write(edit dst:, edit n:, s: message): return -1
 	return as_i64(n)
+
+// Specialization of plan_route_static_pages for the borrowed wire list.
+// Value tags 6 and 2 are list and string. A different value anywhere
+// makes the entire row absent (-2). Publish spans only on success.
+@export_abi
+pub fn web_pages_segments(name, data: Slice[u8], edit spans: Slice[u64]) -> i64:
+	facets fuel
+	if not web_pages_eq(a: name, b: b"@static"): return -2
+	if data.len<5 or data[0]!=6: return -2
+	let count=data.read_u32_le(1)
+	if count>(data.len-5)/5: return -2
+	if count>spans.len: return -1
+	var pos: u32=5
+	for i in 0..<count:
+		if data.len-pos<5 or data[pos]!=2: return -2
+		let n=data.read_u32_le(pos+1)
+		pos+=5
+		if n>data.len-pos: return -2
+		if not web_pages_utf8(data.tail(pos).take(n)): return -2
+		spans[i]=(as_u64(n)<<32)|as_u64(pos)
+		pos+=n
+	if pos!=data.len: return -2
+	return as_i64(count)

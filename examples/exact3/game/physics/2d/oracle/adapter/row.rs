@@ -13,7 +13,7 @@ fn input(r:&Row)->k::P2Row{
 fn impulses(r:&Row)->k::P2Impulses {
     k::P2Impulses{j:k::v(r.j),t:k::v(r.t),first:r.responded[0],second:r.responded[1]}
 }
-fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->k::P2Pair {
+fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->Option<([usize;2],k::P2Pair)> {
     let [[x0,x1],[y0,y1]]=r.anchors;
     let e=r.joint.map(EntityKey::from_entity).unwrap_or_default();
     let m=r.key;
@@ -27,10 +27,15 @@ fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->k::P2Pair {
         impulses:impulses(r),geom:k::v(r.geometric_gap),touching:r.touching,
         close0:r.closing_gap[0],close1:r.closing_gap[1],rate:k::v(vec2(r.approach))
     };
-    let [a,z]=[key.a as usize,key.b as usize].map(|i|k::P2Endpoint{
-        position:k::v(b[i].p),rotation:k::v(b[i].rot),velocity:k::endpoint(&b[i])
+    let targets=k::p2_targets(op,&state,c.relax).unwrap();
+    if !targets.active {return None;}
+    let ids=[targets.low as usize,targets.high as usize];
+    let [a,z]=ids.map(|i| {
+        let v=&b[i];
+        k::P2Cell{x:v.p.x,y:v.p.y,c:v.rot.x,s:v.rot.y,vx:v.v.x,vy:v.v.y,
+            spin:v.spin,mass:v.mass.inv_mass,inertia:v.mass.inv_inertia}
     });
-    let updated=k::p2_update(op,&state,&c,start,&a,&z).unwrap();
+    let updated=k::p2_window(op,&state,&c,start,&a,&z,k::IEEE_ZERO).unwrap();
     let s=updated.state;
     r.n=k::unpack(s.row.n);
     r.normal=unpack(s.row.normal);
@@ -43,5 +48,5 @@ fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->k::P2Pair {
     r.touching=s.touching;
     r.closing_gap=[s.close0,s.close1];
     r.approach=[s.rate.x,s.rate.y];
-    updated.pair
+    Some((ids,updated.pair))
 }

@@ -31,15 +31,11 @@ build=lib+'.rs'
 }'''.replace('CT_LIBRARY',lib))
 def shape(a,b,body): replace('shaper.rs',a,b,body)
 shape('pub(super) fn coalesce_script_core','#[derive(Default)]\npub struct CoreTextShaper','''
-pub(super) fn coalesce_script_core(c:char)->Option<CoalesceScript>{
-    use CoalesceScript::*;
-    match k::ct_script(c as u32).unwrap(){1=>Some(Hebrew),2=>Some(Arabic),3=>Some(Devanagari),4=>Some(Hangul),_=>None}
-}
 fn is_western_typography_punct(c:char)->bool{k::ct_char(c as u32).unwrap()&1!=0}
 ''')
 shape('fn snap_x_offset','impl CoreTextShaper {','''
 fn snap_x_offset(x:f64)->f32{k::ct_snap(x).unwrap()}
-fn is_coalescable_script_char(c:char)->bool{k::ct_char(c as u32).unwrap()&2!=0}
+
 fn is_safe_ltr_space_edge_neighbor(c:char)->bool{k::ct_char(c as u32).unwrap()&4!=0}
 fn is_cjk_punct_outside(c:char)->bool{k::ct_char(c as u32).unwrap()&8!=0}
 fn is_cjk_compressible_edge(c:char)->bool{k::ct_char(c as u32).unwrap()&16!=0}
@@ -208,7 +204,7 @@ word('        if glyphs.is_empty() || slice.is_empty()', '    /// Caches an exac
 word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        Some(ShapedRun {', '''
         let mut glyphs=vec![];
         let mut flags=vec![];
-        let any=emit_packet(cached,target_start,false,&mut glyphs,&mut flags)?;
+        let any=emit_packet(&cached,target_start,false,&mut glyphs,&mut flags)?;
         let safety_bits=k::ct_publish_flags(flags.len() as u32,any).unwrap().then(||flags.into_iter().map(|x|x!=0).collect::<Vec<_>>());
 ''')
 word('        let mut copy = Vec::with_capacity(shaped.glyphs.len());','        let safe_interior = extract_safe_interior', '''
@@ -229,6 +225,14 @@ bindings, inserted = re.subn(r'(?m)^pub fn (ct_\w+)\([^\n]*\{\n',
     lambda m:m[0]+f'    if super::skip("{m[1]}") {{ return Err(LaserError::ContractViolation); }}\n',bindings)
 assert inserted == len(symbols)
 assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
+def observe_method(m):
+    name=m[2]
+    symbols.append(name)
+    skip=f'        if super::skip("{name}") {{ return Err(Error::Trap); }}\n'
+    return m[1]+skip+m[3]+f'        super::completed("{name}",{len(symbols)-1});\n'
+methods=re.findall(r'^    pub fn r#(ct_\w+)\(',bindings,re.M)
+bindings=re.sub(r'(?ms)(^    pub fn r#(ct_\w+)\([^\n]*\{\n)(.*?^        status\(\(pair >> 32\) as u32\)\?;\n)',observe_method,bindings)
+assert methods and symbols[-len(methods):]==methods and len(set(symbols))==len(symbols)<=128
 (abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
 swap('ffi.rs','"/ct.rs"','"/observed.rs"')
 types('        if !flow.edges.is_empty()', '        let face = |style:', '''
@@ -281,18 +285,21 @@ types('        let mut starts: Vec<_> = starts.collect();','        // Core Text
         let mut starts:Vec<u32>=starts.map(|x|x as u32).collect();
         let glyph_starts:Vec<_>=glyphs.iter().map(|g|g.glyph.cluster).collect();
         let mut ends=vec![0;glyph_starts.len()];
-        assert!(k::ct_sources(&mut starts,&glyph_starts,visible as u32,&mut ends).unwrap());
-        for (glyph,end) in glyphs.iter_mut().zip(ends){
-            let first=flow.index(glyph.glyph.cluster as usize);
-            let last=flow.index(end as usize).max(first+1)-1;
-            glyph.source=flow.source(first).start..flow.source(last).end;
+        let source:Vec<_>=cells.clone().map(|i|{
+            let r=flow.source(i);
+            k::CtSource{byte:flow.cells[i].byte() as u32,first:r.start as u32,last:r.end as u32}
+        }).collect();
+        let mut spans=vec![0;2*glyphs.len()];
+        assert!(k::ct_sources(&source,&mut starts,&glyph_starts,visible as u32,&mut ends,&mut spans).unwrap());
+        for (glyph,r) in glyphs.iter_mut().zip(spans.chunks_exact(2)){
+            glyph.source=r[0] as usize..r[1] as usize;
         }
 ''')
 types('        let letter = shown.and_then(', '        if let Some(((id, font, advance), idx))',read('place.rs'))
 types('        text_ranges.sort_by_key(', '        let record = Line {',read('intervals.rs'))
 with (src/'ffi.rs').open('a') as f:
     f.write('mod slots { use super::k;\n'+read('slots.rs')+'\n}\npub(crate) use slots::{find_name, Slots};\n')
-for field in ['sized','attrs_cache','metrics_cache','met','custom_stacks']:
+for field in ['sized','attrs_cache','met']:
     swap('fonts.rs',field+': HashMap<',field+': Slots<')
     swap('fonts.rs',field+': HashMap::new()',field+': Slots::default()')
 fonts('        if let Some(i) = self.faces.iter().position(|f| f.name == name)', '    pub(crate) fn lang_tag', '''
@@ -327,23 +334,21 @@ shape('            if self.single_char_cache.len() >= MAX_SINGLE_CHAR_CACHE', ' 
 swap('shaper.rs','cascade_chars: HashMap<(FontId, Lang), HashMap<char, FontId>>','cascade_chars: Slots<(FontId, Lang, u32), FontId>')
 swap('shaper.rs','cascade_scripts: HashMap<(FontId, Lang, CoalesceScript), Option<FontId>>','cascade_scripts: Slots<(FontId, Lang, u32), Option<FontId>>')
 shape('            let map = self.cascade_chars.entry', '        out\n    }\n    fn word_boundaries', '''
-            for (range,font) in &out{
-                if *font==requested{continue;}
-                for ch in text[range.clone()].chars(){
-                    if is_coalescable_script_char(ch){
-                        let key=(requested,lang,ch as u32);
-                        if k::ct_learn(true,self.cascade_chars.contains_key(&key),false).unwrap()==1{
-                            self.cascade_chars.insert(key,*font);
-                        }
-                    }
-                    if let Some(script)=coalesce_script_core(ch){
-                        let key=(requested,lang,script as u32);
-                        let old=self.cascade_scripts.get(&key);
-                        match k::ct_learn(false,old.is_some(),old==Some(&Some(*font))).unwrap(){
-                            1=>self.cascade_scripts.insert(key,Some(*font)),
-                            2=>self.cascade_scripts.insert(key,None),
-                            _=>()
-                        }
+            let mut lessons=vec![0;2*text.len()];
+            let n=k::ct_lessons(text.as_bytes(),&reply[..2*count],encode(requested),&mut lessons).unwrap();
+            for pair in lessons[..n as usize].chunks_exact(2){
+                let font=decode(pair[1]);
+                let key=(requested,lang,pair[0] as u32);
+                if k::ct_learn(true,self.cascade_chars.face(&key).is_some(),false).unwrap()==1{
+                    self.cascade_chars.learn(key,Some(font));
+                }
+                if let Some(script)=((pair[0]>>32) as u32).checked_sub(1){
+                    let key=(requested,lang,script);
+                    let old=self.cascade_scripts.face(&key);
+                    match k::ct_learn(false,old.is_some(),old==Some(Some(font))).unwrap(){
+                        1=>self.cascade_scripts.learn(key,Some(font)),
+                        2=>self.cascade_scripts.learn(key,None),
+                        _=>()
                     }
                 }
             }
@@ -389,17 +394,14 @@ types('/// The platform\'s own fit allowance:', 'fn unit(px:', '')
 swap('typesetter.rs','LayoutUnit, LineBreak, LineTextRange','LayoutUnit, LineTextRange')
 swap('typesetter.rs','TextStyle, TextWrap, UnicodeBidi, WhiteSpace, WordBreak, Writing,','TextStyle, Writing,')
 swap('typesetter.rs','    shaping::hidden,','')
-# Retain typed family records on the host and ask K which to query.
-swap('ffi.rs','slots::{find_name, Slots}', 'slots::{find_name, Slots, Named}')
 swap('fonts.rs','use std::collections::HashMap;', '')
-for field in ['bundled_families','bundled_face_ids']:
-    swap('fonts.rs',field+': HashMap<String, ',field+': Named<')
-    swap('fonts.rs',field+': HashMap::new()',field+': Named::default()')
-swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Vec<u64>')
-swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Vec::new()')
+for field,shape_type in [('bundled_families','String, Vec<BundledFaceSpec>'),('bundled_face_ids','String, Option<u32>'),('custom_stacks','u16, Vec<StackMember>'),('metrics_cache','FontId, FontMetrics')]:
+    swap('fonts.rs',field+': HashMap<'+shape_type+'>',field+': Bank')
+    swap('fonts.rs',field+': HashMap::new()',field+': Bank::default()')
+swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Bank')
+swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Bank::default()')
 swap('fonts.rs','self.custom_resolved.retain(|&(s, _, _), _| s != stack);', '''
-        let n=k::ct_invalidate(&mut self.custom_resolved,stack.into()).unwrap();
-        self.custom_resolved.truncate(n as usize);''')
+        self.custom_resolved.0.get_mut().ct_invalidate(0,stack.into()).unwrap();''')
 fonts('            let key = (stack, italic, bold);','        if plan>>24==1',read('stack.rs'))
 swap('fonts.rs','if let Some(i)=self.faces.iter().position(|f|f.name==ps)', 'let i=find_name(&ps,self.faces.iter().map(|f|f.name.as_str())); if i<self.faces.len()')
 swap('fonts.rs','let idx = if let Some(i) = self.faces.iter().position(|f| f.name == name)', 'let i=find_name(&name,self.faces.iter().map(|f|f.name.as_str())); let idx = if i<self.faces.len()')
@@ -422,7 +424,7 @@ swap(w,'self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'k::ct_retention(0
 swap(w,'slice.len() > MAX_FALLBACK_WINDOW_BYTES', 'k::ct_retention(slice.len() as u32,0).unwrap()==0')
 shape('/// Maximum number of recent `fallback()` windows', '#[derive(Default)]\nstruct ShapeScratch','')
 shape('fn is_safe_ltr_space_edge_neighbor(', 'impl CoreTextShaper {', '')
-shape('        if out.iter().any(|(_, f)| *f != requested)', '            for (range,font) in &out{', '''
+shape('        if out.iter().any(|(_, f)| *f != requested)', '            let mut lessons=', '''
         if k::ct_train(text.as_bytes(),&reply[..2*count],encode(requested)).unwrap(){
 ''')
 word('        if k::ct_retention(slice.len()', '        let key = WordCacheKey {','')
@@ -548,3 +550,129 @@ types('        // One glyphless interval for each preserved tab','        // Eac
 ''')
 for i,edge in enumerate(['start','end']):
     swap('typesetter.rs',f'unit(hang_{edge}, Rounding::Trunc)',f'LayoutUnit::from_raw(gaps[{i}] as i32)')
+with (src/'ffi.rs').open('a') as f:
+    f.write('mod bank {\n'+read('bank.rs')+'\n}\npub(crate) use bank::{Bank, WindowInput, decode as decode_run};\n')
+shape('struct CachedFallbackRun {', 'fn is_western_typography_punct(c:char)','')
+swap('shaper.rs','    collections::VecDeque,','')
+swap('shaper.rs','fallback_windows: VecDeque<FallbackWindow>', 'fallback_windows: Bank')
+swap('shaper.rs','single_char_cache: Slots<(FontId, Lang, BidiLevel, FeatureSetId, char), ShapedRun>', 'single_char_cache: Bank')
+swap('shaper.rs','cascade_chars: Slots<(FontId, Lang, u32), FontId>', 'cascade_chars: Bank')
+swap('shaper.rs','cascade_scripts: Slots<(FontId, Lang, u32), Option<FontId>>', 'cascade_scripts: Bank')
+shape('            if let Some(cached) = self.single_char_cache.get', '        let rtl=flags', '''
+            if let Some(hit)=self.single_char_cache.scalar(&key,req.target.start as u32){return hit;}
+        }
+''')
+shape('            let mut template = shaped.clone();', '        } else {\n            let store=k::ct_route', '''
+            self.single_char_cache.save_scalar((req.font,req.lang,req.level,req.features,ch),&shaped);
+''')
+swap('shaper.rs','let mut cached_runs = Vec::new();','let mut cached_runs=WindowInput::default();')
+shape('                cached_runs.push(CachedFallbackRun {','        // Learn exact', '''
+                cached_runs.append(os..oe,*out_font,first_rtl,single_clean,&gs);
+            }
+            cached_runs.send(&mut self.fallback_windows,text,lang,style.features);
+        }
+''')
+swap(w,'let mut overflow_runs = Vec::new();','let mut overflow_runs=WindowInput::default();')
+word('            overflow_runs.push(CachedFallbackRun {','        Some(out)\n', '''
+            overflow_runs.append(if is_partial{b_r}else{orig},fb_font,rtl,!rtl,&gs);
+        }
+        overflow_runs.send(&mut self.fallback_windows,if is_partial{&batch_storage}else{text},lang,features);
+''')
+swap(w,'self.single_char_cache.get(&sc_key)','self.single_char_cache.scalar(&sc_key,0)')
+swap('ffi.rs','Self::new(&text.encode_utf16().collect::<Vec<_>>())','Self::new(&Utf16::new(text).units)')
+replace('ffi.rs','        let end = buffer.iter().position', '    }\n}', '''
+        let mut output=vec![0;buffer.len()*3];
+        let n=k::ct_c_string(&buffer,false,&mut output).unwrap();
+        assert_ne!(n,u32::MAX);
+        output.truncate(n as usize);
+        String::from_utf8(output).unwrap()
+''')
+replace('ffi.rs','            let len = buf.iter().position', '        }\n    }', '''
+            let mut output=vec![0;buf.len()];
+            let len=k::ct_c_string(&buf,true,&mut output).unwrap();
+            if len==u32::MAX{return None;}
+            output.truncate(len as usize);
+            Some(std::path::PathBuf::from(String::from_utf8(output).unwrap()))
+''')
+swap('fonts.rs','self.custom_stacks.insert(stack, members);','''
+        let mut kinds=Vec::with_capacity(members.len());
+        for (i,m) in members.into_iter().enumerate(){
+            kinds.push(match m{
+                StackMember::Generic(id)=>id.into(),
+                StackMember::Family(name)=>{
+                    self.custom_stacks.put_string((stack.into(),i as u32+1),&name);
+                    256
+                }
+            });
+        }
+        self.custom_stacks.put((u32::from(stack),0),&kinds);
+''')
+swap('fonts.rs','self.bundled_families.insert(alias, faces);','''
+        let id=self.bundled_families.name(&alias,true);
+        let mut rows=vec![];
+        for (i,f) in faces.iter().enumerate(){
+            self.bundled_families.put_string((id,i as u32+1),&f.source);
+            rows.extend([u32::from(f.weight),u32::from(f.weight_max),u32::from(f.italic)]);
+        }
+        self.bundled_families.put((id,0),&rows);
+''')
+fonts('        let specs = self.bundled_families.get','        let (mut root,mut data', '''
+        let id=self.bundled_families.name(alias,false);
+        let rows=self.bundled_families.read(&(id,0),None)?;
+        let best=k::ct_best(&rows,weight.into(),italic).unwrap();
+        let source=self.bundled_families.string((id,best.checked_add(1)?));
+        let token=self.bundled_face_ids.name(&source,true) as usize;
+        if let Some(cached)=self.bundled_face_ids.read(&token,None){
+            return (cached[0]!=0).then(||FontId(cached[1]));
+        }
+''')
+swap('fonts.rs','self.bundled_face_ids.insert(source, loaded);','self.bundled_face_ids.put(token,&[loaded.is_some() as u32,loaded.unwrap_or(0)]);')
+fonts('        if let Some(&cached) = self.metrics_cache.get', '        let [ascent,descent,line_gap', '''
+        let bits:[u32;7]=if let Some(cached)=self.metrics_cache.read(&id,None){
+            cached.try_into().unwrap()
+        }else{
+            let values=self.font(id).metrics().map(f64::to_bits);
+            let mut bits=[0;7];
+            assert!(k::ct_metrics(&values,&mut bits).unwrap());
+            self.metrics_cache.put(id,&bits);
+            bits
+        };
+''')
+swap('fonts.rs','        self.metrics_cache.insert(id, metrics);','')
+swap('fonts.rs','generic_faces: [Option<u32>; 16]','generic_faces: Bank')
+swap('fonts.rs','generic_faces: [None; 16]','generic_faces: Bank::default()')
+swap('fonts.rs','if let Some(idx)=self.generic_faces[slot]{return FontId(idx).at_size(size);}', 'if let Some(v)=self.generic_faces.read(&slot,None){return FontId(v[0]).at_size(size);}')
+swap('fonts.rs','self.generic_faces[slot]=Some(id);','self.generic_faces.put(slot,&[id]);')
+swap('fonts.rs','self.generic_faces=[None;16]','self.generic_faces.clear()')
+swap('fonts.rs','langs: Vec<(String, CfString)>','langs: Vec<CfString>, lang_ids: Bank')
+swap('fonts.rs','langs: vec![]','langs: vec![], lang_ids: Bank::default()')
+fonts('        let i=find_name(tag,self.langs','    pub(crate) fn lang_tag', '''
+        let id=self.lang_ids.name(tag,true);
+        if id as usize>self.langs.len(){self.langs.push(CfString::of(tag));}
+        Lang(id)
+    }
+''')
+swap('fonts.rs','            .map(|l| &l.1)','')
+# The two cluster projections both use ct_monotone. Eliminate the Rust
+# visitor and the separate Rust cleanliness calculation for multiple runs.
+swap('typesetter.rs','shaper::{attributed, monotone, pens}', 'shaper::{attributed, pens}')
+swap('typesetter.rs','monotone(&mut clusters, run.rtl, |cluster| cluster);','k::ct_monotone(&mut clusters,run.rtl).unwrap();')
+swap('shaper.rs','monotone(&mut glyphs, rtl, |glyph| &mut glyph.cluster);','normalize_glyphs(&mut glyphs,rtl);')
+swap('shaper.rs','monotone(&mut gs, first_rtl, |g| &mut g.cluster);','normalize_glyphs(&mut gs,first_rtl);')
+swap(w,'monotone(&mut batch_glyphs, false, |g| &mut g.cluster);','normalize_glyphs(&mut batch_glyphs,false);')
+swap(w,'monotone(&mut gs,rtl,|g|&mut g.cluster);','normalize_glyphs(&mut gs,rtl);')
+shape('            single_clean_run = !rtl && runs.len() == 1 && {','                // The first run', '''
+            let mut start=None;
+            let mut clean=false;
+            glyphs=Vec::new();
+            for run in &runs {
+                let (pens,next,ok)=pen_row(run.width,start,rtl,&run.positions,&run.advances);
+                start=Some(next);
+                clean=ok;
+''')
+swap('shaper.rs','        }\n\n        normalize_glyphs(&mut glyphs,rtl);','            single_clean_run=runs.len()==1&&clean;\n        }\n\n        normalize_glyphs(&mut glyphs,rtl);')
+types('        let lead = runs\n', '        let baseline = unit(baseline', '''
+        let ink_positions:Vec<_>=runs.iter().flat_map(|run|run.indices.iter().zip(&run.positions))
+            .flat_map(|(i,p)|[utf16.byte(*i) as u64,p.x.to_bits()]).collect();
+        let shift=k::ct_shift(origin,retained,rtl,hyphen.is_some(),trim as u64,&ink_positions).unwrap();
+''')

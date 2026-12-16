@@ -13,7 +13,11 @@ EOF
 mapfile -t libs < <(python3 - "$out/order/libs.jsonl" <<'PY'
 import json, sys
 from pathlib import Path
-dirs = {Path(f).parent for line in open(sys.argv[1]) for f in json.loads(line).get('filenames', [])}
+items = [json.loads(line) for line in open(sys.argv[1])]
+dirs = {Path(f).parent for item in items for f in item.get('filenames', [])}
+store, = {f for item in items if item.get('target',{}).get('name') == 'exact_game_store'
+          for f in item.get('filenames', []) if f.endswith('.rlib')}
+print('--extern=exact_game_store='+store)
 for path in sorted(dirs):
     print('-Ldependency=' + str(path))
 PY
@@ -30,4 +34,4 @@ python3 "$here/vectors.py"
 "$LASER" test resource_text_tests.lsrk --target=native64 | tee tests.log
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/../mutate.py" resource_text | tee mutations.log
+python3 "$here/../sweep.py" "$here/../mutate.py" resource_text -- resource_text_tests.lsrk "$here/check.sh" | tee mutations.log

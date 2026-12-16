@@ -1,0 +1,152 @@
+fn web_active_decimal(x: u32, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var at: u32=10
+	var v=x
+	while true:
+		at-=1
+		digits[at]=as_u8(v%10)+48
+		v=v/10
+		if v==0: break
+	return web_events_put(edit dst:, edit pos:, s: digits.as_slice().tail(at))
+
+// One replacement at a time. Manifest values may themselves contain later
+// markers, so the edit order is observable even on a valid template.
+fn web_active_edit(n: i64, key, value: Slice[u8], unique: bool, edit dst, edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	var size: i64=0
+	if unique:
+		size=web_events_replace(src: dst.take(as_u32(n)), hook: key, value:, edit dst: tmp)
+	else:
+		let found=base_find(s: dst.take(as_u32(n)), needle: key, start: 0)
+		if found<0: return n
+		let at=as_u32(found)
+		let _=web_events_put(edit dst: tmp, edit pos: size, s: dst.take(at))
+		let _=web_events_put(edit dst: tmp, edit pos: size, s: value)
+		let _=web_events_put(edit dst: tmp, edit pos: size, s: dst.take(as_u32(n)).tail(at+key.len))
+	if size<0: return size
+	return web_events_copy(s: tmp.take(as_u32(size)), edit dst:)
+
+@export_abi
+pub fn web_active_account_script(pages, gated: u32, edit dst, edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	var n=web_events_copy(s: WEB_ACTIVE_AUTH, edit dst:)
+	if pages!=0:
+		n=web_active_edit(n:, key: b"resources.map(row=>row.value)", value: b"resources.map(row=>row.pageLimit?null:row.value)", unique: true, edit dst:, edit tmp:)
+		n=web_active_edit(n:, key: b"for(const i of accountScoped)Object.assign(", value: b"for(const i of accountScoped)if(resources[i].pageLimit)pageGate(resources[i],i,false);else Object.assign(", unique: true, edit dst:, edit tmp:)
+	if gated!=0:
+		n=web_active_edit(n:, key: b"row.gate=()=>!accountHold&&gate();", value: b"row.gate=p0=>gate.call(row,p0)&&!accountHold;", unique: true, edit dst:, edit tmp:)
+		n=web_active_edit(n:, key: b"row.gate=()=>!accountLeaving()&&gate();", value: b"row.gate=p0=>gate.call(row,p0)&&!accountLeaving();", unique: true, edit dst:, edit tmp:)
+	return n
+
+fn web_active_indices(rows: Slice[u32], account: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"[")
+	for i in 0..<rows.len:
+		if account and rows[i]!=1: continue
+		if not account and (rows[i]&4)==0: continue
+		if pos>1: let _=web_events_put(edit dst:, edit pos:, s: b",")
+		let _=web_active_decimal(x: i, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b"]")
+	return pos
+
+fn web_active_fetch(ids: Slice[u32], tag: u32, edit value: Slice[u8]) -> i64:
+	facets fuel
+	let index=web_active_index(ids:, key: tag)
+	if index<0: return web_events_copy(s: b"-1", edit dst: value)
+	var pos: i64=0
+	let _=web_active_decimal(x: as_u32(index), edit dst: value, edit pos:)
+	return pos
+
+@export_abi
+pub fn web_active_auth_row(tag, fetched: u32) -> u32:
+	if tag==1: return 1
+	if fetched!=0: return 4
+	return 0
+
+// The resource owner supplies its quoted JS strings. K owns every edit,
+// including partial activation edits visible to the caller on error.
+@export_abi
+pub fn web_active_auth_runtime(web, pages: u32, gates, rows, fetches: Slice[u32], app, issuer, session, activation: Slice[u8], edit script, edit tmp, edit dst: Slice[u8], edit progress: Slice[u32]) -> i64:
+	facets fuel
+	if progress.len!=1: return -3
+	progress[0]=0
+	if base_validate(activation)!=as_u64(activation.len): return -2
+	if not web_active_auth_declared(fetches): return web_events_copy(s: activation, edit dst:)
+	if web==0: return -10
+	if base_validate(app)!=as_u64(app.len) or base_validate(issuer)!=as_u64(issuer.len) or base_validate(session)!=as_u64(session.len): return -2
+	if gates.len!=rows.len: return -3
+	var gated: u32=0
+	for i in 0..<gates.len:
+		if gates[i]>1: gated=1
+	var n=web_active_account_script(pages:, gated:, edit dst: script, edit tmp:)
+	n=web_active_edit(n:, key: b"/*account.app*/''", value: app, unique: false, edit dst: script, edit tmp:)
+	n=web_active_edit(n:, key: b"/*account.issuer*/''", value: issuer, unique: false, edit dst: script, edit tmp:)
+	n=web_active_edit(n:, key: b"/*account.session*/''", value: session, unique: false, edit dst: script, edit tmp:)
+	if n<0: return n
+	var len=web_active_indices(rows:, account: true, edit dst:)
+	if len<0: return len
+	let reader=len>2
+	n=web_active_edit(n:, key: b"/*account.rows*/[]", value: dst.take(as_u32(len)), unique: false, edit dst: script, edit tmp:)
+	len=web_active_indices(rows:, account: false, edit dst:)
+	if len<0: return len
+	n=web_active_edit(n:, key: b"/*account.scoped*/[]", value: dst.take(as_u32(len)), unique: false, edit dst: script, edit tmp:)
+	len=web_active_fetch(ids: fetches, tag: 2, edit value: dst)
+	if len<0: return len
+	n=web_active_edit(n:, key: b"/*account.sign-in*/-1", value: dst.take(as_u32(len)), unique: false, edit dst: script, edit tmp:)
+	len=web_active_fetch(ids: fetches, tag: 3, edit value: dst)
+	if len<0: return len
+	n=web_active_edit(n:, key: b"/*account.sign-out*/-1", value: dst.take(as_u32(len)), unique: false, edit dst: script, edit tmp:)
+	if n<0: return n
+	var m=web_events_copy(s: activation, edit dst:)
+	if m<0: return m
+	progress[0]=as_u32(m)
+	m=web_active_edit(n: m, key: b"credentials:'omit'", value: b"credentials:'same-origin'", unique: true, edit dst:, edit tmp:)
+	if m==-4: return -11
+	if m<0: return m
+	progress[0]=as_u32(m)
+	m=web_active_edit(n: m, key: b"const session=crypto.randomUUID()", value: b"const session=accountId()", unique: true, edit dst:, edit tmp:)
+	if m==-4: return -12
+	if m<0: return m
+	progress[0]=as_u32(m)
+	m=web_active_edit(n: m, key: b"options.cache=forced?'reload':'default';", value: b"options.cache=request.cache||(forced?'reload':'default');", unique: true, edit dst:, edit tmp:)
+	if m==-4: return -13
+	if m<0: return m
+	progress[0]=as_u32(m)
+	m=web_active_edit(n: m, key: b"if(success)row.value=answer.value;", value: b"if(success){row.value=answer.value;if(accountRows.includes(entry.resource))accountSeen(answer.raw);}", unique: true, edit dst:, edit tmp:)
+	if m==-4: return -14
+	if m<0: return m
+	progress[0]=as_u32(m)
+	m=web_active_edit(n: m, key: b"const result=turn(apply(decodeReply(entry,reply)));", value: b"const result=accountAfter(entry,turn(apply(accountAnswer=decodeReply(entry,reply))));", unique: true, edit dst:, edit tmp:)
+	if m==-4: return -15
+	if m<0: return m
+	progress[0]=as_u32(m)
+	if reader and base_find(s: dst.take(as_u32(m)), needle: b"(accountValid(v),", start: 0)<0: return -16
+	if web_active_index(ids: fetches, key: 3)>=0 and base_find(s: dst.take(as_u32(m)), needle: b"(accountLeave(),", start: 0)<0: return -17
+	let anchor=b"function turn("
+	let found=base_find(s: dst.take(as_u32(m)), needle: anchor, start: 0)
+	if found<0: return -18
+	let at=as_u32(found)
+	if base_find(s: dst.take(as_u32(m)), needle: anchor, start: at+anchor.len)>=0: return -18
+	let suffix=web_events_copy(s: dst.take(as_u32(m)).tail(at), edit dst: tmp)
+	if suffix<0: return suffix
+	var pos=found
+	let _=web_events_put(edit dst:, edit pos:, s: script.take(as_u32(n)))
+	let _=web_events_put(edit dst:, edit pos:, s: tmp.take(as_u32(suffix)))
+	return pos
+
+@export_abi
+pub fn web_active_auth_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-10: return web_events_copy(s: b"account sign-in on the web needs `auth.web`", edit dst:)
+	if code==-11: return web_events_copy(s: b"Restore the request runtime the account runtime edits: credentials:'omit'", edit dst:)
+	if code==-12: return web_events_copy(s: b"Restore the request runtime the account runtime edits: const session=crypto.randomUUID()", edit dst:)
+	if code==-13: return web_events_copy(s: b"Restore the request runtime the account runtime edits: options.cache=forced?'reload':'default';", edit dst:)
+	if code==-14: return web_events_copy(s: b"Restore the request runtime the account runtime edits: if(success)row.value=answer.value;", edit dst:)
+	if code==-15: return web_events_copy(s: b"Restore the request runtime the account runtime edits: const result=turn(apply(decodeReply(entry,reply)));", edit dst:)
+	if code==-16: return web_events_copy(s: b"account sign-in on the web needs the page's own request rows; this page has none for (accountValid(v),", edit dst:)
+	if code==-17: return web_events_copy(s: b"account sign-in on the web needs the page's own request rows; this page has none for (accountLeave(),", edit dst:)
+	if code==-18: return web_events_copy(s: b"Restore the turn the account runtime precedes: function turn(", edit dst:)
+	return -3

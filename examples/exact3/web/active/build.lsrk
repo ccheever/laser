@@ -1,0 +1,87 @@
+from "types.lsrk" import WebRequest, WebCompletion
+
+// Mode 0 reproduces the reference Cargo tool commands. Mode 1 compiles the
+// joined K module with the same three Wasm exports and zero host imports.
+// The host resolves symbolic path arguments without decoding OS paths.
+fn web_active_build_request(mode, step: u32, epoch: u64) -> WebRequest:
+	var op: u32=1
+	if step>=2: op=2+mode
+	return WebRequest(serial: as_u64(step)+1, epoch:, operation: op, handle: step+1, payload: step, capacity: 0)
+
+fn web_active_build_match(req: WebRequest, done: WebCompletion) -> bool:
+	return req.serial==done.serial and req.epoch==done.epoch and req.handle==done.handle and done.count==0 and done.bytes==0 and req.payload==done.payload
+
+// state holds next step, outstanding, terminal. A second poll only observes
+// pending. An old, repeated or malformed completion never advances the job.
+@export_abi
+pub fn web_active_build(mode, event: u32, epoch: u64, reply: Slice[u64], edit state: Slice[u32], edit request: Slice[u64]) -> i64:
+	facets fuel
+	if mode>1 or epoch==0 or event>2 or state.len!=3 or request.len<6: return -3
+	let step=state[0]
+	if state[2]!=0 or step>=4-mode: return -3
+	if event==2:
+		state[2]=4
+		state[1]=0
+		return -4
+	let req=web_active_build_request(mode:, step:, epoch:)
+	if event==1:
+		if state[1]!=1 or reply.len!=7: return -3
+		if reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295 or reply[6]>4294967295: return -3
+		let done=WebCompletion(serial: reply[0], epoch: reply[1], status: as_u32(reply[2]), handle: as_u32(reply[3]), count: as_u32(reply[4]), bytes: reply[5], payload: as_u32(reply[6]))
+		if not web_active_build_match(req:, done:): return -3
+		state[1]=0
+		if done.status!=0:
+			state[2]=5
+			if done.status==1: return -10-as_i64(step)
+			return -20-as_i64(step)
+		state[0]=step+1
+		if step+1==4-mode:
+			state[2]=1
+			return 0
+		return 1
+	if state[1]!=0: return 3
+	request[0]=req.serial
+	request[1]=req.epoch
+	request[2]=as_u64(req.operation)
+	request[3]=as_u64(req.handle)
+	request[4]=as_u64(req.payload)
+	request[5]=as_u64(req.capacity)
+	state[1]=1
+	return 2
+
+@export_abi
+pub fn web_active_build_payload(mode, step: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>1: return -3
+	if step==0:
+		if mode==0: return web_events_copy(s: b"cargo:rerun-if-changed=../markdown/src", edit dst:)
+		return web_events_copy(s: b"cargo:rerun-if-changed=@module", edit dst:)
+	if step==1:
+		if mode==0: return web_events_copy(s: b"cargo:rerun-if-changed=src/live_reader.rs", edit dst:)
+		return web_events_copy(s: b"cargo:rerun-if-changed=@shim", edit dst:)
+	if mode==1:
+		if step!=2: return -3
+		return web_events_copy(s: b"build\x00@module\x00--release\x00--lean\x00--target=wasm32\x00--wasm-shim\x00@shim\x00--wasm-opt-size\x00-o\x00@wasm", edit dst:)
+	if step>3: return -3
+	let flags=b"--edition=2021\x00--target=wasm32-unknown-unknown\x00-Copt-level=z\x00-Cstrip=symbols\x00-Cpanic=abort\x00"
+	var pos=web_events_copy(s: flags, edit dst:)
+	if step==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"--crate-name=exact_markdown\x00--crate-type=rlib\x00../markdown/src/lib.rs\x00-o\x00@library")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"--crate-type=cdylib\x00src/live_reader.rs\x00--extern\x00exact_markdown=@library\x00-o\x00@wasm")
+	return pos
+
+@export_abi
+pub fn web_active_build_error(code: i64, io: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-12 or code==-13:
+		var pos: i64=0
+		if code==-12:
+			pos=web_events_copy(s: b"compile Markdown: ", edit dst:)
+		else:
+			pos=web_events_copy(s: b"compile reader: ", edit dst:)
+		let _=web_events_put(edit dst:, edit pos:, s: io)
+		return pos
+	if code==-22: return web_events_copy(s: b"Install the workspace wasm32-unknown-unknown target", edit dst:)
+	if code==-23: return web_events_copy(s: b"assertion failed: compile().args([\"--crate-type=cdylib\", \"src/live_reader.rs\",\n                                    \"--extern\"]).arg(format!(\"exact_markdown={}\",\n                            library.display())).arg(\"-o\").arg(out.join(\"reader.wasm\")).status().expect(\"compile reader\").success()", edit dst:)
+	return web_events_copy(s: b"reader build failed", edit dst:)

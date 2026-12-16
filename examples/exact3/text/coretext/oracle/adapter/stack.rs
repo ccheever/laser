@@ -1,12 +1,8 @@
-            let cached = k::ct_resolved(&self.custom_resolved, plan).unwrap();
-            if let Ok(index) = u32::try_from(cached) {
-                return FontId(index).at_size(size);
+            let mut cached = [0];
+            if self.custom_resolved.0.get_mut().ct_resolved(0, plan, &mut cached).unwrap() {
+                return FontId(cached[0]).at_size(size);
             }
-            let members = self.custom_stacks.get(&stack).cloned().unwrap_or_default();
-            let kinds: Vec<_> = members.iter().map(|member| match member {
-                StackMember::Generic(id) => u32::from(*id),
-                StackMember::Family(_) => 256,
-            }).collect();
+            let kinds=self.custom_stacks.read(&(u32::from(stack),0),None).unwrap_or_default();
             let mut call = 0;
             let mut answer = None;
             loop {
@@ -14,11 +10,12 @@
                 let value = call as u32;
                 answer = match call >> 32 {
                     0 => {
-                        self.custom_resolved.push((u64::from(plan) << 32) | call);
+                        assert!(self.custom_resolved.0.get_mut().ct_remember(0,plan,value).unwrap());
                         return FontId(value).at_size(size);
                     }
                     1 | 2 => {
-                        let StackMember::Family(name) = &members[value as usize] else { unreachable!() };
+                        let name=self.custom_stacks.string((stack.into(),value+1));
+                        let name=name.as_str();
                         if call >> 32 == 1 {
                             self.resolve_bundled_family(name, weight, italic)
                         } else {

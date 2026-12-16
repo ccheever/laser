@@ -1,10 +1,10 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
+  "sha256": "d5c1b54d4647b76a68b285759a64d043b5cdc50ac283fff98ce95432d9d25701",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -13,12 +13,12 @@
       "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
     ],
     "native64": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     },
     "wasm32": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     }
   },
   "baseline": {
@@ -31,28 +31,28 @@
     "rust": {
       "max_rss_bytes": 1933312,
       "raw": [
-        "(2234667, 640000)"
+        "(2238708, 640000)"
       ]
     },
     "k": {
       "max_rss_bytes": 1933312,
       "raw": [
-        "(36522875, 640000)"
+        "(3009291, 640000)"
       ]
     },
     "paired": {
-      "max_rss_bytes": 2015232,
+      "max_rss_bytes": 1998848,
       "raw": [
-        "rust 17679709 k 51344792 hits 640000",
-        "k 82946917 rust 2229208 hits 640000",
-        "rust 47161125 k 18126708 hits 640000",
-        "k 50372917 rust 8156458 hits 640000",
-        "rust 2229208 k 38660125 hits 640000",
-        "k 91863375 rust 39517000 hits 640000",
-        "rust 35290750 k 36156041 hits 640000",
-        "k 31421334 rust 47909666 hits 640000",
-        "rust 27148375 k 20544334 hits 640000",
-        "k 36892166 rust 2097000 hits 640000"
+        "rust 2242375 k 35127041 hits 640000",
+        "k 32064292 rust 21517000 hits 640000",
+        "rust 2233292 k 3012041 hits 640000",
+        "k 50565000 rust 2191333 hits 640000",
+        "rust 29245625 k 3049458 hits 640000",
+        "k 69274000 rust 2410208 hits 640000",
+        "rust 50286125 k 53179541 hits 640000",
+        "k 3044875 rust 2286417 hits 640000",
+        "rust 2260000 k 53781167 hits 640000",
+        "k 3058291 rust 2247125 hits 640000"
       ]
     }
   },

@@ -1,0 +1,52 @@
+"""Keep the pin of each actual mutation measurement, including carried rows."""
+import csv, hashlib, json, os, subprocess
+from pathlib import Path
+import mutate
+
+index=Path('oracle/mutation-pins.json')
+def signature(name):
+    body=mutate.body(name)
+    if name in ('batch','handoff','watch','payload','execution','host','storage'):
+        import join
+        for path in join.providers():
+            if path.name in body or path.name=='types.lsrk' or (name=='host' and path.name in ('diagnostic.lsrk','render.lsrk')):
+                body+=path.read_text()
+    if name in ('batch','handoff'): body+=Path('oracle/loans.rs').read_text()
+    if name=='publish': body+=Path('oracle/receipts.rs').read_text()
+    if name=='watch':
+        body+=Path('oracle/watch_compare.rs').read_text()
+    return hashlib.sha256(body.encode()).hexdigest()
+
+def fingerprint(name,compiler):
+    # Historical results are reported separately. A changed input cannot
+    # replace a result from the compiler that actually measured it.
+    files=sorted(Path('vendor/base').rglob('*.lsrk'))
+    return digest([compiler,signature(name),[(str(f),hashlib.sha256(f.read_bytes()).hexdigest()) for f in files]])
+
+def refresh(w,files,compiler):
+    pins=json.loads(index.read_text()) if index.exists() else {}
+    data=Path('oracle/mutations.tsv')
+    records=list(csv.DictReader(data.open(),delimiter='\t')) if data.exists() else []
+    current=[]
+    history=[]
+    for name in files:
+        prior=pins.get(name,{})
+        rows=[r for r in records if r['file']==name+'.lsrk']
+        if (name in ('storage','watch') or not rows or prior.get('rows')!=digest(rows)
+            or prior.get('sha256')!=signature(name)
+            or ('key' in prior and prior['key']!=fingerprint(name,prior['pin']))):
+            current.append(name)
+        else:
+            history.extend(rows)
+    subprocess.run(['bash','oracle/sweep.sh',*current],check=True)
+    live=[]
+    for name in current:
+        rows=list(csv.DictReader((w/(name+'.tsv')).open(),delimiter='\t'))
+        assert rows and all(r['file']==name+'.lsrk' for r in rows)
+        if name in ('archive','recipe'): assert len(rows)==40
+        pins[name]=dict(pin=compiler,sha256=signature(name),rows=digest(rows),key=fingerprint(name,compiler))
+        live.extend(rows)
+    return current,pins,live,history
+
+def digest(rows):
+    return hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()

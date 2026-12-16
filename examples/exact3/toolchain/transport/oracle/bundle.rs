@@ -116,7 +116,7 @@ fn compare(p: &str, plan: &[(u32, u32)]) {
         || open(path),
         || Deadline.remaining("ca"),
         thread::sleep,
-    ));
+    ).map(|v| v.iter().map(<[u8]>::to_vec).collect::<Vec<_>>()));
     assert_eq!(original, k, "{plan:?}");
     assert_eq!(events, log(), "{plan:?}");
     let (tag, reason, detail) = match &original {

@@ -12,7 +12,7 @@ OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 API = Path(__file__).resolve().parents[1]
 os.chdir(API)
-SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "vendor/base/table.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk", "core/retire.lsrk", "core/loans.lsrk", "core/map.lsrk"]
+SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "vendor/base/table.lsrk", "core/budget.lsrk", "core/ratio.lsrk", "core/types.lsrk", "core/host.lsrk", "core/lib.lsrk", "core/pages.lsrk", "core/marks.lsrk", "core/radix.lsrk", "core/dense.lsrk", "core/slots.lsrk", "core/retire.lsrk", "core/loans.lsrk", "core/accepted.lsrk", "core/counters.lsrk", "core/map.lsrk", "core/owners.lsrk"]
 
 
 PIN = (Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ
@@ -43,6 +43,10 @@ def run(*args, capture=False, cwd=API, env=None):
         if isinstance(data,dict) and data.get("entry_diagnostics"):
             for entry in data["entry_diagnostics"]:
                 print(entry,flush=True)
+        elif isinstance(data,dict) and data.get("certification_errors"):
+            print(data["certification_errors"],flush=True)
+            for detail in data.get("certification_details",[]):
+                print(detail,flush=True)
         else:
             print(result.stdout[-1800:],flush=True)
     result.check_returncode()

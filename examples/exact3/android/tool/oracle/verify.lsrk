@@ -113,3 +113,298 @@ pub fn test_verify_attribute_limits() -> bool:
 	if at_attribute(tree: odd,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!=0: return false
 	let two=b"E: a\n  A: http://schemas.android.com/apk/res/android:k=1\n  A: http://schemas.android.com/apk/res/android:k=2"
 	return at_attribute(tree: two,element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())== -2
+
+pub fn test_wide_zip_footer() -> bool:
+	var row: FixedArray[u32,3]=fixed_new()
+	let rec=b"PK\x05\x06\x00\x00\x00\x00\x03\x00\x03\x00\x20\x00\x00\x00\xf0\xff\xff\xff\x00\x00"
+	if not at_footer(rec:,end: 0x100000010,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	if row[0]!=32 or row[1]!=0xfffffff0 or row[2]!=3: return false
+	if at_footer(rec:,end: 16,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	// The directory at the last ZIP32 offset, the footer exactly at 2^32,
+	// and offset and size both at the word limit.
+	let last=b"PK\x05\x06\x00\x00\x00\x00\x03\x00\x03\x00\x20\x00\x00\x00\xff\xff\xff\xff\x00\x00"
+	if not at_footer(rec: last,end: 0x10000001f,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	if row[0]!=32 or row[1]!=0xffffffff: return false
+	if at_footer(rec: last,end: 0x100000020,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	let at32=b"PK\x05\x06\x00\x00\x00\x00\x03\x00\x03\x00\x20\x00\x00\x00\xe0\xff\xff\xff\x00\x00"
+	if not at_footer(rec: at32,end: 0x100000000,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	if row[1]!=0xffffffe0 or at_footer(rec: at32,end: 0xffffffff,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	let both=b"PK\x05\x06\x00\x00\x00\x00\x03\x00\x03\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00"
+	if not at_footer(rec: both,end: 0x1fffffffe,low: 3,high: 6,edit row: row.as_mut_slice()): return false
+	if row[0]!=0xffffffff or row[1]!=0xffffffff: return false
+	return not at_footer(rec: both,end: 0x1fffffffd,low: 3,high: 6,edit row: row.as_mut_slice())
+
+// A signing block whose directory is at 2^32 or beyond, read in two loans.
+pub fn test_wide_signature() -> bool:
+	let footer=b"\x18\x00\x00\x00\x00\x00\x00\x00APK Sig Block 42"
+	if at_signature_footer(footer:,directory: 0x100000000)!=32: return false
+	if at_signature_footer(footer:,directory: 32)!=32 or at_signature_footer(footer:,directory: 31)!=0: return false
+	let long=b"\xf8\xff\xff\xff\x00\x00\x00\x00APK Sig Block 42"
+	if at_signature_footer(footer: long,directory: 0x100000000)!=0x100000000: return false
+	if at_signature_footer(footer: long,directory: 0xffffffff)!=0: return false
+	if at_signature_footer(footer: footer.take(23),directory: 0x100000000)!=0: return false
+	let bad=b"\x18\x00\x00\x00\x00\x00\x00\x00APK Sig Block 43"
+	if at_signature_footer(footer: bad,directory: 0x100000000)!=0: return false
+	if not at_signature_head(head: b"\xf8\xff\xff\xff\x00\x00\x00\x00",len: 0x100000000): return false
+	if at_signature_head(head: b"\xf8\xff\xff\xff\x01\x00\x00\x00",len: 0x100000000): return false
+	return not at_signature_head(head: b"\x18\x00\x00\x00\x00\x00\x00",len: 32)
+
+// An entry whose bytes run past 2^32: K holds only the header and name.
+pub fn test_wide_entry() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	let central=b"PK\x01\x02\x14\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xff\xff\xffa"
+	let local=b"PK\x03\x04\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00a"
+	if at_entry_offset(central)!=0xfffffff0 or at_entry_offset(central.take(45))!=0x100000000: return false
+	if not at_entry_local(local:,available: 0x100000030,central:,edit row: row.as_mut_slice()): return false
+	if row[0]!=1 or row[2]!=0xffffffff or row[3]!=31 or row[4]!=0xffffffff or row[5]!=47: return false
+	if at_entry_local(local:,available: 0x10000001d,central:,edit row: row.as_mut_slice()): return false
+	if not at_entry_local(local:,available: 0x10000001e,central:,edit row: row.as_mut_slice()): return false
+	return not at_entry_local(local: local.take(29),available: 0x10000001e,central:,edit row: row.as_mut_slice())
+
+pub fn test_signature_overlap() -> bool:
+	let s=b"\x17\x00\x00\x00\x00\x00\x00\x00\x17\x00\x00\x00\x00\x00\x00\x00APK Sig Block 42"
+	return at_signature(data: s,directory: 32)==0
+
+fn tv_same(a: Slice[u8], x, y, n: u32) -> bool:
+	if x>a.len or y>a.len or n>a.len-x or n>a.len-y: return false
+	for i in 0..<n:
+		if a[x+i]!=a[y+i]: return false
+	return true
+
+fn tv_measure(a, t: Slice[u8], k: u32, hello, delivery: bool) -> bool:
+	var sizes: FixedArray[u64,7]=fixed_new()
+	var problem: FixedArray[u32,2]=fixed_new()
+	let m=at_measure(data: a,hello:,delivery:,edit sizes: sizes.as_mut_slice(),edit problem: problem.as_mut_slice())
+	if m!=tv_u8(t:,k:): return false
+	if m==4 or m==6:
+		let off=tv_u32(t:,k: k+1)
+		let n=tv_u32(t:,k: k+5)
+		return problem[1]==n and tv_same(a:,x: problem[0],y: off,n:)
+	if m!=0: return true
+	for i in 0..<7:
+		if sizes[i]!=as_u64(tv_u32(t:,k: k+1+4*i)): return false
+	return true
+
+fn tv_apk_one(a, t: Slice[u8], k, cd: u32) -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	let d=at_directory(data: a,low: 1,high: 6,edit row: row.as_mut_slice())
+	if d!=(tv_u8(t:,k: k+3)==1): return false
+	if d and (row[0]!=tv_u16(t:,k: k+4) or row[1]!=tv_u32(t:,k: k+6) or row[2]!=tv_u8(t:,k: k+10)): return false
+	if at_signature(data: a,directory: cd)!=tv_u16(t:,k: k+11): return false
+	let e=at_entry(data: a,limit: cd,central: a.tail(cd),edit row: row.as_mut_slice())
+	if e!=(tv_u8(t:,k: k+13)==1): return false
+	if e and (row[0]!=tv_u16(t:,k: k+14) or row[1]!=tv_u16(t:,k: k+16) or row[2]!=tv_u32(t:,k: k+18)): return false
+	if e and (row[3]!=tv_u32(t:,k: k+22) or row[4]!=tv_u32(t:,k: k+26) or row[5]!=tv_u16(t:,k: k+30)): return false
+	if not tv_measure(a:,t:,k: k+32,hello: true,delivery: false): return false
+	if not tv_measure(a:,t:,k: k+61,hello: false,delivery: false): return false
+	return tv_measure(a:,t:,k: k+90,hello: true,delivery: true)
+
+pub fn tv_apk_flips(s, t: Slice[u8], cd, records: u32) -> bool:
+	if s.len>1024 or t.len!=records*238: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for k in 0..<s.len:
+		buf[k]=s[k]
+	for r in 0..<records:
+		let k=r*119
+		let j=tv_u16(t:,k:)
+		let x=as_u8(tv_u8(t:,k: k+2))
+		buf[j]=buf[j]^x
+		if not tv_apk_one(a: buf.as_slice().take(s.len),t:,k:,cd:): return false
+		buf[j]=buf[j]^x
+	return true
+
+pub fn tv_elf_flips(s, t: Slice[u8], records: u32) -> bool:
+	if s.len>1024 or t.len!=records*6: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for k in 0..<s.len:
+		buf[k]=s[k]
+	for r in 0..<records:
+		let j=tv_u8(t:,k: r*3)
+		let x=as_u8(tv_u8(t:,k: r*3+1))
+		buf[j]=buf[j]^x
+		if at_elf(buf.as_slice().take(s.len))!=tv_u8(t:,k: r*3+2): return false
+		buf[j]=buf[j]^x
+	return true
+
+// Insertion tables from oracle/texts.rs: base text s, snippets ins, and per
+// record the offset, the snippet and Rust's answer.
+fn tv_attribute_one(a, t: Slice[u8], k: u32) -> u32:
+	if at_extract_ok(a)!=(tv_u8(t:,k:)==1): return 0
+	var spans: FixedArray[u64,8]=fixed_new()
+	let n=at_attribute(tree: a,element: b"      E: application ",name: b"extractNativeLibs(0x010104ea)",edit spans: spans.as_mut_slice())
+	let want=tv_u8(t:,k: k+1)
+	if want==255:
+		if n!= -1: return 0
+		return k+2
+	if n!=as_i64(want): return 0
+	for i in 0..<want:
+		if as_u32(spans[i]>>32)!=tv_u16(t:,k: k+2+4*i) or as_u32(spans[i])!=tv_u16(t:,k: k+4+4*i): return 0
+	return k+2+4*want
+
+pub fn tv_attribute(s, ins, t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		let next=tv_attribute_one(a: buf.as_slice().take(len),t:,k: k+3)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+fn tv_launch_one(a, t: Slice[u8], k: u32) -> bool:
+	let want=tv_u8(t:,k:)
+	if at_launch(badge: a,package: b"com.exact.hello",activity: b"com.exact.hello.MainActivity",minimum: 31,target: 36)!=want: return false
+	return at_badging(badge: a,product: 0)==want
+
+pub fn tv_launch(s, ins, t: Slice[u8], records: u32) -> bool:
+	if t.len!=records*8: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for r in 0..<records:
+		let k=r*4
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		if not tv_launch_one(a: buf.as_slice().take(len),t:,k: k+3): return false
+	return true
+
+pub fn tv_scheme(s, ins, t: Slice[u8], records: u32) -> bool:
+	if t.len!=records*8: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for r in 0..<records:
+		let k=r*4
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		if at_scheme(buf.as_slice().take(len))!=(tv_u8(t:,k: k+3)==1): return false
+	return true
+
+// The typed Rust API cannot pass an element that is not UTF-8; K refuses it.
+pub fn test_attribute_element_utf8() -> bool:
+	var spans: FixedArray[u64,2]=fixed_new()
+	if at_attribute(tree: b"E: a\n",element: b"\xff",name: b"k",edit spans: spans.as_mut_slice())!= -3: return false
+	if at_attribute(tree: b"\xff",element: b"E: a",name: b"k",edit spans: spans.as_mut_slice())!= -3: return false
+	return at_attribute(tree: b"E: a\n",element: b"E: a",name: b"\xff",edit spans: spans.as_mut_slice())== -3
+
+// Caller capacities and borrowed lengths are K's own ABI contract; the typed
+// Rust API always passes full rows. One case on each side of every guard.
+pub fn test_verify_capacity_guards() -> bool:
+	var s6: FixedArray[u64,6]=fixed_new()
+	var s7: FixedArray[u64,7]=fixed_new()
+	var p1: FixedArray[u32,1]=fixed_new()
+	var p2: FixedArray[u32,2]=fixed_new()
+	if at_measure(data: b"",hello: true,delivery: false,edit sizes: s6.as_mut_slice(),edit problem: p2.as_mut_slice())!=8: return false
+	if at_measure(data: b"",hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p1.as_mut_slice())!=8: return false
+	if at_measure(data: b"",hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p2.as_mut_slice())!=1: return false
+	if at_measure_parts(data: b"",table: b"",count: 3,hello: true,delivery: false,edit sizes: s6.as_mut_slice(),edit problem: p2.as_mut_slice())!=8: return false
+	if at_measure_parts(data: b"",table: b"",count: 3,hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p1.as_mut_slice())!=8: return false
+	if at_measure_parts(data: b"",table: b"",count: 3,hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p2.as_mut_slice())!=2: return false
+	if at_measure_parts(data: b"",table: b"",count: 2,hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p2.as_mut_slice())!=1: return false
+	if at_measure_parts(data: b"",table: b"",count: 7,hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p2.as_mut_slice())!=1: return false
+	if at_measure_parts(data: b"",table: b"",count: 6,hello: true,delivery: false,edit sizes: s7.as_mut_slice(),edit problem: p2.as_mut_slice())!=2: return false
+	let eocd=b"PK\x05\x06\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var r2: FixedArray[u32,2]=fixed_new()
+	var r3: FixedArray[u32,3]=fixed_new()
+	if at_directory(data: eocd,low: 1,high: 6,edit row: r2.as_mut_slice()): return false
+	if not at_directory(data: eocd,low: 1,high: 6,edit row: r3.as_mut_slice()): return false
+	if r3[0]!=0 or r3[1]!=0 or r3[2]!=1: return false
+	if at_directory(data: eocd.take(21),low: 1,high: 6,edit row: r3.as_mut_slice()): return false
+	if at_footer(rec: eocd,end: 0,low: 1,high: 6,edit row: r2.as_mut_slice()): return false
+	if at_footer(rec: eocd.take(21),end: 0,low: 1,high: 6,edit row: r3.as_mut_slice()): return false
+	if not at_footer(rec: eocd,end: 0,low: 1,high: 6,edit row: r3.as_mut_slice()): return false
+	if at_footer(rec: eocd,end: 0,low: 2,high: 6,edit row: r3.as_mut_slice()): return false
+	if at_footer(rec: eocd,end: 0,low: 0,high: 0,edit row: r3.as_mut_slice()): return false
+	var r5: FixedArray[u32,5]=fixed_new()
+	var r6: FixedArray[u32,6]=fixed_new()
+	let local=b"PK\x03\x04\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a"
+	let central=b"PK\x01\x02\x14\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00a"
+	if at_entry(data: local,limit: 31,central:,edit row: r5.as_mut_slice()): return false
+	if not at_entry(data: local,limit: 31,central:,edit row: r6.as_mut_slice()): return false
+	if r6[0]!=1 or r6[3]!=31 or r6[4]!=0 or r6[5]!=47: return false
+	if at_entry(data: local,limit: 32,central:,edit row: r6.as_mut_slice()): return false
+	if at_entry(data: local,limit: 29,central:,edit row: r6.as_mut_slice()): return false
+	if at_entry(data: local,limit: 31,central: central.take(45),edit row: r6.as_mut_slice()): return false
+	if at_read_half(data: b"ab",offset: 0)!=0x6261: return false
+	if at_read_half(data: b"ab",offset: 1)!=65536 or at_read_half(data: b"ab",offset: 2)!=65536: return false
+	return at_read_half(data: b"abc",offset: 1)==0x6362
+
+fn tv_forbidden_one(a, t: Slice[u8], k: u32, naga: bool) -> bool:
+	let got=at_forbidden(s: a,naga:)
+	let code=tv_u8(t:,k:)
+	if code==0: return got==0
+	if code==1: return got==0x100000000
+	return got==((as_u64(tv_u16(t:,k: k+1))<<32)|as_u64(tv_u16(t:,k: k+3)))
+
+fn tv_symbols_one(a, t: Slice[u8], k: u32) -> u32:
+	if at_dynamic(s: a,expected: false)!=tv_u8(t:,k:) or at_dynamic(s: a,expected: true)!=tv_u8(t:,k: k+1): return 0
+	if not tv_forbidden_one(a:,t:,k: k+2,naga: false) or not tv_forbidden_one(a:,t:,k: k+7,naga: true): return 0
+	if at_exports(s: a,delivery: false)!=(tv_u8(t:,k: k+12)==1) or at_exports(s: a,delivery: true)!=(tv_u8(t:,k: k+13)==1): return 0
+	var spans: FixedArray[u64,64]=fixed_new()
+	let n=at_export_list(s: a,edit spans: spans.as_mut_slice())
+	let want=tv_u8(t:,k: k+14)
+	if n!=as_i64(want): return 0
+	for i in 0..<want:
+		let x=as_u32(spans[i]>>32)
+		let len=as_u32(spans[i])-x
+		let y=tv_u16(t:,k: k+15+4*i)
+		if len!=tv_u16(t:,k: k+17+4*i)-y or not tv_same(a:,x:,y:,n: len): return 0
+	return k+15+4*want
+
+pub fn tv_symbols(s, ins, t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		let next=tv_symbols_one(a: buf.as_slice().take(len),t:,k: k+3)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Records of (u16 length, text, symbols record); see sort_tables.
+pub fn tv_symbol_texts(t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_u16(t:,k:)
+		if len>2048: return false
+		for i in 0..<len:
+			buf[i]=as_u8(tv_u8(t:,k: k+2+i))
+		let next=tv_symbols_one(a: buf.as_slice().take(len),t:,k: k+2+len)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Text that is not UTF-8 cannot come from the typed Rust API; K refuses it.
+pub fn test_manifest_utf8_refusals() -> bool:
+	let badge=b"package: name='a'\nminSdkVersion:'1'\ntargetSdkVersion:'2'\nlaunchable-activity: name='b'\n"
+	if at_launch(badge:,package: b"a",activity: b"b",minimum: 1,target: 2)!=0: return false
+	if at_launch(badge: b"\xff",package: b"a",activity: b"b",minimum: 1,target: 2)!=6: return false
+	if at_launch(badge:,package: b"\xff",activity: b"b",minimum: 1,target: 2)!=6: return false
+	if at_launch(badge:,package: b"a",activity: b"\xff",minimum: 1,target: 2)!=6: return false
+	if not at_scheme(b"Verified using v2 scheme: true"): return false
+	return not at_scheme(b"\xff\nVerified using v2 scheme: true")
+
+// Symbol text that is not UTF-8 cannot come from the typed Rust API.
+pub fn test_symbols_utf8_refusals() -> bool:
+	var spans: FixedArray[u64,4]=fixed_new()
+	if at_exports(s: b"\xff",delivery: false) or at_exports(s: b"Java_dev_exact_core_ExactJni_appCreate\n\xff",delivery: false): return false
+	if at_dynamic(s: b"0 T x\n\xff",expected: false)!=1 or at_dynamic(s: b"0 T x",expected: false)!=0: return false
+	if at_export_list(s: b"a\n\xff",edit spans: spans.as_mut_slice())!= -2: return false
+	if at_export_list(s: b"a\nb\nc\nd\ne",edit spans: spans.as_mut_slice())!= -1: return false
+	return at_export_list(s: b"d\nb\nc\na",edit spans: spans.as_mut_slice())==4 and spans[0]==((6<<32)|7) and spans[3]==1
+
+// Rust passes &str, so non-UTF-8 export text reaches only K callers; K
+// refuses it even when every token is a correct export.
+pub fn test_exports_refuse_non_utf8() -> bool:
+	var names: FixedArray[u8,1024]=fixed_new()
+	let n=at_export_names(delivery: false,edit dst: names.as_mut_slice())
+	if n<=0 or n>1000: return false
+	let m=as_u32(n)
+	var text: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<m:
+		var c=names[i]
+		if c==0: c=10
+		text[i]=c
+	if not at_exports(s: text.as_slice().take(m),delivery: false): return false
+	text[m]=32
+	text[m+1]=0xff
+	return not at_exports(s: text.as_slice().take(m+2),delivery: false)

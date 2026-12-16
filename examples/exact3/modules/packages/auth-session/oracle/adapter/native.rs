@@ -79,10 +79,41 @@ pub(super) fn message(e: &AuthSessionError) -> String {
         },
         _ => (0, "", ""),
     };
-    let mut dst = vec![0; 96 + 6 * (a.len() + b.len())];
-    let n = k::au_message(tag(e), kind, a.as_bytes(), b.as_bytes(), &mut dst).unwrap();
-    assert!(n > 0);
-    dst.truncate(n as usize);
+    let mut dst = Vec::new();
+    let (mut left, mut right) = (a, b);
+    let mut resume_second = false;
+    loop {
+        let (first, tail) = super::split_chunk(left);
+        let (second, rest) = if tail.is_empty() {
+            super::split_chunk(right)
+        } else {
+            ("", right)
+        };
+        let start = dst.len();
+        dst.resize(
+            start + super::abi_size(&[first.len(), second.len()], 6, 96).unwrap(),
+            0,
+        );
+        let n = k::au_message(
+            tag(e),
+            kind,
+            first.as_bytes(),
+            second.as_bytes(),
+            start == 0,
+            !tail.is_empty(),
+            !rest.is_empty(),
+            resume_second,
+            &mut dst[start..],
+        )
+        .unwrap();
+        assert!(n > 0);
+        dst.truncate(start + n as usize);
+        if tail.is_empty() && rest.is_empty() {
+            break;
+        }
+        resume_second = tail.is_empty();
+        (left, right) = (tail, rest);
+    }
     String::from_utf8(dst).unwrap()
 }
 
@@ -90,7 +121,15 @@ pub(super) fn message(e: &AuthSessionError) -> String {
 pub(super) fn project(r: &AuthSessionResult) -> AuthSessionResult {
     let code = r.code.as_deref().unwrap_or_default();
     let error = r.error.as_deref().unwrap_or_default();
-    let mut bytes = vec![0; r.callback_url.len() + r.state.len() + code.len() + error.len()];
+    let mut bytes = vec![
+        0;
+        super::abi_size(
+            &[r.callback_url.len(), r.state.len(), code.len(), error.len()],
+            1,
+            0
+        )
+        .expect("result exceeds K capacity")
+    ];
     let mut ends = [0; 6];
     assert!(k::au_publish(
         r.callback_url.as_bytes(),

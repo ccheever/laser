@@ -65,45 +65,65 @@ fn la_session_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: Slice[u
 	used=count
 	return 1
 
-// A release batch can contain six questions and an accepted fragment.
-// Simulate earlier effects on this ID only, including a retain between
-// two releases. No full-size clone of any backing store is needed.
-fn la_session_count(ops: Slice[u64], end, id: u32, refs: u64, space: bool) -> u64:
+// A final fragment release reserves one physical hold until the FIFO
+// drains. A retain can then raise refs to two and a following release
+// lowers it to one without appending another entry. Spaces drop a
+// reference immediately and queue only the dependent edges.
+record LaSessionRefs:
+	refs: u64
+	reserved: u64
+
+fn la_session_count(ops: Slice[u64], end, id: u32, refs, reserved: u64, space: bool) -> LaSessionRefs:
 	facets fuel
 	var count=refs
+	var queued=reserved
 	for i in 0..<end:
 		let op=ops[3+i]
 		if as_u32(op)!=id: continue
 		let action=op>>32
-		if action==3 and space: count=count-1
-		if not space:
+		if space:
+			if action==1: count=count+1
+			if action==3: count=count-1
+		else:
 			if action==2: count=count+1
-			if action==4: count=count-1
-	return count
+			if action==4:
+				if count==1: queued=1
+				else: count=count-1
+	return LaSessionRefs(refs: count, reserved: queued)
 
 fn la_session_ready(ops: Slice[u64], slots: Slice[u32], spaces, fifo: Slice[u64]) -> bool:
 	facets fuel
+	return la_session_batch_ready(ops:, slots:, spaces:, fifo:, insert: false)
+
+fn la_session_batch_ready(ops: Slice[u64], slots: Slice[u32], spaces, fifo: Slice[u64], insert: bool) -> bool:
+	facets fuel
 	if slots.len<4 or fifo.len==0 or as_u32(fifo[0])>=fifo.len: return false
+	if ops.len<3 or ops[2]>as_u64(ops.len-3): return false
 	var needed: u32=0
 	let n=as_u32(ops[2])
 	for i in 0..<n:
 		let op=ops[i+3]
 		let id=as_u32(op)
 		let action=op>>32
-		if action==3:
+		if action==3 or (insert and action==1):
 			let p=la_intern_id(a: spaces, id:)
 			if p==0: return false
-			if la_session_count(ops:, end: i, id:, refs: spaces[p+1], space: true)==0: return false
+			let refs=la_session_count(ops:, end: i, id:, refs: spaces[p+1], reserved: 0, space: true).refs
+			if refs==0: return false
+			if action==1:
+				if refs>=0xffffffff: return false
+				continue
 			let v=la_space_interner_get(a: spaces, id:).value
 			needed=needed+la_graph_edge_count(exclusions: v.exclusions, token: v.incoming_break)
 		else:
 			let p=la_graph_find(slots:, id:)
 			if p==0: return false
-			let count=la_session_count(ops:, end: i, id:, refs: as_u64(slots[p+3]), space: false)
+			let holds=la_session_count(ops:, end: i, id:, refs: as_u64(slots[p+3]), reserved: as_u64(slots[p+4]), space: false)
+			let count=holds.refs
 			if action==2:
 				if count==0xffffffff: return false
 			else:
-				if action!=4 or count<=as_u64(slots[p+4]): return false
+				if action!=4 or count<=holds.reserved: return false
 				if count==1: needed=needed+1
 	return la_graph_room(fifo:, count: needed)
 
@@ -112,15 +132,18 @@ fn la_session_apply(ops: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[
 	if not la_session_ready(ops:, slots:, spaces:, fifo:): return false
 	let n=as_u32(ops[2])
 	for i in 0..<n:
-		let op=ops[i+3]
-		let id=as_u32(op)
-		let action=op>>32
-		if action==2: let _=la_fragment_arena_retain(edit slots:, id:)
-		if action==3:
-			let edges=la_space_interner_release_edges(edit a: spaces, id:)
-			let _=la_fragment_arena_release_space(edit fifo:, exclusions: edges.exclusions, token: edges.token)
-		if action==4: let _=la_fragment_arena_release(edit slots:, edit fifo:, id:)
+		let _=la_session_dispatch(op: ops[i+3], edit slots:, edit spaces:, edit fifo:)
 	return true
+
+fn la_session_dispatch(op: u64, edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64]) -> void:
+	facets fuel
+	let id=as_u32(op)
+	let action=op>>32
+	if action==2: let _=la_fragment_arena_retain(edit slots:, id:)
+	if action==3:
+		let edges=la_space_interner_release_edges(edit a: spaces, id:)
+		let _=la_fragment_arena_release_space(edit fifo:, exclusions: edges.exclusions, token: edges.token)
+	if action==4: let _=la_fragment_arena_release(edit slots:, edit fifo:, id:)
 
 // The transaction selects the saved or live row to retire. Publish
 // its cursor and its chosen replacement only after all releases fit.

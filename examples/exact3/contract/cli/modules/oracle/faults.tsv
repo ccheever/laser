@@ -30,3 +30,14 @@ bool_false	if first==0: v=cli_m_json(edit d:, event: 12)	if false: v=cli_m_json(
 M1_limit	as_u64(n)>cli_m_bits(d:, v: id)	as_u64(n)>=cli_m_bits(d:, v: id)
 M2_signed_min	less=f64_to_i64_sat(n)<val	less=val<f64_to_i64_sat(n)
 M10_signed_end	n>=9223372036854775808.0	n>9223372036854775808.0
+R4_keyed_last	items: obj, name: key, reverse: true	items: obj, name: key, reverse: false
+R6_typed_order	cli_m_tag(d:, id:)==3: cli_m_order	cli_m_tag(d:, id:)==99: cli_m_order
+X08_parse_default	sub_id==CLI_M_NONE or cli_m_tag(d:, id: sub_id)==7	cli_m_tag(d:, id: sub_id)==7
+X09_null_target	sub_id==CLI_M_NONE or cli_m_tag(d:, id: sub_id)==7	sub_id==CLI_M_NONE
+X21_index	cli_m_tag(d:, id: sub_id)!=3	false
+R1_stability	take_left=order<=0	take_left=order<0
+R2_compaction	if not cli_m_equal(d:, b:, x: prev, y: key): kept+=1	kept+=1
+R3_lookup	let pair=cli_m_get(d:, id: obj, i: n-1-i)	let pair=cli_m_get(d:, id: obj, i: i)
+N2_round_odd	(raw>>1)|(raw&1)	(raw>>1)
+N5_empty_name	let each=n>=2	let each=n>2
+N11_merge_room	if n>d.len-as_u32(d[1])*5-tmp:	if n+1>d.len-as_u32(d[1])*5-tmp:

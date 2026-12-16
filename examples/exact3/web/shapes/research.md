@@ -439,3 +439,261 @@ eight integration tests, with the same 23,339 observations, the same
 generated inputs per entry. The new linked library passed nine library
 and eight integration cases. This focused check does not replace the
 full failed suites or the measurements from the previous assembly.
+
+## Compiler 335a4d45 and the independent audit
+
+The reference for this section is the same pinned Rust source and
+toolchain as in the previous section. See [the audit response](AUDIT-RESPONSE.md)
+for each finding. The earlier runs above describe their own pins and
+are retained to make the comparison history reproducible.
+
+### State, callbacks and limits
+
+Site grouping used to return row numbers. The host then derived group,
+level and first-row flags and handled repeated node IDs. The K writer now
+retains a sorted arena of WebShapesSite rows, replaces an existing row
+on a repeated ID and emits the complete ordered table. The host decodes
+the published vector and indexes it by id. The reader still needs JSON
+records and the active plan, so it cannot yet retire shapes.rs.
+
+The source cache now uses a K lower-bound search with a typed comparator
+parameter. Repeated byte-slice types require argument labels. The
+ordered insertion keeps the same first-parse behavior as Rust including
+refusals. This experiment pays to lend the sorted keys on each lookup.
+A cache owner colocated with the parsed documents would avoid that
+linear copy. The visitor for allowed links captures publication state
+and can short circuit. The new named function parameter cannot carry
+that host closure. The existing ordered href stream still exposes the
+stopping point. No change to K is proposed on the evidence here.
+
+The relative-link classifier only answers for nonempty references
+without a possible authority, colon, backslash or ASCII preprocessing.
+It runs after sanitizer admission. The first generated run trapped at
+document 200 because an equality check on a one-byte field borrowed a
+two-byte prefix. A one-byte Wasm reproducer returned status 1. The K
+writer now checks the extent before comparing. The full document and
+minimal case are fixed vectors. See [the failure](oracle/failures/short-link-335a4d45.txt).
+An earlier cache warmup overlapped installation of the capture source.
+Its original build script could not find shapes_bridge or shapes_markdown
+(E0463). The actual check used the staged build script and linked both.
+
+The JS adapter exercised a name larger than 16 MiB with the closing
+angle of a script comment on the first byte of the second fragment.
+An embedded NUL-delimited handle in the argument was copied verbatim.
+The smaller forced-fragment run replays the field-bearing JS vectors
+against exactly the same Rust bytes. The bridge owns storage and framing
+for publication. It never constructs a JS token or evaluates the numeric
+or slot predicates.
+
+### Section timing
+
+The following are the nine alternating optimized pairs after the short
+link fix. Times are process medians for 64 batches of 400. Ratios use
+the median of per-pair K time divided by Rust time. The range is the
+second through eighth order statistic, with no independence assumption
+for measurements on this shared builder. RSS is in bytes.
+
+| Workload | Rust ms | K ms | Paired ratio | Range | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Declarations | 4.499 | 6.682 | 1.533 | 1.208–2.073 | 2916352 | 3063808 |
+| Arms | 106.704 | 83.751 | 0.793 | 0.575–1.641 | 3719168 | 3637248 |
+| Factories | 5.614 | 12.130 | 1.325 | 1.151–4.894 | 2998272 | 3080192 |
+
+The [declaration](baseline.json), [arm](arms400.json) and
+[factory](factory400.json) measurements include checksums, paired
+samples and Rust/Rust controls. The factory controls alone varied
+from 0.25 to 3.80 for the second process divided by the first. Neither
+the apparent arm improvement nor a precise slowdown is established.
+The other two paired intervals are above one. These are isolated Rust
+functions with controlled plan callbacks. They cannot establish the
+cost of shipping a page. Keep Rust. For an integrated optimization pass,
+profile field copying, the repeated site lookup and the number of ABI
+calls before deciding whether to retain scratch across a whole page.
+
+### Mutation and runtime evidence on 335a4d45
+
+The old linked test could pass with both audited source files intact.
+The new instrumentation tags completed returns by operation and caller
+file. Its positive control recorded 3,962 calls in the assigned tests.
+Its stock-body control recorded none and still passed all 17 tests.
+The full web library reached even the numeric CSS output path. The
+runtime gate for the complete suite requires that operation too.
+
+Update 6 now asks for reuse of unchanged mutation samples. The driver
+keeps the per-file pins and hashes in oracle/kmutate/inputs.json.
+The two retested search updates and two site table updates which hung
+under Wasm were checked again against an explicit shrinking interval
+or a decreasing shift position. These checks use the edited arithmetic.
+A failed bound yields a different result on a small deterministic input.
+The unchanged controls pass. The remaining edits and measurements are
+in AUDIT-RESPONSE.md and audit.json. Earlier mutation tables above are
+historical. The aggregate command had started before the reuse update.
+I interrupted its old sweep driver and verified the updated audit as a
+separate step while the unfiltered suites continued.
+
+### Full run and integrated cost on 335a4d45
+
+The fresh capture included all 17 assigned tests and twelve additional
+library tests. There were 23,536 observations and 3,433 distinct rows,
+with 874 more cases from the standalone drivers. Optimized native,
+ASan/UBSan and Pilot passed 4,449 checks. The native and Wasm Lean
+counts are 1,324 approved and 591 residual each. The full K join on
+b6a8643bd used the source digest in dependencies.json. The initial
+capture and later committed-vector comparison both ran the million
+generated inputs. The Rust-free replay also passed.
+
+The unfiltered job passed 1,041 web cases with 43 failures and 250
+ignored. Its dependent passed 86 with five failures and 21 ignored.
+The two stock-only controls reproduced every failure at the same site
+with the same first diagnostic line. Some publication tests start a
+child copy of their own test binary. The totals count only the last
+libtest summary per Cargo target. None of the assigned cases failed.
+The integrated gate consequently remains red. This is evidence for
+rung 2 only. The recorded output of both commands appears in
+oracle/failures/driver-335a4d45.txt.
+
+I copied the linked library test executable from adapter0.log before
+restoring stock. The stock executable came from an unmodified run of
+the same nine cases. The stage checks for the K ABI symbol in the
+linked executable and verifies its absence in stock. The timing driver
+used one warmup pair and nine alternating pairs, including process
+startup. All cases passed in every process. The paired median ratio
+was 1.143 with the central seven ranging from 0.357 to 1.276. The
+separate elapsed medians were 1.503 s for K and 1.569 s for Rust.
+The per-pair ratio and the ratio of marginal medians differ on this
+shared machine. Median peak RSS was 109,182,976 and 110,051,328 bytes
+respectively. See [the pairs and binary digests](pages.json). K is a
+release library inside a Cargo test executable. This end-to-end test
+measurement includes more than the subsystem and cannot establish
+optimized shipping performance. Do not adopt the port.
+
+### Shared plan and literal projection on 3214567e
+
+The flat plan view carries one copy of the tables per shape selection.
+K indexes unique child chains by parent, consults the shared baked and
+component-aware region queries and pairs the authored Press handler with
+its action. Excess arguments must be tested separately because
+web_view_parameter returns the same absence for equal and larger counts.
+That second test caught the excess-argument fixture. The region scans
+remain linear per candidate. A shared child index would avoid repeated
+scans on plans with many regions.
+
+K parses the returned literal once and reuses compact JSON bytes in the
+property key and table. The small literal path uses a 16 KiB tape on
+the stack. The larger path borrows four bytes per input byte. The
+test-only indexed view does not participate in emission. A mutable u32
+arena loan would collapse the two writer entry points. No editor or
+compiler changes are proposed in this lane.
+
+On this pin the comparison covers 1,000,000 cases per operation,
+including five new plan and JSON operations. The three K engines passed
+4,583 checks and Wasm replayed 4,426 vectors. Lean approved 1,779 of
+2,676 sites on each target. The total includes the imported readers.
+The absolute approval count rose from 1,324. The audit includes 710
+sampled changes across 18 implementation files. A supplemental probe
+exercises a fully empty plan, a short last group and the 4096-word
+boundary. The redundant first tape-length guard is equivalent because
+the shared entry rejects the short tape before writing.
+
+| Nine pairs, K / Rust | Median | Second to eighth | K median RSS bytes | Rust median RSS bytes |
+|---|---:|---:|---:|---:|
+| Declarations | 0.521 | 0.248–3.086 | 3,031,040 | 2,883,584 |
+| View arms | 1.111 | 0.996–1.217 | 3,604,480 | 3,620,864 |
+| Factories | 2.953 | 1.678–4.991 | 3,080,192 | 2,965,504 |
+
+These are the existing optimized Rust section controls, rerun with the
+new library under machine load. The factory comparison regressed and
+the other intervals do not establish parity. Keep Rust in production.
+
+### Baked Value projection on 3214567e
+
+The row owner now takes the plan crate's published PlanValue,
+PlanValuesSlot and PlanReader. The host lends the canonical bytes
+from Value::to_bytes. A single decoded root owns all nested loans.
+K walks the list and record paths, writes source and key frames in
+order, then releases the root on success and domain refusal. The
+caller publishes only the bytes of a successful draft. On a later
+projection error it must process earlier source frames first, preserving
+the parse failure that Rust would observe. The linked probe boots a
+compiled derive and checks two repeated sources and their separate keys.
+
+The first comparison with a nested infinity found a cache restriction.
+The shared reader returns NonFiniteValue even for the canonical bytes
+of a live infinity. For this operation only, an invalid numeric leaf
+can be treated as Unit. Both reject list, text and field projection
+alike and both produce null in key output. The implementation uses
+the reader's error position, replaces the rejected nine bytes and
+retries. Many non-finite leaves can make retries quadratic. A shared
+live loan would remove the round trip, the retries and the 64-level
+reader ceiling. The common untyped JSON writer also drops the sign
+of negative zero. The key visitor uses its scalar writer with one
+exception for that sign, including nested option and array values.
+
+One million projections matched exact-plan and exact-data-seam.
+The 192 committed vectors also passed in Wasm. The 194 tests completed
+on native O3, ASan/UBSan and Pilot. Native and Wasm each have 526 of
+744 approvals. A skipped call and a replaced result both failed. All
+40 seeded edits were rejected. Eight needed private checks including
+a forced allocation failure, inconsistent reader coordinates or an
+optional signed zero.
+
+#### Cost of 400 rows
+
+Each sample builds 64 identical streams of 400 source and numeric
+key frames. Rust uses the stock field lookup and key writer. The typed
+control reads the original value directly as the shipping loop does.
+The encoded control includes Value::to_bytes and Value::from_bytes.
+Both controls frame output for the same checksum. K includes host
+conversion, the ABI and the returned draft. These times exclude Markdown
+parsing and route emission. See row/typed400.json and row/encoded400.json
+for all nine alternating pairs, result capacities and Rust/Rust controls.
+
+| Optimized baseline | Rust ms | K ms | Median K / Rust | Second to eighth | Rust RSS bytes | K RSS bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Typed values | 6.928 | 43.536 | 6.052 | 1.345–20.619 | 2,998,272 | 3,424,256 |
+| Encoded values | 15.174 | 18.590 | 1.225 | 0.562–6.993 | 3,342,336 | 3,457,024 |
+
+Results under concurrent load vary widely. Typed Rust wins all nine
+pairs. Encoded parity remains unresolved. Keep shipping Rust. A future
+optimization pass should profile decode, temporary storage for the key
+visitor and the full-draft copy separately before changing the interface.
+
+### Integration on 3214567e
+
+The first linked compile failed at a direct index of plan.nodes.
+The adapter now calls plan.node(NodesId(id)). Importing the plan
+reader into the joined library exposed a duplicate PlanBytes in
+bindings. Linking the unchanged reader in a separate K module avoids
+that conflict. Both diagnostics are in oracle/failures/adapter-3214567e.txt.
+The four original row cases reject before projection. The additional
+baked plan probe checks two ordered keys and repeated Markdown through
+one completed K call. It is counted separately from the 17 assigned cases.
+
+The full web suite exercised all eleven operations in the two complete
+files and returned 13,733 times from the five new shapes operations.
+The dependent returned 211 times from those five operations in aggregate.
+Neither suite reached the baked projection. The focused tests alone
+observed 3,962 returns in the complete files and 543 in the new shape
+paths. The body control removed all 3,962 while preserving the 543 and
+all 17 passing outcomes. Tracing still detected that substitution.
+
+The full gate failed on 43 web cases and five dependent cases. Unmodified
+Rust reproduced every failure at the same panic location with the same
+first diagnostic line. This comparison does not establish byte equality
+of the complete failing output. The paired failure logs remain in
+oracle/failures. All 17 assigned tests passed in the unfiltered run.
+
+For the integrated comparison, pages.py copied the linked library test
+executable from the focused run before the body control. It verified
+the K symbol there and its absence from the rebuilt stock binary.
+Each run included process startup and nine unmodified library cases on
+one thread. After one warm-up pair, all nine alternating pairs passed.
+The programs used the Cargo test profile with debug info disabled and
+release K. This measures integration overhead in these tests. It does
+not measure a release page publisher or exercise the baked projection.
+
+Median elapsed times were 1.305 s for K and 1.311 s for Rust. Computing
+a ratio within each pair gives a median of 1.018 and second and eighth
+values of 0.897 and 1.179. Median peak RSS was 111,050,752 bytes for K
+and 110,149,632 for Rust. See pages.json for executable hashes, cases
+and raw pairs. Parity remains unresolved. Retain the Rust implementation.

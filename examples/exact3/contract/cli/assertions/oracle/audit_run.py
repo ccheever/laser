@@ -11,7 +11,11 @@ resource.setrlimit(resource.RLIMIT_CPU,(30,31))
 module=Path('subject').read_text() if len(sys.argv)==1 else sys.argv[1]
 prefix=""
 parts=['segment.lsrk']
-if module=='assert_scenarios.lsrk':
+if module in ('seams.lsrk','provenance_pass.lsrk'):
+    parts=[module]
+elif module=='payloads.lsrk':
+    parts+=core+['assert_scenarios.lsrk',module]
+elif module=='assert_scenarios.lsrk':
     parts+=core+['assert_scenarios.lsrk']
 elif module=='turns.lsrk':
     parts=pages+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','page_errors.lsrk','page_pass.lsrk','turns.lsrk']
@@ -28,16 +32,26 @@ elif module=='page_errors.lsrk':
 elif module==lower[1]:
     prefix='from "text.lsrk" import base_compare\n'
     parts+=lower
-elif module=='matches.lsrk':
+elif module in ('matches.lsrk','links.lsrk'):
     prefix='from "text.lsrk" import base_compare\n'
-    parts+=['matches.lsrk']
+    parts+=[module]
 elif module=='why.lsrk':
     prefix='from "text.lsrk" import base_compare\n'
     parts+=['why.lsrk']
 elif module=='previews.lsrk':
     parts+=numbers+['previews.lsrk']
+elif module=='leases.lsrk':
+    parts=pages+core+[module]
 elif module=='route_pages.lsrk':
     parts=pages
 Path('tests.lsrk').write_text(prefix+join(Path.cwd(),parts)+'\n'+generate(module))
 import os
-sys.exit(subprocess.call([os.environ['LASER'],'test','tests.lsrk']))
+if '--render' in sys.argv: sys.exit(0)
+laser=os.environ['LASER']
+result=subprocess.call([laser,'test','tests.lsrk'])
+if result==0 and module=='payloads.lsrk':
+    names=['put','get','snapshot','init']
+    exports=[s for name in names for s in ('--wasm-export','laser_cli_payload_'+name)]
+    subprocess.run([laser,'build','tests.lsrk','--target=wasm32','--release','--lean',*exports,'-o','payloads.wasm'],check=True)
+    result=subprocess.call(['node','wasm.js','payloads'])
+sys.exit(result)

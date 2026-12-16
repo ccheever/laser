@@ -1,75 +1,119 @@
 # Routing handoff
 
-**Experimental and blocked below rung 3. Keep shipping Rust.**
+**Both source files remain partial at rung 1. Keep shipping Rust.**
+No row moved up. The shared types close specific gaps in both files.
+The full page transaction, engine launch inputs and several test
+dependencies still cross the group boundary.
 
-[Coverage](coverage.csv) accounts for all nine paths and 5,012 Rust lines.
-The lines below are inventory sizes, including work still in Rust.
+[Coverage](coverage.csv) accounts for all nine paths in the routing
+group. The totals include the work still in Rust.
 
 | Highest rung | Files | Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 3 | 1,376 | Incomplete test replay |
-| 1 | 6 | 3,636 | Two partial production files and four replayed test files |
+| 1 | 6 | 3,636 | Two partial source files and four replayed test files |
 | 2, 3, 4 | 0 | 0 | No whole-file claim |
 
-[Implementation boundaries](README.md) and [lead interface](NOTES.md)
-describe what runs in K. [Research](research.md) records the decisions
-and comparisons. No reviewer was convened under the lane restriction.
-Astra 6.3, Fable and Neon remain unfilled.
+## Shared types and audit findings
+
+* In routes.rs, K now constructs URL row JSON, retention keys and
+  manifest arrays. It asks the route owner for the canonical spelling
+  of literal parts. Rust still converts returned bytes for Value
+  consumers, filters CodecSpec, projects the plan and bytecode,
+  checks duplicate paths, expands static pages and owns page, census
+  and diagnostic updates. The stateful script function spans lines
+  807–928, 122 of 1,377 lines.
+* In route_requests.rs, K selects a route using shared plan strings
+  and resolves parameter positions with the route owner's two names
+  queries. It owns admitted rows and a sorted source set in local
+  arenas. Rust projects supplemental route fields and the engine's
+  settled LaunchSet, supplies carried requests, expression state and
+  control hooks, constructs diagnostics and publishes Launch. The
+  affected document function spans lines 50–266, 217 of 811 lines.
+  Those ranges identify affected functions, not residual line counts.
+* [Notes for the lead](NOTES.md) give the exact missing data. The
+  plan view lacks routes and the state required to settle a launch.
+  The five matches in the request writer are template counts. The
+  [provider probes](repro/README.md) now pass on all three arms.
+  The reduced counted-loop case also verifies on this compiler.
+* [Audit response](AUDIT-RESPONSE.md) covers F1 and F2. The name table
+  grows with distinct names. At 10,000 names on one route, chain visits
+  fell from 6,245,002 to 7,503. Reversed keep-headers markers require
+  status -11 and the same panic as Rust at the adapter. Deleting the
+  guard returned 1,156 bytes and failed the new check.
 
 ## Checks
 
-[Evidence](evidence.json) records the pinned host, toolchains, commands,
-site counts and cross-language call counts. The rows below overlap.
+The [evidence](evidence.json) uses Laser 3214567e, Exact3 fa6a2bcc and
+rustc 1.100.1. The unchanged tests run in a disposable tree. Counts
+below overlap. The full integration command exits nonzero.
 
 | Workload | Result |
 |---|---|
-| Native and Wasm release with Lean | Each approved 1,367 sites and kept 740 runtime checks |
-| Laser optimized, ASan/UBSan and Pilot | 400 passed per arm, including 12 private checks |
-| Wasm replay | All 388 vectors matched |
-| Mutation probes | 28 of 28 sampled changes refused, two per file. A combined seed failed 87 tests |
-| Linked route tests | 41 passed including six codec tests. Cold transport passed separately |
-| Published request and routed item fixtures | Seven passed and one failed. Stock and linked outputs match on 505 files |
-| [Joined history and expressions](providers.json) | Same seven passes, one failure and 505 matches |
-| Full exact-static-web | Both builds passed 1,038, failed 46 and ignored 250. Library alone passed 455 and ignored 117 |
-| Full exact-web-routes-check | Both passed 85, failed six and ignored 21 |
-| Repository gate | npm run check timed out at 60 seconds. All four parts passed separately, including 22 budget tests and 1,978 references in 299 LLP documents |
+| Native and Wasm release with Lean | Each approved 3,426 sites with 1,175 runtime checks. The K-only build also passed with no Rust tree. |
+| Optimized native, ASan/UBSan, Pilot | 494 passed per arm including 51 private checks |
+| Wasm | All 443 committed vectors matched |
+| Generated comparisons | 39,000,490 over 36 entries. All 36 forced early returns, 58 binding skips and four replaced answers detected. |
+| [Broad mutation sweep](mutation-summary.json) | 664 edits refused, 16 equivalents across 17 implementation files. [Reasons](mutation-survivors.tsv) distinguish the two seeds. |
+| [Joined providers](providers.json) | 5,100 approvals and 1,763 runtime checks per target. Seven tests passed, one failed, all 505 outputs matched. |
+| [Smoke edits](mutation-sample.tsv) | 35 refused and one equivalent. The combined seed failed 89 checks as expected. |
+| Linked routing library | 41 passed, three ignored. The separate cold transport case passed. |
+| Request and routed item fixtures | Seven passed and one failed. All 505 output files matched stock Rust. |
+| Route shell | The ignored case failed in Bun while loading rolldown/parseAst. |
+| 512-route walk | Passed with 4,848 publication rows, 4,848 manifest writes and 8,500 session builds. |
+| Full exact-web-routes-check | Both builds passed 85, failed six and ignored 21. |
+| Full exact-static-web | Linked passed 1,037, failed 47 and ignored 250. Stock passed 1,038, failed 46 and ignored 250. Both library runs passed 455 and ignored 117. |
+| Repository checks | npm run check exceeded 60 seconds during LLP validation. All four commands passed separately, including 22 budget tests and 2,305 references in 337 LLP documents. |
 
-The 512-route publication walk passed on both builds of routing. The
-final run exercised 4,848 publication rows, 4,848 manifest writes and
-8,500 session builds. The separate ignored shell test emitted its
-documents then failed in Bun.
-The action log is split across the complete linked run, the stock rerun
-and the expanded vector pass on the same routing source digest. A separate
-probe joins two additional providers. The Rust adapter is scaffolding.
+The dependent failed the same six tests on both builds. The only
+difference between web failure lists was every_mechanism_and_pair_publishes.
+The linked full run rejected numeric-derive+design-mode with
+Style(BadColor) on TextColor. The [isolated reruns](oracle/failures/matrix-replay.txt)
+show intermittent failures on both builds. Each passed twice and
+failed once. Linked rejected trapping-derive+design-mode. Stock
+rejected modal-command+design-mode and owned-state+design-mode.
+The successful runs accepted 2,694 cases with seven expected
+refusals and checked 6,486 documents. The cause is unresolved.
+No rerun replaces an original result.
 
-## Blockers and limits
+The full linked package tests used the adapters before their final
+length cap. The cap affects oversized hints and the final retry.
+After the change, the generated checks, single-entry skips and four
+changed-answer probes all passed again. The joined run used the
+capped adapters. The focused rerun passed 41 active cases and cold
+transport. Active test threads recorded 11 URL, 12 record, seven
+list and six resolver completions, counted once per thread and entry.
 
-* Both packages have identical failing test names on stock and linked
-  builds. [Failure logs](oracle/failures) preserve the outcomes. The
-  publication matrix exceeds ten raw or Brotli ceilings. Two dependent
-  checks fail on missing records for awaited routes. Four others fail on
-  the declared split byte delta, keyboard seed, tab source limit and
-  local server startup.
-  Other web failures include recorded output bytes, style, browser
-  and fixture cases. Fix the reference or host and rerun before claiming
-  integration.
-* The browser harness cannot import rolldown/parseAst. Installs and
-  network access are prohibited. Loopback listeners fail. The optional
-  exact-session-web probe also needs process inspection and nested CLI
-  builds. Its library passed six and failed 62, its conformance tests
-  failed three, and the extra CLI probe was stopped. It supplies no credit.
-* The route codec, declared location and URL resolution, page expansion,
-  history retention, mutation, launch facts, expression helpers, plan
-  traversal and page and census owners still need K integration. Runtime
-  checks do not establish ownership of every host object or failure path.
-  Source inspection and work-counter seeds still target Rust. The sample
-  of mutations cannot establish whole-file equivalence.
-* The optimized [tabs selector](baseline.json) cost 13.02 times Rust at
-  the paired median. Both reserve 19,552 output bytes. In the separate
-  [test-profile publication run](publication-cost.json), the joined
-  median ratio was 1.27 over four pairs. Median peak RSS was 203.3 MiB
-  joined and 211.2 MiB stock. Optimized integrated parity is unresolved.
-* A counted launch loop failed the Lean cutpoint check. The working
-  implementation uses while cursors. The lane BLOCKERS.md includes a
-  compiler-only reproducer. No compiler changes are required to run
-  these checks.
+## Remaining blockers
+
+* [Library traces](oracle/library.tsv) show 28 of 35 active routing
+  cases reached K. Four routes_tests.rs cases inspect Rust source or
+  sibling hooks. Three route_walk.rs cases test Rust counters and
+  handler borrowing. The ignored route_tests.rs shell case needs
+  rolldown/parseAst before it can run its browser seeds. The lane
+  prohibits installs and network access. Loopback fails under the
+  host restrictions. The optional session-web probe described in
+  the earlier investigation supplies no credit.
+* The dependent rejects missing awaited route records in two checks,
+  the split byte delta, keyboard seed, tab source limit and local
+  server startup. Web failures also include output sizes, styles,
+  browser checks and fixtures.
+* [Fixture traces](oracle/fixtures.tsv) cover all eight publication
+  cases. The isolated encoder verified 1,480 documents in 501 accepted
+  publications. The standalone route-request publication exceeds ten
+  raw or Brotli ceilings. [Failure output](oracle/failures) records
+  the package and host failures. No test or ceiling was relaxed.
+* The ABI uses u32 lengths. Cursor probes exercise the limit without
+  allocating a four-GiB input. Inputs above the limit cannot cross
+  the boundary.
+* [Research](research.md) and [paired timings](baseline.json) show
+  regressions. Median K/Rust ratios were 1.284 for a URL row, 4.767
+  for a retention key and 18.978 for two-route parameter resolution.
+  The [publication comparison](publication-cost.json) measured a
+  median CPU ratio of 1.216 and median peak RSS of 204.6 MiB joined
+  versus 212.1 MiB stock across four pairs. Optimized integrated
+  parity remains unresolved. Profile plan conversion and repeated
+  table construction separately before adoption.
+
+The lane prohibited convening reviewers, so Astra 6.3, Fable and Neon
+were left open. The independent coordinator audit predates these fixes.

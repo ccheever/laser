@@ -35,7 +35,7 @@ It keeps the original functions and includes the three original
 values/tests.rs cases. They issue five arm queries. Three more
 cover a successful match binding, typed arms and lexical shadowing.
 Comparisons include the offending span and actual visit count. The new capture also borrows the original
-overflow case sequence for order checks. The 2,888 rows cover 24
+overflow case sequence for order checks. The 3,105 rows cover 24
 families. A dash denotes an empty byte string in a hex column.
 The 22 extra observations in oracle/bindings.txt check adapter
 paths that can otherwise return the right default by accident.
@@ -49,9 +49,11 @@ failing test. Some bindings are reached only by the additional probes.
 The two suite traces in evidence.json describe actual stock coverage.
 
 The generated native test uses a deterministic grammar with repetition.
-Each iteration checks 23 entries, including style admission on a rotation
+Each iteration checks 24 comparisons, including style admission on a rotation
 of 15 rows, prop admission on five props, choice transforms, two ARIA
-helpers and constant templates. The
+helpers and constant templates. A second role comparison varies
+delimiters and the system prefix without changing the earlier random
+sequence. The
 separate optimized target-name comparison has its own seed. A million
 iterations per entry does not imply a million distinct values or full
 branch coverage. Generated Rust free functions are installed only after
@@ -74,6 +76,10 @@ orphans and widows. Added probes retain all original cases. The style probes cov
 property and an out-of-range diagnostic opcode. The private
 role test checks an empty edit even when the caller ignores its bytes.
 The seeded kmutate sample is three faults per source with seed 41.
+The [baseline](oracle/mutation-baseline.json) associates the previous
+results with a hash of each module and its selected observations and
+focused K test program. Both sweeps retain unchanged inputs under the
+previous compiler pin. A changed hash triggers fresh measurement.
 The wider default-seed sweep uses 40 faults per file. It compiles the
 mutated copy with the joined dependencies and runs a native main that
 requires success from each selected test. The driver follows references
@@ -104,10 +110,10 @@ and UTF-8 validation on each typed Rust string. Combined peak resident
 memory was 2,572,288 bytes. It cannot be assigned to either side.
 These are initial shared-machine measurements of one predicate.
 
-A [repeat from the clean archive](oracle/bench-portable.log) used
-the portable RSS collector. It measured median Rust 2.299 ms and K
-12.962 ms for the same work, a 5.6× ratio, with 2,621,440 bytes of
-combined peak RSS. Both runs took place on a shared host.
+The [Update 7 repeat](oracle/bench-portable.log) used the executable
+built by the full check and the same portable RSS collector. Median
+Rust time was 2.011 ms and K time was 22.535 ms, a 11.2× ratio.
+Combined peak RSS was 2,637,824 bytes. The host was shared.
 
 ## Integration checks beyond the replay
 
@@ -117,9 +123,10 @@ All passed. The three ignored tests in the wider crate are full-width
 operand checks. I ran the same operand_limits binary from the adapted
 stock suite separately with `--ignored --test-threads=1`. All three
 passed. [Their log](oracle/operand-limits.log) is separate from the
-default suite counts. The joined parent module with 283 production
-sources verified with Lean after merging integration commit 513a16a27.
-It certified 15,377 of 24,668 sites.
+default suite counts. At integration commit 03cc742837 the joined
+parent module had 553 sources. Lean certified 31,760 of 49,987 sites.
+The parent inventory passed for all 186 paths. Each file assigned to
+this group occurs once.
 
 ## Audit results
 
@@ -135,22 +142,43 @@ lengths before calling K. The two nonliteral eq_at needles are the
 two- and four-byte style row sets. Each comparison checks the shape
 before indexing. The only f32 conversion is a finite-range check.
 
-The [wider sample](mutation-audit.json) is the result of running
-`./check.sh audit` from an archive of 5e9903ef5. It rejected 671 of
-680 seeded faults, with nine equivalent changes and no timeout.
-The initial run of the full check in that archive found a Rust lifetime
-error in the additional generator. The generator now borrows the
-selected string independently of the temporary list. The subsequent
-archive of 357c05bf4 contains byte-identical joined production and
-test programs. Its K-only run with RUST_TREE and EXACT3_BASE unset
-passed all 283 tests on native optimized, ASan/UBSan, Pilot and Wasm.
-Both archive paths include spaces. The host was macOS arm64. Linux
-execution remains unverified.
+The [audit response](AUDIT-RESPONSE.md) covers both reviews. The
+latest capture preserves all 2,910 earlier observations. It adds 32
+role, 12 line-height and 120 overflow cases. In the second review the
+previously unguarded role mutations survived the original focused
+replay. Both fail the new one. The adapter check compares 13 installed
+source files with the reviewed versions and checks 66 file and binding
+pairs. Its negative controls restore the original Rust body, discard a
+K result, or fall back to Rust for a single input.
 
-The standalone join certified 2,708 of 4,059 sites with Lean and kept
-1,351 runtime checks. The default Rust suites passed 205 active
-contract-lower tests and 25 exact-core-eval tests. The adapter reproduced
-both captures and detected all 64 binding bypasses. All 24 million
-generated comparisons agreed. The three-arm runs rejected 20 directed
-faults and 50 of the 51 seed-41 samples. The remaining change is the
-equivalent pixel-suffix comparison.
+The mutation tool can turn an exclusive loop range into invalid K.
+The driver translates that edit to an extra iteration with a valid
+exclusive bound. This exposed an unchecked write in a mutant of the
+computed-axis loop. The old replay lent space for 64 pairs even for
+a single-node row. Those cases now repeat with room for exactly one
+pair and compare the packed status and both axis ranges. The unchanged
+implementation passes. The extra iteration traps at that capacity.
+
+The standalone join with compiler 3214567e certified 2,711 of 4,059
+sites with Lean. It retained 1,348 runtime checks, three fewer than
+on the preceding compiler. The shared base check compares all 19 files
+against snapshot 007. The logical stream probe exercises 4,296,015,881
+literal bytes through range sharing. A single physical slice or a pool
+of distinct bytes over u32::MAX still exceeds the ABI.
+
+## Update 7 rerun
+
+The fresh 40-fault sweep of all 17 modules on compiler 3214567e
+refused 671 of 680 faults. Nine are the equivalents in the ledger.
+It also kept one that the retained 335a4d45 result had refused:
+one more iteration of the side-family loop in style_syntax.lsrk
+line 8. The mutation driver began to express inclusive bounds as
+valid K after that result was recorded. The extra iteration calls
+`eq_at` at offset 40 of a 40-byte table and traps, but no vector
+passed four rows outside the ten families. Thirty-one new Rust rows
+now pass reversed families, three-row prefixes, five-row extensions
+and four unrelated rows. The same mutant and its seven-pair analogue
+fail on them. A sweep of style_syntax alone on the new vectors refused
+39 of 40, with the ledgered rank equivalent. The results are in
+[mutation-audit.json](mutation-audit.json). Every module there names
+3214567e and none is retained.

@@ -49,6 +49,7 @@ fn main() {
     ];
     let attrs = [
         "",
+        "\x0cstyle='a:b'\x0cclass='z'", "\x0bstyle='a:b'",
         " style",
         " style='x'",
         " style=\"&#xD800;&amp;\"",
@@ -83,6 +84,9 @@ fn main() {
     let mut c = [0; 1024];
     let mut rows = [0; 256];
     let mut seen = 0u64;
+    let mut composite_seed = seed;
+    let mut files = BTreeMap::new();
+    let (mut documents, mut batches) = (0, 0);
     for i in 0..1_000_000 {
         let mut src = String::new();
         for _ in 0..next(&mut seed) % 15 {
@@ -91,11 +95,19 @@ fn main() {
         if i % 8 == 0 {
             src.push((i as u8) as char);
         }
+        assert_eq!(adapted::emit_windows(&src, 4 + i % 13), sdui::emit_module_js(&src).as_bytes(),
+                   "module windows {i} {src:?}");
+        assert_eq!(adapted::brotli_size(&src), sdui::brotli_size(&src), "brotli {i} {src:?}");
         let id = ids[next(&mut seed) % ids.len()];
+        assert_eq!(adapted::stream::template_windows(id, &src, 1 + i % 9),
+                   sdui::stream::emit_deferred_slot_template(id, &src), "template pieces {i} {src:?}");
         let mut bytes = src.as_bytes().to_vec();
         if i % 23 == 0 {
             bytes.push(128 + (i % 128) as u8);
         }
+        let data = bytes.repeat(1 + i % 7);
+        assert_eq!(adapted::stream::hash_windows(&data, 64),
+                   sdui::stream::sha256_b64(&data), "hash pieces {i} {data:?}");
         let module = surfaces::web_emit_module_js(&bytes, &mut dst).unwrap();
         if let Ok(s) = std::str::from_utf8(&bytes) {
             let answer = sdui::emit_module_js(s);
@@ -130,6 +142,10 @@ fn main() {
             css[next(&mut seed) % css.len()]
         );
         let expected = reference::rewrite_dynamic_styles_to_cssom(&js);
+        assert_eq!(adapted::publish::css_windows(&js, 13 + i % 91), expected, "CSS windows {i} {js:?}");
+        if i % 17 == 0 {
+            assert_eq!(adapted::publish::css_windows(&expected, 103), expected, "repeat CSS windows {i}");
+        }
         let n = surfaces::web_rewrite_dynamic_styles_to_cssom(js.as_bytes(), &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], expected.as_bytes(), "css {i} {js:?}");
         let mut html = String::from("<head></head>");
@@ -188,7 +204,17 @@ fn main() {
             i64::from(plan_uses_sdui(&facts)),
             "plan {i} {pair:?} {tag}"
         );
+        assert_eq!(adapted::publish::plan_uses_sdui(&facts), plan_uses_sdui(&facts));
+        let mut attrs = vec![];
+        adapted::publish::push_surface_attr(&facts, 0, &mut attrs);
+        assert_eq!(attrs, expected);
+        compare_head(seen, &mut composite_seed, &src, &bytes);
+        add_document(seen, &mut composite_seed, &html, &src, &mut files);
+        if files.len() == 1000 {
+            documents += compare_batch(seen, &mut files, &js);
+            batches += 1;
+        }
         seen += 1;
     }
-    println!("{seen}");
+    println!("{seen} {documents} {batches}");
 }

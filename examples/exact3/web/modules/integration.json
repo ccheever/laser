@@ -1,0 +1,34 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "full": true,
+  "adapter": "rustc --edition=2021 -O --crate-type=rlib --crate-name web_modules_adapter -L native=$TMPDIR -l static=webmodules oracle/adapter/lib.rs -o $TMPDIR/libweb_modules_adapter.rlib",
+  "targets": {
+    "stock": {
+      "target_dir": "$CARGO_TARGET_DIR",
+      "command": "cargo test --offline --locked --no-fail-fast --manifest-path $RUST_TREE/Cargo.toml -p exact-static-web --lib --test pinned_modules --test products --test static_data_pages",
+      "exit": 101,
+      "counts": {
+        "passed": 478,
+        "failed": 2,
+        "ignored": 117
+      },
+      "calls": {},
+      "test_threads": [],
+      "diagnostics": "oracle/stock-failures.txt"
+    },
+    "stock-dependent": {
+      "target_dir": "$CARGO_TARGET_DIR",
+      "command": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/stock-tree/Cargo.toml -p exact-web-routes-check",
+      "exit": 101,
+      "counts": {
+        "passed": 86,
+        "failed": 5,
+        "ignored": 21
+      },
+      "calls": {},
+      "test_threads": [],
+      "diagnostics": "oracle/stock-dependent-failures.txt"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "lower": {
+    "shared/design.lsrk": "4d80eeb9dcf1ca0b66a3102a3a4e2978f691c0fce03a73412a9537f74211926d",
+    "params/tokens.lsrk": "890e4d2082a2950c542cf77e30449f64d212ad001a7cb5dfbdcf9d429e04d9bf",
+    "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
+  },
+  "caller": "40915041773123c6019b703f5e807b4d62ec3ce765281bd3e1043718c308aaf3",
+  "passed": 1,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": [
+    "laser_test_forma_lower_handoff"
+  ],
+  "approved": 4719,
+  "residual": 4766
+}

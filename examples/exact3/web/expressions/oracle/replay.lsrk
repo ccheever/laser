@@ -160,3 +160,87 @@ pub fn test_web_expressions_errors() -> bool:
 	if web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice().take_mut(3))!=-1: return false
 	rows[8]=0
 	return web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice())==-3
+
+pub fn test_web_expressions_limits() -> bool:
+	facets fuel
+	var edges: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	r[0]=7
+	r[1]=9
+	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 1, flat: true, edit edges: edges.as_mut_slice())!=1 or edges[0]!=7 or edges[1]!=9: return false
+	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 1, flat: false, edit edges: edges.as_mut_slice())!=0: return false
+	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 2, flat: true, edit edges: edges.as_mut_slice())!=0: return false
+	if web_expr_outer_reads(regions: r.as_slice(), shift: 3, depth: 0, flat: true, edit edges: edges.as_mut_slice())!=-3: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_expr_policy(op: 33, id: 62, checked: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=12: return false
+	if web_expr_policy(op: 33, id: 63, checked: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_expr_policy(op: 61, id: 0, checked: false, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_dataset_reads(b"\x2b\x00\x00\x00\x00\x28")!=3 or web_dataset_reads(b"\x28")!=0: return false
+	if web_dataset_reads(b"\x2b\x00\x00\x00")!=-3: return false
+	if web_dataset_text(tag: 1, wrapped: false, bits: 1, text: b"", edit dst: dst.as_mut_slice())!=4: return false
+	return web_dataset_text(tag: 1, wrapped: false, bits: 2, text: b"", edit dst: dst.as_mut_slice())==-3
+
+fn web_expressions_test_plan(mode, router, cap: u32, data: Slice[u8]) -> i64:
+	facets fuel
+	var nodes: FixedArray[u32,8]=fixed_new()
+	nodes[1]=0xffffffff
+	nodes[2]=0xffffffff
+	nodes[5]=1
+	var bindings: FixedArray[u32,5]=fixed_new()
+	bindings[1]=11
+	bindings[3]=data.len
+	var row: FixedArray[u32,7]=fixed_new()
+	var zero: FixedArray[u64,1]=fixed_new()
+	let empty=zero.as_slice().take(0)
+	let none=row.as_slice().take(0)
+	var roots: FixedArray[u64,1]=fixed_new()
+	var ranges: FixedArray[u64,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,18]=fixed_new()
+	return web_dataset_plan(mode:, prop: 11, router:, data:, nodes: nodes.as_slice(), regions: none, arms: none, bindings: bindings.as_slice(), handlers: none, actions: none, baked: none, derives: empty, args: empty, pages: empty, resources: row.as_slice(), init: empty, given: empty, edit roots: roots.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
+
+pub fn test_web_expressions_plan() -> bool:
+	facets fuel
+	let status=b"\x2b\x00\x00\x00\x00\x28"
+	if web_expressions_test_plan(mode: 1, router: 0, cap: 12, data: status)!=1: return false
+	if web_expressions_test_plan(mode: 1, router: 1, cap: 12, data: status)!=0: return false
+	if web_expressions_test_plan(mode: 2, router: 0, cap: 11, data: status)!=-1: return false
+	if web_expressions_test_plan(mode: 2, router: 0, cap: 12, data: status)!=2: return false
+	if web_expressions_test_plan(mode: 2, router: 0, cap: 18, data: b"\x2b\x00\x00\x00\x00\x21\x04\x28")!=0: return false
+	return web_expressions_test_plan(mode: 4, router: 0, cap: 12, data: status)==-3
+
+pub fn test_web_expressions_plan_strings() -> bool:
+	facets fuel
+	var strs: FixedArray[u32,2]=fixed_new()
+	strs[0]=1
+	strs[1]=21
+	let pool=b"Xexact-selection-color"
+	if not web_dataset_has_colors(data: b"\x02\x00\x00\x00\x00", strs: strs.as_slice(), text: pool): return false
+	if web_dataset_has_colors(data: b"\x02\x01\x00\x00\x00", strs: strs.as_slice(), text: pool): return false
+	return not web_dataset_has_colors(data: b"\x02\x00\x00\x00", strs: strs.as_slice(), text: pool)
+
+pub fn test_web_expressions_routed_values() -> bool:
+	facets fuel
+	let names=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var buf: FixedArray[u8,64]=fixed_new()
+	let both=b"items[1],indices[1],items[0],indices[0]"
+	let values=b"items[1],items[0]"
+	if web_expr_scope(mode: 2, flags: 3, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice())!=as_i64(both.len) or not buf.as_slice().eq_at(0,both): return false
+	if web_expr_scope(mode: 2, flags: 1, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice())!=as_i64(values.len) or not buf.as_slice().eq_at(0,values): return false
+	return web_expr_scope(mode: 2, flags: 1, shift: 0, depth: 0, frames: names, edit dst: buf.as_mut_slice().take_mut(0))==-1
+
+pub fn test_web_expressions_text_length() -> bool:
+	facets fuel
+	let code=b"\x02\x00\x00\x00\x00\x21\x02\x28"
+	if not web_expressions_test_read(code:, facts: b"\x01\x00\x00\x00A", frames: b"", expected: b"1", failure: 0): return false
+	return web_expressions_test_read(code:, facts: b"\x04\x00\x00\x00\xf0\x9f\x99\x82", frames: b"", expected: b"2", failure: 0)
+
+pub fn test_web_expressions_status_jumps() -> bool:
+	facets fuel
+	if not web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x24\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1d\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28\x28"): return false
+	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00"): return false
+	return true

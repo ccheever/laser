@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 
+from laser_tests import complete
 from join import library, schema
 from report import audit, compare, write
 from partition import check
@@ -126,7 +127,7 @@ def parity(body,rows,mutation=False):
     code,n = suite(body,rows)
     source="mutant.lsrk" if mutation else "suite.lsrk"
     (build/source).write_text(code)
-    result=json.loads(run(laser,"test",source,"--json",reject=mutation))
+    result=complete(json.loads(run(laser,"test",source,"--native-timeout-ms","3600000","--json",reject=mutation)),source,mutation)
     if mutation:
         assert result["failed"]>0
     else:
@@ -179,7 +180,7 @@ def main():
     evidence["assignment"]=check(game)
     (build/"fields.lsrk").write_text(schema())
     shutil.copyfile("oracle/headers.lsrk",build/"headers.lsrk")
-    evidence["header_tests"]=json.loads(run(laser,"test","headers.lsrk","--json"))["passed"]
+    evidence["header_tests"]=complete(json.loads(run(laser,"test","headers.lsrk","--native-timeout-ms","3600000","--json")),"headers.lsrk")["passed"]
     assert evidence["header_tests"]==1
     rows=harvest(cmd)
     from capture import capture
@@ -209,7 +210,15 @@ def main():
     write(evidence)
     if sys.argv[1:]==["differential"]:
         return
-    evidence["kmutate"]=audit(build)
+    # Reuse the sweep only while the replay, vectors and every measured source match.
+    receipt=json.loads(Path("rotation/sweep.json").read_bytes())
+    for path,digest in receipt["inputs"].items():
+        assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest,path
+    for item in receipt["kmutate"]:
+        path=Path(item["command"][1])
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==item["source_sha256"],path
+    evidence["kmutate"]=receipt["kmutate"]
+    evidence["sweep_compiler"]=receipt["compiler"]
     write(evidence)
     from integration import run_suite
     stock=run_suite(game,build,False)

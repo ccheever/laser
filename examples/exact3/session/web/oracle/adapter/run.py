@@ -5,7 +5,7 @@ from .install import install
 def prepare(work,src,run):
     overlay=work/'overlay'
     overlay.mkdir(exist_ok=True)
-    for name in ('build.rs','abi.rs','undo.rs','restore.rs'):
+    for name in ('build.rs','abi.rs','undo.rs','restore.rs','paths.rs'):
         shutil.copyfile('oracle/adapter/'+name,overlay/name)
     shutil.copyfile(work/'sw.rs',overlay/'sw.rs')
     run('rustc','--crate-name','sw_abi','--crate-type=rlib','--edition=2021','-O',overlay/'abi.rs','-L',work,'-o',work/'libsw_abi.rlib')
@@ -28,10 +28,28 @@ def compare(work,src,args,run,expected):
     overlay,code=prepare(work,src,run)
     for name in ('lookup.rs','pipe.rs','undo_cases.rs'):
         shutil.copyfile('oracle/'+name,overlay/name)
+    # The stock probe reads the private revision field. The overlay's
+    # corresponding value now lives exclusively in the K session record.
+    pipe=overlay/'pipe.rs'
+    probe=pipe.read_text()
+    for name in ['web','restart']:
+        assert probe.count(name+'.at')==1
+        probe=probe.replace(name+'.at',name+'.live()')
+    pipe.write_text(probe)
     cases=Path('oracle/restore_cases.rs').read_text()
     assert cases.count('exact_session::edit::restored_token_value(text, name)')==1
-    (overlay/'restore_cases.rs').write_text(cases.replace('exact_session::edit::restored_token_value(text, name)','undo::restore(text,name,&undo::role_bytes())'))
-    (overlay/'trace.rs').write_text(code+'\n'+Path('oracle/stock.rs').read_text())
+    (overlay/'restore_cases.rs').write_text(cases.replace('exact_session::edit::restored_token_value(text, name)','undo::restore(text,name)'))
+    probes=Path('oracle/stock.rs').read_text()
+    call='let typed:Answer=serde_json::from_value(value).unwrap();'
+    assert probes.count(call)==1
+    probes=probes.replace(call,"""
+        let bytes=value.to_string();
+        let mut payload=k::SwPayload::default();
+        assert!(k::sw_payload(bytes.as_bytes(), &mut [0;15], &mut vec![0;bytes.len()], &mut payload).unwrap());
+        assert_ne!(payload.answer,0);
+        let typed=sw_answer(payload,value).unwrap();
+    """)
+    (overlay/'trace.rs').write_text(code+'\n'+probes)
     run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),overlay/'trace.rs','-o',work/'trace')
     got=run(work/'trace').stdout
     (work/'adapted.jsonl').write_text(got)

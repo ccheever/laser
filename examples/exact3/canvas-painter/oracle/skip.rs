@@ -44,6 +44,36 @@ macro_rules! probe {
                     }
                 )
             ),
+            "publish" => format!(
+                "{:?}",
+                Context::new([4, 2])
+                    .unwrap()
+                    .translate(&[])
+                    .map(|p| p.0.len())
+            ),
+            "sample_gradient" => {
+                use exact_gpu_painter::{Ink, PainterCommand};
+                let mut w = Writer::new();
+                w.op(Op::LinearGradient, &[1., 0., 0., 1., 0.]);
+                w.op(Op::FillGradient, &[1.]);
+                w.op(Op::FillRect, &[0., 0., 4., 2.]);
+                let list = Context::new([4, 2])
+                    .unwrap()
+                    .translate(&[&w.finish()])
+                    .unwrap();
+                let sample = list
+                    .0
+                    .iter()
+                    .find_map(|cmd| match cmd {
+                        PainterCommand::Draw {
+                            ink: Ink::Shaded(shade),
+                            ..
+                        } => Some(shade.sample(0, 0).map(f32::to_bits)),
+                        _ => None,
+                    })
+                    .expect("expected a gradient");
+                format!("{sample:?}")
+            }
             "translate" => format!(
                 "{:?}",
                 Context::new([4, 2])
@@ -68,10 +98,84 @@ macro_rules! probe {
     }};
 }
 
+fn compaction() {
+    use std::sync::atomic::Ordering;
+    let mut a = stock::Context::new([7, 9]).unwrap();
+    let mut b = port::Context::new([7, 9]).unwrap();
+    let (initial, _, _) = b.store_probe();
+    let mut batch = Writer::new();
+    for i in 0..32 {
+        batch.op(Op::FillRect, &[i as f64, 0., 2., 3.]);
+    }
+    let bytes = batch.finish();
+    let mut capacity = None;
+    let mut completed = 0;
+    for i in 0..128 {
+        let mut lists = vec![bytes.as_slice()];
+        if i % 2 == 1 {
+            lists.push(b"bad");
+        }
+        let left = a
+            .translate(&lists)
+            .map(|l| l.0.len())
+            .map_err(|e| format!("{e:?} {e}"));
+        let right = b
+            .translate(&lists)
+            .map(|l| l.0.len())
+            .map_err(|e| format!("{e:?} {e}"));
+        assert_eq!(left, right, "FAIL callback {i}");
+        assert_eq!(left.is_ok(), i % 2 == 0, "FAIL invalid control");
+        completed += 1;
+        let (live, head, words) = b.store_probe();
+        assert_eq!(
+            (live, head),
+            (initial, 0),
+            "FAIL temporary commands retained after {i}"
+        );
+        assert_eq!(
+            words,
+            *capacity.get_or_insert(words),
+            "FAIL loan grew after warmup"
+        );
+        assert_eq!(
+            port::COLLECT_CALLS.load(Ordering::Relaxed),
+            completed,
+            "FAIL compactor bypass at {i}"
+        );
+    }
+    let (live, _, words) = b.store_probe();
+    let calls = port::COLLECT_CALLS.load(Ordering::Relaxed);
+    println!("{completed} {calls} {initial} {live} {words}");
+}
+
 fn main() {
     let which = std::env::args().nth(1).unwrap();
+    if which == "collect" {
+        return compaction();
+    }
     let expected = probe!(stock, which.as_str());
     let got = probe!(port, which.as_str());
+    if which == "publish" {
+        assert_eq!(
+            port::PUBLISH_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+            1,
+            "FAIL publication bypass"
+        );
+    }
+    if which == "sample_gradient" {
+        assert_eq!(
+            port::SAMPLE_GRADIENT_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+            1,
+            "FAIL gradient bypass"
+        );
+    }
+    if which == "size" {
+        assert_eq!(
+            port::SIZE_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+            1,
+            "FAIL size bypass"
+        );
+    }
     if got != expected {
         eprintln!("FAIL {which} {got:?} instead of {expected:?}");
         std::process::exit(1)

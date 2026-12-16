@@ -28,7 +28,7 @@ def replay(row):
         return f'return web_census_record({raw(key)})=={mask}'
     if op == 'handlers':
         events,count,total,msg = args
-        return writer(f'web_census_handler_count(data: {raw(events)}, dead: b"", count: {count}, total: {total}, selected: 0, routed: false, cold: false, edit dst: dst.as_mut_slice())',bytes.fromhex(msg))
+        return writer(f'web_census_handler_count(data: {raw(events)}, dead: b"", count: {count}, total: {total}, selected: 0, routed: false, cold: false,checked: true, edit dst: dst.as_mut_slice())',bytes.fromhex(msg))
     if op == 'finish':
         events,live,mixed,settled,msg = args
         head = f'var marks: FixedArray[u8,{max(1,len(settled)//2)}]=fixed_new()\n'
@@ -68,7 +68,7 @@ def tests():
     for i,row in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
         body = replay(row).replace('\n','\n\t')
         groups.append(f'pub fn test_web_census_{i}() -> bool:\n\t{body}\n')
-    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text() + '\n' + claim_tests()
+    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text() + '\n' + claim_tests() + '\n' + Path('oracle/issue_tests.lsrk').read_text() + '\n' + Path('oracle/audit_tests.lsrk').read_text()
 
 
 def claim_tests():

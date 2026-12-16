@@ -1,8 +1,13 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [
+    "Mutation failed to build or run at assets.lsrk line 18",
+    "Mutation failed to build or run at assets.lsrk line 21",
+    "Mutation failed to build or run at entry.lsrk line 151",
+    "Mutation failed to build or run at fold.lsrk line 31",
+    "Mutation failed to build or run at selection.lsrk line 40",
     "Integrated suite incomplete or failing. See rung3."
   ],
   "rung1": {
@@ -14,6 +19,20 @@
       "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
     ],
+    "vendor": [
+      "$WEB/data/vendor/base/digest.lsrk\t006,007",
+      "$WEB/data/vendor/base/fields.lsrk\t003,004,005,006,007",
+      "$WEB/data/vendor/base/json.lsrk\t006,007",
+      "$WEB/data/vendor/base/number.lsrk\t006,007",
+      "$WEB/data/vendor/base/pull.lsrk\t006,007",
+      "$WEB/data/vendor/base/radix.lsrk\t006,007",
+      "$WEB/data/vendor/base/text.lsrk\t005,006,007",
+      "$WEB/data/vendor/base: 7 files match 007, copied 0"
+    ],
+    "peer_groups": [
+      "shared"
+    ],
+    "identical_vendor_declarations": 0,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
       "sanitize/vendor/contract/shared.lsrk",
@@ -37,14 +56,24 @@
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
       "facts/list_hint.lsrk",
+      "facts/snapshot.lsrk",
+      "facts/address.lsrk",
+      "facts/payloads.lsrk",
       "data/vendor/base/fields.lsrk",
       "data/vendor/base/radix.lsrk",
       "data/vendor/base/number.lsrk",
       "data/vendor/plan/sources.lsrk",
+      "data/vendor/plan/values/page.lsrk",
+      "data/vendor/plan/values/fields.lsrk",
+      "data/vendor/plan/values/encode.lsrk",
+      "data/vendor/plan/values/shape.lsrk",
+      "data/vendor/active/resource_inputs.lsrk",
       "data/count.lsrk",
       "data/entry.lsrk",
       "data/evaluate.lsrk",
+      "data/registry.lsrk",
       "data/fold.lsrk",
+      "data/requests.lsrk",
       "data/types_check.lsrk",
       "data/protocol.lsrk",
       "data/esm.lsrk",
@@ -52,20 +81,26 @@
       "data/runtime.lsrk",
       "data/arguments.lsrk",
       "data/assets.lsrk",
-      "data/selection.lsrk"
+      "data/selection.lsrk",
+      "data/files.lsrk",
+      "data/reports.lsrk",
+      "shared/plan_view.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "729ab66322fe1e47e15ee9665c559add813ae932466857ccbfb693911c1e8c56"
+      "web_diag.lsrk": "a9695b9c6e21dc25a52f2de2a3806a88b009fcd4d1ab168d68c8df451e112037",
+      "webjoined.lsrk": "c2eeb640486c23272ebebb016386cf88bfbf2a653f569f7478acc4aa9ab984f0"
     },
+    "unique_declarations": 887,
     "native64": {
-      "approved": 2273,
-      "residual": 1240
+      "approved": 2996,
+      "residual": 1655
     },
     "wasm32": {
-      "approved": 2273,
-      "residual": 1240
+      "approved": 2996,
+      "residual": 1655
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -74,45 +109,288 @@
       "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata",
       "$TMPDIR/oracle",
       "$TMPDIR/oracle fuzz",
-      "$LASER test $TMPDIR/production/replay.lsrk --json",
+      "$LASER test $TMPDIR/production/replay.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $TMPDIR/production/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm 197",
-      "$LASER test $TMPDIR/fault.lsrk --json",
-      "$LASER test $TMPDIR/fault.lsrk --json",
-      "$LASER test $TMPDIR/fault.lsrk --json",
-      "$LASER test $TMPDIR/fault.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 224",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
       "python3 -B oracle/harvest.py",
-      "python3 -B oracle/audit.py",
-      "python3 -B oracle/limits.py"
+      "python3 -B oracle/limits.py",
+      "python3 -B oracle/bypass.py",
+      "kmutate arguments.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py arguments.lsrk' --out '$TMPDIR/audit/arguments.raw.tsv'",
+      "kmutate assets.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py assets.lsrk' --out '$TMPDIR/audit/assets.raw.tsv'",
+      "kmutate count.lsrk --root . --seed 1 --jobs 1 --max 40 --timeout 600 --run 'python3 -B oracle/mutate.py count.lsrk' --out '$TMPDIR/audit/count.raw.tsv'",
+      "kmutate entry.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py entry.lsrk' --out '$TMPDIR/audit/entry.raw.tsv'",
+      "kmutate esm.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py esm.lsrk' --out '$TMPDIR/audit/esm.raw.tsv'",
+      "kmutate evaluate.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py evaluate.lsrk' --out '$TMPDIR/audit/evaluate.raw.tsv'",
+      "kmutate files.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py files.lsrk' --out '$TMPDIR/audit/files.raw.tsv'",
+      "kmutate fold.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py fold.lsrk' --out '$TMPDIR/audit/fold.raw.tsv'",
+      "kmutate registry.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py registry.lsrk' --out '$TMPDIR/audit/registry.raw.tsv'",
+      "kmutate requests.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py requests.lsrk' --out '$TMPDIR/audit/requests.raw.tsv'",
+      "kmutate runtime.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py runtime.lsrk' --out '$TMPDIR/audit/runtime.raw.tsv'",
+      "kmutate selection.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py selection.lsrk' --out '$TMPDIR/audit/selection.raw.tsv'",
+      "kmutate wire.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py wire.lsrk' --out '$TMPDIR/audit/wire.raw.tsv'",
+      "kmutate protocol.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py protocol.lsrk' --out '$TMPDIR/audit/protocol.raw.tsv'",
+      "kmutate types_check.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py types_check.lsrk' --out '$TMPDIR/audit/types_check.raw.tsv'",
+      "kmutate reports.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py reports.lsrk' --out '$TMPDIR/audit/reports.raw.tsv'"
     ],
-    "count_vectors": 46,
+    "archive_sha256": "b62218996698d231d15c76a95903467016691ddbb6eaa9c770073f04f26fc626",
+    "count_vectors": 55,
     "generated_per_count_function": 1000000,
-    "passed": 197,
+    "test_report_version": 2,
+    "passed": 224,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm32": {
-      "passed": 197,
-      "bytes": 439396
+      "passed": 224,
+      "bytes": 549586
     },
+    "runner_controls": [
+      "failed test",
+      "build rejection",
+      "missing entry",
+      "invalidated entry",
+      "link failure",
+      "failed control",
+      "native linker arguments",
+      "wasm linker arguments"
+    ],
+    "control_passed": 63,
     "refused": [
       "canonical",
       "max unit",
       "unit visits",
-      "query limit"
+      "query limit",
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5"
     ],
+    "fault_tests": {
+      "canonical": [
+        "test_web_data_count_11",
+        "test_web_data_count_12",
+        "test_web_data_count_17"
+      ],
+      "max unit": [
+        "test_web_data_count_19"
+      ],
+      "unit visits": [
+        "test_web_data_count_35",
+        "test_web_data_count_36",
+        "test_web_data_count_37",
+        "test_web_data_count_38",
+        "test_web_data_count_39",
+        "test_web_data_count_40",
+        "test_web_data_count_41",
+        "test_web_data_count_42",
+        "test_web_data_count_43",
+        "test_web_data_count_44",
+        "test_web_data_count_45",
+        "test_web_data_count_47",
+        "test_web_data_count_48",
+        "test_web_data_count_49"
+      ],
+      "query limit": [
+        "test_web_data_query"
+      ],
+      "m1": [
+        "test_web_data_count_11",
+        "test_web_data_count_12"
+      ],
+      "m2": [
+        "test_web_data_count_9"
+      ],
+      "m3": [
+        "test_web_data_count_44",
+        "test_web_data_count_48",
+        "test_web_data_count_49"
+      ],
+      "m4": [
+        "test_web_data_literals"
+      ],
+      "m5": [
+        "test_web_data_literals"
+      ]
+    },
     "harvest": {
       "entry.jsonl": 11,
       "esm.jsonl": 92,
       "args.jsonl": 27
     },
     "list_diagnostics": 432,
+    "generated": {
+      "reads": 1000000,
+      "rust_specialize": 1000000,
+      "refusal": 1000000,
+      "location": 1000000,
+      "file": 1000000,
+      "apply_edits": 1000000,
+      "conforms": 1000000,
+      "entry_evaluate": 1000000,
+      "remember": 1000000,
+      "lookup": 1000000,
+      "orders": 1000000,
+      "admit_resources": 1000000,
+      "page_calls": 1000000,
+      "type_sources": 1000000,
+      "forbidden": 1000000,
+      "import": 1000000,
+      "encode_arg": 1000000,
+      "wire": 1000000,
+      "wire_route_gates": 1000000,
+      "catalog": 1000000,
+      "type_id": 1000000,
+      "answer_store": 1000000,
+      "answer_get": 1000000,
+      "active_resource_inputs": 1000000,
+      "files": 1000000,
+      "report": 1000000,
+      "type_report": 1000000
+    },
+    "early_returns_refused": [
+      "web_data_count_read",
+      "web_data_count_run",
+      "web_data_query_status",
+      "web_data_literal_owners",
+      "web_data_literal_signature",
+      "web_data_literal_argument",
+      "web_data_literal_reads",
+      "web_data_literal_reason",
+      "web_data_literal_carrier",
+      "web_data_app_source",
+      "web_data_fixed",
+      "web_data_specialize",
+      "web_data_reads",
+      "web_active_resource_inputs",
+      "web_rust_bake_entry_new",
+      "web_rust_bake_entry_evaluate",
+      "web_data_lookup",
+      "web_data_remember",
+      "web_data_catalog",
+      "web_data_type_id",
+      "web_data_answer_store",
+      "web_data_answer_get",
+      "web_data_orders",
+      "web_data_conforms",
+      "web_data_answer_target",
+      "web_rust_bake_entry_fold",
+      "web_data_begin",
+      "web_data_complete",
+      "web_data_type_plan",
+      "web_data_type_sources",
+      "web_data_types_check",
+      "web_data_type_message",
+      "web_data_file",
+      "web_data_location",
+      "web_data_evaluator",
+      "web_data_report",
+      "web_data_protocol_message",
+      "web_data_rust_specialize",
+      "web_data_refusal",
+      "web_data_forbidden",
+      "web_data_enabled",
+      "web_data_read_module",
+      "web_data_module_limit",
+      "web_data_module_mode",
+      "web_data_module_path",
+      "web_data_import",
+      "web_data_apply_edits",
+      "web_data_wire_route_gates",
+      "web_data_wire",
+      "web_data_runtime",
+      "web_data_encode_arg",
+      "web_data_resource_row",
+      "web_data_files",
+      "web_data_prepare",
+      "web_data_asset_path",
+      "web_data_page_calls",
+      "web_data_admit_resources",
+      "web_baked_mark",
+      "web_baked_guard",
+      "web_list_maximum"
+    ],
+    "replaced_answers_refused": [
+      "web_data_count_read",
+      "web_data_count_run",
+      "web_data_query_status",
+      "web_data_literal_owners",
+      "web_data_literal_signature",
+      "web_data_literal_argument",
+      "web_data_literal_reads",
+      "web_data_literal_reason",
+      "web_data_literal_carrier",
+      "web_data_app_source",
+      "web_data_fixed",
+      "web_data_specialize",
+      "web_data_reads",
+      "web_active_resource_inputs",
+      "web_rust_bake_entry_new",
+      "web_rust_bake_entry_evaluate",
+      "web_data_lookup",
+      "web_data_remember",
+      "web_data_catalog",
+      "web_data_type_id",
+      "web_data_answer_store",
+      "web_data_answer_get",
+      "web_data_orders",
+      "web_data_conforms",
+      "web_data_answer_target",
+      "web_rust_bake_entry_fold",
+      "web_data_begin",
+      "web_data_complete",
+      "web_data_type_plan",
+      "web_data_type_sources",
+      "web_data_types_check",
+      "web_data_type_message",
+      "web_data_file",
+      "web_data_location",
+      "web_data_evaluator",
+      "web_data_report",
+      "web_data_protocol_message",
+      "web_data_rust_specialize",
+      "web_data_refusal",
+      "web_data_forbidden",
+      "web_data_enabled",
+      "web_data_read_module",
+      "web_data_module_limit",
+      "web_data_module_mode",
+      "web_data_module_path",
+      "web_data_import",
+      "web_data_apply_edits",
+      "web_data_wire_route_gates",
+      "web_data_wire",
+      "web_data_runtime",
+      "web_data_encode_arg",
+      "web_data_resource_row",
+      "web_data_files",
+      "web_data_prepare",
+      "web_data_asset_path",
+      "web_data_page_calls",
+      "web_data_admit_resources",
+      "web_baked_mark",
+      "web_baked_guard",
+      "web_list_maximum"
+    ],
+    "cargo_artifacts": "cargo rustc --locked --offline --message-format=json-render-diagnostics -p exact-static-web --example web_data_comparison",
     "mutations": {
       "arguments.lsrk": {
-        "command": "kmutate arguments.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py arguments.lsrk' --out '$TMPDIR/audit/arguments.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 30,
+        "limit": 8,
+        "command": "kmutate arguments.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py arguments.lsrk' --out '$TMPDIR/audit/arguments.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
@@ -123,8 +401,13 @@
             "was": "index==PLAN_NONE",
             "became": "true",
             "result": "refused",
-            "seconds": "6",
-            "source": "if index==PLAN_NONE: return web_data_emit(edit dst:, at:, part: b\"v\")"
+            "seconds": "13",
+            "source": "if index==PLAN_NONE: return web_data_emit(edit dst:, at:, part: b\"v\")",
+            "failed_tests": [
+              "test_web_data_arg_0",
+              "test_web_data_arg_12",
+              "test_web_data_arg_18"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -133,8 +416,11 @@
             "was": "index>=types.len/3",
             "became": "false",
             "result": "refused",
-            "seconds": "10",
-            "source": "if index>=types.len/3: return 3"
+            "seconds": "13",
+            "source": "if index>=types.len/3: return 3",
+            "failed_tests": [
+              "test_web_data_argument_boundaries"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -143,8 +429,11 @@
             "was": "copy",
             "became": "false",
             "result": "refused",
-            "seconds": "8",
-            "source": "if copy: return 0"
+            "seconds": "13",
+            "source": "if copy: return 0",
+            "failed_tests": [
+              "test_web_data_argument_boundaries"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -153,8 +442,11 @@
             "was": "and",
             "became": "or",
             "result": "refused",
-            "seconds": "47",
-            "source": "if tag!=1 and tag!=2: return 3"
+            "seconds": "16",
+            "source": "if tag!=1 and tag!=2: return 3",
+            "failed_tests": [
+              "test_web_data_argument_boundaries"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -163,8 +455,13 @@
             "was": "tag==3",
             "became": "false",
             "result": "refused",
-            "seconds": "13",
-            "source": "if tag==3:"
+            "seconds": "15",
+            "source": "if tag==3:",
+            "failed_tests": [
+              "test_web_data_arg_0",
+              "test_web_data_arg_12",
+              "test_web_data_arg_18"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -173,8 +470,11 @@
             "was": "tag==1",
             "became": "false",
             "result": "refused",
-            "seconds": "16",
-            "source": "if tag==1:"
+            "seconds": "15",
+            "source": "if tag==1:",
+            "failed_tests": [
+              "test_web_data_argument_boundaries"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -183,8 +483,18 @@
             "was": "tag!=0",
             "became": "false",
             "result": "refused",
-            "seconds": "7",
-            "source": "if tag!=0:"
+            "seconds": "11",
+            "source": "if tag!=0:",
+            "failed_tests": [
+              "test_web_data_arg_0",
+              "test_web_data_arg_1",
+              "test_web_data_arg_12",
+              "test_web_data_arg_13",
+              "test_web_data_arg_18",
+              "test_web_data_arg_19",
+              "test_web_data_arg_25",
+              "test_web_data_argument_boundaries"
+            ]
           },
           {
             "file": "arguments.lsrk",
@@ -193,14 +503,19 @@
             "was": "tag==1",
             "became": "false",
             "result": "refused",
-            "seconds": "9",
-            "source": "if tag==1: p=web_data_emit(edit dst:, at: p, part: b\"(v=>v==null?null:\")"
+            "seconds": "21",
+            "source": "if tag==1: p=web_data_emit(edit dst:, at: p, part: b\"(v=>v==null?null:\")",
+            "failed_tests": [
+              "test_web_data_argument_boundaries"
+            ]
           }
         ]
       },
       "assets.lsrk": {
-        "command": "kmutate assets.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py assets.lsrk' --out '$TMPDIR/audit/assets.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 2,
+        "limit": 8,
+        "command": "kmutate assets.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py assets.lsrk' --out '$TMPDIR/audit/assets.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
@@ -211,8 +526,12 @@
             "was": "<",
             "became": "<=",
             "result": "refused",
-            "seconds": "17",
-            "source": "if hash.len<12: return -1"
+            "seconds": "22",
+            "source": "if hash.len<12: return -1",
+            "failed_tests": [
+              "test_web_data_asset",
+              "test_web_data_asset_frames"
+            ]
           },
           {
             "file": "assets.lsrk",
@@ -221,8 +540,12 @@
             "was": "n>store.len-at",
             "became": "true",
             "result": "refused",
-            "seconds": "4",
-            "source": "if n>store.len-at: return -3"
+            "seconds": "6",
+            "source": "if n>store.len-at: return -3",
+            "failed_tests": [
+              "test_web_data_asset",
+              "test_web_data_asset_frames"
+            ]
           },
           {
             "file": "assets.lsrk",
@@ -230,9 +553,10 @@
             "class": "1",
             "was": "<",
             "became": "<=",
-            "result": "refused",
-            "seconds": "1",
-            "source": "for j in 0..<8:"
+            "result": "build_error",
+            "seconds": "3",
+            "source": "for j in 0..<8:",
+            "error": "$TMPDIR/audit/mut.lsrk: K line 62: expected exclusive upper bound '..<'"
           },
           {
             "file": "assets.lsrk",
@@ -241,8 +565,11 @@
             "was": "not bytes.push(as_u8(as_u64(n)>>shift))",
             "became": "false",
             "result": "refused",
-            "seconds": "9",
-            "source": "if not bytes.push(as_u8(as_u64(n)>>shift)): return -1"
+            "seconds": "14",
+            "source": "if not bytes.push(as_u8(as_u64(n)>>shift)): return -1",
+            "failed_tests": [
+              "test_web_data_asset_frames"
+            ]
           },
           {
             "file": "assets.lsrk",
@@ -250,9 +577,10 @@
             "class": "1",
             "was": "<",
             "became": "<=",
-            "result": "refused",
+            "result": "build_error",
             "seconds": "0",
-            "source": "for j in 0..<n:"
+            "source": "for j in 0..<n:",
+            "error": "$TMPDIR/audit/mut.lsrk: K line 65: expected exclusive upper bound '..<'"
           },
           {
             "file": "assets.lsrk",
@@ -261,8 +589,12 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "6",
-            "source": "if at!=store.len: return -3"
+            "seconds": "18",
+            "source": "if at!=store.len: return -3",
+            "failed_tests": [
+              "test_web_data_asset",
+              "test_web_data_asset_frames"
+            ]
           },
           {
             "file": "assets.lsrk",
@@ -271,8 +603,11 @@
             "was": "not ((b>=48 and b<=57) or (b>=97 and b<=102))",
             "became": "false",
             "result": "refused",
-            "seconds": "14",
-            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3"
+            "seconds": "13",
+            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3",
+            "failed_tests": [
+              "test_web_data_asset"
+            ]
           },
           {
             "file": "assets.lsrk",
@@ -282,101 +617,706 @@
             "became": "<",
             "result": "refused",
             "seconds": "7",
-            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3"
+            "source": "if not ((b>=48 and b<=57) or (b>=97 and b<=102)): return -3",
+            "failed_tests": [
+              "test_web_data_asset_frames"
+            ]
           }
         ]
       },
       "count.lsrk": {
-        "command": "kmutate count.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py count.lsrk' --out '$TMPDIR/audit/count.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 60,
+        "limit": 40,
+        "command": "kmutate count.lsrk --root . --seed 1 --jobs 1 --max 40 --timeout 600 --run 'python3 -B oracle/mutate.py count.lsrk' --out '$TMPDIR/audit/count.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
-        "attempts": 8,
+        "attempts": 40,
         "rows": [
           {
             "file": "count.lsrk",
-            "line": "34",
+            "line": "13",
             "class": "1",
-            "was": "end<=at or end-at<=suffix.len",
-            "became": "true",
+            "was": "base_validate(name)!=as_u64(name.len)",
+            "became": "false",
             "result": "refused",
-            "seconds": "12",
-            "source": "if end<=at or end-at<=suffix.len: return -1"
+            "seconds": "16",
+            "source": "if base_validate(name)!=as_u64(name.len): return -2",
+            "failed_tests": [
+              "test_web_data_query"
+            ]
           },
           {
             "file": "count.lsrk",
-            "line": "52",
-            "class": "1",
-            "was": "unit>65535",
-            "became": "true",
-            "result": "refused",
-            "seconds": "15",
-            "source": "if unit>65535: return 0xffffffffffffffff"
-          },
-          {
-            "file": "count.lsrk",
-            "line": "56",
+            "line": "17",
             "class": "1",
             "was": "<",
             "became": "<=",
             "result": "refused",
+            "seconds": "14",
+            "source": "while at<src.len:",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_2",
+              "test_web_data_count_3",
+              "test_web_data_count_4",
+              "test_web_data_count_5",
+              "test_web_data_count_6",
+              "test_web_data_count_7",
+              "test_web_data_count_8",
+              "test_web_data_count_9",
+              "test_web_data_count_10",
+              "test_web_data_count_11",
+              "test_web_data_count_12",
+              "test_web_data_count_13",
+              "test_web_data_count_14",
+              "test_web_data_count_15",
+              "test_web_data_count_16",
+              "test_web_data_count_17",
+              "test_web_data_count_18",
+              "test_web_data_count_19",
+              "test_web_data_count_20",
+              "test_web_data_count_21",
+              "test_web_data_count_22",
+              "test_web_data_count_23",
+              "test_web_data_count_24",
+              "test_web_data_count_25",
+              "test_web_data_count_26",
+              "test_web_data_count_28"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "at<src.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "15",
+            "source": "while at<src.len:",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25",
+              "test_web_data_count_27"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": "not base_whitespace(ch)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "25",
+            "source": "if not base_whitespace(ch):",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": "not base_whitespace(ch)",
+            "became": "true",
+            "result": "refused",
             "seconds": "12",
-            "source": "while at<text.len:"
+            "source": "if not base_whitespace(ch):",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if not base_whitespace(ch):",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "22",
+            "class": "1",
+            "was": "begin==src.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "21",
+            "source": "if begin==src.len: begin=at",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if not web_data_prefix(s: src, part: name, pos: at): return -1",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "not web_data_prefix(s: src, part: body, pos: at)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if not web_data_prefix(s: src, part: body, pos: at): return -1",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if end<=at or end-at<=suffix.len: return -1",
+            "failed_tests": [
+              "test_web_data_count_9"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": "not src.eq_at(stop,suffix)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "28",
+            "source": "if not src.eq_at(stop,suffix): return -1",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": "not src.eq_at(stop,suffix)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if not src.eq_at(stop,suffix): return -1",
+            "failed_tests": [
+              "test_web_data_count_5"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "stop-at>1 and src[at]==48",
+            "became": "false",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if stop-at>1 and src[at]==48: return -1",
+            "failed_tests": [
+              "test_web_data_count_11",
+              "test_web_data_count_12",
+              "test_web_data_count_17"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "unit>65535",
+            "became": "true",
+            "result": "refused",
+            "seconds": "25",
+            "source": "if unit>65535: return -1",
+            "failed_tests": [
+              "test_web_data_count_0",
+              "test_web_data_count_1",
+              "test_web_data_count_4",
+              "test_web_data_count_10",
+              "test_web_data_count_13",
+              "test_web_data_count_19",
+              "test_web_data_count_21",
+              "test_web_data_count_25"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "unit>65535",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if unit>65535: return -1",
+            "failed_tests": [
+              "test_web_data_count_14",
+              "test_web_data_count_15",
+              "test_web_data_count_20"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "62",
+            "class": "1",
+            "was": "ch<=65535",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if ch<=65535:",
+            "failed_tests": [
+              "test_web_data_count_35",
+              "test_web_data_count_36",
+              "test_web_data_count_37",
+              "test_web_data_count_38",
+              "test_web_data_count_39",
+              "test_web_data_count_40",
+              "test_web_data_count_41",
+              "test_web_data_count_42",
+              "test_web_data_count_43",
+              "test_web_data_count_44",
+              "test_web_data_count_45",
+              "test_web_data_count_47",
+              "test_web_data_count_48",
+              "test_web_data_count_49"
+            ]
           },
           {
             "file": "count.lsrk",
             "line": "63",
             "class": "1",
-            "was": "==",
-            "became": "!=",
+            "was": "ch==unit",
+            "became": "false",
             "result": "refused",
-            "seconds": "19",
-            "source": "if ch==unit: matches+=1"
+            "seconds": "12",
+            "source": "if ch==unit: matches+=1",
+            "failed_tests": [
+              "test_web_data_count_29",
+              "test_web_data_count_30",
+              "test_web_data_count_31",
+              "test_web_data_count_32",
+              "test_web_data_count_33",
+              "test_web_data_count_34",
+              "test_web_data_count_35",
+              "test_web_data_count_36",
+              "test_web_data_count_38",
+              "test_web_data_count_45"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "ch==unit",
+            "became": "true",
+            "result": "refused",
+            "seconds": "22",
+            "source": "if ch==unit: matches+=1",
+            "failed_tests": [
+              "test_web_data_count_29",
+              "test_web_data_count_30",
+              "test_web_data_count_31",
+              "test_web_data_count_32",
+              "test_web_data_count_33",
+              "test_web_data_count_34",
+              "test_web_data_count_35",
+              "test_web_data_count_36",
+              "test_web_data_count_37",
+              "test_web_data_count_38",
+              "test_web_data_count_39",
+              "test_web_data_count_40",
+              "test_web_data_count_41",
+              "test_web_data_count_42",
+              "test_web_data_count_43",
+              "test_web_data_count_44",
+              "test_web_data_count_45",
+              "test_web_data_count_54"
+            ]
           },
           {
             "file": "count.lsrk",
             "line": "67",
             "class": "1",
-            "was": "unit==55296+(pair>>10) or unit==56320+(pair&1023)",
-            "became": "true",
+            "was": "==",
+            "became": "!=",
             "result": "refused",
-            "seconds": "12",
-            "source": "if unit==55296+(pair>>10) or unit==56320+(pair&1023): matches+=1"
+            "seconds": "17",
+            "source": "if unit==55296+(pair>>10) or unit==56320+(pair&1023): matches+=1",
+            "failed_tests": [
+              "test_web_data_count_35",
+              "test_web_data_count_36",
+              "test_web_data_count_37",
+              "test_web_data_count_38",
+              "test_web_data_count_39",
+              "test_web_data_count_40",
+              "test_web_data_count_41",
+              "test_web_data_count_42",
+              "test_web_data_count_43",
+              "test_web_data_count_44",
+              "test_web_data_count_45"
+            ]
           },
           {
             "file": "count.lsrk",
-            "line": "74",
+            "line": "67",
             "class": "1",
-            "was": "actual.len!=expected.len or not expected.eq_at(0,actual)",
-            "became": "true",
+            "was": "==",
+            "became": "!=",
             "result": "refused",
-            "seconds": "12",
-            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+            "seconds": "14",
+            "source": "if unit==55296+(pair>>10) or unit==56320+(pair&1023): matches+=1",
+            "failed_tests": [
+              "test_web_data_count_35",
+              "test_web_data_count_36",
+              "test_web_data_count_37",
+              "test_web_data_count_38",
+              "test_web_data_count_39",
+              "test_web_data_count_40",
+              "test_web_data_count_41",
+              "test_web_data_count_42",
+              "test_web_data_count_43",
+              "test_web_data_count_44",
+              "test_web_data_count_45",
+              "test_web_data_count_47",
+              "test_web_data_count_48",
+              "test_web_data_count_49"
+            ]
           },
           {
             "file": "count.lsrk",
-            "line": "74",
+            "line": "73",
             "class": "1",
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "9",
-            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+            "seconds": "7",
+            "source": "if base_validate(expected)!=as_u64(expected.len) or base_validate(actual)!=as_u64(actual.len): return 2",
+            "failed_tests": [
+              "test_web_data_query",
+              "test_web_data_dynamic_needles"
+            ]
           },
           {
             "file": "count.lsrk",
-            "line": "74",
+            "line": "75",
             "class": "1",
-            "was": "actual.len!=expected.len or not expected.eq_at(0,actual)",
+            "was": "argc!=1 or not string_arg or length>16777216",
+            "became": "true",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if argc!=1 or not string_arg or length>16777216: return 3",
+            "failed_tests": [
+              "test_web_data_query"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if argc!=1 or not string_arg or length>16777216: return 3",
+            "failed_tests": [
+              "test_web_data_query"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if argc!=1 or not string_arg or length>16777216: return 3",
+            "failed_tests": [
+              "test_web_data_query"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "88",
+            "class": "1",
+            "was": "not sources.eq_at(pos,target)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if not sources.eq_at(pos,target): return 1",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "not fixed",
+            "became": "true",
+            "result": "refused",
+            "seconds": "32",
+            "source": "if not fixed: return 2",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "97",
+            "class": "1",
+            "was": "argc!=1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if argc!=1: return 4",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "102",
+            "class": "1",
+            "was": "not text",
+            "became": "true",
+            "result": "refused",
+            "seconds": "20",
+            "source": "if not text: return 5",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "103",
+            "class": "1",
+            "was": "bytes>16777216",
+            "became": "true",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if bytes>16777216: return 6",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "110",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if ops[i]==42: return 7",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "116",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if code==1: return web_data_message(prefix: b\"this slice needs only the app source's resources\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "116",
+            "class": "1",
+            "was": "code==1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "18",
+            "source": "if code==1: return web_data_message(prefix: b\"this slice needs only the app source's resources\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "116",
+            "class": "1",
+            "was": "code==1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if code==1: return web_data_message(prefix: b\"this slice needs only the app source's resources\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "119",
+            "class": "1",
+            "was": "code==4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "21",
+            "source": "if code==4: return web_data_message(prefix: b\"the export takes one string\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "120",
+            "class": "1",
+            "was": "code==5",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if code==5: return web_data_message(prefix: b\"arguments can vary at run time\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "121",
+            "class": "1",
+            "was": "code==6",
             "became": "false",
             "result": "refused",
             "seconds": "10",
-            "source": "if actual.len!=expected.len or not expected.eq_at(0,actual): return 1"
+            "source": "if code==6: return web_data_message(prefix: b\"the argument exceeds 16 MiB\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "127",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "9",
+            "source": "return code==1 or code==2 or code==5 or code==7",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "127",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "37",
+            "source": "return code==1 or code==2 or code==5 or code==7",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "127",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "return code==1 or code==2 or code==5 or code==7",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "count.lsrk",
+            "line": "127",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "16",
+            "source": "return code==1 or code==2 or code==5 or code==7",
+            "failed_tests": [
+              "test_web_data_literals"
+            ]
           }
         ]
       },
       "entry.lsrk": {
-        "command": "kmutate entry.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py entry.lsrk' --out '$TMPDIR/audit/entry.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 18,
+        "limit": 8,
+        "command": "kmutate entry.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py entry.lsrk' --out '$TMPDIR/audit/entry.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
@@ -387,8 +1327,12 @@
             "was": "not",
             "became": "(removed)",
             "result": "refused",
-            "seconds": "15",
-            "source": "return not fetch and not module and base_validate(name)==as_u64(name.len) and not plan_host_owned_source(name)"
+            "seconds": "19",
+            "source": "return not fetch and not module and base_validate(name)==as_u64(name.len) and not plan_host_owned_source(name)",
+            "failed_tests": [
+              "test_web_data_specialization",
+              "test_web_data_checker_sources"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -397,8 +1341,11 @@
             "was": "or",
             "became": "and",
             "result": "refused",
-            "seconds": "16",
-            "source": "return index==0 or index==60 or index==25 or index==31 or index==32 or index==59 or (index>=42 and index<=44)"
+            "seconds": "7",
+            "source": "return index==0 or index==60 or index==25 or index==31 or index==32 or index==59 or (index>=42 and index<=44)",
+            "failed_tests": [
+              "test_web_data_walk"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -407,8 +1354,11 @@
             "was": "false",
             "became": "true",
             "result": "refused",
-            "seconds": "40",
-            "source": "if start>inputs.len/2 or count>inputs.len/2-start: return false"
+            "seconds": "11",
+            "source": "if start>inputs.len/2 or count>inputs.len/2-start: return false",
+            "failed_tests": [
+              "test_web_data_derive_walk"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -417,8 +1367,22 @@
             "was": "not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:)",
             "became": "true",
             "result": "refused",
-            "seconds": "10",
-            "source": "if not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:): return 3"
+            "seconds": "6",
+            "source": "if not web_data_inputs(resources:, inputs:, index: root, initial: false, edit todo:): return 3",
+            "failed_tests": [
+              "test_web_data_entry_0",
+              "test_web_data_entry_1",
+              "test_web_data_entry_2",
+              "test_web_data_entry_3",
+              "test_web_data_entry_4",
+              "test_web_data_entry_6",
+              "test_web_data_entry_7",
+              "test_web_data_entry_8",
+              "test_web_data_entry_9",
+              "test_web_data_entry_10",
+              "test_web_data_walk",
+              "test_web_data_derive_walk"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -427,8 +1391,11 @@
             "was": "duplicate",
             "became": "false",
             "result": "refused",
-            "seconds": "14",
-            "source": "if duplicate: continue"
+            "seconds": "26",
+            "source": "if duplicate: continue",
+            "failed_tests": [
+              "test_web_data_walk"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -437,8 +1404,11 @@
             "was": "derives[index*3]!=0",
             "became": "true",
             "result": "refused",
-            "seconds": "5",
-            "source": "if derives[index*3]!=0: return 0"
+            "seconds": "12",
+            "source": "if derives[index*3]!=0: return 0",
+            "failed_tests": [
+              "test_web_data_derive_walk"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -447,8 +1417,11 @@
             "was": "not",
             "became": "(removed)",
             "result": "refused",
-            "seconds": "11",
-            "source": "if not web_data_inputs(resources:, inputs:, index:, initial: body.initial, edit todo:): return 3"
+            "seconds": "19",
+            "source": "if not web_data_inputs(resources:, inputs:, index:, initial: body.initial, edit todo:): return 3",
+            "failed_tests": [
+              "test_web_data_entry_10"
+            ]
           },
           {
             "file": "entry.lsrk",
@@ -456,192 +1429,368 @@
             "class": "1",
             "was": "<",
             "became": "<=",
-            "result": "refused",
+            "result": "build_error",
             "seconds": "0",
-            "source": "for i in 0..<mutations.len:"
+            "source": "for i in 0..<mutations.len:",
+            "error": "$TMPDIR/audit/mut.lsrk: K line 322: expected exclusive upper bound '..<'"
           }
         ]
       },
       "esm.lsrk": {
-        "command": "kmutate esm.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py esm.lsrk' --out '$TMPDIR/audit/esm.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "exit": 1,
-        "attempts": 8,
-        "rows": [
-          {
-            "file": "esm.lsrk",
-            "line": "7",
-            "class": "1",
-            "was": "true",
-            "became": "false",
-            "result": "refused",
-            "seconds": "11",
-            "source": "if base_validate(name)!=as_u64(name.len): return true"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "7",
-            "class": "1",
-            "was": "!=",
-            "became": "==",
-            "result": "refused",
-            "seconds": "12",
-            "source": "if base_validate(name)!=as_u64(name.len): return true"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "29",
-            "class": "1",
-            "was": "a.start!=b.start",
-            "became": "false",
-            "result": "refused",
-            "seconds": "7",
-            "source": "if a.start!=b.start: return a.start<b.start"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "29",
-            "class": "1",
-            "was": "!=",
-            "became": "==",
-            "result": "refused",
-            "seconds": "11",
-            "source": "if a.start!=b.start: return a.start<b.start"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "30",
-            "class": "1",
-            "was": "!=",
-            "became": "==",
-            "result": "refused",
-            "seconds": "12",
-            "source": "if a.end!=b.end: return a.end>b.end"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "48",
-            "class": "1",
-            "was": ">=",
-            "became": ">",
-            "result": "refused",
-            "seconds": "7",
-            "source": "if at>=text.len: return at==text.len"
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "71",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "SURVIVED",
-            "seconds": "18",
-            "source": "while end>1:",
-            "reason": "With end equal to one the additional iteration swaps heap element zero with itself and the sift with end zero has no children. No effect on order or output."
-          },
-          {
-            "file": "esm.lsrk",
-            "line": "88",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "refused",
-            "seconds": "11",
-            "source": "if e.count>dst.len-pos: return -1"
-          }
-        ]
-      },
-      "evaluate.lsrk": {
-        "command": "kmutate evaluate.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py evaluate.lsrk' --out '$TMPDIR/audit/evaluate.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 63,
+        "limit": 8,
+        "command": "kmutate esm.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py esm.lsrk' --out '$TMPDIR/audit/esm.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
           {
-            "file": "evaluate.lsrk",
-            "line": "16",
+            "file": "esm.lsrk",
+            "line": "38",
             "class": "1",
-            "was": "!=",
-            "became": "==",
+            "was": "and",
+            "became": "or",
             "result": "refused",
             "seconds": "11",
-            "source": "if args.len<5 or args[0]!=6: return -3"
+            "source": "if j+1<end and web_data_before(a: heap.at(j), b: heap.at(j+1)): j+=1",
+            "failed_tests": [
+              "test_web_data_edits_11",
+              "test_web_data_edits_12"
+            ]
           },
           {
-            "file": "evaluate.lsrk",
-            "line": "35",
+            "file": "esm.lsrk",
+            "line": "54",
             "class": "1",
-            "was": "<",
-            "became": "<=",
+            "was": "or",
+            "became": "and",
             "result": "refused",
-            "seconds": "12",
-            "source": "while pos<cache.len:"
+            "seconds": "129",
+            "source": "if base_validate(src)!=as_u64(src.len) or base_validate(replacements)!=as_u64(replacements.len): return -2",
+            "failed_tests": [
+              "test_web_data_edit_utf8"
+            ]
           },
           {
-            "file": "evaluate.lsrk",
-            "line": "36",
+            "file": "esm.lsrk",
+            "line": "55",
             "class": "1",
-            "was": "cache.len-pos<4",
+            "was": "rows.len%4!=0",
             "became": "true",
             "result": "refused",
-            "seconds": "13",
-            "source": "if cache.len-pos<4: return -3"
+            "seconds": "11",
+            "source": "if rows.len%4!=0: return -3",
+            "failed_tests": [
+              "test_web_data_edits_10",
+              "test_web_data_edits_11",
+              "test_web_data_edits_12",
+              "test_web_data_edits_13",
+              "test_web_data_edits_14",
+              "test_web_data_edit_bounds",
+              "test_web_data_edit_utf8"
+            ]
           },
           {
-            "file": "evaluate.lsrk",
-            "line": "41",
+            "file": "esm.lsrk",
+            "line": "84",
             "class": "1",
             "was": "and",
             "became": "or",
             "result": "refused",
             "seconds": "16",
-            "source": "if n==request.len and cache.eq_at(pos,request): return ordinal"
+            "source": "if removed and e.count==0 and e.end>at: at=e.end",
+            "failed_tests": [
+              "test_web_data_edits_10",
+              "test_web_data_edits_11"
+            ]
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "110",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "45",
+            "source": "if extension.len==2 and extension.eq_at(0,b\"ts\"): return 2",
+            "failed_tests": [
+              "test_web_data_module_request"
+            ]
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "121",
+            "class": "1",
+            "was": "not resolved",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if not resolved: return 1",
+            "failed_tests": [
+              "test_web_data_module_request"
+            ]
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "122",
+            "class": "1",
+            "was": "not inside or not regular",
+            "became": "false",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if not inside or not regular: return 2",
+            "failed_tests": [
+              "test_web_data_module_request"
+            ]
+          },
+          {
+            "file": "esm.lsrk",
+            "line": "122",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if not inside or not regular: return 2",
+            "failed_tests": [
+              "test_web_data_module_request"
+            ]
+          }
+        ]
+      },
+      "evaluate.lsrk": {
+        "control_passed": 86,
+        "limit": 8,
+        "command": "kmutate evaluate.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py evaluate.lsrk' --out '$TMPDIR/audit/evaluate.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "evaluate.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if types.len%3!=0 or fields.len%3!=0 or detail.len<2: return 3",
+            "failed_tests": [
+              "test_web_data_orders"
+            ]
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "depth>=types.len/3",
+            "became": "true",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if depth>=types.len/3: return 3",
+            "failed_tests": [
+              "test_web_data_orders"
+            ]
           },
           {
             "file": "evaluate.lsrk",
             "line": "74",
             "class": "1",
             "was": "tag==0",
-            "became": "false",
+            "became": "true",
             "result": "refused",
-            "seconds": "10",
-            "source": "if tag==0: continue"
+            "seconds": "34",
+            "source": "if tag==0: continue",
+            "failed_tests": [
+              "test_web_data_orders"
+            ]
           },
           {
             "file": "evaluate.lsrk",
-            "line": "81",
+            "line": "75",
             "class": "1",
-            "was": "!=",
-            "became": "==",
+            "was": "tag!=2",
+            "became": "true",
             "result": "refused",
-            "seconds": "15",
-            "source": "if orders.len-pos<5 or orders[pos]!=6 or orders.read_u32_le(pos+1)!=n: return 1"
+            "seconds": "20",
+            "source": "if tag!=2: return 3",
+            "failed_tests": [
+              "test_web_data_orders"
+            ]
           },
           {
             "file": "evaluate.lsrk",
-            "line": "87",
+            "line": "105",
             "class": "1",
             "was": "or",
             "became": "and",
             "result": "refused",
-            "seconds": "14",
-            "source": "if off>names.len or len>names.len-off: return 3"
+            "seconds": "19",
+            "source": "if rows.len%5!=0 or members.len%3!=0 or root>=rows.len/5: return 3",
+            "failed_tests": [
+              "test_web_data_conforms"
+            ]
           },
           {
             "file": "evaluate.lsrk",
-            "line": "90",
+            "line": "105",
+            "class": "1",
+            "was": "rows.len%5!=0 or members.len%3!=0 or root>=rows.len/5",
+            "became": "true",
+            "result": "refused",
+            "seconds": "20",
+            "source": "if rows.len%5!=0 or members.len%3!=0 or root>=rows.len/5: return 3",
+            "failed_tests": [
+              "test_web_data_conforms"
+            ]
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "119",
+            "class": "1",
+            "was": "not types.push(row)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if not types.push(row): return 4",
+            "failed_tests": [
+              "test_web_data_conforms"
+            ]
+          },
+          {
+            "file": "evaluate.lsrk",
+            "line": "126",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "20",
+            "source": "if not names.push(PlanBytes(offset:, len:)): return 4",
+            "failed_tests": [
+              "test_web_data_conforms"
+            ]
+          }
+        ]
+      },
+      "files.lsrk": {
+        "control_passed": 1,
+        "limit": 8,
+        "command": "kmutate files.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py files.lsrk' --out '$TMPDIR/audit/files.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "files.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: current)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "26",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: current): return -3",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: current)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: current): return -3",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: current): return -3",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: incoming)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "18",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: incoming): return -3",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: incoming)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: incoming): return -3",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "size>as_u64(dst.len)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if size>as_u64(dst.len): return -1",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "13",
             "class": "1",
             "was": ">",
             "became": ">=",
             "result": "refused",
-            "seconds": "11",
-            "source": "if len>orders.len-pos or not orders.eq_at(pos,names.tail(off).take(len)): return 1"
+            "seconds": "8",
+            "source": "if size>as_u64(dst.len): return -1",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
+          },
+          {
+            "file": "files.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "size>as_u64(dst.len)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if size>as_u64(dst.len): return -1",
+            "failed_tests": [
+              "test_web_data_files"
+            ]
           }
         ]
       },
       "fold.lsrk": {
-        "command": "kmutate fold.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py fold.lsrk' --out '$TMPDIR/audit/fold.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 3,
+        "limit": 8,
+        "command": "kmutate fold.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py fold.lsrk' --out '$TMPDIR/audit/fold.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
@@ -652,8 +1801,13 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "6",
-            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+            "seconds": "10",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2",
+            "failed_tests": [
+              "test_web_data_fold",
+              "test_web_data_fold_refusal",
+              "test_web_data_fold_lengths"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -662,8 +1816,11 @@
             "was": "or",
             "became": "and",
             "result": "refused",
-            "seconds": "9",
-            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+            "seconds": "6",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2",
+            "failed_tests": [
+              "test_web_data_fold_lengths"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -672,8 +1829,12 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "5",
-            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2"
+            "seconds": "7",
+            "source": "if answers.len!=selected.len or positions.len!=selected.len or reads.len%3!=0: return 2",
+            "failed_tests": [
+              "test_web_data_fold",
+              "test_web_data_fold_refusal"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -682,8 +1843,11 @@
             "was": "pc>code.len or code.len-pc<5 or index>=positions.len",
             "became": "false",
             "result": "refused",
-            "seconds": "10",
-            "source": "if pc>code.len or code.len-pc<5 or index>=positions.len: return 2"
+            "seconds": "5",
+            "source": "if pc>code.len or code.len-pc<5 or index>=positions.len: return 2",
+            "failed_tests": [
+              "test_web_data_fold_lengths"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -693,7 +1857,11 @@
             "became": "true",
             "result": "refused",
             "seconds": "3",
-            "source": "if as_u32(code[pc])!=op or not web_data_resource_op(code[pc]) or code.read_u32_le(pc+1)!=index: return 2"
+            "source": "if as_u32(code[pc])!=op or not web_data_resource_op(code[pc]) or code.read_u32_le(pc+1)!=index: return 2",
+            "failed_tests": [
+              "test_web_data_fold",
+              "test_web_data_fold_refusal"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -702,8 +1870,12 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "10",
-            "source": "if id==PLAN_NONE:"
+            "seconds": "12",
+            "source": "if id==PLAN_NONE:",
+            "failed_tests": [
+              "test_web_data_fold",
+              "test_web_data_fold_refusal"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -712,8 +1884,11 @@
             "was": "failure==PLAN_NONE",
             "became": "false",
             "result": "refused",
-            "seconds": "16",
-            "source": "if failure==PLAN_NONE: return 3"
+            "seconds": "6",
+            "source": "if failure==PLAN_NONE: return 3",
+            "failed_tests": [
+              "test_web_data_fold_refusal"
+            ]
           },
           {
             "file": "fold.lsrk",
@@ -721,104 +1896,246 @@
             "class": "1",
             "was": "<",
             "became": "<=",
-            "result": "refused",
+            "result": "build_error",
             "seconds": "0",
-            "source": "for j in 0..<4:"
+            "source": "for j in 0..<4:",
+            "error": "$TMPDIR/audit/mut.lsrk: K line 201: expected exclusive upper bound '..<'"
           }
         ]
       },
-      "protocol.lsrk": {
-        "command": "kmutate protocol.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py protocol.lsrk' --out '$TMPDIR/audit/protocol.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "registry.lsrk": {
+        "control_passed": 2,
+        "limit": 8,
+        "command": "kmutate registry.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py registry.lsrk' --out '$TMPDIR/audit/registry.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 1,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "registry.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if left.len>right.len: return 1",
+            "passed": 2,
+            "reason": "Only equal byte strings change from 0 to 1. The sole caller on line 24 tests for a negative result. Both values follow the same branch and equality is checked separately by size and eq_at."
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "base_validate(name)!=as_u64(size)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if base_validate(name)!=as_u64(size): return -2",
+            "failed_tests": [
+              "test_web_data_registry"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "i>=resources",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if i>=resources: continue",
+            "failed_tests": [
+              "test_web_data_registry"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if i>=resources: continue",
+            "failed_tests": [
+              "test_web_data_registry"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "73",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if catalog.len%3!=0: return -3",
+            "failed_tests": [
+              "test_web_data_registry"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": "base_validate(name)!=as_u64(name.len)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if base_validate(name)!=as_u64(name.len): return -2",
+            "failed_tests": [
+              "test_web_data_registry"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "97",
+            "class": "1",
+            "was": "tape.len-at<8",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if tape.len-at<8: return 0",
+            "failed_tests": [
+              "test_web_data_answer_records"
+            ]
+          },
+          {
+            "file": "registry.lsrk",
+            "line": "125",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if n>tape.len-pos: return 0",
+            "failed_tests": [
+              "test_web_data_answer_records"
+            ]
+          }
+        ]
+      },
+      "requests.lsrk": {
+        "control_passed": 1,
+        "limit": 8,
+        "command": "kmutate requests.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py requests.lsrk' --out '$TMPDIR/audit/requests.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
           {
-            "file": "protocol.lsrk",
-            "line": "14",
+            "file": "requests.lsrk",
+            "line": "11",
             "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "refused",
-            "seconds": "8",
-            "source": "if id.len==18 and id.eq_at(0,b\"web.rust-bake-tool\"): return 2"
-          },
-          {
-            "file": "protocol.lsrk",
-            "line": "26",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "refused",
-            "seconds": "3",
-            "source": "while at<s.len:"
-          },
-          {
-            "file": "protocol.lsrk",
-            "line": "28",
-            "class": "1",
-            "was": "and",
-            "became": "or",
-            "result": "refused",
-            "seconds": "8",
-            "source": "if b!=32 and b!=9 and b!=10 and b!=13: break"
-          },
-          {
-            "file": "protocol.lsrk",
-            "line": "45",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "refused",
-            "seconds": "11",
-            "source": "if digest.len<64: return 6"
-          },
-          {
-            "file": "protocol.lsrk",
-            "line": "45",
-            "class": "1",
-            "was": "digest.len<64",
+            "was": "epoch==0 or (first!=1 and first!=4 and first!=7)",
             "became": "false",
             "result": "refused",
-            "seconds": "22",
-            "source": "if digest.len<64: return 6"
+            "seconds": "3",
+            "source": "if epoch==0 or (first!=1 and first!=4 and first!=7): return -3",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
           },
           {
-            "file": "protocol.lsrk",
-            "line": "50",
+            "file": "requests.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if epoch==0 or (first!=1 and first!=4 and first!=7): return -3",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
+          },
+          {
+            "file": "requests.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": "job[2]!=0 and job[2]<10",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if job[2]!=0 and job[2]<10: return -3",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
+          },
+          {
+            "file": "requests.lsrk",
+            "line": "23",
             "class": "1",
             "was": "==",
             "became": "!=",
             "result": "refused",
             "seconds": "6",
-            "source": "if len==-1: return 6"
+            "source": "if operation==0 or operation>=10 or serial==0xffffffff: return -3",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
           },
           {
-            "file": "protocol.lsrk",
-            "line": "51",
+            "file": "requests.lsrk",
+            "line": "23",
             "class": "1",
-            "was": "<",
-            "became": "<=",
+            "was": ">=",
+            "became": ">",
             "result": "refused",
             "seconds": "5",
-            "source": "if len<0 or web_data_space(s: line, start: next[0])!=line.len: return 4"
+            "source": "if operation==0 or operation>=10 or serial==0xffffffff: return -3",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
           },
           {
-            "file": "protocol.lsrk",
-            "line": "55",
+            "file": "requests.lsrk",
+            "line": "27",
             "class": "1",
-            "was": "<=",
-            "became": "<",
+            "was": "not cancelled and operation!=5 and operation!=8 and ok",
+            "became": "true",
             "result": "refused",
-            "seconds": "3",
-            "source": "if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5"
+            "seconds": "6",
+            "source": "if not cancelled and operation!=5 and operation!=8 and ok:",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
+          },
+          {
+            "file": "requests.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "operation==3 or operation==6 or operation==9",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if operation==3 or operation==6 or operation==9: next=10",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
+          },
+          {
+            "file": "requests.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if operation==3 or operation==6 or operation==9: next=10",
+            "failed_tests": [
+              "test_web_data_jobs"
+            ]
           }
         ]
       },
       "runtime.lsrk": {
-        "command": "kmutate runtime.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py runtime.lsrk' --out '$TMPDIR/audit/runtime.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "exit": 1,
+        "control_passed": 35,
+        "limit": 8,
+        "command": "kmutate runtime.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py runtime.lsrk' --out '$TMPDIR/audit/runtime.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
         "attempts": 8,
         "rows": [
           {
@@ -828,8 +2145,11 @@
             "was": "at<0",
             "became": "false",
             "result": "refused",
-            "seconds": "16",
-            "source": "if at<0: return at"
+            "seconds": "23",
+            "source": "if at<0: return at",
+            "failed_tests": [
+              "test_web_data_providers"
+            ]
           },
           {
             "file": "runtime.lsrk",
@@ -838,8 +2158,12 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "20",
             "source": "if pos<0: return pos",
+            "retried": true,
+            "passed": 37,
+            "initial_result": "build_error",
+            "initial_seconds": "5",
+            "retry": "python3 -B oracle/mutate.py runtime.lsrk",
             "reason": "The initial quote writes at least one byte. Every successful escape advances the offset and every failure makes it negative. Zero cannot reach this comparison."
           },
           {
@@ -849,8 +2173,14 @@
             "was": "c==62 and i>=2 and text[i-1]==45 and text[i-2]==45",
             "became": "false",
             "result": "refused",
-            "seconds": "28",
-            "source": "else if c==62 and i>=2 and text[i-1]==45 and text[i-2]==45: pos=web_data_emit(edit dst:, at: pos, part: b\"\\\\u003e\")"
+            "source": "else if c==62 and i>=2 and text[i-1]==45 and text[i-2]==45: pos=web_data_emit(edit dst:, at: pos, part: b\"\\\\u003e\")",
+            "retried": true,
+            "failed_tests": [
+              "test_web_data_providers"
+            ],
+            "initial_result": "build_error",
+            "initial_seconds": "5",
+            "retry": "python3 -B oracle/mutate.py runtime.lsrk"
           },
           {
             "file": "runtime.lsrk",
@@ -859,8 +2189,11 @@
             "was": ">",
             "became": ">=",
             "result": "refused",
-            "seconds": "8",
-            "source": "if start>store.len or len>store.len-start: return -3"
+            "seconds": "23",
+            "source": "if start>store.len or len>store.len-start: return -3",
+            "failed_tests": [
+              "test_web_data_providers"
+            ]
           },
           {
             "file": "runtime.lsrk",
@@ -869,8 +2202,11 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "8",
-            "source": "if i%3==1: p=web_data_emit(edit dst:, at: p, part: b\"]:(...a)=>$modHost.call(\")"
+            "seconds": "30",
+            "source": "if i%3==1: p=web_data_emit(edit dst:, at: p, part: b\"]:(...a)=>$modHost.call(\")",
+            "failed_tests": [
+              "test_web_data_providers"
+            ]
           },
           {
             "file": "runtime.lsrk",
@@ -879,8 +2215,14 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "9",
-            "source": "if i%3==2: p=web_data_emit(edit dst:, at: p, part: b\",a).then(answer)\")"
+            "source": "if i%3==2: p=web_data_emit(edit dst:, at: p, part: b\",a).then(answer)\")",
+            "retried": true,
+            "failed_tests": [
+              "test_web_data_providers"
+            ],
+            "initial_result": "build_error",
+            "initial_seconds": "4",
+            "retry": "python3 -B oracle/mutate.py runtime.lsrk"
           },
           {
             "file": "runtime.lsrk",
@@ -889,8 +2231,14 @@
             "was": "not web_data_enabled(path: path.len, exports:)",
             "became": "false",
             "result": "refused",
-            "seconds": "11",
-            "source": "if not web_data_enabled(path: path.len, exports:): return 0"
+            "source": "if not web_data_enabled(path: path.len, exports:): return 0",
+            "retried": true,
+            "failed_tests": [
+              "test_web_data_runtime_15"
+            ],
+            "initial_result": "build_error",
+            "initial_seconds": "7",
+            "retry": "python3 -B oracle/mutate.py runtime.lsrk"
           },
           {
             "file": "runtime.lsrk",
@@ -899,27 +2247,27 @@
             "was": "keyed",
             "became": "false",
             "result": "refused",
-            "seconds": "8",
-            "source": "if keyed: p=web_data_emit(edit dst:, at: p, part: b\"familyRows(resources[row.family]);\")"
+            "source": "if keyed: p=web_data_emit(edit dst:, at: p, part: b\"familyRows(resources[row.family]);\")",
+            "retried": true,
+            "failed_tests": [
+              "test_web_data_providers"
+            ],
+            "initial_result": "build_error",
+            "initial_seconds": "5",
+            "retry": "python3 -B oracle/mutate.py runtime.lsrk"
           }
-        ]
+        ],
+        "retry_control_passed": 37,
+        "retry_reason": "Five copies rejected during a test edit (LSR1003). Retried identical edits with the corrected diagnostic test."
       },
       "selection.lsrk": {
-        "command": "kmutate selection.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py selection.lsrk' --out '$TMPDIR/audit/selection.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 3,
+        "limit": 8,
+        "command": "kmutate selection.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py selection.lsrk' --out '$TMPDIR/audit/selection.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
-          {
-            "file": "selection.lsrk",
-            "line": "12",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "refused",
-            "seconds": "11",
-            "source": "if start>store.len or count>store.len-start: return -3"
-          },
           {
             "file": "selection.lsrk",
             "line": "12",
@@ -928,7 +2276,25 @@
             "became": ">=",
             "result": "refused",
             "seconds": "7",
-            "source": "if start>store.len or count>store.len-start: return -3"
+            "source": "if start>store.len or count>store.len-start: return -3",
+            "failed_tests": [
+              "test_web_data_selection",
+              "test_web_data_empty_names",
+              "test_web_data_dynamic_needles"
+            ]
+          },
+          {
+            "file": "selection.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if start>store.len or count>store.len-start: return -3",
+            "failed_tests": [
+              "test_web_data_empty_names"
+            ]
           },
           {
             "file": "selection.lsrk",
@@ -937,8 +2303,13 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "6",
-            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2"
+            "seconds": "8",
+            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2",
+            "failed_tests": [
+              "test_web_data_selection",
+              "test_web_data_empty_names",
+              "test_web_data_dynamic_needles"
+            ]
           },
           {
             "file": "selection.lsrk",
@@ -947,8 +2318,13 @@
             "was": "base_validate(store.tail(start).take(count))!=as_u64(count)",
             "became": "true",
             "result": "refused",
-            "seconds": "5",
-            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2"
+            "seconds": "6",
+            "source": "if base_validate(store.tail(start).take(count))!=as_u64(count): return -2",
+            "failed_tests": [
+              "test_web_data_selection",
+              "test_web_data_empty_names",
+              "test_web_data_dynamic_needles"
+            ]
           },
           {
             "file": "selection.lsrk",
@@ -957,8 +2333,11 @@
             "was": "status!=0",
             "became": "false",
             "result": "refused",
-            "seconds": "8",
-            "source": "if status!=0: return status"
+            "seconds": "10",
+            "source": "if status!=0: return status",
+            "failed_tests": [
+              "test_web_data_empty_names"
+            ]
           },
           {
             "file": "selection.lsrk",
@@ -966,9 +2345,10 @@
             "class": "1",
             "was": "<",
             "became": "<=",
-            "result": "refused",
-            "seconds": "3",
-            "source": "for i in 0..<n:"
+            "result": "build_error",
+            "seconds": "0",
+            "source": "for i in 0..<n:",
+            "error": "$TMPDIR/audit/mut.lsrk: K line 76: expected exclusive upper bound '..<'"
           },
           {
             "file": "selection.lsrk",
@@ -977,8 +2357,12 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "4",
-            "source": "if status!=0: return status"
+            "seconds": "7",
+            "source": "if status!=0: return status",
+            "failed_tests": [
+              "test_web_data_selection",
+              "test_web_data_dynamic_needles"
+            ]
           },
           {
             "file": "selection.lsrk",
@@ -987,102 +2371,19 @@
             "was": "exports>names.len",
             "became": "false",
             "result": "refused",
-            "seconds": "4",
-            "source": "if exports>names.len: return -3"
-          }
-        ]
-      },
-      "types_check.lsrk": {
-        "command": "kmutate types_check.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py types_check.lsrk' --out '$TMPDIR/audit/types_check.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "exit": 0,
-        "attempts": 8,
-        "rows": [
-          {
-            "file": "types_check.lsrk",
-            "line": "17",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "refused",
-            "seconds": "6",
-            "source": "if path.len>dst.len: return -1"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "33",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "refused",
             "seconds": "8",
-            "source": "while row<line and base<text.len:"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "45",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "refused",
-            "seconds": "2",
-            "source": "if next>stop: break"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "46",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "refused",
-            "seconds": "5",
-            "source": "if text[at]==10:"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "59",
-            "class": "1",
-            "was": "base_validate(suffix)!=as_u64(suffix.len)",
-            "became": "false",
-            "result": "refused",
-            "seconds": "3",
-            "source": "if base_validate(suffix)!=as_u64(suffix.len): return -2"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "60",
-            "class": "1",
-            "was": ">",
-            "became": ">=",
-            "result": "refused",
-            "seconds": "3",
-            "source": "if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return -1"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "60",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "refused",
-            "seconds": "4",
-            "source": "if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return -1"
-          },
-          {
-            "file": "types_check.lsrk",
-            "line": "69",
-            "class": "1",
-            "was": "or",
-            "became": "and",
-            "result": "refused",
-            "seconds": "2",
-            "source": "if status==2 or status==4: return web_data_message(prefix: b\"\", suffix: reason, edit dst:)"
+            "source": "if exports>names.len: return -3",
+            "failed_tests": [
+              "test_web_data_selection"
+            ]
           }
         ]
       },
       "wire.lsrk": {
-        "command": "kmutate wire.lsrk --root . --seed 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py wire.lsrk' --out '$TMPDIR/audit/wire.tsv'",
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "control_passed": 35,
+        "limit": 8,
+        "command": "kmutate wire.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py wire.lsrk' --out '$TMPDIR/audit/wire.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "attempts": 8,
         "rows": [
@@ -1093,8 +2394,12 @@
             "was": "<=",
             "became": "<",
             "result": "refused",
-            "seconds": "8",
-            "source": "while start<=n:"
+            "seconds": "12",
+            "source": "while start<=n:",
+            "failed_tests": [
+              "test_web_data_wire_27",
+              "test_web_data_wire_36"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1103,8 +2408,17 @@
             "was": "and",
             "became": "or",
             "result": "refused",
-            "seconds": "19",
-            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3"
+            "seconds": "10",
+            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3",
+            "failed_tests": [
+              "test_web_data_route_2",
+              "test_web_data_route_3",
+              "test_web_data_wire_25",
+              "test_web_data_wire_26",
+              "test_web_data_wire_34",
+              "test_web_data_wire_35",
+              "test_web_data_wiring"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1113,8 +2427,17 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "12",
-            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3"
+            "seconds": "11",
+            "source": "if required!=0 and base_find(s: dst.take(n), needle: anchor, start: end)>=0: return -3",
+            "failed_tests": [
+              "test_web_data_route_2",
+              "test_web_data_route_3",
+              "test_web_data_wire_25",
+              "test_web_data_wire_28",
+              "test_web_data_wire_34",
+              "test_web_data_wire_37",
+              "test_web_data_wiring"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1123,8 +2446,13 @@
             "was": "repeat",
             "became": "false",
             "result": "refused",
-            "seconds": "10",
-            "source": "if repeat:"
+            "seconds": "8",
+            "source": "if repeat:",
+            "failed_tests": [
+              "test_web_data_route_0",
+              "test_web_data_route_2",
+              "test_web_data_route_4"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1133,8 +2461,23 @@
             "was": "not",
             "became": "(removed)",
             "result": "refused",
-            "seconds": "54",
-            "source": "if n<0 or not enabled or not delivery: return n"
+            "seconds": "11",
+            "source": "if n<0 or not enabled or not delivery: return n",
+            "failed_tests": [
+              "test_web_data_wire_16",
+              "test_web_data_wire_17",
+              "test_web_data_wire_18",
+              "test_web_data_wire_19",
+              "test_web_data_wire_25",
+              "test_web_data_wire_26",
+              "test_web_data_wire_27",
+              "test_web_data_wire_28",
+              "test_web_data_wire_34",
+              "test_web_data_wire_35",
+              "test_web_data_wire_36",
+              "test_web_data_wire_37",
+              "test_web_data_wiring"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1143,8 +2486,11 @@
             "was": "base_find(s: runtime, needle: b\"r.entries||r.platform\", start: 0)>=0",
             "became": "false",
             "result": "refused",
-            "seconds": "4",
-            "source": "if base_find(s: runtime, needle: b\"r.entries||r.platform\", start: 0)>=0:"
+            "seconds": "7",
+            "source": "if base_find(s: runtime, needle: b\"r.entries||r.platform\", start: 0)>=0:",
+            "failed_tests": [
+              "test_web_data_wiring"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1153,8 +2499,11 @@
             "was": "false",
             "became": "true",
             "result": "refused",
-            "seconds": "11",
-            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"forced.clear();}\", replacement: b\"appEsmSync();forced.clear();}\", required: 0, every: false)"
+            "seconds": "6",
+            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"forced.clear();}\", replacement: b\"appEsmSync();forced.clear();}\", required: 0, every: false)",
+            "failed_tests": [
+              "test_web_data_wiring"
+            ]
           },
           {
             "file": "wire.lsrk",
@@ -1164,17 +2513,384 @@
             "became": "true",
             "result": "refused",
             "seconds": "11",
-            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"function release(){\", replacement: b\"function release(){appEsmRelease();\", required: 1, every: false)"
+            "source": "n=web_data_hook(edit dst:, size: n, anchor: b\"function release(){\", replacement: b\"function release(){appEsmRelease();\", required: 1, every: false)",
+            "failed_tests": [
+              "test_web_data_wire_25",
+              "test_web_data_wire_26",
+              "test_web_data_wire_34",
+              "test_web_data_wire_35",
+              "test_web_data_wiring"
+            ]
+          }
+        ]
+      },
+      "protocol.lsrk": {
+        "control_passed": 7,
+        "limit": 8,
+        "command": "kmutate protocol.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py protocol.lsrk' --out '$TMPDIR/audit/protocol.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "protocol.lsrk",
+            "line": "6",
+            "class": "1",
+            "was": "override_set",
+            "became": "false",
+            "result": "refused",
+            "seconds": "38",
+            "source": "if override_set: return 1",
+            "failed_tests": [
+              "test_web_data_protocol"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "56",
+            "class": "1",
+            "was": "not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "121",
+            "source": "if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5",
+            "failed_tests": [
+              "test_web_data_protocol"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "fields.len<6",
+            "became": "false",
+            "result": "refused",
+            "seconds": "26",
+            "source": "if fields.len<6: return 1",
+            "failed_tests": [
+              "test_web_data_refusal_fields"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "count>=3",
+            "became": "true",
+            "result": "refused",
+            "seconds": "36",
+            "source": "if count>=3: return 2",
+            "failed_tests": [
+              "test_web_data_refusal_fields"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "97",
+            "class": "1",
+            "was": "value>=16",
+            "became": "true",
+            "result": "refused",
+            "seconds": "35",
+            "source": "if value>=16: return 2",
+            "failed_tests": [
+              "test_web_data_refusal_fields"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "98",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "85",
+            "source": "while parser[1]>1:",
+            "failed_tests": [
+              "test_web_data_refusal_fields"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "104",
+            "class": "1",
+            "was": "field==2 and value==7",
+            "became": "false",
+            "result": "refused",
+            "seconds": "32",
+            "source": "if field==2 and value==7: continue",
+            "failed_tests": [
+              "test_web_data_refusal_object",
+              "test_web_data_refusal_fields"
+            ]
+          },
+          {
+            "file": "protocol.lsrk",
+            "line": "110",
+            "class": "1",
+            "was": "size>decoded.len-pos",
+            "became": "false",
+            "result": "refused",
+            "seconds": "38",
+            "source": "if size>decoded.len-pos: return 1",
+            "failed_tests": [
+              "test_web_data_refusal_object"
+            ]
+          }
+        ]
+      },
+      "types_check.lsrk": {
+        "control_passed": 7,
+        "limit": 8,
+        "command": "kmutate types_check.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py types_check.lsrk' --out '$TMPDIR/audit/types_check.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "types_check.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "not checked",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if not checked: return 4",
+            "failed_tests": [
+              "test_web_data_types"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "path.len>dst.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if path.len>dst.len: return -1",
+            "failed_tests": [
+              "test_web_data_types"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if next>stop: break",
+            "failed_tests": [
+              "test_web_data_types"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "46",
+            "class": "1",
+            "was": "text[at]==10",
+            "became": "true",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if text[at]==10:",
+            "failed_tests": [
+              "test_web_data_types"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if base_validate(suffix)!=as_u64(suffix.len): return -2",
+            "failed_tests": [
+              "test_web_data_message_bounds",
+              "test_web_data_literals"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "67",
+            "class": "1",
+            "was": "status==1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if status==1: return web_data_message(prefix: b\"TypeScript checking of app.ts and its Contract source signatures was skipped. \", suffix: reason, edit dst:)",
+            "failed_tests": [
+              "test_web_data_message_bounds"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "68",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if status==3: return web_data_message(prefix: b\"Missing app.ts source declarations\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_message_bounds"
+            ]
+          },
+          {
+            "file": "types_check.lsrk",
+            "line": "68",
+            "class": "1",
+            "was": "status==3",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if status==3: return web_data_message(prefix: b\"Missing app.ts source declarations\", suffix: b\"\", edit dst:)",
+            "failed_tests": [
+              "test_web_data_message_bounds"
+            ]
+          }
+        ]
+      },
+      "reports.lsrk": {
+        "control_passed": 3,
+        "limit": 8,
+        "command": "kmutate reports.lsrk --root . --seed 1 --jobs 1 --max 8 --timeout 600 --run 'python3 -B oracle/mutate.py reports.lsrk' --out '$TMPDIR/audit/reports.raw.tsv'",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exit": 0,
+        "attempts": 8,
+        "rows": [
+          {
+            "file": "reports.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if choice==3: return web_data_emit(edit dst:, at:, part: b\"\\x05\\x00\\x00\\x00exact\\x0c\\x00\\x00\\x00--static-web\\x05\\x00\\x00\\x00build\\x05\\x00\\x00\\x00<app>\\x05\\x00\\x00\\x00--out\\x0b\\x00\\x00\\x00<directory>\")",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "56",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if base_validate(id)!=as_u64(id.len) or base_validate(source)!=as_u64(source.len): return -2",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if base_validate(detail)!=as_u64(detail.len) or base_validate(file)!=as_u64(file.len): return -2",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "base_validate(detail)!=as_u64(detail.len) or base_validate(file)!=as_u64(file.len)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if base_validate(detail)!=as_u64(detail.len) or base_validate(file)!=as_u64(file.len): return -2",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": "status==1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if status==1:",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "position.len==4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if position.len==4:",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "79",
+            "class": "1",
+            "was": "status==1 or status==4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if status==1 or status==4:",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
+          },
+          {
+            "file": "reports.lsrk",
+            "line": "79",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if status==1 or status==4:",
+            "failed_tests": [
+              "test_web_data_diagnostic",
+              "test_web_data_type_reports",
+              "test_web_data_report_capacity"
+            ]
           }
         ]
       }
     },
     "mutation_counts": {
-      "refused": 94,
+      "refused": 153,
+      "build_errors": 5,
+      "control_errors": 0,
       "equivalent": 2,
       "unresolved": 0
-    },
-    "archive_sha256": "494cbb29d85343177f7279fa5fe7825752a5ce2119ceb1966cc6aa4062f96138"
+    }
   },
   "rung3": {
     "commands": [
@@ -1187,10 +2903,32 @@
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- --ignored publish_browser_fixtures",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::publication::rust_app_data_ app_data::tests::publication::seeded_rust_app_data_",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib",
-      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --doc"
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --doc",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test account_admission --test back_hint --test baked_arrangement --test bar",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test llp1184_web_p2 --test mechanism_matrix --test modal_derive --test mode_pins",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test browser_fixture --test caltrain-home --test clock --test cold-entries",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential --test control_slice",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test dimensions --test draft --test duo_lab_publication --test dynamic_controls",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test events --test feed --test finite_values --test form",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test grouped_list --test headings --test height_drag --test inherited_dials",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test keyed-stack --test list_decl --test llp1184_regressions --test llp1184_web_p1",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test nodes --test omitted --test package_admission --test pages",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test paint_edits --test pinned_modules --test products --test refusals",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test reply_mount --test request_retirement_1247 --test resource_reuse --test root",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root-assets --test root-full --test root-markup --test root-multi",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root-repeat --test root-route --test root-static --test root-submit",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test root_height --test route_conformance --test route_requests --test routed_items",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test routed_turn_differential --test row-markup --test saves --test scope_publications",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test shadow --test source_state --test sources --test sources-requests",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test token_shape --test turn --test turn-correctness --test turn-journey",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test tx_split_adoption --test value_projections --test viewport --test viewport_copies",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test wprops"
     ],
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "archive_sha256": "2e766a6e88cf315f43086fd18348f243c70b16708f7a7edc14c6f83a213e5f14",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "archive_sha256": "b62218996698d231d15c76a95903467016691ddbb6eaa9c770073f04f26fc626",
     "internet_sockets_disabled": true,
     "complete": false,
     "app-data": {
@@ -1332,495 +3070,298 @@
       "traced": 12,
       "missing": []
     },
-    "boundary": "Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.",
-    "linked_replay": {
-      "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-      "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "failures": [],
-      "rung1": {
-        "commands": [
-          "rustc --version",
-          "python3 ../../base/refresh.py vendor/base",
-          "$LASER verify $TMPDIR/production/webdata.lsrk --target=native64 --lean --json",
-          "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
-          "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
-          "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
-        ],
-        "sources": [
-          "sanitize/vendor/base/ascii.lsrk",
-          "sanitize/vendor/contract/shared.lsrk",
-          "sanitize/vendor/contract/url.lsrk",
-          "sanitize/sanitize.lsrk",
-          "facts/vendor/base/006/text.lsrk",
-          "facts/vendor/plan/types.lsrk",
-          "facts/vendor/plan/entry.lsrk",
-          "facts/vendor/plan/reader.lsrk",
-          "facts/vendor/plan/writer.lsrk",
-          "facts/vendor/plan/code/layout.lsrk",
-          "facts/vendor/plan/code/decode.lsrk",
-          "facts/vendor/plan/values/slots.lsrk",
-          "facts/vendor/plan/values/scalar.lsrk",
-          "facts/vendor/plan/values/shared.lsrk",
-          "facts/vendor/plan/values/text.lsrk",
-          "facts/vendor/plan/values/value.lsrk",
-          "facts/baked_arms.lsrk",
-          "facts/plan.lsrk",
-          "facts/vendor/base/006/pull.lsrk",
-          "facts/vendor/base/006/json.lsrk",
-          "facts/list_maximum.lsrk",
-          "data/vendor/base/fields.lsrk",
-          "data/vendor/base/radix.lsrk",
-          "data/vendor/base/number.lsrk",
-          "data/vendor/plan/sources.lsrk",
-          "data/count.lsrk",
-          "data/entry.lsrk",
-          "data/evaluate.lsrk",
-          "data/fold.lsrk",
-          "data/types_check.lsrk",
-          "data/protocol.lsrk",
-          "data/esm.lsrk",
-          "data/wire.lsrk",
-          "data/runtime.lsrk",
-          "data/arguments.lsrk",
-          "data/assets.lsrk",
-          "data/selection.lsrk"
-        ],
-        "sha256": {
-          "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-          "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-          "webjoined.lsrk": "429e47e8e252bb72ecaaa6c2226035d1924f83a8306d1b762ffd459b10539050"
-        },
-        "native64": {
-          "approved": 1957,
-          "residual": 1030
-        },
-        "wasm32": {
-          "approved": 1957,
-          "residual": 1030
-        }
-      },
-      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-      "rung2": {
-        "commands": [
-          "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata",
-          "$TMPDIR/oracle",
-          "$TMPDIR/oracle fuzz",
-          "$LASER test $TMPDIR/production/replay.lsrk --json",
-          "$LASER build $TMPDIR/production/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-          "node oracle/wasm.mjs $TMPDIR/replay.wasm 197",
-          "$LASER test $TMPDIR/fault.lsrk --json",
-          "$LASER test $TMPDIR/fault.lsrk --json",
-          "$LASER test $TMPDIR/fault.lsrk --json",
-          "$LASER test $TMPDIR/fault.lsrk --json"
-        ],
-        "count_vectors": 46,
-        "generated_per_count_function": 1000000,
-        "passed": 197,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "wasm32": {
-          "passed": 197,
-          "bytes": 413546
-        },
-        "refused": [
-          "canonical",
-          "max unit",
-          "unit visits",
-          "query limit"
-        ]
-      }
+    "web-batch-0": {
+      "exit": 0,
+      "passed": 18,
+      "failed": 0,
+      "ignored": 2,
+      "targets": [
+        "account_admission",
+        "back_hint",
+        "baked_arrangement",
+        "bar"
+      ]
+    },
+    "web-batch-1": {
+      "exit": 101,
+      "passed": 50,
+      "failed": 7,
+      "ignored": 19,
+      "output": "oracle/failures/web-batch-1.txt",
+      "targets": [
+        "browser_fixture",
+        "caltrain-home",
+        "clock",
+        "cold-entries"
+      ]
+    },
+    "web-batch-2": {
+      "exit": 0,
+      "passed": 26,
+      "failed": 0,
+      "ignored": 2,
+      "targets": [
+        "collection",
+        "commit-window-drawing",
+        "control_differential",
+        "control_slice"
+      ]
+    },
+    "web-batch-3": {
+      "exit": 101,
+      "passed": 7,
+      "failed": 2,
+      "ignored": 3,
+      "output": "oracle/failures/web-batch-3.txt",
+      "targets": [
+        "declarative_routing_1209",
+        "delivery",
+        "delivery-cold-scroll",
+        "dialog_commands"
+      ]
+    },
+    "web-batch-4": {
+      "exit": 101,
+      "passed": 26,
+      "failed": 4,
+      "ignored": 4,
+      "output": "oracle/failures/web-batch-4.txt",
+      "targets": [
+        "dimensions",
+        "draft",
+        "duo_lab_publication",
+        "dynamic_controls"
+      ]
+    },
+    "web-batch-5": {
+      "exit": 101,
+      "passed": 38,
+      "failed": 4,
+      "ignored": 8,
+      "output": "oracle/failures/web-batch-5.txt",
+      "targets": [
+        "events",
+        "feed",
+        "finite_values",
+        "form"
+      ]
+    },
+    "web-batch-6": {
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1,
+      "targets": [
+        "grouped_list",
+        "headings",
+        "height_drag",
+        "inherited_dials"
+      ]
+    },
+    "web-batch-7": {
+      "exit": 101,
+      "passed": 29,
+      "failed": 4,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-7.txt",
+      "targets": [
+        "keyed-stack",
+        "list_decl",
+        "llp1184_regressions",
+        "llp1184_web_p1"
+      ]
+    },
+    "web-batch-9": {
+      "exit": 0,
+      "passed": 76,
+      "failed": 0,
+      "ignored": 0,
+      "targets": [
+        "multi_window_1212",
+        "native_control_repairs",
+        "native_controls",
+        "no_evaluation"
+      ]
+    },
+    "web-batch-10": {
+      "exit": 101,
+      "passed": 27,
+      "failed": 2,
+      "ignored": 1,
+      "output": "oracle/failures/web-batch-10.txt",
+      "targets": [
+        "nodes",
+        "omitted",
+        "package_admission",
+        "pages"
+      ]
+    },
+    "web-batch-11": {
+      "exit": 101,
+      "passed": 30,
+      "failed": 8,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-11.txt",
+      "targets": [
+        "paint_edits",
+        "pinned_modules",
+        "products",
+        "refusals"
+      ]
+    },
+    "web-batch-12": {
+      "exit": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 3,
+      "targets": [
+        "reply_mount",
+        "request_retirement_1247",
+        "resource_reuse",
+        "root"
+      ]
+    },
+    "web-batch-13": {
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "targets": [
+        "root-assets",
+        "root-full",
+        "root-markup",
+        "root-multi"
+      ]
+    },
+    "web-batch-14": {
+      "exit": 101,
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0,
+      "output": "oracle/failures/web-batch-14.txt",
+      "targets": [
+        "root-repeat",
+        "root-route",
+        "root-static",
+        "root-submit"
+      ]
+    },
+    "web-batch-15": {
+      "exit": 101,
+      "passed": 9,
+      "failed": 1,
+      "ignored": 4,
+      "output": "oracle/failures/web-batch-15.txt",
+      "targets": [
+        "root_height",
+        "route_conformance",
+        "route_requests",
+        "routed_items"
+      ]
+    },
+    "web-batch-16": {
+      "exit": 101,
+      "passed": 31,
+      "failed": 2,
+      "ignored": 9,
+      "output": "oracle/failures/web-batch-16.txt",
+      "targets": [
+        "routed_turn_differential",
+        "row-markup",
+        "saves",
+        "scope_publications"
+      ]
+    },
+    "web-batch-17": {
+      "exit": 0,
+      "passed": 50,
+      "failed": 0,
+      "ignored": 29,
+      "targets": [
+        "shadow",
+        "source_state",
+        "sources",
+        "sources-requests"
+      ]
+    },
+    "web-batch-18": {
+      "exit": 101,
+      "passed": 15,
+      "failed": 1,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-18.txt",
+      "targets": [
+        "sources-status",
+        "state_inputs",
+        "static_data_pages",
+        "token_edits"
+      ]
+    },
+    "web-batch-19": {
+      "exit": 101,
+      "passed": 33,
+      "failed": 1,
+      "ignored": 2,
+      "output": "oracle/failures/web-batch-19.txt",
+      "targets": [
+        "token_shape",
+        "turn",
+        "turn-correctness",
+        "turn-journey"
+      ]
+    },
+    "web-batch-20": {
+      "exit": 101,
+      "passed": 17,
+      "failed": 1,
+      "ignored": 1,
+      "output": "oracle/failures/web-batch-20.txt",
+      "targets": [
+        "tx_split_adoption",
+        "value_projections",
+        "viewport",
+        "viewport_copies"
+      ]
+    },
+    "web-batch-21": {
+      "exit": 0,
+      "passed": 16,
+      "failed": 0,
+      "ignored": 5,
+      "targets": [
+        "wprops"
+      ]
+    },
+    "web-batch-8": {
+      "exit": 101,
+      "passed": 22,
+      "failed": 7,
+      "ignored": 33,
+      "output": "oracle/failures/web-batch-8.txt",
+      "targets": [
+        "llp1184_web_p2",
+        "mechanism_matrix",
+        "modal_derive",
+        "mode_pins"
+      ]
     }
-  },
-  "earlier_integration": {
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "rung1": {
-      "commands": [
-        "rustc --version",
-        "python3 ../../base/refresh.py vendor/base",
-        "$LASER verify $TMPDIR/production/webdata.lsrk --target=native64 --lean --json",
-        "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
-        "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
-        "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
-      ],
-      "sources": [
-        "facts/vendor/base/006/text.lsrk",
-        "facts/vendor/plan/types.lsrk",
-        "facts/vendor/plan/entry.lsrk",
-        "facts/vendor/plan/reader.lsrk",
-        "facts/vendor/plan/writer.lsrk",
-        "facts/vendor/plan/code/layout.lsrk",
-        "facts/vendor/plan/code/decode.lsrk",
-        "facts/vendor/plan/values/slots.lsrk",
-        "facts/vendor/plan/values/scalar.lsrk",
-        "facts/vendor/plan/values/shared.lsrk",
-        "facts/vendor/plan/values/text.lsrk",
-        "facts/vendor/plan/values/value.lsrk",
-        "facts/baked_arms.lsrk",
-        "data/vendor/base/fields.lsrk",
-        "data/vendor/base/radix.lsrk",
-        "data/vendor/base/number.lsrk",
-        "data/vendor/base/pull.lsrk",
-        "data/vendor/base/json.lsrk",
-        "data/vendor/plan/sources.lsrk",
-        "data/count.lsrk",
-        "data/entry.lsrk",
-        "data/evaluate.lsrk",
-        "data/fold.lsrk",
-        "data/types_check.lsrk",
-        "data/protocol.lsrk",
-        "data/esm.lsrk",
-        "data/wire.lsrk",
-        "data/runtime.lsrk",
-        "data/arguments.lsrk",
-        "data/assets.lsrk",
-        "data/selection.lsrk"
-      ],
-      "sha256": {
-        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-        "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-        "webjoined.lsrk": "6ababd3ae52a40e85de984751dafd368ee3829b7458261fd81323660e078fe8d"
-      },
-      "native64": {
-        "approved": 1445,
-        "residual": 757
-      },
-      "wasm32": {
-        "approved": 1445,
-        "residual": 757
-      }
-    },
-    "suite": {
-      "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name web_data_adapter -L native=$TMPDIR -l static=webdata $TMPDIR/webdata.rs -o $TMPDIR/libweb_data_adapter.rlib",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- app_data::",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test caltrain-home -- home_data::",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-web-bake",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::baked_guard_browser_publications app_data::tests::publication::app_data_trial_control app_data::tests::publication::app_data_browser_publications",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- --ignored publish_browser_fixtures",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::publication::rust_app_data_ app_data::tests::publication::seeded_rust_app_data_",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --doc",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test account_admission --test back_hint --test baked_arrangement --test bar",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test browser_fixture --test caltrain-home --test clock --test cold-entries",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test collection --test commit-window-drawing --test control_differential --test control_slice",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test dimensions --test draft --test duo_lab_publication --test dynamic_controls",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test events --test feed --test finite_values --test form",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test grouped_list --test headings --test height_drag --test inherited_dials",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test keyed-stack --test list_decl --test llp1184_regressions --test llp1184_web_p1"
-      ],
-      "internet_sockets_disabled": true,
-      "complete": false,
-      "app-data": {
-        "exit": 101,
-        "passed": 13,
-        "failed": 1,
-        "ignored": 7,
-        "output": "oracle/failures/app-data.txt"
-      },
-      "home-data": {
-        "exit": 0,
-        "passed": 3,
-        "failed": 0,
-        "ignored": 0
-      },
-      "authored-data": {
-        "exit": 101,
-        "passed": 12,
-        "failed": 2,
-        "ignored": 1,
-        "output": "oracle/failures/authored-data.txt"
-      },
-      "exact-web-bake": {
-        "exit": 0,
-        "passed": 7,
-        "failed": 0,
-        "ignored": 0
-      },
-      "browser-fixtures": {
-        "exit": 0,
-        "passed": 3,
-        "failed": 0,
-        "ignored": 0
-      },
-      "authored-fixtures": {
-        "exit": 0,
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0
-      },
-      "rust-fixtures": {
-        "exit": 0,
-        "passed": 4,
-        "failed": 0,
-        "ignored": 0
-      },
-      "web-library": {
-        "exit": 101,
-        "passed": 451,
-        "failed": 4,
-        "ignored": 117,
-        "output": "oracle/failures/web-library.txt"
-      },
-      "web-doc": {
-        "exit": 0,
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0
-      },
-      "web-batch-0": {
-        "exit": 0,
-        "passed": 18,
-        "failed": 0,
-        "ignored": 2,
-        "targets": [
-          "account_admission",
-          "back_hint",
-          "baked_arrangement",
-          "bar"
-        ]
-      },
-      "web-batch-1": {
-        "exit": 101,
-        "passed": 49,
-        "failed": 8,
-        "ignored": 19,
-        "output": "oracle/failures/web-batch-1.txt",
-        "targets": [
-          "browser_fixture",
-          "caltrain-home",
-          "clock",
-          "cold-entries"
-        ]
-      },
-      "web-batch-2": {
-        "exit": 0,
-        "passed": 26,
-        "failed": 0,
-        "ignored": 2,
-        "targets": [
-          "collection",
-          "commit-window-drawing",
-          "control_differential",
-          "control_slice"
-        ]
-      },
-      "web-batch-3": {
-        "exit": 101,
-        "passed": 7,
-        "failed": 2,
-        "ignored": 3,
-        "output": "oracle/failures/web-batch-3.txt",
-        "targets": [
-          "declarative_routing_1209",
-          "delivery",
-          "delivery-cold-scroll",
-          "dialog_commands"
-        ]
-      },
-      "web-batch-4": {
-        "exit": 101,
-        "passed": 26,
-        "failed": 4,
-        "ignored": 4,
-        "output": "oracle/failures/web-batch-4.txt",
-        "targets": [
-          "dimensions",
-          "draft",
-          "duo_lab_publication",
-          "dynamic_controls"
-        ]
-      },
-      "web-batch-5": {
-        "exit": 101,
-        "passed": 38,
-        "failed": 4,
-        "ignored": 8,
-        "output": "oracle/failures/web-batch-5.txt",
-        "targets": [
-          "events",
-          "feed",
-          "finite_values",
-          "form"
-        ]
-      },
-      "web-batch-6": {
-        "exit": 0,
-        "passed": 12,
-        "failed": 0,
-        "ignored": 1,
-        "targets": [
-          "grouped_list",
-          "headings",
-          "height_drag",
-          "inherited_dials"
-        ]
-      },
-      "web-batch-7": {
-        "exit": 101,
-        "passed": 29,
-        "failed": 4,
-        "ignored": 2,
-        "output": "oracle/failures/web-batch-7.txt",
-        "targets": [
-          "keyed-stack",
-          "list_decl",
-          "llp1184_regressions",
-          "llp1184_web_p1"
-        ]
-      },
-      "interrupted": {
-        "reason": "Replaced by the new compiler, shared helpers and source routing. No result for the incomplete batch.",
-        "command": "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test llp1184_web_p2 --test mechanism_matrix --test modal_derive --test mode_pins",
-        "output": "oracle/failures/old-matrix-interrupted.txt"
-      }
-    },
-    "boundary": "Baked guards from facts. List-limit diagnostics in Rust."
-  },
-  "list_integration": {
-    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "rung1": {
-      "commands": [
-        "rustc --version",
-        "python3 ../../base/refresh.py vendor/base",
-        "$LASER verify $TMPDIR/production/webdata.lsrk --target=native64 --lean --json",
-        "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --static-lib $TMPDIR/libwebdata.a --emit-abi $TMPDIR",
-        "$LASER verify $TMPDIR/production/webdata.lsrk --target=wasm32 --lean --json",
-        "$LASER build $TMPDIR/production/webdata.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdata.wasm"
-      ],
-      "sources": [
-        "facts/vendor/base/006/text.lsrk",
-        "facts/vendor/plan/types.lsrk",
-        "facts/vendor/plan/entry.lsrk",
-        "facts/vendor/plan/reader.lsrk",
-        "facts/vendor/plan/writer.lsrk",
-        "facts/vendor/plan/code/layout.lsrk",
-        "facts/vendor/plan/code/decode.lsrk",
-        "facts/vendor/plan/values/slots.lsrk",
-        "facts/vendor/plan/values/scalar.lsrk",
-        "facts/vendor/plan/values/shared.lsrk",
-        "facts/vendor/plan/values/text.lsrk",
-        "facts/vendor/plan/values/value.lsrk",
-        "facts/baked_arms.lsrk",
-        "facts/plan.lsrk",
-        "facts/vendor/base/006/pull.lsrk",
-        "facts/vendor/base/006/json.lsrk",
-        "facts/list_maximum.lsrk",
-        "data/vendor/base/fields.lsrk",
-        "data/vendor/base/radix.lsrk",
-        "data/vendor/base/number.lsrk",
-        "data/vendor/plan/sources.lsrk",
-        "data/count.lsrk",
-        "data/entry.lsrk",
-        "data/evaluate.lsrk",
-        "data/fold.lsrk",
-        "data/types_check.lsrk",
-        "data/protocol.lsrk",
-        "data/esm.lsrk",
-        "data/wire.lsrk",
-        "data/runtime.lsrk",
-        "data/arguments.lsrk",
-        "data/assets.lsrk",
-        "data/selection.lsrk"
-      ],
-      "sha256": {
-        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-        "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-        "webjoined.lsrk": "88db0c00692327e343cdc622fef5866309b471872047f07f50ef9c8a4ffddb60"
-      },
-      "native64": {
-        "approved": 1695,
-        "residual": 923
-      },
-      "wasm32": {
-        "approved": 1695,
-        "residual": 923
-      }
-    },
-    "suite": {
-      "commands": [
-        "rustc --edition=2021 -O --crate-type=rlib --crate-name web_data_adapter -L native=$TMPDIR -l static=webdata $TMPDIR/webdata.rs -o $TMPDIR/libweb_data_adapter.rlib",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- app_data::",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test caltrain-home -- home_data::",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-web-bake",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::baked_guard_browser_publications app_data::tests::publication::app_data_trial_control app_data::tests::publication::app_data_browser_publications",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- --ignored publish_browser_fixtures",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::publication::rust_app_data_ app_data::tests::publication::seeded_rust_app_data_",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib",
-        "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --doc"
-      ],
-      "internet_sockets_disabled": true,
-      "complete": false,
-      "app-data": {
-        "exit": 101,
-        "passed": 13,
-        "failed": 1,
-        "ignored": 7,
-        "output": "oracle/failures/app-data.txt"
-      },
-      "home-data": {
-        "exit": 0,
-        "passed": 3,
-        "failed": 0,
-        "ignored": 0
-      },
-      "authored-data": {
-        "exit": 101,
-        "passed": 12,
-        "failed": 2,
-        "ignored": 1,
-        "output": "oracle/failures/authored-data.txt"
-      },
-      "exact-web-bake": {
-        "exit": 0,
-        "passed": 7,
-        "failed": 0,
-        "ignored": 0
-      },
-      "browser-fixtures": {
-        "exit": 0,
-        "passed": 3,
-        "failed": 0,
-        "ignored": 0
-      },
-      "authored-fixtures": {
-        "exit": 0,
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0
-      },
-      "rust-fixtures": {
-        "exit": 0,
-        "passed": 4,
-        "failed": 0,
-        "ignored": 0
-      },
-      "web-library": {
-        "exit": 101,
-        "passed": 451,
-        "failed": 4,
-        "ignored": 117,
-        "output": "oracle/failures/web-library.txt"
-      },
-      "web-doc": {
-        "exit": 0,
-        "passed": 1,
-        "failed": 0,
-        "ignored": 0
-      }
-    },
-    "boundary": "First list-limit adapter before adding sanitize to the shared assembly."
   },
   "reference": {
     "command": "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- snapshot_constant_data_preserves_delivery every_browser_fixture_script_parses_without_a_browser",
     "exit": 101,
+    "passed": 0,
+    "failed": 2,
+    "ignored": 0,
     "output": "oracle/failures/reference-authored.txt",
-    "same_observed_snapshot": true
+    "same_observed_snapshot": true,
+    "app-data": {
+      "command": "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- app_data::",
+      "exit": 101,
+      "passed": 13,
+      "failed": 1,
+      "ignored": 7,
+      "output": "oracle/failures/reference.txt",
+      "same_esbuild_error": true
+    }
   }
 }

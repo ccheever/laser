@@ -1,10 +1,10 @@
 {
   "crate": "game/durable",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "39efc08519819f9b06786d63a7243e6a69274d2be6d7395947cab280a3939561",
+  "joined_sha256": "777140418a59cb26811ea5d81cd053341d758e74a8834f7b4e7326579b55c1a9",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -16,14 +16,14 @@
       ],
       "targets": {
         "native64": {
-          "approved": 232,
-          "residual": 111,
-          "total": 343
+          "approved": 278,
+          "residual": 130,
+          "total": 408
         },
         "wasm32": {
-          "approved": 232,
-          "residual": 111,
-          "total": 343
+          "approved": 278,
+          "residual": 130,
+          "total": 408
         }
       }
     },
@@ -41,7 +41,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 18,
+      "tests": 22,
       "rust_vectors": {
         "commands": 1259,
         "output_bytes": 230922
@@ -66,7 +66,7 @@
           "output_bytes": 222194
         }
       },
-      "refused": 22,
+      "refused": 27,
       "mutations": [
         "leading-dot",
         "code",
@@ -89,12 +89,36 @@
         "decimal-19",
         "capacity",
         "header",
-        "planner-name-64"
+        "planner-name-64",
+        "session-order",
+        "session-stale",
+        "session-retry",
+        "session-short",
+        "inspect-value"
       ],
+      "archive_session": 1,
       "extra_name_pairs": 1042
     },
     "3": {
+      "adapter": {
+        "entries": [
+          "laser_gdur_action",
+          "laser_gdur_code_index",
+          "laser_gdur_duplicate",
+          "laser_gdur_fetch",
+          "laser_gdur_format",
+          "laser_gdur_inspect",
+          "laser_gdur_plan",
+          "laser_gdur_valid_name"
+        ],
+        "probes": 20,
+        "generated": {
+          "valid_name": 1000000,
+          "quota_display": 1000000
+        }
+      },
       "commands": [
+        "python3 \"$common/adapter/audit.py\" \"$root/game/durable/src/lib.rs\"",
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-game-durable -p exact-game-hosted --tests"
       ],

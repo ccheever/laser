@@ -10,7 +10,7 @@ def join_agent(root,work,tree,rust,run,laser):
         shutil.copyfile(path,stage/path.name)
     run(1,'agent_faces',[laser,'build','faces.lsrk','--symbol-prefix','cli_agent_','--release','--lean','--emit-abi','abi','--static-lib','libfaces.a'],stage)
     (work/'joined.rs').write_text('''
-#[path="abi/publisher.rs"]
+#[path="traced.rs"]
 mod publisher;
 pub use publisher::*;
 #[path="face_module/abi/faces.rs"]
@@ -18,7 +18,7 @@ mod faces;
 pub use faces::{cli_type_text,cli_tool_signature,cli_face_digest};
 ''')
     lib=work/'libcli_k.rlib'
-    run(3,'joined_bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','joined.rs','-L','native=.','-L','native=face_module','-l','static=publisher','-l','static=faces','-o',lib])
+    run(3,'joined_bindings',['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib','-O','joined.rs','-L','native=.','-L','native=face_module','-l','static=publisher','-l','static=seams','-l','static=store','-l','static=faces','-o',lib])
     dest=tree/'contract/cli/src'
     for name in ['faces.rs','lib.rs']:
         assert (dest/name).read_bytes()==(rust/'contract/cli/src'/name).read_bytes()

@@ -38,8 +38,12 @@ rustc --edition 2021 -O oracle/stress.rs --extern stock="$(cat "$D/rlib")" \
 rustc --edition 2021 -O --test oracle/large.rs --extern stock="$(cat "$D/rlib")" \
     --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/large"
 "$D/large" --test-threads=1 --show-output
+rustc --edition 2021 -O --test oracle/ceiling.rs --extern stock="$(cat "$D/rlib")" \
+    --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/ceiling"
+"$D/ceiling" --test-threads=1 --show-output
 rustc --edition 2021 -O oracle/snapshot.rs -L "native=$D/k" -lstatic=md -o "$D/snapshot"
 "$D/snapshot"
+bash oracle/staged.sh
 python3 oracle/bypass.py
 rustc --edition 2021 -O oracle/million.rs --extern stock="$(cat "$D/rlib")" \
     --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/million"

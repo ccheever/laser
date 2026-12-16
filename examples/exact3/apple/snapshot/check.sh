@@ -2,9 +2,17 @@
 set -eu
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 cd "$(dirname "$0")"
+if [ "${1:-}" = all ]; then
+    ./check.sh
+    ./check.sh native
+    ./check.sh bench
+    exit 0
+fi
 export PYTHONDONTWRITEBYTECODE=1
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-.}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/apple-snapshot"
-if [ "${1:-}" = native ]; then export TMPDIR="$CARGO_TARGET_DIR/apple-snapshot-native"; fi
+case "${1:-}" in
+    native|bench) export TMPDIR="$TMPDIR-$1" ;;
+esac
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 exec python3 oracle/check.py "$@"

@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "duo-lab-data",
@@ -62,12 +62,17 @@
       0
     ],
     [
-      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o -C link-arg=state.o",
+      "rustc --edition=2021 -O -L $WORK/deps module.rs -o $WORK/module --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --cfg observe -C link-arg=state.o",
       0
     ],
     [
       "./module",
       0
+    ],
+    [
+      "./module --substitute-rust",
+      101,
+      "expected missing K call"
     ],
     [
       "rustc --edition=2021 -O -L $WORK/deps adapter.rs -o $WORK/suite --extern exact_logic_abi=$WORK/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o --test -C link-arg=state.o",
@@ -78,7 +83,7 @@
       0
     ],
     [
-      "$LASER test replay.lsrk",
+      "$LASER test replay.lsrk --json",
       0
     ],
     [
@@ -90,99 +95,111 @@
       0
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk --json",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk --json",
+      1
+    ],
+    [
+      "$LASER test fault.lsrk --json",
       1
     ]
   ],
@@ -192,16 +209,16 @@
     "adapter": 5
   },
   "base": {
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/logic/abi/vendor/base/text.lsrk": "006"
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/logic/abi/vendor/base/text.lsrk": "007"
   },
   "rust_tests": 5,
   "joined_sha256": "465d751e9ed2cececdfeb85932db59edb23389ee0889b5cc7aa64ebc8bd40cf7",
   "rung1": {
-    "approved": 189,
+    "approved": 190,
     "sites": 294,
-    "residual": 105
+    "residual": 104
   },
   "generated": {
     "duo_answer": [
@@ -218,7 +235,7 @@
     ]
   },
   "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
-  "integrated_lean": "1323/1640",
+  "integrated_lean": "1327/1640",
   "bypass": {
     "duo_loan": [
       "module",
@@ -240,9 +257,10 @@
   "export_requests": 10,
   "session_bytes": 115315,
   "session_sha256": "d2815632a3296b42052420c3900f38ce0dc6fa25629e524d6f85516a7bcd1ef7",
+  "rust_substitution_rejected": "duo_answer",
   "rung2": {
-    "native_sanitized_pilot": 39,
-    "wasm": 39,
+    "native_sanitized_pilot": 41,
+    "wasm": 41,
     "refused": [
       "w.seed=1076",
       "w.seed=951",
@@ -267,7 +285,13 @@
       "s: DUO_ORDER_4",
       "if base_validate(s)!=as_u64(s.len): return -5",
       "expected no arguments",
-      "factor: 1664525"
-    ]
+      "factor: 1664525",
+      "dst.len-p<5",
+      "dst.len-p<5",
+      "if kind==0: return -2\n\tif argc!=0: return -3"
+    ],
+    "test_report_version": 2,
+    "entry": "replay.lsrk",
+    "status": "complete"
   }
 }

@@ -8,9 +8,11 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import unit_tests
 import wire_tests
 import kind_tests
 import tier_tests
+import svg_tests
 import hint_tests
 import ruling_tests
 import handle_tests
@@ -24,6 +26,8 @@ import fetch_tests
 import subprocess
 import sys
 import tempfile
+import partition
+import shlex
 
 from replay import rows, source, ROOTS
 
@@ -69,6 +73,27 @@ def checker():
     # before a zero-width instruction can stall the defective reader.
     lines.append(ruling_tests.boundaries())
     lines.append(hint_tests.boundaries())
+    lines.append(svg_tests.boundaries())
+    lines.append("""
+    {
+        uint8_t malformed[][2]={{13,14},{1,1},{12,0},{0,255}};
+        uint32_t ends[2];
+        uint8_t keys[128];
+        for(uint32_t i=0;i<4;i++)
+            if(laser_at_selection_link_keys((LaserSliceU8){malformed[i],2},
+                (LaserMutSliceU32){ends,2},(LaserMutSliceU8){keys,128},&id)||id!=UINT32_MAX)return 1;
+    }""")
+    def isolated_case(group,body):
+        # Release each decoded image and its private buffers on return.
+        # At -O0 even disjoint lexical blocks can share one stack frame.
+        key=f"{group}_case_{len(functions)}"
+        functions.append(f"static int {key}(void) {{ bool got; uint32_t id; int64_t end;")
+        functions.append('LaserSliceU8 empty={(const uint8_t*)"",0};')
+        functions.extend(body)
+        functions.append("return 0; }")
+        lines.append(f"if({key}())return 1;")
+    isolated_case("pairs", unit_tests.comparison(unit_tests.boundaries()))
+    isolated_case("stamp_edges",[ruling_tests.stamp_edges()])
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
@@ -118,7 +143,16 @@ def checker():
         if "wire" in r:
             lines.extend(wire_tests.comparison(r))
             continue
-        if "wake_rows" in r:
+        if "svg_roots" in r:
+            lines.extend(svg_tests.comparison(r))
+            continue
+        if "label_id" in r:
+            isolated_case("label",ruling_tests.label_comparison(r))
+            continue
+        if "unit_counts" in r:
+            isolated_case("pairs",unit_tests.comparison(r))
+            continue
+        if "typed_rows" in r or "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))
             continue
         if "viewport_rows" in r:
@@ -141,10 +175,10 @@ def checker():
             lines.extend(registry_tests.comparison(r))
             continue
         if "origin_wire" in r or "origin_fixture" in r or "opener" in r:
-            lines.extend(origin_tests.comparison(r))
+            isolated_case("origin",origin_tests.comparison(r))
             continue
         if "link_case" in r:
-            lines.extend(link_tests.comparison(r))
+            isolated_case("link",link_tests.comparison(r))
             continue
         lines.append("{")
         for k in ["nodes", "bindings", "events", "code", "spans", "text"]:
@@ -248,11 +282,23 @@ def compile_checker():
     path.write_text(checker())
     subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
 
-def once(program=None):
+def once(program=None, part=None, verify=False):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         link_tests.install_types(path)
-        (path / "selection.lsrk").write_text(source() if program is None else program)
+        extra = []
+        if part is not None:
+            unit, fixed = partition.trial(work, part)
+            extra.append(fixed)
+        else:
+            unit = source() if program is None else program
+        # The additional private check proves byte progress before
+        # calling a possibly stalled mutated UTF-8 sizing loop.
+        drawing = part == Path("drawing.lsrk") and not verify
+        if drawing:
+            import drawing_audit
+            unit = drawing_audit.progress_copy(unit)
+        (path / "selection.lsrk").write_text(unit)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
         (path / "cache").mkdir()
@@ -261,9 +307,17 @@ def once(program=None):
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
                                 env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
-            if program is not None: raise RuntimeError("directed change failed to compile")
+            if verify or program is not None: raise RuntimeError("verified build failed to compile")
             return result.returncode
-        subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
+        if verify:
+            partition.verify_exports(work / "libselection.a", fixed, path / "libmutant.a")
+        if drawing:
+            subprocess.run(["cc", drawing_audit.folder/"drawing.o", "libmutant.a", "-o", "progress", "-lm"],
+                           cwd=path, check=True)
+            status = subprocess.run([path / "progress"], cwd=path, timeout=15).returncode
+            if status:
+                return status
+        subprocess.run(["cc",work / "expected.o","libmutant.a",*extra,"-o","mutant","-lm"],cwd=path,check=True)
         try:
             return subprocess.run([path / "mutant"], cwd=path, timeout=15).returncode
         except subprocess.TimeoutExpired:
@@ -274,7 +328,7 @@ def once(program=None):
             print("stalled comparison", target, file=sys.stderr, flush=True)
             return 0
 
-def sweep():
+def sweep(check_partitions=False):
     compile_checker()
     previous = set(work.glob("stalled-*.lsrk"))
     if once() or set(work.glob("stalled-*.lsrk")) != previous:
@@ -288,14 +342,26 @@ def sweep():
     from collections import Counter
     expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
+    program = source()
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
             continue
+        # Compare every vector, including those independent of this file.
+        # A bad split is a harness failure, never a rejected mutation.
+        partition.prepare(work, program, Path(name), os.environ["LASER"])
+        if once(part=Path(name), verify=True) or set(work.glob("stalled-*.lsrk")) != previous:
+            raise RuntimeError(f"split comparison failed for {name}")
+        if check_partitions:
+            print(f"Partition passed {name}", flush=True)
+            continue
+        if name == "drawing.lsrk":
+            import drawing_audit
+            drawing_audit.prepare()
         out = work / (name + ".tsv")
         out.unlink(missing_ok=True)
         cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","2","--max","1000",
                "--seed","1","--out",out,"--run",
-               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
+               'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once ' + shlex.quote(name)]
         status = subprocess.call(cmd,cwd="..")
         stalled = set(work.glob("stalled-*.lsrk")) - previous
         if stalled:
@@ -316,12 +382,19 @@ def sweep():
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)
+    if check_partitions:
+        return
     print(result, flush=True)
     if expected:
         raise RuntimeError("stale equivalent mutation entries: " + repr(expected))
     return result
 
 if __name__=="__main__":
+    if sys.argv[1:]==["partitions"]:
+        sweep(check_partitions=True)
+        raise SystemExit(0)
+    if len(sys.argv)==3 and sys.argv[1]=="once":
+        raise SystemExit(once(part=Path(sys.argv[2])))
     if sys.argv[1:]==["once"]:
         raise SystemExit(once())
     sweep()

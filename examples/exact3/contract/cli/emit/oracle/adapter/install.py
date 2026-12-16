@@ -12,9 +12,30 @@ def install(work,tree,source):
                       RUSTC_WRAPPER=str(wrapper),CLI_WORK=str(work))
     src=source/'contract/cli/src'
     dest=tree/'contract/cli/src'
+    # Route only the unmodified test's unmapped snapshot entry through
+    # kind 3. Preserve the producer, map path and all Rust tests verbatim.
+    entry=dest/'lib.rs'
+    text=(src/'lib.rs').read_text()
+    start=text.index('pub fn compile_path_source_all(')
+    end=text.index('\n}',start)
+    call='    compile_path_output(path, src, mapped)'
+    assert text[start:end].endswith(call)
+    entry.write_text(text[:end-len(call)]+"""    if mapped {
+        compile_path_output(path, src, mapped)
+    } else {
+        rust::driver::compile_source_all(path, src).map(|plan| (plan, None))
+    }"""+text[end:])
+    # Replace the private callback in the scratch consumer with a raw
+    # projection. The provider keeps shape, alias and enum field lookup.
+    owner=Path('symbols/types.rs')
+    view=(src/owner).read_text().replace('record, Node, Noted, Table','record, Noted, Table')
+    at=view.index("impl Table for Checked<'_> {")
+    end=view.index("impl<'a> Resolver",at)
+    (dest/owner).write_text(view[:at]+(here/'checked.rs').read_text()+'\n'+view[end:])
     (dest/'rust').mkdir(exist_ok=True)
     shutil.copyfile(here/'view.rs',dest/'rust/view.rs')
     shutil.copyfile(here/'errors.rs',dest/'rust/errors.rs')
+    shutil.copyfile(here/'driver.rs',dest/'rust/driver.rs')
     shutil.copyfile(here/'project.rs',dest/'rust/project.rs')
     txt=(src/'rust.rs').read_text()
     types=txt[txt.index('/// Crate providing'):txt.index('impl ValueCrate')]+txt[txt.index('/// Codegen options'):txt.index('impl Default')]

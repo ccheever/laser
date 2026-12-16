@@ -73,7 +73,7 @@ Call owns matching and diagnostics. Report owns previews and errors.
 | `suggest_field` | `ss_suggest_field` |
 | `widget_schema_card` | `ss_widget_schema_card` |
 | `DryRunReport` | Six report words plus preview spans and a Rust error list |
-| `dry_run_widget` | `ss_dry_run_widget` |
+| `dry_run_widget` | `ss_preview_storage` and `ss_preview_scan` call the line compiler and `ss_dry_run_widget` |
 
 ### diagram
 
@@ -91,7 +91,7 @@ Layout call owns ID index, rank queue, positions, ordered labels and vector byte
 | `DiagramTextLabel` | Geometry bits and text spans from ss_layout_diagram |
 | `DiagramLowering` | Geometry bits and text spans from ss_layout_diagram |
 | `DiagramLowering::encode_labels_wire` | `ss_diagram_lowering_encode_labels_wire` |
-| `layout_diagram` | `ss_layout_diagram` |
+| `layout_diagram` | ss_layout_diagram and ss_diagram_message |
 
 ### expr_parser
 
@@ -166,7 +166,7 @@ Manifest owns ordered signatures. Builder owns node order and deferred slots. UR
 | `EnvelopeManifest::envelope_digest` | ss_envelope_manifest with emit_ts disabled |
 | `EnvelopeManifest::generate_typescript_sdk` | ss_envelope_manifest with emit_ts enabled |
 | `EnvelopeManifest::generate_typescript_sdk_with_slots` | ss_envelope_manifest with emit_ts enabled |
-| `validate_first_party_url` | `ss_validate_first_party_url` |
+| `validate_first_party_url` | ss_validate_first_party_url and ss_url_message |
 | `ScreenBuilder` | ss_builder_new, ss_builder_append and editable node and frame tapes |
 | `ScreenBuilder::new` | ss_builder_new, ss_builder_append and editable node and frame tapes |
 | `ScreenBuilder::column` | ss_builder_add kind 0 |
@@ -189,7 +189,7 @@ Template owns tree and styles. Compiled screen retains initial values. Session c
 | Rust | Current counterpart or remaining owner |
 |---|---|
 | `NamedSlotMap` | Slot name spans and ordinal pairs |
-| `TemplateError` | Status, slot/style spans and ss_template_error |
+| `TemplateError` | ss_error_code, ss_template_error and ss_template_display |
 | `StyleSpec` | Six optional name spans |
 | `StyleSpec::to_preset` | `ss_style_spec_to_preset` |
 | `ScreenNode` | Preorder forest of 12-word rows, initially empty |
@@ -217,8 +217,8 @@ Template owns tree and styles. Compiled screen retains initial values. Session c
 | `CompiledScreen::encode_stream_with_deltas` | `ss_compiled_screen_encode_stream_with_deltas` |
 | `CompiledScreen::encode_stream_with_delta` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
 | `CompiledScreen::encode_delta_stream` | ss_compiled_screen_encode_stream_with_deltas, selected frame flags |
-| `ScreenSession` | Value spans and sequence initialized from compiled rows |
-| `ScreenSession::new` | Value spans and sequence initialized from compiled rows |
+| `ScreenSession` | ss_session_seed binds initial value spans by public ordinal |
+| `ScreenSession::new` | ss_session_seed binds initial value spans by public ordinal |
 | `ScreenSession::compiled` | Rust accessor of retained session data |
 | `ScreenSession::skeleton_id` | Rust accessor of retained session data |
 | `ScreenSession::seq` | Rust accessor of retained session data |
@@ -238,8 +238,32 @@ oracle reads pinned inputs and builds the test programs separately.
   Heap growth and release of backing vectors are the ABI caller's job.
   The compiler stages edits past committed offsets and the scoped
   builder checks child counts before appending any subtree.
-* The push directory assigns stable one-based handles. The ring retains
-  replay handles and returns evictions. Fanout requests one send at a
+* ss_jsonl_storage measures the line count and width in K and sizes the
+  lent heaps. ss_preview_scan compiles each line and copies rejected names,
+  causes and suggestions before the next line reuses the rejected spans.
+  The error list uses five words per row. The status selects the renderer
+  in ss_describe. The last committed directory remains authoritative for
+  patch suggestions. Invalid series and calc patch formulas preserve the
+  parser tape in unused arena words. The renderer uses an 8 KiB scratch
+  buffer for the inner cause. Longer causes remain outside the guarantee.
+* ss_session_seed reads K lowering output and the current public name map.
+  Anonymous nodes stay out of the session. Both the initial and current
+  tapes use the same ordinal order. Rust materializes the public map.
+* ss_site_store and ss_site_lookup maintain two sorted span directories
+  over binary file contents and UTF-8 policies. ss_site_apply validates
+  candidate HTML, injects assets and replaces rows. Rust traverses the OS
+  directory and invokes exact_static_web::build. Errors, URL messages and
+  field lists with a static lifetime use an immutable projection of K
+  literals after every call. The generated adapter keeps no result cache.
+* A formula uses the front of its word tape for operands and the back
+  for pending operators. The adapter provides four words per input
+  byte plus eight. A precedence frame moves its operand block once.
+  The capability manifest uses in-place heap sort with source-order
+  tie breaking, then collapses duplicate action signatures.
+* The push directory assigns stable one-based handles. Its compressed
+  binary trie needs three header words and five u32 words per name.
+  The ninth bit at each byte distinguishes a prefix from an embedded NUL.
+  The ring retains replay handles and returns evictions. Fanout requests one send at a
   time, consumes its result and selects the retained handle positions.
   Rust owns the locks, entropy, queue endpoints, live channel objects and
   backing buffers. K requests the lock with ss_push_start, selects
@@ -248,7 +272,8 @@ oracle reads pinned inputs and builds the test programs separately.
 * K parses request lines, normalizes headers and computes route and
   response decisions. ss_boot and ss_listener_step select listener
   operations. ss_stage issues build and file requests. ss_site_policies
-  selects assets for injection and response headers. Rust implements the
+  selects assets for injection and response headers. ss_site_integrity
+  computes the client script SHA-256 and base64 in K. Rust implements the
   static web build, directory traversal and I/O, and still assembles the
   application context and several response bodies.
 * The adapter retains Rust public types, executes Rust closures,
@@ -273,12 +298,15 @@ separately. See evidence.json for the host and measurement.
 
 ## Running
 
-Source the lane environment and run `./check.sh` here. In an independent
-checkout set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
 CARGO_TARGET_DIR, LASER_CACHE_DIR and RUSTUP_TOOLCHAIN. Rust is pinned
 to 1.100.1. The runner needs the offline Cargo cache, Python 3, Node,
 Clang, the Wasm linker and the pinned Lean checker. It writes build
-outputs under CARGO_TARGET_DIR. The oracle records no live HTTP traffic.
+outputs under CARGO_TARGET_DIR, with isolated release artifacts and
+release LTO disabled for the standalone rustc links. The oracle records
+no live HTTP traffic. Each vendored base file must match the newest
+published snapshot. The check reports each match and rejects edits or
+older versions before building.
 
 * `./check.sh` reharvests reference answers, checks for vector drift,
   verifies both targets, runs optimized native, ASan/UBSan, Pilot and
@@ -287,10 +315,15 @@ outputs under CARGO_TARGET_DIR. The oracle records no live HTTP traffic.
   regenerates the main vector file when adding Rust inputs. The support
   harness separately uses the record argument to oracle/http_checks.py.
 * `./check.sh seeds` runs the separate kmutate sample. It tries the
-  first fault with seed 1 in each implementation file, with the
+  sampled fault with seed 1 in each implementation file, with the
   positive differential suite for that file as its control. See
   `oracle/kmutate.tsv` and `mutation-survivors.tsv`. `./check.sh all`
   runs that sample and the full differential and integration check.
+  Pass selected module names to `./check.sh seeds hints patch` to replace
+  only those results. `oracle/kmutate-pins.tsv` stores the compiler and
+  source, joined test program, vendor tree and combined SHA-256 digests
+  for every row. A change to a file’s vectors or tests
+  also requires resampling that file.
 * `./check.sh bench` records alternating release samples on the 14
   first-party URL cases, plus a Rust control and process peak RSS.
 
@@ -298,22 +331,44 @@ The runner copies the pinned workspace to scratch and leaves the tests
 unchanged. The control runs the original Rust bodies first. Its answers
 must lack every required K observation. With the adapter installed, each
 entry from `oracle/adapter/observed.txt` must appear after its native call.
+Additional comparisons in `oracle/adapter/probe.rs` run separately against
+the original and adapted public API. Each named probe must call its
+own entries from `probes.tsv`. The generator checks the count of native
+parser calls and error renderings around every formula and interpolation.
+The generated comparison also exercises each shared Rust projection
+with two distinguishable inputs. The original argument reaches the
+adapter, then the test binding gives K the other argument. The answer
+must match the reference on the second input. A separately compiled
+generic variant for each entry calls K and substitutes the first Rust
+answer. The runner requires exit 41 and that entry's rejection message.
+See `oracle/controls.rs` and `oracle/adapter/challenge.py`.
+The example probe uses temporary files with a nested path, binary bytes,
+a non-string policy and an absent file. Its control uses the original
+policy loop. The overlay must call K for collection, policy parsing,
+publication and lookup. Repeated field, URL and error requests must
+re-enter the native bindings.
+These extra cases do not increase the original Cargo test count.
 The replayed rows also require a call on every named test thread in that
 file. The calls map records these invocations. The test count comes from
 the host run and the original test declarations.
 A passing conditional web or device test does not establish that its
 optional external portion executed. There is no dependent in the pinned
-workspace. No rung 3 or independent review is claimed.
+workspace. Rung 3 remains open. See AUDIT-RESPONSE.md for the review history.
 
 ## Generated comparisons
 
 The optimized Rust harness in `oracle/grammar.rs` calls the unmodified
 crate and the generated bindings. It exercises one million seeded cases
-per entry, with individual comparisons for URLs, diagram kinds, query
+per entry, with individual comparisons for URLs, diagram kinds and cyclic flowchart layouts, query
 decoding, host selection, request parsing, negotiation, formulas,
 interpolation, TeX ASTs and wire output, JSONL lines, whole documents,
-previews and policy maps. It compares the public wire error on line
-refusal. The documents used for full preview comparison are valid and
+previews, policy maps and binary site directories. Generated session
+updates compare entire delta frames, including both signed zeros,
+infinities and subnormals. A NaN payload is compared by class. The rejection checks compare all the
+public fields for generated patch, style, node expression and series
+diagnostics. It compares the public wire error on line
+refusal and checks the message and byte location for JSON syntax errors.
+The documents used for full preview comparison are valid and
 sealed. Exact malformed-input diagnostics remain partial. Text inputs
 follow the Rust str contract. Raw request inputs also cover lone bytes,
 truncation and invalid UTF-8. Repetitions at short boundary cases are
@@ -330,30 +385,29 @@ sample, including its original source lines, elapsed times and follow-up
 tests. Those locations predate some edits. A sample cannot certify that
 every possible mutation will be rejected.
 
-## Mutation review
-
-The committed `oracle/kmutate.tsv` has one sampled fault for each
-implementation file. types.lsrk contains declarations only. The command
-uses a fresh copy, joins the selected suites from that copy and runs
-Laser tests. `oracle/kmutate-review.tsv` preserves the larger development
-sample, including its original source lines, elapsed times and follow-up
-tests. Those locations predate some edits. A sample cannot certify that
-every possible mutation will be rejected.
-
 ## Size
 
 | Source | Lines |
 |---|---:|
-| K implementation | 5,927 |
-| Vendored K, including unused modules | 32,265 |
-| Rust oracle and timing | 3,063 |
-| K replay helpers | 823 |
-| K private regression tests | 189 |
-| Python runner | 451 |
+| K implementation | 6,785 |
+| Vendored K, including unused modules | 38,338 |
+| Rust oracle and timing | 4,012 |
+| K replay helpers | 919 |
+| K private regression tests | 467 |
+| Python runner | 587 |
 | JavaScript runner | 11 |
-| Shell entry | 22 |
-| Rust adapter | 3,149 |
-| Python adapter | 190 |
+| Shell entry | 21 |
+| Rust adapter | 3,399 |
+| Python adapter | 382 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.
+
+## Scaling checks
+
+The generated stage also checks five sizes from 100 to 5,000. It
+validates every word of a left-associated addition chain, inserts and
+retrieves shared-prefix channel names, checks duplicate handles and
+verifies the manifest order for descending theme keys. The medians of
+five runs in nanoseconds appear in `oracle/scaling.csv`. Wall-clock time
+is informational on a shared machine.

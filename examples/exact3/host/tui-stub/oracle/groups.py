@@ -2,8 +2,10 @@
 import csv
 import json
 from pathlib import Path
+from laser_test import report as test_report
 import re
 import shutil
+import reload_units
 from sources import SURFACE, implementation
 
 
@@ -50,7 +52,7 @@ def imports(run, tmp, laser):
     (root / "pass.lsrk").write_text("\n".join(declarations + functions) + "\n")
     entry = root / "records.lsrk"
     entry.write_text("\n".join(declarations + calls + tests) + "\n")
-    result = json.loads(run(laser, "test", entry, "--json"))
+    result = test_report(run(laser, "test", entry, "--json"), entry)
     wasm = root / "records.wasm"
     run(laser, "build", entry, "--release", "--lean", "--target=wasm32", "-o", wasm)
     n = int(run("node", "oracle/wasm.js", wasm))
@@ -100,6 +102,20 @@ def coverage(groups, expected, root):
     return totals
 
 
+def combine(sources):
+    imports = {}
+    code = []
+    for part in sources:
+        for line in part.splitlines():
+            if line.startswith("from "):
+                path, _, names = line.partition(" import ")
+                imports.setdefault(path,set()).update(names.split(", "))
+            else:
+                code.append(line)
+    declarations = [path+" import "+", ".join(sorted(names)) for path,names in imports.items()]
+    return "\n".join(declarations + code) + "\n"
+
+
 def joined(run, tmp, laser, lead, root):
     groups, expected = inventory()
     totals = {}
@@ -128,6 +144,7 @@ def joined(run, tmp, laser, lead, root):
     # Lead modules are also linked into the scratch Rust package. Other
     # owners keep their own adapters and checks, with one cross-group link.
     parts = [lead]
+    files.extend(reload_units.sources())
     seen = {p.read_bytes() for p in Path("vendor").rglob("*.lsrk")}
     seen.add(Path("types.lsrk").read_bytes())
     for path in files:
@@ -135,20 +152,36 @@ def joined(run, tmp, laser, lead, root):
         if raw not in seen:
             parts.append(raw.decode())
             seen.add(raw)
-    imports = []
-    code = []
-    for part in parts:
-        for line in part.splitlines():
-            if line.startswith("from "):
-                if '"types.lsrk"' in line and line not in imports:
-                    imports.append(line)
-            else:
-                code.append(line)
+    for helper in ("serve/policy", "serve/effects", "build/payload"):
+        parts.append(Path(helper+".lsrk").read_text())
+    reload_units.stage(tmp)
+
     entry = tmp / "joined.lsrk"
-    entry.write_text("\n".join(imports + code) + "\n")
+    entry.write_text(combine(parts))
     build = json.loads(run(laser, "build", entry, "--release", "--lean",
                            "--emit-abi", tmp, "--static-lib", tmp / "libjoined.a", "--json"))
     assert build["ok"] and build["verification_mode"] == "lean4"
-    return dict(order=[name for name in groups if name not in missing], checked=checks,
+    # Resolve each row via its defining sibling, and run every test together.
+    probes = [entry.read_text(), Path("serve/oracle/helper-tests.lsrk").read_text(),
+              Path("shared/text_test.lsrk").read_text()]
+    probes.extend(reload_units.tests(key) for key in reload_units.UNITS)
+    payload_test = Path("build/oracle/payload_test.lsrk").read_text()
+    probes.append(payload_test[payload_test.index("\n"):])
+    with open("shared/catalog.tsv") as src:
+        siblings=list(csv.DictReader(src,delimiter="\t"))
+    for item in siblings:
+        name=item["module"]
+        shutil.copyfile(f"shared/{name}.lsrk",tmp/f"{name}.lsrk")
+        probes.append(Path(f"shared/tests/{name}_test.lsrk").read_text())
+    checks_wasm=tmp/"combined.lsrk"
+    checks_wasm.write_text(combine(probes))
+    native=test_report(run(laser,"test",checks_wasm,"--json"), checks_wasm)
+    assert native["ok"] and not native["fuel_exhausted"]
+    assert set(native["arms"])=={"pilot","native-o3","native-asan-ubsan"}
+    wasm=tmp/"combined.wasm"
+    run(laser,"build",checks_wasm,"--release","--lean","--target=wasm32","-o",wasm)
+    cases=int(run("node","oracle/wasm.js",wasm))
+    assert cases==native["passed"] and cases>0
+    return dict(joint_wasm=cases,joint_native=cases,siblings=len(siblings),order=[name for name in groups if name not in missing], checked=checks,
                 absent=missing, additional_sources=list(map(str, files)), inventory=len(expected), coverage=totals,
                 approved=build["lean_approved"], residual=build["lean_total"]-build["lean_approved"])

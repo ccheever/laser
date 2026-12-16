@@ -197,9 +197,8 @@ fn svg_of(
         .read(file)
         .map_err(|s| message(phase(1, 0, false), &s, ""))?;
     let len = u64::try_from(b.len()).unwrap();
-    let v = String::from_utf8(b)
-        .map_err(|e| e.to_string())
-        .and_then(|s| crate::icon_svg::read(&s))
+    let v = crate::bundled::asset_text(&b)
+        .and_then(crate::icon_svg::read)
         .map_err(|e| message(phase(2, len, false), &e, ""))?;
     let code = phase(3, len, v.not_template.is_none());
     if code != 0 {
@@ -248,6 +247,30 @@ impl Target {
             k::cl_icons_described(self.name.as_bytes(), s.as_bytes(), &ends, d)
         })
     }
+}
+// Borrow the keys of the three object levels used by the manifest.
+// Neither recursion nor storage depends on depth below this projection.
+fn admitted_keys(value: &serde_json::Value) -> Vec<u8> {
+    fn lend(value: &serde_json::Value, depth: u32, keys: &mut String, events: &mut Vec<u32>) {
+        let end = u32::try_from(keys.len()).expect("asset offset exceeds u32");
+        if let Some(map) = value.as_object().filter(|_| depth < 3) {
+            events.extend([end, 1]);
+            for (key, child) in map {
+                keys.push_str(key);
+                lend(child, depth + 1, keys, events);
+            }
+            events.extend([u32::try_from(keys.len()).unwrap(), 0]);
+        } else {
+            events.extend([end, if value.is_null() { 3 } else { 2 }]);
+        }
+    }
+    let (mut keys, mut events) = (String::new(), Vec::new());
+    lend(value, 0, &mut keys, &mut events);
+    let mut dst = vec![0; keys.len() * 6 + events.len() * 5];
+    let n = k::cl_assets_admitted(keys.as_bytes(), &events, &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    dst.truncate(n as usize);
+    dst
 }
 pub(crate) fn targets(root: Option<&Path>, admitted: Option<&serde_json::Value>) -> Vec<Target> {
     let mut dirs = 0;
@@ -299,7 +322,7 @@ pub(crate) fn targets(root: Option<&Path>, admitted: Option<&serde_json::Value>)
         attempt += 1;
         let input = match cmd >> 32 {
             0 => return vec![],
-            1 => admitted.unwrap().to_string().into_bytes(),
+            1 => admitted_keys(admitted.unwrap()),
             2 => {
                 let file = std::str::from_utf8(
                     &path[..u32::try_from(cmd & u64::from(u32::MAX)).unwrap() as usize],
@@ -385,12 +408,20 @@ pub(crate) fn used(cx: &mut LowerCx, name: &str) {
 }
 pub(crate) fn kept(cx: &LowerCx) -> Vec<Resolved> {
     let (s, e) = pack(cx.icons_used.iter());
-    cx.icons
+    let (names, labels) = pack(cx.icons.iter().map(|r| &r.name));
+    let mut selected = vec![0; labels.len()];
+    let n = k::cl_icons_kept(
+        s.as_bytes(),
+        &e,
+        cx.icons_computed,
+        names.as_bytes(),
+        &labels,
+        &mut selected,
+    )
+    .unwrap();
+    selected[..n as usize]
         .iter()
-        .filter(|r| {
-            k::cl_icons_kept(s.as_bytes(), &e, cx.icons_computed, r.name.as_bytes()).unwrap()
-        })
-        .cloned()
+        .map(|&i| cx.icons[i as usize].clone())
         .collect()
 }
 fn header(cx: &LowerCx) -> [u32; 4] {
@@ -427,6 +458,7 @@ pub(crate) fn declare<'a>(
     let (mut text, mut ends, mut lines, mut names) =
         (String::new(), vec![], vec![], Vec::<&str>::new());
     let (mut result, mut errors) = (vec![], vec![]);
+    let mut slots = vec![0; 2 * icons.len() + 1];
     for icon in icons {
         let at = span(icon.line, icon.col);
         let house = home(icon);
@@ -466,6 +498,7 @@ pub(crate) fn declare<'a>(
             icon.line,
             icon.written,
             form.as_bytes(),
+            &mut slots,
         )
         .unwrap();
         if i == u32::MAX - 1 {
@@ -554,7 +587,8 @@ pub(crate) fn declare<'a>(
             &exported,
             &mut refused,
             &mut kept,
-            &mut h
+            &mut h,
+            &mut slots
         )
         .unwrap()
     );

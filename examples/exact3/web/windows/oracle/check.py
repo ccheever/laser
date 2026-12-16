@@ -32,6 +32,9 @@ def snapshot(name,data):
     assert data==path.read_text(),name
 
 def assemble():
+    from region_wire import wire
+    assert wire()==Path('support/delivered-wire.lsrk').read_text()
+    shared=Path(env.get('WINDOWS_SHARED','../shared')).resolve()
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
@@ -41,11 +44,12 @@ def assemble():
     for name in (facts/'order').read_text().splitlines():
         if name!='vendor/base/006/text.lsrk': files.append(facts/name)
         if name=='plan.lsrk': break
+    files.append(shared/'plan_view.lsrk')
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
-            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan')): continue
+            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan','plan_view')): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 
@@ -74,6 +78,26 @@ def cold():
     exe=work/'cold'
     run('rustc','--edition=2021','-O','oracle/cold.rs','-L',work,'-lstatic=windows','-o',exe)
     snapshot('cold.tsv',run(exe))
+    if mode!='bench':
+        ancestors=work/'ancestors.rs'
+        ancestors.write_text(original[original.index('fn contains('):original.index('pub(crate) fn enabled')]+
+                             original[original.index('fn has_enclosing_repeat'):original.index('enum Retention')])
+        env['ANCESTORS']=str(ancestors)
+        grouped_src=(tree/'web/src/grouped.rs').read_text()
+        remap=grouped_src.split('let remap = ',1)[1].split(';',1)[0]
+        (work/'remap.rs').write_text(remap)
+        schema=json.loads((tree/'kernel/tables/schema.json').read_text())
+        pixels={'-exact-'+k:v[3] for k,v in schema['lengthRamps']}
+        names=json.loads(Path('oracle/metrics.json').read_text())
+        (work/'ramps.rs').write_text('&['+','.join('("'+k+'",'+str(pixels[v])+'f32)' for k,v in names if v in pixels)+']')
+        env.update(REMAP=str(work/'remap.rs'),RAMPS=str(work/'ramps.rs'))
+        run('rustc','--edition=2021','-O','oracle/cache.rs','-L',work,'-lstatic=windows','-o',work/'cache-tests')
+        visible,lookups,visits,ranges,subsets,ramps,sorts,checks=map(int,run(work/'cache-tests').split())
+        stage['grouped_table']=dict(ranges=ranges,subsets=subsets,ramps=ramps)
+        stage['height_table']=dict(word_tables=sorts,numeric_candidates=checks)
+        stage['window_table']=dict(visible=visible,lookups=lookups,visits=visits)
+        from region_wire import compare as compare_page_keys
+        compare_page_keys(run,work,stage,tree)
     if mode=='bench':
         rows=[]
         for i in range(7):
@@ -114,13 +138,16 @@ def tests():
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()+''.join('\n'+p.read_text() for p in sorted(Path('repro').glob('*.lsrk')))
 
 def replay(body):
     path=work/'replay.lsrk'
     path.write_text(body)
-    data=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
+    data=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--pilot-fuel','200000000','--json'))
     assert data['ok'] and data['passed'] and len(data['arms'])==3,data
+    from seeds import complete
+    complete(data,path)
+    data['entries'][0]['path']='$TMPDIR/replay.lsrk'
     data.pop('elapsed_ms',None)
     stage['replay']=data
 
@@ -136,10 +163,20 @@ stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'windows.wasm'
 from replay import messages,neutral_column
 snapshot("metrics.json",neutral_column(Path(env["RUST_TREE"])))
 snapshot('messages.json',messages((Path(env['RUST_TREE'])/'web/tests/height_drag.rs').read_text()))
+tests_dir=Path(env["RUST_TREE"])/'web/tests'
+press=re.search(r'const PRESS: &str = r#"(.*?)"#;',(tests_dir/'keyed-stack.rs').read_text(),re.S)[1]
+fixture=(tests_dir/'fixtures/covered-request.contract').read_text()
+keyed=Path('repro/keyed-stack.lsrk').read_text()
+for name,source in [('press',press),('fixture',fixture)]:
+    assert 'let '+name+'=b'+json.dumps(source)+'\n' in keyed
+stage['keyed_press_matches']=fixture.count(press)
+assert stage['keyed_press_matches']==0
 snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-overdamped.json').read_text())
 cold()
 if mode=='bench': sys.exit()
 runtime()
+from card_program import compare as compare_cards
+compare_cards(run,work,stage)
 body=assemble()+tests()
 replay(body)
 from bypass import check as check_bypass

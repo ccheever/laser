@@ -5,8 +5,31 @@ import sys
 import os
 import subprocess
 
+from parity import completed
+
 # Each run keeps the private tests and one indicated full recorder batch.
 edits = {
+    'finish_active': ('if aborted or panicking: return 2', 'if aborted or panicking: return 3'),
+    'lookup_first': ('for i in 0..<ids.len:', 'for i in 1..<ids.len:'),
+    'query_owner': ('row: op<=2 or op==17', 'row: op<=3 or op==17'),
+    'identity_high': ('return a.stamp==b.stamp', 'return as_u32(a.stamp)==as_u32(b.stamp)'),
+    'unknown_absence': ('if status==2: return gc_read_text', 'if status>=2: return gc_read_text'),
+    'wake_target': ('return op==6 and target!=0', 'return op==6 and target>1'),
+    'subtree_end': ('if step==3: return gc_read_len()', 'if true: return gc_read_len()'),
+    'before_tuple': ('if tag==GC_READ_BEFORE: return 3', 'if tag==GC_READ_BEFORE: return 2'),
+    'missing_text': ('name: b"has no"', 'name: b"has NO"'),
+    'wide_row': ('GC_READ_ROW, a: x, b: y','GC_READ_ROW, a: as_u64(as_u32(x)), b: y'),
+    'wide_owner': ('used: bank.words, slot: effect.a', 'used: bank.words, slot: as_u64(as_u32(effect.a))'),
+    'wide_has': ('if slot/64>as_u64(spill.len):', 'if false:'),
+    'wide_contract': ('if limit>last/4:', 'if limit>=last/4:'),
+    'window_word': ('offset: slot/64-1', 'offset: slot/64'),
+    'window_bit': ('local: 64+slot%64', 'local: 64'),
+    'dt_f64_div': ('return one/rate', 'return f64_to_f32(1.0/u32_to_f64(hz))'),
+    'transform_offset': ('return gc_world_slot(entity.index)+3', 'return gc_world_slot(entity.index)+4'),
+    'empty_false': ('if op==9 and gc_world_is_empty(store):', 'if op==9 and false:'),
+    'len_constant': ('if op==8: return gc_world_len(store)', 'if op==8: return 2'),
+    'row_name': ('name: b"Row"', 'name: b"Xyz"'),
+    'life_name': ('name: b"Life"', 'name: b"Look"'),
     'tree_filter': ('if (gc_tree_dependency(op)&', 'if (as_u32(127)&'),
     'tree_row': ('row: bit==0', 'row: false'),
     'tree_epoch': ('tag: GC_READ_EPOCH, a: index', 'tag: GC_READ_LIFE, a: index'),
@@ -36,14 +59,14 @@ edits = {
     'schema_missing': ('return i\n\treturn GC_READ_FULL','return i\n\treturn 0'),
     'inline': ('first: first|bit','first: bit',8),
     'spill': ('spill[at]=spill[at]|bit','spill[at]=bit',8),
-    'slot_boundary': ('if slot<64:', 'if slot<=64:',8),
+    'slot_boundary': ('if slot<64: return GcReadState', 'if slot<=64: return GcReadState',8),
     'mask_length': ('if slot/64>used: return slot/64','if slot/64>used: return used',8),
-    'mask_capacity': ('if words>spill.len:', 'if words>=spill.len:',8),
-    'slot_test': ('return ((word>>(slot%64))&1)!=0','return true'),
+    'mask_capacity': ('if need>as_u64(spill.len):', 'if need>=as_u64(spill.len):',8),
+    'slot_test': ('return ((word>>as_u32(slot%64))&1)!=0','return true'),
     'clear': ('first: 0, words: 0, count: 0','first: 1, words: 0, count: 0'),
     'old_words': ('spill: spill.take(bank.words)','spill: spill'),
     'missing_word': ('index>spill.len: return 0','index>spill.len: return 1'),
-    'shrink': ('as_u64(capacity)>','as_u64(capacity)>='),
+    'shrink': ('capacity>limit*4','capacity>=limit*4'),
     'shrink_empty': ('if limit==0: limit=1','if limit==0: limit=0'),
     'short_bank': ('if count>capacity or', 'if count>=capacity or'),
     'full_bank': ('if count==capacity: return GC_READ_FULL','if count==capacity: return count'),
@@ -105,11 +128,13 @@ def mutations():
             failures.append((name,'mutation anchor matches '+str(src.count(old))))
             continue
         path = Path('mut_'+name+'.lsrk')
-        path.write_text(src.replace(old,new))
-        p = subprocess.run([os.environ['LASER'],'test',path,'--target=native64'],
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        changed = src.replace(old,new)
+        path.write_text(changed)
+        p = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64', '--json'],
+                           stdout=subprocess.PIPE, text=True)
         path.with_suffix('.log').write_text(p.stdout)
-        if p.returncode and 'FAIL test_gc_read_' in p.stdout:
+        _, failed = completed(path, changed, p.stdout)
+        if p.returncode == 1 and any(test.startswith('test_gc_read_') for test in failed):
             print('rejected',name,flush=True)
             path.unlink()
         else:

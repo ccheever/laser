@@ -8,8 +8,8 @@ const base=k.memory.grow(1)*65536
 const ram=()=>Buffer.from(k.memory.buffer)
 const bytes=h=>Buffer.from(h,'hex')
 const words=s=>new Uint32Array(s===''?[]:s.split(',').map(Number))
-let calls=0
-function call(name,args,size,kind='i64'){
+let calls=0,skip=null
+function call(name,args,size,kind='i64',initial=Buffer.alloc(size)){
     let row=base, ptr=base+128
     function pack(a){
         if(typeof a==='number')return a
@@ -23,19 +23,21 @@ function call(name,args,size,kind='i64'){
         return span
     }
     const values=args.map(pack)
-    const output=pack(Buffer.alloc(size))
+    assert.equal(initial.length,size)
+    const output=pack(initial)
     const start=ram().readUInt32LE(output)
     const result=base+112
     ram().fill(0,result,result+8)
     ram()[ptr]=0xab
     if(kind==='words')ram().writeUInt32LE(size/4,output+4)
     if(kind==='i64'||kind==='words')values.push(output)
-    assert.equal(k['laser_web_'+name](...values,result),0,name)
+    if(name!==skip)assert.equal(k['laser_web_'+name](...values,result),0,name)
     assert.equal(ram()[ptr],0xab,name)
     calls++
-    const n=kind==='i32'?ram().readInt32LE(result):Number(ram().readBigInt64LE(result))
+    const n=kind==='i32'||name==='derives_pending'?ram().readInt32LE(result):Number(ram().readBigInt64LE(result))
     return {n,data:ram().subarray(start,ptr),issue:name==='leaf_updates_emit'?ram().readUInt32LE(ram().readUInt32LE(values[4])):0}
 }
+function replay(){
 for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n')){
     const [op,...a]=line.split('\t')
     const expected=bytes(a.pop())
@@ -46,6 +48,24 @@ for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n'
         if(expected.length)assert.equal(call(name,args,expected.length-1).n,-1)
     }
     switch(op){
+    case 'resource':compare('derives_resource',+a[0],+a[1],+(a[2]==='true'));break
+    case 'order':{
+        const args=[bytes(a[0]),words(a[1])]
+        const size=4*expected.length
+        const out=call('derives_inputs',args,size,'words',Buffer.alloc(size,0xff))
+        assert.equal(out.n,expected.length)
+        assert.deepEqual(out.data,Buffer.from(new Uint32Array(expected).buffer))
+        assert.equal(call('derives_inputs',args,size-4,'words').n,-1)
+        break
+    }
+    case 'sensitive':{
+        const args=[bytes(a[0]),words(a[1]),bytes(a[2]),0]
+        const out=call('derives_first_sensitive',args,expected.length,'i64',Buffer.alloc(expected.length,0xaa))
+        assert.equal(out.n,+a[3])
+        assert.deepEqual(out.data,expected)
+        assert.equal(call('derives_first_sensitive',args,expected.length-1).n,-1)
+        break
+    }
     case 'runtime':compare('derive_emit',+a[0],+a[1]);break
     case 'leaf':{
         const args=[+a[0],+a[1],bytes(a[2]),words('0,2,12'),words('0')]
@@ -70,6 +90,27 @@ for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n'
     default:throw Error(op)
     }
 }
-import {boundaries} from './extra.mjs'
+audit(call,assert)
+guards(call,assert)
+leafGuards(call,assert)
+tables(call,assert)
+edges(call,assert)
 boundaries(call,assert)
-console.log(calls)
+}
+import {guards,leafGuards} from './guards.mjs'
+import {audit} from './audit.mjs'
+import {boundaries} from './extra.mjs'
+import {refusal} from './refusal.mjs'
+if(process.argv[3]==='refusal')refusal(call,assert)
+else replay()
+if(process.argv[3]==='skip'){
+    const refused=[]
+    for(const symbol of Object.keys(k).filter(s=>s.startsWith('laser_web_'))){
+        skip=symbol.slice('laser_web_'.length)
+        assert.throws(replay,{code:'ERR_ASSERTION'},'unchecked bypass '+symbol)
+        refused.push(symbol.slice(6))
+    }
+    console.log(JSON.stringify(refused.sort()))
+}else console.log(calls)
+import {tables} from './tables.mjs'
+import {edges} from './edges.mjs'

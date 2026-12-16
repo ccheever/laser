@@ -490,14 +490,28 @@ pub fn test_ct_stack() -> bool:
 	let c=ct_stack(plan:,members: members.as_slice(),previous: b,result: miss)
 	if a!=miss or b!=0x200000000 or (c>>32)!=3: return false
 	if ct_stack(plan:,members: members.as_slice(),previous: b,result: 0)!=0: return false
-	var rows: FixedArray[u64,3]=fixed_new()
-	rows[0]=(as_u64(plan)<<32)|6
-	rows[1]=(as_u64(plan+1)<<32)|7
-	rows[2]=(as_u64(plan+65536)<<32)|8
-	if ct_resolved(rows: rows.as_slice(),plan:)!=6: return false
-	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
-	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
-	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
+	var bank: CtSession=CtSession()
+	var resultbuf: FixedArray[u32,1]=fixed_new()
+	let dst=resultbuf.as_mut_slice()
+	if bank.ct_resolved(plan:,edit dst:): return false
+	if not bank.ct_remember(plan:,face: 6): return false
+	if not bank.ct_remember(plan: plan+1,face: 7): return false
+	if not bank.ct_remember(plan: plan+65536,face: 8): return false
+	var emptybuf: FixedArray[u32,1]=fixed_new()
+	if bank.ct_resolved(plan:,edit dst: emptybuf.as_mut_slice().take_mut(0)): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=6: return false
+	if not bank.ct_remember(plan:,face: 0xffffffff): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=0xffffffff: return false
+	if bank.ct_invalidate(stack: 9)!=1: return false
+	if bank.ct_resolved(plan:,edit dst:) or bank.ct_resolved(plan: plan+65536,edit dst:): return false
+	if not bank.ct_resolved(plan: plan+1,edit dst:) or dst[0]!=7: return false
+	if bank.ct_invalidate(stack: 65536)!=0: return false
+	if not bank.ct_remember(plan: 65535,face: 0) or bank.ct_invalidate(stack: 65535)!=0: return false
+	if not bank.ct_remember(plan:,face: 1) or not bank.ct_reset_bank(): return false
+	return not bank.ct_resolved(plan:,edit dst:)
+
+pub fn test_ct_stack_filter() -> bool:
+	return ct_keep_stack(row: 0x10200090000000a,stack: 10) and not ct_keep_stack(row: 0x10200090000000a,stack: 9)
 
 pub fn test_ct_dynamic_needles() -> bool:
 	facets fuel
@@ -716,7 +730,7 @@ pub fn test_ct_interval_order() -> bool:
 	var ends: FixedArray[u32,1]=fixed_new()
 	starts[1]=8
 	starts[2]=4
-	if not ct_sources(edit starts: starts.as_mut_slice(),glyphs: glyph.as_slice(),visible: 7,edit ends: ends.as_mut_slice()) or ends[0]!=4: return false
+	if not ct_source_ends(edit starts: starts.as_mut_slice(),glyphs: glyph.as_slice(),visible: 7,edit ends: ends.as_mut_slice()) or ends[0]!=4: return false
 	var rows: FixedArray[u64,4]=fixed_new()
 	var positions: FixedArray[u64,2]=fixed_new()
 	rows[2]=f64_to_bits(4.0)
@@ -931,3 +945,334 @@ pub fn test_ct_window_identity() -> bool:
 		if i==4: rows[1]=3
 		if ct_window(text: b"ab",needle: b"ab",rows: rows.as_slice(),clusters: rows.as_slice().take(0),cursor: 0,font: 7,size: 5,rtl: false,sub: false,same: true,edit dst: dst.as_mut_slice()): return false
 	return true
+
+pub fn test_ct_bank() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,9]=fixed_new()
+	var b: FixedArray[u32,9]=fixed_new()
+	var short: FixedArray[u32,8]=fixed_new()
+	let words=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	for j in 0..<8:
+		words[0]=j+10
+		if not bank.ct_put(a: as_u64(1-j%2),b: as_u64(1-j/2%2),c: as_u64(1-j/4),scalar: false,words: words.take(1)): return false
+	for j in 0..<8:
+		if bank.ct_read(a: as_u64(1-j%2),b: as_u64(1-j/2%2),c: as_u64(1-j/4),scalar: false,target: 0,edit dst:)!=1 or dst[0]!=j+10: return false
+	words[0]=1
+	words[4]=7
+	words[8]=99
+	if not bank.ct_put(a: 1,b: 0,c: 1,scalar: true,words:): return false
+	if bank.ct_read(a: 1,b: 0,c: 1,scalar: true,target: 42,edit dst: short.as_mut_slice())!=9 or short[0]!=0: return false
+	if bank.ct_read(a: 1,b: 0,c: 1,scalar: true,target: 42,edit dst:)!=9 or dst[4]!=7 or dst[8]!=42: return false
+	if not bank.ct_reset_bank(): return false
+	if bank.ct_read(a: 1,b: 0,c: 1,scalar: false,target: 0,edit dst:)!=0xffffffff: return false
+	for i in 0..<2049:
+		if not bank.ct_put(a: as_u64(i),b: 0,c: 0,scalar: true,words:): return false
+	return bank.ct_read(a: 2047,b: 0,c: 0,scalar: true,target: 3,edit dst:)==0xffffffff and bank.ct_read(a: 2048,b: 0,c: 0,scalar: true,target: 3,edit dst:)==9 and dst[8]==3
+
+pub fn test_ct_history() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,15]=fixed_new()
+	var c: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u32,15]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	var f: FixedArray[u8,3]=fixed_new()
+	let rows=a.as_mut_slice()
+	let raw=b.as_mut_slice()
+	let info=c.as_mut_slice()
+	let dst=d.as_mut_slice()
+	rows[1]=3
+	rows[2]=2
+	rows[3]=7
+	rows[5]=1
+	rows[7]=4
+	if bank.ct_save_window(text: "aba",lang: 1,features: 4,rows:,raw:): return false
+	rows[7]=3
+	raw[9]=1
+	raw[14]=2
+	for i in 0..<5:
+		raw[0]=i+10
+		if not bank.ct_save_window(text: "aba",lang: i,features: 4,rows:,raw:): return false
+	if bank.ct_recent()!=4: return false
+	if bank.ct_select_run(needle: "aba",lang: 0,features: 4,font: 2,size: 7,rtl: 0,edit info:): return false
+	if bank.ct_select_run(needle: "a",lang: 1,features: 4,font: 2,size: 7,rtl: 1,edit info:): return false
+	for i in 0..<2:
+		if not bank.ct_select_run(needle: "a",lang: 1,features: 4,font: 2,size: 7,rtl: 0,edit info:): return false
+		if info[2]!=2*i or info[4]!=2*i or info[9]!=1: return false
+		if not bank.ct_fetch_run(info:,target: 65,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst:): return false
+		if dst[4]!=65 or (i==0 and dst[0]!=11): return false
+	if bank.ct_select_run(needle: "a",lang: 1,features: 4,font: 2,size: 7,rtl: 0,edit info:): return false
+	if not bank.ct_select_run(needle: "aba",lang: 1,features: 4,font: 2,size: 7,rtl: 0,edit info:): return false
+	if info[9]!=0 or not bank.ct_fetch_run(info:,target: 5,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst:): return false
+	if dst[0]!=11 or dst[14]!=7: return false
+	return not bank.ct_select_run(needle: "aba",lang: 1,features: 4,font: 2,size: 7,rtl: 0,edit info:)
+
+pub fn test_ct_lessons() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	a[0]=3
+	a[1]=9
+	if ct_lessons(text: "aא",ranges: a.as_slice(),requested: 9,edit dst: b.as_mut_slice())!=0: return false
+	if ct_lessons(text: "aא",ranges: a.as_slice(),requested: 7,edit dst: b.as_mut_slice())!=2: return false
+	if b[0]!=0x1000005d0 or b[1]!=9: return false
+	a[0]=2
+	return ct_lessons(text: "aא",ranges: a.as_slice(),requested: 7,edit dst: b.as_mut_slice())==0xffffffff
+
+pub fn test_ct_saved_packets() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	let words=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	if bank.ct_save_packet(event: 0x100000002,words:): return false
+	if bank.ct_save_packet(event: 0x200000001,words:): return false
+	if not bank.ct_save_packet(event: 0x100000001,words: words.take(1)): return false
+	words[0]=23
+	if not bank.ct_save_packet(event: 0,words:): return false
+	if bank.ct_read(a: 1,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=1 or dst[0]!=0: return false
+	if not bank.ct_save_packet(event: 0x100000002,words:): return false
+	words[0]=32
+	if not bank.ct_save_packet(event: 0x200000001,words:): return false
+	if bank.ct_read(a: 1,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=4 or dst[0]!=32: return false
+	if bank.ct_read(a: 2,b: 0,c: 0,scalar: false,target: 0,edit dst:)!=4 or dst[0]!=23: return false
+	if bank.ct_save_packet(event: 0x300000002,words:): return false
+	if not bank.ct_save_packet(event: 0x300000001,words:): return false
+	return bank.ct_read(a: 2,b: 0,c: 0,scalar: false,target: 0,edit dst:)==0xffffffff
+
+pub fn test_ct_c_strings() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,6]=fixed_new()
+	let buf=a.as_mut_slice()
+	let dst=b.as_mut_slice()
+	buf[0]=97
+	buf[1]=226
+	buf[2]=128
+	if ct_c_string(buf:,path: false,edit dst:)!=4 or dst[3]!=189: return false
+	if ct_c_string(buf:,path: true,edit dst:)!=0xffffffff: return false
+	buf[1]=98
+	buf[2]=99
+	if ct_c_string(buf:,path: false,edit dst:)!=3 or dst[2]!=99: return false
+	buf[3]=97
+	if ct_c_string(buf:,path: false,edit dst:)!=0: return false
+	return ct_c_string(buf:,path: true,edit dst:)==4 and dst[3]==97
+
+pub fn test_ct_training_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	let r=a.as_mut_slice()
+	r[1]=5
+	if ct_lessons(text: "אא",ranges: r.take(1),requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=0x200000002
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0: return false
+	r[0]=0x200000001
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=5
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=4
+	if ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	r[0]=0x200000004
+	return ct_lessons(text: "אא",ranges: r,requested: 1,edit dst: b.as_mut_slice())==2
+
+pub fn test_ct_float_ties() -> bool:
+	facets no_gc, fuel
+	let neg=f64_from_bits(0x8000000000000000)
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if f64_to_bits(ct_max64(a: neg,b: 0.0))!=0: return false
+	if f64_to_bits(ct_min64(a: 0.0,b: neg))!=0x8000000000000000: return false
+	if ct_max64(a: nan,b: -7.0)!= -7.0 or ct_min64(a: nan,b: 3.0)!=3.0: return false
+	if ct_max64(a: -7.0,b: nan)!= -7.0 or ct_min64(a: 3.0,b: nan)!=3.0: return false
+	return f64_to_bits(ct_origin(left: neg,indent: 1.0,width: nan,used: neg,retained: neg,align: 2,rtl: true))==0
+
+pub fn test_ct_source_span() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[CtSource,3]=fixed_new()
+	cells[0]=CtSource(byte: 2,first: 8,last: 10)
+	cells[1]=CtSource(byte: 4,first: 14,last: 15)
+	cells[2]=CtSource(byte: 5,first: 18,last: 20)
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	a[0]=5
+	a[1]=2
+	b[0]=2
+	b[1]=5
+	if not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 5,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice()): return false
+	return d[0]==8 and d[1]==15 and d[2]==18 and d[3]==20
+
+pub fn test_ct_name_index() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	if bank.ct_name_id(name: "a",create: false)!=0: return false
+	if bank.ct_name_id(name: "aba",create: true)!=1: return false
+	if bank.ct_name_id(name: "a",create: true)!=2: return false
+	if bank.ct_name_id(name: "",create: true)!=3: return false
+	if bank.ct_name_id(name: "abb",create: true)!=4: return false
+	if bank.ct_name_id(name: "aba",create: false)!=1: return false
+	if bank.ct_name_id(name: "a",create: true)!=2: return false
+	if bank.ct_name_id(name: "ab",create: false)!=0: return false
+	if not bank.ct_reset_bank(): return false
+	return bank.ct_name_id(name: "a",create: false)==0
+
+pub fn test_ct_c_string_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var c: FixedArray[u8,3]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	var e: FixedArray[u8,5]=fixed_new()
+	a[0]=97
+	a[1]=255
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: b.as_mut_slice())!=4: return false
+	if b[0]!=97 or b[1]!=239 or b[2]!=191 or b[3]!=189: return false
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: c.as_mut_slice())!=0xffffffff: return false
+	a[2]=98
+	if ct_c_string(buf: a.as_slice(),path: false,edit dst: e.as_mut_slice())!=5 or e[4]!=98: return false
+	a[1]=98
+	if ct_c_string(buf: a.as_slice(),path: true,edit dst: c.as_mut_slice())!=3: return false
+	return ct_c_string(buf: a.as_slice(),path: true,edit dst: d.as_mut_slice())==0xffffffff
+
+pub fn test_ct_fit_neighbors() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	var c: FixedArray[u64,3]=fixed_new()
+	var e: FixedArray[u8,4]=fixed_new()
+	a[0]=32
+	a[1]=32
+	if ct_begin(units: a.as_slice(),start: 0,collapse: true,rtl: false,left: 0.0,available: 2.0,indent: 0.0,ask: 0.0,retry: false,edit dst: b.as_mut_slice())!=0: return false
+	c[0]=1
+	c[2]=f64_to_bits(6.0)
+	if ct_retry(ink: 9.0,hyphen: 0.0,width: 7.0,ask: 8.0,tries: 0,count: 2,never: false,trim: 1,glyphs: c.as_slice())!=0.0: return false
+	if ct_origin(left: 0.0,indent: 1.0,width: 7.0,used: 3.0,retained: 0.0,align: 4,rtl: false)!=3.0: return false
+	e[0]=2
+	e[1]=1
+	e[2]=1
+	if ct_soft(cells: e.as_slice(),start: 0,end: 2)!=0x400000000: return false
+	a[1]=9
+	if ct_tab(units: a.as_slice(),rows: c.as_slice(),first: 0,start: 1,width: 4.0)!=0xffffffff: return false
+	b[0]=1
+	b[1]=f64_to_bits(4.0)
+	b[2]=0
+	b[3]=f64_to_bits(2.0)
+	if ct_shift(origin: 7.0,retained: 1.0,rtl: true,hyphen: false,trim: 2,rows: b.as_slice())!=6.0: return false
+	return ct_shift(origin: 7.0,retained: 1.0,rtl: true,hyphen: true,trim: 0,rows: b.as_slice())==7.0
+
+pub fn test_ct_placement_neighbors() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	b[1]=f64_to_bits(-0.000001)
+	if ct_place(rows: a.as_slice(),shown: 1,present: true,rtl: false,origin: 5.0,used: 2.0,hyphen: 1.0,edit positions: b.as_mut_slice())!=0.0: return false
+	if f64_from_bits(b[1])!=1.0-0.000001: return false
+	var g: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	g[0]=2
+	g[1]=3
+	r[0]=8
+	if not ct_intervals(g: g.as_slice(),ranges: r.as_slice(),origin: 0,edit dst: d.as_mut_slice()): return false
+	return d[1]==1 and d[2]==3
+
+pub fn test_ct_owner_refusals() -> bool:
+	facets no_gc, fuel
+	var bank: CtSession=CtSession()
+	var a: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var c: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u32,5]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var f: FixedArray[u8,1]=fixed_new()
+	let r=a.as_mut_slice()
+	let raw=b.as_mut_slice()
+	let info=c.as_mut_slice()
+	if bank.ct_save_packet(event: 0x400000001,words: raw): return false
+	if not bank.ct_put(a: 7,b: 8,c: 9,scalar: false,words: raw.take(1)): return false
+	if bank.ct_read(a: 7,b: 8,c: 9,scalar: true,target: 1,edit dst: d.as_mut_slice())!=0xffffffff: return false
+	r[1]=2
+	r[7]=1
+	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(0),raw:) or bank.ct_recent()!=0: return false
+	if bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(7),raw:): return false
+	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r,raw:): return false
+	if bank.ct_select_run(needle: "ac",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 4,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_select_run(needle: "a",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if not bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_fetch_run(info: info.take(9),target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=2
+	info[5]=2
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=0
+	info[5]=1
+	info[0]=1
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[0]=0
+	info[9]=1
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	var text: FixedArray[u8,4097]=fixed_new()
+	if bank.ct_save_window(text: text.as_slice(),lang: 1,features: 2,rows: r,raw:): return false
+	return bank.ct_save_window(text: text.as_slice().take(4096),lang: 1,features: 2,rows: r,raw:)
+
+pub fn test_ct_fit_exact() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var d: FixedArray[u32,3]=fixed_new()
+	if ct_break(units: a.as_slice(),start: 0,count: 2,never: false)!=2: return false
+	if ct_tail(units: a.as_slice(),end: 3,limit: 2,keep: true,hard: false)!=2: return false
+	if ct_retry(ink: 0.001,hyphen: 0.0,width: 0.0,ask: 10.0,tries: 0,count: 2,never: false,trim: 1,glyphs: b.as_slice())!= -1.0: return false
+	b[1]=1
+	b[2]=f64_to_bits(4.0)
+	b[4]=1
+	b[5]=f64_to_bits(6.0)
+	if ct_retry(ink: 3.0,hyphen: 0.0,width: 1.0,ask: 10.0,tries: 0,count: 2,never: false,trim: 1,glyphs: b.as_slice())!=5.0: return false
+	if ct_intervals(g: a.as_slice(),ranges: a.as_slice(),origin: 0,edit dst: d.as_mut_slice()): return false
+	return true
+
+pub fn test_ct_source_short() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[CtSource,1]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,1]=fixed_new()
+	return not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 1,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice())
+
+pub fn test_ct_interval_lengths() -> bool:
+	facets no_gc, fuel
+	var glyphs: FixedArray[u32,2]=fixed_new()
+	var ranges: FixedArray[u32,3]=fixed_new()
+	var short: FixedArray[u32,2]=fixed_new()
+	var full: FixedArray[u32,3]=fixed_new()
+	if ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice().take(2),origin: 0,edit dst: full.as_mut_slice()): return false
+	return not ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice(),origin: 0,edit dst: short.as_mut_slice())
+
+pub fn test_ct_font_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let dst=buf.as_mut_slice()
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(6))!=0xffffffff: return false
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(7))!=7: return false
+	if ct_generic(slot: 4,which: 2,edit dst:)!=0: return false
+	if ct_generic(slot: 1,which: 1,edit dst:)!=0: return false
+	if ct_suffix(bold: true,italic: false,n: 1,edit dst:)!=6: return false
+	if ct_suffix(bold: true,italic: false,n: 2,edit dst:)!=9: return false
+	if ct_suffix(bold: true,italic: false,n: 3,edit dst:)!=0: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 0,edit dst: dst.take_mut(3))!=3: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 1,edit dst:)!=2: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 2,edit dst:)!=0xffffffff: return false
+	if ct_norm(96)!=0 or ct_norm(97)!=97 or ct_norm(98)!=98: return false
+	if ct_norm(47)!=0 or ct_norm(48)!=48 or ct_norm(49)!=49: return false
+	var slots: FixedArray[u64,4]=fixed_new()
+	if ct_covers(mask: slots.as_slice().take(1),text: ""): return false
+	if not ct_covers(mask: slots.as_slice().take(2),text: ""): return false
+	if ct_covers(mask: slots.as_slice().take(3),text: ""): return false
+	// The appended loan is zeroed. It cannot satisfy the first key.
+	return ct_reserve(edit rows: slots.as_mut_slice(),a: 0,b: 0,c: 0,scalar: false)==0x100000001

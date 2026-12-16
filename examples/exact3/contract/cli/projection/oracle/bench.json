@@ -1,0 +1,2015 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rungs": {
+    "2": {
+      "rustc": {
+        "command": "rustc --version",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "unicode_compile": {
+        "command": "rustc --edition=2024 -O $GROUP/oracle/unicode.rs",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "unicode_table": {
+        "command": "./unicode",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "reference": {
+        "command": "cargo build --offline --locked --release --lib --message-format=json",
+        "cwd": "$RUST_TREE/contract/cli",
+        "exit": 0
+      },
+      "bindings": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O --crate-type=rlib projection.rs -Lnative=. -lstatic=projection",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "link": {
+        "command": "rustc --edition=2024 -Cpanic=abort -O harvest.rs -Ldependency=deps --extern projection=libprojection.rlib --extern reference=$CARGO_TARGET_DIR/release/libcontract.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/7ac9acf5881e5223/out/libexact_plan-7ac9acf5881e5223.rlib",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "harvest": {
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "decl_stage": {
+        "command": "env TMPDIR=$WORK python3 $GROUP/vendor/syntax/oracle/adapter/install.py",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_build": {
+        "command": "$LASER build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_bindings": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_ffi abi/syntax.rs -Lnative=. -lstatic=syntax",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_parser": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps --crate-type=rlib --crate-name syntax_k work/contract/syntax/src/lib.rs --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/3ea0b9c7b84f5ff4/out/libexact_motion-3ea0b9c7b84f5ff4.rlib --extern syntax_ffi=libsyntax_ffi.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_link": {
+        "command": "rustc --edition=2021 -Cpanic=abort -O -Ldependency=../deps decl.rs -Ldependency=. --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/ba9de15f01d7dff6/out/libcontract_syntax-ba9de15f01d7dff6.rlib --extern syntax_k=libsyntax_k.rlib",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_compare": {
+        "command": "./decl",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_test": {
+        "command": "$LASER test cases.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm_build": {
+        "command": "$LASER build verify.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_cli_check_decl -o verify.wasm --json",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "decl_wasm": {
+        "command": "node decl.js",
+        "cwd": "$WORK/decl",
+        "exit": 0
+      },
+      "compile_quote": {
+        "command": "rustc --edition=2024 -O quote.rs",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "harvest_quote": {
+        "command": "./quote",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "replay": {
+        "command": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "wasm": {
+        "command": "node wasm.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "bypass": {
+        "command": "node wasm.js <export>",
+        "refused": [
+          "projection_quote",
+          "tests_json",
+          "authored_json",
+          "use_views_new",
+          "use_views_resolve",
+          "use_views_nodes",
+          "resolved_node_arms",
+          "resolved_node_use_source",
+          "resolved_node_bindings",
+          "resolved_node_id_binding",
+          "resolved_node_caller_frames",
+          "resolved_node_argument",
+          "resolved_node_argument_alias_in",
+          "resolved_node_argument_alias",
+          "resolved_node_literal_value",
+          "resolved_node_test_id"
+        ]
+      },
+      "generated": {
+        "command": "./harvest generated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "mounts": {
+        "command": "./harvest mounts",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "timing": {
+        "command": "./harvest bench",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    },
+    "1": {
+      "lean": {
+        "command": "$LASER build projection.lsrk --release --lean --static-lib libprojection.a --emit-abi abi --json",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      "wasm_build": {
+        "command": "$LASER build projection.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-export laser_cli_projection_quote --wasm-export laser_cli_tests_json --wasm-export laser_cli_authored_json --wasm-export laser_cli_use_views_new --wasm-export laser_cli_use_views_resolve --wasm-export laser_cli_use_views_nodes --wasm-export laser_cli_resolved_node_arms --wasm-export laser_cli_resolved_node_use_source --wasm-export laser_cli_resolved_node_bindings --wasm-export laser_cli_resolved_node_id_binding --wasm-export laser_cli_resolved_node_caller_frames --wasm-export laser_cli_resolved_node_argument --wasm-export laser_cli_resolved_node_argument_alias_in --wasm-export laser_cli_resolved_node_argument_alias --wasm-export laser_cli_resolved_node_literal_value --wasm-export laser_cli_resolved_node_test_id -o projection.wasm --json",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    }
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "007",
+  "joined_declarations": 204,
+  "lean": {
+    "ok": true,
+    "language": "k",
+    "roots": [
+      "projection.lsrk"
+    ],
+    "omitted": [],
+    "modules": 5,
+    "cache_hits": 5,
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "elapsed_ms": 757.419,
+    "checks_elided": 714,
+    "checks_emitted": 1036,
+    "cache_bytes": 150791092,
+    "lean_approved": 1432,
+    "lean_total": 2518
+  },
+  "residual": 1086,
+  "test_cases": 41,
+  "inputs_vectors": 173,
+  "json_vectors": 75,
+  "plans_vectors": 80,
+  "aliases_vectors": 16,
+  "limits_vectors": 40,
+  "accepted": 59,
+  "native_link": {
+    "linker": "lld"
+  },
+  "declarations_replay": {
+    "native": {
+      "lean_total": 1156,
+      "lean_approved": 669,
+      "lsri_hash": "ad4e4556f409b803a7c3495360aa28da292d3d4b90fbe0e7cc9d403bbedb9966"
+    },
+    "inputs": 173,
+    "refused": 114,
+    "generated": 1000000,
+    "errors": 736083,
+    "replay": {
+      "ok": true,
+      "passed": 173,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 4455.568,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "cases.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_cli_declaration_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_89",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_90",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_91",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_92",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_93",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_94",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_95",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_96",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_97",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_98",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_99",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_100",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_101",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_102",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_103",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_104",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_105",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_106",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_107",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_108",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_109",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_110",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_111",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_112",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_113",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_114",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_115",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_116",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_117",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_118",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_119",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_120",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_121",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_122",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_123",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_124",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_125",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_126",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_127",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_128",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_129",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_130",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_131",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_132",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_133",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_134",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_135",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_136",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_137",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_138",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_139",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_140",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_141",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_142",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_143",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_144",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_145",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_146",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_147",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_148",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_149",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_150",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_151",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_152",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_153",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_154",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_155",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_156",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_157",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_158",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_159",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_160",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_161",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_162",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_163",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_164",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_165",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_166",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_167",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_168",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_169",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_170",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_171",
+              "status": "passed"
+            },
+            {
+              "name": "test_cli_declaration_172",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
+    },
+    "wasm_build": {
+      "ok": true,
+      "target": "wasm32",
+      "module": "verify",
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "checks_elided": 351,
+      "checks_emitted": 504,
+      "wasm_bytes": 79408,
+      "out": "verify.wasm",
+      "elapsed_ms": 2182.139,
+      "lean_approved": 684,
+      "lean_total": 1198
+    },
+    "wasm": {
+      "checked": 173,
+      "corruptions_rejected": 173
+    }
+  },
+  "quote_vectors": 46,
+  "replay": {
+    "ok": true,
+    "passed": 220,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 12612.401,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_ce_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_ce_numbers",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_quote_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_dynamic_needle",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_json_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_plan_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_15",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "wasm_build": {
+    "ok": true,
+    "target": "wasm32",
+    "module": "projection",
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "checks_elided": 714,
+    "checks_emitted": 1036,
+    "wasm_bytes": 85562,
+    "out": "projection.wasm",
+    "elapsed_ms": 3068.961,
+    "lean_approved": 1432,
+    "lean_total": 2518
+  },
+  "wasm": {
+    "calls": 3405,
+    "limits": 40
+  },
+  "generated": {
+    "seed": "51dea571",
+    "cases": 1000000,
+    "invalid_utf8": 124944,
+    "unknown": 351948
+  },
+  "mounts": {
+    "seed": "bb7b5482",
+    "cases": 1000000,
+    "aliases": 173628
+  },
+  "direct_writers": {
+    "fixed_tests_json": 117,
+    "fixed_authored_json": 75,
+    "generated_per_writer": 1000000,
+    "publication": "successful native destination and byte count"
+  },
+  "samples": [
+    "limits 40 matched",
+    "2646 1331 2646 prepared_login requested_bytes",
+    "14885291 3897333 649500 prepared_login ns_per_512",
+    "549208 11580542 652500 prepared_login ns_per_512",
+    "537458 14125125 540208 prepared_login ns_per_512",
+    "564584 952875 1909625 prepared_login ns_per_512",
+    "559500 9351833 1912334 prepared_login ns_per_512",
+    "632208 1115833 736000 prepared_login ns_per_512",
+    "625000 1109459 623042 prepared_login ns_per_512",
+    "627084 1112375 626458 prepared_login ns_per_512",
+    "620750 1109291 623500 prepared_login ns_per_512",
+    "622459 1105791 622083 prepared_login ns_per_512",
+    "622583 1105958 603667 prepared_login ns_per_512",
+    "1655458 994625 519625 prepared_login ns_per_512",
+    "504917 986625 494833 prepared_login ns_per_512",
+    "674042 3654166 490125 prepared_login ns_per_512",
+    "11641458 997125 509458 prepared_login ns_per_512",
+    "501166 3298291 500834 prepared_login ns_per_512",
+    "2886208 1791750 657958 prepared_login ns_per_512",
+    "503334 1104458 4468333 prepared_login ns_per_512",
+    "495208 1803500 1957667 prepared_login ns_per_512",
+    "11579208 1737917 597958 prepared_login ns_per_512",
+    "2706 5254 2706 prepared_badge requested_bytes",
+    "255958 256250 250792 prepared_badge ns_per_512",
+    "256167 254792 254375 prepared_badge ns_per_512",
+    "253166 1229417 2935166 prepared_badge ns_per_512",
+    "258208 261625 962000 prepared_badge ns_per_512",
+    "254042 250250 251875 prepared_badge ns_per_512",
+    "363708 283916 255250 prepared_badge ns_per_512",
+    "342458 2871667 271208 prepared_badge ns_per_512",
+    "339750 1186958 258333 prepared_badge ns_per_512",
+    "328833 335458 333458 prepared_badge ns_per_512",
+    "3303458 10593875 329500 prepared_badge ns_per_512",
+    "2371417 573458 3441791 prepared_badge ns_per_512",
+    "396041 1342833 1048083 prepared_badge ns_per_512",
+    "330959 322333 325042 prepared_badge ns_per_512",
+    "336417 321292 332292 prepared_badge ns_per_512",
+    "324334 320125 322417 prepared_badge ns_per_512",
+    "326167 331458 322041 prepared_badge ns_per_512",
+    "324500 318583 322500 prepared_badge ns_per_512",
+    "326250 318834 322625 prepared_badge ns_per_512",
+    "325417 323209 321000 prepared_badge ns_per_512",
+    "323375 328875 322542 prepared_badge ns_per_512",
+    "2646 11239 2646 login requested_bytes",
+    "594583 1837583 591667 login ns_per_512",
+    "598167 1830417 600417 login ns_per_512",
+    "592250 1820000 598250 login ns_per_512",
+    "591500 1815625 593833 login ns_per_512",
+    "588625 1829042 591334 login ns_per_512",
+    "597334 1814000 584917 login ns_per_512",
+    "592500 1823083 597125 login ns_per_512",
+    "3333083 7880125 594375 login ns_per_512",
+    "2479333 1545959 479000 login ns_per_512",
+    "700625 5434292 479083 login ns_per_512",
+    "2307500 16507042 600000 login ns_per_512",
+    "639583 4424208 2672375 login ns_per_512",
+    "629167 14742583 4070958 login ns_per_512",
+    "7955250 10881250 1852750 login ns_per_512",
+    "11911541 5826750 589083 login ns_per_512",
+    "613583 2212625 794667 login ns_per_512",
+    "969667 3231667 617083 login ns_per_512",
+    "605583 1784750 3512375 login ns_per_512",
+    "601208 2270375 610667 login ns_per_512",
+    "605834 1790083 608542 login ns_per_512",
+    "3042 7176 3042 badge requested_bytes",
+    "315917 542375 317917 badge ns_per_512",
+    "324375 543584 320708 badge ns_per_512",
+    "325500 1568750 441583 badge ns_per_512",
+    "330875 1560000 678167 badge ns_per_512",
+    "326791 539500 501667 badge ns_per_512",
+    "332250 1108958 775458 badge ns_per_512",
+    "334333 1993250 2768708 badge ns_per_512",
+    "253333 425875 253917 badge ns_per_512",
+    "248542 408958 252875 badge ns_per_512",
+    "249667 396958 245958 badge ns_per_512",
+    "2546291 2330500 887958 badge ns_per_512",
+    "319875 1154834 253166 badge ns_per_512",
+    "5862542 13831459 2993500 badge ns_per_512",
+    "3500375 1014042 1914750 badge ns_per_512",
+    "2990917 504667 322792 badge ns_per_512",
+    "312666 496125 317250 badge ns_per_512",
+    "310250 499375 315166 badge ns_per_512",
+    "315875 503833 313583 badge ns_per_512",
+    "315583 511000 317208 badge ns_per_512",
+    "314416 509375 314416 badge ns_per_512"
+  ],
+  "login": {
+    "k_rust": [
+      3.075,
+      1.368,
+      7.154
+    ],
+    "noise": [
+      1.004,
+      0.193,
+      4.178
+    ]
+  },
+  "badge": {
+    "k_rust": [
+      1.648,
+      0.915,
+      4.715
+    ],
+    "noise": [
+      1.004,
+      0.511,
+      2.05
+    ]
+  },
+  "prepared_login": {
+    "k_rust": [
+      1.776,
+      0.262,
+      16.715
+    ],
+    "noise": [
+      0.999,
+      0.052,
+      3.418
+    ]
+  },
+  "prepared_badge": {
+    "k_rust": [
+      0.998,
+      0.955,
+      3.494
+    ],
+    "noise": [
+      0.99,
+      0.76,
+      2.646
+    ]
+  }
+}

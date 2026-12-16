@@ -28,9 +28,34 @@ pub fn width(len: usize) -> u32 {
 // The harness sets this only in a separate negative-control process.
 fn skip_entry(name: &str) -> bool {
     static SKIP: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    if SKIP.get_or_init(|| std::env::var("GR_SKIP_ENTRY").ok()).as_deref() == Some(name) {
+    if SKIP
+        .get_or_init(|| std::env::var("GR_SKIP_ENTRY").ok())
+        .as_deref()
+        == Some(name)
+    {
         eprintln!("skipped K entry {name}");
         return true;
     }
     false
+}
+
+// Count successful calls in the dynamic scope of a single text helper.
+// A different caller in the same thread cannot satisfy that probe.
+thread_local! {
+    static TEXT_CALLS: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
+}
+fn text_call(index: usize) {
+    TEXT_CALLS.with(|c| {
+        let mut counts = c.get();
+        counts[index] += 1;
+        c.set(counts);
+    });
+}
+pub fn text_calls() -> [usize; 2] {
+    TEXT_CALLS.with(|c| c.get())
+}
+
+fn force_text(entry: &str) -> bool {
+    static FORCED: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    FORCED.get_or_init(|| std::env::var("GR_FORCE_TEXT").ok()).as_deref() == Some(entry)
 }

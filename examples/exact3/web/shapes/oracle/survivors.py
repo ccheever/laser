@@ -17,21 +17,53 @@ def probes(source):
     pressure=source[start:right]+'\tbudget=400\n'+source[right:]
     return budget+'\n'+pressure.replace('fn web_shapes_kept(', 'fn web_shapes_pressure_probe(',1)
 
+def site_budget(source):
+    left=source.index('\tvar budget:')
+    right=source.index('\tvar sites:',left)
+    return ('fn web_shapes_site_budget_probe(n: u32, publish: bool) -> i64:\n\tfacets fuel\n'
+            +source[left:right]+'\treturn as_i64(budget)\n')
+
+
+def check_progress(body):
+    # Instrument the actual edited search. Reject a non-decreasing range
+    # before a wrong update can hang the native test. Do not replace the
+    # midpoint, comparator or either update with reference arithmetic.
+    body=body.replace('\twhile lo<hi:', '\tvar previous: u32=4294967295\n\twhile lo<hi:')
+    body=body.replace('\t\tlet mid=', '''
+		if lo>=hi or hi-lo>=previous: return -4
+		previous=hi-lo
+		let mid=''')
+    body=body.replace('\t\tlet other=', '\t\tif mid<lo or mid>=hi: return -4\n\t\tlet other=')
+    return body
+
+
+def site_progress(body):
+    body=body.replace('\twhile lo<hi:', '\tvar remaining: u32=4294967295\n\twhile lo<hi:')
+    body=body.replace('\t\tlet mid=', '\t\tif lo>=hi or hi-lo>=remaining: return false\n\t\tremaining=hi-lo\n\t\tlet mid=')
+    body=body.replace('\t\tlet old=', '\t\tif mid<lo or mid>=hi: return false\n\t\tlet old=')
+    body=body.replace('\twhile i>lo:', '\tvar prior=sites.len\n\twhile i>lo:')
+    body=body.replace('\t\tsites[i]=', '\t\tif i>=prior: return false\n\t\tprior=i\n\t\tsites[i]=')
+    return body
+
+
 def additional(unclassified):
     dest=Path(os.environ['CARGO_TARGET_DIR'])/'shapes-survivors'
     dest.mkdir(exist_ok=True)
-    for f in [Path('../types.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
-        shutil.copy(f,dest)
+    from modules import stage
+    stage(dest)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
     originals={str(p):p.read_text() for p in files}
     tests=Path('oracle/survivors.lsrk').read_text()
     def execute(unit):
+        unit={**unit,'cache.lsrk':check_progress(unit['cache.lsrk']),
+              'sites.lsrk':site_progress(unit['sites.lsrk'])}
         target=dest/'probes.lsrk'
-        target.write_text('\n'.join(unit.values())+'\n'+probes(unit['kept.lsrk'])+'\n'+tests)
-        result=subprocess.run([os.environ['LASER'],'test',target,'--json','--pilot-fuel','200000000'],
+        target.write_text('\n'.join(unit.values())+'\n'+site_budget(unit['shapes.lsrk'])+probes(unit['kept.lsrk'])+'\n'+tests)
+        result=subprocess.run([os.environ['LASER'],'test',target,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000'],
              text=True,stdout=subprocess.PIPE,env=dict(os.environ,TMPDIR=str(dest)),check=False)
-        output=json.loads(result.stdout)
-        assert output['fuel_exhausted']==0 and output['passed']+output['failed']>0
+        from test_report import checked
+        output=checked(json.loads(result.stdout),target)
+        assert output['passed']+output['failed']>0
         assert output['ok']==(result.returncode==0)
         return output
     control=execute(originals)
@@ -59,7 +91,7 @@ if __name__=='__main__':
     root=Path(os.environ['CARGO_TARGET_DIR'])/'shape-audit'
     def keys(rows):
         return {tuple(r[f] for f in ['file','line','was','became']) for r in rows}
-    faults=keys(row for path in root.glob('*.tsv') for row in read(path) if row['result']=='SURVIVED')
+    faults=keys(row for path in root.glob('*.tsv') for row in read(path) if row['result'] in ('SURVIVED','timeout'))
     unknown=faults-keys(read(Path('mutation-survivors.tsv')))
     baseline,caught=additional(unknown)
     print('control',baseline,'caught',caught,'open',sorted(unknown-set(caught)))

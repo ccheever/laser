@@ -7,6 +7,7 @@ sed -n '/^#\[cfg(test)\]/,$p' "$RUST_TREE/store/memory/src/lib.rs" >>store/memor
 mkdir -p store/memory/tests
 cp "$dir/oracle/adapter/growth.rs" store/memory/tests/
 source "$common/adapter/trace.sh" "$root/store/memory"
+python3 "$common/adapter/audit.py" "$root/store/memory/src/lib.rs"
 cargo generate-lockfile --offline
 cargo test --offline --locked -p exact-store-memory -p exact-store-conformance --tests
 if [ "$mode" = bench ]; then source "$dir/oracle/scale.sh"; fi

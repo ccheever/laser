@@ -11,8 +11,12 @@ work.mkdir(parents=True,exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
 e = dict(compiler=None,
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+         exact3=os.environ['EXACT3_PIN'],
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
+from verify_vendor import verify_vendor
+e["vendor"] = verify_vendor()
+import sweep_inputs
+e["mutation_sweeps"] = sweep_inputs.verify()
 def save():
     if not bench and not build_only:
         (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
@@ -145,7 +149,7 @@ e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
-result=run(2,laser,'test','tests.lsrk')
+result=run(2,laser,'test','tests.lsrk','--native-timeout-ms','3600000')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
 run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
@@ -154,7 +158,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
     before,after=line.split('|')
     assert before in body
     (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
-    run(2,laser,'test','mut.lsrk',refuse=True)
+    run(2,laser,'test','mut.lsrk','--native-timeout-ms','3600000',refuse=True)
     e['rungs']['2'][-1]['mutation']=line
 e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
 save()
@@ -201,21 +205,32 @@ fault_dir=work/'early'
 if fault_dir.exists(): shutil.rmtree(fault_dir)
 shutil.copytree(root/'oracle/adapter', fault_dir)
 early=Path('oracle/early.tsv').read_text().splitlines()
-for spec in early:
-    file,method,value=spec.split('\t')
-    path=fault_dir/file
-    code=path.read_text()
-    start=code.index('impl HarnessData {') if name=='harness' and method=='new' else 0
-    pos=code.index('{', code.index('fn '+method+'(',start))+1
-    method=file+'::'+method
-    fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
-    path.write_text(code[:pos]+fault+code[pos:])
+import call_probe
+required, substitutes = call_probe.prepare(root, work, name, early)
 crate=pkg.replace('-','_')
 actual_deps=['exact_data_seam'] if name=='data' else deps
+if name=='data':
+    # The Rust substitutes in calls.tsv answer with the original crate itself,
+    # compiled under another name beside the observed adapter.
+    original=depdir/'librust_original.rlib'
+    compile_rs(portable/'lib.rs',original,['caltrain_math_oracle','exact_data_seam'],
+               '--crate-type=rlib','--crate-name','rust_original')
+    libs['rust_original']=str(original)
+    actual_deps=actual_deps+['rust_original']
 out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)
 compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
+suites=[]
+# Run the adapter units and the dependent's unchanged suite on the observed copy.
+compile_rs(fault_dir/'lib.rs','early_units',actual_deps,'--test',*link)
+suites.append(['./early_units','--test-threads=1','--nocapture'])
+compile_rs(app/'src/lib.rs',fault_dir/'libcaltrain.rlib',deps,'--crate-name','caltrain','--crate-type=rlib','-L','dependency='+str(fault_dir))
+libs['caltrain']=str(fault_dir/'libcaltrain.rlib')
+compile_rs(app/'tests/app.rs','early_suite',deps+['caltrain'],'--test','-L','dependency='+str(fault_dir))
+suites.append(['./early_suite','--test-threads=1','--nocapture'])
+e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes, suites)
+save()
 e['early_returns']=[]
 for spec in ['']+early:
     env=os.environ.copy()

@@ -235,7 +235,7 @@ checks and app/service namespace construction. All five sets of a
 million comparisons agreed. The 64-byte name limit is exercised on
 both sides, including NUL, separators, multibyte input and case.
 
-The [latest raw pairs](oracle/bench-security.csv) were linked against the
+The [Security-stage raw pairs](oracle/bench-security.csv) were linked against the
 same archive used for that comparison. K took longer than Rust in all
 nine pairs. Both paths requested 800,000 bytes in 25,000 allocations
 for a 100,000-call batch. The Rust repeat ranged from 1.31 to 148.56 ms.
@@ -247,12 +247,153 @@ The budget scan covered seven categories, caps tests passed 22/22,
 issue format passed, and ref-check reported 299 documents and 1,978
 references in 43,414 files with zero errors and zero unchecked.
 
-The final full check recorded 906 Lean approvals and 440 residual checks.
+That full check recorded 906 Lean approvals and 440 residual checks.
 All 34 auth tests and 46 dependent tests passed, including all five
 normally ignored Swift tests. The negative build caught all 17 K bindings
 used by the adapter, including the deadline, flight name and new Security
 step. The Security source row now satisfies the host-request rule. The
 host still performs each foreign call and provides native reference
 slots, byte storage and unwinding guards. The K request determines
-when a live slot is consumed or transferred. There are no remaining
-partial source files.
+when a live slot is consumed or transferred. At that point the ledger still claimed all three source rows.
+The later audit found a limit in the sheet parser.
+
+## First clean archive and bounds audit
+
+I extracted the complete Laser tree at d9bd0c42a with
+`git archive HEAD | tar -x -C "$checkout"`. The checker used the tools
+from the environment and scratch directories outside the tree. It ran
+on macOS arm64. A separate cache and target directory were empty for
+`env -u RUST_TREE ./check.sh k`. The [K-only build](oracle/k-only.json)
+and the full run used identical assembled K. The compiler and Lean
+checker had advanced to 91ed8193. Lean approved 909 sites and retained
+440 runtime checks. The Linux branch excludes the Swift hosts and
+Apple framework tests and keeps the recording host. I could not run
+Linux locally, so the pass counts apply to macOS only.
+
+The slice ABI limits lengths to u32. K checks the wide sizes before
+the sheet lends its inputs or the text builder adds its allowance.
+Scalar probes cover the last accepted value, the next value, overflow
+of the combined lengths, and u64::MAX. These checks do not allocate
+multi-gigabyte inputs. Refusing a value outside the ABI can differ from
+a Rust call on a larger representable string. The infallible formatter
+panics if its requested size is refused. No such branch was taken in
+the comparison or in the stock tests.
+
+The regenerated calls matched all 646 vectors, including 118 sheet
+cases, 5 answers, 495 Keychain cases and 28 framework traces. Together
+with 16 private probes they passed 662/662 on each of native release,
+native ASan/UBSan, Pilot and wasm32. The new cases exercise precedence
+among invalid UTF-8, an invalid callback, URL parsing, redirect checks
+and output space. Release comparisons agreed with Rust on a million
+generated inputs each for sheet, answer, read, namespace and record
+name. Each result class in the generator occurred at least once.
+
+For the [new benchmark](oracle/bench-preaudit.csv) I invoked the
+runner's bench example with the same static archive and reference
+workspace as the generated comparison. Each 100,000-call batch
+produced checksum 925,000 and requested 800,000 bytes across 25,000
+allocations on both paths. K took longer in all nine pairs. The Rust
+repeat ranged from 1.31 to 28.99 ms on this shared machine.
+
+The Node 24.18.0 gate hit its 60-second budget. It reported
+`5 check(s) failed in 61.69s.` All four commands passed separately.
+The budget scan checked seven categories, the caps suite passed 22/22,
+issue format passed and ref-check reported 310 LLP documents and
+2,089 references in 47,006 files with zero errors and zero unchecked.
+
+The archived checker passed 34 auth and 46 account-origin tests,
+including five Swift tests. A second integration build bypassed each
+of the 17 local ABI calls and the imported sec_name in turn. Each of
+the 18 bypasses failed its selected Rust test. The private aa_fields
+runs inside aa_sheet and has direct probes. The [archive inventory](oracle/archive-audit.json)
+matched across all 47,964 files and links before and after the checks.
+Its digest includes modification times and compares this extraction
+with itself. It will vary between extractions.
+
+The main suite rejected all 48 named changes. The initial kmutate
+sample missed two changes in keychain.lsrk. Each applied the stricter
+app-name rule to an ordinary name. My first probe used a lone dot,
+which the grants validator rejects even for ordinary names. I checked
+the seeded Rust comparison directly at iterations 225 and 1178. For
+app auth.app, the lone dot yielded 26 in both calls. The name .x
+yielded 20 for the namespace and 3 for the record read request.
+The [focused tests](oracle/focused.lsrk) now check both cases.
+The original and rerun Keychain samples selected the same eight changes.
+All eight failed their tests after the correction. The sample at 8c68ae2451
+rejected 44 of 44 across all five files without timeouts. The focused
+suite runs separately from the full checker. Its two new assertions
+use inputs already present in the full comparison. Neither sample is
+exhaustive.
+
+## Independent audit and revision
+
+The [audit response](AUDIT-RESPONSE.md) supersedes the earlier coverage
+assessment. All seven Rust files have integrated tests. The 119-line
+lib.rs is partial because the sheet still expects contiguous callback,
+URL and scratch buffers. Keychain and Security total 763 complete
+lines. Four test files account for 1,648 replayed lines.
+
+At integration the new secrets provider made the strict byte check
+fail. The replacement is a verbatim copy, including the three extra
+exports. All shared files matched at snapshot 007. The updated check
+ran from a clean archive of apple/auth and its provider files. The
+inventory lists its inputs and compares this extraction with itself,
+including its modification times. The old 47,964-entry inventory was
+for a different revision and the entire repository.
+
+Update 7 selected compiler 3214567e and the same Lean checker as update
+6. Lean approved 915 of 1,358 sites, three more than the previous
+compiler on this source. Both the native library and the wasm module
+also built with RUST_TREE unset. The replay and the named fault suite
+each pass one file to laser test. The runner checks each version 2 entry for completion, verifies
+each status and requires the exact number of passing replay cases. It requires failure
+with all selected tests failed for the mutated file.
+
+There were 671 regenerated Rust vectors and 19 private probes. The
+690 cases passed separately on optimized native, native ASan/UBSan,
+Pilot and wasm32. The framework supplied 28 matching traces. All
+54 named faults were refused. All four updated suites rejected their
+eight kmutate changes apiece under 335a4d45. The unchanged Security
+suite retained its 12 rejections from 91ed8193. Each row of
+[the sample](oracle/mutation-results.tsv) includes its original pin.
+The counts refer to two overlapping samples.
+
+In the five seeded million-case runs the expanded namespace grammar
+produced 106,181 successes, 669,642 service refusals and 224,177 app
+refusals. All results matched Rust. The direct answer comparison now
+uses an exactly sized output. The additional 80 groups compare the
+adapter itself with the original crate across name and UTF-8 loan
+boundaries. They include the bytes used for copy requests inside
+user-supplied fields. Those bytes retain their literal meaning.
+
+The [answer measurements](oracle/bench-audit.csv) call the new adapter
+on the K side. Every pair agreed on checksum 925,000. Both paths
+requested 800,000 bytes in 25,000 allocations per 100,000 calls.
+K took longer in all nine pairs. The repeated Rust measurement varied
+from 1.31 to 78.94 ms, so these samples support no stable timing ratio.
+
+The Node 24.18.0 combined check reported `5 check(s) failed in 61.77s.`
+after hitting the repository time limit. All four commands succeeded
+individually. Seven budget categories passed, the caps suite passed
+22/22, issue format passed and ref-check reported 337 LLP documents
+and 2,288 references in 58,246 files with no errors or unchecked items.
+
+## Final archive run at cf931b50c5
+
+The first full integration attempt failed account-origin's gone Swift
+mutation. Its harness expected an invalidated-session exception and
+received a late-send diagnostic. The unchanged host suite passed on a
+fresh full run. The second checker also verifies every compiler test
+entry, including deliberately failing tests. Auth passed 34/34 and
+account-origin passed 46/46. All 19 bypasses failed their selected
+tests, including the new aa_window bypass. The 78 files and links
+in the targeted archive were unchanged.
+
+The separate stream test passed on 335a4d45 and 3214567e. On each,
+it checked 4,294,967,305 bytes in 65,537 loans. It exercises K with
+reused buffers and a u64 cursor. It leaves contiguous multi-gigabyte
+allocations untested. The sheet parser limit remains in coverage.csv.
+
+The last repository gate reported `5 check(s) failed in 61.96s.`
+All four checks passed separately, including 22 caps tests and
+2,305 references across 60,865 files, with no errors or unchecked items.

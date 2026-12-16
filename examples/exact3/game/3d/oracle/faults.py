@@ -12,6 +12,9 @@ call=re.compile(r'\b(\w+)(?=\()')
 def stage(code, tests, edits, offset=0):
     bodies={}
     edges={}
+    # Test-only observers can repeat a production expression. They take
+    # part in reachability but cannot be the target of a source edit.
+    production={m[1] for m in fn.finditer(code)}
     text=code+'\n'+tests
     for m in fn.finditer(text):
         name,body=m[1],m[0]
@@ -24,7 +27,7 @@ def stage(code, tests, edits, offset=0):
     rows=[]
     for i,(old,new) in enumerate(edits, offset):
         assert old!=new and code.count(old)==1,(old,code.count(old))
-        targets=[n for n,b in bodies.items() if old in b and n not in observed]
+        targets=[n for n,b in bodies.items() if n in production and old in b]
         assert len(targets)==1,(old,targets)
         target=targets[0]
         hit={target}
@@ -48,7 +51,8 @@ def stage(code, tests, edits, offset=0):
     return '\n'.join(result)+'\n',rows
 
 def exercise(run,info,work,laser,code,tests,edits,r):
-    import json
+    import sweep
+    keys=sweep.inputs(info,work)
     # Keep each translation unit bounded. The original suite still runs
     # in every unit, plus one refusal check per independent fault.
     for start in range(0,len(edits),10):
@@ -57,7 +61,4 @@ def exercise(run,info,work,laser,code,tests,edits,r):
         path=f'faults_{start}.lsrk'
         (work/path).write_text(code+'\n'+tests+'\n'+mutants)
         print('Checking mutations',start+1,'to',start+len(rows),flush=True)
-        report=json.loads(run(laser,'test',path,'--json'))
-        assert report['ok'] and report['arms']==r['arms'] and report['failed']==0,report
-        assert report['passed']==r['passed']+len(batch),report
-        info['commands'][-1].update(mutations=rows,passed=report['passed'],arms=report['arms'])
+        sweep.check(run,info,work,laser,path,keys,r,rows)

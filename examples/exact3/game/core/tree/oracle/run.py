@@ -6,6 +6,25 @@ tree = here.parent
 core = tree.parent
 laser = os.environ["LASER"]
 mode = sys.argv[1]
+# The compiler that runs is the one the receipt names (R3). Its own version
+# line gives the hash; K_PIN must name the same one, and so must LASER_PIN
+# and $KPORT/compiler-pin wherever they exist. No source is optional for
+# the binary and K_PIN, and the receipt lists every source compared.
+def installed():
+    out = subprocess.run([laser,"--version"],stdout=subprocess.PIPE,text=True,check=True).stdout
+    found = re.findall(r"\bgit=([0-9a-f]{40})\b",out)
+    assert len(found)==1, out
+    return found[0]
+def pins():
+    named = {"laser --version": installed(), "K_PIN": os.environ["K_PIN"]}
+    if os.environ.get("LASER_PIN"):
+        named["LASER_PIN"] = os.environ["LASER_PIN"]
+    pin = Path(os.environ["KPORT"])/"compiler-pin" if os.environ.get("KPORT") else None
+    if pin and pin.is_file():
+        named["$KPORT/compiler-pin"] = pin.read_text().strip()
+    assert len(set(named.values()))==1, named
+    return named
+compiler_sources = pins()
 log = []
 def run(*cmd, cwd=None, save=None):
     line = " ".join(str(s).replace(str(Path.cwd()),".").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR") for s in cmd if not str(s).startswith("-Ldependency")).replace(laser, "laser").replace(str(here), "oracle")
@@ -21,13 +40,21 @@ def run(*cmd, cwd=None, save=None):
 
 def sources(folder, manifest="join"):
     return "".join((folder/p).read_text().rstrip()+"\n" for p in (folder/manifest).read_text().splitlines() if p)
-pre = sources(core,"base/join")+sources(core,"base/data.join")+sources(core/"world")+sources(core/"pose")
+sys.path.insert(0, str(here))
+from replay import look
+pre = sources(core,"base/join")+sources(core,"base/data.join")+look(core)+sources(core/"world")+sources(core/"pose")
 source = sources(tree)
 full = pre+source
 names = re.findall(r"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",full,re.M)
 assert len(names)==len(set(names))
 assert not set(re.findall(r"\b((?:gd|gc)_\w+)\(",full))-set(names)
 Path("tree.lsrk").write_text(full)
+# Tree vendors no file of examples/exact3/base. Its game/math copies are
+# the published files byte for byte; only the replay of between reads them.
+assert not (tree/"vendor/base").exists()
+published=tree.parent.parent/"math"
+for copy in sorted((tree/"vendor/game/math").rglob("*.lsrk")):
+    assert copy.read_bytes()==(published/copy.relative_to(tree/"vendor/game/math")).read_bytes(), copy
 lean = {}
 for target in ["native64","wasm32"]:
     opt = "--target="+target
@@ -39,10 +66,9 @@ for target in ["native64","wasm32"]:
     run(laser,"build","tree.lsrk",opt,"--release","--lean",*args,save=target+".log")
 if mode=="build":
     sys.exit(0)
-pin = Path(os.getenv("KPORT","."))/"compiler-pin"
 receipt = dict(host=platform.platform(),
     exact3=os.environ["EXACT3_PIN"],
-    compiler=os.environ["K_PIN"],
+    compiler=os.environ["K_PIN"],compiler_sources=sorted(compiler_sources),
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
 game = Path(os.environ["RUST_TREE"])/"game"
@@ -72,6 +98,7 @@ breaks=(game/"core/tests/hier/breaks.rs").read_text()
 Path("breaks.rs").write_text(breaks[breaks.index("type Between ="):])
 Path("between.rs").write_text((here/"between.rs").read_text())
 Path("registration.rs").write_text((here/"registration.rs").read_text())
+Path("forged.rs").write_text((here/"forged.rs").read_text())
 reads=(game/"core/tests/hier/reads.rs").read_text()
 a=reads.index("#[test]\nfn every_free_function")
 b=reads.index("/// An entity detached",a)
@@ -93,49 +120,23 @@ vectors=run("./record",save="vectors.txt").splitlines()
 rows=[r for r in vectors if r[0].isdigit()]
 assert Path("vectors.txt").read_bytes()==(here/"vectors.txt").read_bytes()
 assert len(rows)==int(run("node",here/"wasm.mjs",save="wasm.log"))
-saved=[r.split()[1:] for r in vectors if r.startswith("v ")]
-def literal(data):
-    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
-data=b''.join(struct.pack("<7Q",*map(int,r.split())) for r in rows)
-tests="const GC_TREE_CURSORS: Slice[u8]="+literal(data)+"\n"+(here/"replay.lsrk").read_text()
-from math_cases import between
-turns=[r for r in vectors if r.startswith("b ")]
-blob=literal(b"".join(struct.pack("<33I",*map(int,r.split()[1:])) for r in turns))
-tests+=between(tree)+"const GC_TREE_BETWEEN: Slice[u8]="+blob+"\n"+(here/"between.lsrk").read_text()
-tests+=(core/"schema/registry.lsrk").read_text()+"\n"+(here/"registration.lsrk").read_text()
-registrations=[r.split()[1:] for r in vectors if r.startswith("l ")]
-for i,(code,index,*ids) in enumerate(registrations):
-    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in ids))
-    tests+=f"\npub fn test_gc_tree_registration_{i}() -> bool:\n\treturn gc_tree_registration(v: {blob}, code: {code}, index: {index})\n"
-tests+=(here/"inspection.lsrk").read_text()
-signatures=[r.split()[1:] for r in vectors if r.startswith("s ")]
-assert len(signatures)==3
-for i,(status,count,found,raw) in enumerate(signatures):
-    blob=literal(bytes.fromhex(raw))
-    tests+=f"\npub fn test_gc_tree_signatures_{i}() -> bool:\n\treturn gc_tree_inspect(bytes: {blob}, count: {count}, found: {found})=={status}\n"
-tests+=(here/"private.lsrk").read_text()
-tests+=(here/"stream.lsrk").read_text()
-tests+=(here/"branches.lsrk").read_text()
-for i,case in enumerate(saved):
-    blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
-    tests+=f"\npub fn test_gc_tree_saved_{i}() -> bool:\n\treturn gc_tree_replay_validation({blob})\n"
-messages=[r.split(" ",4)[1:] for r in vectors if r.startswith("m ")]
-for code,c,p,message in messages:
-    tests+=f"\npub fn test_gc_tree_text_{code}() -> bool:\n\treturn gc_tree_text(code: {code}, child: {c}, parent: {p}, expected: {literal(message.encode())})\n"
-tests+=(here/"trace.lsrk").read_text()
-transitions=0
-for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
-    count,remainder=divmod(case.stat().st_size-320,448)
-    assert count>0 and not remainder
-    transitions+=count
+# The edit traces the recorder wrote are the committed ones.
+traces=sorted(Path.cwd().glob("trace*.bin"))
+assert [t.stem for t in traces]==[t.stem for t in sorted(here.glob("trace*.hex"))]
+for case in traces:
     assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
-    blob=literal(case.read_bytes())
-    tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
+from replay import assemble
+tests, replayed=assemble(tree, core, vectors)
 Path("before").write_text(pre)
 Path("after").write_text(tests)
 Path("tests.lsrk").write_text(full+tests)
-output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
-print(output[-500:])
+from replay import passes
+count=tests.count("pub fn test_gc_")
+line="laser test tests.lsrk --target=native64 --json --native-timeout-ms 3600000"
+print(line, flush=True)
+log.append(line)
+assert passes(laser,"tests.lsrk",Path.cwd(),count)
+print(f"{count}/{count} replay tests passed in three arms", flush=True)
 edits=[
     ("dead","r.rule=1","r.rule=4"),
     ("loans","if rows.len%7!=0 or seen.len<n:","if false:"),
@@ -153,14 +154,14 @@ edits=[
     ("reserve","if r.count>indices.len:","if r.count>=indices.len:"),
     ("charge","cap=4","cap=3"),
     ("expand","indices[used]=first+j","indices[used]=first"),
-    ("cross","if front==back:", "if front!=back:"),
+    ("cross","if (some&2)!=0 and front==back:", "if (some&2)!=0 and front!=back:"),
     ("forward","front: next, back:", "front: front, back:"),
     ("reverse","front: rev.back, back: rev.front","front: rev.front, back: rev.back"),
     ("child","if not child_live:", "if false:"),
     ("parent","code: 1, child: parent", "code: 1, child: child"),
-    ("self","if child==parent: code=2","if child==parent: code=3"),
+    ("self","if has_parent and child==parent: code=2","if has_parent and child==parent: code=3"),
     ("ancestor","ancestor==child: code=3","ancestor==child: code=2"),
-    ("same","parent==old: code=7","parent==old: code=1"),
+    ("same","parent==old): code=7","parent==old): code=1"),
     ("singular","inverse_finite): code=4","inverse_finite): code=5"),
     ("finite","unchecked_root): code=5","unchecked_root): code=4"),
     ("root","if x==top: return GcTreeVisit","if x==top or ascending: return GcTreeVisit"),
@@ -170,9 +171,9 @@ edits=[
     ("queue","if mark and moved[0]>=moved.len-1: return full", "if mark and moved[0]>=moved.len-1: return r"),
     ("movement","let n=moved[0]+1","let n=moved[0]"),
     ("wrap","if r.serial==0: r.serial=1","if r.serial==0: r.serial=2"),
-    ("stale","if not alive or index>=epochs.len:", "if index>=epochs.len:"),
+    ("stale","if alive and as_u64(index)<len: r.some=1", "if as_u64(index)<len: r.some=1"),
     ("revision","return since<started","return since<=started"),
-    ("reset","epochs[i]=0","epochs[i]=1"),
+    ("reset","return GcTreeStartOver(serial: 0, clear: 1)","return GcTreeStartOver(serial: 0, clear: 0)"),
     ("stored","flags=flags|9","flags=flags|8"),
     ("matrix","if not frame.has_matrix: return true","if frame.has_matrix: return true"),
     ("keep","m: inv, o: gc_pose_frame_affine(w)","m: gc_pose_frame_affine(w), o: inv"),
@@ -212,6 +213,10 @@ edits=[
     ("observe","if not observed: return c","if observed: return c"),
     ("runerror","r.offset=bytes.len&0xfffffffc","r.offset=bytes.len"),
     ("digits","buf[at]=118","buf[at]=117"),
+    # The audit's presence mutants b3, b5 and b6 (AUDIT.md, G1).
+    ("audit_b3","if (some&2)!=0 and front==back:","if front==back:"),
+    ("audit_b5","some: 3|(gc_tree_bit(some:, bit: 4)<<2))","some: 3)"),
+    ("audit_b6","if (some&1)!=0:\n\t\tpath[depth*2]=previous","if previous!=GC_TREE_NONE:\n\t\tpath[depth*2]=previous"),
 ]
 cases=[]
 for name,opts,part in [("wide",["--test","suite"],"hier::"),("unit",["--lib"],"hier_tests::")]:
@@ -221,17 +226,15 @@ assert sorted(cases)==(here/"cases.txt").read_text().splitlines()
 from mutate import check, survivors
 edits.extend(survivors(here))
 check(laser,full,tests,edits)
-count=tests.count("pub fn test_gc_")
-assert f"{count}/{count} passed" in output
 receipt["rung2"]=dict(
-    commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
-    generated=generated,cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
-    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=transitions,
+    commands=log+["laser test mutants.lsrk --target=native64 --json --native-timeout-ms 3600000"],reference_cases=len(cases),
+    generated=generated,wasm_cursors=len(rows),**replayed,
     mutants=[e[0] for e in edits],tests=count,
     vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
     test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())
-if pin.is_file():
-    assert receipt["compiler"]==pin.read_text().strip()
+# The same compiler, by every source, at the end as at the start: a pin
+# that moves during the run fails it.
+assert pins()==compiler_sources and receipt["compiler"]==compiler_sources["laser --version"]
 Path("replay.json").write_text(json.dumps(receipt,indent=2)+"\n")
 if mode=="replay":
     sys.exit(0)

@@ -14,9 +14,8 @@ mcp.lsrk	105	false	true	Closing item74 has checked the short-loan flag, which ca
 mcp.lsrk	152	false	true	The previous close of item132 has rejected a short loan. Closing item121 cannot allocate.
 tool_schema.lsrk	55	<	<=	A successful parameter schema includes at least its root node. Its returned word cursor cannot be zero.
 tool_schema.lsrk	117	<	<=	A successful result schema includes at least its root node. Its returned word cursor cannot be zero.
-routes.lsrk	129	end==pattern.len	false	At the last segment, advancing past its end exits the loop with the same arguments. No later code reads pos. The adapter doubles its u32-sized URL buffer from 1024, so a rendered pattern that fits before this loop is at most 2^31 bytes, and pos cannot overflow.
-agent_manifest.lsrk	47	<	<=	A successful tool signature includes an object header and six named members. Its row count is strictly positive.
-agent_manifest.lsrk	75	false	true	Only the latched short-buffer flag can prevent finishing the list. The immediate caller closes the containing tool with the same flag still set, returning the same -1.
-agent_manifest.lsrk	113	<	<=	Successful inputs always append the parameter object and entity map, even without arguments. The word cursor is never zero.
-web.lsrk	30	<	<=	The extra row at the end of shapes is the tools array. This walk is reachable only from an eligible tool, so there is a first tool record at at+6. Its tag is array (7), never the string tag (6) required by cli_same. The extra step jumps to the end of tools without marking anything.
-web.lsrk	74	pending!=0	false	Each push requires at least one previously unmarked shape. There are fewer shape rows than total rows, so cap pops exhaust the queue, including cyclic and duplicate references.
+routes.lsrk	129	end==pattern.len	false	At the last segment, advancing past its end exits the loop with the same arguments. No later code reads pos. An admitted result includes both the original pattern and a template at least as long, so the pattern fits twice in a u32-sized byte loan and end+1 cannot overflow.
+agent_manifest.lsrk	50	<	<=	A successful cli_tool_signature closes a root object with six fields. The word count is positive. Every failure returns a negative value.
+agent_manifest.lsrk	52	<	<=	A successful cli_face_digest hex-encodes a 32-byte hash into 64 bytes. Errors return a negative value and zero is unreachable.
+agent_manifest.lsrk	106	id==4294967295	false	Successful extraction appends one row with name at start+6. Its handle is exactly the lookup key in the fresh batch.
+web.lsrk	83	<	<=	The extra node is the tools array header immediately after shapes. Only shape children can be marked. Its mark is zero and its next offset exits the loop. The extra index increment is dead.

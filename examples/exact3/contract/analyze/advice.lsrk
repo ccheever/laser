@@ -1,3 +1,7 @@
+fn ca_display_field(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	return ca_text(edit d:, p:, s: x.tail(i+25).take(ca_len(x:, i:)))
+
 fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
@@ -6,9 +10,9 @@ fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	p=ca_text(edit d:, p:, s: b":")
 	p=ca_num(edit d:, pos: p, n: ca_col(x:, i: 1))
 	p=ca_text(edit d:, p:, s: b" [")
-	p=ca_name(edit d:, p:, x:, i: 1)
+	p=ca_display_field(edit d:, p:, x:, i: 1)
 	p=ca_text(edit d:, p:, s: b"] ")
-	p=ca_name(edit d:, p:, x:, i: message)
+	p=ca_display_field(edit d:, p:, x:, i: message)
 	var i=ca_next(x:, i: message)
 	while i!=0:
 		p=ca_text(edit d:, p:, s: b"\n  ")
@@ -16,7 +20,7 @@ fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=ca_text(edit d:, p:, s: b":")
 		p=ca_num(edit d:, pos: p, n: ca_col(x:, i:))
 		p=ca_text(edit d:, p:, s: b": ")
-		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_display_field(edit d:, p:, x:, i: i)
 		i=ca_next(x:, i:)
 	return p
 
@@ -36,7 +40,7 @@ fn ca_spelling(x: Slice[u8], node: u32, edit d: Slice[u8], pos: u32) -> u32:
 		for j in 0..<n:
 			let ch=x[i+25+j]
 			if ch==35 or ch==64: break
-			p=ca_byte(edit d:, p:, v: ch)
+			p=ca_byte(edit d:, p:, v: ca_encoded(ch:))
 	else:
 		return pos
 	while i!=node:
@@ -59,21 +63,15 @@ fn ca_arg_leaf(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 	if t==CA_NUMBER or t==CA_NEG or (t>=CA_SUB and t<=CA_MOD): return ca_text(edit d:, p: pos, s: b"number")
 	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")
 	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")
+	if t==CA_IDENT or t==CA_MEMBER:
+		let ty=ca_path_type(x:, c:, arg:)
+		if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
 	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")
 	if t==CA_TYPED: return ca_name(edit d:, p: pos, x:, i: arg)
 	if t==CA_INVOKE:
 		let def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: arg)
 		let ty=ca_first(x:, root: def, tag: CA_TYPE)
 		if ca_complete(x:, ty:): return ca_name(edit d:, p: pos, x:, i: ty)
-	if t==CA_IDENT:
-		let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
-		var j=ca_child(x:, i: c)
-		while j!=0:
-			let tag=ca_tag(x:, i: j)
-			if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
-				let ty=ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
-				if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
-			j=ca_next(x:, i: j)
 	return ca_text(edit d:, p: pos, s: b"<type>")
 
 // Match the last segment of the rendered spelling, including quotes.
@@ -112,34 +110,45 @@ fn ca_loop_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 		node=ca_parent(x:, i: node)
 	return pos
 
-// Checked sums and conditional arms have compatible operand types.
-// Collect type constructors on descent and close them in reverse order.
+// A binding can name another composite initializer. Follow it at each
+// step. Save pending closers at the far end of the output loan because
+// the new expression need not have the original parent chain.
 fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	var node=arg
 	var p=pos
+	var tail=d.len
 	while node!=0:
+		node=ca_view_value(x:, c:, arg: node)
 		let t=ca_tag(x:, i: node)
 		let first=ca_child(x:, i: node)
 		if t==CA_TERNARY:
 			node=ca_next(x:, i: first)
-		else if t==CA_LIST or t==CA_ADD:
+		else if t==CA_ADD:
+			node=first
+		else if t==CA_LIST:
+			if p>tail or tail-p<2: return CA_FULL
+			tail-=2
+			d[tail]=91
+			d[tail+1]=93
 			node=first
 		else if t==CA_EXPR and ca_is(x:, a: node, s: b"Some"):
-			p=ca_text(edit d:, p:, s: b"option<")
+			if p>=tail: return CA_FULL
+			tail-=1
+			d[tail]=62
+			p=ca_text(edit d: d.take_mut(tail), p:, s: b"option<")
 			node=first
 		else:
 			break
 	var end=p
-	if ca_tag(x:, i: node)==CA_IDENT: end=ca_loop_type(x:, c:, arg: node, edit d:, pos: p)
-	if end==p: end=ca_arg_leaf(x:, c:, arg: node, edit d:, pos: p)
-	if end>d.len: return CA_FULL
+	if ca_tag(x:, i: node)==CA_IDENT: end=ca_loop_type(x:, c:, arg: node, edit d: d.take_mut(tail), pos: p)
+	if end==p: end=ca_arg_leaf(x:, c:, arg: node, edit d: d.take_mut(tail), pos: p)
+	if end>tail: return CA_FULL
 	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")
-	while node!=arg:
-		node=ca_parent(x:, i: node)
-		let t=ca_tag(x:, i: node)
-		if t==CA_LIST: end=ca_text(edit d:, p: end, s: b"[]")
-		if t==CA_EXPR: end=ca_byte(edit d:, p: end, v: 62)
+	while tail<d.len:
+		d[end]=d[tail]
+		tail+=1
+		end+=1
 	return end
 
 fn ca_arguments(x: Slice[u8], first: u32, quoted: bool, edit d: Slice[u8], pos: u32) -> u32:

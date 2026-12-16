@@ -42,7 +42,8 @@ expression lowering from the lowering group. A prefix stream carries text
 yes, no) and other expressions (tag 0). The rule pool pairs names and
 bodies using the same length framing. K owns binding admission, choice
 traversal, grammar, deduplication, dynamic fallback and CSS identifier
-serialization. The host lends the motion parser scratch and output bytes.
+serialization. A heap sort and a binary search operate on borrowed
+name spans. The host lends the motion parser scratch and output bytes.
 
 The style registry, layout mask, row and gap destinations, controlled
 selector text, font output, comparison scanner, validation, omission and
@@ -64,7 +65,9 @@ For each node the adapter commits K's requested census effects and
 packs successful declarations with their destinations and end offsets.
 K produces both output strings, including deferred gaps. The font
 writer checks asset availability before emitting any rules. It returns
-only the first error if a later family has a missing asset.
+only the first error if a later family has a missing asset. Missing
+stack handles arrive as unsigned integers. K prints their decimal
+digits and the diagnostic.
 
 The original Rust css_sheet GROUPS constant needs a const lookup.
 The installer scopes a generated table to that single constant's helper
@@ -75,6 +78,12 @@ All 256 outcomes, including absent entries, are replayed from the pin.
 The harness adds scratch-only sibling adapters beside the original
 Rust functions. Each of 22 probes first checks equality with Rust and
 then requires the same comparison to fail after an injected early return.
+A thread-local guard detects reentry into the 18 non-const Rust functions
+while comparing the adapted result. The other four probes cover two
+constant lookups and two forms of table iteration. An extra check flips
+bits of the K inset mask and follows them to the caller. A separate
+Cargo run must fail when the adapter calls K and returns the Rust mask.
+The scale check compares complete stylesheets at five rule counts.
 Two upstream dial tests have no web call. The harness observes the plan
 inputs to their predicates, including the swapped theme value, and
 replays all seven snapshots in K. The original binaries stay unchanged.
@@ -83,6 +92,19 @@ replays all seven snapshots in K. The original binaries stay unchanged.
 
 Run in this directory with the port environment, RUST_TREE pointing at
 the Rust pin, K_PIN and EXACT3_PIN set and a writable CARGO_TARGET_DIR.
+When omitted, the Rust tree defaults to EXACT3_BASE and the build cache
+to a private temporary directory. The K and Wasm replay modes use only
+the committed sources and vectors. The optional STYLE_SHELL_INIT points
+to an environment script sourced by each mutation shell. Set
+STYLE_MUTATION_JOBS=1 to run the same sample with one worker while
+other builds are active. The default is two workers. The mutation
+index records the original command and compiler pin for each file.
+A SHA-256 digest covers the joined module with its generated tests,
+the Wasm driver and its vectors. The driver also verifies the source
+and log digests, then checks every survivor against the reason table.
+A changed input triggers a fresh sweep for the affected file. To force
+a fresh sample, remove its entry from oracle/mutations/index.json in
+a disposable copy.
 The command `./check.sh` builds, verifies, checks Rust vectors, tests the
 three K builds, tests Wasm, runs seeded mutations and links both suites.
 The integrated run writes evidence and returns failure if a suite fails.
@@ -95,15 +117,16 @@ cache. None of the test programs or fixtures are edited.
 
 | Command | Scope |
 |---|---|
-| `./check.sh k` | K-only replay from committed vectors |
+| `./check.sh k` | K-only replay from committed vectors on all four arms |
+| `./check.sh wasm` | Wasm replay and targeted mutation checks without a native linker |
 | `./check.sh harvest` | Refresh committed vectors and browser fixture digest from Rust |
 | `./check.sh vectors` | Rebuild and compare, write evidence through rung 2 before the per-file audits |
-| `./check.sh mutations` | Rerun kmutate and record each outcome under oracle/mutations |
+| `./check.sh mutations` | Validate recorded samples and sweep changed inputs under oracle/mutations |
 | `./check.sh scoped` | Relink scoped tests after vectors on this source and host |
 | `./check.sh integrate` | Relink scoped, crate and dependent tests after vectors |
 | `./check.sh bench` | Seven timed pairs for the HTML attribute workload and peak RSS |
 
-The harness counts 2,886 lines of Python, Rust, JavaScript and K under
+The harness counts 3,494 lines of Python, Rust, JavaScript and K under
 oracle, plus 784 Rust lines in oracle/adapter. The integration driver
 retains the Rust type declarations and literal root constants in scratch.
 Scaffolding and dependencies are excluded from source coverage.

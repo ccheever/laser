@@ -46,23 +46,11 @@ fn prepared(set: Pending, past: u32) -> PreparedSet {
     if index == u32::MAX {
         refusal::glyph_replacement(id, set.replacement as u32);
     }
-    let glyphs = rows
-        .chunks_exact(8)
-        .map(|g| {
-            Glyph::new(
-                char::from_u32(g[0]).unwrap(),
-                g[1..5].try_into().unwrap(),
-                f32::from_bits(g[5]),
-                exact_game_core::math::Vec2::new(f32::from_bits(g[6]), f32::from_bits(g[7])),
-            )
-        })
-        .collect();
     PreparedSet {
-        id: set.id,
         line_height: set.line_height,
         baseline: set.baseline,
-        replacement: index as usize,
-        glyphs,
-        kerning: set.kerning,
+        replacement: index,
+        glyphs: rows.into_boxed_slice(),
+        kerning: pairs.into_boxed_slice(),
     }
 }

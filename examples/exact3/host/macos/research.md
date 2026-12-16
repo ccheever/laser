@@ -8,15 +8,16 @@ A Rust binary links the unmodified crate for the committed vectors. For
 timing and the million generated strings, bench.py extracts the same
 executable_name method verbatim into a one-field carrier and builds it
 with rustc -O. Only this method runs inside the measured Rust loop.
-K validates UTF-8 using unmodified base snapshot 006 text.lsrk, filters
+K validates UTF-8 using unmodified base snapshot 007 text.lsrk, filters
 bytes into a caller loan and returns the required count. The binding
 allocates initialized storage, truncates and checks the result as UTF-8.
 A short loan may contain unpublished bytes. No retry is needed at the
 tested upper bound of max(name length, 8).
 
 [Six raw pairs](bench.json) alternate process order. 470,000 calls per
-sample emitted 3,595,000 bytes. Median Rust and K times were 23.90 ms and
-28.35 ms. Both processes had median peak RSS of 2,883,584 bytes.
+sample emitted 3,595,000 bytes. Median Rust and K times were 74.60 ms and
+116.66 ms. Median peak RSS was 3,014,656 bytes for Rust and
+2,834,432 bytes for K.
 That includes runtime and fixture storage. It cannot isolate allocations.
 K was slower in this run. The samples are noisy, lack a same-language
 control and do not measure a complete build. Keep the shipping path.
@@ -67,8 +68,8 @@ Local stand-ins include the Apple tool captured clock and shown bindings,
 header fragments, clipboard and carrier declarations, scene flag constants,
 schema and contract constants, and static Swift source fragments
 included by the pinned emitters. These are fixed in K at this pin. The build
-uses no Rust source to recover them. Number formatting is from base 006.
-Rust supplies the archive piece and object graph projections. K makes
+uses no Rust source to recover them. Number formatting is from base 007.
+Rust supplies object graph projections. K selects the archive piece. K makes
 the piece comparison and appends image source text.
 A native scroll precondition failed even on the stock test binary. An early
 CLI run hit a Unix socket path limit under the nested target directory.
@@ -83,7 +84,7 @@ zeros, subnormals and non-finite payloads, 49 identity outcomes and 18 store
 outcomes. Metadata, original names and emitter vectors together passed 413
 three-arm checks. At this checkpoint Rust still supplied workspace serialization and
 the optional menu fragment. Both now run in K. Apple tool refusal guidance is a local constant table.
-The code joiner normalizes indentation for base 006 digest and removes
+The code joiner normalizes indentation for base 007 digest and removes
 imports from the joined stream while leaving all vendor files unchanged.
 
 Publication takes a pending operation, a count of completed renames and a
@@ -94,7 +95,7 @@ OS errors. The paired harness compares ten publication states, three
 size queries and five copies. Repeating a source at the end forces
 failure after three successful installs and exercises restoration. The disk-image loop projects the result
 of try_wait and elapsed nanoseconds. K decides sleep, exit or kill and wait.
-The shim uses saturation above u64 nanoseconds. Digest now uses base 006
+The shim uses saturation above u64 nanoseconds. Digest now uses base 007
 SHA-256 and radix. The initial adapter read the entire archive. This regressed peak memory
 and rejected archives larger than a single loan. The new driver lends
 8 KiB reads to mac_digest_step. K keeps two count words, chaining state
@@ -124,7 +125,7 @@ recipe provider and the diagnostic text keep this file partial.
 
 ## Manifest and providers
 
-The sorted object tape from base 006 ends at the closing brace. A first
+The sorted object tape from base 007 ends at the closing brace. A first
 lookup loop incorrectly treated the document length as the only terminator
 and hung in the optimized test. Checking the token at the next offset fixed
 it. The regression covers escaped names, last-key-wins, precedence of null,
@@ -159,8 +160,35 @@ projector is copied intact from its Rust adapter. Public K query 26
 enumerates app sources. Query 13 follows numeric choices for weights.
 The Mac selector clamps, deduplicates, sorts and uses the dynamic fallback
 after nine weights. The oracle takes the seven weight expressions and
-the list template from the original worker test. This still leaves the
-large feature walk in select.rs and schema-to-wire projections in Rust.
+the list template from the original worker test.
+
+### Node selection on update 6
+
+The adapter lends the core-plan projection once, alongside node types,
+the original code pool and the schema's numeric tags. Previously it
+selected relevant bindings, stored per-node state, looped over nodes and
+made the final decision on each family. A private MacNode record now
+holds both segment families, the window-link state, the editor exclusion
+and the final form type in K. The scanner edits that record in place and
+returns it by value. No heap allocation or persistent callback is needed
+for this fold. Other capability queries, captured inputs, the archive
+recipe and the schema projection remain mixed.
+
+Form controls read only the first Str instruction, while the literal
+helper expects a complete Str and Return. Tests cover both a five-byte
+prefix and an at-read alias. The generated comparison runs the original
+Reader and Opcode decoder on one million instruction bodies with every
+opcode, truncated operands and trailing bytes. It found 850,924 cases
+requiring form controls. The 37 projected plans include per-family
+appearance vetoes, independent nodes, missing and repeated properties,
+computed values and stale target suppression. The supplemental executable
+compares the original private functions on five compiled Contract plans.
+
+The first combined scan passed the three-arm tests but failed Lean's
+loop cutpoint check. Separating the per-node binding scan, the menu scan
+and the outer node loop let the release verifier check the same code.
+The join is still needed for the private declarations in the vendored
+dependency projections. No shared record is duplicated.
 
 The host provides workspace identifier and literal columns in plan order.
 K records the first match for each manifest identifier and reports a
@@ -189,17 +217,26 @@ K retains destination records in a growing byte loan. Unchanged directory
 prefixes can be shared, while different spellings and file overlap fail.
 The table is scanned linearly per prefix. Large trees can be expensive.
 
-## Compiler refresh and generated comparisons
+## Generated comparisons
 
-The release join contained 678 distinct declarations, no repeated
+### Update 6 baseline
+
+The release join contained 686 distinct declarations, no repeated
 declarations, no i64 slices, 5 arena constructors and a largest fixed
 array of 350 elements. A source scan and focused equality tests covered
 variable needles and unequal inputs. The pinned compiler also checked
 unresolved calls. The wasm32 run used an 8 MiB stack and compared each
-exported test result and ABI status. All 1,191 cases passed. The module
-was 1,796,506 bytes with 7,488 approved and 1,946 residual checks.
+exported test result and ABI status. All 1,230 cases passed. The module
+was 1,820,443 bytes with 8,709 approved and 2,059 residual checks.
+
+### Current comparison method
 
 The linked generator in oracle/generated.rs uses seed 0x12520041.
+A separate exhaustive launch comparison checked all 97,656 lists of
+zero to seven names over five letters. Rust and K refused the same
+97,330 duplicate lists. The real order adapter made 13 checked K calls
+during the four-path probe. A Rust sort returning the same bytes failed
+the missing-call assertion. The probe runs before any dependent test.
 Each of a million iterations checks the typed manifest result, worlds
 presence, Rust package lookup, launch grammar, bundle identifier, identity,
 store names, recipe serialization, document source, resource component,
@@ -214,8 +251,11 @@ also exercised 499,968 invalid UTF-8 inputs. Cases repeat at some
 boundaries. The generator reports the first differing input.
 The separate executable-name generator uses seed 1252.
 
-The manifest comparison shares Rust defaults and final config validation
-with the reference. Rejection wording comes from serde after the K
+K now supplies the defaults. The manifest comparison shares final Rust
+config validation with the reference. Every successful window comparison
+checks all four bit patterns. A separate million generated window checks
+rotate the changed field and include both zeros, a subnormal, both
+infinities and NaN in each field. These compare validation status. Rejection wording comes from serde after the K
 decision. Separate comparisons cover the K validators. Resource keys
 come from ICU on both sides. The submission predicate starts after decoding.
 The Apple tool and core-link providers remain mixed. In particular,
@@ -236,15 +276,15 @@ every input of the ignored app and hardware tests. Publication and disk
 polling tests compare K request sequences to explicit expectations.
 There is no full failure and cancellation trace from a stock host.
 
-The 27 local implementation files have individual mutation samples in
+The 28 local implementation files have individual mutation samples in
 oracle. The native link screen uses the recorded hashes. Other focused
-screens use all three K arms. The latest 666 changes include two pack
+screens use all three K arms. The update 6 sample of 674 changes includes two pack
 guards repeated from an earlier sample, using oracle/pack_guards.py.
-The checks refused 645 and 21 were equivalent on reachable inputs.
+The checks refused 653 and 21 were equivalent on reachable inputs.
 No change timed out. A poisoned link beyond an object's closing brace
 makes the manifest loop mutation fail before it can cycle. The
 mutation-survivors table gives a reason per equivalent case. The normal
-check repeats two executable-name faults and the M1 and M9 mutations.
+check repeats two name faults, both heap faults, and the M1 and M9 mutations.
 These samples cannot establish coverage of all boundaries.
 
 An initial Cargo overlap produced E0463 in rustdoc. A nested temporary
@@ -252,7 +292,7 @@ root was too long for Unix sockets. Exclusive Cargo use and the shorter
 scratch directory removed those failures. The original Swift resting
 offset precondition and CLI fixture message disagreement both reproduced
 in targeted tests on the unmodified Rust checkout.
-The latest reference checks passed navigation and reproduced the CLI failure. Neither the pinned Rust tree nor its tests were edited.
+The earlier reference checks passed navigation and reproduced the CLI failure. Neither the pinned Rust tree nor its tests were edited.
 
 ## Native host probes
 
@@ -269,7 +309,7 @@ hashlib supplies independent SHA-256 answers. All 118 combinations of
 input length and read size matched. The largest input was 1,048,577
 bytes. These supplement the Rust digest and three-arm padding cases.
 They do not test a counter carry above four GiB. The benchmark was
-renewed with 91ed8193 after the compiler update. Both implementations
+renewed with 3214567e after the compiler update. Both implementations
 ran on a shared machine under load.
 
 The fifth overlay passed 126 macOS tests and failed two. The extra
@@ -281,26 +321,35 @@ stays intact, including that query and clipboard_writer_required. The
 latter uses core-plan operation 3. The overlay verifies byte equality
 of test files and three inline test modules before running Cargo.
 
-The corrected integration ran all 14 macOS test targets with 128
-passing, zero failing and 77 ignored. The navigation test passed this
-time. Its Swift-only offset assertion is intermittent and was left
-intact. There is no evidence that the adapter affected its outcome.
+### Historical integration on update 6
+
+The clean integration ran 14 macOS targets with 127 passes, one
+failure and 77 ignored. The stock navigation baseline passed. The
+integrated run failed the resting-offset assertion at ScrollInsets.swift
+line 1470 after a 0.2-second run loop. This test calls xcrun swift
+directly. The Rust test file and all four included Swift sources matched
+byte for byte. I reran the two navigation_insets binaries from Cargo's
+Running lines with the same --exact filter in stock, integrated,
+integrated, stock order. [All four runs](oracle/navigation-retries.json)
+failed at that same assertion. These observations show intermittence
+on the stock path and do not establish the scheduling cause.
 The recorded case-level lower bound is 89 of 200, reaching every named
 case in six test files. Of these 200 cases one is compiled only on
 Linux. Six inline tests bring the macOS suite to 205. The adapter
 checks 52 dedicated Rust test files across macOS and CLI plus the three
 macOS inline test modules against the reference before Cargo.
 
-The K release build on 91ed8193 has 3,313 Lean approvals and 1,938
-residual checks, including the providers. All 1,191 replay cases passed
+The K release build on 335a4d45 has 3,371 Lean approvals and 2,051
+residual checks, including the providers. All 1,230 replay cases passed
 native optimized, ASan/UBSan and Pilot with zero fuel exhaustion.
-The two name mutations failed nine and six cases. The other two faults
-each failed the required isolated case.
+The two name mutations failed nine and six cases. The heap mutations
+failed two cases and one case respectively. The document and link
+mutations each failed the required isolated case.
 
 The fault harness injected a default return before each observed checked
-FFI call. Of 64 observed operations, 44 caused original libtest failures
-and 20 required a supplemental Rust assertion. The check failed any
-bypass detected only by missing completion. It also ran all 21 targeted
+FFI call. Of 61 observed operations, 43 caused original libtest failures
+and 18 required a supplemental Rust assertion. The check requires an assertion
+failure for each bypass, in addition to a missing completion. It also ran all 19 targeted
 faults in the separate test binary, including path ordering. The original
 tests received no credit for those supplemental assertions. The screen
 covers observed entries and cannot establish complete ownership.
@@ -312,3 +361,83 @@ the word persisted-state that the expected record includes. The
 unmodified dependent returns status 101. The full check exits 1.
 There is no rung 3 credit. See [integration.json](integration.json)
 and [evidence.json](evidence.json) for the diagnostic and measurements.
+
+## Update 7 on macOS arm64
+
+The [pre-change control](oracle/update7-baseline.json) used 3214567e and
+the same Exact3 checkout as the new adapter. The identical K program gained
+four native and four wasm32 approvals, leaving 2,047 and 2,055 residual
+checks respectively. The new implementation adds 231 lines across nine
+K files. [The source table](README.md#changes-under-compiler-3214567e)
+lists the ownership changes and remaining services. No source status rose.
+
+The work-directory probe compares 32 paths with the original private
+function, including existing files that prevent directory creation.
+The archive probe compares all 8,192 input combinations for the names,
+then 4,096 combinations for the ABI choice. It extracts the piece match
+from select.rs and calls the original Apple catalogue and plan methods.
+The no_std and catalogue definitions are local stand-ins for those Apple
+operations. CapturedInputs is still projected. The Contract session mirror
+is only linked into the build reproducer. Operation 25 returns pending
+and requires the host to produce the graph and source observations.
+
+ICU produces one key per destination tail. K scans both paths backwards
+because normalization can change the byte length of each component.
+The collision store still has a linear scan per insertion. The million
+generated comparisons cover short nested paths and collisions. They do
+not establish large-tree performance. Workspace node checks borrow
+types and offsets and return a single field ordinal and error kind.
+Rust formats the Debug representation and owns public serde conversions.
+
+The nine refreshed mutation runs refused 104 of 106 changes. The recipe
+length guard and unreachable unquote failure are equivalent on admitted
+inputs. Empty workspace fields, nested lists and provider messages needed
+new tests after earlier mutants survived. The 19 unchanged runs on
+335a4d45 retain 550 refusals and 18 explained survivors. The two groups
+total 654 refusals out of 674, with no timeouts. The [run manifest](oracle/mutation-runs.json)
+records the original compiler per file. The fingerprint covers the local
+K file, its focused cases, common vectors, production vendors and sample.
+The historical cases and vendor bytes were checked against f71fd857ac.
+
+The six-pair executable name benchmark is a shared-machine measurement.
+At 50,000 entries the host probe took 27.92 ms in Rust and 20.82 ms in K
+for validation, then 89.51 ms and 100.04 ms respectively for ordering.
+These are single observations of different operations. They give no
+estimate of total build latency.
+
+The compiler approved 3,455 sites with 2,080 residual checks in the native
+build. All 1,243 replay cases passed on native optimized, ASan/UBSan,
+Pilot and wasm32, with zero fuel exhaustion. The 1,846,423-byte wasm32
+module had 8,947 approvals and 2,115 residual checks. The join had 699
+distinct declarations, no duplicates, five arena constructors and a
+largest fixed array of 350 elements. All six deliberate faults were
+caught. The v2 report gate checks the complete set of selected test names
+and requires a completed entry even in deliberate negative runs.
+
+The clean clone at 95b90b5c57 ran the standalone build without a Rust
+checkout variable and then ran the whole check. The later merge changed
+no production vendor bytes. The updated Contract observation helper and
+new JS environment helper are linked only in the nine repro tests.
+The JS definition builder emits the production environment but has no
+hoisted package or bytecode builder. The nine cases passed on all three
+arms after the refresh. The ledger separately verifies the sweep records.
+Each run_context hashes the runner and its joined local dependencies at
+the time of the sample. checkout_context guards later changes. A differing
+context preserves the result as historical, including changes to a
+different module or to the package-only branch of the focused runner.
+
+Of 200 named cases, 90 returned through K, including the work path alias
+case. Six files had calls in every case. All 68 observed ABI entries
+were individually skipped and then exercised with their answer and
+edited buffers discarded. Both controls failed as required. The original
+tests caught 49 skips and separate stock assertions caught the other 19.
+All 24 supplemental targets were also checked independently.
+
+The integrated macOS suite passed 127 tests, failed the direct Swift
+resting-offset precondition and ignored 77. Both stock and integrated
+binaries passed once and failed once in paired pre-change retries.
+The dependent passed 166 and failed the same CLI fixture as stock.
+These failures keep the full command at exit 1. Neither the updated
+provider mirrors nor the later mutation ledger refresh change the
+compiled implementation. The [evidence](evidence.json) retains both
+failures and the [source ledger](coverage.csv) awards no rung 3 credit.

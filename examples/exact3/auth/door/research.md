@@ -1,6 +1,132 @@
 # Account door observations
 
-## State names
+## Update 7 implementation
+
+The earlier sections below describe successive versions of this port.
+The [coverage table](coverage.csv) and [interface](README.md) describe
+the current boundaries. The latest integrated dependency snapshot is
+`e8e8008207`. All thirteen vendored K files match that checkout,
+including the three files from base 007. The origin-start path and
+refusal modules changed since the earlier snapshot. I copied both and
+the matching upstream Unix adapter unchanged, stopped the first
+archive run during fixed fault 29 and started again.
+
+### Ownership changes
+
+| Rust module | Now in K | Host boundary |
+|---|---|---|
+| door | One typed record holds login, verified and opened revisions and contention. K computes stable moves over borrowed rows for calls and work. | The engine getter returns a mutable reference into the stage. Rust retains the stage and moves opaque payloads. Source-name packets are still narrow. |
+| refresh | A flight produces a detached ticket with the door ID, attempt, revision and turn. The receiving operation verifies both tickets. | Dropping the last worker without replying is observable through a weak reference. Rust retains that lifetime, parked values and clocks. |
+| sign_in | The active attempt emits a typed ticket. K compares the door ID, generation and attempt on receipt. | A Rust controller can retain the mailbox after the call. Rust supplies the shared owner, typed response, URL and transport. |
+| shared | A typed reservation replaces the word array. Pending rotation accepts wide counts. Growth checks the individual element limit before requesting more cells. | The mutex spans calls by separate owners. Rust supplies the backend, lock and storage for non-copyable completions. |
+| fence | The stamp stores the original generation, revision and handle epoch. A fresh callback state records consumption and whether to publish. A second eligible visit clears a prior result. An ineligible visit leaves it alone. | Caller-owned atomic loads and the Committed, engine, directory, writer and store operations. The callback runs inside the actual lease. No extra state machine runs in the adapter. |
+| work | Grant selection requests a row and bounded windows, then the OAuth name. K owns both cursors and the choice of reader. Header and drain counts are wide. | Borrowed outgoing payloads, Debug, readers and the leased carrier remain Rust. Classification still takes one slice per header field and handle. |
+| lib | No logic to translate. | The crate reexports upstream identities. Redeclaring Rust traits in K would change that interface. |
+
+The signed-in and signed-out labels must outlive all calls. The ABI
+build stores the four constant spellings from K in immutable slots by
+length. The build checks that lengths are unique. There is no Rust tag
+table or cache. Every call uses the count returned by K to borrow
+storage and checks its entire contents against K’s emitted bytes.
+
+### Verification changes and limits
+
+The before-edit check on compiler `3214567e` reproduced 312 tests per
+target, 52 failing fixed faults, 257 linked rows, 10 million seeded
+comparisons and all 90 early-return failures. It reused the reviewed
+sample at `91ed8193` after comparing source digests and counts.
+Before and after the compiler change the old source had 558 approved
+sites and 169 residual checks.
+
+The first native build for typed tickets reported `error[E0308]`,
+`expected &AdRefresh, found AdRefresh` and `expected &AdSignIn, found
+AdSignIn`. Generated Rust takes borrowed input records. Passing
+references fixed both calls. The same tests passed without changes.
+
+The first full run after the origin-start sync passed all 13 million
+generated comparisons. Integration then failed with `error[E0425]:
+cannot find function ad_reader in this scope`. Cargo rebuilt the
+temporary comparison example against the production bindings. Only
+the comparison library exposes that legacy packet symbol. The driver
+now removes its temporary example from the disposable tree after the
+last assertion. All stock examples, tests, packet comparisons and
+production skip controls remain unchanged.
+
+The per-module samples use seed 1 and two workers. Of 240 new faults
+239 failed. At the only survivor, a limit of four and a valid full
+allocation imply fewer than four used cells. Both paths compute four
+minus used. The 160 retained faults include five equivalent changes.
+The [ledger](mutation-results.tsv) hashes implementations, imported
+records and each module’s replay inputs. The runner checks the v2
+entry status, every test name, counts, fuel and arms for the baseline
+and every fixed fault. For the old packet fixtures only, the generated
+comparison build appends [the original decoder](oracle/packed.lsrk).
+The linked tests use the production archive without that decoder.
+
+The generated fence cases vary generation before each of zero through
+three callbacks and exercise success and all three lease errors.
+They compare invocation count, result and passage with the original
+public Rust method. Compaction compares order with Rust’s stable
+retain. The viewport comparison carries width, height and font through
+the opener as raw f32 words. Each position sees both zeros, both
+infinities, two NaN encodings and signed subnormal values. The Rust
+reference here is the field copy in Product, with no arithmetic.
+This comparison isolates the copy and does not start a million engines.
+
+### Update 7 clean run
+
+The full check passed from an archive of `b18af17c25`. All generated
+outputs went to scratch. The new joined source and updated dependencies
+changed the set of sites submitted for proof. The current counts are
+for that whole library.
+
+- Lean approved 533 sites and kept 177 runtime checks. A separate
+  build with both Rust paths unset matched both K sources, the
+  generated Rust and C interfaces and the label storage. All 13
+  vendored K files and the upstream adapter matched the integration
+  tree, including base 007. The full run preserved the contents,
+  sizes and modification times of all 89 archived crate files.
+- All 322 tests passed on each of native O3, native ASan/UBSan,
+  Pilot and wasm32. The three-arm replay rejected all 59 fixed
+  faults. The linked example matched all 257 reference rows.
+- Thirteen million generated comparisons, nine packet and window
+  cases and 36 counter comparisons passed. The 4 GiB header and
+  account subject matched. The 2 GiB and 4 GiB expansions grew by
+  one byte each. Viewport checks included signed zero, infinities,
+  NaN payloads and subnormals in every position.
+- Door passed 65 tests with 60 named K traces and 90 exports.
+  Apple account origin passed 43 with 32 named traces and 86 exports.
+  The linked example reached 79. Together they covered all 93
+  door exports. Each isolated skip failed with `Fail(987654)`.
+  The eight test files and both embedded test sections matched Rust
+  byte for byte.
+
+### Update 7 timing
+
+The archive benchmark ran in a separate target while the replay
+was running on this shared machine. Each row gives the pair index,
+Rust and K nanoseconds per million calls, and accumulated bytes.
+The first row is warmup. The substantial outliers make these
+samples unsuitable for a throughput claim. Maximum RSS is for the
+whole process. This workload covers only the label copy and includes
+the native boundary.
+
+```
+state_name	0	4820042	2708083	9000000
+state_name	1	2662792	5211541	9000000
+state_name	2	2462833	1412459	9000000
+state_name	3	15195584	1412334	9000000
+state_name	4	12973459	1613417	9000000
+state_name	5	2596083	1611792	9000000
+state_name	6	6884875	1346000	9000000
+state_name	7	2479291	1346417	9000000
+state_name	8	2555875	11933458	9000000
+             5931008  maximum resident set size
+```
+
+## History through update 5
+
+### State names
 
 The first crossing copies the four public UTF-8 labels into caller storage.
 Short storage and invalid tags return zero before publication. Rust returns
@@ -27,32 +153,53 @@ state_name	8	2064625	1265250	9000000
 
 ## Account records
 
-K reads length-prefixed field names, validates UTF-8, looks up the plan
-field by exact bytes and emits the positional Value encoding or the first
-unknown-field message. The Rust adapter traverses typed plan references,
-lends storage and reconstitutes the returned Value. It retains four immutable
-static label loans for Rust callers. The vector generator uses PlanBuilder
-and the public Rust functions on variable field orders, repeated and
-unknown fields, the empty record, both booleans and every login state.
+The production cursor owns the next field, outstanding request and
+literal length. K asks for one field, chooses its typed source and
+orders the record or diagnostic. The adapter borrows up to ten bytes
+from a Rust name. A longer name cannot match any field. K requests the
+full original string on the error path. The hidden subject has its own
+empty-string request. Visible data moves directly from a typed input
+slot to a requested plan constructor. Static labels have four immutable
+host loans. The projection tests include repeated and unknown fields,
+an empty record, both booleans and every login state.
 
-The join extracts unchanged declarations from base 006 and the local
-exact-plan and store API snapshots. Their entire source files are retained
-under vendor. The plan's general value store uses Arena, which has no Wasm
-ABI here. This projection writes only the narrow record, bool and string
-wire forms. It reuses the plan field lookup and bool constructor.
+The portable replay retains a small encoder for the three plan Value
+forms. It uses the same K selection function, plus the vendored plan
+field lookup and bool constructor. Its u32 wire format is confined to
+the test driver. Direct tests also drive the production cursor, including
+the field and buffer boundaries and when each error fragment is written.
 
 ## Headers
 
-A five-word continuation preserves partially written output and the pending
-name across grant, read and growth. A response is consumed before scanning
-the next literal run. Growth after this transition must never repeat a
-credential read. The private short-buffer test copies six bytes into an
-eight-byte loan to force this case. The direct harness checks callback names
-and order as well as the precise error text. The native generator compares
-one million two-header lists and one million projections of each record kind
-against stock Rust. K controls the outer cursor, allocation requests and
-publication. Rust supplies the Vec backing, invokes the callback objects
-and discards the draft on refusal.
+The list cursor and the ten-word expansion frame have u64 positions.
+K scans until the first delimiter before asking for a draft. At a handle
+it checks the seal in pieces, locates the end of the name, asks for the
+grant and then the read, and validates every replacement window before
+requesting an append. A refusal discards the partial draft and orders
+the diagnostic fragments. Rust owns the string allocations, dereferences
+the requested ranges and invokes providers. Only whole UTF-8 ranges are
+appended. The scanner itself can cross a split scalar because its
+delimiters are ASCII.
+
+The private driver retains the original five-word buffer interface
+and lends three bytes per window. Its six-to-eight-byte growth test
+must consume a read exactly once. The native generator compares one
+million two-header lists and one million projections of each record
+kind against stock Rust. Header comparisons include callback arguments
+and order as well as output and precise error text.
+
+## Product
+
+A two-word K launch frame captures native or supplied directories,
+then orders opener construction, transfer and publication. A separate
+seven-word frame for each opening saves session, epoch, the three
+viewport words and row-pair support before requesting any callbacks.
+The viewport travels as raw bits. There is no floating-point arithmetic.
+The host lends the app id and selection and invokes the live draw,
+platform and engine operations. Two new stock vectors cover acceptance
+and refusal through the native directory entry point. Existing fixtures
+use supplied directories. Direct tests also change arguments after the
+first request and try to reuse a terminal frame.
 
 ## Store and fence
 
@@ -71,9 +218,11 @@ cancel, parking and refresh controls. On the dependent, cancellation and
 pending storage recovery were not observed. Rust still stores typed payloads,
 time points, callback slots, weak flight references and queue vectors, drives
 the endpoint exchange and performs the atomic operations. Its backend
-performs the OAuth controller operations. No OAuth implementation was
-available at this checkout. The locally defined code handles only the
-door's decisions on controller completions. It cannot replace the controller.
+performs the OAuth controller operations. The integrated tree contains separate experimental ports of OAuth
+and engine-origin. Their host adapters still own typed controller,
+flight and engine lifetimes. This overlay calls the reference dependency
+APIs for those objects. No OAuth or Collecting replacement is claimed.
+The local tags describe the door's requests and completions.
 
 The direct Rust example also reads private helper bodies from the reference
 for spend, header classification, diagnostic text and retry policy. Only
@@ -91,8 +240,7 @@ requests mkdir, entropy, exclusive creation, write, sync, close, rename,
 directory sync and error cleanup. It caps the retry cursor and checks the
 512 KiB bound on both read and write. The Unix path uses origin-start's
 unchanged ost_path. Rust retains native objects and translates I/O outcomes.
-The initial checkout did not contain a K implementation of Collecting
-or the auth controller. K directs the opener. The host holds typed stage capabilities.
+K directs the opener. The host holds typed stage capabilities.
 The differential workflow uses the original test World to collect cold,
 retry, inside and retired observations and the stale dispatch refusal.
 Generation, step and queue counts are checked again in the linked run.
@@ -117,7 +265,7 @@ are base 006 (ascii, radix, text), plan types and values (fields and scalar),
 store API (store), engine API (model) and origin-start (path, account,
 refused, launch and run). All thirteen matched their upstream copies. No shared type definition was forked.
 
-The local record encoder covers just three plan Value forms. The local
+The private replay encoder covers three plan Value forms. The local
 lease, ticket and completion tags in shared, sign_in, refresh and work
 describe the door-facing part of the OAuth interface. They do not implement
 OAuth. The startup and pump actions describe the subset of Collecting,
@@ -155,8 +303,8 @@ that module. The original three-arm double-callback failure is described
 above. Negative capability probes and full diagnostics are in the lane
 blocker report.
 
-Literal headers reuse the input. Expansion still needs a draft. Typed plan fields
-are packed once per projection and short outputs can force a second pass.
+Literal headers reuse the input. Expansion still needs a draft. Native account
+projection visits each field once without an intermediate wire packet.
 Tracing adds a file write for each test thread's first successful call to
 each entry point. The mixed suites are unsuitable for timing. The label
 baseline above has a single combined RSS, no independent noise control
@@ -165,9 +313,9 @@ the crate or justify changing shipping Rust.
 
 ## Evidence by file
 
-Nine source files are partial. They run K decision functions and retain
-Rust operations, payloads or portable length limits described per file. The tenth, lib.rs, reexports
-the same Rust API. The five runtime test files and two support files
+Account, headers and product now have K request protocols for all
+their behavior. Six source files retain Rust ownership as detailed in
+the table. The tenth, lib.rs, reexports the same API. The five runtime test files and two support files
 run unchanged in the linked overlay. Three additional cases live inside
 the door module. Only the five Cargo dependency assertions in links.rs
 never enter a door. They remain at rung 0. The [coverage table](coverage.csv)
@@ -182,25 +330,24 @@ have private tests. The original capture still uses the stock dependency.
 
 ## Replay and fault sample
 
-The [check record](evidence.json) includes 255 rows of stock output
-and 301 executable tests on each of native O3, ASan/UBSan, Pilot and
-wasm32. All 39 fixed source changes failed the three-build runner.
-Lean approved 530 sites and retained 169 runtime checks. A separate
-build from a Git archive with empty target and cache directories and a
-clean environment with both Rust tree variables unset reproduced the
-joined source digest. The base comparison accepted the ASCII and text
-files from snapshots 005 and 006 and the radix file from 006. It refused
-individual edits to all three copies and a substitution of radix 005.
-All three shipped files match 006 byte for byte.
+The [check record](evidence.json) includes 257 rows of stock output.
+Lean approved 558 of 727 sites and retained 169 runtime checks. The
+baseline at `40a851e30` had 531 approved and 168 residual. The revised
+suite passed 312 tests on native O3, native ASan/UBSan, Pilot and
+wasm32. All 52 fixed faults failed the three-arm runner. A separate build
+with empty target and cache directories and both Rust tree variables
+unset reproduced the joined source digest. All thirteen vendored
+K files matched the integration tree. The base comparison accepted
+ASCII and text from snapshots 005 and 006 and radix from 006. Prior
+negative checks refused individual edits to all three copies and a
+substitution of radix 005.
 
-The complete check ran from a fresh Git archive of `10a31438a` with
-the pinned Rust root supplied separately. The archive had 41,598 regular
-files. A second inventory found the same paths, sizes, SHA-256 hashes and
-modification times. The driver wrote the evidence and per-test traces to
-the configured build directory. I copied those records here after the run.
-The earlier Linux x86-64 run used compiler update 3. The new results
-use update 4 on macOS arm64. The number of residual checks stayed at
-169 as the number of verification sites grew from 694 to 699.
+The complete check ran from a fresh Git archive of `98ddf7a0f` with
+the pinned Rust root supplied separately. Results and per-test traces
+were written outside that archive. All 49,068 regular files preserved
+their paths, contents, sizes and modification times. The local host uses update 5
+(`91ed8193`) and Rust 1.100.1 on macOS arm64. The Linux review used
+update 3. The macOS review used update 4.
 
 Each of ten generated comparisons runs a million times from a fixed seed.
 The header and projection runs compare public Rust calls including the
@@ -214,13 +361,34 @@ Transport is a host operation. No generated case contacts a remote service.
 
 The [per-file sample](mutation-results.tsv) used kmutate seed 1 with
 40 faults per module. Each worker joined its own copy and ran the
-committed vector replay on wasm32. Of 400 changes, 395 were refused
-and five had [equivalence explanations](mutation-survivors.tsv).
-None timed out. The default check now includes this sample. Adding
-the literal scanner changed which header faults were selected. Two
-equivalent changes in the previous header sample dropped out. A seal
-occupying the entire tail leaves no room for a name, and a capacity
-minimum equal to 16 yields 16 from either branch.
+committed vector replay on wasm32. Of 400 mutations, 394 were refused
+and none timed out. The six [equivalences](mutation-survivors.tsv) concern an
+overlong field name, two header equality guards, two decimal formatting
+flags and an empty grant suffix. The default check compares the exact
+sample with the committed source hashes and outcomes.
+
+During development, two header mutants repeated a request indefinitely.
+One always selected the initial phase. The other kept requesting a
+window at end of input. The original worker runs were stopped. Between
+callbacks, a valid window consumes at least one byte except for a
+bounded number of setup and publication steps. The private driver now
+limits that segment to the value and answer lengths plus 16 steps.
+Both mutations are in the fixed suite. The account sample also exposed
+a premature suffix write. The test now checks the buffer before and
+after the name loan.
+
+I also tried six changes individually in scratch copies with
+`python3 -B oracle/mutate.py`. All compiled and failed a wasm32 test.
+These are spot checks outside the reported sample.
+
+| Change | First failing test |
+|---|---|
+| Reject nine-byte names | test_ad_project_refusal |
+| Expose the subject for state 2 instead of state 1 | test_ad_project_order |
+| Request the header in place of the name in a refusal | test_ad_108 |
+| Reject the last exact-size seal window | test_ad_resume_after_growth |
+| Copy height into the font word | test_ad_open_slot |
+| Invert the launch result | test_ad_launch_routes |
 
 Earlier samples found missing checks for invalid continuations,
 a second flight, short arrays and an unknown failure tag. A new header
@@ -251,16 +419,16 @@ state_name	8	2293625	1161083	9000000
 ## Update 3 follow-up
 
 The joined source passed the compiler name check with no duplicates.
-The production nonliteral eq_at sites now compare the seal, a grant name and a declared source name.
+At update 3 the nonliteral eq_at sites compared the seal, a grant name
+and a declared source name. The wide seal now uses base_compare.
 The pinned compiler handles nonliteral needles. The growth and refusal
 tests now also cover unequal bytes and a short remaining prefix. Fixed locals in the replay stay within 512 elements. There are no
 production floating-point computations, stored arenas or signed i64 slices.
 The first negative-control run exercised 67 early returns. Each failed a
 previously successful Rust example or test with the injected error.
 
-The product invocation now has a three-word frame. It transfers session
-and epoch to the open operation, builds a fresh draw provider and platform,
-and selects terminal error or row-pair installation. A counted platform
+The update 3 product invocation used a three-word frame. The new frame
+also preserves all three viewport words and row-pair support. A counted platform
 factory observes two real launches, one per epoch, using the original plan.
 
 ## Shared store
@@ -335,10 +503,14 @@ literal windows in K and reuses the original allocation. The native
 comparison checks every returned byte and that no provider ran. Three
 more cases move the delimiter across a 1 MiB window boundary.
 
-Expansion with handles, the number of headers and account projection
-still have u32 limits. The full packet comparisons cover three readers
-with names one byte below and exactly at 16 MiB. Truncated packets
-isolate the high length byte in the portable suite.
+Real handle-bearing values of 2 and 4 GiB each grow by one byte.
+The check compares every byte, the header name and exactly one grant
+and read. The 4 GiB literal also serves as a signed-in and signed-out
+subject. The wide list and answer tests initialize cursors
+near 2^32 and exercise the remaining steps on short windows. They do
+not allocate four billion headers. Full names of 16 MiB minus one
+and exactly 16 MiB exercise source and grant lookup and the account
+error. The private packed replay separately isolates the fourth byte.
 
 Three counter comparisons run at each of three initial values in four
 build configurations. K reports exhaustion before mutation. Native Rust
@@ -347,14 +519,14 @@ without debug assertions do not count visits. The profile probe uses
 the exact installed helpers and tests the counter operations in isolation.
 It does not drive an entire door for 2^64 attempts.
 
-## Final integration and timing
+## Update 5 integration and timing
 
-The linked build matched all 255 rows from the unmodified Rust capture.
+The linked build matched all 257 rows from the unmodified Rust capture.
 The door passed 65 cases. All 60 runtime cases had at least one completed
 K call on their named thread. The suite covered 87 door exports including
 worker calls. The Apple account origin dependent passed 43 cases, with 32
 named traces and 83 exports. Three upstream Swift checks were ignored.
-The linked example covered 75 exports. The union reached all 90 door
+The linked example covered 76 exports. The union reached all 90 door
 entries and each of 90 early returns failed its selected control.
 The tables record one completion per entry per thread. They provide no
 frequency counts or attribution of a background worker to one test.
@@ -365,14 +537,14 @@ bytes from one million calls on each side. A paired sample includes the
 FFI boundary on the K side. The peak RSS covers both sides together.
 
 ```
-state_name	0	2418750	1395375	9000000
-state_name	1	3392584	1316584	9000000
-state_name	2	5025958	3920958	9000000
-state_name	3	2396416	1886084	9000000
-state_name	4	3297834	2735250	9000000
-state_name	5	2288250	2021209	9000000
-state_name	6	2314458	1213584	9000000
-state_name	7	2200166	1346834	9000000
-state_name	8	2197959	1214917	9000000
+state_name	0	2462916	1345958	9000000
+state_name	1	5052500	1213083	9000000
+state_name	2	4940875	2600958	9000000
+state_name	3	4843167	2977417	9000000
+state_name	4	2725208	1213834	9000000
+state_name	5	2396208	1345875	9000000
+state_name	6	2396292	1268833	9000000
+state_name	7	2396208	1213375	9000000
+state_name	8	2196542	1213167	9000000
              5914624  maximum resident set size
 ```

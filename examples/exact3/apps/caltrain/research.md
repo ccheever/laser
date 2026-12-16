@@ -12,9 +12,15 @@ The three offers, Unicode columns, empty paragraphs, run boundaries and seeded I
 
 The K state holds operation, request, total and batch remainder. Rust lends the engine and provider and retains the opaque plans, tokens and revisions. Contract compilation, snapshot baking, carrier and engine services still use foreign APIs. Their reference interfaces are vendored separately. The integrated differential and replacement suites use the vendored K data provider with its published libm units. The published K source constant is compared byte for byte with app.contract. Its immutable file offered no mutation sites.
 
-The first combined build failed Lean cutpoint checks in ct_time and base_cbrt. The identical join later passed with the current toolchain. No dependency source changed to accommodate the verifier. The byte ABI requires disjoint runs to be coalesced. Single runs now use a direct loan.
+The first combined build failed Lean cutpoint checks in ct_time and base_cbrt. The identical join later passed with the current toolchain. No dependency source changed to accommodate the verifier. Each loan now holds at most 64 KiB of UTF-8. K continues the calculation in three 64-bit counters. The wide-count test crosses the 32-bit limit using synthetic state. The adapter tests also exercise a split next to a four-byte character.
 
-[Evidence](evidence.json) records compiler `91ed8193ec878057442a32463ff2c33e4a7b57be` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 90 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 10 tests. The check rejected 5 skipped adapter entries and 23 deliberate K faults. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
+[Evidence](evidence.json) records compiler `3214567e49a7c269f30b969994aa3e2fde1541a2` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 94 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 10 tests. The application build approved 98 of 148 Lean sites and retained 50 runtime checks. The integration approved 491/694 sites.
+
+A separate matrix exercises both width and size with positive and negative zero, both infinities, NaN, positive and negative subnormals and an ordinary value. Each pair runs on empty, multibyte, single-character and newline-only text. The matrix checks the two K entries and the adapter independently of the random sample.
+
+The full check rejected 6 skipped entries, one selective Rust substitution and 27 deliberate K faults. The [audit response](AUDIT-RESPONSE.md) describes the delegation controls. The compiler must report a complete entry with exactly the declared test names for both the clean replay and every fault. A failed build or missing test cannot count as detecting a fault.
+
+The [kmutate sample](oracle/kmutate.tsv) is retained from compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. The sample rejected all 40 changes to lib.lsrk. The constant source.lsrk has no sites. The implementation, vectors and K tests replayed by that command are unchanged. No real downstream suite exists for rung 3.
 
 ## Paired measurements
 
@@ -22,11 +28,11 @@ The first combined build failed Lean cutpoint checks in ct_time and base_cbrt. T
 
 | Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| measure | 203.0 | 273.0 | +32.0% | +24.8% to +35.0% | 1.2% | 1 / 336 | 0 / 0 |
-| boot | 63,465,792.0 | 59,036,875.0 | -5.6% | -18.3% to +2.8% | 20.7% | 66,582 / 9,917,193 | 66,171 / 9,905,943 |
+| measure | 204.4 | 273.5 | +29.6% | +18.3% to +33.6% | 2.5% | 1 / 336 | 0 / 0 |
+| boot | 69,318,292.0 | 64,588,000.0 | -2.4% | -11.4% to +13.0% | 25.3% | 66,582 / 9,917,193 | 66,171 / 9,905,943 |
 
 Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
 
-The measure workload passes one mixed Unicode paragraph through the platform trait. Rust already receives validated strings. K checks bytes while scanning for line breaks. Direct lending saves an allocation but does not remove the measured regression. Boot includes plan decoding, engine creation, the root route, draining and presentation, with a URL observation after boot. Both timed arms use the same Rust data service to isolate the app change. The integrated correctness suites additionally replace that service with K. Boot has high control noise and the interval crosses zero. Keep Rust pending a separate profile of decoding and scalar iteration.
+The measure workload passes one mixed Unicode paragraph through the platform trait. Rust already receives validated strings. K checks bytes while scanning for line breaks. Direct lending saves one allocation of 336 bytes. K takes 29.6% longer at the paired median. Boot includes plan decoding, engine creation, the root route, draining and presentation, with a URL observation after boot. Both timed arms use the same Rust data service to isolate the app change. The integrated correctness suites additionally replace that service with K. The median boot time change was −2.4%. The interval spans both directions and the Rust control varied by 25.3%. Keep Rust pending a separate profile of decoding and scalar iteration.
 
 The old before.txt records an earlier development experiment. Its samples are excluded from this comparison.

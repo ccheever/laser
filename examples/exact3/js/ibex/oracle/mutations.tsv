@@ -67,8 +67,8 @@ turn_host	not memory and promise	memory and promise
 turn_host	IbxCallStep.Borrow,ok:	IbxCallStep.Invoke,ok:
 turn_host	return 10	return 9
 turn_host	b"this call has	b"that call has
-local	ids[slot]=0	ids[slot]=1
-local	ids[0]+=1	ids[0]+=2
+local	rows[slot]=IbxPending(id: 0,live: 0)	rows[slot]=IbxPending(id: 0,live: 1)
+local	key=ids[0]+1	key=ids[0]+2
 local	ids[1]!=0 and unsettled	ids[1]!=0 or unsettled
 local	if ok: dst[n+1]=43	if ok: dst[n+1]=45
 host	left>65536	left>=65536
@@ -110,3 +110,67 @@ lib	if end+8>size: return 0	if end+8>=size: return 0
 origins	n>host.len	n>=host.len
 origins	n>keys.len-pos	false
 carrier	replaced and counter[0]==18446744073709551615	replaced and counter[0]==18446744073709551614
+names	return 4294967296+as_u64(row.slot)	return 4294967295+as_u64(row.slot)
+actor	if due[3]!=0: keep=1	if due[3]==0: keep=1
+capsec	usage[4]>4294967295	usage[4]>=4294967295
+response	let word=b"location"	let word=b"locatioo"
+host	dst[level.len+1]=93	dst[level.len+1]=94
+intl	if not retry and object	if retry and object
+lib	if size<end: return 0	if size<end: return 1
+runtime	if at>=available	if at>available
+turn_host	count<2 or not op	count<1 or not op
+web_events	cursor[0]>=end-base	cursor[0]>end-base
+reader	at<4: return IbxRead	at<=4: return IbxRead
+reader	s.len==0: return IbxRead	s.len==1: return IbxRead
+reader	s.len<8: return IbxRead	s.len<=8: return IbxRead
+reader	s[0]!=6: return IbxRead	s[0]!=5: return IbxRead
+reader	depth>64	depth>=64
+reader	op==1 or count.fault	op==3 or count.fault
+reader	!=count.value	==count.value
+reader	if dst.len<size: return 0	if dst.len<=size: return 0
+reader	b"trailing "	b"trailing!"
+reader	used: 8,fault: 3	used: 0,fault: 3
+telemetry	event==1	event==2
+telemetry	after.reused=0	after.reused=1
+telemetry	after.pumps=0	after.pumps=a
+telemetry	after.pumps=a	after.pumps=b
+telemetry	after.charged=b	after.charged=a
+bindings	k==0.0	k==2.0
+bindings	k==1.0	k==0.0
+bindings	group==2	group==3
+bindings	group==3	group==4
+bindings	size>=1000000	size>1000000
+bindings	not searched	searched
+bindings	if found	if not found
+bindings	dst.len<s.len	dst.len<=s.len
+bindings	s.len*256+255	s.len*256+254
+bindings	tag: 4,probe	tag: 5,probe
+bindings	PluralRules	PluralRuleX
+methods	token.len<3	token.len<=3
+methods	token.len>7	token.len>=7
+methods	return gr_method(token)	return 1
+bindings	getRandomValues	getRandomValueX
+bindings	randomUUID	randomUUId
+payloads	total>as_u64(dst.len)	total>=as_u64(dst.len)
+payloads	b"#"	b":"
+payloads	key[j]==35	key[j]==34
+payloads	return j+1	return j
+payloads	stop>available	stop>=available
+payloads	begin+as_u64(count)	begin+as_u64(first)
+payloads	pool[j+old.size]	pool[j]
+payloads	text.len>pool.len-append	text.len>=pool.len-append
+payloads	ok: live==1	ok: live==0
+payloads	if kind==8:	if kind==9:
+payloads	: param shape:	: param shapo:
+payloads	: return shape:	: return shapX:
+local	if not wrap: return 4294967294	if wrap: return 4294967294
+local	else: ids[0]=key	else: ids[0]=0
+carrier	counter[0]=0	counter[0]=1
+local	package.len<6	package.len<=6
+local	needle: b"#", start: 0)<0	needle: b"#", start: 0)<=0
+local	if ids.len!=2: return 4294967295	if ids.len<2: return 4294967295
+telemetry	ibx_meter_increment(after.captures)	after.captures
+telemetry	ibx_meter_increment(after.resets)	after.resets
+telemetry	ibx_meter_increment(after.fallbacks)	after.fallbacks
+telemetry	n==18446744073709551615	n==18446744073709551614
+telemetry	return 0	return 1

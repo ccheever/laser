@@ -3,24 +3,21 @@
 Use the names and file assignments in [GROUPS.tsv](GROUPS.tsv). All
 groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
 The lead is taking unstaffed groups in dependency order. Each group has
-its own coverage table. No shared type requests have arrived.
+its own coverage table. The [publication ledger](shared/history.tsv)
+lists all 43 checks in priority order. The current snapshot includes
+151 matching provider files. Import SwIo from vendor/web/shared/io.lsrk
+when handing a web request to file-host. See checks/web_io_tests.lsrk
+for a read that spans the 4 GiB offset.
 
 See [core/NOTES.md](core/NOTES.md) for the implemented publication,
 name, fault and accounting interfaces. Use fh_names_state for the first
 error latch. The adapter retains the OS error text indicated by its
 return flags. Use fh_name_class for raw leaf and parent byte slices.
-The native import check exercises every shared record. Keep a single
-types.lsrk. The mutable and arena calls still need a join. The root
-check reads your join.txt and invokes your check.sh in scratch.
-
-## Imports on compiler 2f0700f0
-
-The 36 shared records now work as read-only parameters and returns
-of contract-free sibling functions, including on wasm32. No record
-layout or name changed. For edit parameters on records or arenas,
-join the provider and its caller. A named mutable variable must
-receive an edit. Copy a field to a variable and write it back after
-the call. Keep listing every production source in join.txt.
+The native import check exercises every shared record. Keep the frozen
+types.lsrk. Update 6 accepts borrowed records, rows, mutable arenas
+and named operations across the supported call boundaries. Keep existing
+joins for the private helpers. The root check stages sibling modules
+and runs the shared probes in addition to each group's check.
 
 ## Core path and work operations
 
@@ -133,6 +130,254 @@ as a test module. Its byte-state parser works on individual edit
 tokens. The external recorder, action list and prefix search stay in
 Rust.
 
-The integration branch at 3b5476346 contains compiler update 4.
-Freestanding wasm32 now supports the core arena tests too. Use
-`python3 -B checks/wasm.py` for the full history suite.
+The current compiler pin is 3214567e. Run `./check.sh build` for the
+joined native library, shared parity checks, retirement comparison
+when RUST_TREE is available, and optimized wasm32 replay. The full
+`./check.sh` repeats the standalone Rust integrations. Set FH_RESUME=1
+to reuse a matching local input fingerprint and result.
+
+## Shared imports by waiting group
+
+The first adoption is the Names operation frame and its Unlinked and
+Retired journal in src/native/retire.rs. This completes the 145-line
+retirement file. Identity uses header_accept for slot selection.
+Recovery imports resolve_class and resolve_take to select the target
+of a head restatement. It retains the layout with the live Rust
+volume and restores the class on failure. Volume imports sw_slots_length
+from the web provider. Store uses the web-host rate for charges and
+the observe bound. The remaining 39 shared interfaces are published.
+The per-directory NameSession table is ready for the other callers.
+The counts in [SEAMS.tsv](SEAMS.tsv) describe the backlog at discovery.
+They overlap and stay fixed as adoption proceeds. Published means a
+tested K interface is available. Adopted means a production path in the
+joined integration uses it. The coverage ledgers alone count whole files.
+Read [EXPORTS.md](EXPORTS.md) for the module and ownership contract and
+[NEEDS.md](NEEDS.md) for types owned by other crates. In the notes below
+each path is relative to store/file-host. Copy the siblings into one
+module directory before importing them.
+
+### core
+
+In src/native/names.rs use `shared/name_session.lsrk` names_open and names_publish for Names::default and the mutable state of each call. Apply fh_names_state to control and retain the journal when resetting a call. A stop survives until reopen.
+
+### identity
+
+In src/native/kind.rs and src/native/publication.rs use `shared/name_session.lsrk` names_find and names_publish for the Names loan used by legacy_version and collect_ancestors. Keep the same owner across marker and ancestor operations.
+
+### handles
+
+In src/native/retire.rs `handles/directory.lsrk` imports name_next and name_event from `shared/name_ops.lsrk` and name_row from `shared/name_journal.lsrk`. These replace retire, retired_length, carry_unlinked, idle_unlinked, rest_unlinked, carried, swept_sync, unlinked_bytes and retired. The driver performs each requested effect and converts the public reply. In src/native/handles.rs report a successful sync_directory with name_event 4, own false. Never carry names on a failed open or barrier.
+
+### log
+
+In src/native/log.rs borrow the Names control with names_find from `shared/name_session.lsrk` for put, place_floor, seal, witness and close. Use names_publish on error too. A file sync cannot discharge a directory unlink.
+
+### segments
+
+In src/native/segments.rs use `shared/name_ops.lsrk` name_next with the same journal at the two retire sites in replace and drop_segment. A sync before removal consumes the old list even if the removal then fails.
+
+### recovery
+
+In src/native/heads.rs keep put_head and sync_and_witness on one session from `shared/name_session.lsrk` names_find and names_publish. In src/native/open.rs call `shared/name_ops.lsrk` name_event 2 for rest_unlinked at close and 3 for swept_sync. Carry only after a successful directory barrier.
+
+### fill
+
+In src/native/fill.rs use `shared/name_session.lsrk` names_find for the optional operations, without publishing an ordinary failure. In src/native/witness.rs use `shared/name_ops.lsrk` name_event 1 for idle_unlinked and `shared/name_journal.lsrk` name_row for the observed names in witnesses.
+
+### volume
+
+In src/native/volume.rs bind blank to names_open and names_insert in `shared/name_session.lsrk`. In remove, drive `shared/name_ops.lsrk` name_next before forget. Use name_event 5 in held and space. The adapter currently routes those methods through the retirement driver.
+
+### native
+
+In src/native/mod.rs use `shared/name_session.lsrk` names_open for NativeDirectory::names, copying the shared observer tokens and the identity sequence. Use names_insert once per incarnation. Keep the staging directory and active directory distinct until the rename succeeds.
+
+## Other imports by group
+
+These are the original call sites in SEAMS.tsv. The retirement driver now
+accepts file and log arguments by value from its caller. That caller can
+use the new maps without another change to the driver. The other rows
+keep their coverage status until their adapters invoke the shared owners.
+
+### core
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/names.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/native/names.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/names.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/fault.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
+| `src/fault.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
+| `src/fault.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/native/names.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
+| `src/native/names.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/names.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
+| `src/native/names.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
+| `src/native/names.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
+| `src/fault.rs` | [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) | Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload. |
+| `src/fault.rs` | [`shared/observer.lsrk`](shared/observer.lsrk) | Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot. |
+
+### identity
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/publication.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/native/kind.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/kind.rs`, `src/native/publication.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
+| `src/native/publication.rs` | [`shared/ancestors.lsrk`](shared/ancestors.lsrk) | Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent paths and pass depth and PathBuf order to the queue. |
+| `src/native/kind.rs` | [`shared/header_accept.lsrk`](shared/header_accept.lsrk) | identity/header.lsrk uses header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot. |
+
+### disk
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/disk.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/disk.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/disk.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
+| `src/disk.rs` | [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) | Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload. |
+| `src/disk.rs` | [`shared/observer.lsrk`](shared/observer.lsrk) | Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot. |
+| `src/disk.rs` | [`shared/numbered.lsrk`](shared/numbered.lsrk) | Use numbered_insert, numbered_find and numbered_remove for Legacy.numbers. Apply numbered_resize only after a successful length change. |
+
+### handles
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/handles.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/retire.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/handles.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/handles.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/handles.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
+| `src/native/handles.rs`, `src/native/retire.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
+| `src/native/handles.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
+
+### log
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/log.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/log.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/log.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
+
+### segments
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/segments.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/segments.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/segments.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/segments.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
+| `src/native/segments.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/segments.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/segments.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
+| `src/native/segments.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/segments.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/segments.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
+| `src/native/segments.rs` | [`shared/log_call.lsrk`](shared/log_call.lsrk) | Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-log before arming. Dispatch the selected cover, segment or append operation. |
+
+### recovery
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/heads.rs`, `src/native/open.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/open.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/open.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/open.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/open.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/open.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/open.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/heads.rs`, `src/native/open.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/heads.rs`, `src/native/open.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
+| `src/native/open.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
+
+### fill
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/fill.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
+| `src/native/witness.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/witness.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
+| `src/native/witness.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
+| `src/native/witness.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/fill.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
+
+### volume
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/volume.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/volume.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/native/volume.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/volume.rs` | [`shared/entry_map.lsrk`](shared/entry_map.lsrk) | Replace files.get, insert and remove with entry_find, entry_put and entry_forget over FhEntry. Use entry_truncated after a successful length change. Contents tokens index the run or log owner. |
+| `src/native/volume.rs` | [`shared/log_owner.lsrk`](shared/log_owner.lsrk) | Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout. |
+| `src/native/volume.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/native/volume.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
+| `src/native/volume.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
+| `src/native/volume.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
+| `src/native/volume.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/volume.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/volume.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
+| `src/native/volume.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
+| `src/native/volume.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/volume.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
+| `src/native/volume.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/volume.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
+| `src/native/volume.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
+| `src/native/volume.rs` | [`shared/uncovered.lsrk`](shared/uncovered.lsrk) | Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync to clear the set only on a successful covering barrier. |
+| `src/native/volume.rs` | [`shared/unheaded.lsrk`](shared/unheaded.lsrk) | Use unheaded_insert and unheaded_find to retain the run classification until the first header lands. Then call unheaded_remove. |
+
+### native
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/mod.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/mod.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+| `src/native/mod.rs` | [`shared/failure_text.lsrk`](shared/failure_text.lsrk) | Use failure_save for Names::fail with the two save bits from fh_names_state. Keep separate byte loans for the first error and the stop message. Only failure_reset clears the call error. |
+| `src/native/mod.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
+| `src/native/mod.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
+| `src/native/mod.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/native/mod.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
+| `src/native/mod.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
+| `src/native/mod.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/mod.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
+| `src/native/mod.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
+| `src/native/mod.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
+| `src/native/mod.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
+| `src/native/mod.rs` | [`shared/admission.lsrk`](shared/admission.lsrk) | Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider. |
+| `src/native/mod.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
+| `src/native/mod.rs` | [`shared/ancestors.lsrk`](shared/ancestors.lsrk) | Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent paths and pass depth and PathBuf order to the queue. |
+
+### store
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/lib.rs` | [`shared/read_trace.lsrk`](shared/read_trace.lsrk) | Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset. |
+| `src/lib.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
+| `src/lib.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
+| `src/lib.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
+| `src/lib.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/lib.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
+| `src/lib.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
+| `src/lib.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
+| `src/lib.rs` | [`shared/admission.lsrk`](shared/admission.lsrk) | Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider. |
+| `src/lib.rs` | [`shared/made_files.lsrk`](shared/made_files.lsrk) | Use made_file for newly created numbers and made_synced for the release point. On Drop repeat made_next through the end sentinel, including after cleanup errors. |
+| `src/lib.rs` | [`shared/service_cells.lsrk`](shared/service_cells.lsrk) | Use cells_open to bind the service state and request. Publish an accepted batch with cells_measure and an attempted service transition with cells_service, even on refusal. |
+
+### probes
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `powercut/guest.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
+| `powercut/guest.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `powercut/guest.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
+| `powercut/guest.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
+| `powercut/guest.rs`, `powercut/ledger.rs` | [`shared/book.lsrk`](shared/book.lsrk) | Use recording_empty, record_action and record_ack for the action sequence and acknowledged prefix. Keep edits in a companion FhEdit arena and retain an unconfirmed last action across cuts. |
+| `powercut/guest.rs`, `powercut/ledger.rs` | [`shared/recovered_rows.lsrk`](shared/recovered_rows.lsrk) | Use rows_apply for ordered inserts, replacements and deletes. Use rows_equal for the big-endian key and repeated value bytes returned by the guest scan. |
+| `powercut/guest.rs` | [`shared/guest.lsrk`](shared/guest.lsrk) | Use guest_open to bind the decoded command and guest_draw to advance its seed. Drive guest_receipt once per write, flush and recorder reply. |

@@ -63,7 +63,12 @@ fn la_tree_fixture_rollback(edit m: Slice[u64], edit h: Slice[u64], edit c: Slic
 	if removed.row==0 or la_simple_tree_contains(m:, key: root.node): return 17
 	let batch=la_simple_tree_orphan_children(edit m:, edit h:, edit saved: removed)
 	if batch.count!=3 or la_layout_tree_parent(m:, node: last.node).present: return 18
+	if la_simple_tree_restore_removed(edit m:, edit h:, edit saved: removed, edit walk: w): return 25
+	if removed.progress!=3 or removed.row==0 or la_simple_tree_contains(m:, key: root.node): return 26
 	if la_simple_tree_restore_children(edit m:, h:, edit saved: removed): return 19
+	m[4]=8
+	if la_simple_tree_restore_removed(edit m:, edit h:, edit saved: removed, edit walk: w): return 27
+	m[4]=7
 	if not la_simple_tree_restore_removed(edit m:, edit h:, edit saved: removed, edit walk: w): return 20
 	if la_tree_fixture_dump(m:, h:, edit dst:)!=before: return 21
 	var credit: u32=1

@@ -1,0 +1,392 @@
+from "plan_view.lsrk" import web_view_none, web_view_nodes, web_view_regions, web_view_handlers, web_view_valid, web_view_containing_node, web_view_up, web_view_binding, web_view_event, web_view_handler, web_view_parameter, web_view_literal, web_view_str_is, web_view_prop_is, web_view_baked_arm, web_view_first_region
+
+// A plan of three nodes. Node 0 is the root. Region 0 hangs off node 0
+// with arms 0 and 1; region 1 sits in arm 1 with arm 2. Node 1 is in
+// arm 0 and node 2 in arm 2, so both climb to node 0.
+fn plan_nodes(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==24
+	let none=web_view_none()
+	// node 0: type 1, root, bindings [0,1), handlers [0,1)
+	t[0]=1
+	t[1]=none
+	t[2]=none
+	t[3]=0
+	t[4]=0
+	t[5]=1
+	t[6]=0
+	t[7]=1
+	// node 1: text input in arm 0, bindings [1,3), handlers [1,3)
+	t[8]=5
+	t[9]=none
+	t[10]=0
+	t[11]=1
+	t[12]=1
+	t[13]=2
+	t[14]=1
+	t[15]=2
+	// node 2: control in arm 2, bindings [3,4), no handlers
+	t[16]=8
+	t[17]=none
+	t[18]=2
+	t[19]=2
+	t[20]=3
+	t[21]=1
+	t[22]=3
+	t[23]=0
+	return true
+
+fn plan_regions(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==20
+	let none=web_view_none()
+	// region 0: when (0), parent node 0, arms [0,2)
+	t[0]=0
+	t[1]=0
+	t[2]=none
+	t[8]=0
+	t[9]=2
+	// region 1: when (0), in arm 1, arms [2,3)
+	t[10]=0
+	t[11]=none
+	t[12]=1
+	t[18]=2
+	t[19]=1
+	return true
+
+fn plan_arms(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==3
+	t[0]=0
+	t[1]=0
+	t[2]=1
+	return true
+
+// Bindings: 0 tag "option" (literal 0), 1 type "checkbox" (literal 1),
+// 2 value (not a literal), 3 a kind-1 binding of id 15 on node 2.
+fn plan_bindings(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==20
+	t[0]=0
+	t[1]=33
+	t[2]=6
+	t[3]=6
+	t[5]=0
+	t[6]=15
+	t[7]=0
+	t[8]=6
+	t[10]=0
+	t[11]=17
+	t[12]=12
+	t[13]=6
+	t[15]=1
+	t[16]=15
+	t[17]=0
+	t[18]=6
+	return true
+
+// Handlers: 0 navigate to action 0, 1 input to action 1, 2 change to
+// action 1 with one authored argument.
+fn plan_handlers(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==12
+	t[0]=13
+	t[1]=0
+	t[4]=37
+	t[5]=1
+	t[8]=1
+	t[9]=1
+	t[11]=1
+	return true
+
+// Actions 0 and 1 each take one parameter.
+fn plan_actions(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==10
+	t[1]=0
+	t[2]=1
+	t[6]=1
+	t[7]=1
+	return true
+
+const CODE: Slice[u8]=b"\x02\x01\x00\x00\x00\x28\x02\x00\x00\x00\x00\x28\x06\x00\x00\x00\x00\x28"
+const TEXT: Slice[u8]=b"optioncheckbox"
+
+fn plan_strs(edit t: Slice[u32]) -> bool:
+	facets no_gc
+	requires t.len==4
+	t[0]=0
+	t[1]=6
+	t[2]=6
+	t[3]=8
+	return true
+
+pub fn test_web_view_valid() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var handlers: FixedArray[u32,12]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()): return false
+	if not plan_arms(edit t: arms.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice()) or not plan_actions(edit t: actions.as_mut_slice()): return false
+	if web_view_nodes(nodes: nodes.as_slice())!=3 or web_view_regions(regions: regions.as_slice())!=2: return false
+	if web_view_handlers(handlers: handlers.as_slice())!=3: return false
+	if not web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	// A partial row, an arm past the table and a handler span one past
+	// the end are each refused; the span that ends exactly at the end is not.
+	if web_view_valid(nodes: nodes.as_slice().take(23), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	arms[2]=2
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	arms[2]=1
+	nodes[23]=1
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	nodes[23]=0
+	// A node's parent is a node: node 2 is in range though past the
+	// region count; node 3 is not.
+	nodes[9]=2
+	if not web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	nodes[9]=3
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	nodes[9]=web_view_none()
+	nodes[22]=3
+	if not web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	handlers[9]=2
+	return not web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice())
+
+pub fn test_web_view_path() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()) or not plan_arms(edit t: arms.as_mut_slice()): return false
+	let none=web_view_none()
+	if web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: none, arm: 2)!=0: return false
+	if web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: 1, arm: 2)!=1: return false
+	if web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: none, arm: none)!=none: return false
+	if web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: none, arm: 3)!=none: return false
+	if web_view_up(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 2)!=0: return false
+	if web_view_up(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 1)!=0: return false
+	if web_view_up(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 0)!=none: return false
+	if web_view_up(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 3)!=none: return false
+	// A region chain that loops ends at the bound instead of running on.
+	regions[12]=2
+	return web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: none, arm: 2)==none
+
+pub fn test_web_view_lookup() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var handlers: FixedArray[u32,12]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	var strs: FixedArray[u32,4]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice()) or not plan_actions(edit t: actions.as_mut_slice()) or not plan_strs(edit t: strs.as_mut_slice()): return false
+	let none=web_view_none()
+	let n=nodes.as_slice()
+	let b=bindings.as_slice()
+	let h=handlers.as_slice()
+	let a=actions.as_slice()
+	let s=strs.as_slice()
+	let no_inputs=empty.as_slice().take(0)
+	if web_view_binding(nodes: n, bindings: b, site: 1, kind: 0, id: 15)!=1: return false
+	if web_view_binding(nodes: n, bindings: b, site: 1, kind: 0, id: 17)!=2: return false
+	if web_view_binding(nodes: n, bindings: b, site: 1, kind: 0, id: 33)!=none: return false
+	if web_view_binding(nodes: n, bindings: b, site: 2, kind: 0, id: 15)!=none: return false
+	if web_view_binding(nodes: n, bindings: b, site: 2, kind: 1, id: 15)!=3: return false
+	if web_view_binding(nodes: n, bindings: b, site: 3, kind: 0, id: 15)!=none: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: no_inputs, site: 1, event: 37)!=1: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: no_inputs, site: 1, event: 1)!=2: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: no_inputs, site: 0, event: 37)!=none: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: no_inputs, site: 2, event: 37)!=none: return false
+	// A route input reads as a press.
+	inputs[0]=1
+	if web_view_event(handlers: h, inputs: inputs.as_slice(), h: 1)!=0: return false
+	if web_view_event(handlers: h, inputs: inputs.as_slice(), h: 2)!=1: return false
+	if web_view_event(handlers: h, inputs: no_inputs, h: 3)!=none: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: inputs.as_slice(), site: 1, event: 37)!=none: return false
+	if web_view_handler(nodes: n, handlers: h, inputs: inputs.as_slice(), site: 1, event: 0)!=1: return false
+	// The parameter after the authored arguments, at and past the action's
+	// parameter count.
+	if web_view_parameter(handlers: h, actions: a, h: 1, offset: 0)!=0: return false
+	if web_view_parameter(handlers: h, actions: a, h: 1, offset: 1)!=none: return false
+	if web_view_parameter(handlers: h, actions: a, h: 2, offset: 0)!=none: return false
+	if web_view_parameter(handlers: h, actions: a, h: 0, offset: 0)!=0: return false
+	if web_view_parameter(handlers: h, actions: a, h: 3, offset: 0)!=none: return false
+	if web_view_parameter(handlers: h, actions: a, h: 1, offset: none)!=none: return false
+	// Literals: exactly Str(id), Return.
+	if web_view_literal(bindings: b, code: CODE, b: 0)!=0: return false
+	if web_view_literal(bindings: b, code: CODE, b: 1)!=1: return false
+	if web_view_literal(bindings: b, code: CODE, b: 2)!=none: return false
+	if web_view_literal(bindings: b, code: CODE.take(17), b: 2)!=none: return false
+	if web_view_literal(bindings: b, code: CODE, b: 4)!=none: return false
+	if not web_view_str_is(strs: s, text: TEXT, id: 1, want: b"checkbox"): return false
+	if web_view_str_is(strs: s, text: TEXT, id: 1, want: b"checkbo"): return false
+	if web_view_str_is(strs: s, text: TEXT.take(13), id: 1, want: b"checkbox"): return false
+	if web_view_str_is(strs: s, text: TEXT, id: 2, want: b""): return false
+	if not web_view_prop_is(nodes: n, bindings: b, strs: s, code: CODE, text: TEXT, site: 1, id: 15, want: b"checkbox"): return false
+	if web_view_prop_is(nodes: n, bindings: b, strs: s, code: CODE, text: TEXT, site: 1, id: 15, want: b"switch"): return false
+	if not web_view_prop_is(nodes: n, bindings: b, strs: s, code: CODE, text: TEXT, site: 0, id: 33, want: b"option"): return false
+	return not web_view_prop_is(nodes: n, bindings: b, strs: s, code: CODE, text: TEXT, site: 1, id: 17, want: b"")
+
+pub fn test_web_view_children() -> bool:
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var baked: FixedArray[u32,2]=fixed_new()
+	var component: FixedArray[u8,2]=fixed_new()
+	if not plan_regions(edit t: regions.as_mut_slice()) or not plan_arms(edit t: arms.as_mut_slice()): return false
+	let none=web_view_none()
+	baked[0]=none
+	baked[1]=none
+	let r=regions.as_slice()
+	let a=arms.as_slice()
+	if not web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice(), arm: 1): return false
+	if web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none)!=0: return false
+	if web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: none, arm: 1)!=1: return false
+	if web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: none, arm: 0)!=none: return false
+	if web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice().take(1), parent: 0, arm: none)!=none: return false
+	// Region 0 baked to its first arm: arm 0 stays live, arm 1 and its
+	// children drop out.
+	baked[0]=0
+	if not web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice(), arm: 0): return false
+	if web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice(), arm: 1): return false
+	if web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: none, arm: 1)!=none: return false
+	// An ordinal at the arm count names no arm.
+	baked[0]=2
+	if web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice(), arm: 0): return false
+	if web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice(), arm: 3): return false
+	if web_view_baked_arm(regions: r, arms: a, baked: baked.as_slice().take(0), arm: 2): return false
+	// A component region is not a child.
+	baked[0]=none
+	component[0]=1
+	return web_view_first_region(regions: r, arms: a, baked: baked.as_slice(), component: component.as_slice(), parent: 0, arm: none)==none
+
+// A binding whose code starts like a literal but runs on is not one.
+pub fn test_web_view_literal_span() -> bool:
+	var bindings: FixedArray[u32,20]=fixed_new()
+	if not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	bindings[3]=12
+	if web_view_literal(bindings: bindings.as_slice(), code: CODE, b: 0)!=web_view_none(): return false
+	bindings[3]=5
+	if web_view_literal(bindings: bindings.as_slice(), code: CODE, b: 0)!=web_view_none(): return false
+	bindings[3]=6
+	return web_view_literal(bindings: bindings.as_slice(), code: CODE, b: 0)==0
+
+// Each table refused on its own: partial rows of bindings, handlers and
+// actions, a node's binding span, a region's parent node, its arm and
+// its arm span.
+pub fn test_web_view_valid_tables() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var handlers: FixedArray[u32,12]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()): return false
+	if not plan_arms(edit t: arms.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice()) or not plan_actions(edit t: actions.as_mut_slice()): return false
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(19), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice().take(11), actions: actions.as_slice()): return false
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice().take(9)): return false
+	nodes[21]=2
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	nodes[21]=1
+	regions[1]=3
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	regions[1]=0
+	regions[12]=3
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	regions[12]=1
+	regions[9]=4
+	if web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice()): return false
+	regions[9]=2
+	return web_view_valid(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), actions: actions.as_slice())
+
+// The queries refuse references outside an unchecked view rather than
+// reading past a table.
+pub fn test_web_view_unchecked() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var handlers: FixedArray[u32,12]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var baked: FixedArray[u32,2]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()): return false
+	if not plan_arms(edit t: arms.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice()) or not plan_actions(edit t: actions.as_mut_slice()): return false
+	let none=web_view_none()
+	// An arm whose region is past the table ends the climb.
+	arms[2]=2
+	if web_view_containing_node(regions: regions.as_slice(), arms: arms.as_slice(), parent: none, arm: 2)!=none: return false
+	arms[2]=1
+	// A binding or handler span past its table finds nothing.
+	nodes[13]=9
+	if web_view_binding(nodes: nodes.as_slice(), bindings: bindings.as_slice(), site: 1, kind: 0, id: 15)!=none: return false
+	nodes[13]=2
+	nodes[15]=9
+	if web_view_handler(nodes: nodes.as_slice(), handlers: handlers.as_slice(), inputs: empty.as_slice().take(0), site: 1, event: 37)!=none: return false
+	nodes[15]=2
+	if web_view_handler(nodes: nodes.as_slice(), handlers: handlers.as_slice(), inputs: empty.as_slice().take(0), site: 3, event: 37)!=none: return false
+	// A handler's action past the table, and an offset that would wrap.
+	handlers[5]=2
+	if web_view_parameter(handlers: handlers.as_slice(), actions: actions.as_slice(), h: 1, offset: 0)!=none: return false
+	handlers[5]=1
+	if web_view_parameter(handlers: handlers.as_slice(), actions: actions.as_slice(), h: 2, offset: none)!=none: return false
+	// baked shorter than the region table bakes nothing for the rest.
+	baked[0]=none
+	return not web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice().take(1), arm: 2) and web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice().take(1), arm: 1)
+
+// Literals at the end of the code, a four-byte id, an empty string at
+// the end of the text, and a node without the property.
+pub fn test_web_view_literal_edges() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var strs: FixedArray[u32,6]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice()): return false
+	let none=web_view_none()
+	let b=bindings.as_slice()
+	if web_view_literal(bindings: b, code: CODE.take(5), b: 1)!=none: return false
+	if web_view_literal(bindings: b, code: CODE.take(12), b: 0)!=0: return false
+	if web_view_literal(bindings: b, code: b"\x02\x04\x03\x02\x01\x28", b: 1)!=16909060: return false
+	strs[0]=0
+	strs[1]=6
+	strs[2]=6
+	strs[3]=8
+	strs[4]=14
+	strs[5]=0
+	if not web_view_str_is(strs: strs.as_slice(), text: TEXT, id: 2, want: b""): return false
+	if web_view_str_is(strs: strs.as_slice(), text: TEXT.take(13), id: 2, want: b""): return false
+	return not web_view_prop_is(nodes: nodes.as_slice(), bindings: b, strs: strs.as_slice(), code: CODE, text: TEXT, site: 2, id: 33, want: b"")
+
+// A trailing partial row is refused even when every reference still
+// lands; a literal cut short after a nonzero offset; a baked table longer
+// than the regions; an arm the region's span does not cover.
+pub fn test_web_view_partial_rows() -> bool:
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	var bindings: FixedArray[u32,21]=fixed_new()
+	var handlers: FixedArray[u32,13]=fixed_new()
+	var actions: FixedArray[u32,11]=fixed_new()
+	var baked: FixedArray[u32,3]=fixed_new()
+	if not plan_nodes(edit t: nodes.as_mut_slice()) or not plan_regions(edit t: regions.as_mut_slice()): return false
+	if not plan_arms(edit t: arms.as_mut_slice()) or not plan_bindings(edit t: bindings.as_mut_slice().take_mut(20)): return false
+	if not plan_handlers(edit t: handlers.as_mut_slice().take_mut(12)) or not plan_actions(edit t: actions.as_mut_slice().take_mut(10)): return false
+	let n=nodes.as_slice()
+	if not web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice().take(12), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice().take(12), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice(), actions: actions.as_slice().take(10)): return false
+	if web_view_valid(nodes: n, regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice().take(20), handlers: handlers.as_slice().take(12), actions: actions.as_slice()): return false
+	if web_view_literal(bindings: bindings.as_slice(), code: CODE.take(11), b: 0)!=web_view_none(): return false
+	let none=web_view_none()
+	baked[0]=none
+	baked[1]=none
+	baked[2]=none
+	arms[2]=2
+	if web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), arm: 2): return false
+	arms[2]=0
+	baked[0]=2
+	return not web_view_baked_arm(regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), arm: 2)

@@ -74,6 +74,8 @@ pub fn emit() {
         drive_scope: None,
     };
     let tmp = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    open_results(tmp.path());
     println!("pub fn test_sec_probes() -> bool:\n\tfacets no_gc");
     for linux in [false, true] {
         for configured in [false, true] {
@@ -143,24 +145,46 @@ pub fn emit() {
             bytes(&event.target_hash)
         );
     }
-    for (a, b) in [(2, 2), (1, 2), (1, 1), (0, 0)] {
+    for (a, b) in [(2, 2), (1, 2), (1, 1), (0, 1), (1, 0), (0, 0)] {
         for (index, kind) in [a, b].into_iter().enumerate() {
             let p = dir.join(format!("secrets.slot{index}.json"));
             if kind == 1 {
                 fs::write(&p, b"{torn-json").unwrap();
             }
             if kind == 0 {
-                fs::remove_file(p).unwrap();
+                if p.exists() { fs::remove_file(p).unwrap(); }
             }
         }
         let code = match fb.read(&key) {
             Ok(Some(v)) if v == "v2" => 0,
             Ok(Some(v)) if v == "v1" => 1,
             Ok(None) => 2,
-            Err(SecretStoreError::Corrupted { .. }) => 3,
+            Err(SecretStoreError::Corrupted { reason }) if reason == "both checksummed secret slots are corrupted" => 3,
             _ => panic!(),
         };
         println!("\tif sec_latest(a: {a},b: {b},first: 2,second: 1)!={code}: return false");
     }
     println!("\treturn true");
+}
+
+#[cfg(unix)]
+fn open_results(tmp: &std::path::Path) {
+    let dir = tmp.join("link");
+    let store = JournaledFileFallback::open(dir.clone()).unwrap();
+    let slot = dir.join("secrets.slot1.json");
+    let outside = tmp.join("outside.txt");
+    fs::write(&outside, b"outside").unwrap();
+    println!("pub fn test_sec_slot_open() -> bool:\n\tfacets no_gc");
+    assert_eq!(store.read("k").unwrap(), None);
+    println!("\tif sec_open_read(missing: true,looped: false,failed: true,regular: false)!=1: return false");
+    std::os::unix::fs::symlink(&outside, &slot).unwrap();
+    let error = store.write("k", Some("v")).unwrap_err();
+    assert!(matches!(error, SecretStoreError::SymlinkRefused {path} if path==slot));
+    assert_eq!(fs::read(&outside).unwrap(), b"outside");
+    println!("\tif sec_open_read(missing: false,looped: true,failed: true,regular: false)!=2: return false");
+    fs::remove_file(&slot).unwrap();
+    fs::create_dir(&slot).unwrap();
+    let error = store.read("k").unwrap_err();
+    assert!(matches!(error, SecretStoreError::Io {message} if message.ends_with("is not a regular file")));
+    println!("\treturn sec_open_read(missing: false,looped: false,failed: false,regular: false)==4");
 }

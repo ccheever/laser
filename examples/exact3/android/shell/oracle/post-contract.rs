@@ -63,6 +63,40 @@ fn main() {
             assert_eq!(stock, candidate);
         }
     }
+    // finish_batch accepts text that a fresh push would refuse. A UTF-8
+    // scalar can straddle two K page loans in the same returned command.
+    macro_rules! text_roundtrip {
+        ($m:ident) => {{
+            let q = $m::PostInbox::new();
+            let mut out = Vec::new();
+            let mut statuses = Vec::new();
+            for (i, length) in [0, 1, 65535, 65536, 65537].into_iter().enumerate() {
+                statuses.push(q.try_push(i as u64, "x".repeat(length).into_boxed_str()));
+            }
+            q.take_batch(&mut out);
+            let first = std::mem::take(&mut out);
+            let text = format!("{}🦀{}é", "a".repeat(65535), "b".repeat(65532));
+            q.finish_batch(vec![(u64::MAX, text.into_boxed_str())], false);
+            q.take_batch(&mut out);
+            (statuses, first, out)
+        }};
+    }
+    assert_eq!(text_roundtrip!(stock), text_roundtrip!(candidate));
+    macro_rules! wrap_growth {
+        ($m:ident) => {{
+            let q=$m::PostInbox::new();
+            for i in 0..126 { assert!(q.push(i,"x".into())); }
+            q.take_batch(&mut Vec::new());
+            q.finish_batch(Vec::new(),false);
+            for i in 0..6 { assert!(q.push(i+800,format!("new {i}").into())); }
+            let failed=catch_unwind(AssertUnwindSafe(||q.finish_batch(
+                (0..128).map(|i|(i,format!("tail {i}").into())).collect(),false))).is_err();
+            let mut out=Vec::new();
+            q.take_batch(&mut out);
+            (failed,out)
+        }};
+    }
+    assert_eq!(wrap_growth!(stock),wrap_growth!(candidate));
     let expected = run!(stock);
     let actual = run!(candidate);
     std::panic::set_hook(prior);

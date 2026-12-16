@@ -62,4 +62,8 @@ pub fn probe_dimension() {
         emit(Dimension::Env(Edge::Top, v));
     }
     emit(Dimension::Env(Edge::Top, f32::INFINITY));
+    for p in [f32::INFINITY, f32::NEG_INFINITY, f32::MAX, -f32::MAX] {
+        emit(Dimension::Calc(p, -0.0));
+        emit(Dimension::Calc(p, 7.25));
+    }
 }

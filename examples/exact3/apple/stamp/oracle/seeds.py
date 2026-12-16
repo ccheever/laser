@@ -19,7 +19,13 @@ seeds={
 }
 def seeded(root,work,laser):
     checks=[]
-    for name,(before,after) in seeds.items():
+    # M9 from the independent audit. Mutate the implementation only.
+    browser='if ast_eq(a: key,b: b"webBrowser") and ast_eq(a: value,b: b"false"): return 0'
+    extra=('classify',(browser,browser.replace('b"false"','b"true"')))
+    first='let n=bindings.len/3\n  for i in 0..<n:'
+    skip=('gesture',(first,first.replace('0..<n','1..<n')))
+    overflow=('fs_confined',('total=total+%sizes[i]','total=total+sizes[i]'))
+    for name,(before,after) in [*seeds.items(),extra,skip,overflow]:
         path=work/f'mutant_{name}.lsrk'
         subprocess.run([sys.executable,'oracle/replay.py',path,root/'oracle/vectors.tsv'],env=dict(os.environ,AST_ONLY=name),check=True)
         src=path.read_text()

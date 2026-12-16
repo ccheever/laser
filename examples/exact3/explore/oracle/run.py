@@ -24,6 +24,10 @@ def run(*cmd, refuse=False, **kw):
         raise RuntimeError(results['commands'][-1])
     return p.stdout
 
+def faults():
+    # Committed K transcripts of the model's seeded faults (explore only).
+    p=Path('oracle/faults.txt')
+    return p.read_text() if p.exists() else ''
 def source():
     return '\n'.join(Path(f).read_text() for f in Path('oracle/order').read_text().splitlines())
 def compile_k(src):
@@ -43,10 +47,33 @@ def wasm(tests):
     run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'vectors.wasm')
     return int(run('node',Path(__file__).with_name('wasm.js'),work/'vectors.wasm'))
 
+def vendored():
+    # Every vendored file is a byte copy of the published port in this
+    # checkout, or of a published base snapshot (R13); otherwise fail.
+    exact3=Path(__file__).resolve().parents[2]
+    homes={'model':exact3/'model','wire':exact3/'engine'/'wire'}
+    found={}
+    for f in sorted(Path('vendor').rglob('*.lsrk')):
+        kind=f.parent.name
+        if kind=='base':
+            snaps=sorted(s.parent.name for s in (exact3/'base'/'snapshot').glob('*/'+f.name) if s.read_bytes()==f.read_bytes())
+            newest=sorted(d.name for d in (exact3/'base'/'snapshot').iterdir() if d.is_dir())[-1]
+            if newest not in snaps:
+                raise SystemExit(f'{f} is not the newest base snapshot {newest}: matches {snaps}')
+            found[str(f)]='base snapshot '+','.join(snaps)
+        else:
+            published=homes[kind]/f.name
+            if not published.exists() or published.read_bytes()!=f.read_bytes():
+                raise SystemExit(f'{f} differs from the published {display(str(published))}')
+            found[str(f)]='published '+str(published.relative_to(exact3))
+    return found
+
 def main():
     group('oracle')
     if mode in ('check','record'):
         (work/'evidence.json').unlink(missing_ok=True)
+    results['vendor']=vendored()
+    print('vendor',results['vendor'],flush=True)
     raw=source()
     src=work/(name+'.lsrk')
     src.write_text(raw)
@@ -55,7 +82,7 @@ def main():
     if mode=='k-only':
         compile_k(src)
         tests=work/'vectors.lsrk'
-        tests.write_text(raw+'\n'+snapshot.read_text())
+        tests.write_text(raw+'\n'+snapshot.read_text()+'\n'+faults())
         print(audit(tests.read_text()),flush=True)
         three=json.loads(run(laser,'test',tests,'--json'))
         assert three['ok'] and set(three['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -101,6 +128,11 @@ def main():
         os.environ['WIRE_DOOR']=str(wire)
         os.environ['GOLDEN']=str(rust/'model/golden/mutation.schedule')
         os.environ["ORIGINAL_CLI"]=str(rust/"explore/src/main.rs")
+        # The `mutants` report parser, cut from the Rust CLI as probes.py does.
+        cli=(rust/'explore/src/main.rs').read_text()
+        ref=work/'mutants_ref.rs'
+        ref.write_text('pub fn mutants(text:&str)->Result<(String,u8),String>{\n'+cli[cli.index('            let start = text'):cli.index('        _ => Err("Use model')])
+        os.environ['MUTANTS_REF']=str(ref)
         os.environ["CARGO_MANIFEST_DIR"]=str(rust/"explore")
     rustc('oracle/main.rs',work/'oracle',not actor)
     vectors=(Path('oracle/replay.lsrk').read_text() if Path('oracle/replay.lsrk').exists() else '')+'\n'+run(work/'oracle')
@@ -112,6 +144,11 @@ def main():
         snapshot.write_text(vectors)
     assert snapshot.read_text()==vectors,'Rust vector drift'
     results.update(vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),cases=vectors.count('pub fn test_'))
+    extra=faults()
+    if extra:
+        # Regenerated from Rust and compared in rung 3 (oracle/model_tests.py).
+        results['faults']=dict(sha256=hashlib.sha256(extra.encode()).hexdigest(),cases=extra.count('pub fn test_'))
+        vectors+='\n'+extra
     group('rung1')
     results['source_sha256']=hashlib.sha256(raw.encode()).hexdigest()
     proof=json.loads(run(laser,'verify',src,'--lean','--json'))
@@ -131,8 +168,10 @@ def main():
         old,new,*selected=line.split('\t')
         assert old in raw,old
         mutant=work/'mutant.lsrk'
-        parts=re.split(r'(?=^pub fn test_)',vectors,flags=re.M)
-        subset=parts[0]+''.join(f for f in parts[1:] if not selected or any(f.startswith('pub fn test_'+k+'(') for k in selected))
+        # Keep every helper definition; drop only the unselected tests.
+        parts=re.split(r'(?=^(?:pub )?(?:fn|const|record|sum|owner) )',vectors,flags=re.M)
+        subset=''.join(f for f in parts if not selected or not f.startswith('pub fn test_')
+                       or any(f.startswith('pub fn test_'+k+'(') for k in selected))
         mutant.write_text(raw.replace(old,new,1)+'\n'+subset)
         failed=json.loads(run(laser,'test',mutant,'--json',refuse=True))
         assert failed['failed']>0,line
@@ -147,6 +186,12 @@ def main():
     group('rung3')
     print(run(sys.executable,Path(__file__).with_name('integrate.py')))
     results.update(json.loads((work/'integration.json').read_text()))
+    if extra:
+        fresh=(work/'faults.txt').read_text() if (work/'faults.txt').exists() else None
+        results['faults_regenerated_equal']=fresh==extra
+        if mode=='check' and fresh!=extra:
+            (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+            raise SystemExit('Rust transcript drift: oracle/faults.txt differs from '+display(str(work/'faults.txt')))
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Evidence:',work/'evidence.json',flush=True)
     if any(not value.get('passed') or value.get('exit') for value in evidence.get('rung3',{}).values() if isinstance(value,dict)):

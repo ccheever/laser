@@ -85,4 +85,38 @@ def patch(data,replace):
             _=>unreachable!()
         }
 ''')
+    data=replace(data,'        let holder = self.holders.remove(&token)?;', '    pub fn insets(', """        let roles=self.roles(token);
+        let mut holder=None;
+        let mut op=ash::ash_destroy(0,roles,false).unwrap();
+        loop {
+            match op {
+                0=>return None,
+                1=>holder=self.holders.remove(&token),
+                2=>self.created=None,
+                3=>self.window=None,
+                4=>return Some(self.main.surface_destroyed(&holder.unwrap().id,at_ns)),
+                _=>unreachable!()
+            }
+            op=ash::ash_destroy(op,roles,holder.is_some()).unwrap();
+        }
+    }
+
+""")
+    data=replace(data,'    insets_observed: bool,','\n}', '    surface: ash::AshSurface,')
+    data=replace(data,'            insets_observed: false,','            reported: RawViewFacts', """            surface: {
+                let mut state=ash::AshSurface{width:0,height:0,observed:false};
+                ash::ash_surface(&mut state,0,0,0).unwrap();
+                state
+            },
+""")
+    data=data.replace('self.last_accepted_extent=holder.extent;', 'ash::ash_surface(&mut self.surface,1,holder.extent[0],holder.extent[1]).unwrap();')
+    data=data.replace('self.last_accepted_extent;', '[self.surface.width,self.surface.height];')
+    data=data.replace('self.insets_observed=true;', 'ash::ash_surface(&mut self.surface,2,0,0).unwrap();')
+    data=data.replace('self.insets_observed = true;', 'ash::ash_surface(&mut self.surface,2,0,0).unwrap();')
+    data=data.replace('self.insets_observed','self.surface.observed')
+    data=data.replace('for token in [self.created, self.window].into_iter().flatten() {', """let (staged,live)=(self.created,self.window);
+        let mut cursor=0;
+        loop {
+            cursor=ash::ash_visit(cursor,staged.is_some(),live.is_some()).unwrap();
+            let token=match cursor {1=>staged.unwrap(),2=>live.unwrap(),0=>break,_=>unreachable!()};""")
     return data

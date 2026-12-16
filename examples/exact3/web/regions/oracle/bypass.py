@@ -13,7 +13,30 @@ def extra(root):
     # publication can consume a false result without changing its bytes.
     start=code.index("let needs_cover")
     statement=code[start:code.index(";",start)+1]
+    def segment(first,last):
+        begin=code.index(first)
+        return code[begin:code.index(last,begin)]
+    declarations=segment("let mut query_shells","let prelude =")
+    insert=segment("query_shells.insert" if "query_shells.insert" in code else "query_shells.push","        }\n        if let Some(mut code)")
+    rewrite=segment("if !query_shells.is_empty()", "if !cold_documents")
+    paths=segment("let paths = if literal_build" if "let paths = if literal_build" in code else "let (store,rows)=super::string_pairs(&templates)", "let view = view_for")
     file.write_text(code+"""
+#[cfg(test)]
+pub(super) fn manifest_cases(plan:&Plan,literal_build:bool)->Result<(String,Vec<u8>,u32),String>{
+    let templates=BTreeMap::from([("a","aa"),("b","bb")]);
+    """+paths+"""
+    let mut manifest_rows=0;
+    let files=&mut Files::from([("routes.json".to_string(),br#"[{"pattern":"/","status":200},{"pattern":"/b","redirect":"a"},{"pattern":"/b","status":null}]"#.to_vec())]);
+    """+declarations+"""
+    let docs=[("/".to_owned(),"i".to_owned()),("/b".to_owned(),"j".to_owned())];
+    for (url,file) in &docs {
+        let shell=format!("shell/{file}");
+        """+insert+"""
+    }
+    """+rewrite+"""
+    Ok((paths,files["routes.json"].clone(),manifest_rows))
+}
+
 #[cfg(test)]
 pub(super) fn cover_cases(plan:&Plan,census:&Census)->Vec<bool>{
     struct Entry {covered:bool}
@@ -75,7 +98,8 @@ pub static HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(
         used=set()
         for file in [*root.glob("*.rs"),*(root/"regions").glob("*.rs")]:
             used.update(re.findall(r"regions_k::(web_\w+)\(",file.read_text()))
-        assert used and used.issubset(names)
+        api.check_bindings(used)
+        assert used.issubset(names)
         probe=(Path("oracle/harvest.rs").read_text().replace("#[test]","")+"""
 #[test]
 fn region_bypass_probe(){
@@ -132,7 +156,7 @@ fn region_bypass_probe(){
                 return "unchanged"
             assert compare(0)=="unchanged"
             cmd=[binary,"regions::","--skip","region_bypass_probe","--skip","web_regions_extra","--skip","web_regions_value_stream",
-                 "--test-threads=2","--nocapture"]
+                 "--test-threads=1","--nocapture"]
             def scoped(seed):
                 return subprocess.run(cmd,cwd=api.tree/"web",env=dict(os.environ,REGION_SKIP=str(seed)),
                                       text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -155,7 +179,7 @@ fn region_bypass_probe(){
             stream=api.suite("value-stream",["-p","exact-static-web","--lib","web_regions_value_stream"],
                              REGION_OUTPUT=str(tmp/"stream"),**args)
             assert not stream["code"] and stream["passed"]==1
-            stream["entries"]=["quote_rows","continuation_declaration","loader"]
+            stream["entries"]=["quote_rows","continuation_declaration","loader","region_settled"]
             stream["compared_per_entry"]=int((tmp/"stream").read_text())
             assert stream["compared_per_entry"]>=1_000_000
             return {"command":test["command"],"stream":stream,"extra_stock":stock,"extra_matched":len(expected),

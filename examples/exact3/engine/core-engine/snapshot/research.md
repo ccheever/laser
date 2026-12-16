@@ -45,13 +45,34 @@ The primary-key vectors include every byte of the recognized article
 lookup changed individually, operand reversal, a predicate return, suffix
 and nested-program faults, duplicate keys and table collisions. The
 step-cache vectors visit programs forward and backward to distinguish
-allocation from hits. PC and full operand words are compared. Directory
+allocation from hits. Dispatch, PC and full operand words are compared. Directory
 identities are canonicalized in first-observed order. Scope handles are
 local to a single plan. Derive cache admission is tested separately from
 evaluation with private tests for constants, snapshot roots and foreign
 plans. No test establishes end-to-end evaluator completeness.
 
 ## Ownership and dependencies
+
+The persistent native path uses a generated CeSnapshotMount session per
+candidate. The owner binds code before evaluating a component argument in
+the parent scope. A value binding exists only on success. A slot resumes
+at its saved leaf and previous link. Storing a missing slot arm masks an
+outer use of the same definition. K assigns preorder view IDs and retains
+the list links even when nested lists interleave. A first operation loan
+builds the tree and a second loan contains only live overrides. Both are
+applied before publication. A refused write restores the caller tuple
+and drops the candidate. Operation arguments remain alive until K confirms
+publication, then the adapter drops the loans.
+
+ce_frame_export currently exports the entire candidate for item, index,
+bound and cut reads. Each such query uses linear scratch, so repeated
+reads during a growing traversal can cost quadratic total work. The
+owner uses ce_frame_lookup directly for bound slots and component code
+and values. Path conversion walks only the requested branch. Node pairing
+and lookup use the shared linear scans. The Rust API needs stable borrowed
+collections and leaf references. The adapter materializes these lazily.
+The only shared identity in a borrowed frame is a K handle. Values, code,
+strings and style operations still have Rust payloads.
 
 The generated scratch join uses one copy of the shared engine types. The
 integer record import update did not remove a duplicate declaration here.
@@ -68,12 +89,10 @@ Vendored K is copied without source edits. oracle/deps.py selects just the
 necessary declarations and removes public entry annotations in the scratch
 join so the adapter exports only this group's functions.
 
-* base/005 supplies UTF-8 and JSON escaping. num supplies decimal parsing
+* base/006 supplies UTF-8 and JSON escaping. num supplies decimal parsing
   and shortest rendering, including normalization of negative zero.
-  The change from 004 to 005 updates the Unicode data outside the
-  selected validation and quote functions. The upstream evaluator
-  also changed marker lookup beyond the selected decoder. The joined
-  production SHA-256 stayed identical after both vendor refreshes.
+  Snapshot 006 changes JSON helpers outside the selected fragments.
+  The check verifies both complete vendor files against the current base.
 * engine/core-eval supplies instruction decoding and lowering. K uses
   two-word executable records. Only the integration layer needs the
   evaluator's native function pointers. Its public handler tables
@@ -101,10 +120,12 @@ are run separately even after that failure.
 
 ## Compiler update and mutation findings
 
-The joined production source has 476 distinct declarations. The duplicate
+The duplicate
 guard runs on every full build. The three eq_at sites all have a length
 check and a literal two-byte needle. Primary-key comparisons use an
-explicit bounded byte loop. There are no Slice[i64] or arena_new uses.
+explicit bounded byte loop. Constant analysis uses one K arena to store
+the suspended parent and program counter in a single u64 per derive.
+The validator checks bounds before taking a code slice.
 The vendored formatter binds its two f32 thresholds to typed locals.
 The remaining decimal literals in those expressions operate on f64.
 The largest production local array is 800 bytes. Replay has a 32 KiB
@@ -144,26 +165,31 @@ evaluation order before the second pass, authored versus fallback token
 text and implicit TextColor resets. Private traces test operation order.
 They do not supply proof of a working theme parser or the computed tree.
 
-## Results and limitations
+## Audit rerun
 
-The complete differential run at 378c10b8 verified 1,077 sites with
-645 residual checks on each target. The 126 Rust vectors and 43 private
-tests passed on native -O3, sanitizer with forced checks, Pilot and wasm.
-All 38 targeted mutations failed the replay. The separate kmutate campaign
-tested 40 faults per implementation. Of 280 faults, 277 were refused.
-The three equivalent changes affect the key-length guard, the minimum
-suffix after a filter and spare space for an error name. The full
-transcript and proofs are in oracle/mutation-results.tsv and
-mutation-survivors.tsv. No timeout was counted as a refusal.
+The bytecode directory uses six u32 words per admitted program.
+The first four words per program form a dense sequence of offset,
+length, step base and step count. The remaining two words per
+program form a separate open-addressed index with load at most one
+half. A failed decode leaves the dense cursor and hash slot unchanged.
+Constant analysis now visits each derive once and resolves cycles
+without recursion. A suspended frame resumes after the dependency.
+The first failed dependency rejects the current path. The earlier
+least-fixed-point loop had to rescan a reversed chain for each link.
 
-Caching keeps lowered instructions in a single heap during construction.
-Construction still scans the step directory linearly. Repeated lookup
-uses a K hash table. Pairing duplicate view keys can be quadratic.
-The only timing claim is the stable adjacency baseline above.
+The generated audit test measures all three adversarial shapes in
+release K. A first pass with 91ed8193 took 31,471 microseconds for
+200,000 descending children, 230 microseconds for 20,000 chained
+derives and 2,025 microseconds for 50,000 unique inserts. A second
+lookup pass checks handles in reverse order. These are observations
+on a shared machine. The audit observed 136, 7.4 and 3.4 seconds with
+the previous algorithms. Neither run measures a complete projection.
+Pairing duplicate view keys and selecting runtime slot overlays can
+still be quadratic in the partial projection module.
 
-The lead's paint and snapshot assembly verified 1,660 of 2,701 sites on
-both targets. The all-group graph failed five cutpoints in the native
-owner, listed in NOTES.md. The probes in repro/ establish missing
+See [the audit response](AUDIT-RESPONSE.md) and [run evidence](evidence.json)
+for the current controls, reference comparisons and counts.
+The probes in repro/ establish missing
 dependency interfaces. K owns traversal decisions,
 binding order, root names and resource selection. The builder still needs
 kernel property conversion under theme recording and the snapshot needs
@@ -182,12 +208,164 @@ Lake. A separate stock oracle run passed 10 and failed those same four
 tests. The prebuilt Laser Lean checker ran successfully throughout.
 The full driver returned 1. No row claims rung 3.
 
-After the full run the supplemental binaries were rerun to retain
-portable diagnostics and add the stock oracle comparison. The totals
-were unchanged. The final code and snapshot replay checks include
-additional refusal assertions for malformed bytecode, invalid handles
-and short output buffers. Separate runs of both parts verified these
-assertions under all arms and wasm. An isolated build with RUST_TREE
-set to an absent path verified all seven sources and their join on both
-targets. The repository check passed 22 budget tests, issue formatting
-and 1,522 references across 271 LLP documents.
+The 91ed8193 run tested 190 cases. A subsequent replay of the two
+changed test suites added one index test and two bytecode tests.
+Compiler 335a4d45 ran all 193 cases and 51 targeted mutations in the
+default check. The set of 140 Rust vectors stayed byte-identical. Both
+targets approved 1,099 sites and kept 696 runtime checks. A clean export
+of the group, shared type file and base snapshot 006 verified all seven
+sources and their join on both targets. The build used an empty cache,
+an absent RUST_TREE and no LANE_ROOT. The full check uses the same
+source join because the lead assembles these declarations with siblings.
+Shared numeric records cannot perform binding conversion or supply a
+computed style tree. The two probes still report LSR0102.
+
+After the integration merge, the repository check hit its 60-second
+budget during reference validation. The separate check found no errors
+or unchecked references. The unchanged full gate passed on retry in
+6.47 seconds, including all 22 budget tests and 2,169 references in 328
+LLP documents.
+
+## Shared storage on 3214567e
+
+Both source rows use one imported declaration of each shared record.
+The private owner uses the same helpers as the shared tests. An ordinary
+combined build lacks the generated Rust host module. Selecting the owner
+along with the native build excludes the explicit target flag. The
+combined 184-file source with that flag change built and passed the ten
+stock vector replays through the generated Rust interface. The lead owns
+the combined launch command. See NOTES.md for the exact option.
+
+A clean copy of the eight production inputs, their local dependencies,
+the shared providers, base 006 text and JSON, and the Python build driver
+verified and built with an empty compiler cache and absent RUST_TREE.
+The joined source had 1,254 approved sites and 746 residual checks per
+target. The standalone owner had 312 approved and 121 residual sites.
+The Wasm tests instantiate the owner from K. The persistent generated
+session interface is native only.
+
+A test with 4,097 frames exposed a detached JavaScript DataView after
+Wasm arena growth. The harness now obtains a fresh view when reading
+the result. The deep test checks a distant binding, a slot at the
+outermost link and a maximum-width node ID. Other tests cover short
+frame export, an undersized operation loan, zero-valued caller and arm
+IDs, interleaved collection links, the list cap, a duplicate region and
+failure to apply before publication. The initial sweep accepted removal
+of the guard on reading the unpublished dark flag. The replay now reads
+that flag before and after publication.
+
+A later sample substituted success after ce_snapshot_pair refused the
+second identity insertion. The ordinary storage rarely runs out during
+a two-view test. In a separate scratch join, adapter/refusal.py injects
+that refusal into the dependency and runs the unchanged owner. One
+unpublished pair can remain in scratch. Publication must fail and neither
+lookup may expose it. Substituting success at the caller fails on all
+three builds. The same fixture runs in the owner's Wasm mutation check.
+Mutant outputs have separate directories so concurrently checked copies
+cannot overwrite one another's source or module.
+
+## Shared evaluation state
+
+The native adapter now uses the K job stack for the key probe, lookup,
+fallback, indexed or foreign steps, execution and completion. The stack
+retains its high-water capacity. A returned job frees its position even
+on a failed callback. ce_eval_inner suppresses nested reads. A fresh
+execution creates its temporary program table on the first derive.
+Its two staging arenas grow to the largest requested same-plan index
+and hold only borrowed handles. Separate plan and snapshot owners retain
+the actual cache entries. The local handles share a u32 ABI. Only Rust
+can currently dereference Value and Step. This adds crossings and a
+linear zero fill on a first derive. The existing index baseline does
+not measure this cost.
+
+The owner replay passed 13 three-arm tests, including stock resource
+answers and read opcodes, overlapping jobs, missing and high indices,
+and failed reads and writes. The native adapter matched 571 results on
+the two embedded fixtures and repeated route boots with the same index.
+Skipping evaluation, replacing the lookup with NONE and skipping a run
+each produced a stock mismatch. The generated ABI also rejected omitted
+and replaced resource, mutation and tail reads. The adapted library
+passed 94 cases with four ignored. The first separate comparison failed
+with E0463 because its rustc search path listed only rlib output
+directories. Using every Cargo artifact directory resolved the failure.
+
+## One candidate for the builder and evaluation
+
+The builder now borrows the K session initialized by the snapshot.
+Its evaluation handle 1 addresses the retained CeEvalState in that
+same session. The seven expression sites all pass the current leaf,
+including the temporary row used to evaluate a key and the caller leaf
+used to evaluate a component argument. The Rust slot callback releases
+the mutable owner borrow before nested traversal. A K binding decision
+selects the trap journal, accepted property and rejected property paths.
+
+The comparison now includes rendered test IDs. It passed 581 checks and
+detected both an omitted binding and a substituted unit value in addition
+to the three evaluator controls. The 232-file engine join at 03cc742837
+built with the owner flag and passed the 13 generated host vectors.
+One of 40 mount mutants survived. The reporting command initially failed
+on it. The first conjunct of dark() cannot affect the answer because
+ce_builder_publish always writes dark zero, matching both constructors.
+The combined transcript has 315 refusals and five documented survivors.
+Only mount.lsrk changed in this pass.
+
+The published style consumer module now has a CLI graph transaction and
+theme table restoration. Neither gives the snapshot a computed node loan
+or the token reads of a typed binding. Both probes still fail after
+generating the current tree and theme entries together. The core-eval
+consumer module offers a resumable evaluator over serialized inputs.
+The shared CeDevScope is a handle descriptor. Adapting that module
+requires the live plan, value and route projections listed in NOTES.md.
+
+## Repeat measurements with 3214567e
+
+The [repeat](baseline-3214567e.txt) used the same 128-node workload
+and compared the output after every pair. The median for 4,000 calls
+was 6,448,400 ns in Rust and 37,637,110 ns in K. Writable table sizes
+stayed at 11,352 and 1,544 bytes respectively. K took longer in all
+ten pairs. Both sets of times varied substantially under shared load.
+This measures the index only. It excludes evaluation and the storage of
+borrowed values. The earlier baseline is retained separately.
+
+The owner sweep reported one changed comparison on line 266 without
+a column. Separate Wasm builds isolated the two operators. Changing
+only the tree comparison passed all 13 tests. Changing only the dark
+comparison failed laser_test_ce_snapshot_identity. The survival entry
+therefore applies only to the first comparison.
+
+The default check used the git hash printed by the sourced compiler,
+3214567e, and Exact3 fa6a2bcc. The base 006 copies of text and JSON
+match 007 byte for byte. All eight parts and their join passed native64
+and wasm32 Lean verification, including a separate build with an absent
+Rust tree. The join had 1,312 approved and 764 residual sites per target.
+The three-arm replay and Wasm replay each passed 206 cases. All 64
+targeted mutations failed, including the eight skipped sets of entries.
+The stock harvest matched all 140 committed vectors. A million cases
+per generated entry agreed, including 541,214 decoded values, 386,369
+lowered programs and 171,652 detected lookups. The stress samples were
+97,151 microseconds for 200,000 roots, 288 for 20,000 chained derives
+and 6,131 for 50,000 programs under the same shared load.
+
+Compared with the previous evidence, approved sites rose by one each
+in code and viewport. No unchanged part lost approvals. The join now
+includes the owner and its shared dependencies. The native owner
+comparison replayed 13 vectors and rejected ten omitted or substituted
+handles. The pair test passed with an injected second insertion refusal
+and failed with the success substitution as required. The dependent
+passed seven tests. The engine library passed 94 with four ignored,
+including both snapshot cases among the passes. Both the full adapter
+command and the stock contract target exited 101 at the missing
+Links.clipboard field in core-link/tests/fixtures/body.expr line 1.
+
+The 19 other integration targets passed 156, ignored two and failed
+four. The stock oracle passed ten and failed those same four with
+"lake build: No such file or directory (os error 2)". The failing
+names and diagnostics matched in both controls. The default driver
+therefore exits 1. Rung 3 remains unclaimed. The missing typed loans,
+external evaluation callbacks and style operations in NOTES.md would
+still keep mod.rs and builder.rs partial with a green integration run.
+
+The timed repository gate hit ETIMEDOUT twice. Its four components
+passed independently, covering seven budget categories, 22 cap cases,
+issue formatting and 2,305 references across 337 LLP documents with
+zero errors and zero unchecked.

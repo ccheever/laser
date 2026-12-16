@@ -18,6 +18,242 @@ fn main() {
     let empty = tempfile::tempdir().unwrap();
     assert!(exact_engine_carrier::built_drawing(empty.path()).is_err());
     wire();
+    // The build-failure tail, artifact filter and generated main, each
+    // computed with the expression in src/build.rs.
+    for (i, said) in ["", "abc", "a\r", "a\r\nb\r\n", "\n", "x\n\n", "a\rb\r\nc"].into_iter().enumerate() {
+        let tail: Vec<&str> = said.lines().rev().take(20).collect();
+        let tail: Vec<&str> = tail.into_iter().rev().collect();
+        let text = format!("the data crate did not build:\n{}", tail.join("\n"));
+        println!(
+            "pub fn test_ec_stderr_tail_{i}() -> bool:\n\treturn ec_stderr_test(s: {}, expected: {})",
+            lit(said.as_bytes()),
+            lit(text.as_bytes())
+        );
+    }
+    for (i, line) in [
+        r#"{"reason":"build-script-executed","target":{"name":"exact-carrier"},"executable":"/x"}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"other"},"executable":"/x"}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"exact-carrier"},"executable":null}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"exact-carrier"},"executable":"/a\u00e9\n"}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let found = serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .filter(|artifact| {
+                artifact["reason"] == "compiler-artifact"
+                    && artifact["target"]["name"] == "exact-carrier"
+            })
+            .and_then(|artifact| artifact["executable"].as_str().map(String::from));
+        println!(
+            "pub fn test_ec_artifact_filter_{i}() -> bool:\n\treturn ec_artifact_test(s: {}, found: {}, expected: {})",
+            lit(line.as_bytes()),
+            found.is_some(),
+            lit(found.unwrap_or_default().as_bytes())
+        );
+    }
+    for (i, (drawing, source)) in [(false, "Data"), (true, "Data::new()")].into_iter().enumerate() {
+        let serve = if drawing { "serve_drawing" } else { "serve" };
+        let text = format!("fn main() {{\n    exact_engine_carrier::{serve}(app_data::{source});\n}}\n");
+        println!(
+            "pub fn test_ec_main_source_{i}() -> bool:\n\treturn ec_main_test(drawing: {drawing}, source: {}, expected: {})",
+            lit(source.as_bytes()),
+            lit(text.as_bytes())
+        );
+    }
+    // Reply classification recorded from serde: 0 refused, 2 success,
+    // 3..5 failure kinds, 6 a foreign Reply variant.
+    for (i, line) in [
+        r#"{"key":1}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"Nope","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"BadArguments","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"UnknownSource","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":["Nope","m"]}}}"#,
+        r#"[1,{"Called":{"Err":["Unavailable","m"]}}]"#,
+        r#"{"key":1,"reply":"Called"}"#,
+        r#"{"key":1,"reply":0}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (tag, text, data) = match serde_json::from_str::<exact_engine_carrier::Answered>(line) {
+            Err(_) => (0, String::new(), vec![]),
+            Ok(a) => match a.reply {
+                Reply::Called(Ok(d)) => (2, String::new(), d),
+                Reply::Called(Err(e)) => (
+                    match e.kind {
+                        CallFailureKind::UnknownSource => 3,
+                        CallFailureKind::BadArguments => 4,
+                        CallFailureKind::Unavailable => 5,
+                    },
+                    e.message,
+                    vec![],
+                ),
+                _ => (6, String::new(), vec![]),
+            },
+        };
+        let key = if tag == 0 { 0 } else { 1 };
+        println!(
+            "pub fn test_ec_reply_kind_{i}() -> bool:\n\treturn ec_check(line: {}, reply: true, key: {key}, tag: {tag}, text: {}, data: {})",
+            lit(line.as_bytes()),
+            lit(text.as_bytes()),
+            lit(&data)
+        );
+    }
+    for depth in [126, 127, 128, 256] {
+        let extra = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        let call = format!(r#"{{"key":1,"source":"s","args":[],"extra":{extra}}}"#);
+        let reply = format!(r#"{{"key":1,"reply":{{"Called":{{"Ok":[]}}}},"extra":{extra}}}"#);
+        let _: Asked = serde_json::from_str(&call).unwrap();
+        let _: exact_engine_carrier::Answered = serde_json::from_str(&reply).unwrap();
+        println!("pub fn test_ec_asked_{depth}() -> bool:\n\treturn ec_check(line: {}, reply: false, key: 1, tag: 1, text: b\"s\", data: b\"\")",lit(call.as_bytes()));
+        println!("pub fn test_ec_answered_{depth}() -> bool:\n\treturn ec_check(line: {}, reply: true, key: 1, tag: 2, text: b\"\", data: b\"\")",lit(reply.as_bytes()));
+    }
+    let root = format!("/{}", "a".repeat(200));
+    let mut manifest = String::from("[patch.crates-io]\n");
+    for i in 0..120 {
+        manifest += &format!("p{i} = {{ path = \"x\" }}\n");
+    }
+    let expanded = exact_engine_carrier::patches(&manifest, std::path::Path::new(&root)).unwrap();
+    assert_eq!(expanded.matches(&root).count(), 120);
+    println!(
+        "// 120 expanded patches SHA256 {:x}",
+        Sha256::digest(expanded.as_bytes())
+    );
+    // Patch text as toml 1.2.3 writes it: key and string encodings,
+    // path joining and the refusals the adapter names.
+    for (i, manifest) in [
+        r#"[patch.crates-io]
+"x" = { path = "p" }
+"a b" = { path = "/abs" }
+'a"b' = { path = "" }
+"a'b\"" = { version = "1" }
+"t\tb" = { path = "q" }
+"\u0001" = { path = "q" }
+"" = { path = "q" }
+"雪" = { path = "q" }"#,
+        r#"[patch.crates-io]
+s1 = "plain"
+s2 = "with space: /x.y-z_0"
+s3 = 'a\b'
+s4 = '''a\b'c'''
+s5 = "line\nbreak"
+s6 = 'q"'
+s7 = "q\"'"
+s8 = "\u0001\u007f\u001f"
+s9 = "t\tb"
+t1 = '''a\b
+c'''
+t2 = "''' \\"
+t3 = "\"\"\"x"
+t4 = "x\"\"\"\n\b\f\r"
+n = 1
+b = true
+f = 1.5"#,
+        r#"[patch.crates-io.p]
+path = 'a\b'
+[patch.crates-io.q]
+path = "line\nx"
+[patch.crates-io.r]
+path = "雪/x y"
+[patch.crates-io.s]
+path = "q'\""
+git = 'u'"#,
+        "[patch.crates-io]\nx={path=1}",
+        "patch.crates-io=1",
+        "[patch.crates-io]\n[patch.crates-io]",
+        "[patch.crates-io]\nx={version='1',path='lib'}\ny={git='repo'}\n[profile]\n",
+        r#"[patch.crates-io]
+a0 = "\u001A\u000B"
+"a\\b" = "a\"\"b'"
+"q\"\u0001" = "x"
+z9 = { path = "a\"\"b'" }"#,
+        "[[patch.crates-io.x]]\npath='p'\n[[patch.crates-io.x]]\nv='1'",
+        "[patch.crates-io]\nx={path='p',features=['a', \"b\"],e=[]}",
+        "[patch.crates-io]\nx={path='p',n=1_000,f=1.50,g=-0.0,h=1e3,d=1979-05-27,t=07:32:00,o=1979-05-27T07:32:00Z,b=false}",
+        "[patch.crates-io.x]\npath='p'\n[patch.crates-io.x.sub]\na=1\n[patch.crates-io.x.sub.deep]\nb='c'",
+        "[patch.crates-io]\nx=[1,2]\ny=0x1f\nz=+5\nw=inf\nv=nan",
+        "[patch.crates-io]\nx={path='p',sub={a=1,b={c='d'}},arr=[{a=1},{b=2}]}",
+        "[patch.crates-io]\nf=[1e300,5e-324,0.1,-1.5,1e15,123456789.0,1e16,2.5e-7,inf,-inf,nan,-nan,+nan,+0.0,1_0.0_1,4503599627370497.0]",
+        "[patch.crates-io]\ni=[-9223372036854775808,9223372036854775807,0x7fffffffffffffff,0o17,0b101,-0,+1_000]",
+        "[patch.crates-io]\nd=[1979-05-27 07:32:00.999999-07:00,1979-05-27t07:32:00z,1979-05-27 07:32:00,07:32:00.000,1979-05-27T07:32:00.123456789123+00:00,1979-05-27T00:00:00-00:00,0001-01-01,07:32:00.5,1979-05-27T07:32Z,07:32,9999-12-31T23:59:59.000000001+14:00]",
+        "[patch.crates-io]\nd=23:59:60",
+        "[patch.crates-io]\nd=07:32:00.5+05:30",
+        "[patch.crates-io]\na={}\nb=[{c=1},2]\nd=[[{e=1}]]\ne={f=[{g=1}]}",
+        r#"[patch.crates-io]
+q = "\"\"\"a\"'"
+r = "a\"'\"\"\"""#,
+        "[patch.crates-io]\nAZ = 1\n\"a\\nb\" = 2\n\"q\\\"\\u001F\" = 3\n\"A\\u001F\" = 4",
+        "[patch.crates-io]\na=[[1,2],[],[[]],[{a=1},2],[{}],{},[{x=[{y=1}]}]]\nb={}\nc={a={}}",
+        "[patch.crates-io]\nx=[{path='a'},{path='b',t={u=1}}]\n[patch.crates-io.y]\n[patch.crates-io.z.q]\n[patch.crates-io.w]\nv=1\n[patch.crates-io.w.e]",
+        "[[patch.crates-io.x]]\n[[patch.crates-io.x]]\na.b.c=1\n[[patch.crates-io.x.n]]\nm=[{k=1}]\n[patch.crates-io.x.n.o]\np=2",
+        "patch.crates-io.x = { path = 'a', 'q r' = { \"s\\t\" = [1] } }\npatch.crates-io.'雪'.path = '/z'",
+        // A lone U+001F beside a double quote: toml_writer needs a basic string.
+        "[patch.crates-io]\ns = \"\\\"\\u001F\"\nt = \"\\u001F\"",
+        // Refusals: toml's Display, with line, column, excerpt and caret.
+        "[patch.crates-io]\nx = \"unterminated",
+        "[patch.crates-io]\nx = 1\nx = 2",
+        "[patch.crates-io]\n雪雪 = { path = 'p' } junk",
+        "[patch.crates-io]\nx = \"\\q\"",
+        "[patch.crates-io]\nx = 1.5\nx.y = 2",
+        "[patch.crates-io]\r\nx = [1,\r\n2,,]",
+        "a = 1\n[a]\n",
+        "[patch.crates-io]\nx = 1979-02-29",
+        "[patch.crates-io]\nx = 99999999999999999999",
+        "[[patch]]\n[patch.crates-io]",
+        "[patch.crates-io]\nx = { a = 1, }",
+        "",
+        "\n\n\n\n\n\n\n\n\n[patch.crates-io\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (text, error) = match exact_engine_carrier::patches(manifest, std::path::Path::new("/t")) {
+            Ok(text) => (text, "0"),
+            Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
+            Err(e) if e == "Cargo requires a table for crates.io patches" => (String::new(), "STYLE_BAD-2"),
+            // Any other refusal carries Rust's text, which K must write.
+            Err(e) if e.ends_with(": path contains invalid UTF-8 characters") => (e, "STYLE_BAD-7"),
+            Err(e) => (e, "STYLE_BAD"),
+        };
+        println!("pub fn test_ec_patch_text_{i}() -> bool:\n\treturn ec_cargo_test(s: {}, mode: 2, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(text.as_bytes()));
+    }
+    // Path::join under roots with and without a trailing separator, an
+    // empty and a relative root, and a root that is not UTF-8.
+    for (i, (root, manifest)) in [
+        (&b"/t/"[..], "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"r", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"r/", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"/\xff", "[patch.crates-io]\nx={path='p'}\ny={path='/abs'}\nz={path=''}\ns=\"a''b\\\\\""),
+        (b"/\xff", "[patch.crates-io]\na={path='p'}\nb={path=1}"),
+        (b"/\xff", "[patch.crates-io]\na={path='/p'}\nb={path=1}"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let tree = std::path::Path::new(std::ffi::OsStr::from_bytes(root));
+        let (text, error) = match exact_engine_carrier::patches(manifest, tree) {
+            Ok(text) => (text, "0"),
+            Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
+            Err(e) if e.ends_with(": path contains invalid UTF-8 characters") => (e, "STYLE_BAD-7"),
+            Err(e) => (e, "STYLE_BAD"),
+        };
+        println!("pub fn test_ec_patch_root_{i}() -> bool:\n\treturn ec_cargo_root_test(s: {}, root: {}, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(root),lit(text.as_bytes()));
+    }
+    // Path::display shows bytes that are not UTF-8 as from_utf8_lossy does.
+    for (i, bytes) in [
+        &b"a\xf0\x9f"[..], b"\xf0\x9f\x98", b"\xed\xa0\x80", b"\xc0\xaf", b"\xe0\x80x",
+        b"\xf4\x90\x80\x80", b"\xe9\x9b\xaa\xff", b"", b"ok", b"\x80\x80\x80", b"\xf0\x9f\x98\x80\xf0",
+        b"\xe1\x80", b"\xf5x", b"\xef\xbf\xbd",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        println!("pub fn test_ec_lossy_{i}() -> bool:\n\treturn ec_lossy_test(s: {}, expected: {})", lit(bytes), lit(String::from_utf8_lossy(bytes).as_bytes()));
+    }
     for (i, (name, result)) in [
         ("echo", 1),
         ("error", 4),
@@ -82,6 +318,8 @@ fn wire() {
         vec![2, 1, 0, 0, 0, 255, 0],
         vec![2, 0, 0, 0, 0],
         vec![6, 0, 0, 0, 0, 3],
+        vec![1],
+        vec![6, 1, 0, 0, 0, 1],
     ]
     .into_iter()
     .enumerate()

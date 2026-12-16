@@ -1,8 +1,8 @@
 # Web shapes lane report
 
-The experimental port has two complete source rows at rung 2, three
-partial source rows at rung 2 and three replayed Rust test files. Keep
-shipping Rust. The assigned eight rows cover 3,160 Rust lines.
+Both shapes.rs and markup-row.rs now use the shared K readers.
+Both remain partial at rung 2. Keep shipping Rust. The assigned eight rows
+cover 3,160 Rust lines.
 
 | Highest rung | Status | Files | Rust lines |
 |---|---|---:|---:|
@@ -12,51 +12,69 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
 | 2 | Replayed Rust tests | 3 | 691 |
 | 3–4 | None | 0 | 0 |
 
-## Checks on 91ed8193 and Rust 1.100.1
+## Shared plan and JSON on 3214567e
 
-* The stock overlay ran 21 library and eight integration tests, including
-  all 17 assigned cases. It recorded 23,339 calls and 3,272 distinct
-  vectors. Additional standalone Rust probes brought this to 4,044.
-* All 4,179 checks passed on native O3, ASan/UBSan and Pilot with zero
-  fuel exhaustion. Wasm passed 4,044 vectors plus 130 boundary checks.
-  Lean approved 1,192/1,823 sites on both targets. The other 631
-  retain runtime checks.
-* The seeded reference comparison ran 1,000,000 inputs per entry for
-  Markdown, HTML, keyed HTML, links, rows, data, hook replacement,
-  UTF-8, row projection, scheme admission and activation. It matched
-  743,092 invalid byte slices. The three dependency probes passed
-  all K modes and the pinned Rust URL control distinguished the hosts.
-* Both K early returns and native bridge bypasses lost expected bytes
-  for every one of the 47 operations. The joined build passed 4,044
-  Wasm vectors, 90 chunk checks and 906 style results over 302 IDs.
-  Bypassing either the style or URL dependency failed the comparison.
-* All 17 assigned cases passed in the full linked suite. Web
-  had 1,041 passes, 43 failures and 250 ignored. The routes dependent
-  had 86 passes, five failures and 21 ignored. Both exited 101.
-  Stock Rust reproduced all 48 failures with the same names, panic
-  sites and normalized first messages. Rung 3 remains blocked by
-  browser dependencies, tracked input lists, publication drift, syntax,
-  byte limits and route fixtures. See oracle/failures for the logs.
-* The 14 implementation files had 560 sampled edits. The initial check
-  rejected 537 and six additional K tests rejected seven. The remaining
-  16 edits preserve the result. See mutation-survivors.tsv and audit.json.
-* The aggregate npm gate timed out at 60 seconds during the caps tests.
-  Its four checks passed separately, including seven budget
-  categories, 22 cap tests, issue formatting and 310 LLP documents
-  with 2,089 references, zero errors and zero unchecked.
+The reference is Exact3 fa6a2bcc with Rust 1.100.1. The capture
+observed 23,655 calls and 3,552 distinct rows before edge fixtures.
+Each of 18 input families ran one million comparisons, including
+743,092 invalid UTF-8 slices in the encoding check.
 
-## Which build ran
+The five new operations read candidate chains, parse expression literals
+and write records, nested groups and property signatures in K.
+The Rust capture passed 22 library cases and eight markup cases.
+K replay passed 4,583 tests on each of native O3, ASan/UBSan and
+Pilot, plus 4,426 vectors on Wasm. Both targets have
+1,779 of 2,676 Lean approvals. The check caught the empty adapter and
+the early return for each of 56 operations. The mutation audit covered
+710 edits with 670 direct refusals, 19 supplemental refusals and 21
+documented equivalences. All 17 assigned cases passed the focused
+linked check. These include 543 returns from the five new operations.
 
-The full suites and page timing used the 0b618a2e6 integration base.
-The merge of 513a16a27 added streamed Markdown and a binding selection
-helper. After fixing Cargo reuse of a stock build script, the new join
-passed `./check.sh dependencies`, including the million-input checks,
-fresh vectors and all 17 linked cases. See dependencies.json. I did
-not repeat the unfiltered suites or page timings on this later join.
-The full command exited nonzero. Its initial audit still accepted one
-writer edit. The audit totals above include a separate successful
-recheck of the same samples after adding the missing prefix test.
-The two failing Cargo suites independently prevent a rung 3 claim.
+## Baked row projection on 3214567e
+
+The row uses the plan crate's published Value reader, independently of
+the JSON literal reader. One million comparisons against Rust passed,
+including non-finite numbers, signed zero, escaped keys, options and
+failed field lookups. The projection passed 194 tests on three K engines
+and 192 vectors on Wasm. Both targets have 526 approvals and 218 residuals.
+The bypass and wrong-result controls failed as expected. The 40 sampled
+edits split into 32 direct and eight supplemental refusals.
+See row/evidence.json and row/project.lsrk.tsv. All four assigned row
+cases stop at admission. The extra post-specialization plan test in
+row/linked.json called the K projection once and checked two keys and
+a repeated Markdown source.
+
+## Integration and controls
+
+| Suite | Passed | Failed | Ignored | Reproduced on stock |
+|---|---:|---:|---:|---:|
+| exact-static-web | 1,041 | 43 | 250 | 43 |
+| exact-web-routes-check | 86 | 5 | 21 | 5 |
+
+All 17 assigned tests passed in the unfiltered web suite. Its library
+target passed 455 with 117 ignored. The full web run observed 13,733
+completed calls to the five new operations. Neither unfiltered suite
+called the baked projection. Only the additional linked probe exercised
+it in a built application. Restoring the two complete Rust bodies
+passed all 17 cases and correctly failed the K trace check.
+
+Every failing case matched stock by name, panic location and first
+diagnostic line. The failures include missing playwright-core, publication
+bytes, script budgets, style syntax and route fixtures. The full check
+and oracle/gates.py exit 1 on integration. Rung 3 remains open. See
+evidence.json, dependencies.json, focused.json and oracle/failures.
+
+The mutation sweep refreshed candidates.lsrk, literal_data.lsrk,
+writer.lsrk and row/project.lsrk. The other samples retain their pins.
+Across 750 edits, 702 failed directly and 27 failed supplemental checks.
+The other 21 have documented equivalences. Three ownership probes and
+the IPv6 resolution control also passed.
+
+The final npm run check passed in 42.17 seconds. It verified seven
+budget categories, 22 cap tests, issue formatting and 2,305 references
+in 337 LLP documents. The first run timed out at 60 seconds during LLP
+validation. All four components also passed separately. See
+oracle/failures/{npm-check,individual}-3214567e.txt for the first run.
 
 ## Remaining ownership
 
@@ -66,37 +84,39 @@ External scopes and callbacks are forwarded by the host, which applies
 the requested census changes. The Rust tests embedded in the factories
 file stay Rust.
 
-* shapes.rs still needs a plan-owned site projection including binding
-  IDs and update indices. Mixed ranges cover 181/634 lines. Rust owns
-  serde_json::Value conversion, plan traversal and publication maps.
+* shapes.rs still needs expression evaluation, runtime binding IDs,
+  slot selection, list ancestry, owner and update projections. K handles
+  children, Press arity, literal JSON, grouping and site order.
 * markup-row.rs needs the source-mapped authored reader. Mixed ranges
-  cover 250/589 lines. Rust retains the parsed syntax, answer values,
-  key serialization and caches.
+  still need the original source identities. Rust retrieves the derive
+  answer and retains syntax and parsed documents. K validates the list,
+  finds the source, writes the key and controls cache insertion. The
+  shared cache reader has a depth limit of 64. A duplicate PlanBytes
+  declaration in bindings requires a separate K module for the reader.
 * markup.rs needs URL resolution at lines 232–233. Including binding
   and lowering requests, 57/297 lines are affected. K owns scheme
-  admission. The pinned URL join still runs in Rust.
+  admission and unambiguous relative links. Rust resolves other URLs.
 
 See BLOCKERS.md for line ranges and runnable probes, README.md for the
 ABI and scaffolding, NOTES.md for lead requests and coverage.csv for
 individual statuses.
 
-## Performance
+## Current performance on 3214567e
 
-Median paired K/Rust times over nine alternating pairs were 1.41
-[0.57, 4.40] for declarations, 1.11 [1.00, 1.27] for view arms and 2.50
-[1.41, 3.40] for factories. Median peak RSS in bytes for K and Rust was
-3,031,040 / 2,932,736, 3,620,864 / 3,751,936 and 3,145,728 / 2,998,272
-respectively. The last two fixtures supply controlled plan and callback
-facts. For the nine library cases in one process, the paired time ratio
-was 1.03 [0.89, 1.58]. Median peak RSS was 109,608,960 / 108,691,456
-bytes. This includes startup, page builds and the test runtime on the
-Cargo test profile. The spread and section regressions preclude adoption.
-See research.md and the raw JSON pairs. The brief excluded reviewers,
-installs, pushes and changes to the Rust reference.
+On 400 baked rows K took 6.052 times the typed Rust time at the
+median of nine pairs, with 3,424,256 versus 2,998,272 bytes of median
+peak RSS. The ratio against Rust doing the same encoding round trip
+was 1.225, with a broad second-to-eighth range of 0.562–6.993.
+Declaration, view arm and factory ratios were 0.521, 1.111 and 2.953.
+The integrated nine-case comparison had a median K/Rust ratio of
+1.018 across nine pairs. The second and eighth ratios were 0.897 and
+1.179. Median peak RSS was 111,050,752 bytes for K and 110,149,632
+for Rust. The spread leaves parity unresolved. See pages.json for
+the pairs and research.md for the scope and memory costs.
 
 ## Next work
 
 Connect the plan and source-map owners requested in NOTES.md. Resolve
-relative URLs in K against the pinned Rust behavior. The web lead needs
+remaining URLs in K against the pinned Rust behavior. The web lead needs
 a passing stock fixture environment before a new integration decision.
 Keep Rust in production until the integrated comparison is resolved.

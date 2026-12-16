@@ -68,7 +68,13 @@ def overlay():
     text=(combined.work/'joined.rs').read_text()
     # Mark the first successful dispatch per function and thread, after
     # checking the native status. Per-group checks audit negative controls.
-    for name in functions:
+    # The retirement driver borrows records directly through the ABI.
+    # It has no scalar fh_calls wrapper for these three bindings.
+    direct=['retirement_step','retirement_event','retirement_at']
+    info['direct']=direct
+    instrumented=list(functions)+direct
+    assert len(set(instrumented))==len(instrumented)
+    for name in instrumented:
         pos=text.index('pub fn '+name+'(')
         insert=text.index('    Ok(out_ret)',pos)
         text=text[:insert]+f'''
@@ -82,6 +88,24 @@ def overlay():
         }}
     }}
 '''+text[insert:]
+    # Ordinary numbered stores call the rate arm. The bound arm is
+    # compiled under observe. Require a successful dispatch in the
+    # actual pacing workload as well as the generated differential.
+    pos=text.index('pub fn fh_browser_charge(')
+    insert=text.index('    Ok(out_ret)',pos)
+    text=text[:insert]+"""
+    if bound {
+        thread_local! { static BOUND: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
+        if !BOUND.replace(true) {
+            if let Some(dir)=std::env::var_os("FH_BOUND") {
+                let t=std::thread::current();
+                let file=format!("{}-{:?}",std::process::id(),t.id());
+                std::fs::write(std::path::Path::new(&dir).join(file),
+                    t.name().unwrap_or("")).unwrap();
+            }
+        }
+    }
+"""+text[insert:]
     (work/'host.rs').write_text(text)
     root=integrate.prepare(work,run.workspace,run.run,info)
     replace(root/'store/file-host',patches,functions)
@@ -91,7 +115,7 @@ def overlay():
     os.environ['FH_OVERLAY']=str(capture)
     for dependent in (False,True):
         integrate.suite(work,root,dependent,run.run,info)
-    hits={name:0 for name in functions}
+    hits={name:0 for name in instrumented}
     for p in capture.iterdir():
         hits[p.name.split('-')[-1]]+=1
     info['observed']=hits
@@ -101,7 +125,15 @@ def overlay():
     # Skip the separate harness=false comparison target. It is a benchmark.
     args=['cargo','test','--offline','--locked','--release','--no-fail-fast',
           '-p','exact-store-file-host','--features','observe','--test','files','--test','descriptors']
+    bounds=work/'bounds'
+    bounds.mkdir(exist_ok=True)
+    for p in bounds.iterdir(): p.unlink()
+    os.environ['FH_BOUND']=str(bounds)
     out=run.run('rung3',*args,cwd=root)
+    witness='pace::strict_fill_stays_inside_the_log_bounds'
+    assert 'test '+witness+' ... ok' in out
+    info['bound_witnesses']=sorted({p.read_text() for p in bounds.iterdir()})
+    assert witness in info['bound_witnesses'],info['bound_witnesses']
     (work/'observe.log').write_text(out)
     stats=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',out)
     assert stats and all(f=='0' for _,f,_ in stats)

@@ -4,16 +4,36 @@ use delivery_k::collection as k;
 use std::io;
 
 #[derive(Default)]
-struct Kept(Vec<u8>, [u32; 2]);
+struct Kept(Vec<(Vec<u8>,[u32;2])>);
 impl Kept {
-    fn extend(&mut self, hashes: impl Iterator<Item = BlobDigest>) {
-        let src: Vec<u8> = hashes.flatten().collect();
+    fn extend(&mut self, hashes: impl Iterator<Item = BlobDigest>) -> Result<()> {
+        self.extend_pages(hashes, u32::MAX as usize / 32)
+    }
+
+    fn extend_pages(&mut self, mut hashes: impl Iterator<Item = BlobDigest>, cap: usize) -> Result<()> {
         loop {
-            match k::del_union(&mut self.0, &mut self.1, &src).unwrap() {
-                1 => return,
-                2 => self.0.resize(self.0.len() + src.len(), 0),
-                _ => unreachable!(),
+            if self.0.last().map_or(true,|page| page.1[0] as usize==cap) {
+                self.0.push(Default::default());
             }
+            let (bytes,state)=self.0.last_mut().unwrap();
+            let used=state[0] as usize;
+            let src:Vec<u8>=hashes.by_ref().take(cap-used).flatten().collect();
+            if src.is_empty() { return Ok(()); }
+            bytes.resize(used*32+src.len(),0);
+            if k::del_union(bytes,state,&src).unwrap()!=1 {
+                return Err(crate::directory::invalid("invalid retention digest storage"));
+            }
+            if src.len()/32<cap-used {return Ok(());}
+        }
+    }
+
+    fn unreferenced(&mut self, name:&[u8]) -> u32 {
+        let mut pages=self.0.iter_mut().peekable();
+        loop {
+            let (data,state)=pages.next().expect("retention initialized before sweep");
+            let missing=k::del_unreferenced(name,data,state[0]).unwrap();
+            let answer=k::del_sweep_page(missing,pages.peek().is_some()).unwrap();
+            if answer!=2 {return answer;}
         }
     }
 }
@@ -152,7 +172,7 @@ impl Delivery {
                         blobs = root.as_ref().unwrap().child("blobs")?;
                         return Ok(blobs.is_some() as u32);
                     }
-                    8 => keep.extend(blob_index(self.embedded_assets.entries())?.into_keys()),
+                    8 => keep.extend(blob_index(self.embedded_assets.entries())?.into_keys())?,
                     9 => {
                         digest.copy_from_slice(&checkpoint.hashes[32 * at..32 * at + 32]);
                         current = releases.as_ref().unwrap().child(hex(digest))?;
@@ -299,8 +319,7 @@ impl Delivery {
                     3 => reply = (self.retention_checkpoint()? == *checkpoint) as u32,
                     4 => {
                         let name = &names[index];
-                        reply = k::del_unreferenced(name.as_encoded_bytes(), &mut keep.0, keep.1[0])
-                            .unwrap() as u32;
+                        reply = keep.unreferenced(name.as_encoded_bytes());
                     }
                     5 => match blobs.unlink_file(&names[index]) {
                         Ok(()) => {}
@@ -451,7 +470,7 @@ fn retain_manifest(
                         .assets
                         .into_values()
                         .map(|blob| blob.sha256),
-                ),
+                )?,
                 _ => unreachable!(),
             }
             Ok(())

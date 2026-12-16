@@ -74,3 +74,314 @@ can define generated(cargo, ex, stage, env). Put the comparison
 in a temporary example inside ex, call the original Rust and
 the candidate bindings with env and remove that example before
 the original tests. Keep all candidate logic in the K sources.
+
+## Shared Comparison expressions
+
+[SEAMS.tsv](SEAMS.tsv) uses full file sizes. Its rows overlap.
+[NEEDS](NEEDS.md) identifies dependencies supplied by other crates.
+[EXPORTS](EXPORTS.md) defines stable imports. The entries below
+address the comparison dependency only. Authored text, concurrent
+interning and lifetime management across threads still require the
+corresponding owners.
+
+### environment
+
+Import KsComparisonPool and KsComparisonView from shared/records.lsrk.
+Import ks_comparison_new, ks_comparison_insert, ks_comparison_find
+and ks_comparison_inputs from shared/comparison.lsrk. In
+style/cells.rs use the resolved snapshot with ks_calc_value on the
+two percentage bases instead of separate Comparison::value calls.
+In style/env.rs use the dependency flags for root_font_readers.
+
+### calc
+
+Use the same two records from shared/records.lsrk and insert, find,
+remove and inputs with the ks_comparison_ prefix from
+shared/comparison.lsrk. Project each resolved preorder tree once.
+This replaces per-query boxing in style/calc/mod.rs and lookup
+in style/calc/substitute.rs. Feed accepted trees from
+style/calc/parse.rs and style/calc/wire.rs to insert after canonical
+validation. Keep fallback text separately until substitution.
+
+### grid
+
+Use the records in shared/records.lsrk with ks_comparison_insert,
+ks_comparison_find and ks_comparison_inputs in shared/comparison.lsrk.
+In style/grid/parse.rs publish accepted calculation requests by key.
+In style/grid.rs take the rem flag from the stored tree for reads_rem.
+The track array owns the keys through its last read.
+
+### lengths
+
+Use the records in shared/records.lsrk with ks_comparison_find and
+ks_comparison_insert in shared/comparison.lsrk. Replace the borrowed
+FontMath tree in style/relative.rs with its key. After the typed
+row guard and wire validation in style/relative/wire.rs, install
+the decoded tree under the same identity before committing the row.
+
+### rows
+
+Use the records in shared/records.lsrk with ks_comparison_find and
+ks_comparison_inputs in shared/comparison.lsrk. Read a resolved
+Dimension::Compare in style.rs by key and pass the selected preorder
+pairs to ks_calc_value. style/css.rs can feed the same span to the
+expression printer when available. Preserve the authored source for
+a text entry.
+
+### svg
+
+In svg/shape.rs substitute the dimension first, then use the
+shared/records.lsrk view and ks_comparison_find from
+shared/comparison.lsrk for the numeric radius query. Keep an
+undefined result distinct from a zero radius.
+
+### wire
+
+Use the records in shared/records.lsrk with ks_comparison_insert
+and ks_comparison_find in shared/comparison.lsrk. In wire/codec.rs
+install validated trees after decoding and select them before
+encoding. In row_json.rs borrow the selected range for the CSS
+writer. Neither lookup bypasses canonical validation.
+
+## ColorValue
+
+For each group below import KsPackedColor, KsColorTable,
+ks_color_pack, ks_color_table, ks_color_set, ks_color_get,
+ks_color_find and ks_color_valid from shared/color.lsrk. Use the
+[layout and lifetime rules](EXPORTS.md#authored-colors). Packing
+preserves IDs and motion lanes without resolving them.
+
+### gradients
+
+Use ks_color_pack and ks_color_set on the selected source and the
+solid average in gradient/placed.rs. ks_grad_publish in
+gradients/publish.lsrk supplies the returned stop list and requests
+resolution when needed. In gradient.rs replace the per-stop Rust
+color vector with the same table, retaining the color registry and
+the interpolation method through the last lookup.
+
+### colors
+
+In style/profiled.rs and style/wide.rs return the packed ID when
+interning. In style/wide/marks.rs and style/wide/reclaim.rs read
+tags 4 and 6 through ks_color_get before tracing and remap IDs with
+ks_color_set. Keep mark and retirement state in the registry.
+
+### roles
+
+In style/roles.rs and style/roles/session.rs replace stored
+ColorValue overrides, fallback pairs and reported values with
+table indices. Resolve the role or platform tag on lookup and
+replace entries with ks_color_set on session updates.
+
+### effects
+
+In style/border.rs, style/shadow.rs, style/stroke.rs and
+style/symbols.rs store the packed color beside each accepted
+layer. Use ks_color_get for projection and ks_color_find when
+sharing a color table. Preserve the absence bit separately.
+
+### svg
+
+In svg/filter.rs and svg/mod.rs retain paint and effect colors
+through ks_color_set. Select with ks_color_get before the filter
+or paint resolver runs. An absent paint is distinct from RGBA zero.
+
+### rows
+
+In style.rs use ks_color_pack for ColorValue and ks_color_get for
+row reads. Dispatch appearance and override queries by the returned
+tag, leaving registry access to the corresponding owner.
+
+### tree
+
+In style_tree.rs capture packed local and inherited colors with
+ks_color_set, then read the live prefix for cascade comparisons.
+Retain the registry snapshot through the final reader of the tree.
+
+### wire
+
+In wire/codec.rs decode into ks_color_pack and ks_color_set after
+validating the wire discriminant. In row_json.rs and wire/codec.rs
+read through ks_color_get and dispatch to the appropriate writer.
+A packed ID is local to its registry and cannot be sent as a color.
+
+## Contract consumers
+
+[The request ledger](shared/consumers.tsv) preserves the coordinator's
+listed dependencies, even if a consumer subsequently advances its own
+coverage. The SEAMS.tsv waiting totals include those paths. The local
+coverage ledgers continue to count only kernel/style. Consumer files
+can need several operations and must be counted once in the total.
+Column remains a schema type. The kernel owns scale::evaluate and
+the mapping from column order to the schema. The two shadow entries
+share the same 209-line consumer.
+
+## StyleValue
+
+For contract/lower, rows, calc, environment, grid, lengths, effects
+and tree use the value entry in shared/vendor.py. Import
+ks_style_value_store, ks_style_value_read and ks_style_value_find in
+place of Rust StyleValue arrays for the waiting rows in SEAMS.tsv.
+Use ks_style_validate on the substituted input before publishing
+the typed link and ks_style_css to emit its spelling. Keep the
+existing grammar for a requested codec. See EXPORTS.md for statuses.
+
+### tree and contract/cli
+
+Use the tree entry in shared/vendor.py. Stage operations using
+ks_style_op_set and ks_style_tree_apply, then expose roots with
+ks_style_tree_root in bake/mod.rs and bake/tree.rs. Keep the
+existing ks_tree_apply per-operation behavior in style_tree.rs.
+The caller requesting atomic batches publishes only on success.
+
+### lengths and contract/lower
+
+Import ks_scale_column, ks_scale_lookup, ks_scale_evaluate and
+ks_scale_all from the scale entry of shared/vendor.py. Use these
+for the column loop and first failure in collection.rs and scale.rs.
+In style/scale.rs call the evaluator after applying custom overrides.
+Keep custom substitution and environment-dependent units separate.
+
+### properties_text and contract/cli
+
+The mono entry from shared/vendor.py exposes the measurement body
+from mono_text.rs. In bake/layout.rs import ks_monospace_measure
+and call with offers 2, 1, then 0 for a known width or 1 otherwise.
+The layout host retains the original paragraph and text runs.
+
+### lengths and contract/cli theme scopes
+
+Use the theme entry in shared/vendor.py. In style/theme.rs and
+bake/tree.rs, store the ks_theme_bind result through child emission
+and call ks_theme_restore on success and on failure. Keep both
+table IDs live in the emitter. The emitter owns the context.
+
+### effects, colors and contract/lower
+
+Use the shadows entry in shared/vendor.py. In scale.rs pass each
+column's substituted text to ks_shadow_link and report the first
+failure with ks_shadow_reason. In style/shadow.rs store the typed
+rows through their final CSS read. In style/wide/marks.rs use
+ks_shadow_find to address the retained color spans.
+
+## StyleProps
+
+Use [the property snapshot](EXPORTS.md#styleprops-snapshots) in
+shared/props.lsrk. Keep a whole snapshot per immutable view of
+KsStyleProps. The shared fields and masks use StyleId bit order.
+
+### rows and storage
+
+Read the declaration ordinal, handle and raw bits via ks_props_find.
+Set the written flag separately when projecting a patch or explicit
+unset. Never substitute the written mask for the set mask. The finite
+scan reserves a pending row per masked ID, requests its value from the
+source and stops at the first refusal. All releases follow that scan.
+
+### environment, lengths, grid and calc
+
+A relative source outlives the projected dimension. Preserve the
+relative, environment and comparison owners alongside the snapshot.
+Use ks_props_clone for a temporary basis and keep mutations local.
+The grid handle retains the typed list including empty or repeated
+tracks. No borrowed reference should survive replacement of its owner.
+
+### colors, roles and svg
+
+Store payload handles to the existing authored color tables. Include
+unmasked defaults when walking color-bearing rows for a sweep.
+Keep the underlying registry entries marked until every snapshot
+using those entries has been released.
+
+### properties_text, wire and tree
+
+Use an independent clone while composing inherited or effective rows.
+An emitter may drop its child clone without touching the parent.
+Wire readers can distinguish explicit unset with flags equal to 2.
+A shared snapshot supplies references to composite values. It leaves
+serialization, reference counting and typed patch application with
+their existing owners.
+
+## Dimension
+
+Use [the dimension table](EXPORTS.md#dimensions) to retain a typed
+value. Its tag is the enum ordinal in types.lsrk. The packed wire
+tag and environment response codes have different meanings.
+
+### environment, calc and lengths
+
+Borrow an immutable projection while resolving a basis or checking
+a container. Keep the comparison map for the same snapshot. A u32
+index into that map need not equal the u64 comparison identity.
+Reacquire the pool view if another insertion compacted the buffer.
+
+### rows and wire
+
+Keep both raw words on Calc and the proportion as authored on
+Percent. A hold of a Compare row also holds the backing tree.
+Translate wire tags explicitly. A failed constructor leaves the
+previous contents in place.
+
+### svg
+
+Use Points and Percent on authored Length conversion. For viewport
+reads the same projection also carries raw Calc bits. Resolution
+of an environment or comparison value borrows its existing owner.
+
+## Scoped color resolution
+
+### lengths, roles, rows and contract/lower
+
+Use [the resolve entry](EXPORTS.md#theme-role-or-color-conversion-for-contractlower)
+to create and populate a table before binding. ks_theme_color takes
+the current emitter context by edit and restores its parent. Pass
+the StyleId when the value must be admitted by a property. Preserve
+the returned name bit and value span even on failure. Paint readers
+may use the borrowed platform, wide or profiled text to prepare a
+registry entry. A resolved token does not trigger a second lookup.
+For the canonical spelling of a role key use ks_theme_role_named.
+
+## Computed direction and font size
+
+### tree, properties_text and contract/cli
+
+Use [the computed entry](EXPORTS.md#stylenoderefcomputed_row-for-contractcli)
+with the same slots the staged graph published. Materialize the
+four-word projection when the receiving view's resolved local style
+and start candidates are ready. Lend the pair once for both reads.
+A wire ID needs ks_style_node_ref_find first. A caller with the
+one-based slot can use ks_style_node_ref_lend. The two-u32 call in
+the CLI reproducer requires argument labels. The named call
+`ks_style_node_ref_computed_row(node:,property:)` passed compilation.
+Keep the header and the returned direction together for layout.
+
+## Group handoff
+
+The current assignments are in GROUPS.tsv. Retain the existing
+coverage, focused checks, Rust examples and mutation cases in each
+directory. For storage see the root ledger and PLAN.md. No other group
+has to wait on its dependencies to start.
+
+Environment, rows, effects, lengths, calc, svg and tree can import
+KsEnv and KsRect from shared/types.lsrk with the operations from
+shared/environment.lsrk. Use ks_environment_new for defaults and
+ks_environment_grid to publish a held span. Do not reuse that range
+while a computed node, calculation or viewport still reads from it.
+
+## Importing group types
+
+The [group type index](EXPORTS.md#group-type-index) covers the
+style-owned data in the waiting ledger. Use each record from the
+file linked there. The layout client checks all fields across imports.
+The soft dependencies in GROUPS.tsv do not restrict independent builds.
+
+Storage and rows use KsRows for each separate retained block.
+Calc, grid, environment and lengths share KsRelativeEntry, KsEnvTerm
+and KsCalcNode. Colors and roles have separate tables for reported
+colors, wide slots and their holders. Keep thread identity at scope
+boundaries. Properties and text share KsPropList with tree. Keep
+KsDecorationSpan for named UTF-16 ranges and KsSpan for byte ranges.
+Shapes, timelines, svg, effects and gradients retain their own lists
+and their referenced records through serialization. Wire borrows all
+of these tables while its cursors run. Provider types remain in NEEDS.md.

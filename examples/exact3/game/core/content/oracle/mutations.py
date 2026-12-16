@@ -213,3 +213,107 @@ strides=['lists.len%2!=0','columns.len%6!=0','tools.len%3!=0','nodes.len%9!=0',
          'members.len%6!=0','assets.len%7!=0']
 for a,b in zip(strides,strides[1:]):
     faults.append(([writer],a+' or '+b,a+' and '+b,462))
+for fn,old,new in [('gc_content_latest','if duplicate:', 'if false:'),
+                   ('gc_content_latest','i>q.first','i>=q.first'),
+                   ('gc_content_latest','r.id==id and r.digest==digest','r.id==id or r.digest==digest'),
+                   ('gc_content_latest','seed.id==id and seed.digest==digest','seed.id==id or seed.digest==digest'),
+                   ('gc_content_take_due','r.tick>tick','r.tick>=tick'),
+                   ('gc_content_take_due','q.first==q.end','false')]:
+    faults.append(([fn],old,new,463))
+faults.extend([
+    (['gc_content_resource_sort'],'ids[i]==id','ids[i]!=id',464),
+    (['gc_content_list_entry'],'return record_shape','return true',465),
+    (['gc_content_eligible'],'b"a parameter record"','b"a record"',465),
+    (['gc_content_eligible'],'b"a look row"','b"a row"',466),
+])
+faults.append((['gc_content_eligible'],'b"a row type"','b"row"',467))
+faults.append((['gc_authoring_authored_list'],'tools.len<3 or role>6','tools.len<3 and role>6',459))
+for old,new in [('part.count>entries.len/4','part.count>=entries.len/4'),
+                ('r.size>bytes.len-r.name','r.size>=bytes.len-r.name'),
+                ('part.decoded==part.count','part.decoded!=part.count'),
+                ('if r.reader==GC_CONTENT_NONE','if false')]:
+    faults.append((['gc_content_part_next'],old,new,468))
+faults.append((['gc_content_scope'],'if mode==0:', 'if mode==2:',469))
+faults.append((['gc_content_scope'],'if mode==1:', 'if false:',469))
+for expr in ['x>as_u64(data.len)','y>as_u64(previous.len)']:
+    faults.append((['gc_content_row_equal'],expr,expr.replace('>','>='),470))
+for i,code in enumerate([121,*range(490,500)]):
+    faults.append((['gc_content_refusal'],f'code=={code}:','false:',471+i))
+faults.append((['gc_content_digest_text','gc_content_refusal'],'if nibble<10:', 'if nibble<=10:',481))
+faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482))
+faults.extend([
+    (['gc_content_argument_words'],'state.setup.value','state.current.value',483),
+    (['gc_content_argument_words'],'state.current.value','state.setup.value',483),
+    (['gc_content_argument_words'],'first.code!=0 or next.code!=0','first.code!=0 and next.code!=0',483),
+    (['gc_content_hold_blob'],'claims!=4','claims!=3',484),
+    (['gc_content_seal_blob','gc_content_blob_history'],'origin.setup.value','origin.current.value',485),
+    (['gc_content_blob_history'],'setup:, current:)', 'setup: current, current:)',485),
+    (['gc_content_owned_digest'],'take(cell.size)','take(0)',485),
+])
+faults.extend([
+    (['gc_content_capture_args','gc_content_argument_words'],
+     'not gc_args_admit(edit state:, edit rows:, now: 0, due: plan.due)', 'false',483),
+    (['gc_content_hold_blob'],
+     'not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len))','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_share(edit cells:, source: capture, edit dst: opened)','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data)','false',484),
+])
+ordinary='gc_content_ordinary'
+faults.extend([
+    ([ordinary],'game: GC_CONTENT_ORDINARY','game: 1',505),
+    ([ordinary],'args: args.setup','args: GcQueuedArgs(tick: 0, value: next.ty, paused: false)',505),
+    ([ordinary],'value: next.ty','value: first.ty',505),
+    ([ordinary],'due: plan.due','due: 0',505),
+    ([ordinary],'gc_calls_tick(edit state: calls, edit rows:, args: args.current)','1',505),
+    ([ordinary],'blob[j]=as_u8(value)','blob[j]=0',505),
+    ([ordinary],'if first.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if next.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if result!=1: return result','if result!=1: return 3',507),
+    (['gc_content_setup_word'],'bits: origin.setup.value','bits: 0',508),
+    (['gc_content_setup_word'],'if value.code!=0: return false','if false: return false',508),
+])
+registered='gc_content_registered'
+faults.extend([
+    ([registered],'gc_game_register_new(GC_CONTENT_ORDINARY)','gc_game_register_new(1)',509),
+    ([registered], 'name:)', 'name: b"content")',509),
+    ([registered], 'game: reg.game', 'game: 3',509),
+    ([registered], 'settings[2]=lists.at(0).id', 'settings[2]=lists.at(1).id',509),
+    ([registered], 'as_u64(reg.hz)', 'as_u64(reg.page_rows)',509),
+    ([registered], 'as_u64(reg.page_rows)', 'as_u64(reg.hz)',510),
+    ([registered], 'if n==4294967295: return 0','if false: return 0',510),
+])
+for expr in ['installed[i*4]!=item.id','installed[i*4+1]!=as_u64(item.columns)',
+             'installed[i*4+2]!=as_u64(item.looks)','installed[i*4+3]!=as_u64(item.resources)']:
+    faults.append(([registered],expr,'false',510))
+
+# These use the separate stock command graph in oracle/reference.rs.
+edge = 'gc_content_edge_case'
+number = 'gc_content_number'
+faults.extend([
+    ([within, command, edge], 'x-x==0.0 and ', '', 511),  # A3
+    ([command, edge], 'tag!=5 or flags==0 or b!=1', 'tag!=5 or b!=1', 521),  # A4
+    ([number, command, edge], 'value>=2147483648', 'value>=2147483647', 527),  # A8
+    ([number, command, edge], 'value>=2147483648', 'value>2147483648', 528),
+    ([number, command, edge], 'value>=32768', 'value>=32767', 539),
+    ([number, command, edge], 'value>=32768', 'value>32768', 540),
+    ([number, command, edge], 'value>=128', 'value>=127', 543),
+    ([number, command, edge], 'value>=128', 'value>128', 544),
+    ([command, edge], 'tag!=5 or flags==0 or b!=1', 'tag!=5 or flags!=0 or b!=1', 524),
+])
+
+fragment='gc_content_fragment'
+faults.extend([
+    ([fragment], 'if code==121:', 'if false:', 547),
+    ([fragment], 'plan[1]=id','plan[1]=0',548),
+    ([fragment], 'plan[5]=a','plan[5]=b',550),
+    ([fragment], 'code<=494','code<494',552),
+    ([fragment], 'plan[7]=b','plan[7]=a',552),
+    ([fragment], 'code==498 or code==499','code==499',556),
+    ([fragment], 'if code==499:', 'if false:',557),
+    ([fragment], 'code>499','code>500',558),
+    ([fragment], 'code<490','code<489',558),
+    ([fragment], 'pairs.len<8','pairs.len<=8',548),
+])
+faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',559))

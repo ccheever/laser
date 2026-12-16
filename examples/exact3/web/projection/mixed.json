@@ -1,0 +1,154 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 --crate-name web_projection_adapter --crate-type=rlib -O -L native=$TMPDIR -lstatic=projection oracle/adapter/observed.rs -o $TMPDIR/libweb_projection_adapter.rlib"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "mixed": {
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test root --test root-full --test root-multi --test scope_publications",
+      "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib admission::hatch_plan_tests::",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test browser_fixture -- --exact byte_ratchets_bound_the_delivered_closure seeded_script_free_document seeded_delivered_bytes seeded_exact_render_admission counter_engine_steps counter_closure_ratchet"
+    ],
+    "replaced": [
+      "escape",
+      "record_region_link"
+    ],
+    "root": {
+      "exit": 101,
+      "tests_calling": {
+        "escape": [
+          "root_document_head_cases",
+          "root_font_command_publishes_only_for_the_document_it_owns",
+          "root_style_choices",
+          "root_table_caption_is_native_markup",
+          "root_table_scope_cases",
+          "seeded_style_alternative_is_checked_before_publication",
+          "standalone_viewport_publishes_the_root_interactive_widget_policy",
+          "style_choices_activate_only_when_their_inputs_can_change",
+          "fixture_root_publishes_against_its_bar",
+          "multiple_events_keep_separate_current_handlers",
+          "a_reply_can_supply_a_fragment_to_a_slot",
+          "action_fragment_selects_the_fragment_wrapper",
+          "cold_guards_without_their_owner_frame_keep_both_arms",
+          "cold_product_links_accept_fragments_from_the_query",
+          "cold_route_encoder_is_selected_by_the_form_binding",
+          "cold_routes_omit_unreachable_shop_arms",
+          "cold_slot_handoff_uses_the_script_slots",
+          "cold_slot_layout_includes_inputs_of_root_validation",
+          "dynamic_fragment_href_selects_the_wrapper",
+          "fragment_selection_follows_reaching_values",
+          "live_derive_of_literal_selects_its_href_helper",
+          "stateless_pattern_selects_the_finite_key_helper"
+        ],
+        "record_region_link": [
+          "fixture_root_publishes_against_its_bar",
+          "action_fragment_selects_the_fragment_wrapper",
+          "cold_guards_without_their_owner_frame_keep_both_arms",
+          "cold_product_links_accept_fragments_from_the_query",
+          "cold_route_encoder_is_selected_by_the_form_binding",
+          "cold_routes_omit_unreachable_shop_arms",
+          "cold_slot_handoff_uses_the_script_slots",
+          "cold_slot_layout_includes_inputs_of_root_validation",
+          "fragment_selection_follows_reaching_values"
+        ]
+      },
+      "passed": 24,
+      "failed": 2,
+      "ignored": 6,
+      "output": "hread 'cold_and_prunes_only_route_invariant_guards' (12646751) panicked at web/tests/scope_publications.rs:103:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contract\", start: 577, end: 580, line: 21, column: 36 }), lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Repair the Contract source at the compiler's range\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- scalar_cold_counter_selects_its_fixed_helper stdout ----\n\nthread 'scalar_cold_counter_selects_its_fixed_helper' (12655162) panicked at web/tests/scope_publications.rs:103:5:\nassertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { file: \"app.contract\", start: 577, end: 580, line: 21, column: 36 }), lost: Some(\"No site is published.\"), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Repair the Contract source at the compiler's range\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 1\n right: 0\n\n\nfailures:\n    cold_and_prunes_only_route_invariant_guards\n    scalar_cold_counter_selects_its_fixed_helper\n\ntest result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 158.66s\n\nerror: test failed, to rerun pass `-p exact-static-web --test scope_publications`\nerror: 1 target failed:\n    `-p exact-static-web --test scope_publications`\n"
+    },
+    "dependent": {
+      "exit": 101,
+      "tests_calling": {
+        "escape": [
+          "address_refusal::a_body_argument_stays_separate_from_a_url_argument",
+          "address_refusal::a_carried_condition_leaves_the_selected_values_clean",
+          "address_refusal::a_key_payload_does_not_read_the_control_value",
+          "address_refusal::authored_handler_argument_is_separate_from_typed_value",
+          "address_refusal::clean_region_bindings_publish",
+          "address_refusal::filter_result_carries_only_its_list",
+          "address_refusal::map_result_and_index_follow_only_the_values_they_return",
+          "address_refusal::mutation_status_is_clean_but_a_stored_result_carries",
+          "address_refusal::one_router_address_has_one_finding",
+          "address_refusal::ordinary_addresses_publish",
+          "address_refusal::ordinary_payloads_publish",
+          "address_refusal::over_limit_credential_classification_uses_whole_literal_parts",
+          "address_refusal::seeded_delegated_range_limit",
+          "address_refusal::seeded_ordinary_publication_checks",
+          "address_refusal::short_circuit_booleans_publish",
+          "address_refusal::two_sends_to_one_mutation_have_one_finding",
+          "address_refusal::unenumerable_ordinary_template_publishes",
+          "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+          "declared_split::a_static_split_publishes_its_cold_list",
+          "declared_split::container_units_use_the_open_split_column",
+          "declared_split::declared_split_byte_record",
+          "declared_split::declared_split_has_separate_top_markup",
+          "declared_split::published_pushing_list_requires_a_declared_split",
+          "declared_split::seeded_split_covered_list_cannot_be_top",
+          "history::routed_history_fixture_publishes",
+          "keyboard::seeded_keyboard_hostless_comparison",
+          "links::boolean_gate_uses_a_transaction",
+          "links::links_publish_canonical_anchors",
+          "links::routed_input_publications_hold_their_byte_ceiling",
+          "links::routed_state_bytes",
+          "links::visit_state_publishes",
+          "routes_build_shapes",
+          "routes_gates_hostless_emitted",
+          "routes_history_blocking",
+          "routes_hostless_emitted_movements",
+          "routes_notes_hostless_emitted",
+          "routes_placeholder_hostless_emitted",
+          "routes_publication_awaits_named_lowering",
+          "seeded_url_lowering_compares_every_engine_url_row",
+          "tabs::routes_tabs_admission",
+          "tabs::routes_tabs_authored_slot_spelling_is_data",
+          "tabs::routes_tabs_history_blocking",
+          "tabs::routes_tabs_movements",
+          "tabs::routes_tabs_named_refusals",
+          "tabs::routes_tabs_script_cost",
+          "tabs::routes_tabs_static_roots_ship_no_script"
+        ]
+      },
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "output": "de its ceiling\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\n\n---- tabs::routes_tabs_script_cost stdout ----\ntabs release script: 624 raw, 354 Brotli; documents: [{\"brotli\":891,\"file\":\"404.html\",\"raw\":3491},{\"brotli\":883,\"file\":\"cart/index.html\",\"raw\":3351},{\"brotli\":881,\"file\":\"index.html\",\"raw\":3351},{\"brotli\":8908,\"file\":\"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js\",\"raw\":31413},{\"brotli\":4921,\"file\":\"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js\",\"raw\":14672},{\"brotli\":4073,\"file\":\"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js\",\"raw\":12485},{\"brotli\":133,\"file\":\"routes.json\",\"raw\":444},{\"brotli\":886,\"file\":\"routes/1.html\",\"raw\":3471},{\"brotli\":3553,\"file\":\"routes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (12852210) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    reference_server_refuses_the_seeded_root_fallback\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 2203.63s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+    },
+    "hatch": {
+      "exit": 0,
+      "tests_calling": {
+        "escape": [
+          "admission::hatch_plan_tests::seeded_native_only_rows_are_neither_evaluated_nor_published"
+        ]
+      },
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "browser_files": {
+      "exit": 101,
+      "tests_calling": {
+        "escape": [
+          "byte_ratchets_bound_the_delivered_closure",
+          "counter_closure_ratchet",
+          "seeded_delivered_bytes",
+          "seeded_exact_render_admission",
+          "seeded_script_free_document"
+        ]
+      },
+      "passed": 5,
+      "failed": 1,
+      "ignored": 0,
+      "output": "    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n   Compiling exact-static-web v0.1.0 ($COPY/web)\n    Finished `test` profile [unoptimized] target(s) in 3m 10s\n     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f48201d759ab79f/out/browser_fixture-9f48201d759ab79f)\n\nrunning 6 tests\ntest byte_ratchets_bound_the_delivered_closure ... ok\ntest counter_closure_ratchet ... FAILED\ntest counter_engine_steps ... ok\ntest seeded_delivered_bytes ... ok\ntest seeded_exact_render_admission ... ok\ntest seeded_script_free_document ... ok\n\nfailures:\n\n---- counter_closure_ratchet stdout ----\ncounter document: 1262 raw, 495 Brotli\n\nthread 'counter_closure_ratchet' (12945475) panicked at web/tests/browser_fixture.rs:827:9:\ncounter.brotli = 495\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    counter_closure_ratchet\n\ntest result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.62s\n\nerror: test failed, to rerun pass `-p exact-static-web --test browser_fixture`\nerror: 1 target failed:\n    `-p exact-static-web --test browser_fixture`\n"
+    }
+  },
+  "ok": false,
+  "error": "Failed mixed test batches: root, dependent, browser_files"
+}

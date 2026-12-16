@@ -1,0 +1,40 @@
+// A validated schema loan from the module schema owner is accompanied
+// by core, module and stem text rows. Never publish a speculative field.
+fn at_packages_emit(s: Slice[u8], views: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ms_rows(s) or s[4]!=7: return AT_PACKAGES_INVALID
+	let module=ms_at(s:, p: 0, i: 2)
+	let stem=ms_at(s:, p: 0, i: 3)
+	if stem==MS_NONE or s[9]!=27 or s[module+4]!=1 or s[stem+4]!=1: return AT_PACKAGES_INVALID
+	let shapes=ms_at(s:, p: 5, i: 6)
+	if ms_at(s:, p: 5, i: 13)==MS_NONE: return AT_PACKAGES_INVALID
+	var stage: Arena[u8]=arena_new(0)
+	var cap: u32=1024
+	while true:
+		while stage.len<cap:
+			if not stage.push(0): return AT_PACKAGES_INVALID
+		if stage.len!=cap: return AT_PACKAGES_INVALID
+		var n: u32=0
+		var ok=false
+		if views:
+			ok=at_packages_view_rows(s:, module:, stem:, shapes:, edit dst: stage.as_mut_slice(), edit n:)
+		else:
+			ok=at_packages_call_rows(s:, module:, stem:, shapes:, edit dst: stage.as_mut_slice(), edit n:)
+		if ok:
+			if n>dst.len: return -as_i64(n)
+			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
+		if cap>0x7fffffff: return AT_PACKAGES_INVALID
+		cap=cap*2
+	return AT_PACKAGES_INVALID
+
+@export_abi
+pub fn at_packages_adapter(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode!=0: return AT_PACKAGES_INVALID
+	return at_packages_emit(s:, views: false, edit dst:)
+
+@export_abi
+pub fn at_packages_views(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode!=0: return AT_PACKAGES_INVALID
+	return at_packages_emit(s:, views: true, edit dst:)

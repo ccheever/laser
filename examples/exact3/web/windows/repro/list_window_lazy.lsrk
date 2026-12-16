@@ -1,0 +1,10 @@
+// A local item key alone does not establish pagination. With no
+// descendants or slots, the subject's page provider decides laziness.
+pub fn test_web_windows_page_provider() -> bool:
+	facets fuel
+	var one: FixedArray[u32,1]=fixed_new()
+	var access: FixedArray[u32,4]=fixed_new()
+	for page in 0..<2:
+		let mask=web_window_lazy_policy(root: 1,site: 0,arm: 0,regions: one.as_slice().take(0),parents: one.as_slice(),owners: one.as_slice(),nodes: one.as_slice(),pages: page==1,key: b"\x0a\x00\x00\x28",access: access.as_slice(),mask: 0)
+		if mask!=as_i32(4+page): return false
+	return true

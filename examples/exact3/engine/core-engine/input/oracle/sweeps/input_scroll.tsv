@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+input_scroll.lsrk	13	1	or	and	refused	3	return ((x==2 or x==3) and (y==0 or y==1 or y==4)) or (flex and row)
+input_scroll.lsrk	13	1	or	and	refused	3	return ((x==2 or x==3) and (y==0 or y==1 or y==4)) or (flex and row)
+input_scroll.lsrk	26	1	offset.status!=0 or not ce_input_finite(offset.bits)	false	refused	9	if offset.status!=0 or not ce_input_finite(offset.bits): return 0
+input_scroll.lsrk	37	1	<	<=	refused	4	if x<0.0: return 0.0
+input_scroll.lsrk	44	1	tag==1	false	refused	3	if tag==1: return limit
+input_scroll.lsrk	62	1	or	and	refused	3	if dst.len==0 or not ce_input_finite(f64_to_bits(at)): return 0
+input_scroll.lsrk	62	1	dst.len==0 or not ce_input_finite(f64_to_bits(at))	false	refused	2	if dst.len==0 or not ce_input_finite(f64_to_bits(at)): return 0
+input_scroll.lsrk	68	1	remeasures and offset>maximum and not end	false	refused	4	if remeasures and offset>maximum and not end: flags=flags|256
+input_scroll.lsrk	70	1	native and appkit	true	refused	4	if native and appkit:
+input_scroll.lsrk	71	1	>	>=	refused	3	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	71	1	completed and limit>0.0 and offset==limit and not edges	false	refused	4	if completed and limit>0.0 and offset==limit and not edges: return flags|2
+input_scroll.lsrk	81	1	!=	==	refused	4	if before!=after:
+input_scroll.lsrk	83	1	not	(removed)	refused	3	if not (limit>=0.0): limit=0.0
+input_scroll.lsrk	98	1	horizontal	false	refused	3	if horizontal:
+input_scroll.lsrk	116	1	next.len==0 or target>3 or attempt>=10000	true	refused	3	if next.len==0 or target>3 or attempt>=10000: return 16
+input_scroll.lsrk	120	1	mode==2	true	refused	4	if mode==2: value=maximum
+input_scroll.lsrk	120	1	==	!=	refused	3	if mode==2: value=maximum
+input_scroll.lsrk	121	1	==	!=	refused	4	if mode==3 and not measured:
+input_scroll.lsrk	123	1	!=	==	refused	3	if offset>maximum or offset!=offset: value=maximum
+input_scroll.lsrk	123	1	offset>maximum or offset!=offset	false	refused	3	if offset>maximum or offset!=offset: value=maximum
+input_scroll.lsrk	123	1	offset>maximum or offset!=offset	true	refused	3	if offset>maximum or offset!=offset: value=maximum
+input_scroll.lsrk	124	1	==	!=	refused	4	if not edge and measured and value==prior and maximum==limit:
+input_scroll.lsrk	124	1	and	or	refused	3	if not edge and measured and value==prior and maximum==limit:
+input_scroll.lsrk	124	1	not	(removed)	refused	3	if not edge and measured and value==prior and maximum==limit:
+input_scroll.lsrk	133	1	!=	==	refused	3	if recovering or not present or reported!=actual: return false
+input_scroll.lsrk	134	1	or	and	refused	3	return revision==held or (scroll and revision!=0 and revision==ack)
+input_scroll.lsrk	139	1	>	>=	refused	3	if phase>3: return 4
+input_scroll.lsrk	140	1	==	!=	refused	4	if kind==1 or kind==4:
+input_scroll.lsrk	141	1	capture	false	refused	4	if capture: return 32
+input_scroll.lsrk	143	1	or	and	refused	3	if (kind==1 and phase<2) or phase==2: return 0
+input_scroll.lsrk	143	1	(kind==1 and phase<2) or phase==2	false	refused	4	if (kind==1 and phase<2) or phase==2: return 0
+input_scroll.lsrk	143	1	==	!=	refused	3	if (kind==1 and phase<2) or phase==2: return 0
+input_scroll.lsrk	149	1	kind==3	true	refused	2	if kind==3:
+input_scroll.lsrk	156	1	==	!=	refused	2	if dst.len==0: return false
+input_scroll.lsrk	158	1	not ce_input_finite(f64_to_bits(at))	true	refused	4	if not ce_input_finite(f64_to_bits(at)): return false
+input_scroll.lsrk	165	1	not mounted	true	refused	4	if not mounted: return 17
+input_scroll.lsrk	165	1	not mounted	false	refused	2	if not mounted: return 17
+input_scroll.lsrk	166	1	not handler	false	refused	3	if not handler: return 0
+input_scroll.lsrk	167	1	and	or	refused	3	if params>=bound and params-bound==3: return 33
+input_scroll.lsrk	174	1	!=	==	refused	4	if status!=32: return 4

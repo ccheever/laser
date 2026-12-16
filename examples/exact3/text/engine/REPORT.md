@@ -1,9 +1,30 @@
-# exact-text lead
+# Exact-text integration report
 
-The lead took the unstaffed groups in dependency order. Rungs describe
-the implementations named in each coverage row. Partial files still
-require Rust. The line counts measure the size of the assigned files.
-Shipping Rust stays in place.
+The [core ledger](coverage.csv) now records two more completed files.
+K scans graphemes and line breaks with bounded input loans and u64
+positions. With the [paint end walk](paint/coverage.csv), **three
+source files covering 794 lines are complete at rung 3**. Keep
+shipping Rust. The measured layout still regresses.
+
+[Assignments](GROUPS.tsv) leave core with the lead. All eight other
+groups are open and ready. Each has its own directory and existing
+partial work. No unstarted directory is available to claim.
+All 24 shared interfaces are published. One has a completed caller.
+The bounded scanner can retain the original str and does not require
+the snapshot module. The 29 paths in the original inventory cover
+14,737 distinct lines.
+
+The [dependency ranking](SEAMS.tsv) counts overlapping callers in full.
+[Group instructions](LEAD-NOTES.md) map each import to its callers.
+See the [fixed layouts and ownership contracts](EXPORTS.md) and
+[interfaces still needed from layout](NEEDS.md).
+
+## Coverage
+
+The rung describes the work actually called in a file. The line
+count measures the whole file. Of 24 source files, three are complete,
+20 are partial and the module root remains Rust. Of 13 test files,
+six are replayed, six have partial coverage and one supplies fixtures.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
@@ -14,83 +35,146 @@ Shipping Rust stays in place.
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
+## Shared interfaces by dependency size
+
+The row and line numbers show the original dependency footprint.
+[Publication checks](shared/checks.tsv) record each build in order.
+The latest [joined evidence](shared/evidence.json) uses the refreshed
+layout dependency. The [run history](research.md) explains the costs
+and includes the author's design assessment.
+
+| Interface | Module | Waiting rows | Lines | State |
+|---|---|---:|---:|---|
+| Flow.cells | [flow](shared/flow.lsrk) | 17 | 10,130 | adopted |
+| Flow.sources / cell_styles / indices | [columns](shared/columns.lsrk) | 12 | 7,966 | published |
+| bidi::Paragraph | [levels](shared/levels.lsrk) | 12 | 7,763 | published |
+| PreparedCore / PreparedRef | [prepared_refs](shared/prepared_refs.lsrk) | 13 | 7,588 | published |
+| Shaper / IsolatedShape | [shape_wait](shared/shape_wait.lsrk) | 9 | 7,309 | published |
+| BreakPoint / CssBreak | [breaks](shared/breaks.lsrk) | 9 | 6,776 | published |
+| Itemization.runs / InlineBox | [runs](shared/runs.lsrk) | 9 | 6,671 | published |
+| CachedRun / SafeBits | [safety](shared/safety.lsrk) | 8 | 6,531 | published |
+| Work / checkpoint | [checkpoints](shared/checkpoints.lsrk) | 10 | 4,774 | published |
+| Line / PlacedGlyph / PlacedInline | [placements](shared/placements.lsrk) | 6 | 4,263 | published |
+| Items / ItemKind / AtomicCell | [item_rows](shared/item_rows.lsrk) | 7 | 3,970 | published |
+| PaintJob / Ends | [paint_state](shared/paint_state.lsrk) | 5 | 3,792 | published |
+| Parts&lt;T&gt; / retirement queue | [retirement](shared/retirement.lsrk) | 5 | 2,409 | published |
+| SpacedHyphen / Following | [discretionary](shared/discretionary.lsrk) | 3 | 2,341 | published |
+| BalanceSelector / BalanceSearch | [balance_poll](shared/balance_poll.lsrk) | 3 | 2,028 | published |
+| BreakInput / strict / segmentation | [projection](shared/projection.lsrk) | 3 | 1,902 | published |
+| Exclusions | [bands](shared/bands.lsrk) | 2 | 1,813 | published |
+| Alignment.groups / by_inline | [alignment_map](shared/alignment_map.lsrk) | 2 | 1,659 | published |
+| Pieces.indices / descendant_fragments | [piece_map](shared/piece_map.lsrk) | 2 | 1,644 | published |
+| bidi::Status / isolate links | [isolates](shared/isolates.lsrk) | 3 | 1,417 | published |
+| ParagraphState / CachedLine / Restart | [cache_rows](shared/cache_rows.lsrk) | 3 | 1,120 | published |
+| StyledSource.pieces | [source_pieces](shared/source_pieces.lsrk) | 3 | 1,120 | published |
+| LineCursor / visitor | [visitor](shared/visitor.lsrk) | 1 | 752 | published |
+| UTF8 scan loan | [utf8_loan](shared/utf8_loan.lsrk) | 2 | 457 | published |
+
+The [paint adapter](paint/oracle/adapter/ends.rs) supplies the requested
+flow row and existing trim lookup. K owns the cursor, work charge, trim
+restoration, end selection, discretionary position and skipped space.
+The [original paint-bound test](paint/evidence.json) passes the control
+and fails separately for a skipped call and a replaced charge. The
+other interfaces have import tests and no new completed caller claim.
+
 ## Evidence by group
 
-| Group | Rust vectors | Tests per native arm | Wasm tests | Seeded changes refused |
+The [combined check](evidence.json) and [isolated group reruns](group-lean.json)
+use compiler 3214567e and Exact3 fa6a2bcc. Individual group
+directories keep their authors' evidence. The rerun hashes for all
+eight groups match. The native arms are optimized C, ASan/UBSan and
+Pilot. Replaying the same vectors in more modes adds tests only.
+
+| Group | Rust vectors | Tests per native arm | Wasm tests | Targeted changes refused |
 |---|---:|---:|---:|---:|
-| [core](evidence.json) | 1927 | 48 | 15 | 64 |
-| [flow](flow/evidence.json) | 762 | 223 | 33 | 65 |
-| [bidi](bidi/evidence.json) | 3524 | 47 | 47 | 35 |
-| [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
-| [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
-| [paint](paint/evidence.json) | 833 | 13 | 13 | 16 |
-| [selection](selection/evidence.json) | 7384 | 37 | 37 | 16 |
-| [walk](walk/evidence.json) | 1084 | 10 | 10 | 15 |
-| [edit](edit/evidence.json) | 2033 | 19 | 19 | 16 |
+| core | 1,927 | 57 | 24 | 73 |
+| flow | 762 | 223 | 33 | 65 |
+| bidi | 3,524 | 47 | 47 | 35 |
+| itemize | 401 | 14 | 14 | 16 |
+| prepare | 158 | 4 | 4 | 13 |
+| paint | 833 | 14 | 14 | 21 |
+| selection | 7,384 | 37 | 37 | 16 |
+| walk | 1,084 | 10 | 10 | 15 |
+| edit | 2,033 | 19 | 19 | 16 |
+| [Shared imports](shared/evidence.json) | 0 | 25 | 25 | 0 |
+| [Window replay](window-replay.json) | 0 | 42 | 42 | 0 |
+| Total | 18,106 | 492 | 269 | 270 |
 
-Each group runs in isolation. The combined check links their K bodies
-together. The [research log](research.md) keeps the earlier comparisons
-and limitations. [Blockers](BLOCKERS.md) includes the ownership and
-compiler reproducers. The lane forbids reviewers. Astra 6.3, Fable and
-Neon were unavailable under that rule. No adoption decision is supported.
+The joined build has 1,419 symbols on both targets. Lean approved
+1,444 sites and retained 934 runtime checks per target. There were
+zero counterexamples. Four flow builds gained one approval each.
+The paragraph owner gained five approvals and four residual checks
+after the final work-queue changes.
 
-## Joined run and limits
+The kmutate sample refused 353 of 358 changes across all ledgers.
+[Core and flow](mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
+explain five equivalent survivors. That total includes all 123
+[shared changes](shared/mutation-sample.tsv) and the eight changes
+to the [paint end walk](paint/mutation-sample.tsv). Unchanged files retain their original samples. See the
+[study](research.md#failed-and-inconclusive-checks-on-3214567e)
+for the interrupted run, missed cases, fixes and reassessment.
 
-On K 2f0700f0 and Rust 1.100.1, the 39 vector streams
-retained their hashes across the individual and combined checks.
-There were 18,106 recorded rows, 415 passing tests per native arm
-(optimized, ASan/UBSan and Pilot), 192 Wasm tests and 256 rejected
-seeded changes. A separate kmutate sample by the lead rejected 193 of 197 changes.
-Four survived. See [core and flow](mutation-survivors.tsv),
-[paint](paint/mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
-for the arguments that they are equivalent. No reviewer confirmed them.
+Stock and integrated suites each passed 81 default engine tests,
+three additional release tests, three balance tests and 12 typeset
+tests. The four external Unicode tests remain unavailable.
+The harness matched 292 supplemental values. All 104 required
+native returns were observed. [Fault injection](skips.json) refused
+104 skipped calls and four incorrect scanner answers. The old and
+new scanner paths each passed eight cancellation cases.
 
-The joint build had 1,251 symbols, 1,191 Lean-approved sites, 808
-residual checks and zero counterexamples. The original unrestricted
-vendor helper had one counterexample. The joined program adds the
-private caller domain in memory. The compiler changed during two
-earlier combined runs. Both stopped at the pin assertion. All groups
-then passed together on the current pin. See the
-[compiler history](research.md#compiler-and-runtime-checks).
+The [generator](generated.json) compared 1,000,137 valid inputs and
+31,378 malformed inputs. The scanner replay ran 2,479 executions
+per backend from 1,611 recorded cases. The high-offset tests used
+small loans with virtual positions above 4 GiB.
 
-Stock and integrated builds each passed 81 default engine tests,
-three release-only engine cases, three balance tests and 12 typeset
-tests. Four full Unicode cases need external files. The native binding
-logged all 96 required entries. The extra 292-value comparison is
-separate from the unchanged suites. The [forced skips](skips.json)
-failed 96 targeted runs, including 6 using the supplemental probe.
-The [native generator](generated.json) matched 1,000,137 valid inputs
-and checked 31,378 malformed inputs. Those trials do not raise a rung.
+The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
+passed individually, including all 22 cap tests. The wrapper timed
+out twice during reference validation at 60.02 and 60.01 seconds.
 
-## Decision and next work
+## Cost and blockers
 
-No group is unassigned. The 23 source rows at rung 3 are all partial.
-Six test files were replayed, six have partial coverage and one is a
-fixture module. The [blocker log](BLOCKERS.md) gives reproducers.
-Remaining work includes the following.
+[Raw pairs](bench.json) cover 27 workloads. The bounds are the fifth
+and seventeenth ordered changes among 21 pairs with alternating
+execution order. Peak bytes count requested heap allocations. The
+public trials include the conversion to the Rust return type.
+The [study](research.md#integrated-profiling-and-repeat) also compares
+equivalent Rust loops with caller-provided output buffers.
 
-* Core and flow need chunked text loans, typed storage and drop.
-  Even the scan owner rejects inputs longer than i32::MAX bytes.
-* Bidi, itemization and preparation still need typed indexes, shaper
-  requests, retained replies and cancellable storage.
-* Paint, selection and walk need owned line data, visitor, exclusion
-  and selector protocols, and safe resumption of borrowed measurements.
-* Editing needs checkpoint storage, suffix publication, rollback and
-  reclamation. The module root and fixture shapers remain Rust.
-* Mutable record imports, private contracts and typed cross-module
-  layouts constrain these interfaces. Full Unicode data is absent.
-  Independent review is outside this lane.
+| Case | Rust median ns | K path median ns | Change (%) | Bounds (%) | Peak Rust / K |
+|---|---:|---:|---:|---:|---:|
+| ASCII graphemes | 775,292 | 2,830,541 | +269.64 | +243.28 to +1030.48 | 2,064 / 2,064 |
+| Corpus graphemes | 3,427,333 | 3,512,959 | +2.34 | +0.18 to +3.26 | 24,576 / 25,344 |
+| ASCII lines | 63,257,042 | 107,879,625 | +54.32 | +34.14 to +128.10 | 4,368 / 32 |
+| Corpus lines | 4,782,916 | 5,328,250 | +3.22 | -4.86 to +89.82 | 149,376 / 12,672 |
+| 512 places | 102,583 | 166,416 | +62.40 | +59.52 to +120.80 | 145,888 / 145,888 |
+| Paint | 7,023,167 | 9,347,792 | +56.49 | +24.13 to +109.18 | 157,280 / 157,330 |
+| Layout | 11,112,042 | 16,852,208 | +47.72 | +5.51 to +202.69 | 292,348 / 323,220 |
 
-Keep shipping Rust. [Raw triples](bench.json) and the
-[26-workload comparison](research.md#integrated-costs-after-editing)
-show slower K-path medians throughout. Layout took 15.66 ms against
-9.77 ms for Rust, with a paired change of +61.54% (5th to 17th,
-+22.40% to +111.46%). Its peak increased from 292,348 to 317,644
-requested bytes. [Eager allocation](cow-profile.json) saved one
-validation on dirty text and added 6,274 bytes on clean text.
-It was rejected. Next, test a chunked owner with high offsets and
-typed requests, then remeasure setup, projection and per-cell calls.
-No production replacement is supported.
+The layout digest matched across 2,194 lines. The optimized ASCII
+grapheme scan removed a reallocation and still takes more time than
+shipping Rust. Layout uses 30,872 more peak bytes. Parity remains
+unproven. The [copy profile](cow-profile.json) found that eagerly
+copying clean input adds 6,274 peak bytes.
+
+* Core needs typed payload producers, generic drop, the future
+  executor and the remaining module exports. Flow needs durable
+  payload storage, projection, compaction and wide byte maps.
+* Bidi, itemization and preparation need caller-owned tables,
+  shaper replies and cancellation through layout.
+* Paint, selection and walk still need emission, shape handling,
+  measurements, exclusion providers and visitor lifetimes.
+* Edits need durable checkpoint publication, suffix reuse,
+  reclamation and rollback. The fixture shapers remain Rust.
+* [Blockers](BLOCKERS.md) include the compiler probes and missing
+  full Unicode files. The brief prohibited independent reviews.
+  Astra 6.3, Fable and Neon remain open.
+
+## Next work
+
+The next producer is flow. It needs the typed item and whitespace
+tables described in [the group instructions](LEAD-NOTES.md#flow).
+The lead can remove Rust page payloads once the producers can hand
+over owned rows. Leave the open groups available for assignment.
 
 ## Files
 
@@ -102,19 +186,19 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
 | `src/edit.rs` | edit | src | 602 | partial | 3 |
 | `src/edit/source.rs` | edit | src | 180 | partial | 3 |
-| `src/grapheme.rs` | core | src | 119 | partial | 3 |
+| `src/grapheme.rs` | core | src | 119 | complete | 3 |
 | `src/itemize.rs` | itemize | src | 811 | partial | 3 |
 | `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
 | `src/items.rs` | flow | src | 788 | partial | 3 |
 | `src/lib.rs` | core | src | 31 | untouched | 0 |
-| `src/linebreak.rs` | core | src | 338 | partial | 3 |
+| `src/linebreak.rs` | core | src | 338 | complete | 3 |
 | `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
 | `src/lines.rs` | selection | src | 1211 | partial | 3 |
 | `src/lines/balance.rs` | selection | src | 215 | partial | 3 |
 | `src/lines/hyphen.rs` | selection | src | 157 | partial | 3 |
 | `src/lines/paint.rs` | paint | src | 1277 | partial | 3 |
 | `src/lines/paint/alignment.rs` | paint | src | 382 | partial | 3 |
-| `src/lines/paint/ends.rs` | paint | src | 337 | partial | 3 |
+| `src/lines/paint/ends.rs` | paint | src | 337 | complete | 3 |
 | `src/lines/paint/fast.rs` | paint | src | 620 | partial | 3 |
 | `src/lines/paint/tests.rs` | paint | test | 317 | replayed | 3 |
 | `src/lines/pieces.rs` | paint | src | 367 | partial | 3 |

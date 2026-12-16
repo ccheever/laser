@@ -10,3 +10,7 @@ products.lsrk	184	and	or	For a single childless root with an empty base, success
 products.lsrk	198	true	false	The fresh flag affects only the offset and exclusions in la_leaf_install. This product takes only result.size and both axes are independent of those two fields.
 undo.lsrk	81	>	>=	At equality live + 64 equals held. Both branches request append through that same index.
 retirement.lsrk	74	>	>=	At first zero there is no pending children prefix. The first batch item overwrites the extra command with a fragment whose second word is unused. For an empty batch the slot lies above the published stack length. Neither path observes the scratch write.
+control.lsrk	65	<	<=	At equality swapping old and index leaves both first and last unchanged. This includes the all-ones case in both arithmetic modes.
+live/calcs.lsrk	16	false	true	The session borrows the new suffix with store.count zero. An intern search in that empty prefix performs zero iterations and always writes the identical first row.
+owners/unwind.lsrk	93	false	true	A successful la_fields_restore has exchanged the live style through la_style_exchange. Its displaced box_id is nonzero and la_slot_writable verified its key.identity against m[4]. These are the only two possible refusal conditions in la_txn_drop_styles.
+live/answers.lsrk	21	false	true	The owner is parked with exactly count rows and the same key. Both output cursor fields are cleared immediately before resume. The caller has checked the full two-plane capacity. These satisfy every la_held_resume guard.

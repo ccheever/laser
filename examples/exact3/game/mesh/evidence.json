@@ -1,16 +1,16 @@
 {
   "package": "exact-game-mesh",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 634,
-        "residual": 401
+        "approved": 706,
+        "residual": 502
       },
       "wasm32": {
-        "approved": 634,
-        "residual": 401
+        "approved": 706,
+        "residual": 502
       }
     },
     "2": {
@@ -18,10 +18,11 @@
         "gmsh_shader": 1,
         "gmsh_models": 46,
         "gmsh_limit": 2,
-        "gmsh_producer": 5
+        "gmsh_producer": 5,
+        "gmsh_extremum": 1
       },
-      "three_arm": 4,
-      "wasm": 4,
+      "three_arm": 5,
+      "wasm": 5,
       "rejected": [
         "limit",
         "code",
@@ -67,9 +68,22 @@
         "transfer",
         "leaving-model",
         "leaving-part",
-        "vertex-byte-maximum"
+        "vertex-byte-maximum",
+        "vertex-window",
+        "skip-first-extreme",
+        "first-colour",
+        "tint-divisor",
+        "merge-tail",
+        "merge-exhausted",
+        "empty-keys",
+        "late-conflict",
+        "bound-result",
+        "model-end",
+        "release-empty",
+        "sync-empty",
+        "repeat-link"
       ],
-      "sha256": "4064effa12626dc6f87779a8ad2320e0da183e71a1849a8fb08ddbf3a6804656"
+      "sha256": "0ec91aa192af8ac39217454320e3d57c688e71e575e1c738f19e5f7aa2e2ebef"
     },
     "3": {
       "exact-game-mesh": {
@@ -150,8 +164,60 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_gmsh_shader laser_test_gmsh_models laser_test_gmsh_limit laser_test_gmsh_producer",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gmsh_shader laser_test_gmsh_models laser_test_gmsh_limit laser_test_gmsh_producer laser_test_gmsh_extremum",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -354,67 +420,71 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/8981f3cf582e5751/out/port_extra-8981f3cf582e5751 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/cd09b02174c6d931/out/port_extra-cd09b02174c6d931 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/ff1cac4871d62966/out/meshes-ff1cac4871d62966 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
@@ -422,12 +492,34 @@
       "code": 0
     }
   ],
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "55cd90531b66c0334ffc76daef93f1524b4e776272f22c30fb2fbcce97b08298",
+  "providers": {
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/math/definitions.lsrk": "game/math/shaders/definitions.lsrk",
+    "vendor/math/mix.lsrk": "game/math/mix.lsrk",
+    "vendor/math/scalar.lsrk": "game/math/scalar.lsrk",
+    "vendor/math/shader_fns.lsrk": "game/math/shader_fns.lsrk",
+    "vendor/math/turn.lsrk": "game/math/turn.lsrk",
+    "vendor/math/types.lsrk": "game/math/types.lsrk",
+    "vendor/math/vector.lsrk": "game/math/vector.lsrk"
+  },
+  "source_sha256": "a664a320512651d4e3e6be2c056f8a64d27ced39187cf4e0f48e0052688a2dec",
   "generated": {
     "model": 1000000
+  },
+  "renderer_frames": 512,
+  "owner_stress_ns": {
+    "64": 40882,
+    "256": 194371,
+    "512": 367862,
+    "1024": 811428,
+    "2048": 8200507
   },
   "stock": {
     "passed": 13,
@@ -448,6 +540,7 @@
     "gmsh_init",
     "gmsh_inject",
     "gmsh_material",
+    "gmsh_pack",
     "gmsh_record",
     "gmsh_register",
     "gmsh_report",
@@ -493,6 +586,10 @@
       "exit": 101
     },
     "gmsh_material": {
+      "test": "tests/meshes.rs",
+      "exit": 101
+    },
+    "gmsh_pack": {
       "test": "tests/meshes.rs",
       "exit": 101
     },

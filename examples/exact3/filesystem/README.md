@@ -6,6 +6,26 @@ interpret its result and when to release an owned handle. Windows system
 calls require a separate host. See the lane BLOCKERS.md for the compiler
 probes. Shipping Rust remains in place.
 
+## Shared operations for contract/cli
+
+The [ordered walk](shared/fs_pins.lsrk) converts metadata, reads,
+writes and directory completions into rows in caller storage. K owns
+the sequence, publication of path and byte ranges, parent stack and
+selection of the retained row on request. The caller chooses requests,
+executes the OS effects and retains the backing stores. The
+[import test](oracle/pins.sh) runs the K caller on all three engines,
+then compares live paths and payloads against std::fs. See
+[EXPORTS.md](EXPORTS.md) for the import, operations and retry rules.
+The five CLI files belong to the consumer and add no filesystem rows.
+
+[EXPORTS.md](EXPORTS.md) documents the standalone
+[Directory module](shared/fs_directory.lsrk) for contract/cli.
+K keeps a stack of descriptors and packed name batches. Every operation
+has a ticket and one owner. A selected name is a byte range in the
+retained batch. The [live walk](oracle/walk.rs) compares bounded
+batches with the stock library, renames and replaces a child path,
+reads through the retained child and resumes the parent's original batch.
+
 ## Interface and ownership
 
 The table maps Unix backend reexports to joined K functions and records.
@@ -15,7 +35,7 @@ stay untouched under the platform rule. The live evidence is from Linux x86-64.
 | Rust | K counterpart | State and publication |
 |---|---|---|
 | Kind { directory, regular, len, identity } | FsKind | K value with two u64 identity words and u64 size |
-| Directory(pub File) | FsIo and descriptor slots | K owns release order, host owns kernel references |
+| Directory(pub File) | FsIo, Directory and descriptor slots | K owns release order, host owns kernel references |
 | refuse | fs_api (20), fs_error | K selects message and errno |
 | identity | fs_stat, fs_same | K compares device or volume and file number |
 | lock_exclusive | fs_api (12), fs_acquire | K requests nonblocking exclusion, OS holds until close |
@@ -23,23 +43,24 @@ stay untouched under the platform rule. The live evidence is from Linux x86-64.
 | parent | fs_parent, fs_relative | K validates the entire relative path before lookup |
 | file | fs_file | K requires regular file after open |
 | read, read_bounded | fs_read, fs_limit | K owns buffer cursor, limit and excess refusal |
-| names, names_bounded | fs_names | K owns enumeration, limit, truncation and sorted slots |
+| names, names_bounded | fs_directory_bound, fs_names | K owns enumeration, limit, truncation and sorted slots |
 | kind | fs_stat | K rejects links before returning metadata |
 | unlink, remove_dir | fs_unlink | K chooses flags and owned parent |
 | link, rename | fs_publish | K supplies both parent handles and names |
 | write, write_checked, write_cached | fs_write | K owns temp name, sync policy, commit check and cleanup |
-| visit_files | fs_visit | K owns traversal stack, paths, filter and visitor result |
+| visit_files | fs_visit | K owns the traversal cursor, paths, filter and visitor result |
 | Windows metadata_with_identity, kind_with_times | untouched | NT host needs same-handle metadata and timestamps |
 | Windows open_confined | untouched | NT handle-relative lookup |
 | Windows lock_stream | untouched | NT alternate stream and directory identity |
 | Windows private_child, private_file | untouched | NT discovery and private ACLs |
-| main, read_request, operate, response, emit | fs_step | K owns request, reply, session and publication, host supplies line transport |
+| main, read_request, operate, response, emit | fs_step, fs_terminal | K owns request, reply, session and publication, host supplies line transport |
+| inventory through visit_files | fs_capture, fs_inventory | K keeps the byte count, SHA state and a reusable 64 KiB window |
 | Lock | FsLock | K owns root, parent, file, token, previous count and session lifetime |
 | retain, release | fs_retain, fs_release | K owns candidates, admission, envelope ordering and referenced digests |
 
 A caller lends disjoint initialized byte storage and a history of completed
 effects for one request. A pending effect suspends publication. Resume
-only with its result appended. Replay uses recorded results without
+only with its result appended and the updated K session. Replay uses recorded results without
 executing the completed effects again. Discard unpublished work on trap,
 terminate the process and treat charges as unknown. Do not retry a
 partially committed operation blindly. The OS may already have published it.
@@ -61,12 +82,12 @@ No source generation from Rust is needed to compile K.
 
 The check writes [evidence.json](evidence.json) and returns nonzero on
 any failed stage. The optional `./check.sh bench` uses GNU time on
-Linux. The program under `$CARGO_TARGET_DIR/filesystem-work/filesystem`
+Linux or BSD time on macOS. The program under `$CARGO_TARGET_DIR/filesystem-work/filesystem`
 accepts newline-delimited JSON and `--serve-reads`. Run the check and
 benchmark separately because they share the overlay.
 
 The [joiner](oracle/join.py) includes the reachable definitions of
-[base snapshot 006](../base/snapshot/006/INDEX.md). It checks for
+[base snapshot 007](../base/snapshot/007/INDEX.md). It checks for
 duplicate symbols. The check compares all eight source copies with
 the published snapshot using the base refresh tool. Run
 `python3 oracle/join.py` for the standalone K source. Test-only
@@ -75,18 +96,24 @@ generated Rust comparison. It is included in the audited build.
 
 ## Calling convention
 
-The source order is in [order](order). All records live in
-[types.lsrk](types.lsrk). `fs_step` accepts a JSON line, process id,
+The source order is in [order](order). Internal records live in
+[types.lsrk](types.lsrk). The two standalone modules under [shared](shared/) each define
+their records alongside the exported operations. `fs_step` accepts a JSON line, process id,
 session record, read-only flag, EOF flag, Darwin flag, mutable byte loan and a
 read-only completion log. `fs_api` exposes the directory operations
 over the same convention. Start with a zeroed session and empty log.
 Keep the session opaque. Never accept a log or record from a client.
 
-* On op 1, grow the initialized byte loan to at least `a` bytes.
+* On op 1, use `fs_capacity` with the current size and `a` to grow the loan.
   Preserve its contents and repeat the same input without logging growth.
-* On ops 2 through 22, execute the one requested effect. Append the
-  six u64 words for result, errno, mode, size, device and inode.
-  Retain read data at the requested offsets. Operations 19 and 20
+* On ops 2 through 22, execute the one requested effect. Extend the
+  initialized history by six words. Pass the previous request, the six
+  u64 words for result, errno, mode, size, device and inode, the mutable
+  history and the byte loan to `fs_complete`. K checks the cursor,
+  appends the row and decides whether to continue via `fs_pump`.
+  Keep the bytes at the requested offsets until K reuses them. A nonzero operation
+  continues the same stream. A zero operation from the pump returns
+  control to the enclosing entry. Operations 19 and 20
   synchronously invoke the visitor or commit hook. Operations 21 and 22
   create and dispose the opaque directory stream for operation 12. Their ordinary
   failure is recoverable. The Rust adapter preserves the caller's error.
@@ -96,10 +123,17 @@ Keep the session opaque. Never accept a log or record from a client.
   An ordinary API result can transfer an owned fd. A returned string
   slot points to a little-endian u32 length followed by bytes and NUL.
   Expected path and OS failures are distinct from transport errors.
+  `fs_terminal` renders fatal request errors and selects the Rust I/O
+  category. The shim forwards its two spellings for Debug and Display.
 
 The shim supplies physical byte and log storage, line transport, OS
-calls, callbacks, and conversions into Rust-owned return values. K
-rebuilds request-local state from the same input and recorded effects.
+calls, callbacks and conversions into Rust-owned return values. K
+chooses the loan size, layout, allocation offsets and growth requests.
+It keeps the active frame, parent links, pending leaf, completion
+cursor and unpublished result list in the session and loan. The public
+Rust visitor and publication hook may capture arbitrary caller state.
+The host invokes them only on K requests. The compiler's direct
+function parameters apply to closed sets of K functions.
 The resident reader reopens the root for each request. The lock session
 retains a root and independent parent and lock handles. The host must
 not repeat an effect or change prior input while a request is pending.
@@ -112,13 +146,17 @@ calls around the original Rust bodies and records the input, reply,
 prior image, resulting image and copy target. The test binary uses
 the original library. The [cases](oracle/cases.jsonl) normalize temporary
 root names and PIDs. The [payload table](oracle/payloads.json) interns repeated
-large Base64 strings. Every run regenerates these data from the pin
-and checks them before K execution. Five [first-request cases](oracle/fatal.jsonl)
+large Base64 strings. Every run verifies the same ordered inputs
+and payloads. Linux also checks its committed stock snapshots.
+The live oracle on each machine supplies the expected reply and
+directory images, including volume-specific name folding. Five [first-request cases](oracle/fatal.jsonl)
 compare exit status and both output streams. Trace rows and kernel-returned
 bytes are produced on this machine and replayed under laser test.
 The K workspace, decisions and reply are recomputed. The racing loop
 runs live through the adapter. Stable snapshots cover its distinct
-requests, without equating scheduling across runs.
+requests. The vector stage checks that every distinct racing request
+has a stable fixture. Scheduling and the number of racing calls vary
+between runs. Evidence counts only the distinct inputs actually checked.
 
 The adapter bypasses the Rust implementations in a scratch copy.
 The unchanged tests.rs exercises private entry points through a small
@@ -142,8 +180,11 @@ stderr, including malformed first lines and every byte in a string.
 little-endian length-prefixed Linux cases in the format decoded by
 [fs_replay](oracle/replay.lsrk). Wasm and the copy mutation runner
 consume this immutable corpus. Live vectors come from the Rust harvest
-and the current host. Neither replay invokes a kernel operation. The
-Wasm suite has a 2 MiB stack for the replay arrays. No live Wasm
+and the current host. Each kernel write includes a completion offset.
+A nonzero offset suspends K just before an inventory read. This lets
+K hash the previous block before replay overwrites it. Both replays
+recompute the digest without invoking a kernel operation. The
+Wasm suite has a 2 MiB stack for the replay arrays and uses bulk memory for overlapping record copies. No live Wasm
 filesystem is claimed. To reproduce a single mutation pass, run
 
 ```bash
@@ -152,25 +193,55 @@ kmutate visit.lsrk --root . --run 'python3 oracle/fault.py'
 
 The copy runner rebuilds K and calls its ABI on the committed receipts
 and private tests. [Equivalences](mutation-survivors.tsv) are checked
-by location and edit. The negative control in [bypass.py](oracle/bypass.py)
-makes each dispatch return early and requires a failing test that
-reached the inserted return. It restores the source before integration
-with the dependent. The private Rust test bridge translates already
+by location and edit. The [pinned prior sweep](oracle/prior-sweep.json)
+keeps the original counts with hashes of the unchanged implementations,
+tests and receipts. Changed implementations are swept again. Changes to
+the original tests or receipts invalidate reuse. An earlier equivalent
+edit outside a new sample is rebuilt in a separate copy. The integration link
+[wrappers](oracle/witness.c) record a byte after a completed K call.
+[The gate](oracle/witness.py) requires all 20 operation numbers, the CLI
+step, mode, capacity, name bound, completion and terminal diagnostic. [The negative control](oracle/bypass.py) injects early
+returns and also replaces the visitor with the reference implementation.
+That copy must pass the original tests and match the API trace, then
+fail only for missing K operation 14. A second substitution calls
+K with a no-op callback and discards the result before executing the
+stock visitor. It must pass the ordinary comparisons with all entry
+numbers present. A [one-file challenge](oracle/challenge.rs) requires
+a changed callback path and error from the test link wrapper to reach
+the caller. That challenge rejects the second substitution.
+A further copy reinstates the
+old Rust name bound, buffer growth and completion loop, then uses stock serde_json
+on the malformed input. Its responses must still match and the gate
+must identify the four missing calls. The source is restored before
+running the dependent. The private Rust test bridge translates already
 constructed test Values. The production adapter has no serde derives.
 
 ## Limits and accounting
 
 The K directory stream uses POSIX fdopendir, readdir and closedir with
-platform flags selected by K. Linux is exercised live. Darwin remains
-unverified. The NT backend and its tests remain untouched. Rust supplies
+platform flags selected by K. Linux is exercised live. The independent audit exercised
+the Darwin CLI. The revised full harness still needs a Darwin run. The NT backend and its tests remain untouched. Rust supplies
 kernel calls, ABI conversions, physical loans, callbacks and standard
-line I/O. The current replay design must keep request bytes, filesystem
-inputs and response in one u32-addressed store. This includes inventory
-contents that stock can hash incrementally. The two wide-storage probes
-under [repro](repro/) document the unqualified range. Keep shipping Rust.
+line I/O. Inventory hashes through the same 64 KiB window regardless
+of file length. Get expands Base64 backward in place. The input line,
+output, directory frames and other retained spans still share a
+u32-addressed store. A single Rust read or write can also exceed
+the ABI's single-slice limit. See [the probes](repro/) and keep
+shipping Rust.
 
-Local K sources contain 2,059 lines including 323 lines of tests.
-Excluded scaffolding comprises 616 Rust lines under oracle/adapter
-(282 library, 221 host, 96 private test bridge and 17 CLI), 1,468 lines
+Directory streams are heap-sorted once per completed enumeration.
+The earlier replay rebuilt sorted prefixes for each entry, with
+cubic work on large directories. The visitor now checkpoints each
+leaf. Some replay costs remain. Calls can reparse the request and
+replay its prefix, the log keeps one row per operation, and arbitrary
+out-of-order object insertions can be quadratic. Explicit path lists
+and destination writes in copy can still replay earlier work. The
+[scale comparison](oracle/scale.py) exercises growing directories,
+read boundaries and a sparse file larger than 4 GiB. See
+[the response](AUDIT-RESPONSE.md) for measurements and limits.
+
+Local K sources contain 3,973 lines including 1,614 lines of tests.
+Excluded scaffolding comprises 634 Rust lines under oracle/adapter
+(286 library, 235 host, 96 private test bridge and 17 CLI), 2,336 lines
 of harness code directly under oracle/ and 25 lines of check.sh.
 Vendor files, fixtures, compiler probes and bindings are separate.

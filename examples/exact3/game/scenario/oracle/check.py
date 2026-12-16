@@ -1,4 +1,5 @@
 """Rebuild the reference, generate framed little-endian cases and test the K owner."""
+from results import validate
 import hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
@@ -20,6 +21,12 @@ def run(*args, cwd=None, reject=False, env=None):
         print(p.stdout[-4000:],flush=True)
         raise RuntimeError(command)
     return p.stdout
+
+def parity(path,group=None):
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000',reject=group is not None)
+    assert log[-1]['status']==int(group is not None)
+    log[-1]['parity']=validate(path,raw,group)
+    return log[-1]['parity']['tests']
 
 def compiler_pin():
     env='K_PIN' if os.environ.get('K_PIN') else 'LASER_PIN'
@@ -66,6 +73,9 @@ def rust():
         print(result)
         return
     run('rustc',*flags,Path('oracle/cli.rs').resolve(),'-o',s/'stock-cli',cwd=r)
+    run('rustc',*flags,Path('oracle/feedback_probe.rs').resolve(),'-o',s/'stock-feedback',cwd=r)
+    from scale import measure
+    measure(s,r,run,flags,ev)
     from generate import compare
     compare(s,r,run,flags,ev)
     stock=run('cargo','test','--offline','--locked','-p','exact-game-scenario',cwd=r)
@@ -83,9 +93,10 @@ def rust():
     return tests
 
 def main():
-    if sys.argv[1:]!=['build']:
-        ev['laser']=compiler_pin()
-        ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    from base import snapshots
+    ev['base']=snapshots()
+    ev['laser']=compiler_pin()
+    ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
     body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
                    for x in Path('modules').read_text().split())
@@ -100,12 +111,13 @@ def main():
         stats=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))
         n=stats['lean_approved_sites']
         verified[arch]=dict(approved=n,residual=stats['lean_total_sites']-n)
-    # Compare only like compiler versions. An update must first establish
-    # its own measured baseline. A new residual check needs explicit review.
-    baseline=json.loads(Path('evidence.json').read_text())
-    if baseline['laser']==os.environ.get('K_PIN',os.environ.get('LASER_PIN')):
-        for arch,counts in verified.items():
-            assert counts['residual']<=baseline['rungs']['1'][arch]['residual'],(arch,counts)
+    # A compiler transition requires review of a fresh pair of totals.
+    # Never silently disable the check because an evidence file is stale.
+    baseline=json.loads(Path('lean-baseline.json').read_text())
+    assert baseline['laser']==ev['laser'],('review the Lean baseline for this compiler',ev['laser'])
+    for arch,counts in verified.items():
+        assert counts['residual']<=baseline[arch]['residual'],(arch,counts,baseline[arch])
+    ev['lean_baseline']=baseline
     ev['rungs'][1]=verified
     print(verified,flush=True)
     run(laser,'build',src,'--lean','--release','--emit-abi',s/'abi' )
@@ -123,15 +135,17 @@ def main():
     tests['session']=''
     tests['bounds']=''
     tests['audit']=''
+    tests['tree']=''
+    tests['rows']=''
+    tests['space']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())
-    result=run(laser,'test',suite)
-    print(result[-400:],flush=True)
+    count=parity(suite)
+    print(count,'native tests passed per arm',flush=True)
     run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
-    count=suite.read_text().count('pub fn test_sc_')
     assert int(wasm.split()[0])==count
     from paths import observe
     observe(s,run,laser,suite,ev)
@@ -149,12 +163,10 @@ def main():
         assert unit.count(old)==1,old
         if group not in controls:
             mutant.write_text(unit)
-            run(laser,'test',mutant)
+            parity(mutant)
             controls.add(group)
         mutant.write_text(unit.replace(old,new))
-        result=run(laser,'test',mutant,reject=True)
-        if 'test_sc_'+group not in result: raise RuntimeError(result[-1000:])
-        if not re.search('FAIL test_sc_'+group+'_',result): raise RuntimeError(result[-1000:])
+        parity(mutant,group)
         killed.append(line)
         print('refused',len(killed),group,flush=True)
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,

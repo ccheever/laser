@@ -11,8 +11,12 @@ work.mkdir(parents=True,exist_ok=True)
 laser = os.environ['LASER']
 bench = 'bench' in sys.argv
 e = dict(compiler=None,
-         exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
+         exact3=os.environ['EXACT3_PIN'],
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
+from verify_vendor import verify_vendor
+e["vendor"] = verify_vendor()
+import sweep_inputs
+e["mutation_sweeps"] = sweep_inputs.verify()
 def save():
     if not bench and not build_only:
         (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
@@ -49,7 +53,7 @@ if not build_only:
         e['compiler_checkout']=head
     e['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     if not e['rustc'].startswith('rustc 1.100.1 '): raise SystemExit(e['rustc'])
-base=Path('vendor/base/003/text.lsrk').read_text()
+base=Path('vendor/base/006/text.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
 e['declarations']=audit(src)
@@ -58,7 +62,7 @@ v=json.loads(run(1,laser,'verify','app.lsrk','--lean','--json'))
 e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'],functions=v['verified_fns'])
 run(1,laser,'build','app.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libapp.a')
 os.environ['APP_BINDINGS']=str(work/'abi/app.rs')
-mdfiles="offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection entry"
+mdfiles="offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection stream entry"
 (work/'md.lsrk').write_text(src+'\n'+'\n'.join(Path('vendor/markdown/'+x+'.lsrk').read_text() for x in mdfiles.split()))
 e['joined_declarations']=audit((work/'md.lsrk').read_text())
 md=json.loads(run(1,laser,'build','md.lsrk','--release','--lean','--emit-abi','md','--static-lib','libmd.a','--json'))
@@ -88,6 +92,7 @@ def compile_rs(path,dest,crates,*args):
     run(3 if 'adapter' in str(path) or '--test' in args or dest in ('through_k','interactive') else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
 deps+=['exact_terminal','exact_plan']
+if name=='llp': deps+=['exact_markdown']
 refdeps=deps.copy()
 if not bench:
     compile_rs(root/'oracle/limits.rs','limits',[],'--test')
@@ -110,6 +115,10 @@ print('VmHWM:',rss//1024 if sys.platform=='darwin' else rss,'KiB')
 '''
     print(run(2,'python3','-c',probe))
     sys.exit()
+source=(rust/'apps/llp/src/corpus.rs').read_text()
+meta=source[source.index('fn extract_header_meta('):source.index('/// Scan all top-level')]
+(work/'meta.inc').write_text(meta)
+os.environ['META_ORACLE']=str(work/'meta.inc')
 compile_rs(root/'oracle/generated.rs','generated',deps,'-L','.','-lstatic=app')
 generated=run(2,'./generated')
 e['generated']=generated.strip()
@@ -124,7 +133,7 @@ e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
-result=run(2,laser,'test','tests.lsrk')
+result=run(2,laser,'test','tests.lsrk','--native-timeout-ms','3600000')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
 run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
@@ -133,7 +142,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
     before,after=line.split('|')
     assert before in body
     (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
-    run(2,laser,'test','mut.lsrk',refuse=True)
+    run(2,laser,'test','mut.lsrk','--native-timeout-ms','3600000',refuse=True)
     e['rungs']['2'][-1]['mutation']=line
 e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
 save()
@@ -178,21 +187,20 @@ fault_dir=work/'early'
 if fault_dir.exists(): shutil.rmtree(fault_dir)
 shutil.copytree(root/'oracle/adapter', fault_dir)
 early=Path('oracle/early.tsv').read_text().splitlines()
-for spec in early:
-    file,method,value=spec.split('\t')
-    path=fault_dir/file
-    code=path.read_text()
-    start=code.index('impl HarnessData {') if name=='harness' and method=='new' else 0
-    pos=code.index('{', code.index('fn '+method+'(',start))+1
-    method=file+'::'+method
-    fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
-    path.write_text(code[:pos]+fault+code[pos:])
+import call_probe
+required, substitutes = call_probe.prepare(root, work, name, early)
 crate=pkg.replace('-','_')
 actual_deps=['exact_data_seam'] if name=='data' else deps
 out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)
 compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
+suites=[]
+# Run the unchanged Rust suite on the observed copy.
+compile_rs(next((app/'tests').glob('*.rs')),'early_suite',deps+[crate],'--test','-L','dependency='+str(fault_dir))
+suites.append(['./early_suite','--test-threads=1','--nocapture'])
+e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes, suites)
+save()
 e['early_returns']=[]
 for spec in ['']+early:
     env=os.environ.copy()

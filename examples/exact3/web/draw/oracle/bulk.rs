@@ -2,6 +2,8 @@
 // arguments and the same valid core Wasm, including private custom bytes.
 #![allow(dead_code)]
 mod module_cases;
+mod module_grammar;
+mod manifest_grammar;
 mod module {
     include!(concat!(env!("TMPDIR"), "/drawing_module.rs"));
 }
@@ -138,18 +140,101 @@ mod drawing_layout {
     }
 }
 
+// A separate measurement for malformed signatures. Keep every disagreement
+// visible even when the fixed oracle and the generated shape grammar agree.
+fn edited() {
+    let (layout, sig, id) = drawing_layout::number();
+    let mut dst = [0; 4096];
+    let alphabet = b"{}[]:,\"\\-/0123456789truefalsnulargScommberN \n\t\x00\xff";
+    let seed = 0x7d1a96b5u32;
+    let mut state = seed;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as usize
+    };
+    let mut counts = [0usize; 4];
+    let mut first = serde_json::Value::Null;
+    for _ in 0..1_000_000 {
+        let mut raw = sig.clone();
+        for _ in 0..=next() % 3 {
+            let at = next() % raw.len();
+            let byte = alphabet[next() % alphabet.len()];
+            match next() % 3 {
+                0 => raw.insert(at, byte),
+                1 => {
+                    raw.remove(at);
+                }
+                _ => raw[at] = byte,
+            }
+        }
+        let expected = layout.verify(&raw, id).err().unwrap_or_default();
+        let n = k::web_draw_selected(&[0], &raw, 1, id, &mut dst)
+            .unwrap_or_else(|e| panic!("{raw:?} {e:?}"));
+        assert!(n >= 0, "{raw:?} K returned {n}");
+        let got = std::str::from_utf8(&dst[..n as usize]).unwrap();
+        let class = if expected == got {
+            usize::from(!got.is_empty())
+        } else if expected.is_empty() != got.is_empty() {
+            3
+        } else {
+            2
+        };
+        counts[class] += 1;
+        if class >= 2 && first.is_null() {
+            first = serde_json::json!({"input_hex":hex(&raw),"rust":expected,"k":got});
+        }
+    }
+    let report = serde_json::json!({"seed":seed,"inputs":counts.iter().sum::<usize>(),
+        "accepted":counts[0],"identical_refusals":counts[1],"different_refusals":counts[2],
+        "different_decisions":counts[3],"first_difference":first});
+    println!("{report}");
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("edited") {
+        return edited();
+    }
+    if std::env::args().nth(1).as_deref() == Some("modules") {
+        return modules();
+    }
+    if std::env::args().nth(1).as_deref() == Some("manifests") {
+        return manifests();
+    }
     let (layout, sig, id) = drawing_layout::number();
     let run = r#"(func (export "draw_run") (param i32 i32 i32) (result i32) i32.const 0)"#;
-    let mut bytes = module_cases::build(&sig, id, 1, 16384, run, "");
-    // Patch a three-byte signed LEB in-place, preserving the field width.
-    let at = bytes
-        .windows(5)
-        .position(|w| w == [0x41, 0x80, 0x80, 1, 0x0b])
-        .unwrap()
-        + 1;
-    bytes.extend([0, 6, 1, b'x', 0, 0, 0, 0]);
-    let tail = bytes.len() - 4;
+    let mut modules = Vec::new();
+    for extra in [
+        "",
+        r#"(data (i32.const 16) "abc")"#,
+        r#"(data "passive")"#,
+        r#"(data (i32.add (i32.const -1) (i32.const 9)) "12345678")"#,
+        r#"(data (i32.mul (i32.const -2147483644) (i32.const 2)) "blob")"#,
+        r#"(global $g i32 (i32.const 16)) (data (global.get $g) "g")"#,
+        r#"(func $init) (start $init)"#,
+        "explicit",
+    ] {
+        let mut bytes = module_cases::build(
+            &sig,
+            id,
+            1,
+            16384,
+            run,
+            if extra == "explicit" { "" } else { extra },
+        );
+        let at = bytes
+            .windows(5)
+            .position(|w| w == [0x41, 0x80, 0x80, 1, 0x0b])
+            .unwrap()
+            + 1;
+        if extra == "explicit" {
+            bytes.extend([11, 15, 1, 2, 0, 0x41, 4, 0x0b, 8]);
+            bytes.extend(b"12345678");
+        }
+        bytes.extend([0, 6, 1, b'x', 0, 0, 0, 0]);
+        modules.push((bytes, at));
+    }
     let mut dst = [0; 4096];
     let mut counts = [[0u32; 2]; 4];
     let mut x = 0x9e3779b9u32;
@@ -164,7 +249,11 @@ fn main() {
         if let Some(valid) = sig {
             counts[1][valid as usize] += 1
         }
-        let heap = x % 72000;
+        let variant = ((x >> 12) as usize) % modules.len();
+        let (bytes, position) = &mut modules[variant];
+        let at = *position;
+        let tail = bytes.len() - 4;
+        let heap = if x % 31 == 0 { 8 } else { x % 72000 };
         bytes[at..at + 3].copy_from_slice(&[
             (heap as u8) | 128,
             ((heap >> 7) as u8) | 128,
@@ -172,15 +261,133 @@ fn main() {
         ]);
         bytes[tail..].copy_from_slice(&x.to_le_bytes());
         let pages = if x % 11 == 0 { 2 } else { 1 };
-        let (status, pixels, data) = match module::check(&bytes, pages, &layout) {
+        let (status, pixels, data) = match module::check(bytes, pages, &layout) {
             Ok(m) => (0, u32::from(m.pixels), m.bytes),
             Err(e) => (5, 0, e.into_bytes()),
         };
         let mut info = [0; 2];
-        let n = k::web_draw_module(&bytes, &[0], pages as u32, &mut info, &mut dst).unwrap();
+        let n = k::web_draw_module(bytes, &[0], pages as u32, &mut info, &mut dst).unwrap();
         assert_eq!(info, [status, pixels], "{bytes:?}");
         assert_eq!(&dst[..n as usize], data, "{bytes:?}");
         counts[2][(status == 0) as usize] += 1;
     }
     println!("{counts:?}");
+}
+
+// R11 for the drawer reader: one million validated modules from the grammar
+// in module_grammar.rs, compared on status, output kind and every byte of
+// the served module or the diagnostic.
+fn modules() {
+    let (layout, sig, id) = drawing_layout::number();
+    let mut dst = vec![0u8; 1 << 16];
+    let counts = module_grammar::run(&sig, id, 1_000_000, |bytes, pages| {
+        let rust = match module::check(bytes, pages, &layout) {
+            Ok(m) => format!("ok {} {}", u8::from(m.pixels), hex(&m.bytes)),
+            Err(e) => format!("error {e}"),
+        };
+        let mut info = [0; 2];
+        let n = k::web_draw_module(bytes, &[0], pages as u32, &mut info, &mut dst).unwrap();
+        let k = if n < 0 {
+            format!("K returned {n}")
+        } else if info[0] == 0 {
+            format!("ok {} {}", info[1], hex(&dst[..n as usize]))
+        } else {
+            format!("error {}", String::from_utf8_lossy(&dst[..n as usize]))
+        };
+        let accepted = rust.starts_with("ok");
+        (accepted, rust, k)
+    });
+    let first = counts.first.as_ref().map(|(bytes, pages, rust, k)| {
+        serde_json::json!({"input_hex":hex(bytes),"pages":pages,"rust":rust,"k":k})
+    });
+    let report = serde_json::json!({"generated":counts.generated,"skipped_by_validator":counts.skipped,
+        "compared":counts.accepted+counts.refused+counts.different,"accepted":counts.accepted,
+        "identical_refusals":counts.refused,"different":counts.different,"first_difference":first});
+    println!("{report}");
+}
+
+fn k_call(mut call: impl FnMut(&mut [u32], &mut [u8]) -> i64) -> ([u32; 3], Vec<u8>) {
+    // Start from the largest answer so far, so a call is not repeated.
+    thread_local!(static SIZE: std::cell::Cell<usize> = std::cell::Cell::new(1 << 12));
+    let mut dst = vec![0u8; SIZE.with(|c| c.get())];
+    loop {
+        let mut info = [0u32; 3];
+        let n = call(&mut info, &mut dst);
+        if n == -1 {
+            dst.resize(dst.len() * 2, 0);
+            SIZE.with(|c| c.set(dst.len()));
+            continue;
+        }
+        assert!(n >= 0, "K returned {n}");
+        dst.truncate(n as usize);
+        return (info, dst);
+    }
+}
+
+// R11 for the manifest reader and the two publication roots.
+fn manifests() {
+    let (docs, rows, different, first) = manifest_grammar::manifests(
+        |m| {
+            let (info, keys) = k_call(|info, dst| k::web_draw_manifest_names(m, info, dst).unwrap());
+            (info[0], keys)
+        },
+        |m, name| {
+            let (info, path) = k_call(|info, dst| k::web_draw_manifest_row(m, name, info, dst).unwrap());
+            (info[0], u64::from(info[1]) | u64::from(info[2]) << 32, path)
+        },
+    );
+    let (inserted, insert_differences, insert_first) = manifest_grammar::inserts(|before, key, content| {
+        k_call(|_, dst| k::web_draw_publish_input(before, key, content, dst).unwrap()).1
+    });
+    // Asset publication over the six Rust emit inputs and random held maps.
+    let rows_tsv = std::fs::read_to_string("oracle/vectors.tsv").unwrap();
+    let unhex = |s: &str| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
+    let emits: Vec<(u8, Vec<u8>)> = rows_tsv.lines().filter(|l| l.starts_with("emit\t"))
+        .map(|l| { let f: Vec<&str> = l.split('\t').collect(); (f[1].parse().unwrap(), unhex(f[2])) }).collect();
+    // K's own emitted bundle for each input; the emit vectors hold it to Rust.
+    let bundles: Vec<Vec<u8>> = emits.iter().map(|(t, s)| k_call(|_, dst| k::web_drawing_emit(s, *t, dst).unwrap()).1).collect();
+    let mut r = manifest_grammar::Rng(0x0a55_e75e_ed00_0001);
+    let (mut published, mut publish_differences, mut publish_first) = (0u64, 0u64, None);
+    while published < manifest_grammar::total() {
+        if published % 100_000 == 0 { eprintln!("publications {published}"); }
+        let i = r.below(emits.len() as u64) as usize;
+        let (t, s) = &emits[i];
+        let mut input = bundles[i].as_slice();
+        let url = drawing_take(&mut input).to_vec();
+        let names = drawing_take(&mut input).to_vec();
+        let mut held = manifest_grammar::files(&mut r);
+        if r.below(2) == 0 {
+            // A held path equal to one the carrier publishes.
+            let mut probe = input;
+            let path = String::from_utf8(drawing_take(&mut probe).to_vec()).unwrap();
+            held.insert(path, b"stale".to_vec());
+        }
+        let before = manifest_grammar::flat(&held);
+        while !input.is_empty() {
+            let path = String::from_utf8(drawing_take(&mut input).to_vec()).unwrap();
+            held.insert(path, drawing_take(&mut input).to_vec());
+        }
+        let mut want = Vec::new();
+        wire::bytes(&mut want, &url);
+        wire::bytes(&mut want, &names);
+        want.extend(manifest_grammar::flat(&held));
+        let got = k_call(|_, dst| k::web_drawing_publish(s, *t, &before, dst).unwrap()).1;
+        published += 1;
+        if got != want {
+            publish_differences += 1;
+            publish_first.get_or_insert_with(|| format!("publish {t} into {before:?}"));
+        }
+    }
+    let report = serde_json::json!({"manifests":docs,"rows":rows,"manifest_differences":different,
+        "inserts":inserted,"insert_differences":insert_differences,
+        "publications":published,"publication_differences":publish_differences,
+        "first_difference":first.or(insert_first).or(publish_first)});
+    println!("{report}");
+}
+
+fn drawing_take<'a>(input: &mut &'a [u8]) -> &'a [u8] {
+    let n = u32::from_le_bytes(input[..4].try_into().unwrap()) as usize;
+    let (a, b) = input[4..].split_at(n);
+    *input = b;
+    a
 }

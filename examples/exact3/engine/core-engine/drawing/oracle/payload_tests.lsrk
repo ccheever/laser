@@ -1,0 +1,108 @@
+pub fn test_ce_drawing_payload() -> bool:
+	facets no_gc, fuel
+	var s: CeDrawPayload=CeDrawPayload()
+	var a: FixedArray[u8,4]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	a[0]=255
+	a[1]=0
+	a[2]=93
+	a[3]=11
+	if s.append(slot:0,kind:1,data:a.as_slice()): return false
+	if s.append(slot:1,kind:0,data:a.as_slice()): return false
+	if s.append(slot:1,kind:6,data:a.as_slice()): return false
+	for i in 1..<6:
+		if not s.append(slot:1,kind:i,data:a.as_slice().take(i-1)): return false
+		if not s.append(slot:2,kind:i,data:a.as_slice()): return false
+	if not s.append(slot:1,kind:3,data:a.as_slice().take(3)): return false
+	if s.extent(slot:1,kind:3)!=2: return false
+	if s.read_part(slot:1,kind:3,index:1,edit dst:b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
+	if s.read_part(slot:1,kind:3,index:2,edit dst:b.as_mut_slice())!=4294967296: return false
+	if s.discard(slot:1,lists_only:true)!=2: return false
+	if s.read_part(slot:1,kind:3,index:1,edit dst:b.as_mut_slice().take_mut(3))!=3 or b[2]!=93 or b[3]!=0: return false
+	if s.extent(slot:1,kind:4)!=0 or s.extent(slot:1,kind:5)!=0: return false
+	if s.discard(slot:1,lists_only:false)!=4: return false
+	for i in 1..<6:
+		if s.extent(slot:2,kind:i)!=1: return false
+		if s.read_part(slot:2,kind:i,index:0,edit dst:b.as_mut_slice())!=4: return false
+		for j in 0..<4:
+			if a[j]!=b[j]: return false
+	return s.discard(slot:2,lists_only:false)==5 and s.discard(slot:2,lists_only:false)==0
+
+pub fn test_ce_drawing_gradients() -> bool:
+	facets no_gc, fuel
+	var s: CeDrawPayload=CeDrawPayload()
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	a[0]=4
+	a[1]=89
+	a[2]=92
+	if s.set_gradients(slot:0,ids:a.as_slice()): return false
+	if not s.set_gradients(slot:1,ids:a.as_slice()): return false
+	if not s.set_gradients(slot:2,ids:a.as_slice().take(2)): return false
+	a[0]=99
+	if not s.set_gradients(slot:1,ids:a.as_slice().take(1)): return false
+	if s.get_gradients(slot:2,edit dst:b.as_mut_slice().take_mut(1))!=2 or b[0]!=4 or b[1]!=0: return false
+	if s.get_gradients(slot:1,edit dst:b.as_mut_slice())!=1 or b[0]!=99: return false
+	if not s.set_gradients(slot:1,ids:a.as_slice().take(0)): return false
+	if s.get_gradients(slot:1,edit dst:b.as_mut_slice())!=0: return false
+	return s.get_gradients(slot:2,edit dst:b.as_mut_slice())==2 and b[0]==4 and b[1]==89
+
+pub fn test_ce_drawing_tight_payload() -> bool:
+	facets no_gc, fuel
+	var s: CePayloadTight=CePayloadTight()
+	var a: FixedArray[u8,17]=fixed_new()
+	var g: FixedArray[u32,3]=fixed_new()
+	if s.append(slot:1,kind:2,data:a.as_slice()): return false
+	if not s.append(slot:1,kind:2,data:a.as_slice().take(8)): return false
+	if s.append(slot:1,kind:3,data:a.as_slice().take(1)): return false
+	if s.read_part(slot:1,kind:2,index:0,edit dst:a.as_mut_slice())!=8: return false
+	if s.discard(slot:1,lists_only:false)!=1: return false
+	if not s.append(slot:1,kind:2,data:a.as_slice().take(16)): return false
+	if s.set_gradients(slot:1,ids:g.as_slice()): return false
+	return s.get_gradients(slot:1,edit dst:g.as_mut_slice())==0 and s.extent(slot:1,kind:2)==1
+
+pub fn test_ce_drawing_error() -> bool:
+	facets no_gc, fuel
+	var s: CeDrawPayload=CeDrawPayload()
+	var a: FixedArray[u8,64]=fixed_new()
+	let want=b"invalid canvas list: malformed canvas list: truncated"
+	let n=want.len
+	if s.describe(error:b"truncated",edit dst:a.as_mut_slice().take_mut(n-1))!=as_u64(n) or a[0]!=0: return false
+	if s.describe(error:b"truncated",edit dst:a.as_mut_slice().take_mut(n))!=as_u64(n): return false
+	for i in 0..<n:
+		if a[i]!=want[i]: return false
+	return true
+
+pub fn test_ce_drawing_surface() -> bool:
+	facets no_gc, fuel
+	var s:CeDrawPayload=CeDrawPayload()
+	var ends:FixedArray[u32,2]=fixed_new()
+	var dst:FixedArray[u8,2]=fixed_new()
+	ends[1]=2
+	if s.surface_save(slot:1,node:34,count:0): return false
+	if not s.append(slot:1,kind:4,data:b"list"): return false
+	if not s.append(slot:2,kind:2,data:b"old"): return false
+	if not s.append(slot:2,kind:1,data:b"s"): return false
+	if not s.append(slot:2,kind:2,data:b"vp"): return false
+	if not s.append(slot:2,kind:3,data:b""): return false
+	if not s.append(slot:2,kind:3,data:b"ab"): return false
+	if s.surface_save(slot:0,node:34,count:2) or s.surface_save(slot:2,node:34,count:4): return false
+	if s.surface_save(slot:2,node:34,count:1) or s.surface_save(slot:1,node:34,count:2): return false
+	if not s.surface_save(slot:2,node:34,count:2): return false
+	if not s.surface_match(slot:2,node:34,name:b"s",text:b"ab",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:33,name:b"s",text:b"ab",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:34,name:b"S",text:b"ab",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:34,name:b"s",text:b"ac",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:34,name:b"s",text:b"a",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:34,name:b"s",text:b"abc",ends:ends.as_slice()): return false
+	if s.surface_match(slot:2,node:34,name:b"s",text:b"",ends:ends.as_slice().take(1)): return false
+	// A later, uncommitted pair must not shadow the saved descriptor.
+	if not s.append(slot:2,kind:1,data:b"new"): return false
+	if not s.append(slot:2,kind:2,data:b"x"): return false
+	if s.discard(slot:1,lists_only:false)!=1: return false
+	if not s.surface_match(slot:2,node:34,name:b"s",text:b"ab",ends:ends.as_slice()): return false
+	if s.read_part(slot:2,kind:2,index:1,edit dst:dst.as_mut_slice())!=4294967296: return false
+	if s.read_part(slot:2,kind:2,index:0,edit dst:dst.as_mut_slice().take_mut(1))!=2 or dst[0]!=0: return false
+	if s.read_part(slot:2,kind:2,index:0,edit dst:dst.as_mut_slice())!=2 or dst[1]!=112: return false
+	if s.discard(slot:2,lists_only:false)!=7: return false
+	return not s.surface_match(slot:2,node:34,name:b"s",text:b"ab",ends:ends.as_slice())

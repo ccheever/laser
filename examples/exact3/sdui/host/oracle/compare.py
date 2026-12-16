@@ -6,7 +6,7 @@ def compare(run,root,work):
     os.environ['SH_ABI']=str(work/'abi')
     ref=work/'stock'
     source=Path('oracle/compare.rs').read_text()+Path('oracle/generated.rs').read_text()
-    source+='\n'+Path('oracle/writers.rs').read_text()
+    source+='\n'+Path('oracle/writers.rs').read_text()+'\n'+Path('oracle/storage.rs').read_text()
     # Reuse the actual chart adapter with the stock crate's argument and
     # result types. Inherent methods belong to the defining crate.
     adapter=Path('oracle/adapter/chart.rs').read_text()
@@ -30,7 +30,7 @@ def compare(run,root,work):
     chart=chart.replace('(step * 0.25).tan()', 'libm::tan(step * 0.25)')
     assert not re.search(r'\.(cos|sin|tan)\(',chart)
     source+='\nmod portable {\n'+chart+'\n}\n'
-    for name in ('bridge','project'):
+    for name in ('bridge','project','history'):
         source=source.replace('/*'+name+'*/',Path('oracle/adapter/'+name+'.rs').read_text())
     (ref/'sdui/host/examples/sh_compare.rs').write_text(source)
     flags=['--release','--offline','--locked']

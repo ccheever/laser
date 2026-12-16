@@ -1,24 +1,21 @@
-pub fn la_jobs_open(edit links: Slice[u32], owned: bool) -> u32:
-	if owned: return la_layout_releases_into_job(owner_id: 0, edit links:).slot
-	return la_layout_releases_job(owner_id: 0, edit links:, owned: false).slot
+pub fn la_jobs_open(edit h: Slice[u64], next, capacity: u64) -> u64:
+	return la_release_open(edit h:, free_next: next, capacity:)
 
-pub fn la_jobs_access(links: Slice[u32], slot: u32) -> bool:
-	return la_live_job_access(links:, owner: 0, live: LaLiveJob(owner_id: 0, slot:, owned: false))
+pub fn la_jobs_access(slot, link: u64) -> bool:
+	return la_release_access(slot:, link:)
 
-pub fn la_jobs_capacity(words: u32) -> u32:
+pub fn la_jobs_capacity(words: u64) -> u64:
 	return la_release_capacity(words)
 
-pub fn la_jobs_close(edit links: Slice[u32], slot: u32, owned, retire: bool) -> u32:
-	var live=LaLiveJob(owner_id: 0, slot:, owned:)
-	return la_live_job_close(edit links:, owner: 0, edit live:, retire:)
+pub fn la_jobs_close(edit h: Slice[u64], slot, link: u64, owned, retire: bool) -> bool:
+	return la_release_close(edit h:, slot:, link:, owned:, retire:)
 
-pub fn la_jobs_poll_release(edit links: Slice[u32], edit credit: Slice[u32], shutdown: bool, cursor: u32, reply: bool) -> u32:
+pub fn la_jobs_poll_release(edit h: Slice[u64], next: u64, edit credit: Slice[u32], shutdown: bool, cursor: u32, reply: bool) -> u32:
 	var b=LaBudget(remaining: credit[0], spent: credit[1])
-	let next=la_layout_releases_poll(edit links:, edit budget: b, shutdown:, cursor:, reply:)
+	let action=la_release_poll(edit h:, head_next: next, edit b:, shutdown:, cursor:, reply:)
 	credit[0]=b.remaining
 	credit[1]=b.spent
-	credit[2]=links[2]
-	return next
+	return action
 
 pub fn la_jobs_release_limit() -> u32:
 	return LA_JOB_RELEASE_RECORDS
@@ -38,7 +35,7 @@ pub fn la_jobs_action(edit credit: Slice[u32], checking, active, batch, posting,
 	credit[1]=b.spent
 	return a
 
-pub fn la_jobs_hold(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
+pub fn la_jobs_hold(active, batch, posting: bool, requested, received: u64, cancellations: u32) -> bool:
 	return la_job_write_held(active:, batch:, posting:, requested:, received:, cancellations:)
 
 pub fn la_jobs_cancelled(count: u32) -> u32:
@@ -53,11 +50,32 @@ pub fn la_jobs_can_pool(solver, count: u32) -> bool:
 pub fn la_jobs_route(solver: u32, columns, same: bool) -> u32:
 	return la_job_route(solver:, columns:, same:)
 
-pub fn la_jobs_frame_charge(edit credit: Slice[u32], before: u32) -> void:
-	var b=LaBudget(remaining: credit[0], spent: credit[1])
-	let _=la_job_frame_charge(edit b:, before:)
-	credit[0]=b.remaining
-	credit[1]=b.spent
+pub fn la_jobs_begin_call(edit h: Slice[u64], row: Slice[u64], waiting, recording: bool, remaining: u32) -> bool:
+	return la_live_begin(edit h:, row:, waiting:, recording:, remaining:)
+
+pub fn la_jobs_end_call(edit h: Slice[u64], ticket,slot: u64, tag,answer,solver,kind: u32, edit b: Slice[u32]) -> u32:
+	var reply=la_solver_reply(tag)
+	reply.answer.tag=answer
+	reply.solver=solver
+	reply.kind=kind
+	let left=b[0]
+	return la_live_return(edit h:, seq: ticket, slot:, left:, reply:, edit b:)
+
+pub fn la_jobs_finish_call(kind: u32, edit row: Slice[u64]) -> bool:
+	let proof=as_u32(row[6])
+	row[6]=row[7]
+	row[7]=row[8]
+	let ok=la_live_finish(kind:, proof:, edit answer: row)
+	row[8]=row[7]
+	row[7]=row[6]
+	row[6]=as_u64(proof)
+	return ok
+
+pub fn la_jobs_default(configured, guarded, active: bool) -> bool:
+	return la_live_default(configured:, guarded:, active:)
+
+pub fn la_jobs_inline(mode,kind,before,left,tag,answer: u32, allow,opt: bool) -> u32:
+	return la_live_inline(mode:, kind:, before:, left:, tag:, answer:, allow:, opt:)
 
 pub fn la_jobs_next_serial(serial: u64) -> u64:
 	return la_cold_serial(serial)
@@ -74,20 +92,27 @@ pub fn la_jobs_tx_inline(recording, layout: bool, remaining: u32, bookmark_match
 pub fn la_jobs_seed_solver(display: u32, sticky, columns: bool) -> u32:
 	return la_cold_seed_solver(display:, sticky:, columns:)
 
-pub fn la_jobs_bookmark(present: bool, id, prev: u32) -> bool:
-	let v=la_cold_context_bookmark_dirty(mark: LaOptionalId(present:, id:), prev:, dirty: LaSpan(start: 0, count: 0))
-	return v.present
+pub fn la_jobs_bookmark(row: Slice[u64], node: u64, prev: u32, edit result: Slice[u64]) -> bool:
+	return la_live_view(row:, node:, prev:, edit result:)
+
+pub fn la_jobs_changed(edit row: Slice[u64], first,end: u64) -> void:
+	la_live_changed(edit row:, first:, end:)
+
+pub fn la_jobs_overlay_put(edit index: Slice[u64], child: u64) -> u64:
+	return la_live_overlay_put(edit index:, child:)
+
+pub fn la_jobs_overlay_view(index: Slice[u64], edit ordered: Slice[u64]) -> bool:
+	return la_live_overlay_view(index:, edit ordered:)
 
 fn la_jobs_unpack_ticket(t: Slice[u64]) -> LaShapeTicket:
 	return LaShapeTicket(session: t[0], generation: t[1], job_id: t[2], node: LaNodeKey(index: as_u32(t[3]), generation: as_u32(t[4])), epoch: t[5], run_index: as_u32(t[6]))
 
-pub fn la_jobs_pending(edit data: Slice[u64], t: Slice[u64], index: u32, issue: bool) -> u32:
+pub fn la_jobs_pending(edit h: Slice[u64], edit c: Slice[u64], cap: u64, key, row: Slice[u64], action: u32, issue: bool) -> u32:
 	facets fuel
-	return la_job_pending(edit data:, ticket: la_jobs_unpack_ticket(t), index:, issue:)
+	return la_job_native_pending(edit h:, edit c:, cap:, key:, row:, action:, issue:)
 
-pub fn la_jobs_rehash(edit data: Slice[u64]) -> void:
-	facets fuel
-	let _=la_job_rehash(edit data:)
+pub fn la_jobs_rehash(row: Slice[u64], cap: u64) -> u64:
+	return la_job_native_bucket(serial: row[2], run: row[6], cap:)
 
 pub fn la_jobs_current(t: Slice[u64], active, validating: bool, serial: u64, present: bool, epoch: u64) -> bool:
 	return la_job_shape_is_current(active:, validating:, serial:, present:, epoch:, ticket: la_jobs_unpack_ticket(t))
@@ -106,66 +131,43 @@ pub fn la_jobs_limit(op: u32) -> u32:
 	if op==2: return LA_JOB_POSTS
 	return 2+12*LA_JOB_METRICS
 
-pub fn la_jobs_compare(text, cached: Slice[u8], start: u32) -> u32:
+pub fn la_jobs_compare(text, cached: Slice[u8], start, size, other: u64) -> u64:
 	facets fuel
-	return la_job_compare_text(text:, cached:, start:)
+	return la_job_compare_window(text:, cached:, start:, size:, other:)
 
-pub fn la_jobs_glyph_end(start, end: u32) -> u32:
-	return la_job_chunk(start:, end:, limit: LA_JOB_GLYPHS)
+pub fn la_jobs_window(start, size: u64) -> u64:
+	return la_job_window(start:, end: size, limit: as_u64(LA_JOB_TEXT))
 
-pub fn la_jobs_validate(key: Slice[u64], text: Slice[u8], size: u32, words: Slice[u32], first: bool, previous: u32) -> bool:
+pub fn la_jobs_glyph_end(start, end: u64) -> u64:
+	return la_job_window(start:, end:, limit: as_u64(LA_JOB_GLYPHS))
+
+pub fn la_jobs_validate(key: Slice[u64], text: Slice[u8], length: u64, edges: Slice[u8], size: u32, words: Slice[u32], first: bool, previous: u32) -> bool:
 	facets fuel
-	return la_jobs_request_valid(key:, text:) and la_job_check_shape(req: la_jobs_request(key:, text:), store: text, size_bits: size, words:, first:, previous: LaOptionalId(present: not first, id: previous))
-
-fn la_jobs_request(key: Slice[u64], text: Slice[u8]) -> LaShapeRequest:
+	if not la_jobs_request_valid(key:, length:, edges:): return false
+	// The complete context was checked above. All clusters must belong
+	// to target, so only the paragraph prefix up to target.end is lent.
 	let target=LaRange(start: as_u32(key[1]), end: as_u32(key[2]))
-	let context=LaRange(start: as_u32(key[3]), end: as_u32(key[4]))
+	if target.end>text.len: return false
 	let font=LaFontInstance(index: as_u32(key[5]), size_bits: as_u32(key[6]))
-	return LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
+	let req=LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context: target, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
+	return la_job_check_shape(req:, store: text, size_bits: size, words:, first:, previous: LaOptionalId(present: not first, id: previous))
 
-pub fn la_jobs_request_valid(key: Slice[u64], text: Slice[u8]) -> bool:
+pub fn la_jobs_request_valid(key: Slice[u64], length: u64, edges: Slice[u8]) -> bool:
 	facets fuel
-	if not la_job_key_fits(key): return false
-	return la_shape_request_is_valid(req: la_jobs_request(key:, text:), store: text)
+	return la_job_request_edges(key:, size: length, edges:)
 
 // Only the payload boxes cross this boundary. Header is head and size.
-fn la_jobs_queue_job(header: Slice[u32]) -> LaLayoutJob:
-	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
-	j.write_head=header[0]
-	j.queued_writes=header[1]
-	j.left=j.queued_writes
-	return j
+pub fn la_jobs_queue_grow(head, offset, cap: u64) -> u64:
+	return la_job_ring_slot(head:, offset:, cap:)
 
-pub fn la_jobs_queue_grow(edit header: Slice[u32], old: Slice[u32], edit fresh: Slice[u32]) -> bool:
-	facets fuel
-	var j=la_jobs_queue_job(header)
-	if not la_job_grow_writes(edit job: j, fifo: old, edit larger: fresh): return false
-	header[0]=j.write_head
-	return true
+pub fn la_jobs_queue(edit header: Slice[u64], capacity: u64, push: bool) -> u64:
+	return la_job_queue_slot(edit h: header, capacity:, push:)
 
-pub fn la_jobs_queue(edit header: Slice[u32], edit fifo: Slice[u32], push: bool) -> u32:
-	facets fuel
-	var j=la_jobs_queue_job(header)
-	var slot=j.write_head
-	if push:
-		if j.queued_writes>=fifo.len: return 0
-		slot=la_job_write_index(head: slot, offset: j.queued_writes, capacity: fifo.len)
-		let _=la_layout_job_write(edit job: j, edit fifo:, writable: true, handle: slot)
-	else:
-		if j.queued_writes==0: return 0
-		let _=la_job_writes_applied(edit job: j, edit fifo:, count: 1, pending_removed: 0)
-	header[0]=j.write_head
-	header[1]=j.queued_writes
-	return slot+1
-
-pub fn la_jobs_shape_stage(checked, total: u32, valid: bool) -> u32:
-	return la_job_shape_stage(checked:, total:, valid:)
+pub fn la_jobs_shape_stage(checked, total: u64, valid: bool) -> u32:
+	return la_job_stage_native(checked:, total:, valid:)
 
 pub fn la_jobs_resume(remaining: u32) -> bool:
 	return la_cold_checkpoint_resume(la_layout_checkpoints_run_to_completion(la_budget_new(remaining)))
-
-pub fn la_jobs_count(value: u64) -> u64:
-	return la_job_count(value)
 
 pub fn la_jobs_mutability(available, patched: bool) -> u32:
 	return la_job_service_status(available:, patched:)
@@ -186,13 +188,8 @@ pub fn la_jobs_revision(present: bool, previous: u64, child: bool, value: u64, e
 	result[0]=merged.value
 	return merged.present
 
-pub fn la_jobs_truncate(edit counts: Slice[u32], first, second: u32) -> void:
-	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: true, serial: 0)
-	c.records=counts[0]
-	c.bookmarks=counts[1]
-	let _=la_cold_context_truncate_obs(edit c:, mark: LaIndexPair(first:, second:))
-	counts[0]=c.records
-	counts[1]=c.bookmarks
+pub fn la_jobs_truncate(edit counts: Slice[u64], first, second: u64) -> void:
+	let _=la_job_truncate(edit counts:, first:, second:)
 
 pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
 	var flags: u64=0
@@ -201,30 +198,30 @@ pub fn la_jobs_drain(child, intrinsic, measure: bool, after: u32) -> u32:
 	if measure: flags=flags|4
 	return la_cold_drain_action(flags:, after:)
 
-pub fn la_jobs_post(edit state: Slice[u32], action, reply: u32, same, other: bool) -> u32:
+pub fn la_jobs_post(edit state: Slice[u64], action: u32, reply: u64, same, other: bool) -> u32:
 	return la_job_post(edit state:, action:, reply:, same:, other:)
 
 pub fn la_jobs_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
 	facets fuel
 	return la_job_shape_cache(standing:, same:, text:, cached:)
 
-pub fn la_jobs_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
+pub fn la_jobs_reply(live, success: bool, glyphs: u64, edit received: Slice[u64]) -> u32:
 	return la_job_shape_reply(live:, success:, glyphs:, edit received:)
 
 pub fn la_jobs_finish(live, success: bool) -> u32:
 	return la_job_shape_finish(live:, success:)
 
-pub fn la_jobs_grow(cap: u32) -> u32:
+pub fn la_jobs_grow(cap: u64) -> u64:
 	return la_job_shape_grow(cap)
 
-pub fn la_jobs_await(writes: u32) -> bool:
+pub fn la_jobs_await(writes: u64) -> bool:
 	return la_job_await_post(writes)
 
-pub fn la_jobs_start_post(count: u32, edit counts: Slice[u32]) -> void:
-	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
-	let _=la_job_start_post(edit job: j, count:)
-	counts[0]=j.requested
-	counts[1]=j.received
+pub fn la_jobs_start_post(count: u64, edit counts: Slice[u64]) -> void:
+	var job=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
+	let _=la_job_start_post(edit job:, count:)
+	counts[0]=job.requested
+	counts[1]=job.received
 
 pub fn la_jobs_owners(rows: Slice[u64], edit representatives: Slice[u32]) -> u32:
 	facets fuel
@@ -241,7 +238,7 @@ pub fn la_jobs_set_shaper(linked: bool) -> bool:
 	let _=la_layout_job_set_shaper(edit job: j, shaper: LaOptionalId(present: linked, id: 0))
 	return j.shaper.present
 
-pub fn la_jobs_lines(phase, id, count: u32, held: bool, edit buffer: Slice[u32]) -> u32:
+pub fn la_jobs_lines(phase, id: u32, count: u64, held: bool, edit buffer: Slice[u64]) -> u32:
 	return la_job_line_visit(phase:, id:, count:, held:, edit buffer:)
 
 pub fn la_jobs_attempt(action: u32, reply: bool) -> u32:
@@ -293,7 +290,7 @@ pub fn la_jobs_warm(mode: u32, same_space, same_epoch: bool) -> bool:
 pub fn la_jobs_inline_allowed(recording, record_tx, declined: bool) -> bool:
 	return la_cold_inline_allowed(recording:, record_tx:, declined:)
 
-pub fn la_jobs_turn(edit state: Slice[u32], action, reply: u32) -> u32:
+pub fn la_jobs_turn(edit state: Slice[u64], action: u32, reply: u64) -> u32:
 	return la_job_turn(edit state:, action:, reply:)
 
 pub fn la_jobs_retire_work(posting, shaping, frame, diff: bool) -> u32:
@@ -305,38 +302,86 @@ pub fn la_jobs_answer_route(layout, boxed, provisional: bool) -> u32:
 pub fn la_jobs_batch_result(applied, root: bool) -> u32:
 	return la_job_batch_result(applied:, root:)
 
-pub fn la_jobs_factory(solver: u32, configured, answered: bool) -> u32:
-	return la_job_select_factory(solver:, configured:, answered:)
+pub fn la_jobs_factory(node: u64, solver,kind: u32, configured,measured,leaf: bool, response: u32) -> u32:
+	facets fuel
+	return la_live_select(node:, solver:, kind:, configured:, measured:, leaf:, response:)
 
 pub fn la_jobs_admit(present, root, unread, sideways: bool) -> u32:
 	return la_job_admit(present:, root:, unread:, sideways:, subtree: 0)
 
-pub fn la_jobs_stack_room(depth: u32) -> u32:
-	return la_job_frame_capacity(depth)
+pub fn la_jobs_stack_room(depth: u64) -> u64:
+	return la_job_resize(depth)
 
-pub fn la_jobs_push(edit stack: Slice[u64], edit depth: Slice[u32], fields: Slice[u32], epoch, serial: u64, provisional: bool, revision: u64) -> u32:
+// A single borrowed row has no 32-bit absolute offset. Its handle and
+// shaping length occupy whole words in the native directory.
+pub fn la_jobs_push(edit row: Slice[u64], capacity, count: u64, edit depth: Slice[u64], fields: Slice[u32], epoch, serial: u64, provisional: bool, revision: u64) -> u64:
+	let token=la_job_stack_slot(edit depth:, capacity:, push: true)
+	if token==0: return 0
 	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
-	j.depth=depth[0]
-	let f=LaJobFrame(node: LaNodeKey(index: fields[0], generation: fields[1]), solver: fields[2], handle: j.depth, kind: fields[3], space: fields[4], epoch:, serial:, provisional: LaOptionalRevision(present: provisional, value: revision), shaping: LaSpan(start: 0, count: fields[5]))
-	if not la_job_frame_push(edit job: j, edit stack:, f:): return 0
-	depth[0]=j.depth
-	return f.handle+1
+	let f=LaJobFrame(node: LaNodeKey(index: fields[0], generation: fields[1]), solver: fields[2], handle: 0, kind: fields[3], space: fields[4], epoch:, serial:, provisional: LaOptionalRevision(present: provisional, value: revision), shaping: LaSpan(start: 0, count: 0))
+	if not la_job_frame_push(edit job: j, edit stack: row, f:): return 0
+	row[2]=token
+	row[9]=count
+	return token
 
-pub fn la_jobs_top(stack: Slice[u64], depth: u32) -> u32:
+pub fn la_jobs_top(row: Slice[u64], depth: u64) -> u64:
 	if depth==0: return 0
-	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
-	j.depth=depth
-	return la_job_frame_top(job: j, stack:).handle+1
+	return row[2]
 
-pub fn la_jobs_pop(edit stack: Slice[u64], edit depth: Slice[u32]) -> u32:
-	if depth[0]==0: return 0
-	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
-	j.depth=depth[0]
-	let handle=la_job_frame_top(job: j, stack:).handle
-	// The finish path supplies a revision separately, after publication.
-	let _=la_job_frame_pop(edit job: j, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
-	depth[0]=j.depth
-	return handle+1
+pub fn la_jobs_pop(row: Slice[u64], edit depth: Slice[u64]) -> u64:
+	if la_job_stack_slot(edit depth:, capacity: 0, push: false)==0: return 0
+	return la_live_unwind(row)
 
-pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u64, publish: bool) -> bool:
 	return la_job_ticket_batch(edit batch:, serial:, count:, publish:)
+
+pub fn la_jobs_finish_plan(space: u32, epoch: u64, actual_space: u32, actual_epoch: u64, stamped, inherited, evict: bool) -> u32:
+	return la_job_finish_plan(space:, epoch:, actual_space:, actual_epoch:, stamped:, inherited:, evict:)
+
+pub fn la_jobs_diff(edit h: Slice[u64], edit image: Slice[u64], cmd: u32, arg: u64) -> u64:
+	return la_live_diff(edit h:, edit image:, cmd:, arg:)
+
+pub fn la_jobs_diff_effect(h: Slice[u64]) -> u64:
+	var owner=la_diff_new(session: h[0], job: h[1], arena: as_u32(h[2]), base: as_u32(h[3]), root: as_u32(h[4]))
+	owner.phase=as_u32(h[5])
+	return la_diff_effect(owner)
+
+pub fn la_jobs_text_frame(edit state: Slice[u64], node,size: u64, inverted: bool, status: u32, advances: Slice[f32], px: f64) -> u32:
+	facets fuel
+	return la_text_invoke(edit state:, node:, size:, inverted:, status:, advances:, px:)
+
+pub fn la_jobs_nested(edit state: Slice[u64], node: u64, kind: u32, input: u64, child,fragment,proof: u32) -> u32:
+	return la_nested_invoke(edit state:, node:, kind:, input:, child:, fragment:, proof:)
+
+pub fn la_jobs_capture(session,generation,spare,size: u64, writable: bool, edit token: Slice[u64]) -> u64:
+	return la_job_capture(session:, generation:, spare:, size:, writable:, edit token:)
+
+pub fn la_jobs_take_capture(session,generation: u64, apply: bool, edit token: Slice[u64]) -> u64:
+	facets fuel
+	return la_job_take_capture(session:, generation:, apply:, edit token:)
+
+pub fn la_jobs_inline_slot(session,generation,kind: u64, initialize,close: bool, edit header: Slice[u64]) -> u32:
+	facets fuel
+	return la_job_inline(session:, generation:, kind:, initialize:, close:, edit header:)
+
+pub fn la_jobs_settle(t,key: Slice[u64], length,index,glyphs,code: u64, valid: bool) -> u32:
+	facets fuel
+	return la_job_settle(ticket: la_jobs_unpack_ticket(t), key:, length:, index:, glyphs:, code:, valid:)
+
+pub fn la_jobs_sink(edit row: Slice[u64], command: u32, serial: u64, debug: bool) -> u32:
+	return la_job_sink(edit row:, command:, serial:, debug:)
+
+pub fn la_jobs_scope(edit state: Slice[u64], edit saved: Slice[u64], enter,accepted,recording: bool, child: u64) -> bool:
+	return la_job_scope(edit state:, edit saved:, enter:, accepted:, recording:, child:)
+
+pub fn la_jobs_stage(v: Slice[u64], edit row: Slice[u64]) -> bool:
+	return la_job_stage(v:, edit row:)
+
+pub fn la_jobs_stage_mark(index,generation,fragment: u32, serial: u64, edit row: Slice[u64]) -> u32:
+	return la_job_stage_mark(index:, generation:, fragment:, serial:, edit row:)
+
+pub fn la_jobs_deterministic(em: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 1]=fixed_new()
+	state[0]=as_u64(em)
+	return la_job_shape_provider(edit state: state.as_mut_slice(), id: 0, inputs:, store:, edit words:, edit flags:, edit replies:)

@@ -1,0 +1,47 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "groups": [
+    "embed",
+    "chunks",
+    "sanitize",
+    "facts",
+    "images",
+    "styles",
+    "draw",
+    "records",
+    "modes",
+    "edits"
+  ],
+  "sources": 144,
+  "sha256": {
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "webjoined.lsrk": "83a56e1d456158ca640dc38742193d15a208d0263e950d9eb3b33ed6443ac60d"
+  },
+  "identical_vendor_declarations": 0,
+  "native64": {
+    "approved": 8669,
+    "residual": 4887
+  },
+  "wasm32": {
+    "approved": 8669,
+    "residual": 4887
+  },
+  "public_functions": {
+    "embed": 10,
+    "chunks": 13,
+    "sanitize": 26,
+    "facts": 39,
+    "images": 38,
+    "styles": 40,
+    "draw": 22,
+    "records": 33,
+    "modes": 59,
+    "edits": 46
+  },
+  "embed": {
+    "calls": 189,
+    "bytes": 1049078
+  }
+}

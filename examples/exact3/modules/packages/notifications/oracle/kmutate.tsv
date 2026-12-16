@@ -79,46 +79,86 @@ native.lsrk	167	1	==	!=	refused	if completed==1: return nt_door(op: 0, dead:, qu
 native.lsrk	168	1	==	!=	refused	if completed==2: return 5
 native.lsrk	168	1	completed==2	true	refused	if completed==2: return 5
 native.lsrk	169	1	==	!=	refused	if completed==5: return 6
-table.lsrk	10	1	and	or	refused	if old.len==1 and old[0]==255:
-table.lsrk	17	1	old.len-at<4	false	refused	if old.len-at<4: return -2
-table.lsrk	17	1	old.len-at<4	true	refused	if old.len-at<4: return -2
-table.lsrk	19	1	>	>=	SURVIVED	if n>old.len-at-4: return -2
-table.lsrk	22	1	<	<=	refused	if old.len-data<4: return -2
-table.lsrk	22	1	old.len-data<4	false	refused	if old.len-data<4: return -2
-table.lsrk	24	1	m>old.len-data-4	true	refused	if m>old.len-data-4: return -2
-table.lsrk	27	1	op==6	false	refused	if op==6: return nt_text(s: item, edit dst:)
-table.lsrk	28	1	op==2 and cmp==0	false	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
+stream.lsrk	6	1	>=	>	refused	requires state.len>=3
+stream.lsrk	12	1	!=	==	refused	if rank!=0:
+stream.lsrk	12	1	rank!=0	false	refused	if rank!=0:
+stream.lsrk	12	1	rank!=0	true	refused	if rank!=0:
+stream.lsrk	13	1	>	>=	SURVIVED	if end>as_u64(dst.len): return -1
+stream.lsrk	13	1	end>as_u64(dst.len)	true	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	13	1	end>as_u64(dst.len)	false	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	13	2	-	+	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	16	1	p>dst.len	true	refused	if p>dst.len: return -1
+stream.lsrk	16	1	p>dst.len	false	refused	if p>dst.len: return -1
+stream.lsrk	16	1	>	>=	SURVIVED	if p>dst.len: return -1
+stream.lsrk	16	2	-	+	refused	if p>dst.len: return -1
+stream.lsrk	17	1	wake	false	refused	if wake:
+stream.lsrk	17	1	wake	true	refused	if wake:
+stream.lsrk	19	1	dst.len-p<2	true	refused	if dst.len-p<2: return -1
+stream.lsrk	19	1	<	<=	SURVIVED	if dst.len-p<2: return -1
+stream.lsrk	19	1	dst.len-p<2	false	refused	if dst.len-p<2: return -1
+stream.lsrk	19	2	-	+	refused	if dst.len-p<2: return -1
+stream.lsrk	22	1	flag	true	refused	if flag: dst[p]=1
+stream.lsrk	22	1	flag	false	refused	if flag: dst[p]=1
+stream.lsrk	23	1	has_url	false	refused	if has_url: dst[p+1]=1
+stream.lsrk	23	1	has_url	true	refused	if has_url: dst[p+1]=1
+stream.lsrk	23	2	+	-	refused	if has_url: dst[p+1]=1
+stream.lsrk	24	2	+	-	refused	p=nt_put(edit dst:, p: p+2, value: id)
+stream.lsrk	25	1	flag	true	refused	if flag: p=nt_put(edit dst:, p:, value: label)
+stream.lsrk	25	1	flag	false	refused	if flag: p=nt_put(edit dst:, p:, value: label)
+stream.lsrk	26	1	has_url	false	refused	if has_url: p=nt_put(edit dst:, p:, value: url)
+stream.lsrk	26	1	has_url	true	refused	if has_url: p=nt_put(edit dst:, p:, value: url)
+stream.lsrk	29	1	n<0	true	refused	if n<0: return n
+stream.lsrk	29	1	<	<=	SURVIVED	if n<0: return n
+stream.lsrk	29	1	n<0	false	refused	if n<0: return n
+stream.lsrk	30	2	+	-	refused	p=p+as_u32(n)
+stream.lsrk	32	1	written==NT_FULL	false	refused	if written==NT_FULL: return -1
+stream.lsrk	32	1	==	!=	refused	if written==NT_FULL: return -1
+stream.lsrk	32	1	written==NT_FULL	true	refused	if written==NT_FULL: return -1
+stream.lsrk	32	2	-	+	refused	if written==NT_FULL: return -1
+stream.lsrk	42	1	>=	>	refused	requires state.len>=3
+stream.lsrk	43	1	==	!=	refused	if nt_batch(edit state:, op: 34)==0: return 0
+stream.lsrk	43	1	nt_batch(edit state:, op: 34)==0	true	refused	if nt_batch(edit state:, op: 34)==0: return 0
+stream.lsrk	43	1	nt_batch(edit state:, op: 34)==0	false	refused	if nt_batch(edit state:, op: 34)==0: return 0
+table.lsrk	9	1	op==8	false	refused	if op==8: return 0
+table.lsrk	9	1	op==8	true	refused	if op==8: return 0
+table.lsrk	10	1	old.len==1 and old[0]==255	false	refused	if old.len==1 and old[0]==255:
+table.lsrk	19	1	n>old.len-at-4	false	refused	if n>old.len-at-4: return -2
+table.lsrk	24	1	m>old.len-data-4	false	refused	if m>old.len-data-4: return -2
+table.lsrk	27	1	op==6	true	refused	if op==6: return nt_text(s: item, edit dst:)
 table.lsrk	28	1	==	!=	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	28	1	and	or	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	28	1	==	!=	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	29	1	op==3	false	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
-table.lsrk	29	1	op==3	true	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
+table.lsrk	28	1	op==2 and cmp==0	true	refused	if op==2 and cmp==0: return nt_text(s: old.tail(data+4).take(m), edit dst:)
 table.lsrk	29	1	==	!=	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
-table.lsrk	30	1	==	!=	refused	if op==9: p=nt_put(edit dst:, p:, value: old.tail(data+4).take(m))
+table.lsrk	29	1	op==3	false	refused	if op==3: p=nt_put(edit dst:, p:, value: item)
+table.lsrk	30	1	op==9	true	refused	if op==9: p=nt_put(edit dst:, p:, value: old.tail(data+4).take(m))
+table.lsrk	31	1	==	!=	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	34	1	true	false	refused	inserted=true
 table.lsrk	35	1	==	!=	refused	if op==1 and cmp==0: inserted=true
-table.lsrk	35	1	==	!=	refused	if op==1 and cmp==0: inserted=true
+table.lsrk	35	1	true	false	refused	if op==1 and cmp==0: inserted=true
 table.lsrk	36	1	and	or	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	36	1	<=	<	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
 table.lsrk	36	1	(op<=1 and cmp!=0) or (op==10 and at!=0)	true	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
-table.lsrk	36	1	and	or	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
-table.lsrk	40	1	==	!=	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	40	1	or	and	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
 table.lsrk	40	1	op==6 or op==2 or (op==1 and not inserted)	false	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	40	1	op==6 or op==2 or (op==1 and not inserted)	true	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	41	1	and	or	refused	if op==7 and count>=128: return nt_text(s: b"\xff", edit dst:)
 table.lsrk	42	1	==	!=	refused	if op==4 or op==7: p=nt_append(edit dst:, p:, value: old)
 table.lsrk	43	1	==	!=	refused	if op==4 or op==7 or (op==0 and not inserted):
-table.lsrk	43	1	op==4 or op==7 or (op==0 and not inserted)	true	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	43	1	or	and	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	43	1	and	or	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	55	1	at<old.len	false	refused	while at<old.len:
 table.lsrk	58	1	==	!=	refused	if cmp==0: return i
-table.lsrk	58	1	cmp==0	false	refused	if cmp==0: return i
-table.lsrk	59	1	>	>=	SURVIVED	if cmp>0: return -i
-table.lsrk	71	1	<	<=	refused	if state.len<2 or state[0]>128: return 0
-table.lsrk	71	1	or	and	refused	if state.len<2 or state[0]>128: return 0
-table.lsrk	79	1	<	<=	refused	for i in 0..<used:
-table.lsrk	82	1	==	!=	refused	if op==34: x[0]=128
-table.lsrk	82	1	op==34	false	refused	if op==34: x[0]=128
-table.lsrk	89	1	status!=0	true	refused	if status!=0: return 0
-table.lsrk	98	1	==	!=	refused	if op==1:
-table.lsrk	101	1	op==2	true	refused	if op==2:
-table.lsrk	102	1	state[0]>=state[1]	true	refused	if state[0]>=state[1]: return 0
-table.lsrk	102	1	>=	>	refused	if state[0]>=state[1]: return 0
+table.lsrk	82	1	op==34	true	refused	if op==34: x[0]=128
+table.lsrk	88	1	op==31	false	refused	if op==31:
+table.lsrk	97	1	state.len<2	false	refused	if state.len<2: return 0
+table.lsrk	97	1	<	<=	refused	if state.len<2: return 0
+table.lsrk	98	1	op==1	false	refused	if op==1:
+table.lsrk	101	1	op==2	false	refused	if op==2:
 table.lsrk	106	1	op==3	false	refused	if op==3:
+table.lsrk	125	1	words.len<4	true	refused	if words.len<4: return -1
+table.lsrk	129	1	>	>=	refused	if head>tail or tail>capacity: return -2
+table.lsrk	130	1	push	false	refused	if push:
+table.lsrk	131	1	tail==capacity	false	refused	if tail==capacity: return -1
+table.lsrk	140	1	head+1==tail	true	refused	if head+1==tail:
 wire.lsrk	8	1	p<s.len	false	refused	while p<s.len:
 wire.lsrk	9	1	false	true	refused	if s.len-p<4: return false
 wire.lsrk	12	1	>	>=	refused	if n>s.len-p: return false

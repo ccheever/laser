@@ -1,0 +1,148 @@
+// The same UTF-8 ordering governs both drag names and transition words.
+// Every span is validated before the sort. Ranks start at one, leaving
+// zero for absence and 0xffffffff for a nonliteral drag binding.
+pub record WebWindowsWord:
+	start: u32
+	size: u32
+
+fn web_windows_lex(text: Slice[u8], a,b: WebWindowsWord) -> i32:
+	facets fuel
+	var n=a.size
+	if b.size<n: n=b.size
+	for i in 0..<n:
+		let x=text[a.start+i]
+		let y=text[b.start+i]
+		if x<y: return -1
+		if x>y: return 1
+	if a.size<b.size: return -1
+	if a.size>b.size: return 1
+	return 0
+
+@export_abi
+pub fn web_height_words(text: Slice[u8], words: Slice[WebWindowsWord], edit order: Slice[u32], edit ranks: Slice[u32]) -> i64:
+	facets fuel
+	let n=words.len
+	if n==0xffffffff: return -3
+	if order.len<n or ranks.len<n: return -1
+	for i in 0..<n:
+		let word=words[i]
+		if word.start>text.len or word.size>text.len-word.start: return -2
+		order[i]=i
+	var width: u32=1
+	while width<n:
+		var first: u32=0
+		while first<n:
+			var mid=n
+			if width<n-first: mid=first+width
+			var last=n
+			if width<n-mid: last=mid+width
+			var left=first
+			var right=mid
+			for k in first..<last:
+				if right==last or (left<mid and web_windows_lex(text:,a: words[order[left]],b: words[order[right]])<=0):
+					ranks[k]=order[left]
+					left+=1
+				else:
+					ranks[k]=order[right]
+					right+=1
+			first=last
+		for j in 0..<n: order[j]=ranks[j]
+		if width>n/2: break
+		width=width*2
+	var distinct: u32=0
+	for j in 0..<n:
+		let id=order[j]
+		if distinct==0 or web_windows_lex(text:,a: words[order[distinct-1]],b: words[id])!=0:
+			order[distinct]=id
+			distinct+=1
+		ranks[id]=distinct
+	return as_i64(distinct)
+
+// Translate the two literal columns before ancestor resolution.
+@export_abi
+pub fn web_height_resolve(edit nodes: Slice[u32], ranks: Slice[u32], edit table: Slice[u32]) -> i64:
+	facets fuel
+	if nodes.len%6!=0: return -3
+	for i in 0..<nodes.len/6:
+		for j in 1..<3:
+			let at=6*i+j
+			let handle=nodes[at]
+			if handle==0 or handle==0xffffffff: continue
+			if handle>ranks.len or ranks[handle-1]==0: return -3
+			nodes[at]=ranks[handle-1]
+	return web_height_drag_read(nodes:,snapshot: false,edit table:)
+
+// Select one evaluation per target in first-handle order. The resulting
+// payloads are published in target-site order, as in the ordered map.
+@export_abi
+pub fn web_height_schedule(table: Slice[u32], edit requests: Slice[u32]) -> i64:
+	facets fuel
+	let n=table.len/2
+	if table.len%2!=0: return -2
+	if requests.len<n: return -1
+	var slots: Arena[u32]=arena_new(0)
+	var count: u32=0
+	for i in 0..<n:
+		let target=table[2*i]
+		var slot: u32=0
+		if target!=0:
+			if target!=i+1: return -2
+			count+=1
+			slot=count
+		if not slots.push(slot): return -3
+	for i in 0..<n:
+		requests[i]=0
+		let id=table[2*i+1]
+		if id==0: continue
+		if id>n or table[2*(id-1)]!=id: return -2
+		requests[i]=slots.at(id-1)
+		slots[id-1]=0
+	return as_i64(count)
+
+// A transition is a sequence of validated motion rows. Equality uses
+// floating comparison, matching PartialEq for signed zeros and NaNs.
+@export_abi
+pub fn web_height_match(rows: Slice[f64], spans: Slice[WebWindowsWord], value: Slice[f64]) -> i64:
+	facets fuel
+	return web_windows_match_at(rows:,spans:,value:,first: 0,count: spans.len)
+
+fn web_windows_match_at(rows: Slice[f64], spans: Slice[WebWindowsWord], value: Slice[f64], first,count: u32) -> i64:
+	facets fuel
+	for i in first..<first+count:
+		let item=spans[i]
+		if item.start>rows.len or item.size>rows.len-item.start: return -2
+		if item.size!=value.len: continue
+		var equal=true
+		for j in 0..<item.size:
+			if rows[item.start+j]!=value[j]:
+				equal=false
+				break
+		if equal: return as_i64(i-first)+1
+	return 0
+
+pub record WebWindowsTarget:
+	site: u32
+	first: u32
+	count: u32
+
+// A target owns consecutive candidate spans, each in the plan's
+// numeric motion buffer. The caller publishes only a complete table.
+@export_abi
+pub fn web_height_target(edit targets: Slice[WebWindowsTarget], slot, site, first, end: u32) -> bool:
+	if slot==0 or slot>targets.len or first>end: return false
+	targets[slot-1]=WebWindowsTarget(site:, first:, count: end-first)
+	return true
+
+@export_abi
+pub fn web_height_find_choice(targets: Slice[WebWindowsTarget], rows: Slice[f64], spans: Slice[WebWindowsWord], value: Slice[f64]) -> i64:
+	facets fuel
+	var dynamic: i64=0
+	for i in 0..<targets.len:
+		let t=targets[i]
+		if t.first>spans.len or t.count>spans.len-t.first: return -2
+		if t.count<=1: continue
+		let found=web_windows_match_at(rows:,spans:,value:,first: t.first,count: t.count)
+		if found<0: return found
+		if found!=0: return dynamic+found
+		dynamic+=as_i64(t.count)
+	return 0

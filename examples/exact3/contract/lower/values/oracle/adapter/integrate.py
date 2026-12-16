@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, re, shutil, sys
 from install import install
-from bypass import instrument, refusals
+from bypass import check_install, instrument, refusals
 
 def integrate(tree,work,run):
     overlay=work/'adapted'
@@ -10,12 +10,13 @@ def integrate(tree,work,run):
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower=overlay/'contract/lower/src'
     install(lower)
-    names=instrument(work)
+    names,results=check_install(lower,tree)
+    print('Installed adapter controls',results,flush=True)
+    instrument(work,names)
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
         'instrumented.rs','-O','-L','.','-l','static=values','-o','libcl_ffi.rlib',rung=3)
     flags='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib'])
     os.environ.update(CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
-    results={}
     for package in ['contract-lower','exact-core-eval']:
         trace=work/(package+'.trace')
         trace.unlink(missing_ok=True)
@@ -24,6 +25,7 @@ def integrate(tree,work,run):
         results[package]=counts(log)
         assert trace.exists(),package+' did not reach K'
         results[package]['calls']=sorted(set(trace.read_text().splitlines()))
+        assert 'prop_value' in results[package]['calls'],package+' did not exercise prop validation'
         print(results[package],flush=True)
     results['private_probes']=adapter_replay(work,overlay,lower,run,names)
     return results

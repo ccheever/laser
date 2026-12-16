@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/hello/data/src/lib.rs,16,src,complete,2,port.lsrk,Stateless Hello query publishes UnknownSource.

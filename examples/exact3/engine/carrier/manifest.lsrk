@@ -1,222 +1,445 @@
-// Cargo manifest projection. Operate on byte spans, keeping quoted
-// target names opaque and skipping comments outside literal strings.
-fn ec_space(s: Slice[u8], at: u32) -> u32:
-	for i in at..<s.len:
-		if s[i]!=32 and s[i]!=9 and s[i]!=13: return i
-	return s.len
+// Cargo manifest projection for the carrier runner. The shared TOML
+// reader decodes the manifest. K renders strings and keys as toml 1.2.3
+// does through toml_writer 1.2.0 (TomlStringBuilder and TomlKeyBuilder
+// with as_default).
 
-fn ec_quoted(s: Slice[u8], start: u32) -> u32:
+fn ec_bare(b: u8) -> bool:
+	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+
+// One uppercase hexadecimal digit, as format!("{:04X}") writes it.
+fn ec_hex_upper(edit dst: Slice[u8], p: u32, d: u8) -> u32:
+	if p>=dst.len: return STYLE_BAD
+	if d<10: dst[p]=48+d
+	else: dst[p]=55+d
+	return p+1
+
+// The escaped body of a basic string. A multi-line body keeps newlines
+// and at most two consecutive double quotes.
+fn ec_toml_body(s: Slice[u8], ml: bool, edit dst: Slice[u8], pos: u32) -> u32:
 	facets fuel
-	var i=start+1
-	while i<s.len:
-		if s[i]==s[start]: return i+1
-		if s[i]==92 and s[start]==34: i+=1
-		i+=1
-	return 0
-
-fn ec_key_end(s: Slice[u8], start: u32) -> u32:
-	if start<s.len and (s[start]==34 or s[start]==39): return ec_quoted(s:, start:)
-	for i in start..<s.len:
-		let c=s[i]
-		if c==45 or c==95 or (c>=48 and c<=57) or ((c|32)>=97 and (c|32)<=122): continue
-		return i
-	return s.len
-
-fn ec_is(s: Slice[u8], lo,hi: u32, word: Slice[u8]) -> bool:
-	if hi<=lo: return false
-	if s[lo]==34 or s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word)
-	return style_eq(s:, lo:, hi:, key: word)
-
-// 1 package, 2 direct, 3 build, 4 target, 5 registry, 6 crates.io.
-// 16 added for an individual dependency section.
-fn ec_section(line: Slice[u8], start: u32, edit name: Slice[u32]) -> u32:
-	facets fuel
-	var i=ec_space(s: line, at: start+1)
-	var kind: u32=0
-	var target=false
-	var registry=false
-	var depth: u32=0
-	while i<line.len:
-		let end=ec_key_end(s: line, start: i)
-		if end<=i: return 99
-		if depth==0:
-			target=ec_is(s: line, lo: i, hi: end, word: b"target")
-			registry=ec_is(s: line, lo: i, hi: end, word: b"patch")
-		if depth==1 and registry:
-			kind=5
-			if ec_is(s: line, lo: i, hi: end, word: b"crates-io"): kind=6
-		else if depth==0 or (target and depth==2):
-			if depth==0 and ec_is(s: line, lo: i, hi: end, word: b"package"): kind=1
-			if ec_is(s: line, lo: i, hi: end, word: b"dependencies"): kind=2
-			if ec_is(s: line, lo: i, hi: end, word: b"build-dependencies"): kind=3
-			if kind!=0 and target: kind=4
-		else if kind>=2 and kind<=6:
-			name[0]=i
-			name[1]=end
-			kind+=16
-		else:
-			kind=0
-		i=ec_space(s: line, at: end)
-		if i>=line.len: return 99
-		if line[i]==93: return kind
-		if line[i]!=46: return 99
-		depth+=1
-		i=ec_space(s: line, at: i+1)
-	return 99
-
-// Find an assignment at inline-table depth one, a dotted path or
-// the path attribute under a dependency's own header.
-fn ec_attr(s: Slice[u8], at: u32, key: Slice[u8]) -> u32:
-	facets fuel
-	var i=at
-	while i<s.len:
-		if s[i]==35: break
-		if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
-			let end=ec_key_end(s:, start: i)
-			if end<=i: return 0
-			if ec_is(s:, lo: i, hi: end, word: key):
-				let eq=ec_space(s:, at: end)
-				if eq<s.len and s[eq]==61: return ec_space(s:, at: eq+1)
-			i=end
-		else:
-			i+=1
-	return 0
-
-fn ec_string(s: Slice[u8], at: u32, edit dst: Slice[u8], pos: u32) -> u32:
-	facets fuel
-	if at>=s.len or (s[at]!=34 and s[at]!=39): return STYLE_BAD
-	let end=ec_quoted(s:, start: at)
-	if end==0: return STYLE_BAD
-	if s[at]==39: return style_copy(edit dst:, p: pos, s:, lo: at+1, hi: end-1)
 	var p=pos
-	var i=at+1
-	while i<end-1:
-		let step=base_unit(s:, at: i)
-		if step==0 or p>=dst.len: return STYLE_BAD
-		let next=base_emit(edit dst:, at: p, x: as_u32(step)-1)
-		if next==p: return STYLE_BAD
-		p=next
-		i=as_u32(step>>32)
+	var quotes: u32=0
+	var limit: u32=0
+	if ml: limit=2
+	for i in 0..<s.len:
+		let b=s[i]
+		if b==34:
+			quotes+=1
+			if quotes>limit:
+				p=style_write(edit dst:, p:, s: b"\\\"")
+				quotes=0
+				continue
+		else:
+			quotes=0
+		if b==8: p=style_write(edit dst:, p:, s: b"\\b")
+		else if b==9: p=style_write(edit dst:, p:, s: b"\\t")
+		else if b==10 and not ml: p=style_write(edit dst:, p:, s: b"\\n")
+		else if b==12: p=style_write(edit dst:, p:, s: b"\\f")
+		else if b==13: p=style_write(edit dst:, p:, s: b"\\r")
+		else if b==92: p=style_write(edit dst:, p:, s: b"\\\\")
+		else if (b<=31 and b!=10) or b==127:
+			p=style_write(edit dst:, p:, s: b"\\u00")
+			p=ec_hex_upper(edit dst:, p:, d: b>>4)
+			p=ec_hex_upper(edit dst:, p:, d: b&15)
+		else:
+			if p>=dst.len: return STYLE_BAD
+			dst[p]=b
+			p+=1
 	return p
 
-// mode 0 package, 1 dependencies separated by NUL, 2 absolute patches.
-@export_abi
-fn ec_manifest(s, root: Slice[u8], mode: u32, edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
+// Encoding 0 basic, 1 literal, 2 multi-line basic, 3 multi-line literal.
+fn ec_toml_delimiter(encoding: u32, edit dst: Slice[u8], p: u32) -> u32:
+	if encoding==1: return style_write(edit dst:, p:, s: b"'")
+	if encoding==2: return style_write(edit dst:, p:, s: b"\"\"\"")
+	if encoding==3: return style_write(edit dst:, p:, s: b"'''")
+	return style_write(edit dst:, p:, s: b"\"")
+
+fn ec_toml_quoted(s: Slice[u8], encoding: u32, newline: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	var p=ec_toml_delimiter(encoding:, edit dst:, p: pos)
+	if encoding>=2 and newline: p=style_write(edit dst:, p:, s: b"\n")
+	if encoding==1 or encoding==3: p=style_write(edit dst:, p:, s:)
+	else: p=ec_toml_body(s:, ml: encoding==2, edit dst:, pos: p)
+	return ec_toml_delimiter(encoding:, edit dst:, p:)
+
+fn ec_toml_string(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
 	facets fuel
-	if base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len): return STYLE_BAD
-	var p: u32=0
-	var start: u32=0
-	var section: u32=0
-	var patches=false
-	var name: FixedArray[u32, 2]=fixed_new()
-	while start<s.len:
-		var end=start
-		while end<s.len and s[end]!=10: end+=1
-		let line=s.take(end)
-		let i=ec_space(s: line, at: start)
-		start=end
-		if start<s.len: start+=1
-		if i>=end or s[i]==35: continue
-		if s[i]==91:
-			section=0
-			if end-i>=2 and s[i+1]==91: continue
-			section=ec_section(line:, start: i, edit name: name.as_mut_slice())
-			if section==99: return STYLE_BAD
-			if section==6:
-				if patches: return STYLE_BAD
-				patches=true
-			if mode==2 and (section==6 or section==22):
-				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
-				if p==STYLE_BAD: return STYLE_BAD
-			continue
-		if mode==0:
-			if section!=1: continue
-			let at=ec_attr(s: line, at: i, key: b"name")
-			if at!=0:
-				if p!=0: return STYLE_BAD
-				p=ec_string(s: line, at:, edit dst:, pos: 0)
-			continue
-		if section<2: continue
-		let single=section>=16
-		if mode==2 and section!=6 and section!=22: continue
-		var search=i
-		if not single:
-			name[0]=i
-			name[1]=ec_key_end(s: line, start: i)
-			search=name[1]
-		let at=ec_attr(s: line, at: search, key: b"path")
-		if at==0:
-			if mode==2:
-				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
-				if p==STYLE_BAD: return STYLE_BAD
-			continue
-		if mode==1:
-			if at>=end or (s[at]!=34 and s[at]!=39): continue
-			p=ec_string(s: line, at:, edit dst:, pos: p)
-			p=style_write(edit dst:, p:, s: b"\x00")
+	if base_validate(s)!=as_u64(s.len): return STYLE_BAD
+	// toml_writer writes a string of [A-Za-z0-9-_./ :] raw between double
+	// quotes. Basic encoding below writes the same bytes, so K has no
+	// separate case for it.
+	var singles: u32=0
+	var doubles: u32=0
+	var run_single: u32=0
+	var run_double: u32=0
+	var codes=false
+	var escape=false
+	var newline=false
+	for i in 0..<s.len:
+		let b=s[i]
+		if b==39:
+			run_single+=1
+			if run_single>singles: singles=run_single
 		else:
-			if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
-			let after=ec_quoted(s: line, start: at)
-			if after==0: return STYLE_BAD
-			p=style_copy(edit dst:, p:, s:, lo: i, hi: at)
-			var q: u32=0
-			if at+1>=end or s[at+1]!=47:
-				q=style_write(edit dst: scratch, p: 0, s: root)
-				if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
-			q=ec_string(s: line, at:, edit dst: scratch, pos: q)
-			if q==STYLE_BAD: return STYLE_BAD
-			p=ec_quote(s: scratch.take(q), edit dst:, pos: p, plan: false)
-			p=style_copy(edit dst:, p:, s:, lo: after, hi: start)
-		if p==STYLE_BAD: return STYLE_BAD
-	return p
+			run_single=0
+		if b==34:
+			run_double+=1
+			if run_double>doubles: doubles=run_double
+		else:
+			run_double=0
+		if b==92: escape=true
+		else if b==10: newline=true
+		else if b!=9 and (b<=31 or b==127): codes=true
+	var encoding: u32=0
+	if not codes and not escape and doubles==0 and not newline: encoding=0
+	else if not codes and singles==0 and not newline: encoding=1
+	else if not codes and not escape and doubles<=2: encoding=2
+	else if not codes and singles<=2: encoding=3
+	else if newline: encoding=2
+	return ec_toml_quoted(s:, encoding:, newline:, edit dst:, pos:)
+
+fn ec_toml_key(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return STYLE_BAD
+	var bare=s.len>0
+	var single=false
+	var double=false
+	var codes=false
+	var escape=false
+	for i in 0..<s.len:
+		let b=s[i]
+		if not ec_bare(b): bare=false
+		if b==39: single=true
+		else if b==34: double=true
+		else if b==92: escape=true
+		else if b!=9 and (b<=31 or b==127): codes=true
+	if bare: return style_write(edit dst:, p: pos, s:)
+	if not codes and not escape and not double: return ec_toml_quoted(s:, encoding: 0, newline: false, edit dst:, pos:)
+	if not codes and not single: return ec_toml_quoted(s:, encoding: 1, newline: false, edit dst:, pos:)
+	return ec_toml_quoted(s:, encoding: 0, newline: false, edit dst:, pos:)
 
 @export_abi
 fn ec_runner(data, package, carrier, patches: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var p=style_write(edit dst:, p: 0, s: b"[package]\nname = \"exact-carrier\"\nversion = \"0.0.0\"\nedition = \"2021\"\npublish = false\n\n[[bin]]\nname = \"exact-carrier\"\npath = \"main.rs\"\n\n[dependencies]\napp-data = { path = ")
-	p=ec_quote(s: data, edit dst:, pos: p, plan: false)
+	p=ec_toml_string(s: data, edit dst:, pos: p)
 	p=style_write(edit dst:, p:, s: b", package = ")
-	p=ec_quote(s: package, edit dst:, pos: p, plan: false)
+	p=ec_toml_string(s: package, edit dst:, pos: p)
 	p=style_write(edit dst:, p:, s: b" }\nexact-engine-carrier = { path = ")
-	p=ec_quote(s: carrier, edit dst:, pos: p, plan: false)
+	p=ec_toml_string(s: carrier, edit dst:, pos: p)
 	p=style_write(edit dst:, p:, s: b" }\n\n[workspace]\n\n")
 	return style_write(edit dst:, p:, s: patches)
 
-// Reconstruct patch assignments from the shared reader's decoded table.
-// A dotted declaration, an inline table and a header get the same path
-// handling. Keep scalar spellings except for strings, including paths.
-fn ec_patch_value(s,text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
-	if e[a]==14:
-		let value=text.tail(e[a+5]).take(e[a+7])
-		return ec_quote(s: value, edit dst:, pos:, plan: false)
-	if e[a]<=3 or e[a]==6: return STYLE_BAD
-	return style_copy(edit dst:, p: pos, s:, lo: e[a+5], hi: e[a+6])
+// Reconstruct the crates.io patch table as toml 1.2.3 to_string writes
+// it (ser/document): one section per table that has values, is an array
+// element or is empty, values before child sections, sections separated
+// by one blank line, keys in BTreeMap order. A non-empty array of tables
+// becomes [[...]] sections. Other arrays and tables inside them are
+// inline: [a, b] and { k = v }. Path::join keeps an absolute path and
+// otherwise inserts one separator after a root that lacks one. Results:
+// the output length, STYLE_BAD-1 for a path that is not a string,
+// STYLE_BAD-7 for a joined path that is not UTF-8 (ec_cargo_error
+// writes Rust's text), and STYLE_BAD-3 when dst or scratch is short
+// (nothing published; retry larger).
 
-fn ec_patch_rows(s,text: Slice[u8], e: Slice[u32], registry: u32, edit dst: Slice[u8]) -> u32:
+// Zero-padded decimal, as format!("{:02}") and "{:04}" write it.
+fn ec_toml_pad(edit dst: Slice[u8], p, n, width: u32) -> u32:
+	var q=p
+	var scale: u32=1
+	for i in 1..<width:
+		scale=scale*10
+	for i in 0..<width:
+		q=ec_hex_upper(edit dst:, p: q, d: as_u8((n/scale)%10))
+		scale=scale/10
+	return q
+
+// toml_writer's f64: nan and signed zero spelled out, Display otherwise,
+// with ".0" when the value is a whole number. toml 1.2.3 parses -nan to
+// a NaN without its sign (test_ec_patch_text_14), so every NaN is "nan".
+fn ec_toml_float(edit dst: Slice[u8], p: u32, bits: u64) -> u32:
+	let mag=bits&0x7fffffffffffffff
+	let neg=(bits>>63)!=0
+	if mag>0x7ff0000000000000: return style_write(edit dst:, p:, s: b"nan")
+	if mag==0:
+		if neg: return style_write(edit dst:, p:, s: b"-0.0")
+		return style_write(edit dst:, p:, s: b"0.0")
+	if p>dst.len: return STYLE_BAD
+	let w=num_format(edit dst: dst.tail_mut(p), bits:, mode: 0, frac: 0)
+	if w.status!=0: return STYLE_BAD
+	let q=p+w.end
+	if mag==0x7ff0000000000000: return q
+	let exp=as_u32(mag>>52)
+	var whole=exp>=1075
+	if exp>=1023 and exp<1075: whole=(mag&((as_u64(1)<<(1075-exp))-1))==0
+	if whole: return style_write(edit dst:, p: q, s: b".0")
+	return q
+
+// toml_datetime Display for Time: HH:MM, then :SS when seconds or a
+// fraction exist, then the fraction without trailing zeros ("0" if all).
+fn ec_toml_time(edit dst: Slice[u8], p, time, nanos: u32) -> u32:
+	var q=ec_toml_pad(edit dst:, p:, n: time&31, width: 2)
+	q=style_write(edit dst:, p: q, s: b":")
+	q=ec_toml_pad(edit dst:, p: q, n: (time>>5)&63, width: 2)
+	let second=(time>>11)&127
+	if second!=0 or nanos!=0:
+		q=style_write(edit dst:, p: q, s: b":")
+		var whole: u32=0
+		if second!=0: whole=second-1
+		q=ec_toml_pad(edit dst:, p: q, n: whole, width: 2)
+	if nanos!=0:
+		var digits: FixedArray[u8, 9]=fixed_new()
+		var n=nanos-1
+		for i in 0..<9:
+			digits[8-i]=as_u8(48+n%10)
+			n=n/10
+		var used: u32=9
+		while used>1 and digits[used-1]==48: used-=1
+		q=style_write(edit dst:, p: q, s: b".")
+		q=style_write(edit dst:, p: q, s: digits.as_slice().take(used))
+	return q
+
+// Words 7..9 of a datetime event hold the date, the time with offset
+// flags, and one more than the nanoseconds (zero when absent).
+fn ec_toml_datetime(e: Slice[u32], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	let kind=e[a]
+	var p=pos
+	if kind!=11:
+		let date=e[a+7]
+		p=ec_toml_pad(edit dst:, p:, n: date>>16, width: 4)
+		p=style_write(edit dst:, p:, s: b"-")
+		p=ec_toml_pad(edit dst:, p:, n: (date>>8)&255, width: 2)
+		p=style_write(edit dst:, p:, s: b"-")
+		p=ec_toml_pad(edit dst:, p:, n: date&255, width: 2)
+		if kind==10: return p
+		p=style_write(edit dst:, p:, s: b"T")
+	let time=e[a+8]
+	p=ec_toml_time(edit dst:, p:, time:, nanos: e[a+9])
+	if (time&0x40000000)!=0: return style_write(edit dst:, p:, s: b"Z")
+	if (time&0x80000000)==0: return p
+	let offset=(time>>18)&4095
+	var m: u32=0
+	if offset>=1440:
+		p=style_write(edit dst:, p:, s: b"+")
+		m=offset-1440
+	else:
+		p=style_write(edit dst:, p:, s: b"-")
+		m=1440-offset
+	p=ec_toml_pad(edit dst:, p:, n: m/60, width: 2)
+	p=style_write(edit dst:, p:, s: b":")
+	return ec_toml_pad(edit dst:, p:, n: m%60, width: 2)
+
+fn ec_toml_scalar(text: Slice[u8], e: Slice[u32], a: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	let kind=e[a]
+	if kind==14: return ec_toml_string(s: text.tail(e[a+5]).take(e[a+7]), edit dst:, pos:)
+	let bits=as_u64(e[a+8])|(as_u64(e[a+9])<<32)
+	if kind==9:
+		if bits!=0: return style_write(edit dst:, p: pos, s: b"true")
+		return style_write(edit dst:, p: pos, s: b"false")
+	if kind==8: return ec_toml_float(edit dst:, p: pos, bits:)
+	if kind==7:
+		if pos>dst.len: return STYLE_BAD
+		let n=base_digits(bits:, is_signed: true, edit dst: dst.tail_mut(pos))
+		if n<0: return STYLE_BAD
+		return pos+as_u32(n)
+	if kind>=10 and kind<=13: return ec_toml_datetime(e:, a:, edit dst:, pos:)
+	return STYLE_BAD
+
+fn ec_patch_key(text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
+	return ec_toml_key(s: text.tail(e[a+2]).take(e[a+4]), edit dst:, pos:)
+
+// Path::join: an absolute value replaces the root, and an empty one
+// leaves a trailing separator. STYLE_BAD when scratch is short.
+fn ec_patch_join(value,root: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	var q: u32=0
+	if value.len==0 or value[0]!=47:
+		q=style_write(edit dst: scratch, p: 0, s: root)
+		if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
+	return style_write(edit dst: scratch, p: q, s: value)
+
+fn ec_patch_path(value,root: Slice[u8], edit dst: Slice[u8], pos: u32, edit scratch: Slice[u8]) -> u32:
+	let q=ec_patch_join(value:, root:, edit scratch:)
+	if q==STYLE_BAD or base_validate(scratch.take(q))!=as_u64(q): return STYLE_BAD-5
+	return ec_toml_string(s: scratch.take(q), edit dst:, pos:)
+
+// Rust rewrites every entry's path, in key order, before serializing.
+// The first path that is not a string, or that is relative under a root
+// that is not UTF-8, fails. Return its event, or zero.
+fn ec_patch_bad(text,root: Slice[u8], e: Slice[u32], registry: u32) -> u32:
 	facets fuel
-	var p=style_write(edit dst:, p: 0, s: b"[patch.crates-io]\n")
-	var row=e[registry+10]
-	while row!=0:
-		p=style_copy(edit dst:, p:, s:, lo: e[row+2], hi: e[row+3])
-		p=style_write(edit dst:, p:, s: b"=")
-		if e[row]<=4:
-			p=style_write(edit dst:, p:, s: b"{")
-			let path=base_toml_get(events: e, text:, parent: row, key: b"path")
+	let rootbad=base_validate(root)!=as_u64(root.len)
+	var c=e[registry+10]
+	while c!=0:
+		if e[c]<=4:
+			let path=base_toml_get(events: e, text:, parent: c, key: b"path")
 			if path!=0:
-				if e[path]!=14: return STYLE_BAD-1
-				p=style_write(edit dst:, p:, s: b"path=")
-				p=ec_patch_value(s:, text:, e:, a: path, pos: p, edit dst:)
-			var j=e[row+10]
-			while j!=0:
-				if j!=path:
-					if path!=0 or j!=e[row+10]: p=style_write(edit dst:, p:, s: b",")
-					p=style_copy(edit dst:, p:, s:, lo: e[j+2], hi: e[j+3])
-					p=style_write(edit dst:, p:, s: b"=")
-					p=ec_patch_value(s:, text:, e:, a: j, pos: p, edit dst:)
-				j=e[j+11]
-			p=style_write(edit dst:, p:, s: b"}")
+				if e[path]!=14: return path
+				if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return path
+		c=e[c+11]
+	return 0
+
+// String::from_utf8_lossy, as Path::display writes it: each maximal
+// invalid subsequence becomes U+FFFD, and a truncated tail one U+FFFD.
+fn ec_lossy(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var p=pos
+	var at: u32=0
+	while at<s.len:
+		let r=base_validate(s.tail(at))
+		let good=as_u32(r)
+		p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good)
+		at+=good
+		if at<s.len:
+			p=style_write(edit dst:, p:, s: b"\xef\xbf\xbd")
+			let bad=as_u32(r>>32)
+			if bad==0: return p
+			at+=bad
+	return p
+
+// A value in key = value position. Containers are walked through the
+// child, sibling and parent links, so nesting has no fixed limit.
+fn ec_toml_inline(text: Slice[u8], e: Slice[u32], top: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var p=pos
+	var n=top
+	var done=false
+	while not done:
+		let kind=e[n]
+		if kind<=5:
+			let first=e[n+10]
+			if first!=0:
+				if kind==5: p=style_write(edit dst:, p:, s: b"[")
+				else:
+					p=style_write(edit dst:, p:, s: b"{ ")
+					p=ec_patch_key(text:, e:, a: first, pos: p, edit dst:)
+					p=style_write(edit dst:, p:, s: b" = ")
+				n=first
+				continue
+			if kind==5: p=style_write(edit dst:, p:, s: b"[]")
+			else: p=style_write(edit dst:, p:, s: b"{}")
 		else:
-			p=ec_patch_value(s:, text:, e:, a: row, pos: p, edit dst:)
-		p=style_write(edit dst:, p:, s: b"\n")
-		if p==STYLE_BAD: return p
-		row=e[row+11]
+			p=ec_toml_scalar(text:, e:, a: n, edit dst:, pos: p)
+		while n!=top and e[n+11]==0:
+			n=e[n+1]
+			if e[n]==5: p=style_write(edit dst:, p:, s: b"]")
+			else: p=style_write(edit dst:, p:, s: b" }")
+		if n==top: done=true
+		else:
+			n=e[n+11]
+			p=style_write(edit dst:, p:, s: b", ")
+			if e[e[n+1]]!=5:
+				p=ec_patch_key(text:, e:, a: n, pos: p, edit dst:)
+				p=style_write(edit dst:, p:, s: b" = ")
+	return p
+
+// toml's serializer writes a non-empty array whose elements are all
+// tables as [[...]] sections. Every other array is a value.
+fn ec_toml_aot(e: Slice[u32], a: u32) -> bool:
+	facets fuel
+	if e[a]==6: return true
+	if e[a]!=5 or e[a+10]==0: return false
+	var c=e[a+10]
+	while c!=0:
+		if e[c]>4: return false
+		c=e[c+11]
+	return true
+
+fn ec_toml_struct(e: Slice[u32], a: u32) -> bool:
+	return e[a]<=4 or ec_toml_aot(e:, a:)
+
+fn ec_toml_next_struct(e: Slice[u32], from: u32) -> u32:
+	facets fuel
+	var c=from
+	while c!=0 and not ec_toml_struct(e:, a: c): c=e[c+11]
+	return c
+
+// The dotted header of a section at or below the registry. An array
+// element takes the key of its array.
+fn ec_toml_header(text: Slice[u8], e: Slice[u32], registry,n: u32, elem: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var depth: u32=0
+	var up=n
+	while up!=registry:
+		if e[e[up+1]]<=4: depth+=1
+		up=e[up+1]
+	var p=pos
+	if elem: p=style_write(edit dst:, p:, s: b"[[patch.crates-io")
+	else: p=style_write(edit dst:, p:, s: b"[patch.crates-io")
+	var level=depth
+	while level>0:
+		var keyed: u32=0
+		var at=n
+		var found=n
+		while at!=registry:
+			if e[e[at+1]]<=4:
+				keyed+=1
+				if keyed==level: found=at
+			at=e[at+1]
+		p=style_write(edit dst:, p:, s: b".")
+		p=ec_patch_key(text:, e:, a: found, pos: p, edit dst:)
+		level-=1
+	if elem: return style_write(edit dst:, p:, s: b"]]\n")
+	return style_write(edit dst:, p:, s: b"]\n")
+
+// One table's section. Entries of the registry rewrite their path.
+fn ec_toml_section(text,root: Slice[u8], e: Slice[u32], registry,n: u32, edit dst: Slice[u8], pos: u32, edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	let elem=e[e[n+1]]==5 or e[e[n+1]]==6
+	var values=false
+	var structs=false
+	var c=e[n+10]
+	while c!=0:
+		if ec_toml_struct(e:, a: c): structs=true
+		else: values=true
+		c=e[c+11]
+	if not elem and not values and structs: return pos
+	var p=pos
+	if p!=0: p=style_write(edit dst:, p:, s: b"\n")
+	p=ec_toml_header(text:, e:, registry:, n:, elem:, edit dst:, pos: p)
+	var path: u32=0
+	if n!=registry and e[n+1]==registry: path=base_toml_get(events: e, text:, parent: n, key: b"path")
+	c=e[n+10]
+	while c!=0:
+		if not ec_toml_struct(e:, a: c):
+			p=ec_patch_key(text:, e:, a: c, pos: p, edit dst:)
+			p=style_write(edit dst:, p:, s: b" = ")
+			if c==path:
+				p=ec_patch_path(value: text.tail(e[c+5]).take(e[c+7]), root:, edit dst:, pos: p, edit scratch:)
+				if p==STYLE_BAD-5: return p
+			else: p=ec_toml_inline(text:, e:, top: c, edit dst:, pos: p)
+			p=style_write(edit dst:, p:, s: b"\n")
+		c=e[c+11]
+	return p
+
+fn ec_patch_rows(s,text,root: Slice[u8], e: Slice[u32], registry: u32, edit dst: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	// Rust rewrites every entry's path before serializing: a non-string
+	// path, or a relative one under a root that is not UTF-8, fails first.
+	let bad=ec_patch_bad(text:, root:, e:, registry:)
+	if bad!=0:
+		if e[bad]!=14: return STYLE_BAD-1
+		return STYLE_BAD-7
+	var p: u32=0
+	var n=registry
+	var done=false
+	while not done:
+		var next: u32=0
+		if e[n]<=4:
+			p=ec_toml_section(text:, root:, e:, registry:, n:, edit dst:, pos: p, edit scratch:)
+			if p==STYLE_BAD-5: return STYLE_BAD-3
+			next=ec_toml_next_struct(e:, from: e[n+10])
+		else: next=e[n+10]
+		if next!=0: n=next
+		else:
+			var climbing=true
+			while climbing:
+				if n==registry:
+					climbing=false
+					done=true
+				else:
+					let parent=e[n+1]
+					var sibling=e[n+11]
+					if e[parent]<=4: sibling=ec_toml_next_struct(e:, from: sibling)
+					if sibling!=0:
+						n=sibling
+						climbing=false
+					else: n=parent
+	if p==STYLE_BAD: return STYLE_BAD-3
 	return p

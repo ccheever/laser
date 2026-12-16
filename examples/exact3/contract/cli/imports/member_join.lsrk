@@ -1,0 +1,68 @@
+// One block belongs to one listing component. Keep the original host
+// order in each list. A property is visible through members.props and
+// excluded from every outer list, including a block's own property name.
+@export_abi
+pub fn cli_member_outer(skip: u32,ends,names,props: Slice[u32],edit result: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if skip>=ends.len: return -2
+	var lo: u32=0
+	var n: u32=0
+	for file in 0..<ends.len:
+		let hi=ends[file]
+		if hi<lo or hi>names.len: return -2
+		if file!=skip:
+			for i in lo..<hi:
+				var prop=false
+				for j in 0..<props.len:
+					if names[i]==props[j]:
+						prop=true
+						break
+				if not prop:
+					if n==result.len: return -1
+					result[n]=i
+					n+=1
+		lo=hi
+	if lo!=names.len: return -2
+	return as_i64(n)
+
+// Hosts are already grouped by unit and component. Stable descending
+// order keeps earlier cuts valid when several blocks share a cut.
+@export_abi
+pub fn cli_splice_members(lines: Slice[u32],edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if order.len<lines.len: return false
+	for i in 0..<lines.len:
+		var j=i
+		while j>0:
+			let prior=order[j-1]
+			if lines[prior]>=lines[i]: break
+			order[j]=prior
+			j-=1
+		order[j]=i
+	return true
+
+fn cli_member_message(a,b,c: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let total=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)
+	if total>4294967295: return -3
+	if total>as_u64(dst.len): return -1
+	var pos=cs_bytes(edit dst:,pos: 0,src: a)
+	pos=cs_bytes(edit dst:,pos:,src: b)
+	pos=cs_bytes(edit dst:,pos:,src: c)
+	return as_i64(pos)
+
+// Path and component are already validated strings from the syntax lease.
+// A line refusal takes precedence over an unlisted block.
+@export_abi
+pub fn cli_standalone_members(has_line,has_block: bool,path,component: Slice[u8],edit code: Slice[u32],edit dst: Slice[u8]) -> i64:
+	if code.len==0: return -1
+	if has_line:
+		let n=cli_member_message(a: b"`members \"",b: path,c: b"\"` needs this file's own path to resolve: compile it with `contract build <file>` (`compile_path`)",edit dst:)
+		if n>=0: code[0]=1
+		return n
+	if has_block:
+		let n=cli_member_message(a: b"no `members \"\xe2\x80\xa6\"` line in `",b: component,c: b"` lists this text, so its members belong to no component: compile the component's file by its path",edit dst:)
+		if n>=0: code[0]=2
+		return n
+	code[0]=0
+	return 0

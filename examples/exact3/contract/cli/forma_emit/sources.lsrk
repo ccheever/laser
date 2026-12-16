@@ -1,0 +1,9 @@
+// Kind 0 other, 1 directory, 2 file, 3 link to a regular file.
+// Directory traversal never follows a link to another directory.
+pub fn cli_fe_source_step(kind, used: u32, name: Slice[u8]) -> u32:
+	if kind==1: return 1
+	if kind!=2 and kind!=3: return 0
+	if name.len<=5 or name[name.len-5]!=46: return 0
+	if not cli_fe_like(s: name.tail(name.len-4), needle: b"json"): return 0
+	if used>=10000: return 3
+	return 2

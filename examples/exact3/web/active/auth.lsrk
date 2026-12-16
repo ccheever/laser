@@ -1,0 +1,166 @@
+// Source tags also index the three endpoint arguments in contract order.
+// A non-account source is zero. The fourth tag is a scoped resource.
+@export_abi
+pub fn web_active_auth_source(name: Slice[u8]) -> u32:
+	if name.len==12 and name.eq_at(0,b"exactAccount"): return 1
+	if name.len==11 and name.eq_at(0,b"exactSignIn"): return 2
+	if name.len==12 and name.eq_at(0,b"exactSignOut"): return 3
+	return 0
+
+fn web_active_index(ids: Slice[u32], key: u32) -> i64:
+	for i in 0..<ids.len:
+		if ids[i]==key: return as_i64(i)
+	return -1
+
+@export_abi
+pub fn web_active_auth_declared(fetches: Slice[u32]) -> bool:
+	for i in 0..<fetches.len:
+		if fetches[i]>=1 and fetches[i]<=3: return true
+	return false
+
+// String storage is a cumulative end table over a single UTF-8 buffer.
+// The caller commits only appended rows after a nonnegative return.
+fn web_active_intern(text: Slice[u8], edit bytes: Slice[u8], edit ends: Slice[u32], edit count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	for i in 0..<count:
+		if ends[i]-at==text.len and bytes.eq_at(at,text): return i
+		at=ends[i]
+	if count==ends.len or text.len>bytes.len-at: return 0xffffffff
+	for j in 0..<text.len: bytes[at+j]=text[j]
+	ends[count]=at+text.len
+	count+=1
+	return count-1
+
+// out[0] is the final string count. Each following row is source, method,
+// URL, origin, empty string, parts start, header count, name and value.
+@export_abi
+pub fn web_active_auth_lower(sources, fetches: Slice[u32], parts, original: u32, session, login, logout: Slice[u8], edit bytes: Slice[u8], edit ends, edit outrows: Slice[u32]) -> i64:
+	facets fuel
+	if original>ends.len or parts>4294967293: return -3
+	if outrows.len==0: return -1
+	var start: u32=0
+	for i in 0..<original:
+		if ends[i]<start or ends[i]>bytes.len: return -3
+		let n=ends[i]-start
+		if base_validate(bytes.tail(start).take(n))!=as_u64(n): return -2
+		start=ends[i]
+	if base_validate(session)!=as_u64(session.len) or base_validate(login)!=as_u64(login.len) or base_validate(logout)!=as_u64(logout.len): return -2
+	var count=original
+	var headers=parts
+	var rows: u32=0
+	for tag in 1..<4:
+		let source=web_active_index(ids: sources, key: tag)
+		if source<0 or web_active_index(ids: fetches, key: tag)>=0: continue
+		let p=1+9*rows
+		if outrows.len<p+9: return -1
+		outrows[p]=as_u32(source)
+		outrows[p+5]=headers
+		outrows[p+6]=0
+		outrows[p+7]=0
+		outrows[p+8]=0
+		if tag!=1:
+			outrows[p+6]=1
+			headers+=1
+			outrows[p+7]=web_active_intern(text: b"X-Exact-Account", edit bytes:, edit ends:, edit count:)
+			if tag==2:
+				outrows[p+8]=web_active_intern(text: b"exactSignIn", edit bytes:, edit ends:, edit count:)
+			else:
+				outrows[p+8]=web_active_intern(text: b"exactSignOut", edit bytes:, edit ends:, edit count:)
+			outrows[p+1]=web_active_intern(text: b"POST", edit bytes:, edit ends:, edit count:)
+		else:
+			outrows[p+1]=web_active_intern(text: b"GET", edit bytes:, edit ends:, edit count:)
+		if tag==1: outrows[p+2]=web_active_intern(text: session, edit bytes:, edit ends:, edit count:)
+		else if tag==2: outrows[p+2]=web_active_intern(text: login, edit bytes:, edit ends:, edit count:)
+		else: outrows[p+2]=web_active_intern(text: logout, edit bytes:, edit ends:, edit count:)
+		outrows[p+3]=web_active_intern(text: b"this page's origin", edit bytes:, edit ends:, edit count:)
+		outrows[p+4]=web_active_intern(text: b"", edit bytes:, edit ends:, edit count:)
+		for j in 1..<9:
+			if outrows[p+j]==0xffffffff: return -1
+		rows+=1
+	outrows[0]=count
+	return as_i64(rows)
+
+@export_abi
+pub fn web_active_auth_refusal(declared, router, split, fragment, embed, live: u32, keeps: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if declared==0: return 0
+	if router!=0: return web_events_copy(s: b"account sign-in on the web is published for a page without routes; remove `routes` or build for a native host", edit dst:)
+	if split!=0 or fragment!=0 or embed!=0: return web_events_copy(s: b"account sign-in on the web is published as a whole document; build without a fragment, embedding or split regions", edit dst:)
+	for i in 0..<keeps.len:
+		if keeps[i]!=0: return web_events_copy(s: b"a page with account sign-in keeps no answer across launches; remove `keep`", edit dst:)
+	if live==0: return web_events_copy(s: b"account sign-in on the web is published only with its live account runtime; build for a native host", edit dst:)
+	return 0
+
+fn web_active_wrap(prefix, text, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: prefix)
+	let _=web_events_put(edit dst:, edit pos:, s: text)
+	let _=web_events_put(edit dst:, edit pos:, s: suffix)
+	return pos
+
+@export_abi
+pub fn web_active_auth_factory(declared: u32, name, request: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	let tag=web_active_auth_source(name)
+	if tag==1: return web_active_wrap(prefix: b"args=>Object.assign((", text: request, suffix: b")(args),{cache:'no-store'})", edit dst:)
+	if tag==3: return web_active_wrap(prefix: b"args=>(accountLeave(),(", text: request, suffix: b")(args))", edit dst:)
+	if tag==0 and declared!=0: return web_active_wrap(prefix: b"args=>(accountSend(),(", text: request, suffix: b")(args))", edit dst:)
+	return web_active_wrap(prefix: b"", text: request, suffix: b"", edit dst:)
+
+@export_abi
+pub fn web_active_auth_seen(declared: u32, name, decode: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	if declared!=0 and web_active_auth_source(name)==1:
+		return web_active_wrap(prefix: b"(accountValid(v),", text: decode, suffix: b")", edit dst:)
+	return web_active_wrap(prefix: b"", text: decode, suffix: b"", edit dst:)
+
+@export_abi
+pub fn web_active_auth_reply_fields(declared: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let hook=b"/*account.reply.raw*/"
+	if declared!=0: return web_events_replace(src:, hook:, value: b",raw:parsed", edit dst:)
+	return web_events_replace(src:, hook:, value: b"", edit dst:)
+
+// Resolve a small, freshly interned table against the plan without packing
+// the old pool into one u32 slice. Keep the first id of a repeated string.
+@export_abi
+pub fn web_active_auth_resolve(index: u32, length: u64, value, data: Slice[u8], ends: Slice[u32], edit ids: Slice[u32]) -> bool:
+	facets fuel
+	if ids.len!=ends.len: return false
+	var start: u32=0
+	for i in 0..<ids.len:
+		let end=ends[i]
+		if end<start or end>data.len: return false
+		if ids[i]==0xffffffff and as_u64(end-start)==length:
+			if value.len!=end-start: return false
+			if data.eq_at(start,value): ids[i]=index
+		start=end
+	return true
+
+@export_abi
+pub fn web_active_auth_commit(original, count: u32, edit ids, edit rows, edit append: Slice[u32]) -> i64:
+	facets fuel
+	if count>3 or rows.len<1+9*count or append.len<ids.len: return -1
+	if rows[0]!=ids.len: return -3
+	var n: u32=0
+	for i in 0..<ids.len:
+		if ids[i]==0xffffffff:
+			if n>=0xffffffff-original: return -3
+			ids[i]=original+n
+			append[n]=i
+			n+=1
+	for i in 0..<count:
+		let base=1+9*i
+		for j in 1..<9:
+			if j==5 or j==6: continue
+			if j>6 and rows[base+6]==0: continue
+			let id=rows[base+j]
+			if id>=ids.len: return -3
+			rows[base+j]=ids[id]
+	rows[0]=original+n
+	return as_i64(n)

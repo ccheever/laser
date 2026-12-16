@@ -10,6 +10,7 @@ import shutil
 import subprocess as sp
 import sys
 import tempfile
+from seams import stage_shared, probe_shared
 import traceback
 
 from assemble import assemble
@@ -53,11 +54,14 @@ def units(group):
 def stage(dest, rows, result):
     lead = ['rng','state_path','census','mirror']
     source = assemble(dest,lead)
+    stage_shared(dest)
     for module in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(module,dest/module.name)
-    order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
+    order = ['vendor/plan/types.lsrk','vendor/engine/core/shared/style.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
-    bodies = [source]
+    literal=Path('vendor/contract/cli/proof/literal.lsrk')
+    order.append(str(literal))
+    bodies = [source,literal.read_text()]
     modules = {}
     seen = {Path(p).read_bytes() for p in order}
     for row in rows:
@@ -109,16 +113,22 @@ def stage(dest, rows, result):
     result['source_sha256'] = hashlib.sha256(root.read_bytes()).hexdigest()
     return root
 
-def joined(rows, result):
+def joined(rows, result, *, probes=True):
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
         dest = Path(tmp)
-        result['imports'] = probe(dest)
+        if probes:
+            result['imports'] = probe(dest)
+            result['shared'] = probe_shared(dest)
         root = stage(dest, rows, result)
         for target, flags in [('native',['--static-lib',dest/'libcombined.a']),
                               ('wasm32',['--target=wasm32','-o',dest/'combined.wasm'])]:
             cmd = [os.environ['LASER'],'build',root,'--release','--lean',*flags,'--json']
-            obj = json.loads(sp.check_output(cmd))
-            assert obj['ok'] and obj['verification_mode']=='lean4'
+            proc = sp.run(cmd, stdout=sp.PIPE)
+            if proc.returncode:
+                raise RuntimeError(f'{target} build exited {proc.returncode}\n{proc.stdout.decode(errors="replace")}')
+            obj = json.loads(proc.stdout)
+            if not obj['ok'] or obj['verification_mode'] != 'lean4' or not flags[-1].stat().st_size:
+                raise RuntimeError(f'{target} build did not produce a Lean-checked artifact')
             result[target] = dict(approved=obj['lean_approved'],residual=obj['lean_total']-obj['lean_approved'])
             print(target, result[target], flush=True)
 
@@ -154,6 +164,13 @@ def aggregate(rows):
 
 def main(mode):
     rows = groups()
+    if mode == 'build':
+        for row in rows:
+            name = row['group']
+            if name != 'lead' and row['state'] != 'open' and not units(name):
+                raise ValueError(f'no production K files for {name}')
+        joined(rows, {}, probes=False)
+        return 0
     result = dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],
                   host=platform.platform(),checks={})
     try:
@@ -170,6 +187,7 @@ def main(mode):
         print(result['checks'], flush=True)
         return int(any(result['checks'].values()))
     if mode != 'joined':
+        result['checks']['category_sample'] = sp.run([sys.executable, '-B', 'oracle/category_sample.py']).returncode
         # Exercise independent groups before the expensive crate integration.
         for row in sorted(rows,key=lambda row:row['group']=='lead'):
             name = row['group']
@@ -187,6 +205,10 @@ def main(mode):
                 cmd = ['bash','./check.sh']
             print('Checking', name, flush=True)
             result['checks'][name] = sp.run(cmd,cwd=None if name=='lead' else name).returncode
+    if mode=='joined':
+        (Path(os.environ['TMPDIR'])/'dt-joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    if mode=='k':
+        (Path(os.environ['TMPDIR'])/'dt-portable.json').write_text(json.dumps(result,indent=2)+'\n')
     if not mode:
         try:
             aggregate(rows)

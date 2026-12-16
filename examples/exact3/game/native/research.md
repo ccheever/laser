@@ -313,3 +313,253 @@ store could be matched to its parent. Only ten test files, comprising
 example rows with runtime evidence are all partial. The remaining
 17 partial rows have build credit only. The failure in native-sound
 is preserved separately.
+
+## Final run on 91ed8193
+
+The check driver rebuilt the Rust vectors, ran 5,000,010 stress
+comparisons, passed all 2,358 cases on three arms, refused all 35
+seeded mutants and matched the same 417 linked records. The native
+tests passed 241 and ignored 22. The guide passed 22 and ignored none.
+Native-sound passed 37, failed 0 and ignored 1. The recorded
+exit code for that package is 0. The native bindings recorded
+62 distinct entries. The trace covers all 60 required bindings
+and the same 99 tests in ten files. The inventory audit also compared
+the vendored sources with their upstream versions.
+
+## Follow-up under 335a4d45
+
+After the merge, none of this crate's files appeared in the silent
+findings or stale base lists. The 289 joined declarations were unique.
+The six calls with nonliteral eq_at needles all guard their extents.
+The compiler includes the variable-needle correction. Six additional
+checks change the signature, flag, operation, field key, catalogue
+digest or pin while preserving its length. The joiner checks for
+duplicates on each build. There are no Slice[i64] parameters or f32
+arithmetic chains with a floating literal. The largest fixed numeric
+array in the implementation is the 1,024-byte histogram. The wasm
+build checks frame size. No Rust serde derive handles a ported format.
+
+The follow-up benchmark on this machine used the same eleven pairs,
+with medians of 150.1 ms Rust and 1,005.4 ms K for 100 images. The
+second Rust median was 112.7 ms. The histogram footprint is unchanged.
+The machine was shared and K remained slower. The samples are in
+oracle/bench_update6.csv.
+
+The example oracle records the native launcher bodies against typed
+fixture stand-ins. It sees the selected title, launch values, producer
+order, optional shader lookup, failure, admission and transfer. Original
+Rust controls application configuration in the oracle. In the adapter
+these decisions come from launch.lsrk. Host storage for a title with
+static lifetime is initialized once per example process. The gate
+oracle reads Rust's conditional platform and message and records both
+supported and unsupported examples. Only the actual machine's linked
+executor runs. The editor protocol includes the missing and refused
+files and a matching flag after earlier arguments. A successful
+interactive drawing session remains untested.
+
+The directory listing used a second array of 65-byte slots and binary
+insertion. K now requests the next entry, filters it, and runs a
+max-heap over indices. Only two strings cross each comparison. Rust
+stores the external list and performs the requested swaps. The iteration
+refuses read and type errors and skips non-files. The remaining u32
+count bound and typed step log are documented in BLOCKERS.md.
+
+For the cursor, demand, grab, release, suspended and focused transitions,
+the visibility sequence and the diagnostic are emitted by K. Rust
+owns the actual Window handle. Its Drop implementation starts the K
+release protocol during unwinding. The unmodified Screen test objects
+exercise refused grabs and restoration. In the differential harness
+4,096 four-operation words cover the capture and contact paths.
+
+The implementation has explicit requests instead of callback objects
+at the host boundary. Update 6 supports a private function argument
+with a statically named target. Capturing, storing and later invoking
+a Rust closure with its original lifetime still requires an opaque
+host handle. BLOCKERS.md identifies the affected ranges and the
+smallest rejected forms. The byte-array and index workarounds remain
+appropriate for the joined ABI. A simple Arena can be lent to a K
+sibling but its generated Rust file has no callable owner binding.
+
+The generated differential now includes a million inputs per text
+operation for the script, reload string, bool, u64 and f32, quoting,
+operation tags, catalogue lookup, manifest pins and editor flags.
+The operation tags use a table drawn from the Rust dispatch. This
+does not exercise a million full reload sessions. The existing five
+million envelope, command, logical name, file name and reload hex
+comparisons and ten PNG cases also ran. The K replay after the last
+test change passed on all three arms, 2,458 of 2,458.
+
+The five implementation files supporting the completed-file candidates
+received 194 additional kmutate trials. All 34 Wharf trials and 40
+each for the bundle, launch and gates were refused. For the pointer
+module 39 of 40 were refused. A failed lock could take the wrong
+branch in the mutant without the old assertion detecting the request.
+The new assertion requires the confined request. With that change the
+original passes 120 of 120 and the same mutant passes 119, failing
+test_gn_grab_protocol. The initial sample files are kept unchanged.
+Some samples preceded the switch to Update 6. The check also seeds
+its own faults on the compiler it runs with.
+
+The sample reports for the changed partial modules examples and store,
+and the changed tests in command, envelope, reload, script and shelf,
+were refreshed on 335a4d45. All 28 additional faults were refused.
+The earlier reports for replaced groups remain in Git history. The
+Wharf keys sample finished under 91ed8193. The bundle and launch
+campaigns overlapped the deployment at 11:57 Pacific, so their logs
+do not establish a single compiler revision for every trial. Gates
+and pointer finished on 335a4d45. Only the three-way replay and the
+check's own 43 seeded runs are used as current differential evidence
+for every group. The 222 new kmutate trials are sampled, not exhaustive.
+
+## Integration outcome on Update 6
+
+The full run reached Cargo with 417 linked comparisons matching the
+corpus. The first native build failed on the FnOnce admission handle
+in the Wharf example. See BLOCKERS.md for the compiler output. Sound
+and guide passed in that run. After fixing the forwarding code I used
+the integrate entry of the same driver. It reverified the source,
+compiler binary, Rust version, pins and proof against the recorded
+differential run. It rebuilt both targets, repeated the linked and
+bypass comparisons and ran all three packages. The temporary overlay
+used the earlier private workspace path to reuse Cargo compilation.
+The original and faulty cursor programs also ran again. No test or
+K implementation was weakened or skipped for this retry.
+
+The successful run has 223 thread rows and 22 isolated case runs.
+In the native suite 68 different generated bindings recorded a call.
+With the launchers there were 70, including the 69 required entries.
+Guide entered gn_capture in guide_game_runs_end_to_end. All 99 test
+functions in the ten credited files have a direct or isolated trace.
+No credit was assigned to a file with only some cases observed.
+
+The ordinary and Metal Drift hashes both read 205bdf0c579be3a0 and
+the corresponding Wharf hashes both read ee25497b02135c42. This is
+a one-tick held simulation without a screenshot. The Vulkan wrappers
+executed the platform refusal on this machine. Two directories in
+place of files reached the bundle error emitter. An empty shader key
+table with unrelated manifest bytes reached the Wharf pin refusal.
+The editor stopped at its missing file. These checks do not qualify
+a display, physical GPU, successful shader bake or interactive editor.
+
+## Moving state and collections to K
+
+This pass began on 335a4d45. Before any work on the implementation,
+the old suite regenerated 2,421 vectors and passed 2,458 checks in
+three arms, 43 seeded faults, 417 stock comparisons and 300 Cargo
+tests with 23 ignored. The final inventory check caught a stale copy
+of game/data/types.lsrk. I copied the integrated file unchanged.
+The compiler subsequently advanced to 3214567e. The driver checks
+the version 2 entry list, each test name, all three execution arms
+and the absence of invalidations in each joined replay and mutant.
+The separate cursor reproduction still checks the named failed case
+and process exit. Each named program contains tests.
+
+The vendored base files match snapshot 007. In particular, the
+duration ranking calls base/order on IEEE order keys. The shader
+prefix decoder is the unchanged game/render-core/keys module with
+game/data/codec. The SHA implementation is gpu/manifest. Rust BTreeMap
+remains in reference comparisons and in unrelated host code. In the
+adapted held report, K replaces the three ordered maps. The palette
+uses a byte radix ordering. For part numbers and producer rejections,
+GnGroup holds two adjacent spans. A heap of indices orders the pair
+of spans lexicographically with original position as the tiebreaker.
+Each equal run yields a count, representative and occurrence ranks.
+The shim copies UTF-8 bytes into contiguous backing storage and lends
+it with row and result buffers. It still writes the outer JSON.
+
+The largest file, world.rs, now charges a turn before ready can fail.
+GnCounts records counters, the first frame and sample count. GnDemand
+tracks the last cursor publication. The batch protocol consumes
+wait, delivery and disconnection completions. It never calls a
+consumer across the ABI. The window code packs pressed keys into
+a unique ordered byte sequence with lengths and a replay cursor.
+The staged reload parser and writer exchange GnAction spans with the
+session. GnReplace owns the replacement request and retry number.
+The attempt is incremented on retry only. Tests exercise attempts
+zero through 1,023, exhausted retries and maximum process IDs.
+
+The submission and notice modules select recovery and render remedies.
+K builds the Metal archive name, chooses the Vulkan device-loss prefix
+and marks surface faults to discard. The caller retains the objects
+and runs the selected operation. The Linux implementation has not
+run here. K emits screen selection, stored-data and asset diagnostics
+and resolves priority when both applications shut down. Atlas keeps
+its current extent, logical handle and sheet selection in GnPreview.
+The Data resource and game registration stay with the Rust world.
+Wharf Metal checks the full key prefix before the optional build pin.
+Wharf Vulkan uses the original census digest, checked against the
+fixture during overlay creation. No new row is labelled complete
+on the basis of these partial interfaces.
+
+## Comparisons and fault history
+
+The linked comparison and the extracted-body comparison answer
+different questions. The latter compiles the pinned Rust routines
+with the minimum surrounding definitions, including the shader-key
+encoder and decoder, SHA, wheel conversion, timing sort and action
+parser. The group, palette and key stress programs use standard Rust
+collections as models. Their generated inputs supplement the recorded
+text vectors. They do not count as individual Cargo tests.
+
+The first wheel experiment accepted any two NaNs. Requiring all 64
+bits revealed 528 differences. The original typed K operation mapped
+the signed payload to a canonical NaN. The new interface carries raw
+scale bits, detects NaNs without floating-point operations and quiets
+them while preserving every other bit. The scale of a line event is
+irrelevant. The generator explicitly supplies f32 subnormals in line
+events as well as f64 subnormals in pixel events. The rectangle
+predicate receives each f32 edge in each coordinate. Rank selection
+compares the five chosen values by bits. See the short program and
+failure logs in BLOCKERS.md.
+
+The first grouping sample missed unconditional sifting and rejection
+of an empty first field. Descending keys and empty pairs exercise
+both. A lone commitment distinguishes a committed reply from an
+unrelated reply. A trailing seven-byte label exercises the exact
+remaining-length boundary in the Vulkan refusal formatter. All four
+changes were followed by focused samples. The empty shift in keys
+is an equivalent mutation documented in mutation-survivors.tsv.
+
+## Mutation provenance on Update 7
+
+The [sample ledger](oracle/mutation-pins.tsv) separates the current
+file samples from archived first attempts. It attributes individual
+files to their recorded campaigns, or to the historical rollout
+window when only the time of the sample is available. Capture, bundle
+and launch overlap a rollout. No single pin can be established from
+their logs. All inherited reports remain unchanged for modules with
+no implementation or test changes. The latest admission sample
+repeated all 14 mutations under a single compiler 3214567e because
+the first pass overlapped its deployment. Both results are present.
+
+Of the 401 trials in the 44 per-module reports, 397 were refused,
+three survived and one timed out. The historical metrics and PNG
+cases have regression tests and explicit mutations in the main
+check. The historical pacing timeout and its repeat are discussed
+above. The key mutation is equivalent. In the latest reports for
+the 21 modules changed in this pass, 130 of 131 were refused, one
+was equivalent and none timed out. Full-suite mutations are a
+separate experiment. The archived pointer sample precedes the
+stronger fallback test. The archived group sample precedes the
+empty field and descending order checks.
+
+## Final run on 3214567e
+
+The corrected full run exited 0. The native and wasm32 release builds
+used the same joined source. The native proof contained 1,456 approved
+and 850 residual sites. All 2,490 tests passed on three arms. All 69
+explicit mutations were refused. The 417 linked comparisons, 300
+unmodified Cargo tests, 11 example probes and runtime audit passed.
+The stricter wheel comparison passed two million generated pairs of
+Rust and K results. The cursor retry mutant failed its named test.
+A separate probe in repro/nan.lsrk still fails on all three arms by
+design. It uses the plain expression that lost the NaN payload.
+
+The 225 trace rows cover 84 native entries, 19 in native-sound and
+six in guide. The programs overlap. The full reload transaction must
+hit the action reader and writer together. The launcher checks verify
+the editor and Metal admission refusals absent from the native tests.
+All six base files still match snapshot 007. The final measurements
+are in oracle/bench_update7.csv. The two Rust runs bracket a noisy
+shared workload. Their medians differ by about 34 milliseconds per
+batch. The histogram comparison measures storage for that array only.

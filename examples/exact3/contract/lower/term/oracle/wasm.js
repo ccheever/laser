@@ -1,4 +1,11 @@
 const fs = require("node:fs");
+// Node 26 can hang in shutdown after an uncaught assertion. Report the
+// failure and leave without running exit handlers.
+let current = "";
+process.on("uncaughtException", e => {
+    process.stderr.write(String(e && e.stack || e)+"\nwhile replaying "+current+"\n");
+    process.reallyExit(1);
+});
 const assert = require("node:assert/strict");
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports;
 const start = api.memory.buffer.byteLength;
@@ -15,24 +22,89 @@ function slice(data, width) {
     cursor += (data.length + 7) & ~7;
     return at;
 }
-function verify(fn, ...args) {
-    assert.equal(fn(...args, start), 0);
-    assert.equal(mem.getUint32(start,true), 0);
+// The adapter retries a capacity refusal (status 2) with more scratch.
+// Start each pass small and double, so every plan also refuses and
+// recovers at several sizes; the published answer must not change.
+const CELLS = 600000;
+let grown = 0;
+function check(...args) {
+    for (let cells = 192; ; cells = Math.min(2*cells, CELLS)) {
+        mem.setUint32(m + 4, cells, true);
+        assert.equal(api.laser_cl_termination_check(m, ...args, start), 0);
+        const status = mem.getUint32(start, true);
+        if (status !== 2) {
+            assert.equal(status, 0, current);
+            return;
+        }
+        assert.ok(cells < CELLS, current + " still refuses at " + CELLS + " cells");
+        grown++;
+    }
+}
+// Warnings run on a published analysis. On status 2 restore that
+// analysis and offer more scratch, as the adapter does.
+function warn(...args) {
+    let cells = mem.getUint32(m + 4, true);
+    const base = mem.getUint32(m, true);
+    const saved = raw.slice(base, base + 8*cells);
+    for (; ; cells = Math.min(2*cells, CELLS)) {
+        raw.set(saved, base);
+        mem.setUint32(m + 4, cells, true);
+        assert.equal(api.laser_cl_termination_check_warnings(m, ...args, start), 0);
+        const status = mem.getUint32(start, true);
+        if (status !== 2) {
+            assert.equal(status, 0, current);
+            return;
+        }
+        assert.ok(cells < CELLS, current + " warnings still refuse at " + CELLS + " cells");
+        grown++;
+    }
+}
+// The warning entry points run the bounds pass themselves; on status 2
+// they start again with more scratch.
+function entry(fn, ...args) {
+    for (let cells = 192; ; cells = Math.min(2*cells, CELLS)) {
+        mem.setUint32(m + 4, cells, true);
+        assert.equal(fn(m, ...args, start), 0);
+        const status = mem.getUint32(start, true);
+        if (status !== 2) {
+            assert.equal(status, 0, current);
+            return;
+        }
+        assert.ok(cells < CELLS, current + " warnings still refuse at " + CELLS + " cells");
+        grown++;
+    }
 }
 let total = 0;
-for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
+// One scratch area serves every plan. K starts each pass from its own header.
+cursor = start + 8;
+const m = slice(Buffer.alloc(8*CELLS), 8);
+const label = slice(Buffer.alloc(64), 1);
+function warningId(kind) {
+    assert.equal(api.laser_cl_termination_warning_id(kind, label, start), 0);
+    const n = mem.getUint32(start, true);
+    assert.ok(n <= 64, current);
+    return Buffer.from(raw.subarray(label + 8, label + 8 + n)).toString("utf8");
+}
+assert.equal(warningId(0), "lower-termination-bound");
+assert.equal(warningId(1), "unbounded-render-rows");
+assert.equal(api.laser_cl_termination_warning_id(2, label, start), 0);
+assert.equal(mem.getUint32(start, true), 0xffffffff);
+const first = cursor;
+const files = process.argv.slice(4);
+const lines = (files.length ? files : ["plans.txt"]).flatMap(f => fs.readFileSync(f,"utf8").trim().split("\n"));
+for (const line of lines) {
     const [name,mode,...fields] = line.split(" ");
-    const [plan,text,code,d,spans,w] = fields.map(hex => Buffer.from(hex,"hex"));
-    cursor = start + 8;
-    const m = slice(Buffer.alloc(8*600000), 8);
-    const b = slice(Buffer.alloc(2*w.length+1024), 1);
+    current = name;
+    const [plan,text,code,d,spans,w,checked,compiled] = fields.map(hex => Buffer.from(hex,"hex"));
+    cursor = first;
+    const b = slice(Buffer.alloc(2*w.length+(compiled?compiled.length:0)+1024), 1);
     const p = slice(plan,4), t = slice(text,1), c = slice(code,1), s = slice(spans,4);
     const cell = i => mem.getBigUint64(m+8+i*8,true);
     const u = i => Number(cell(i));
     // Pass::run does not request iteration-site tracking.
-    verify(api.laser_cl_termination_check,m,p,t,c,0,0);
+    check(p,t,c,0,0);
     assert.equal(u(38),0,name);
-    verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
+    check(p,t,c,Number(mode),0);
     if(name==="target") assert.equal(u(44),0,"both jumps use one target");
     let off=0;
     function word(n) {
@@ -55,10 +127,8 @@ for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
         }
     }
     assert.equal(off,d.length);
-    let pos=0;
-    for (const rows of [0, Number(spans.length!==0)]) {
-        if(pos) verify(api.laser_cl_termination_check,m,p,t,c,Number(mode),0);
-        verify(api.laser_cl_termination_check_warnings,m,b,p,t,s,rows,0);
+    function rows(pos, map=spans, w0=w) {
+        const w=w0, spans=map;
         assert.equal(u(55),w.readUInt32LE(pos),name);
         pos+=4;
         for(let at=u(53);at;at=u(at)){
@@ -67,7 +137,7 @@ for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
                 assert.equal(span?spans.readUInt32LE((span+i)*4):0,w.readUInt32LE(pos));
                 pos+=4;
             }
-            const id=u(at+2)?"unbounded-render-rows":"lower-termination-bound";
+            const id=warningId(u(at+2));
             const range=cell(at+4), begin=b+8+Number(range>>32n), len=Number(range&0xffffffffn);
             assert.equal(id.length,w.readUInt32LE(pos));
             assert.equal(len,w.readUInt32LE(pos+4));
@@ -76,10 +146,42 @@ for (const line of fs.readFileSync("plans.txt","utf8").trim().split("\n")) {
             assert.equal(Buffer.compare(raw.subarray(begin,begin+len),w.subarray(pos,pos+len)),0,name);
             pos+=len;
         }
+        return pos;
     }
+    // Rust's first list is plan_warnings_mapped with a source map, else
+    // plan_warnings; append_warnings on an admitted plan gives the same.
+    const mapped = spans.length!==0;
+    if (mapped) entry(api.laser_cl_termination_plan_warnings_mapped,b,p,t,c,s);
+    else entry(api.laser_cl_termination_plan_warnings,b,p,t,c);
+    let pos=rows(0);
+    // Clear the published list first, so an append that does no work
+    // cannot pass on the rows of the call before it.
+    const clear = () => { for (const i of [53,54,55]) mem.setBigUint64(m+8+i*8,0n,true); };
+    if (mapped) {
+        clear();
+        entry(api.laser_cl_termination_append_warnings,b,p,t,c,s,1);
+        assert.equal(rows(0),pos);
+    }
+    // A compiled contract: the compiler's own termination warnings,
+    // mapped through the checked root's spans as well.
+    if (compiled) {
+        const cs = slice(checked,4);
+        clear();
+        entry(api.laser_cl_termination_append_warnings,b,p,t,c,cs,1);
+        assert.equal(rows(0,checked,compiled),compiled.length,name+" compiled warnings");
+    }
+    // The second list is Check::warnings, with render rows when mapped.
+    check(p,t,c,Number(mode),0);
+    warn(b,p,t,s,Number(mapped),0);
+    pos=rows(pos);
     assert.equal(pos,w.length);
 }
-console.log(total,"Wasm sites");
+// A refused lowering appends nothing and reads no buffer.
+cursor = first;
+const none = [8, 1, 4, 1, 1, 4].map(w => slice(Buffer.alloc(0), w));
+assert.equal(api.laser_cl_termination_append_warnings(...none, 0, start), 0);
+assert.equal(mem.getUint32(start, true), 0);
+console.log(total,"Wasm sites,",grown,"capacity refusals retried");
 if (process.argv[3]) {
     for(const line of fs.readFileSync(process.argv[3],"utf8").trim().split("\n")){
         const [tag,n,yes]=line.split(" ");

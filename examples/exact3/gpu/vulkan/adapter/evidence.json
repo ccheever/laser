@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -40,7 +40,9 @@
   "mutations": {
     "total": 40,
     "refused": 40,
-    "equivalent": []
+    "equivalent": [],
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs_sha256": "9d29f355b9b1dc6bd391a883ba56414f3a415382023875302557a2fe9f1c3f81"
   },
   "commands": [
     {
@@ -89,10 +91,6 @@
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "kmutate adapter.lsrk --root . --jobs 2 --timeout 60 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat \"$S/prefix\" adapter.lsrk \"$S/tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $S/mutations.tsv",
       "exit": 0
     }
   ]

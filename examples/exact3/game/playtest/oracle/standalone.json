@@ -1,6 +1,7 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "library_sha256": "af240dce91ae6b191f0cdf6843afafbb1749bfa9b746039b1264556f1423ceaf",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "library_sha256": "adcd6ad1a16b3602f65c3cfc795d2526b41f08c42c411177c06e76d95afc833e",
   "rust_tree": false,
   "commands": [
     {
@@ -11,5 +12,30 @@
       "cmd": "$LASER build $WORK/pt.lsrk --release --lean --target=wasm32 -o $WORK/pt.wasm",
       "status": 0
     }
-  ]
+  ],
+  "vendor": {
+    "base": {
+      "codec.lsrk": "007",
+      "fields.lsrk": "007",
+      "libm/binary.lsrk": "007",
+      "libm/cube.lsrk": "007",
+      "libm/elementary.lsrk": "007",
+      "libm/fused.lsrk": "007",
+      "libm/integral.lsrk": "007",
+      "libm/libm-LICENSE.txt": "007",
+      "libm/logarithm.lsrk": "007",
+      "libm/power.lsrk": "007",
+      "libm/remainder.lsrk": "007",
+      "libm/roots.lsrk": "007",
+      "libm/selection.lsrk": "007",
+      "libm/single.lsrk": "007",
+      "libm/trig.lsrk": "007",
+      "number.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
+    },
+    "files": 243,
+    "published_sources": true,
+    "manifest_sha256": "c100c6b9645ab2c0be048e5acc8ee2e39bf30504f383399dea7b841bf76f244d"
+  }
 }

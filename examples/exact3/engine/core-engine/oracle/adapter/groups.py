@@ -10,7 +10,7 @@ import tempfile
 from .engine import replace
 
 
-def state(src):
+def state(src, *, shared=False):
     # Use the group's transforms, but exchange real grant numbers with
     # the K ring. Relative carrier positions are independent of slots.
     # The refusal projection needs the dependency error enums outside tests.
@@ -31,6 +31,11 @@ def state(src):
             cwd='state', text=True, input=path.read_text())
         assert 'state_k::' in code
         if file == 'clock_arm':
+            if shared:
+                code = replace(code, 'request:[u64;5],', 'request: ce_bindings::CeClockReader,')
+                start = code.index('    fn state_sample(')
+                stop = code.index('\n    }', start) + 6
+                code = code[:start] + Path('oracle/adapter/clock_sample.rs').read_text() + code[stop:]
             # Clock-floor reads borrow the ring in logical grant order.
             code = code.replace('for item in &self.queue {', 'for item in self.queue.iter() {')
             code = code.replace('use exact_core_plan::MAX_CLOCK;\n', '')
@@ -127,10 +132,24 @@ def install(package):
     for name in ('state', 'windows', 'fields', 'native', 'snapshot', 'viewport'):
         if Path(name).is_dir():
             if name == 'state':
-                state(src)
+                state(src, shared=True)
+                from . import hooks
+                hooks.install(src, replace, drawing=not Path('drawing/oracle/adapter/posted.rs').exists())
             elif name == 'windows':
                 windows(src, abi)
             else:
                 stage(name, src, abi)
             installed.append(name)
+    for name in ('data', 'routes', 'input', 'projection', 'publish', 'drawing', 'origin', 'inspect'):
+        if Path(name, 'oracle/adapter/install.py').exists():
+            subprocess.run([sys.executable, '-B', Path(__file__).with_name('landed.py').resolve(),
+                            package.resolve(), abi], cwd=name, check=True)
+            installed.append(name)
+    if 'routes' in installed:
+        subprocess.run([sys.executable, '-B', '-c',
+            'import sys; from pathlib import Path; sys.path.insert(0,"oracle"); '
+            'from adapter.install import route_consumers; route_consumers(Path(sys.argv[1]))',
+            src.resolve()], cwd='routes', check=True)
+    from . import compose
+    compose.install(src)
     return installed

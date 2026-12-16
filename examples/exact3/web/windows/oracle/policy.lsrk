@@ -264,3 +264,369 @@ pub fn test_web_windows_selection_flags() -> bool:
 		if web_window_estimated(mask)!=estimated: return false
 		if web_window_include_lazy(mask:,window: 0xffffffff)!=mask+0x300000: return false
 	return web_window_include_lazy(mask: 0x300000,window: 0)==0x300000
+
+pub fn test_web_windows_unused_spring() -> bool:
+	facets fuel
+	// Reusing a timing slot must ignore stale spring data on an easing.
+	var row: FixedArray[u64, 6]=fixed_new()
+	row[0]=4
+	row[1]=1
+	row[2]=1
+	row[3]=f64_to_bits(1000000.0)
+	row[4]=f64_to_bits(1.0)
+	row[5]=f64_to_bits(1.0)
+	if web_height_validate(written: true,numeric: true,rows: row.as_slice())!=11: return false
+	row[2]=0
+	return web_height_validate(written: true,numeric: true,rows: row.as_slice())==0
+
+pub fn test_web_windows_cache() -> bool:
+	facets fuel
+	if web_windows_insertable(length: 0, limit: 0, previous: 0, site: 0): return false
+	if not web_windows_insertable(length: 0, limit: 1, previous: 0, site: 0): return false
+	if web_windows_insertable(length: 1, limit: 2, previous: 2, site: 2): return false
+	if not web_windows_insertable(length: 1, limit: 2, previous: 2, site: 3): return false
+	var rows: FixedArray[WebWindowsEntry, 2]=fixed_new()
+	rows[0]=WebWindowsEntry(site: 0, root: 0, flags: 8, tag: 0, pitch: 1, port: 0, before: 0, after: 0)
+	rows[1]=WebWindowsEntry(site: 2, root: 0, flags: 9, tag: 0, pitch: 1, port: 0, before: 0, after: 0)
+	if web_window_find(rows: rows.as_slice(), site: 0)!=1 or web_window_find(rows: rows.as_slice(), site: 2)!=2: return false
+	if web_window_find(rows: rows.as_slice(), site: 1)!=0 or web_window_find(rows: rows.as_slice(), site: 0xffffffff)!=0: return false
+	if web_window_mixed(rows.as_slice())!=0xfffffff7: return false
+	var nodes: FixedArray[WebWindowsLink, 3]=fixed_new()
+	var arms: FixedArray[WebWindowsLink, 1]=fixed_new()
+	nodes[0]=WebWindowsLink(parent: 0xffffffff, arm: 0xffffffff, kind: 4)
+	nodes[1]=WebWindowsLink(parent: 0xffffffff, arm: 0, kind: 3)
+	nodes[2]=WebWindowsLink(parent: 1, arm: 0xffffffff, kind: 4)
+	arms[0]=WebWindowsLink(parent: 0, arm: 0xffffffff, kind: 2)
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	if web_window_candidates(nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=2 or ids[0]!=0 or ids[1]!=2: return false
+	if web_window_candidates(nodes: nodes.as_slice(), edit ids: short.as_mut_slice())!=-1: return false
+	for policy in 0..<6:
+		var expected: i64=1
+		if policy==2: expected=0
+		if policy==4: expected=2
+		if policy==5: expected=-3
+		if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy:, edit path: ids.as_mut_slice())!=expected: return false
+	if ids[0]!=1 or ids[1]!=0: return false
+	if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 4, edit path: short.as_mut_slice())!=-1: return false
+	nodes[1]=WebWindowsLink(parent: 1, arm: 0xffffffff, kind: 4)
+	if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 1, edit path: ids.as_mut_slice())!=0: return false
+	return web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 0, edit path: ids.as_mut_slice())==-2
+
+pub fn test_web_windows_optional_port() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	if web_window_visible(pitch: 1.0, port: minus, present: true, count: 8)!=1: return false
+	if web_window_visible(pitch: 1.0, port: minus, present: false, count: 8)!=8: return false
+	if web_window_visible(pitch: minus, port: 1.0, present: true, count: 8)!=1: return false
+	if web_window_visible(pitch: 0.0, port: 1.0, present: true, count: 8)!=8: return false
+	return web_window_visible(pitch: f64_from_bits(0x7ff8000000000000), port: 1.0, present: true, count: 8)==1
+
+pub fn test_web_windows_intern() -> bool:
+	facets fuel
+	var dict: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var short: FixedArray[u8,7]=fixed_new()
+	let name=b"-exact-grouped-symbol-width"
+	if web_grouped_intern(name:,id: 0,count: 2,next: 2,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: short.as_mut_slice())!=-1: return false
+	if dict[0]!=0: return false
+	if web_grouped_intern(name:,id: 0,count: 2,next: 2,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if bits[0]!=2 or bits[1]!=2 or dict[0]!=3 or not web_windows_eq(a: dst.as_slice().take(8),b: b"1.415rem"): return false
+	if web_grouped_intern(name:,id: 0,count: 2,next: 3,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or bits[1]!=2: return false
+	if web_grouped_intern(name:,id: 1,count: 2,next: 0xffffffff,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	return web_grouped_intern(name:,id: 2,count: 2,next: 3,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_windows_compact() -> bool:
+	facets fuel
+	var owners: FixedArray[u32,4]=fixed_new()
+	owners[0]=1
+	owners[1]=2
+	owners[2]=1
+	owners[3]=2
+	var edits: FixedArray[WebWindowsPatch,4]=fixed_new()
+	edits[0]=WebWindowsPatch(offset: 9,size: 6,remove: 0)
+	edits[1]=WebWindowsPatch(offset: 6,size: 1,remove: 1)
+	var prefix: FixedArray[u32,5]=fixed_new()
+	var moved: FixedArray[u32,12]=fixed_new()
+	var ranges: FixedArray[u32,4]=fixed_new()
+	ranges[1]=2
+	ranges[2]=2
+	ranges[3]=2
+	if web_grouped_compact(owners: owners.as_slice(),edits: edits.as_slice(),edit prefix: prefix.as_mut_slice(),edit moves: moved.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2: return false
+	if moved[3]!=2 or moved[4]!=9 or moved[5]!=6 or prefix[4]!=2 or ranges[1]!=1 or ranges[2]!=1 or ranges[3]!=1: return false
+	owners[0]=2
+	if web_grouped_compact(owners: owners.as_slice(),edits: edits.as_slice(),edit prefix: prefix.as_mut_slice(),edit moves: moved.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=-2: return false
+	owners[0]=1
+	ranges[2]=4
+	return web_grouped_compact(owners: owners.as_slice(),edits: edits.as_slice(),edit prefix: prefix.as_mut_slice(),edit moves: moved.as_mut_slice(),edit ranges: ranges.as_mut_slice())==-2
+
+pub fn test_web_windows_guards() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	var firstRows: FixedArray[u32,4]=fixed_new()
+	ids[0]=3
+	ids[1]=1
+	ids[2]=3
+	if web_grouped_sites(ids: ids.as_slice(),edit result: firstRows.as_mut_slice())!=3: return false
+	if firstRows[0]!=0 or firstRows[1]!=1 or firstRows[2]!=3: return false
+	ids[2]=4
+	if web_grouped_sites(ids: ids.as_slice(),edit result: firstRows.as_mut_slice())!=-2: return false
+	var pre: FixedArray[u32,6]=fixed_new()
+	var post: FixedArray[u32,6]=fixed_new()
+	var arms: FixedArray[WebWindowsGuard,2]=fixed_new()
+	var subjects: FixedArray[u64,1]=fixed_new()
+	pre[0]=2
+	pre[1]=1
+	post[0]=4
+	post[1]=3
+	post[2]=4
+	post[3]=1
+	post[4]=2
+	post[5]=1
+	arms[0]=WebWindowsGuard(region: 1,outer: 0,subject: 17)
+	arms[1]=WebWindowsGuard(region: 0,outer: 1,subject: 0)
+	for pass in 0..<2:
+		if web_grouped_media(before: pre.as_slice(),guards: arms.as_slice(),after: post.as_slice(),subjects: subjects.as_slice(),edit first: firstRows.as_mut_slice())!=0: return false
+		if firstRows[0]!=0 or firstRows[1]!=3 or firstRows[2]!=0 or firstRows[3]!=pass+1: return false
+		subjects[0]=17
+	arms[1]=WebWindowsGuard(region: 0,outer: 2,subject: 0)
+	if web_grouped_media(before: pre.as_slice(),guards: arms.as_slice(),after: post.as_slice(),subjects: subjects.as_slice(),edit first: firstRows.as_mut_slice())!=-2: return false
+	post[0]=5
+	return web_grouped_media(before: pre.as_slice(),guards: arms.as_slice(),after: post.as_slice(),subjects: subjects.as_slice(),edit first: firstRows.as_mut_slice())==-1
+
+pub fn test_web_windows_lazy_key() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u32,1]=fixed_new()
+	var access: FixedArray[u32,4]=fixed_new()
+	var regions: FixedArray[u32,5]=fixed_new()
+	let local=b"\x0a\x00\x00\x28"
+	let outer=b"\x0a\x01\x00\x28"
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: true,key: local,access: access.as_slice(),mask: 32768)!=7: return false
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: true,key: outer,access: access.as_slice(),mask: 32768)!=0: return false
+	regions[0]=1
+	access[3]=1
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: access.as_slice(),mask: 32768)!=3: return false
+	if web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: access.as_slice(),mask: 16384)!=0: return false
+	return web_window_lazy_policy(root: 1,site: 1,arm: 0,regions: regions.as_slice(),parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),pages: false,key: local,access: parents.as_slice(),mask: 0)==-2
+
+pub fn test_web_windows_lazy_node() -> bool:
+	facets fuel
+	var events: FixedArray[u32,2]=fixed_new()
+	var prop: FixedArray[u32,1]=fixed_new()
+	for i in 0..<172:
+		prop[0]=i
+		let row=web_window_lazy_node(kind: 6,facts: 0,events: events.as_slice().take(1),bindings: prop.as_slice())
+		if (row==6)==(i==112 or i==170): return false
+	if web_window_lazy_node(kind: 6,facts: 0,events: events.as_slice(),bindings: prop.as_slice())!=262: return false
+	if web_window_lazy_node(kind: 1,facts: 1,events: events.as_slice().take(0),bindings: prop.as_slice())!=257: return false
+	events[0]=1
+	return web_window_lazy_node(kind: 2,facts: 0,events: events.as_slice().take(1),bindings: prop.as_slice())==258
+
+pub fn test_web_windows_schedule() -> bool:
+	facets fuel
+	var table: FixedArray[u32,10]=fixed_new()
+	var jobs: FixedArray[u32,5]=fixed_new()
+	table[0]=1
+	table[2]=2
+	table[5]=2
+	table[7]=1
+	table[9]=2
+	if web_height_schedule(table: table.as_slice(),edit requests: jobs.as_mut_slice())!=2: return false
+	if jobs[0]!=0 or jobs[1]!=0 or jobs[2]!=2 or jobs[3]!=1 or jobs[4]!=0: return false
+	table[5]=3
+	return web_height_schedule(table: table.as_slice(),edit requests: jobs.as_mut_slice())==-2
+
+pub fn test_web_windows_words() -> bool:
+	facets fuel
+	var spans: FixedArray[WebWindowsWord,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var ranks: FixedArray[u32,5]=fixed_new()
+	for i in 0..<3: spans[i]=WebWindowsWord(start: i,size: 1)
+	spans[3]=WebWindowsWord(start: 0,size: 2)
+	spans[4]=WebWindowsWord(start: 3,size: 0)
+	if web_height_words(text: b"bab",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=4: return false
+	if order[0]!=4 or order[1]!=1 or order[2]!=0 or order[3]!=3: return false
+	if ranks[0]!=3 or ranks[1]!=2 or ranks[2]!=3 or ranks[3]!=4 or ranks[4]!=1: return false
+	return web_height_words(text: b"ba",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())==-2
+
+pub fn test_web_windows_choice() -> bool:
+	facets fuel
+	var spans: FixedArray[WebWindowsWord,3]=fixed_new()
+	var owners: FixedArray[WebWindowsTarget,2]=fixed_new()
+	var values: FixedArray[f64,3]=fixed_new()
+	var key: FixedArray[f64,1]=fixed_new()
+	for i in 0..<3: spans[i]=WebWindowsWord(start: i,size: 1)
+	owners[0]=WebWindowsTarget(site: 2,first: 0,count: 1)
+	owners[1]=WebWindowsTarget(site: 3,first: 1,count: 2)
+	values[1]=f64_from_bits(0x7ff8000000000000)
+	values[2]=f64_from_bits(0x8000000000000000)
+	if web_height_find_choice(targets: owners.as_slice(),rows: values.as_slice(),spans: spans.as_slice(),value: key.as_slice())!=2: return false
+	key[0]=values[1]
+	return web_height_match(rows: values.as_slice(),spans: spans.as_slice(),value: key.as_slice())==0
+
+pub fn test_web_windows_target_bounds() -> bool:
+	facets fuel
+	var targets: FixedArray[WebWindowsTarget,1]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,1]=fixed_new()
+	var rows: FixedArray[f64,1]=fixed_new()
+	for i in 0..<3:
+		targets[0]=WebWindowsTarget(site: 0,first: i,count: 1)
+		let result=web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice())
+		if i==0 and result!=0: return false
+		if i>0 and result!=-2: return false
+	return true
+
+pub fn test_web_windows_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var keys: FixedArray[u32,6]=fixed_new()
+	var style: FixedArray[u64,3]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	var owners: FixedArray[WebWindowsLink,1]=fixed_new()
+	var links: FixedArray[WebWindowsLink,1]=fixed_new()
+	var entries: FixedArray[WebWindowsEntry,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	let body=b"\x02\x01\x00\x00\x00\x28"
+	n[0]=4
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	n[7]=1
+	b[1]=37
+	b[3]=6
+	h[0]=19
+	keys[0]=37
+	keys[3]=37
+	let empty=ids.as_slice().take(0)
+	if web_window_links(nodes: n.as_slice(),regions: empty,arms: ids.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),edit links: links.as_mut_slice(),edit owners: owners.as_mut_slice(),edit ids: row.as_mut_slice())!=-2: return false
+	var r: FixedArray[u32,10]=fixed_new()
+	r[0]=2
+	r[1]=0xffffffff
+	r[2]=0xffffffff
+	if web_window_links(nodes: n.as_slice(),regions: r.as_slice(),arms: ids.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),edit links: links.as_mut_slice(),edit owners: owners.as_mut_slice(),edit ids: row.as_mut_slice())!=1: return false
+	if links[0].kind!=4 or owners[0].kind!=2: return false
+	if web_window_view_summary(nodes: n.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: empty,entries: entries.as_slice())!=1: return false
+	entries[0]=WebWindowsEntry(site: 1,root: 0,flags: 0,tag: 0,pitch: 0,port: 0,before: 0,after: 0)
+	if web_window_view_summary(nodes: n.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: empty,entries: entries.as_slice())!=6: return false
+	if web_window_view_events(nodes: n.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),inputs: ids.as_slice(),site: 0,tag: 0,before: 0,after: 0,measured: false)!=0: return false
+	h[0]=12
+	for i in 2..<4:
+		b[2]=i
+		if web_window_view_events(nodes: n.as_slice(),handlers: h.as_slice(),actions: b.as_slice(),inputs: empty,site: 0,tag: 0,before: 0,after: 0,measured: false)!=as_i32((i-2)*8192): return false
+	b[2]=0
+	if web_window_view_margin(nodes: n.as_slice(),bindings: b.as_slice(),code: body,site: 0,prop: 37)!=1: return false
+	if web_window_view_node(nodes: n.as_slice(),bindings: b.as_slice(),strs: empty,derives: empty,keys: keys.as_slice(),code: body,text: b"",site: 0,edit row: row.as_mut_slice())!=1: return false
+	if row[3]!=1 or row[4]!=0 or row[5]!=1: return false
+	b[0]=1
+	b[1]=1
+	if web_window_view_styles(nodes: n.as_slice(),bindings: b.as_slice(),strs: empty,code: body,text: b"",site: 0,edit rows: style.as_mut_slice())!=3: return false
+	return style[0]==65537 and style[1]==12 and style[2]==1
+
+pub fn test_web_windows_card_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var keys: FixedArray[u32,5]=fixed_new()
+	var spans: FixedArray[u32,2]=fixed_new()
+	spans[1]=7
+	var cards: FixedArray[WebWindowsCard,2]=fixed_new()
+	var guards: FixedArray[WebWindowsGuard,1]=fixed_new()
+	var included: FixedArray[u8,2]=fixed_new()
+	var component: FixedArray[u8,1]=fixed_new()
+	var facts: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,12]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[10]=0xffffffff
+	n[13]=1
+	r[2]=0xffffffff
+	r[9]=1
+	included[1]=1
+	b[1]=225
+	b[3]=6
+	keys[0]=225
+	keys[3]=225
+	kinds[2]=2
+	if not web_grouped_view_selected(b.as_slice()): return false
+	if web_grouped_view(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),strs: spans.as_slice(),code: b"\x02\x00\x00\x00\x00\x28",text: b"grouped",included: included.as_slice(),keys: keys.as_slice(),edit sites: cards.as_mut_slice(),edit guards: guards.as_mut_slice())!=1: return false
+	if cards[1].owner!=0 or cards[0].card!=1 or cards[1].marked!=1: return false
+	for i in 0..<2:
+		component[0]=as_u8(i)
+		let words=web_grouped_program(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),baked: a.as_slice(),component: component.as_slice(),facts: facts.as_slice(),kinds: kinds.as_slice(),card: 0,edit dst: dst.as_mut_slice())
+		if i==0 and (words!=9 or dst[0]!=1 or dst[1]!=6 or dst[3]!=4 or dst[6]!=0 or dst[7]!=1): return false
+		if i==1 and (words!=3 or dst[0]!=0 or dst[1]!=1): return false
+	return true
+
+pub fn test_web_windows_lazy_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	var states: FixedArray[u32,1]=fixed_new()
+	let empty=a.as_slice().take(0)
+	n[0]=6
+	n[7]=1
+	r[2]=0xffffffff
+	h[0]=12
+	for i in 0..<4:
+		let value=web_window_view_lazy(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: a.as_slice().take(i%2),compact: empty,walk: empty,facts: a.as_slice(),owners: empty,access: h.as_slice(),root: 0,site: 0,mask: 32768,pages: true,key: b"\x0a\x00\x00\x28",edit parents: p.as_mut_slice(),edit states: states.as_mut_slice())
+		if (value==7)!=(i==1) or p[0]!=0: return false
+		if i==1:
+			n[5]=1
+			b[1]=112
+	return true
+
+pub fn test_web_windows_drag_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,4]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u32,2]=fixed_new()
+	var facts: FixedArray[u32,2]=fixed_new()
+	var words: FixedArray[WebWindowsWord,2]=fixed_new()
+	var ranks: FixedArray[u32,2]=fixed_new()
+	var sorted: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	var requests: FixedArray[u32,2]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	let code=b"\x02\x00\x00\x00\x00\x28\x02\x01\x00\x00\x00\x28"
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	n[9]=0xffffffff
+	n[12]=1
+	n[13]=1
+	n[15]=1
+	r[2]=0xffffffff
+	r[9]=2
+	b[3]=6
+	b[6]=1
+	b[7]=6
+	b[8]=6
+	h[0]=14
+	keys[1]=1
+	for i in 0..<2:
+		facts[i]=1
+		words[i]=WebWindowsWord(start: i,size: 1)
+		n[10]=1-i
+		let mask=web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: inputs.as_slice().take(0),baked: inputs.as_slice(),drag: 1,edit live: live.as_mut_slice())
+		if mask!=as_i32(3*i): return false
+	if web_height_view(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),code:,live: live.as_slice(),facts: facts.as_slice(),keys: keys.as_slice(),words: words.as_slice(),text: b"xx",edit order: sorted.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit rows: rows.as_mut_slice(),edit table: table.as_mut_slice(),edit requests: requests.as_mut_slice(),edit size: size.as_mut_slice())!=1: return false
+	if size[0]!=1 or table[0]!=1 or table[3]!=1 or requests[1]!=1: return false
+	if web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: arms.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: inputs.as_slice(),baked: inputs.as_slice(),drag: 1,edit live: live.as_mut_slice())!=2: return false
+	return live[1]==1

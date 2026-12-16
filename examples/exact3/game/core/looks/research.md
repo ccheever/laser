@@ -623,3 +623,381 @@ integration revision accepts the complete Looks ledger, including
 the two partial files and the seven replayed test files. The earlier
 Delivery pin failure is resolved. No file outside Looks was changed
 by this group in the repository.
+
+## Update 6 at b6a8643bd
+
+The unchanged baseline on compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+is in commit 09fce6f742. Its 3,146 approvals out of 5,948 sites on
+each target include dependencies. It passed the 138 main and 77
+fixture replays, 13 million generated comparisons, twelve panic
+comparisons, 82 targeted controls and twenty binding bypasses. The
+original suites passed 887 Core tests with 19 ignored and 261 Session
+tests with none ignored. The check now ties the shared executable to
+compiler-pin and fingerprints the Lean checker too. K_PIN=stale
+failed before compilation with "stale compiler revision for shared
+installation". A separate compiler installation can use its own pin.
+
+### Live rows
+
+In [lifecycle.lsrk](lifecycle.lsrk), the K row contains the birth,
+last change and scope. The emitted bindings replace those fields in
+the integrated Row. A Deref in the scratch adapter lets the original
+fault injection mutate the same changed field. One K operation stamps
+claims and another reads them by epoch. The right adjacent owner has
+priority even with an empty scope. K chooses the buffer operation
+and commits the next metadata with an exchange request. All 32 buffer
+and 128 commit flag combinations have K assertions. An additional
+unoptimized local run passed all 186 Core unit tests after this change.
+The named operation feature cannot store a different game implementation
+in each erased row. The open type remains a real boundary, illustrated
+by [the rejected field](repro/looks-value.lsrk). A per-game producer
+would also have to handle clone and release side effects and unwind
+ordering. The integrated Indexed store remains Rust work.
+
+The main production build uses PLAN's common join. A separate two-module
+test imports all three public records directly, including the nested
+scope. An editable local record array and views of a record arena gave
+LSR0107. The test edits a record before storing it in a fixed array.
+The ABI also supports read-only record slices from the caller. The
+adapter still supplies capacity. Its source grew to include explicit
+payload moves and the Python routing needed to keep every test intact.
+
+### Publication
+
+[declaration.lsrk](declaration.lsrk) compares preorder nodes, tags,
+IDs and the exact field and type name bytes. Serializing only a wire
+shape loses names. The comparison ignores capacities, retired tags,
+the planned bit and the default encoder as Rust does. The same row
+loan builds the field path. The path builder retains the dot before a
+nested empty field. Pending sets and withdrawals now use K descriptors,
+a retained-name counter and a u64 consumption cursor with bounded
+read windows. Action 3 invalidates the batch. The Rust bridge retains
+the static names and Rc values and executes the typed transfers.
+
+The reader comparison uses the unmodified Hud game and a custom
+decoder that needs 17 bytes for a 16-byte publication. One in four
+inputs deliberately matches its declaration. Other inputs draw from
+the generated schema stream. The comparison checks all error bytes
+against the original read_publication. The error wrapper comes from K,
+while the type's Debug and decoder's Display still come from Rust.
+The arbitrary return type in [the decoder](repro/publish-data.lsrk)
+is still unsupported. This keeps publish.rs partial. No test establishes
+support for an individual declaration larger than u32 slice extents.
+
+### Mutations and misses
+
+The per-file audit in [mutation-scan.json](mutation-scan.json) carries
+forward 427 refusals and 13 equivalent edits for eleven unchanged files
+from 9d7587d8. The collector compared the hashes of all eleven sources,
+their actual test joins and the primary vectors. It checks survivor
+identities against the TSV. The three changed files ran on 335a4d45.
+The first declaration pass missed the root member flag. A nonempty
+root name now exposes that fault. The first publication pass missed
+the priority of invalid state over a full log and a forced move from
+an unused descriptor after an absent withdrawal. Both are now checked
+in the K replay. The final counts were 40/40 refused for lifecycle,
+39/40 for declaration and 39/40 for publish. The two remaining edits
+are equivalent, as explained in [the TSV](mutation-survivors.tsv).
+No sample timed out. The mixed-pin total is 545 refused and 15
+equivalent out of 560.
+
+### Observer baseline
+
+Eight optimized alternating pairs each performed 50,000 restores.
+Both paths produced 1,250,025,000. Measured sizes were 112 bytes of
+Rust state and 16 bytes for the observer, and 128 bytes in K. The
+paired median K minus Rust time was 239,274 ns. This measures the
+observer calls only. It excludes allocation overhead, the integrated
+frame and the publication buffers. The measurement ran on a shared
+machine and makes no claim about whole-game performance.
+
+```csv
+pair,rust_ns,k_ns
+0,1415215,1735636
+1,1560272,1785060
+2,1427353,1681064
+3,1423236,1748544
+4,1508966,1650709
+5,1448144,1679862
+6,1448054,1653792
+7,1427343,1674173
+```
+
+### Final check and limitations
+
+The [group evidence](evidence.json) is from the Core archive at
+cc4317946b with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. The
+first post-change process at e23f915aa1 was stopped after its
+17 million comparisons when the independent sweep exposed two
+projection gaps. The rerun includes both new vectors and a further
+million reader diagnostics. All 18 million generated comparisons,
+twelve refusal comparisons and the wide native case agreed. The
+primary vectors and generated test bodies were byte-identical to
+those used to collect the mutation samples. The native and Wasm
+production builds approved 3,176 of 5,996 sites apiece. The build
+without the Rust tree had the same static archive, Wasm and K bytes.
+
+The separate module test passed on three arms. The main 138 cases
+and 87 fixture cases passed on all three arms and Wasm. The generated
+tests are native comparisons with Rust. Only the replay cases run on
+Wasm. The two profiles cover different inputs and are counted separately.
+
+The unmodified parent build failed on its GcProgress probe before
+compilation. The isolated declaration referenced an unknown GcStatus
+and the probe expected the old diagnostic. The lead has the request
+in NOTES.md. Direct Lean verification and release builds of the
+unchanged 202-source production join passed on both targets with
+6,845 of 12,458 sites approved and 5,613 retained. The Wasm module
+was 815,776 bytes. The parent command remains a failed check.
+
+The unoptimized bypass run rejected all ten new omissions. A separate
+offline, locked cargo check in release mode passed for Core and
+Session with the generated adapter. It checks release-only branches
+for compilation. All full suite counts below use the optimized
+development profile with debug assertions.
+
+Core passed 887 tests with 19 ignored. Session passed 261 with none
+ignored. The driver rejected 28 Core and two Session bypasses. The
+82 main and twelve fixture-stage negative controls all failed their
+target, including two ProbeScene test switches. The private oracle
+produced 18 records from 20 tests. The main and Held streams supplied
+810 and 84 records. File hashes for the extracted Core archive were
+unchanged after the check. The lead's individual aggregate ledger
+accepted all eleven rows with the newline convention. The two
+production rows remain partial at rung 2 because arbitrary typed
+operations and storage still run in Rust.
+
+## Update 7 and the independent review of 549c1a092f
+
+The clean run used a detached local checkout of
+9b6a48c5f768ca884986ef7bbd905b7cf85c9da6. It was invoked outside
+looks with the lane variables and EXACT3_BASE unset. RUST_TREE pointed
+to the pinned Exact3 sources. The harness writes only to scratch.
+For an offline K build, a second invocation also unset RUST_TREE and
+EXACT3_PIN. The ordinary, standalone and benchmark builds produced
+identical joined source, native archive and Wasm bytes.
+
+| Input or output | SHA-256 |
+|---|---|
+| Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 | 186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35 |
+| Lean checker | c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea |
+| looks.lsrk | ac62b66a7d92fb1749577388958baadc6a15fa65faee2e9b7f43c6d40d6d23d1 |
+| liblooks.a | b2683f624e065a85473580b6bc4fd8da090e9532bd4887e393cba3063cdd9781 |
+| looks.wasm | d00eab9ba0e7961b533944460371a00dc7a79c3583c60ab0d6dd01576f2121f6 |
+
+Production verification approved 3,495 of 6,489 sites with 2,994
+residual checks on each target. The join now includes the current
+Game Data prelude, gd_traverse, shared arguments and seven providers
+for look values, lifetimes, declarations and instance keys. The first
+trial without shared arguments failed the missing-function assertion
+for gc_args_admit, gc_args_copy, gc_args_insert, gc_args_new and
+gc_args_preview. Including all shared files also pulled in gd_describe
+from outside the standalone subset. Selecting just the required
+providers resolved both failures. The lead supplies the full set in
+the combined build.
+
+### Probe order and observer provenance
+
+The independent observation about log probes exposed a checked
+arithmetic difference at a seeded limit. With 1, 2, 3, 4 and MAX,
+expiry at 5 visited index 4 in K and panicked. Rust visited 2, 3,
+3 and 2, returning 3. At 6 Rust visits index 4 and panics. The
+new test failed before the change, then all five log boundary cases
+passed. The generated differential now records each Rust probe
+index and checks each K request before comparing the cut.
+
+The M3 audit edit made the new test fail on all three native arms
+while five other observer boundary tests passed. The clean six passed.
+The original Rust observer and the adapted implementation now agree
+also on a panic after third-slot expiry and a successful restore just
+above the floor. The shadow-answer control passes ordinary comparisons
+and fails the query challenge. In a separate scratch copy the shadow
+adapter was installed as the actual candidate. The same driver stopped
+with exit 101 from candidate challenge. This tests that a deliberately
+correct Rust fallback cannot supply the observer answer undetected.
+
+### Closed look and publication history
+
+A u32 game supplies the same word to an instance and a publication.
+The specialization is valid only for this coupled producer and its
+single immutable name. The K store owns a scoped canonical key, a
+retained declaration, a slot, up to three distinct immutable payloads
+and log claims. Equality and plain clone dispatch through the shared
+K providers. Replacement moves current to before. A retained equal
+declaration hides before. The projection reads the checked value
+and holds its own claim over removal until the next log read.
+Final retirement checks for outstanding claims before releasing the key.
+All arenas are local to the call. A failed call discards the candidate
+and the caller must ignore the output. There is no cross-call handle.
+
+The original Rust Sim produces six observations per step in scalar.txt.
+The 16 steps include no declaration, repeated values, two consecutive
+changes, zero, u32::MAX, withdrawals and reinsertion. A zero payload
+quota refuses insertion. A one-slot quota accepts the first value.
+A separate K test refuses a short output and a word above u32::MAX.
+Generic erasure and type-specific Data and game operations are still
+partial. The repro files still fail with the recorded diagnostics.
+
+The first scalar sweep showed that carrying both the log value and
+a log claim could mask an omitted clone. Only a withdrawal marker
+survives outside the claim now. Skipping the clone and ignoring a
+failed prepare both fail the updated sweep. The final samples reject
+38 of 40 restart edits, all 40 log edits and 31 of 40 scalar edits.
+The remaining 12 sample sets were retained with their own compiler
+identities after matching their production, test and vector digests.
+Across the fifteen sources 576 of 600 were refused. No sample timed
+out. The TSV also keeps equivalences from earlier sweeps.
+
+### Observer baseline
+
+The two optimized implementations alternate order for 50,000 restores.
+Every arm checked the same checksum of 1,250,025,000. The measured
+state sizes were 112 bytes plus the 16-byte observer in Rust and
+128 bytes in K. The timings include generated binding calls and
+shared machine scheduling. These samples do not predict frame cost.
+
+| Pair | Rust ns | K ns |
+|---:|---:|---:|
+| 0 | 1276777 | 3506134 |
+| 1 | 3181016 | 3355388 |
+| 2 | 1466162 | 6431897 |
+| 3 | 4540267 | 1422455 |
+| 4 | 1481955 | 2707465 |
+| 5 | 1300763 | 6903725 |
+| 6 | 1386582 | 1315024 |
+| 7 | 1214333 | 4460507 |
+
+Median times were 1,426,372 ns for Rust and 3,430,761 ns for K.
+The median paired difference was 1,727,433.5 ns.
+
+### Integrated build
+
+The parent check.sh build passed the transitive record probe and
+verified all 244 sources with 7,439 of 13,366 sites approved and
+5,927 residual on each target. Its 608,408-byte Wasm module exported
+882 public functions. The parent provider check matched its vendored
+Base files to snapshot 007 and its current Game Data pair to the
+provider. The separate offline npm check passed 22 tests, issue
+formatting and 2,305 references across 337 LLP documents.
+
+### Clean checkout results
+
+The run on Rust 1.100.1 and Bun 1.4.5 reproduced 810 primary records,
+18 private records from 20 tests, 84 Held observations and 16 scalar
+presentations. The graph test passed. The 138 main and 91 fixture
+cases passed optimized native, ASan/UBSan, Pilot and Wasm. Fourteen
+panic and state comparisons matched. The generated differential
+matched 18 million operations, including 433,341 accepted and
+566,659 refused payloads. The separate wide name reached 4,294,967,297
+bytes with three lookups and four probes.
+
+All 83 main edits including the two fixture switches and all 14
+fixture-stage production edits failed their targeted tests. The
+original Core suite passed 887 cases with 19 ignored. Session passed
+261 with none ignored. All 30 binding bypasses and the observer
+answer substitution failed their selected original tests. The
+standalone shadow Rust adapter was rejected as required.
+
+The before and after file hashes of the checked Core tree matched
+and git status remained clean. The receipt passed the parent pin and
+binary digest validator. The individual aggregate ledger accepted
+all eleven rows with one owner each. The two open rows still require
+game-specific providers as listed in NOTES.md and coverage.csv.
+
+## Shared interfaces at aa4e82d684
+
+The first compilation needed additional dependencies for Content and
+World. The group now uses the lead's wire provider, registration, call,
+rebuild and argument modules. The join uses shared.with_meter to take
+GsPresentWork once. The shared modules are loaded with the same
+shared.internal projection as the Core join. The independent K test
+programs also use the published definitions.
+
+### Look operations
+
+The closed u32 program now pins its instance key twice for the
+declaration and directory. It compares the claims before borrowing the
+token. The prepared banks hold the slot and version through settlement.
+An unchanged or replaced value keeps that directory entry. Withdrawal
+removes it before releasing the slot. The five optional counters are
+observable. An early mutation of the copy counter passed while only
+lookups and replay counts were exposed. The test now compares all five.
+
+In the live game a generic Track can contain any Copy type implementing
+Lerp, including types without a static lifetime. The overlay supplies
+conversion methods on the actual built-in implementations. No type
+guess based on size or name is needed. It passes disjoint element
+slices for interpolation after the original endpoint decision and one
+easing operation. The components derive passes a track prefix to the
+shared deadline rule. Zero ticks, overflow, absent boxes and empty
+track lists have distinct test inputs. A storage bound makes failure
+during prefix construction testable. The one-million-case differential
+uses the original public math and Track implementations.
+
+### Publication operations
+
+The typed graph accepts leaf tags 0 through 10 and arrays (13 plus
+length and leaf). The scratch adapter converts concrete values to bits,
+loans exact storage and converts the reader's result back to the
+registered type. The K writer owns NaN normalization. K distinguishes
+short input, invalid bool and trailing bytes with their original offsets.
+The independent Rust differential checks raw input and canonical output
+in both directions. The original Hud assertions detect a missing call
+and a substituted result independently for encoding and decoding.
+
+These paths do not erase the open game interface. The word buffer
+cannot loan an arbitrary game value, manage its aliases or reproduce
+an arbitrary destructor. Custom comparison, deadline and interpolation
+implementations require game code. The directory lacks the live
+Indexed neighbor and failure operations. Shape equality does not imply
+the same custom Data decoder. See [the requests](NOTES.md#for-the-lead)
+for these two remaining partial rows.
+
+### Verification and attempted faults
+
+The clean run used 6b87f7257b. The Rust-free build and benchmark used
+the same library. All three builds produced byte-identical artifacts.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| looks.lsrk | 601879 | 24d4f2c74f6c6a8cf5237102cef340953da18ccf22368ea2da2d59ebcd891b8f |
+| liblooks.a | 362290 | a4648720a31cf6d3c95dc6538105307d62f2d273f3a9922a1a83abd60959789c |
+| looks.wasm | 327990 | edc170c8662ddc0c3b392561acc7b7501928dccae291a3ca420590b6be91f657 |
+
+Both target checks approved 4,418 of 8,451 sites. The benchmark ran
+eight pairs of 50,000 restores. Median totals were 3,364,566 ns Rust
+and 2,523,272.5 ns K. The median paired K minus Rust delta was
++164,842.5 ns on this shared machine. Both states occupied 128 bytes
+including the Rust observer. The timing is too variable to rank them.
+
+Only the three changed implementation files were swept. Seed 1 refused
+38/40 dispatch, 32/40 scalar and 37/40 codec edits, with no timeouts.
+An invalid scalar tag initially survived because the array open event
+caught a bad graph independently. A scalar test now detects that fault.
+The retained equivalent changes are explained per site in
+[the survivor table](mutation-survivors.tsv). Including unchanged
+receipts, the report covers 652 refusals and 28 equivalents in 680
+attempts. The driver checks source, test and vector digests before reuse.
+
+The aggregate provider check failed before compilation because Core
+and Data have different records and test snapshots. Running the lead's
+oracle/build.sh independently checked the current sources on both
+targets, with 8,870 of 16,124 sites approved and all 903 public
+functions exported on Wasm. That result leaves the provider check open.
+
+The clean check used 6b87f7257be457d666dfefebbfe2d90b8094b842.
+Its tracked sources were unchanged after the run. The main 138 cases
+and 97 fixtures passed on all three arms and Wasm. The import test
+also passed on all three arms. The 810 vectors, 20 private tests,
+14 panic cases and 22 million generated entry comparisons passed.
+All 83 targeted faults and 14 fixture faults were caught. The original
+Core suite passed 887 with 19 ignored. Session passed 261 with none
+ignored. The suites caught all 39 bypass and answer substitutions,
+including both directions of the codec, interpolation and deadlines.
+The ledger and offline repository checks passed.
+
+The first focused overlay failed to compile because the array method
+was spelled as_mut_flattened. It was corrected to as_flattened_mut.
+I stopped the first clean check during the fixture fault tests after
+finding the missing invalid scalar assertion. The full result above
+is the fresh run with that assertion.

@@ -6,25 +6,37 @@ tests and mixed execution. None of these checks establishes full archive parity.
 
 ## Evidence boundaries
 
-Eight rows have integrated evidence for the named subset only. One
-source has portable evidence and eight rows carry no rung credit.
-No file has complete ownership or full replay credit. The mixed run
+Three source modules are complete at rung 3. The 16 cases in worker_tests.rs
+are replayed at rung 3. Four more source files have integrated evidence
+only for the subsets named in coverage.csv. The module projection has
+rung 2 evidence. Eight rows have no rung credit. The mixed run
 matched 34 enabled input and 14 enabled dependent tests. Two ignored
-tests in each remain ignored. Of those passing, 32 input and 9 dependent
+tests in each remain ignored. Of those passing, 32 input and 13 dependent
 test threads reached K directly. The worker thread is tracked separately.
 `oracle/required-calls` lists the observed input ABI family. The gate
 rejects a missing call family, a missing expected test thread, or a
-leeway test that passes with the K result forcibly refused.
+leeway test that passes with the K result forcibly refused. The worker
+may coalesce the tap and timer. Both builds therefore compare six
+deadline identities against stock Rust in a separate executable, and
+require the ai_same_arm trace there. That log adds no test-thread credit.
+
+The evidence fields `runtime_exports` and `outside_integration` group local
+public K functions by file. The former requires a call in the ordinary
+mixed runs or the separately linked token check. The latter earns no
+integration credit. A public entry with only a K-side check stays at rung
+1. The mixed tests still use Rust for the resources listed in coverage.csv.
 
 ## Current boundary
 
-The build joins the first library in the sequence in `order`. Its exports
+The first library joins the sequence in `order` with the state entries.
+The shared AiRow and AppleIdentifier definitions and the sorted map
+provider compile as separate modules. Its exports
 compute timer leeway, map clock samples, select run and settle operations,
 check captures, classify verdicts, order producer requests, compact live
 module stamps and notices, and choose whether to retain or discard work.
 The second library handles UTF-8 fixture JSON, debug JSON and Apple URL normalization. It also
 includes Apple link selectors, the engine observation formatter and the K
-engine worker. It uses base snapshot 006. The build checks each vendor
+engine worker. It uses base snapshot 007. The build checks each vendor
 source against the current dependency, including the worker driver.
 
 The transport sibling now has a partial K implementation. Its unchanged
@@ -38,11 +50,46 @@ result. A trap discards unpublished work with unknown charge. Slices are
 limited to u32. The adapter assumes enough addressable memory for those
 loans and uses Rust allocation for callback payloads, boxed tokens and
 temporary rows. Rust still implements archive entry generation, feature
-selection, session loading, error strings, turn retention, lock and thread
+selection, session loading, location refusal details, turn retention, lock and thread
 lifetimes, window and menu operations, engine execution, and unconverted
 carrier calls. It also holds the actual callbacks and the worker's typed
 messages. The typed worker mailbox can use the sibling K port in a separate
 run. It is a dependency and earns no local source credit.
+
+### Session entry checks
+
+For each canvas clock the harness compiles entries.rs from the pin and
+a second copy with the entry adapter. Both receive identical scripted
+Session and engine completions. The Rust types for deadlines, tokens,
+targets, events and verdicts come from Cargo. Traces cover missing
+engines, every verdict, recorded and empty turns, token ownership, the
+callback sequence, failed posts, settlement and the exact float bits
+written to outputs. The check compares both traces, requires the K calls
+and forces one early return per entry. This is an isolated canvas driver.
+The default crate and dependent exercise the real desktop paths.
+
+### Worker storage
+
+The shared AiRow definition in state/rows.lsrk generates the Rust loan
+type. The worker lends the live prefix for reads and adds one spare row
+for insertion. K selects the ordered slot, shifts records, replaces
+duplicates, compacts acknowledged edits and stores interval and offset
+bits. The sign of the insertion result distinguishes a new slot from a
+replacement. Rust moves the corresponding opaque Exchange into the chosen
+slot, running its destructor on removal or replacement. The native oracle
+compares the same adapter with BTreeMap and the pinned SharedClock and
+arm implementations. Direct WebAssembly calls exercise short and full
+loans including the unchanged bytes on refusal.
+
+The frame adapter lends two AppleIdentifier arrays and separate byte
+buffers. K stores each visited name, compares slots, IDs and UTF-8 spans
+and chooses whether the visible allocation and stamp are reusable. K
+also compacts the engine API's EaCapabilityInfo rows after replacing or
+removing module stamps. The host moves opaque notices and sends them to
+Swift. The isolated Projection check uses four Rust-derived vectors
+on three native/interpreter arms and WebAssembly. It also runs a local
+record test and a native 100,000-step projection comparison. The carrier uses K-selected work and reply slots and a K abort
+cursor, advancing it before each callback.
 
 ### Publication and callbacks
 
@@ -110,7 +157,7 @@ The following table omits the exact_worker_ prefix on C exports.
 | fixtures, open, resize | ai_fixture, ai_location, ai_advance, ai_height | Worker consumes pending fixtures and kept seed once |
 | run, run_shown, shown_identity, press, text, back, dismiss_modal | ai_input | Mailbox owns accepted event, identity side queue rolls back on refusal |
 | error, url | ai_output | Consumer owns borrowed result until next output |
-| carrier_poll, carrier_release, carrier_deliver | ai_retire, ai_retry, ai_delivery | Consumer matches cancellations before callbacks, retains undelivered suffix |
+| carrier_poll, carrier_release, carrier_deliver | ai_route, ai_abort_next, ai_retry, ai_delivery | Consumer matches cancellations before callbacks, retains undelivered suffix |
 | carrier_ticket, carrier_url, carrier_method, carrier_request_body, carrier_header_count, carrier_header_name, carrier_header_value, carrier_request_debug | ai_request, ai_debug | Host borrows work fields or takes allocated JSON |
 | carrier_open_kept, carrier_take_kept | ai_kept | Consumer transfers kept bytes once |
 | live_clock, deadline, wake | ai_origin, ai_sample, ai_arm, ai_issue, ai_signal | Shared clock owns monotone time and epoch |
@@ -118,25 +165,45 @@ The following table omits the exact_worker_ prefix on C exports.
 | commands::exact_worker_take_clipboard, take_haptics | ai_commands, ai_progress, ai_woken, ai_batch, ai_next, ai_take, ai_haptics, ai_emit, ai_callback | K selects producers, controls FIFO transfers and chooses callbacks. The host lends byte and string storage. |
 | take_window_intent, text_scale, window_page, shortcut, take_window_updates, set_presented_dialogs, key_needs_wake | ai_window, ai_key | Worker owns pending window effects, keys and acknowledgements |
 | webview_policy, webview_sizes | ai_reader | Visible frame owns document identity and revision interval |
-| font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_projection, ai_identifiers, ai_field_settled, ai_edit, ai_ready | Projection owns visible frame, pending edits and identifier rows |
+| font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_store_name, ai_project_names, ai_identifiers, ai_field_settled, ai_pending_edits, ai_ready | Projection owns visible frame, pending edits and identifier rows |
 | mac_calls_pump, native, submit | ai_calls, ai_input | Worker owns leases and reply queue |
 | resize_with_insets, viewport_cover, frame_resized, scroll_clearance, update_owner | ai_window, ai_projection | K checks revision and admission before exposing geometry |
-| app_modules_take, app_modules_live, app_modules_publish, app_modules_reply | ai_modules, ai_answer, ai_module_delivery, ai_module_publication | Worker owns live stamps, FIFO notices and completion transfer |
+| app_modules_take, app_modules_live, app_modules_publish, app_modules_reply | ai_start_module, ai_reply_module, ai_module_delivery, ai_module_publication | Worker owns live stamps, FIFO notices and completion transfer |
 
 ## Reproduce
 
 Use the pinned Rust toolchain with a locked offline Cargo cache. Supply
 RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN and K_PIN. The driver also uses Python 3, Node, kmutate and
-the platform linker. The checkout and scratch directory must be writable.
+the platform linker. Only scratch and the compiler cache need to be
+writable. The driver writes `$CARGO_TARGET_DIR/inputs-check-$K_PIN/evidence.json`.
+Publishing that file into the repository is a separate step. The Rust
+version comes from `rustc --version` and the compiler commit from `K_PIN`.
+Deadline NaN results compare by class. Other results compare bit for bit,
+including both signs of zero. The local K modules use f64 for time and
+pass f32 measurements as raw u32 words.
 
 - `./check.sh` runs the build, all differential and seeded checks, then
   stock and mixed suites. It writes evidence after successful completion.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` uses the default 40 faults each for commands and haptics and four per remaining local file, in up to three independent copies.
-  `./check.sh local` combines verification with those mutations.
+- `./check.sh seeds` runs kmutate at its default limit for each local
+  implementation file, in up to three independent copies. Each copy builds
+  the changed module with the declarations its tests need. The unchanged
+  copy must pass first. The replay uses committed vectors and direct mutable loan probes. It checks all
+  Wasm test exports that depend on that module.
+  `./check.sh` and `./check.sh local` reuse each recorded sweep when
+  the SHA-256 of the file, joined tests and dependencies, and replay
+  driver matches. They check the raw per-site results against the
+  current source and equivalence notes. Compiler upgrades preserve the
+  pin of each original measurement. A changed replay triggers a fresh
+  sweep for each affected module. Use `./check.sh seeds` to explicitly
+  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
+  For one independent sweep, run
+  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
+  with the desired local filename in both positions.
+  `./check.sh local` combines verification with the same mutation checks.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
@@ -152,11 +219,19 @@ product, Apple canvas, module provider and host AppKit configurations.
 A Rust test thread calling K does not show that all its assertions depend
 on K. Anonymous worker calls are listed separately.
 
+A lock completion goes through `ai_access`. Poison returns -1 before
+the producer checks the closed flag. An empty batch issues no lock.
+Consumers detach even when the session is closed. The host maps -1 to
+the original Rust unwrap panic. Eight separate poisoned-lock traces
+compare the panic text, order of producers and final queue contents,
+including empty batches. A forced early return in the lock adapter must
+change this trace.
+
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 830 lines and vendored K contains 4,522.
-The scratch adapter has 1,150 lines and the unchanged worker driver has
-650. Other oracle files contain 814 Python, 520 Rust, 388 K and 14
-JavaScript lines. The shell entry has seven lines. The four vector
+The local K modules contain 1,073 lines and vendored K contains 4,584.
+The adapter has 1,316 lines. The vendored worker driver and tracer have
+747 lines. Other oracle files contain 1,194 Python, 957 Rust, 560 K and
+294 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

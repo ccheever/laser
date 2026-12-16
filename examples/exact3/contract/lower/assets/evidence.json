@@ -1,20 +1,2378 @@
 {
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede"
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "404432e7faacf120d616e229dc48df666dfeab276720d0680d8fa6ad622be20c",
-  "suite_sha256": "fa1ba5bc9823621b58ab34c1da4891a5f763799d797a0fca822e34ef7a6d434d",
-  "vectors_sha256": "64b6866976197d8aa3aecda68dc9e932a322186a2562ffc4ef101fcf3aa89edb",
+  "k_sha256": "88320b2fa7a70804853f08e1eebb1c41560732b7188091f93f7f8d9866a33293",
+  "suite_sha256": "4f96092291fe86f75dc2c92c1df7b2ac3e4d030c66a412d02eabc1c7535e7801",
+  "vectors_sha256": "9c41afd3bfc703e5c8c538ac0bd289268dcb7710b6c615808b43ada92d6840f3",
+  "commands": [
+    {
+      "log": "compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "axes.rs"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "vectors",
+      "cwd": "$WORK",
+      "argv": [
+        "./axes"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "oracle_build",
+      "cwd": "$RUST_TREE",
+      "argv": [
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "--message-format=json",
+        "-p",
+        "contract-lower"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "harvest_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "harvest.rs",
+        "-Ldependency=$CARGO_TARGET_DIR/debug",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/e7a28c618dba58ce/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/3c88b3a618327a3c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/1edb43235a6978df/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/e26640419bb301d0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/05ac33e3eb1cf77f/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/40a203cfe5c4262e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/63eaa7e1e306b881/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/5a57d5df17f38ae8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/3951b74f9e5e0b78/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/5350178a771f8856/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/1e218e8a2cfa6607/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/75ea2f5c8d7dad00/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/77abcd79500fc7a8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/02fcac6bb7eddaf2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/121def9c494fac9a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/syn/91850183c25d5438/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e3367653d8c3642/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/c3461c5e32bb9c9e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/a5ade39278b95687/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fc22f2d7438562c5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/a9a6b3779f7662c1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/912f9045c5e0d1ad/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/13556d7b7b1db9ba/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/2651691408763518/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/affe07ac2123cafb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out",
+        "--extern",
+        "contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out/libcontract_analyze-056ba4b640664bc4.rlib",
+        "--extern",
+        "contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out/libcontract_types-ef14ab6d6ad010c7.rlib",
+        "--extern",
+        "contract_lower=$CARGO_TARGET_DIR/debug/libcontract_lower.rlib",
+        "--extern",
+        "exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out/libexact_kernel_style-bf7b2fea3cfb2c32.rlib",
+        "--extern",
+        "contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib",
+        "--extern",
+        "exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out/libexact_plan-c38bcb0199d577e6.rlib",
+        "--extern",
+        "exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out/libexact_svg_file-7880d3762b159c6b.rlib",
+        "--extern",
+        "sha2=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out/libsha2-9d882593ce0fbf49.rlib",
+        "--extern",
+        "exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out/libexact_forma-6f1bf4b92399afe4.rlib",
+        "--extern",
+        "serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib",
+        "--extern",
+        "exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "extra",
+      "cwd": "$WORK",
+      "argv": [
+        "./harvest"
+      ],
+      "exit": 0,
+      "stdin": "requests.tsv"
+    },
+    {
+      "log": "svg_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "--test",
+        "svg.rs",
+        "-Ldependency=$CARGO_TARGET_DIR/debug",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/e7a28c618dba58ce/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/3c88b3a618327a3c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/1edb43235a6978df/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/e26640419bb301d0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/05ac33e3eb1cf77f/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/40a203cfe5c4262e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/63eaa7e1e306b881/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/5a57d5df17f38ae8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/3951b74f9e5e0b78/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/5350178a771f8856/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/1e218e8a2cfa6607/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/75ea2f5c8d7dad00/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/77abcd79500fc7a8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/02fcac6bb7eddaf2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/121def9c494fac9a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/syn/91850183c25d5438/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e3367653d8c3642/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/c3461c5e32bb9c9e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/a5ade39278b95687/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fc22f2d7438562c5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/a9a6b3779f7662c1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/912f9045c5e0d1ad/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/13556d7b7b1db9ba/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/2651691408763518/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/affe07ac2123cafb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out",
+        "--extern",
+        "contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out/libcontract_analyze-056ba4b640664bc4.rlib",
+        "--extern",
+        "contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out/libcontract_types-ef14ab6d6ad010c7.rlib",
+        "--extern",
+        "contract_lower=$CARGO_TARGET_DIR/debug/libcontract_lower.rlib",
+        "--extern",
+        "exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out/libexact_kernel_style-bf7b2fea3cfb2c32.rlib",
+        "--extern",
+        "contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib",
+        "--extern",
+        "exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out/libexact_plan-c38bcb0199d577e6.rlib",
+        "--extern",
+        "exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out/libexact_svg_file-7880d3762b159c6b.rlib",
+        "--extern",
+        "sha2=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out/libsha2-9d882593ce0fbf49.rlib",
+        "--extern",
+        "exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out/libexact_forma-6f1bf4b92399afe4.rlib",
+        "--extern",
+        "serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib",
+        "--extern",
+        "exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "svg_harvest",
+      "cwd": "$WORK",
+      "argv": [
+        "./svg",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "confined_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "--test",
+        "confined.rs"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "confined_harvest",
+      "cwd": "$WORK",
+      "argv": [
+        "./confined",
+        "--nocapture"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "verify",
+      "cwd": "$WORK",
+      "argv": [
+        "$LASER",
+        "verify",
+        "assets.lsrk",
+        "--lean"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "native",
+      "cwd": "$WORK",
+      "argv": [
+        "$LASER",
+        "build",
+        "assets.lsrk",
+        "--lean",
+        "--release",
+        "--emit-abi",
+        "abi",
+        "--static-lib",
+        "libassets.a"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "test",
+      "cwd": "$WORK",
+      "argv": [
+        "$LASER",
+        "test",
+        "suite.lsrk"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "wasm",
+      "cwd": "$WORK",
+      "argv": [
+        "$LASER",
+        "build",
+        "suite.lsrk",
+        "--target=wasm32",
+        "--release",
+        "--lean",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_family",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_stacks",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_retained",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_sound",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_owner",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_profile",
+        "--wasm-export",
+        "laser_test_cl_assets_profile_handle_only",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_files",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_attrs",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_walk",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_media",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_image",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_ternary",
+        "--wasm-export",
+        "laser_test_cl_assets_short_axes",
+        "--wasm-export",
+        "laser_test_cl_assets_cleanup",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_requests",
+        "--wasm-export",
+        "laser_test_cl_assets_font_limits",
+        "--wasm-export",
+        "laser_test_cl_assets_icon_state",
+        "--wasm-export",
+        "laser_test_cl_assets_face_requests",
+        "--wasm-export",
+        "laser_test_cl_assets_commit",
+        "--wasm-export",
+        "laser_test_cl_assets_manifest_requests",
+        "--wasm-export",
+        "laser_test_cl_assets_family_limits",
+        "--wasm-export",
+        "laser_test_cl_assets_sources",
+        "--wasm-export",
+        "laser_test_cl_assets_visits",
+        "--wasm-export",
+        "laser_test_cl_assets_icon_names",
+        "--wasm-export",
+        "laser_test_cl_assets_icon_homes",
+        "--wasm-export",
+        "laser_test_cl_assets_priorities",
+        "--wasm-export",
+        "laser_test_cl_assets_image_ranges",
+        "--wasm-export",
+        "laser_test_cl_assets_profile_ranges",
+        "--wasm-export",
+        "laser_test_cl_assets_distinct_notes",
+        "--wasm-export",
+        "laser_test_cl_assets_home_actions",
+        "--wasm-export",
+        "laser_test_cl_assets_admitted_depth",
+        "--wasm-export",
+        "laser_test_cl_assets_key_events",
+        "--wasm-export",
+        "laser_test_cl_assets_clears_duration",
+        "--wasm-export",
+        "laser_test_cl_assets_collisions",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_outputs",
+        "--wasm-export",
+        "laser_test_cl_assets_skipped_face",
+        "--wasm-export",
+        "laser_test_cl_assets_role_and_watch",
+        "--wasm-export",
+        "laser_test_cl_assets_probe_ranges",
+        "--wasm-export",
+        "laser_test_cl_assets_wide_table",
+        "--wasm-export",
+        "laser_test_cl_assets_file_text",
+        "--wasm-export",
+        "laser_test_cl_assets_loading_match",
+        "--wasm-export",
+        "laser_test_cl_assets_webp_signature",
+        "--wasm-export",
+        "laser_test_cl_assets_profile_pages",
+        "--wasm-export",
+        "laser_test_cl_assets_image_pages",
+        "--wasm-export",
+        "laser_test_cl_assets_family_values",
+        "--wasm-export",
+        "laser_test_cl_assets_family_fields",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_windows",
+        "--wasm-export",
+        "laser_test_cl_assets_duplicate_bounds",
+        "--wasm-export",
+        "laser_test_cl_assets_empty_path_data",
+        "--wasm-export",
+        "laser_test_cl_assets_snapshot",
+        "--wasm-export",
+        "laser_test_cl_assets_embedded_quotes",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_0",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_8",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_16",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_24",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_32",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_40",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_48",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_56",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_64",
+        "--wasm-export",
+        "laser_test_cl_assets_colorerr_0",
+        "--wasm-export",
+        "laser_test_cl_assets_colorerr_8",
+        "--wasm-export",
+        "laser_test_cl_assets_color_0",
+        "--wasm-export",
+        "laser_test_cl_assets_color_8",
+        "--wasm-export",
+        "laser_test_cl_assets_fontdecl_0",
+        "--wasm-export",
+        "laser_test_cl_assets_fontdecl_8",
+        "--wasm-export",
+        "laser_test_cl_assets_sounddecl_0",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_0",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_8",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_16",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_24",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_32",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_40",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_48",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_56",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_64",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_72",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_80",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_88",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_96",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_104",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_112",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_120",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_128",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_136",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_144",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_152",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_160",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_168",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_176",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_184",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_192",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_200",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_208",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_216",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_224",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_232",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_240",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_248",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_256",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_264",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_272",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_280",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_288",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_296",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_304",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_312",
+        "--wasm-export",
+        "laser_test_cl_assets_hint_320",
+        "--wasm-export",
+        "laser_test_cl_assets_value_0",
+        "--wasm-export",
+        "laser_test_cl_assets_value_8",
+        "--wasm-export",
+        "laser_test_cl_assets_value_16",
+        "--wasm-export",
+        "laser_test_cl_assets_value_24",
+        "--wasm-export",
+        "laser_test_cl_assets_value_32",
+        "--wasm-export",
+        "laser_test_cl_assets_value_40",
+        "--wasm-export",
+        "laser_test_cl_assets_tag_0",
+        "--wasm-export",
+        "laser_test_cl_assets_tag_8",
+        "--wasm-export",
+        "laser_test_cl_assets_missing_case_0",
+        "--wasm-export",
+        "laser_test_cl_assets_missing_case_8",
+        "--wasm-export",
+        "laser_test_cl_assets_missing_case_16",
+        "--wasm-export",
+        "laser_test_cl_assets_role_0",
+        "--wasm-export",
+        "laser_test_cl_assets_role_8",
+        "--wasm-export",
+        "laser_test_cl_assets_role_16",
+        "--wasm-export",
+        "laser_test_cl_assets_role_24",
+        "--wasm-export",
+        "laser_test_cl_assets_role_32",
+        "--wasm-export",
+        "laser_test_cl_assets_role_40",
+        "--wasm-export",
+        "laser_test_cl_assets_role_48",
+        "--wasm-export",
+        "laser_test_cl_assets_role_56",
+        "--wasm-export",
+        "laser_test_cl_assets_role_64",
+        "--wasm-export",
+        "laser_test_cl_assets_role_72",
+        "--wasm-export",
+        "laser_test_cl_assets_role_80",
+        "--wasm-export",
+        "laser_test_cl_assets_role_88",
+        "--wasm-export",
+        "laser_test_cl_assets_role_96",
+        "--wasm-export",
+        "laser_test_cl_assets_role_104",
+        "--wasm-export",
+        "laser_test_cl_assets_role_112",
+        "--wasm-export",
+        "laser_test_cl_assets_role_120",
+        "--wasm-export",
+        "laser_test_cl_assets_role_128",
+        "--wasm-export",
+        "laser_test_cl_assets_role_136",
+        "--wasm-export",
+        "laser_test_cl_assets_role_144",
+        "--wasm-export",
+        "laser_test_cl_assets_role_152",
+        "--wasm-export",
+        "laser_test_cl_assets_role_160",
+        "--wasm-export",
+        "laser_test_cl_assets_role_168",
+        "--wasm-export",
+        "laser_test_cl_assets_role_176",
+        "--wasm-export",
+        "laser_test_cl_assets_role_184",
+        "--wasm-export",
+        "laser_test_cl_assets_role_192",
+        "--wasm-export",
+        "laser_test_cl_assets_role_200",
+        "--wasm-export",
+        "laser_test_cl_assets_role_208",
+        "--wasm-export",
+        "laser_test_cl_assets_role_216",
+        "--wasm-export",
+        "laser_test_cl_assets_role_224",
+        "--wasm-export",
+        "laser_test_cl_assets_role_232",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_0",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_8",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_16",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_24",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_32",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_40",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_48",
+        "--wasm-export",
+        "laser_test_cl_assets_draw_56",
+        "--wasm-export",
+        "laser_test_cl_assets_targets_0",
+        "--wasm-export",
+        "laser_test_cl_assets_form_0",
+        "--wasm-export",
+        "laser_test_cl_assets_family_0",
+        "--wasm-export",
+        "laser_test_cl_assets_family_8",
+        "--wasm-export",
+        "laser_test_cl_assets_family_16",
+        "--wasm-export",
+        "laser_test_cl_assets_faces_0",
+        "--wasm-export",
+        "laser_test_cl_assets_faces_8",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_0",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_8",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_16",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_24",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_32",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_40",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_48",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_56",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_64",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_72",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_80",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_88",
+        "--wasm-export",
+        "laser_test_cl_assets_wav_96",
+        "--wasm-export",
+        "laser_test_cl_assets_raster_0",
+        "--wasm-export",
+        "laser_test_cl_assets_raster_8",
+        "--wasm-export",
+        "laser_test_cl_assets_raster_16",
+        "--wasm-export",
+        "laser_test_cl_assets_path_0",
+        "--wasm-export",
+        "laser_test_cl_assets_path_8",
+        "--wasm-export",
+        "laser_test_cl_assets_path_16",
+        "--wasm-export",
+        "laser_test_cl_assets_path_24",
+        "--wasm-export",
+        "laser_test_cl_assets_path_32",
+        "--wasm-export",
+        "laser_test_cl_assets_path_40",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_0",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_1",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_2",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_3",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_4",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_5",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_6",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_7",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_8",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_9",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_10",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_11",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_12",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_13",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_14",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_15",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_16",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_17",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_18",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_19",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_20",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_21",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_22",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_23",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_24",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_25",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_26",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_27",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_28",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_29",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_30",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_31",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_32",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_33",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_34",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_35",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_36",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_37",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_38",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_39",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_40",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_41",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_42",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_43",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_44",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_45",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_46",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_47",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_48",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_49",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_50",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_51",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_52",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_53",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_54",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_55",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_56",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_57",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_58",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_59",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_60",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_61",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_62",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_63",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_64",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_65",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_66",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_67",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_68",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_69",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_70",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_71",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_72",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_73",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_74",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_75",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_76",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_77",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_78",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_79",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_80",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_81",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_82",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_83",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_84",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_85",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_86",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_87",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_88",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_89",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_90",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_91",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_92",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_93",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_94",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_95",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_96",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_97",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_98",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_99",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_100",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_101",
+        "--wasm-export",
+        "laser_test_cl_assets_svg_102",
+        "--wasm-export",
+        "laser_test_cl_assets_confined_0"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "node",
+      "cwd": "$WORK",
+      "argv": [
+        "node",
+        "$ORACLE/wasm.js",
+        "291"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "mutations",
+      "cwd": "$WORK",
+      "argv": [
+        "$LASER",
+        "test",
+        "mut.lsrk"
+      ],
+      "exit": 1
+    },
+    {
+      "log": "differential_build",
+      "cwd": "$RUST_TREE",
+      "argv": [
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "--message-format=json",
+        "-p",
+        "contract-lower"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "differential_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "-O",
+        "--edition=2024",
+        "generated.rs",
+        "-Ldependency=$CARGO_TARGET_DIR/debug",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/e7a28c618dba58ce/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/3c88b3a618327a3c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/1edb43235a6978df/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/e26640419bb301d0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/05ac33e3eb1cf77f/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/40a203cfe5c4262e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/63eaa7e1e306b881/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/5a57d5df17f38ae8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/3951b74f9e5e0b78/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/5350178a771f8856/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/1e218e8a2cfa6607/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/75ea2f5c8d7dad00/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/77abcd79500fc7a8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/02fcac6bb7eddaf2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/121def9c494fac9a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/syn/91850183c25d5438/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e3367653d8c3642/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/c3461c5e32bb9c9e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/a5ade39278b95687/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fc22f2d7438562c5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/a9a6b3779f7662c1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/912f9045c5e0d1ad/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/13556d7b7b1db9ba/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/2651691408763518/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/affe07ac2123cafb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out",
+        "--extern",
+        "contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out/libcontract_analyze-056ba4b640664bc4.rlib",
+        "--extern",
+        "contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out/libcontract_types-ef14ab6d6ad010c7.rlib",
+        "--extern",
+        "contract_lower=$CARGO_TARGET_DIR/debug/libcontract_lower.rlib",
+        "--extern",
+        "exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out/libexact_kernel_style-bf7b2fea3cfb2c32.rlib",
+        "--extern",
+        "contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib",
+        "--extern",
+        "exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out/libexact_plan-c38bcb0199d577e6.rlib",
+        "--extern",
+        "exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out/libexact_svg_file-7880d3762b159c6b.rlib",
+        "--extern",
+        "sha2=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out/libsha2-9d882593ce0fbf49.rlib",
+        "--extern",
+        "exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out/libexact_forma-6f1bf4b92399afe4.rlib",
+        "--extern",
+        "serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib",
+        "--extern",
+        "exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib",
+        "-Lnative=.",
+        "-lstatic=assets"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "differential",
+      "cwd": "$WORK",
+      "argv": [
+        "./generated"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "private_stock",
+      "cwd": "$WORK/workspace",
+      "argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "contract-lower",
+        "--lib",
+        "asset_private",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "stock_build",
+      "cwd": "$RUST_TREE",
+      "argv": [
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "--message-format=json",
+        "-p",
+        "contract-lower"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "stock_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "$ORACLE/runtime.rs",
+        "-Ldependency=$CARGO_TARGET_DIR/debug",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/e7a28c618dba58ce/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/3c88b3a618327a3c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/1edb43235a6978df/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/e26640419bb301d0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/05ac33e3eb1cf77f/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/40a203cfe5c4262e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/63eaa7e1e306b881/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/5a57d5df17f38ae8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/3951b74f9e5e0b78/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/5350178a771f8856/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/1e218e8a2cfa6607/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/75ea2f5c8d7dad00/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/77abcd79500fc7a8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/02fcac6bb7eddaf2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/121def9c494fac9a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/syn/91850183c25d5438/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e3367653d8c3642/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/c3461c5e32bb9c9e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/a5ade39278b95687/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fc22f2d7438562c5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/a9a6b3779f7662c1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/912f9045c5e0d1ad/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/13556d7b7b1db9ba/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/2651691408763518/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/affe07ac2123cafb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out",
+        "--extern",
+        "contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out/libcontract_analyze-056ba4b640664bc4.rlib",
+        "--extern",
+        "contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out/libcontract_types-ef14ab6d6ad010c7.rlib",
+        "--extern",
+        "contract_lower=$CARGO_TARGET_DIR/debug/libcontract_lower.rlib",
+        "--extern",
+        "exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out/libexact_kernel_style-bf7b2fea3cfb2c32.rlib",
+        "--extern",
+        "contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib",
+        "--extern",
+        "exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out/libexact_plan-c38bcb0199d577e6.rlib",
+        "--extern",
+        "exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/7880d3762b159c6b/out/libexact_svg_file-7880d3762b159c6b.rlib",
+        "--extern",
+        "sha2=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out/libsha2-9d882593ce0fbf49.rlib",
+        "--extern",
+        "exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out/libexact_forma-6f1bf4b92399afe4.rlib",
+        "--extern",
+        "serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib",
+        "--extern",
+        "exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib",
+        "-Lnative=.",
+        "-o",
+        "stock"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "stock",
+      "cwd": "$WORK",
+      "argv": [
+        "./stock"
+      ],
+      "exit": 0
+    },
+    {
+      "log": "contract-lower",
+      "cwd": "$WORK/workspace",
+      "argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "contract-lower"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/contract-lower"
+    },
+    {
+      "log": "exact-core-eval",
+      "cwd": "$WORK/workspace",
+      "argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-core-eval"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/exact-core-eval"
+    },
+    {
+      "log": "skip_cl_assets_image_page",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_image_page"
+    },
+    {
+      "log": "skip_cl_bundled_outside",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_bundled_outside"
+    },
+    {
+      "log": "skip_cl_font_axes_read",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_font_axes_read"
+    },
+    {
+      "log": "skip_cl_images_check_value",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_images_check_value"
+    },
+    {
+      "log": "skip_cl_sounds_parse",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_sounds_parse"
+    },
+    {
+      "log": "corrupt_cl_font_axes_read",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_font_axes_read"
+    },
+    {
+      "log": "corrupt_cl_icons_read_confined",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_icons_read_confined"
+    },
+    {
+      "log": "corrupt_cl_assets_image_page",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_assets_image_page"
+    },
+    {
+      "log": "corrupt_cl_images_check_value",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_images_check_value"
+    },
+    {
+      "log": "adapted_build",
+      "cwd": "$WORK/workspace",
+      "argv": [
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "--message-format=json",
+        "-p",
+        "contract-lower"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "adapted_compile",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--edition=2024",
+        "$ORACLE/runtime.rs",
+        "-Ldependency=$CARGO_TARGET_DIR/debug",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/asset-ffi/cc0cd0ef54614169/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/e7a28c618dba58ce/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/3c88b3a618327a3c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/1edb43235a6978df/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/e26640419bb301d0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/05ac33e3eb1cf77f/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/8b267895a3088ad7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/40a203cfe5c4262e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/63eaa7e1e306b881/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/5a57d5df17f38ae8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/3951b74f9e5e0b78/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/5350178a771f8856/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/1e218e8a2cfa6607/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/75ea2f5c8d7dad00/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde/77abcd79500fc7a8/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/02fcac6bb7eddaf2/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/121def9c494fac9a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/syn/91850183c25d5438/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/2e3367653d8c3642/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/c3461c5e32bb9c9e/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/a5ade39278b95687/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/fc22f2d7438562c5/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/a9a6b3779f7662c1/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/912f9045c5e0d1ad/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/13556d7b7b1db9ba/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/2651691408763518/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/affe07ac2123cafb/out",
+        "-Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out",
+        "--extern",
+        "contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/056ba4b640664bc4/out/libcontract_analyze-056ba4b640664bc4.rlib",
+        "--extern",
+        "contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/ef14ab6d6ad010c7/out/libcontract_types-ef14ab6d6ad010c7.rlib",
+        "--extern",
+        "contract_lower=$CARGO_TARGET_DIR/debug/libcontract_lower.rlib",
+        "--extern",
+        "exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bf7b2fea3cfb2c32/out/libexact_kernel_style-bf7b2fea3cfb2c32.rlib",
+        "--extern",
+        "contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out/libcontract_syntax-ef2df3fc81262aee.rlib",
+        "--extern",
+        "exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c38bcb0199d577e6/out/libexact_plan-c38bcb0199d577e6.rlib",
+        "--extern",
+        "exact_svg_file=$CARGO_TARGET_DIR/debug/build/exact-svg-file/8b267895a3088ad7/out/libexact_svg_file-8b267895a3088ad7.rlib",
+        "--extern",
+        "sha2=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out/libsha2-9d882593ce0fbf49.rlib",
+        "--extern",
+        "exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/6f1bf4b92399afe4/out/libexact_forma-6f1bf4b92399afe4.rlib",
+        "--extern",
+        "serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/44d21a1b722b70e5/out/libserde_json-44d21a1b722b70e5.rlib",
+        "--extern",
+        "exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib",
+        "-Lnative=.",
+        "-o",
+        "adapted"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "adapted",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_profile",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_sound",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_family",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_stack",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_sources",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_sources",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_declarations",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_declarations",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_declare_color_profiles",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_declare_color_profiles",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "private_adapted",
+      "cwd": "$WORK/workspace",
+      "argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "contract-lower",
+        "--lib",
+        "asset_private",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_font_walk",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_font_walk",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_measure",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_measure",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_replace_family",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_replace_family",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_syntax_attrs",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_syntax_attrs",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_family_values",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_family_values",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "skip_cl_assets_admitted",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_admitted"
+    },
+    {
+      "log": "skip_cl_assets_append_refused",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_append_refused"
+    },
+    {
+      "log": "skip_cl_assets_dir",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_dir"
+    },
+    {
+      "log": "skip_cl_assets_duplicate",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_duplicate"
+    },
+    {
+      "log": "skip_cl_assets_family_values",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_family_values"
+    },
+    {
+      "log": "skip_cl_assets_font_walk",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_font_walk"
+    },
+    {
+      "log": "skip_cl_assets_icon_commit",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_icon_commit"
+    },
+    {
+      "log": "skip_cl_assets_manifest",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_manifest"
+    },
+    {
+      "log": "skip_cl_assets_measure",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_measure"
+    },
+    {
+      "log": "skip_cl_assets_missing",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_missing"
+    },
+    {
+      "log": "skip_cl_assets_origin",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_origin"
+    },
+    {
+      "log": "skip_cl_assets_resolve",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_resolve"
+    },
+    {
+      "log": "skip_cl_assets_svg_phase",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_svg_phase"
+    },
+    {
+      "log": "skip_cl_assets_symbol_role",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_symbol_role"
+    },
+    {
+      "log": "skip_cl_assets_syntax_attrs",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_syntax_attrs"
+    },
+    {
+      "log": "skip_cl_assets_template",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_template"
+    },
+    {
+      "log": "skip_cl_icons_clear",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_clear"
+    },
+    {
+      "log": "skip_cl_icons_computed",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_computed"
+    },
+    {
+      "log": "skip_cl_icons_declare",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_declare"
+    },
+    {
+      "log": "skip_cl_icons_described",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_described"
+    },
+    {
+      "log": "skip_cl_icons_form",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_form"
+    },
+    {
+      "log": "skip_cl_icons_is_refused",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_is_refused"
+    },
+    {
+      "log": "skip_cl_icons_kept",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_kept"
+    },
+    {
+      "log": "skip_cl_icons_named",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_named"
+    },
+    {
+      "log": "skip_cl_icons_non_apple_targets",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_non_apple_targets"
+    },
+    {
+      "log": "skip_cl_icons_role_or_accessory",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_role_or_accessory"
+    },
+    {
+      "log": "skip_cl_icons_shipped",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_shipped"
+    },
+    {
+      "log": "skip_cl_icons_shipped_targets",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_shipped_targets"
+    },
+    {
+      "log": "skip_cl_icons_targets",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_targets"
+    },
+    {
+      "log": "skip_cl_icons_used",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_used"
+    },
+    {
+      "log": "skip_cl_icons_without",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_without"
+    },
+    {
+      "log": "skip_cl_literal_family_arms",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_literal_family_arms"
+    },
+    {
+      "log": "skip_cl_assets_bundled_arm",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_bundled_arm"
+    },
+    {
+      "log": "skip_cl_assets_declarations",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_declarations"
+    },
+    {
+      "log": "skip_cl_assets_default_intent",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_default_intent"
+    },
+    {
+      "log": "skip_cl_assets_file_begin",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_file_begin"
+    },
+    {
+      "log": "skip_cl_assets_find",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_find"
+    },
+    {
+      "log": "skip_cl_assets_font_error",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_font_error"
+    },
+    {
+      "log": "skip_cl_assets_font_step",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_font_step"
+    },
+    {
+      "log": "skip_cl_assets_generic",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_generic"
+    },
+    {
+      "log": "skip_cl_assets_home_action",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_home_action"
+    },
+    {
+      "log": "skip_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_family"
+    },
+    {
+      "log": "skip_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_profile"
+    },
+    {
+      "log": "skip_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_sound"
+    },
+    {
+      "log": "skip_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_stack"
+    },
+    {
+      "log": "skip_cl_assets_request",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_request"
+    },
+    {
+      "log": "skip_cl_assets_root",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_root"
+    },
+    {
+      "log": "skip_cl_assets_sound_step",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_sound_step"
+    },
+    {
+      "log": "skip_cl_assets_sources",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_sources"
+    },
+    {
+      "log": "skip_cl_assets_stack_step",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_stack_step"
+    },
+    {
+      "log": "skip_cl_assets_svg_message",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_svg_message"
+    },
+    {
+      "log": "skip_cl_assets_utf8",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_utf8"
+    },
+    {
+      "log": "skip_cl_assets_visit",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_visit"
+    },
+    {
+      "log": "skip_cl_bundled_check",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_bundled_check"
+    },
+    {
+      "log": "skip_cl_bundled_raster",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_bundled_raster"
+    },
+    {
+      "log": "skip_cl_color_profile_error",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_color_profile_error"
+    },
+    {
+      "log": "skip_cl_declare_color_profiles",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_declare_color_profiles"
+    },
+    {
+      "log": "skip_cl_declare_fonts",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_declare_fonts"
+    },
+    {
+      "log": "skip_cl_family_stacks",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_family_stacks"
+    },
+    {
+      "log": "skip_cl_font_use",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_font_use"
+    },
+    {
+      "log": "skip_cl_font_uses",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_font_uses"
+    },
+    {
+      "log": "skip_cl_icon_svg_read",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icon_svg_read"
+    },
+    {
+      "log": "skip_cl_icons_draws",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_draws"
+    },
+    {
+      "log": "skip_cl_icons_home_leaves",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_home_leaves"
+    },
+    {
+      "log": "skip_cl_icons_home_of",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_home_of"
+    },
+    {
+      "log": "skip_cl_icons_home_read",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_home_read"
+    },
+    {
+      "log": "skip_cl_icons_home_svg",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_home_svg"
+    },
+    {
+      "log": "skip_cl_icons_read_confined",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_icons_read_confined"
+    },
+    {
+      "log": "skip_cl_image_svg_paths",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_image_svg_paths"
+    },
+    {
+      "log": "skip_cl_images_check_tag",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_images_check_tag"
+    },
+    {
+      "log": "skip_cl_images_hint",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_images_hint"
+    },
+    {
+      "log": "skip_cl_literal_arms",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_literal_arms"
+    },
+    {
+      "log": "skip_cl_replace_family",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_replace_family"
+    },
+    {
+      "log": "check",
+      "cwd": "$WORK",
+      "argv": [
+        "rustc",
+        "--version"
+      ],
+      "exit": 0
+    }
+  ],
+  "physical_lines": {
+    "contract/lower/src/bundled.rs": 290,
+    "contract/lower/src/color_profile.rs": 54,
+    "contract/lower/src/font_axes.rs": 119,
+    "contract/lower/src/fonts.rs": 526,
+    "contract/lower/src/icon_svg.rs": 838,
+    "contract/lower/src/icons.rs": 513,
+    "contract/lower/src/icons/confined.rs": 111,
+    "contract/lower/src/images.rs": 206,
+    "contract/lower/src/sounds.rs": 228
+  },
   "rung1": {
-    "commands": [
-      "laser verify assets.lsrk --lean",
-      "laser build assets.lsrk --lean --release --emit-abi abi --static-lib libassets.a"
-    ],
-    "approved": 2908,
-    "residual": 1625
+    "approved": 3600,
+    "residual": 2138
   },
   "rung3": {
     "contract-lower": {
@@ -23,16 +2381,24 @@
       "ignored": 3,
       "entries": [
         "cl_assets_bundled_arm",
+        "cl_assets_declarations",
         "cl_assets_default_intent",
+        "cl_assets_family_values",
         "cl_assets_file_begin",
         "cl_assets_find",
+        "cl_assets_font_walk",
         "cl_assets_generic",
         "cl_assets_icon_commit",
+        "cl_assets_image_page",
         "cl_assets_manifest",
+        "cl_assets_measure",
+        "cl_assets_plan_family",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
         "cl_assets_stack_step",
+        "cl_assets_syntax_attrs",
         "cl_bundled_outside",
         "cl_family_stacks",
         "cl_font_axes_read",
@@ -40,6 +2406,7 @@
         "cl_font_uses",
         "cl_icon_svg_read",
         "cl_icons_clear",
+        "cl_icons_kept",
         "cl_icons_named",
         "cl_icons_non_apple_targets",
         "cl_icons_read_confined",
@@ -58,31 +2425,41 @@
       "passed": 25,
       "ignored": 0,
       "entries": [
+        "cl_assets_declarations",
         "cl_assets_default_intent",
         "cl_assets_find",
         "cl_assets_generic",
         "cl_assets_manifest",
         "cl_assets_root",
         "cl_assets_sound_step",
+        "cl_assets_syntax_attrs",
         "cl_icons_clear",
+        "cl_icons_kept",
         "cl_images_check_tag"
       ]
     },
     "supplement": {
-      "command": "rustc --edition=2024 runtime.rs with each Cargo artifact set",
-      "observations": 23,
+      "observations": 27,
       "entries": [
         "cl_assets_bundled_arm",
+        "cl_assets_declarations",
         "cl_assets_default_intent",
         "cl_assets_dir",
+        "cl_assets_family_values",
         "cl_assets_file_begin",
         "cl_assets_find",
         "cl_assets_font_error",
         "cl_assets_font_step",
+        "cl_assets_font_walk",
         "cl_assets_generic",
         "cl_assets_home_action",
         "cl_assets_manifest",
+        "cl_assets_measure",
         "cl_assets_origin",
+        "cl_assets_plan_family",
+        "cl_assets_plan_profile",
+        "cl_assets_plan_sound",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
@@ -90,6 +2467,8 @@
         "cl_assets_stack_step",
         "cl_assets_svg_message",
         "cl_assets_svg_phase",
+        "cl_assets_syntax_attrs",
+        "cl_assets_utf8",
         "cl_assets_visit",
         "cl_bundled_check",
         "cl_bundled_raster",
@@ -106,6 +2485,7 @@
         "cl_icons_home_of",
         "cl_icons_home_read",
         "cl_icons_home_svg",
+        "cl_icons_kept",
         "cl_icons_read_confined",
         "cl_icons_shipped",
         "cl_icons_shipped_targets",
@@ -116,28 +2496,176 @@
         "cl_literal_family_arms",
         "cl_replace_family"
       ]
-    }
+    },
+    "private": {
+      "observations": 36,
+      "entries": [
+        "cl_assets_admitted",
+        "cl_assets_append_refused",
+        "cl_assets_dir",
+        "cl_assets_duplicate",
+        "cl_assets_family_values",
+        "cl_assets_find",
+        "cl_assets_font_walk",
+        "cl_assets_icon_commit",
+        "cl_assets_manifest",
+        "cl_assets_measure",
+        "cl_assets_missing",
+        "cl_assets_origin",
+        "cl_assets_resolve",
+        "cl_assets_svg_phase",
+        "cl_assets_symbol_role",
+        "cl_assets_syntax_attrs",
+        "cl_assets_template",
+        "cl_font_use",
+        "cl_font_uses",
+        "cl_icons_clear",
+        "cl_icons_computed",
+        "cl_icons_declare",
+        "cl_icons_described",
+        "cl_icons_form",
+        "cl_icons_is_refused",
+        "cl_icons_kept",
+        "cl_icons_named",
+        "cl_icons_non_apple_targets",
+        "cl_icons_role_or_accessory",
+        "cl_icons_shipped",
+        "cl_icons_shipped_targets",
+        "cl_icons_targets",
+        "cl_icons_used",
+        "cl_icons_without",
+        "cl_literal_family_arms",
+        "cl_replace_family"
+      ]
+    },
+    "refused_bypasses": [
+      "cl_assets_admitted",
+      "cl_assets_append_refused",
+      "cl_assets_bundled_arm",
+      "cl_assets_declarations",
+      "cl_assets_default_intent",
+      "cl_assets_dir",
+      "cl_assets_duplicate",
+      "cl_assets_family_values",
+      "cl_assets_file_begin",
+      "cl_assets_find",
+      "cl_assets_font_error",
+      "cl_assets_font_step",
+      "cl_assets_font_walk",
+      "cl_assets_generic",
+      "cl_assets_home_action",
+      "cl_assets_icon_commit",
+      "cl_assets_image_page",
+      "cl_assets_manifest",
+      "cl_assets_measure",
+      "cl_assets_missing",
+      "cl_assets_origin",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
+      "cl_assets_request",
+      "cl_assets_resolve",
+      "cl_assets_root",
+      "cl_assets_sound_step",
+      "cl_assets_sources",
+      "cl_assets_stack_step",
+      "cl_assets_svg_message",
+      "cl_assets_svg_phase",
+      "cl_assets_symbol_role",
+      "cl_assets_syntax_attrs",
+      "cl_assets_template",
+      "cl_assets_utf8",
+      "cl_assets_visit",
+      "cl_bundled_check",
+      "cl_bundled_outside",
+      "cl_bundled_raster",
+      "cl_color_profile_error",
+      "cl_declare_color_profiles",
+      "cl_declare_fonts",
+      "cl_family_stacks",
+      "cl_font_axes_read",
+      "cl_font_use",
+      "cl_font_uses",
+      "cl_icon_svg_read",
+      "cl_icons_clear",
+      "cl_icons_computed",
+      "cl_icons_declare",
+      "cl_icons_described",
+      "cl_icons_draws",
+      "cl_icons_form",
+      "cl_icons_home_leaves",
+      "cl_icons_home_of",
+      "cl_icons_home_read",
+      "cl_icons_home_svg",
+      "cl_icons_is_refused",
+      "cl_icons_kept",
+      "cl_icons_named",
+      "cl_icons_non_apple_targets",
+      "cl_icons_read_confined",
+      "cl_icons_role_or_accessory",
+      "cl_icons_shipped",
+      "cl_icons_shipped_targets",
+      "cl_icons_targets",
+      "cl_icons_used",
+      "cl_icons_without",
+      "cl_image_svg_paths",
+      "cl_images_check_tag",
+      "cl_images_check_value",
+      "cl_images_hint",
+      "cl_literal_arms",
+      "cl_literal_family_arms",
+      "cl_replace_family",
+      "cl_sounds_parse"
+    ],
+    "refused_corruptions": [
+      "cl_assets_declarations",
+      "cl_assets_family_values",
+      "cl_assets_font_walk",
+      "cl_assets_image_page",
+      "cl_assets_measure",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
+      "cl_assets_sources",
+      "cl_assets_syntax_attrs",
+      "cl_declare_color_profiles",
+      "cl_font_axes_read",
+      "cl_icons_read_confined",
+      "cl_images_check_value",
+      "cl_replace_family"
+    ]
   },
   "rung2": {
-    "commands": [
-      "rustc -O --edition=2024 axes.rs && ./axes",
-      "cargo build --offline --locked --message-format=json -p contract-lower",
-      "rustc --edition=2024 harvest.rs with Cargo artifacts && ./harvest <requests.tsv",
-      "rustc --edition=2024 --test svg.rs with Cargo artifacts && ./svg --nocapture --test-threads=1",
-      "rustc --edition=2024 --test confined.rs && ./confined --nocapture",
-      "laser test suite.lsrk",
-      "laser build suite.lsrk --target=wasm32 --release --lean with each test exported",
-      "node wasm.js 250",
-      "laser test mut.lsrk with independent copies of each changed function and its callers"
-    ],
+    "generated": {
+      "unicode": 1112064,
+      "utf8": 1000000,
+      "axes": 1000000,
+      "wav": 1000000,
+      "raster": 1000000,
+      "paths": 1000000,
+      "family": 1000000,
+      "admitted": 1000000,
+      "disk": 1000000,
+      "icon_svg": 1000000,
+      "hint": 1000000,
+      "tag": 1000000,
+      "value": 1000000,
+      "profile": 1000000,
+      "role": 1000000,
+      "without": 1000000,
+      "form": 1000000,
+      "directory": 1000000
+    },
     "vectors": {
-      "axes": 61,
+      "axes": 65,
       "colorerr": 11,
       "color": 9,
       "fontdecl": 10,
       "sounddecl": 6,
       "hint": 326,
-      "value": 17,
+      "value": 41,
       "tag": 12,
       "missing_case": 18,
       "role": 235,
@@ -146,117 +2674,165 @@
       "form": 2,
       "family": 21,
       "faces": 12,
-      "wav": 93,
+      "wav": 102,
       "raster": 21,
       "path": 48,
-      "svg": 101,
+      "svg": 103,
       "confined": 5
     },
-    "total": 1076,
-    "three_arm": 250,
-    "wasm": 250,
+    "total": 1115,
+    "three_arm": 291,
+    "wasm": 291,
     "refused": [
+      [
+        "font_axes",
+        "if not s.eq_at(at,b\"fvar\"): continue",
+        "if not s.eq_at(at,b\"fvar\"): break",
+        "test_cl_assets_axes_24_fault_0"
+      ],
+      [
+        "bundled",
+        "if size==0:",
+        "if size!=0:",
+        "test_cl_assets_file_text_fault_1"
+      ],
+      [
+        "targets",
+        "event>=16",
+        "false",
+        "test_cl_assets_admitted_depth_fault_2"
+      ],
+      [
+        "images",
+        "kind==1 or kind==2",
+        "kind==1",
+        "test_cl_assets_loading_match_fault_3"
+      ],
+      [
+        "sounds",
+        "size>=s.len-body",
+        "size>s.len-body",
+        "test_cl_assets_wav_48_fault_4"
+      ],
+      [
+        "sounds",
+        "wav[0]>wav[1]*10",
+        "wav[0]>=wav[1]*10",
+        "test_cl_assets_clears_duration_fault_5"
+      ],
+      [
+        "families",
+        "svg_ci(s: trimmed,t: b\"unset\")",
+        "false",
+        "test_cl_assets_clears_duration_fault_6"
+      ],
+      [
+        "icon_svg",
+        "svg_eq(s: tag,t: b\"title\")",
+        "false",
+        "test_cl_assets_svg_1_fault_7"
+      ],
       [
         "publication",
         "if total==0: return 0",
         "if total==0: return 1",
-        "test_cl_assets_commit_fault_0"
+        "test_cl_assets_commit_fault_8"
       ],
       [
         "font_axes",
         "low>high",
         "low>=high",
-        "test_cl_assets_axes_24_fault_1"
+        "test_cl_assets_axes_24_fault_9"
       ],
       [
         "font_axes",
         "if pairs.len<4",
         "if pairs.len<3",
-        "test_cl_assets_short_axes_fault_2"
+        "test_cl_assets_short_axes_fault_10"
       ],
       [
         "font_axes",
         "size<=s.len-start",
         "size<s.len-start",
-        "test_cl_assets_axes_0_fault_3"
+        "test_cl_assets_axes_0_fault_11"
       ],
       [
         "images",
         "b\"loading\"",
         "b\"loadinG\"",
-        "test_cl_assets_hint_16_fault_4"
+        "test_cl_assets_hint_16_fault_12"
       ],
       [
         "color_profile",
         "b\"saturation\"",
         "b\"Saturation\"",
-        "test_cl_assets_color_0_fault_5"
+        "test_cl_assets_profile_pages_fault_13"
       ],
       [
         "bundled",
         "b\"GIF89a\"",
         "b\"GIF89b\"",
-        "test_cl_assets_raster_0_fault_6"
+        "test_cl_assets_raster_0_fault_14"
       ],
       [
         "sounds",
         "rate>96000",
         "rate>=96000",
-        "test_cl_assets_wav_72_fault_7"
+        "test_cl_assets_wav_80_fault_15"
       ],
       [
         "icon_svg",
         "if mixed:",
         "if not mixed:",
-        "test_cl_assets_svg_1_fault_8"
+        "test_cl_assets_svg_1_fault_16"
       ],
       [
         "svg_notes",
         "if id==12:",
         "if id==22:",
-        "test_cl_assets_svg_25_fault_9"
+        "test_cl_assets_svg_27_fault_17"
       ],
       [
         "svg_property",
         "if rule: return svg_ci",
         "if not rule: return svg_ci",
-        "test_cl_assets_svg_13_fault_10"
+        "test_cl_assets_svg_15_fault_18"
       ],
       [
         "confined",
         "suffix.len<6",
         "suffix.len<16",
-        "test_cl_assets_cleanup_fault_11"
+        "test_cl_assets_cleanup_fault_19"
       ],
       [
         "fonts",
         "if overlaps: continue",
         "if not overlaps: continue",
-        "test_cl_assets_faces_0_fault_12"
+        "test_cl_assets_plan_family_fault_20"
       ],
       [
         "families",
         "b\"-apple-system\"",
         "b\"Xapple-system\"",
-        "test_cl_assets_family_0_fault_13"
+        "test_cl_assets_family_0_fault_21"
       ],
       [
         "targets",
         "if svg!=0 and not svg_eq(s: name,t: b\"watchos\")",
         "if svg!=0",
-        "test_cl_assets_draw_8_fault_14"
+        "test_cl_assets_role_and_watch_fault_22"
       ],
       [
         "roles",
         "c==46 or c==95",
         "c==46",
-        "test_cl_assets_role_224_fault_15"
+        "test_cl_assets_role_224_fault_23"
       ],
       [
         "icons",
         "b\"icon|\"",
         "b\"icon!\"",
-        "test_cl_assets_form_0_fault_16"
+        "test_cl_assets_form_0_fault_24"
       ]
     ]
   }

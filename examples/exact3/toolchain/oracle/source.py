@@ -51,16 +51,62 @@ def assemble(root, work, selected=None):
         # The isolated manifest check shares the original target diagnostics.
         selected=set(selected)|{'payload'}
     graph=plan(root,selected)
+    if 'payload' in graph:
+        shutil.copyfile(root/'shared/entries/xtc_entries.lsrk',work/'xtc_entries.lsrk')
+    if 'client' in graph:
+        shutil.copyfile(root/'shared/app/xtc_app.lsrk',work/'xtc_app.lsrk')
+    if 'storage' in graph:
+        shutil.copyfile(root/'shared/places/xtc_places.lsrk',work/'xtc_places.lsrk')
+    if 'transport' in graph:
+        shutil.copyfile(root/'shared/archive/xtc_archive.lsrk',work/'xtc_archive.lsrk')
+        shutil.copyfile(root/'shared/origin/xtc_origin.lsrk',work/'xtc_origin.lsrk')
+        shutil.copyfile(root/'shared/deadline/xtc_deadline.lsrk',work/'xtc_deadline.lsrk')
+        shutil.copyfile(root/'shared/commit/xtc_commit.lsrk',work/'xtc_commit.lsrk')
+    if 'catalog' in graph:
+        shutil.copyfile(root/'shared/verified/xtc_verified.lsrk',work/'xtc_verified.lsrk')
+        shutil.copyfile(root/'shared/signatures/xtc_signatures.lsrk',work/'xtc_signatures.lsrk')
+    if 'origin' in graph:
+        shutil.copyfile(root/'shared/authenticated/xtc_authenticated.lsrk',work/'xtc_authenticated.lsrk')
+        shutil.copyfile(root/'shared/chain/xtc_chain.lsrk',work/'xtc_chain.lsrk')
+        shutil.copyfile(root/'shared/floor/xtc_floor.lsrk',work/'xtc_floor.lsrk')
+        shutil.copyfile(root/'shared/sync/xtc_sync.lsrk',work/'xtc_sync.lsrk')
+        shutil.copyfile(root/'shared/prepared/xtc_prepared.lsrk',work/'xtc_prepared.lsrk')
+    if 'publish' in graph:
+        shutil.copyfile(root/'shared/trustledger/xtc_trustledger.lsrk',work/'xtc_trustledger.lsrk')
+        shutil.copyfile(root/'shared/durable/xtc_durable.lsrk',work/'xtc_durable.lsrk')
+        shutil.copyfile(root/'shared/headlog/xtc_headlog.lsrk',work/'xtc_headlog.lsrk')
+        shutil.copyfile(root/'shared/held/xtc_held.lsrk',work/'xtc_held.lsrk')
+        shutil.copyfile(root/'shared/staged/xtc_staged.lsrk',work/'xtc_staged.lsrk')
+        shutil.copyfile(root/'shared/backup/xtc_backup.lsrk',work/'xtc_backup.lsrk')
+        shutil.copyfile(root/'shared/signer/xtc_signer.lsrk',work/'xtc_signer.lsrk')
+        shutil.copyfile(root/'shared/reader/xtc_reader.lsrk',work/'xtc_reader.lsrk')
+        shutil.copyfile(root/'shared/pages/xtc_pages.lsrk',work/'xtc_pages.lsrk')
+        shutil.copyfile(root/'shared/lease.lsrk',work/'lease.lsrk')
+        shutil.copyfile(root/'shared/checkpoint/xtc_checkpoint.lsrk',work/'xtc_checkpoint.lsrk')
+        shutil.copyfile(root/'shared/paths/paths.lsrk',work/'paths.lsrk')
     if 'archive' in graph:
+        shutil.copyfile(root/'shared/parts/xtc_parts.lsrk',work/'xtc_parts.lsrk')
+        # The public zlib entry expects an exact length. The gzip reader
+        # joins the unchanged private DEFLATE reader to count each member.
+        graph['archive'][:0]=[root/'vendor/asset-bake'/(n+'.lsrk')
+                              for n in ['types','message','inflate','deflate']]
         grants=['sha256','text','paths','codec']
         (work/'gr_windows.lsrk').write_text('from "text.lsrk" import base_compare, base_validate\n'+'\n'.join(
             (root/'vendor/grants'/(name+'.lsrk')).read_text() for name in grants))
+    if 'catalog' in graph and 'client' not in graph and 'transport' not in graph:
+        graph['catalog'].insert(0,root/'transport/wire.lsrk')
+    if 'client' in graph and 'transport' not in graph:
+        # Use exactly the same hex decoder for trust-state hashes.
+        graph['client'].insert(0,root/'transport/wire.lsrk')
     if 'transport' in graph and 'archive' not in graph:
         # The isolated transport check uses the same membership table
         # as the joined library without adding the full installer.
         graph['transport'].insert(0,root/'archive/parts.lsrk')
     for group,files in graph.items():
         for f in files:
+            if group=='catalog' and f.name=='history.lsrk':
+                shutil.copyfile(f,work/'catalog_history.lsrk')
+                continue
             if group=='signing' and f.name=='role_support.lsrk':
                 role=['base/digest','trust/lib','trust/origin','crypto/sha256','trust/parse','trust/serialize','trust/threshold']
                 (work/'trust_role.lsrk').write_text(f.read_text()+'\n'+'\n'.join(
@@ -69,7 +115,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('xtc_entries.lsrk','policy.lsrk','types.lsrk','lease.lsrk','paths.lsrk','xtc_pages.lsrk','xtc_reader.lsrk','xtc_signer.lsrk','xtc_durable.lsrk','xtc_headlog.lsrk','xtc_held.lsrk','xtc_staged.lsrk','xtc_backup.lsrk','xtc_trustledger.lsrk','xtc_authenticated.lsrk','xtc_app.lsrk','xtc_places.lsrk','xtc_checkpoint.lsrk','xtc_prepared.lsrk','xtc_commit.lsrk','xtc_sync.lsrk','xtc_deadline.lsrk','xtc_origin.lsrk','xtc_archive.lsrk','xtc_floor.lsrk','xtc_chain.lsrk','xtc_signatures.lsrk','xtc_verified.lsrk','xtc_parts.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

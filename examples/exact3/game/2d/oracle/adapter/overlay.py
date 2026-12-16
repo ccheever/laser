@@ -63,7 +63,12 @@ def patch(src,constants):
 
 impl Sprite {''',1)
     a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
-    atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
+    # The pinned game workspace turns on overflow checks in release.
+    # rustc 1.100.1 does not support cfg(overflow_checks) on stable.
+    manifest=(src.parents[1]/'Cargo.toml').read_text()
+    release=manifest.split('[profile.release]',1)[1].split('[',1)[0]
+    assert re.search(r'^overflow-checks\s*=\s*true\s*$',release,re.M)
+    atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+'const ATLAS_CHECKED: bool = true;\n'+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()
     shapes.write_text(s[:s.index('impl Shape {')]+(here/'shape.rs').read_text()+
@@ -124,6 +129,10 @@ def integrate(run,work,target,tree):
     patch_examples(src.parent/'examples',native)
     from .negative import check as check_sites
     sites=check_sites(run,work,tree,src)
+    from .encode_flow import check as check_encoding
+    sites.update(check_encoding(run,work,tree/"game/2d/src",src))
+    from .shader_flow import check as check_shader
+    sites.update(check_shader(run,work,src,rlib))
     # The ordinary tests do not force the forgotten-view path. Call its
     # real helper from the extra driver with every slot in the Rust oracle.
     with (src/'hud.rs').open('a') as f:

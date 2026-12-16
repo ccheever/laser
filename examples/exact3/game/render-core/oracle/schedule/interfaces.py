@@ -1,0 +1,132 @@
+"""Benchmarks using the same uninstrumented release harness as the joined frame."""
+import os
+
+
+def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, name, main):
+    source=work/(name+'.rs')
+    source.write_text(main)
+    # rustc drives the two small harnesses outside Cargo. The original
+    # scene's components! uses the crate name in the declaration id.
+    def build(workspace, binary):
+        before=os.environ.get('CARGO_PKG_NAME')
+        try:
+            if name=='payload':
+                os.environ['CARGO_PKG_NAME']='exact-game-render-core'
+            compile_frame(workspace,binary,source)
+        finally:
+            if before is None:
+                os.environ.pop('CARGO_PKG_NAME',None)
+            else:
+                os.environ['CARGO_PKG_NAME']=before
+    flags=os.environ['RUSTFLAGS']
+    try:
+        os.environ['RUSTFLAGS']=flags.removesuffix(' -L'+str(target/'rc-ffi'))
+        build(stock,'ship_'+name)
+    finally:
+        os.environ['RUSTFLAGS']=flags
+    build(overlay,'joined_'+name)
+    print('Interface benchmark',name,flush=True)
+    compare_frames('ship_'+name,'joined_'+name)
+
+
+def deadline(template):
+    # Announce a deadline on every frame, count actual until calls and
+    # ensure no earlier branch bypassed the callback. Time a full frame.
+    return template.replace('struct Shadow;',"""use exact_game_core::Tick;
+use std::{cell::Cell,rc::Rc};
+struct Shadow(Rc<Cell<u32>>);""").replace('r.name("shadowed");','r.name("shadowed"); r.deadline();').replace(
+    '    fn fit(','''    fn until(&self,_:ViewId)->Option<Tick>{
+        self.0.set(self.0.get()+1);
+        Some(Tick(1))
+    }
+    fn fit(''').replace('renderer.add(Shadow);','''let counter=Rc::new(Cell::new(0));
+    renderer.add(Shadow(counter.clone()));''').replace(
+    '        renderer.frame_lit_scheduled', '''        assert!(renderer.wants_frame(&sim,&view));
+        renderer.frame_lit_scheduled''').replace('    println!(','''    assert_eq!(counter.get(),1011);
+    println!(''')
+
+
+def payload(stock):
+    # Use the original game's setup. Benchmark full producer sync, including
+    # a run and a singleton for each gap. Do not time a caught panic.
+    text=(stock/'game/render-core/tests/unit/payload_runs.rs').read_text()
+    scene=text[text.index('use exact_game_core::*;'):text.index('impl Producer for Probe')]
+    return 'use exact_game_render_core::*;\n'+scene+"""
+use std::hint::black_box;
+use std::time::Instant;
+impl Producer for Probe {
+    fn register(&mut self,r:&mut Registrar<'_>){
+        r.name("payload run probe");
+        r.look::<Mark>();
+        r.payload(4);
+        r.pipeline(Pipeline::new(Role::DepthOnly,"unused",&[]));
+    }
+    fn sync(&mut self,c:&Changes<'_>,out:&mut Records<'_>){
+        for _ in c.of::<Mark>(){
+            let mut holes=Vec::with_capacity(self.0);
+            let mut separators=Vec::with_capacity(self.0);
+            let mut high=0;
+            for i in 0..self.0 {
+                let n=(i%4+1) as u32;
+                let run=out.payloads(n);
+                assert_eq!(run.index(),high);
+                holes.push(run);
+                high+=n;
+                let id=out.payload(&[self.1;4]);
+                assert_eq!(id.index(),high);
+                separators.push(id);
+                high+=1;
+            }
+            for id in holes.drain(..){out.free_payload(id)}
+            for i in 0..self.0 {
+                let run=out.payloads((i%4+1) as u32);
+                out.payload_at(run,0,&[self.1;4]);
+                holes.push(run);
+            }
+            for id in holes.into_iter().chain(separators){out.free_payload(id)}
+            let all=out.payloads(high);
+            assert_eq!(all.index(),0);
+            out.free_payload(all);
+            *self.2.borrow_mut()=Ok(());
+        }
+    }
+    fn draw(&self,_:Role,_:&mut Pass<'_>){}
+    fn report(&self,_:&ViewMath,_:&mut Reported<'_>){}
+}
+fn main(){
+    let start=Instant::now();
+    let mut count=0;
+    for i in 0..64 {
+        let result=Rc::new(RefCell::new(Err("no producer sync")));
+        let mut r=Renderer::new(exact_gpu_device::Capabilities::default(),1,1);
+        r.add(Probe(128,black_box(i),result.clone()));
+        let mut sim=Sim::new::<Scene>((),1,Identity::default()).unwrap();
+        r.advance(&mut sim,&mut [],0,&Settings::default());
+        (*result.borrow()).unwrap();
+        count+=1;
+    }
+    println!("{} {count} {} {}",start.elapsed().as_nanos(),count*385,count*448);
+}
+"""
+
+
+def device():
+    return """use exact_gpu_device::{Capabilities,Format};
+use exact_game_render_core::Renderer;
+use std::{hint::black_box,time::Instant};
+fn main(){
+    let mut renderer=Renderer::new(Capabilities::default(),1,1);
+    let mut sum=0u64;
+    let start=Instant::now();
+    for i in 2..=2049 {
+        let format=if i%2==0 {Format::Bgra8Unorm} else {Format::Rgba8Unorm};
+        renderer.rebuild_for(black_box(i),format).unwrap();
+        assert_eq!(renderer.target_format(),format);
+        renderer.rebuild(i-1);
+        let refusal=renderer.rebuild_for(i,format).unwrap_err();
+        sum+=refusal.len() as u64;
+        assert_eq!(renderer.target_format(),format);
+    }
+    println!("{} {sum} 2048 2048",start.elapsed().as_nanos());
+}
+"""

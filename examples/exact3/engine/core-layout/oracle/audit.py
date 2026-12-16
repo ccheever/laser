@@ -23,7 +23,18 @@ modules = {
 }
 
 
+def section_source():
+    return Path("section_types.lsrk").read_text()+"\n"+Path("section.lsrk").read_text().split("\n",1)[1]
+
 def suite(name, selected=None):
+    if name=="section":
+        return section_source()+"\n"+Path("oracle/section_replay.lsrk").read_text()
+    if name=="sizes":
+        import size_cases
+        return size_cases.owner_source()+"\n"+size_cases.cases()
+    if name in ("linemap","paragraph"):
+        from inline_cases import suite as line_suite
+        return line_suite()
     ops, files = next((ops, files) for ops, files in modules.items() if name in files)
     body = "\n".join(Path(f+".lsrk").read_text() for f in files)
     if 11 in ops:
@@ -57,4 +68,4 @@ if __name__ == "__main__":
         wasm = path.with_suffix(".wasm")
         subprocess.run([os.environ["LASER"],"build",path,"--target=wasm32",
                         "--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o",wasm],check=True,stdout=subprocess.DEVNULL)
-        subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=6)
+        subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=180)

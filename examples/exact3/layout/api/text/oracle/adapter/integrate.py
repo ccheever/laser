@@ -10,27 +10,21 @@ def install_lines(src):
     original=path.read_text()
     table=original[original.index("pub(crate) trait LineTable"):original.index("struct Entry {")]
     text=original[:original.index("/// The hash a block")] + table + (FILES/"lines.rs").read_text()
-    text+=original[original.index("/// Opaque session"):]
+    text+=original[original.index("/// Opaque session"):original.index("#[derive(Default)]\npub struct InlineCacheSlot")]
+    assert text.count(", PartialEq, Eq, Hash)]")==4
+    text=text.replace(", PartialEq, Eq, Hash)]",", Eq, Hash)]")
+    text+=original[original.index("#[cfg(test)]"):]
     text=method(text,"bounds",body="bounds(self)")
     text=method(text,"words",body="""let mut dst=[0;6];
         assert!(k::la_text_line_value(1,&glyph_input(self),&mut dst).unwrap()); dst""")
-    text=method(text,"eq",body="""let mut v=[0;20];
-        v[..10].copy_from_slice(&glyph_input(self));v[10..].copy_from_slice(&glyph_input(other));
+    text=method(text,"eq",body="""let mut v=[0;24];
+        v[..12].copy_from_slice(&glyph_input(self));v[12..].copy_from_slice(&glyph_input(other));
         k::la_text_line_value(2,&v,&mut []).unwrap()""")
-    text=text.replace('let table = slot.as_mut()?.as_any_mut().downcast_mut::<T>()?;', '''
-        let present=slot.is_some();
-        let table=slot.as_mut().and_then(|e|e.as_any_mut().downcast_mut::<T>());
-        if !k::la_text_line_value(4,&[present as _, table.is_some() as _,0],&mut []).unwrap(){return None}
-        let table=table.unwrap();''').replace(
-        'let entry = slot.get_or_insert_with', '''
-        let present=slot.is_some();
-        let entry = slot.get_or_insert_with''').replace(
-        'let table = entry\n            .as_any_mut()\n            .downcast_mut::<T>()', '''
-        let result=entry.as_any_mut().downcast_mut::<T>();
-        assert!(k::la_text_line_value(4,&[present as _,result.is_some() as _,1],&mut []).unwrap(),"mismatched inline cache table type");
-        let table=result''').replace(
-        'if let Some(table) = self.0.get_mut().take() {','''if k::la_text_line_value(4,&[self.0.get_mut().is_some() as _,0,2],&mut []).unwrap() {
-            let table=self.0.get_mut().take().unwrap();''')
+    writes="""self.words().hash(hasher);
+        self.source.hash(hasher);
+        self.position.hash(hasher);"""
+    assert text.count(writes)==1
+    text=text.replace(writes,"hash_glyph(self,hasher);")
     assert text.split("#[cfg(test)]")[-1]==original.split("#[cfg(test)]")[-1]
     path.write_text(text)
     (src/"pack.rs").write_text((HERE/"oracle/pack.rs").read_text().replace("use exact_layout::*;","use crate::*;"))
@@ -39,6 +33,7 @@ def install_lines(src):
 def install_shape(src):
     path=src/"shaper.rs"
     text=path.read_text().replace("pub const fn","pub fn")
+    text=text[:text.index("#[derive(Clone)]\nstruct ParagraphBytes")] + text[text.index("impl ShapeParagraph {"):]
     def patch(name,body,owner=""):
         nonlocal text
         text=method(text,name,body=body,start=text.index(owner) if owner else 0)
@@ -59,37 +54,26 @@ def install_shape(src):
     patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
         assert_eq!(d[0],3,"invalid fallback window");
         self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
-    patch("hash","text_k::la_text_defaults(14,0,self.0.hash).unwrap()")
-    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.0.hash,0).unwrap())")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.store.borrow_mut().hash(0).unwrap()).unwrap()")
+    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.hash(),0).unwrap())")
     patch("with_capacity","reserve_paragraph(capacity,false)")
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
     for op,name in enumerate(["as_str","as_ref","deref"],11):
         patch(name,f"paragraph_view(self,{op})")
     patch("ptr_eq","text_k::la_text_defaults(10,alloc::rc::Rc::as_ptr(&self.0) as usize as u64,alloc::rc::Rc::as_ptr(&other.0) as usize as u64).unwrap()!=0")
     patch("push","append(self,ch)")
-    patch("from","paragraph(text,false)")
-    patch("from","paragraph(&text,true)","impl From<String>")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        let a=self.hash();let b=other.hash();
-        call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
-    patch("fmt",'''let cap=self.len()*10+2;index(cap);let mut dst=vec![0;cap];
-        let n=text_k::la_text_call(&[12],self.as_bytes(),&mut [],&mut dst).unwrap();
-        assert_ne!(n,0);f.write_str(core::str::from_utf8(&dst[..n as usize]).unwrap())''')
+    patch("from","paragraph(text)")
+    patch("from","paragraph_owned(text)","impl From<String>")
+    patch("eq","text_k::la_text_pair(16,&[],self.as_bytes(),other.as_bytes(),self.hash(),other.hash(),self.ptr_eq(other)).unwrap()!=0")
+    patch("eq","text_k::la_text_pair(11,&[],self.as_bytes(),other.as_bytes(),0,0,false).unwrap()!=0","impl PartialEq<&str>")
+    patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
     patch("request","request_view(self)")
-    patch("is_valid","call(&encode(5,self),self.paragraph)[0]!=0")
-    patch("accepts",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        for g in &run.glyphs {v.extend(glyph_words(g));}
-        call(&v,self.paragraph)[0]!=0''')
-    patch("accepts_font",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        call(&v,self.paragraph)[1]!=0''')
-    patch("accepts_glyph",'''let mut v=encode(7,self);v.extend([previous.is_some() as _,previous.unwrap_or(0)]);
-        v.extend(glyph_words(glyph));call(&v,self.paragraph)[0]!=0''')
-    for name in ("is_valid","accepts","accepts_font","accepts_glyph"):
-        text=method(text,name,before="if !fits(self){return false}")
+    patch("is_valid","validate(self,5,self.font,&[])")
+    patch("accepts","validate(self,6,run.font,&run.glyphs)")
+    patch("accepts_font","validate(self,6,run.font,&[])")
+    patch("accepts_glyph","accepted(self,glyph,previous)")
     patch("default",'Self{em:f32::from_bits(call(&[3,0,0],"")[12])}',"impl Default for DeterministicShaper")
     for name,body in {
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',
@@ -118,7 +102,7 @@ def suite(work,package,env,label):
 
 def refusals(work,env,label):
     binary=OUT/f"{label}-refusals"
-    extra=["--cfg","overlay",f"-Ldependency={OUT}"] if label=="adapted" else []
+    extra=[f"-Ldependency={OUT}"]
     run("rustc","--test",*rust(work,env,debug=True),*extra, HERE/"oracle/refusals.rs",
         "-o",binary,cwd=RUST,env=env)
     proc=subprocess.run([binary],text=True,stdout=subprocess.PIPE)
@@ -126,15 +110,56 @@ def refusals(work,env,label):
     proc.check_returncode()
     return int(re.search(r"test result: ok. (\d+) passed",proc.stdout)[1])
 
+def probes(work,env,label,link):
+    flags=rust(work,env,debug=True)
+    for name in ("wide","dispatch"):
+        path=OUT/f"{label}-{name}"
+        run("rustc",*flags,*link,HERE/f"oracle/{name}.rs","-o",path,cwd=RUST,env=env)
+        data=run(path)
+        path.with_suffix(".txt").write_text(data)
+        if name=="wide":
+            assert data==(HERE/"oracle/wide.txt").read_text(),label
+            count=sum(not line.startswith("endpoint ") for line in data.splitlines())
+    return [line.split("\t",2) for line in data.splitlines()],count
+
+def routes(work,env,link):
+    stock,n=probes(RUST,os.environ,"stock",link)
+    adapted,m=probes(work,env,"adapted",link)
+    assert n==m and len(stock)==len(adapted)>0
+    def missing(rows):
+        return [name for name,hit,_ in rows if hit!="true"]
+    assert not missing(adapted),missing(adapted)
+    rejected=[]
+    for i,((name,hit,value),(other,_,result)) in enumerate(zip(stock,adapted)):
+        assert hit=="false" and (name,value)==(other,result), (name,value,other,result)
+        # Substitute the real unmodified Rust answer and its execution
+        # trace for each individual operation. The same guard must reject it.
+        mutant=adapted.copy()
+        mutant[i]=stock[i]
+        assert missing(mutant)==[name]
+        # Run the operation again with a bad answer, in isolation.
+        # Prior observations must agree. Any signal or unarmed panic fails.
+        trial=run(OUT/"adapted-dispatch",name).splitlines()
+        observed=[line.split("\t",2) for line in trial]
+        assert len(observed)==i+1 and observed[:-1]==adapted[:i],name
+        assert observed[i][:2]==[name,"true"] and observed[i][2]!=value,("discarded K answer",name)
+        rejected.append(name)
+    print("Rust-only substitutions rejected",len(rejected),flush=True)
+    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=rejected)
+
 def integrated():
     work=mirror("text-ffi")
     src=work/"layout/api/src"
     install_lines(src)
     install_shape(src)
+    # Force Cargo to notice a restored (older mtime) stock file in a reused mirror.
+    for module in ("lines.rs","shaper.rs"):
+        (src/module).touch()
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()
-    flags="\x1f".join(binding())
+    link=binding(trace=True)
+    flags="\x1f".join(link)
     if sys.platform=="darwin":
         # The unchanged paid_by_use test asks for GNU-style nm flags.
         nm=shutil.which("llvm-nm")
@@ -147,7 +172,7 @@ def integrated():
         os.environ["PATH"]=str(tools)+os.pathsep+os.environ["PATH"]
     env={**os.environ,"CARGO_NET_OFFLINE":"true","CARGO_TARGET_DIR":str(OUT/"cargo-k"),
          "CARGO_ENCODED_RUSTFLAGS":flags,"CARGO_ENCODED_RUSTDOCFLAGS":flags}
-    results={}
+    results={"routes":routes(work,env,link)}
     for package in ["exact-layout","exact-text-typeset"]:
         control=suite(RUST,package,{**os.environ,"CARGO_NET_OFFLINE":"true"},"stock")
         adapted=suite(work,package,env,"adapted")
@@ -156,11 +181,17 @@ def integrated():
         results[package]=adapted
     results["stock_refusals"]=refusals(RUST,os.environ,"stock")
     results["adapted_refusals"]=refusals(work,env,"adapted")
-    assert results["stock_refusals"]==3 and results["adapted_refusals"]==4
+    assert results["stock_refusals"]==results["adapted_refusals"]>0
     # Exercise public bodies that the stock suites do not call.
     flags=rust(work,env)
     run("rustc",*flags,f"-Ldependency={OUT}",HERE/"oracle/check.rs","-o",OUT/"adapted",cwd=RUST,env=env)
     data=run(OUT/"adapted")
     assert data==(HERE/"oracle/vectors.jsonl").read_text()
+    for label,opts,build in [("stock",os.environ,rust()),("adapted",env,flags)]:
+        path=OUT/f"{label}-large"
+        run("rustc",*build,f"-Ldependency={OUT}",HERE/"oracle/large.rs","-o",path,cwd=RUST,env=opts)
+        output=run(path)
+        assert output==(HERE/"oracle/large.txt").read_text(),label
+        results[label+"_large"]={k:int(n) for k,n in (line.split() for line in output.splitlines())}
     results["adapted_vectors"]=len(data.splitlines())
     return results

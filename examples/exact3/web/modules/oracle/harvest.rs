@@ -6,13 +6,25 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use url::Url;
 
-struct Delivery { messages: BTreeMap<String, Value> }
-struct Worlds { bundles: BTreeMap<String, Delivery> }
-struct Facts { worlds: Worlds, list_maximum:std::cell::Cell<bool> }
-struct Plan { facts: Facts, plan: exact_plan::Plan }
+struct Delivery {
+    messages: BTreeMap<String, Value>,
+}
+struct Worlds {
+    bundles: BTreeMap<String, Delivery>,
+}
+struct Facts {
+    worlds: Worlds,
+    list_maximum: std::cell::Cell<bool>,
+}
+struct Plan {
+    facts: Facts,
+    plan: exact_plan::Plan,
+}
 impl std::ops::Deref for Plan {
     type Target = exact_plan::Plan;
-    fn deref(&self) -> &Self::Target { &self.plan }
+    fn deref(&self) -> &Self::Target {
+        &self.plan
+    }
 }
 mod resource {
     use super::sanitize;
@@ -20,155 +32,545 @@ mod resource {
 }
 mod message;
 mod runtime;
-mod census { pub struct Census {pub embed:Option<()>,pub fragment:Option<()>} }
+mod census {
+    pub struct Census {
+        pub embed: Option<()>,
+        pub fragment: Option<()>,
+    }
+}
 include!("origin.rs");
+include!("frames.rs");
 use resource::quote;
 include!("shape.rs");
 include!("zero.rs");
 include!("decode.rs");
 mod list_maximum {
-    use super::{Plan,TypesId};
+    use super::{Plan, TypesId};
     include!("limit.rs");
 }
 include!("select.rs");
 
 fn program(doc: &Value) -> Plan {
-    let bundles = doc.as_object().unwrap().iter().map(|(k,v)| {
-        (k.clone(),Delivery { messages: serde_json::from_value(v.clone()).unwrap() })
-    }).collect();
+    let bundles = doc
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| {
+            (
+                k.clone(),
+                Delivery {
+                    messages: serde_json::from_value(v.clone()).unwrap(),
+                },
+            )
+        })
+        .collect();
     let mut plan = exact_plan::Plan::default();
-    for (index, (name, ty)) in [("x",0),("label",2),("nested",4),("payload",6),("<k",1)].iter().enumerate() {
+    for (index, (name, ty)) in [
+        ("x", 0),
+        ("label", 2),
+        ("nested", 4),
+        ("payload", 6),
+        ("<k", 1),
+    ]
+    .iter()
+    .enumerate()
+    {
         plan.strings.push(*name);
-        plan.fields.push(FieldsRow{name:StrId(index as u32),ty:TypesId(*ty)});
+        plan.fields.push(FieldsRow {
+            name: StrId(index as u32),
+            ty: TypesId(*ty),
+        });
     }
     use TypeKind::*;
     for (kind, elem, start, len) in [
-        (Number,None,0,0),(Bool,None,0,0),(String,None,0,0),(Unit,None,0,0),
-        (Option,Some(0),0,0),(List,Some(0),0,0),(Record,None,0,3),
-        (List,Some(6),0,0),(Record,None,3,2),(Option,Some(4),0,0),
-        (Option,None,0,0),(List,None,0,0),(Record,None,0,0),
-        (List,Some(5),0,0),(Record,None,0,1),(Record,None,1,1),
+        (Number, None, 0, 0),
+        (Bool, None, 0, 0),
+        (String, None, 0, 0),
+        (Unit, None, 0, 0),
+        (Option, Some(0), 0, 0),
+        (List, Some(0), 0, 0),
+        (Record, None, 0, 3),
+        (List, Some(6), 0, 0),
+        (Record, None, 3, 2),
+        (Option, Some(4), 0, 0),
+        (Option, None, 0, 0),
+        (List, None, 0, 0),
+        (Record, None, 0, 0),
+        (List, Some(5), 0, 0),
+        (Record, None, 0, 1),
+        (Record, None, 1, 1),
     ] {
-        plan.types.push(TypesRow { kind, elem:elem.map(TypesId), fields:FieldsRange{start,len}, name:StrId(0) });
+        plan.types.push(TypesRow {
+            kind,
+            elem: elem.map(TypesId),
+            fields: FieldsRange { start, len },
+            name: StrId(0),
+        });
     }
-    plan.types.push(TypesRow{kind:Record,elem:None,fields:FieldsRange{start:5,len:2},name:StrId(0)});
-    plan.types.push(TypesRow{kind:String,elem:None,fields:FieldsRange{start:0,len:2},name:StrId(0)});
-    for (name,ty) in [("items",7),("unit",3)] {
-        let index=plan.strings.len();
+    plan.types.push(TypesRow {
+        kind: Record,
+        elem: None,
+        fields: FieldsRange { start: 5, len: 2 },
+        name: StrId(0),
+    });
+    plan.types.push(TypesRow {
+        kind: String,
+        elem: None,
+        fields: FieldsRange { start: 0, len: 2 },
+        name: StrId(0),
+    });
+    for (name, ty) in [("items", 7), ("unit", 3)] {
+        let index = plan.strings.len();
         plan.strings.push(name);
-        plan.fields.push(FieldsRow{name:StrId(index as u32),ty:TypesId(ty)});
+        plan.fields.push(FieldsRow {
+            name: StrId(index as u32),
+            ty: TypesId(ty),
+        });
     }
-    plan.list_maxima=(0..plan.types.len()).map(|i|exact_plan::ListMaximaRow{maximum:if i==7 {3} else {0}}).collect();
-    Plan{facts:Facts{worlds:Worlds{bundles},list_maximum:std::cell::Cell::new(false)},plan}
+    plan.types.push(TypesRow {
+        kind: List,
+        elem: Some(TypesId(18)),
+        fields: FieldsRange { start: 0, len: 0 },
+        name: StrId(0),
+    });
+    plan.list_maxima = (0..plan.types.len())
+        .map(|i| exact_plan::ListMaximaRow {
+            maximum: if i == 7 { 3 } else { 0 },
+        })
+        .collect();
+    Plan {
+        facts: Facts {
+            worlds: Worlds { bundles },
+            list_maximum: std::cell::Cell::new(false),
+        },
+        plan,
+    }
 }
 
 fn send(args: Vec<String>, doc: Value) {
     let plan = program(&doc);
-    let result = message::send(&plan,&args);
-    println!("{}",json!({"op":"send","args":args,"doc":doc.to_string(),"ok":result.is_ok(),"answer":result.unwrap_or_else(|e| e)}));
+    let result = message::send(&plan, &args);
+    println!(
+        "{}",
+        json!({"op":"send","args":args,"doc":doc.to_string(),"ok":result.is_ok(),"answer":result.unwrap_or_else(|e| e)})
+    );
 }
 
 fn main() {
-    let plan=program(&json!({}));
-    let types:Vec<u32>=plan.types.iter().enumerate().flat_map(|(i,r)| [r.kind as u32,r.elem.map_or(u32::MAX, |e|e.0),r.fields.start,r.fields.len,plan.list_maxima[i].maximum]).collect();
-    let fields:Vec<_>=plan.fields.iter().map(|f| (plan.str(f.name),f.ty.0)).collect();
-    println!("{}",json!({"op":"types","types":types,"fields":fields}));
-    for params in [vec![], vec![0,1,2,3,4,5],vec![6,7,8,9,12,13,16,17],vec![10],vec![11]] {
-        let schema=params.iter().map(|&ty|shape(&plan,TypesId(ty),0)).collect::<Result<Vec<_>,_>>();
-        println!("{}",json!({"op":"schema","params":params,"answer":schema.ok().map(|v|json!(v).to_string())}));
-    }
-    for id in [6,8,12,14,15,16] {
-        plan.facts.list_maximum.set(false);
-        let zero=zero_value(&plan,TypesId(id),0).unwrap();
-        let decode=surface_decode(&plan,TypesId(id),"v","hud",0).unwrap();
-        let answer=format!("{{world:{},value:{zero},zero:()=>{zero},decode:v=>{decode},pending:false,failed:false,failure:null,active:null,gate:()=>false}}",quote("world"));
-        println!("{}",json!({"op":"surface","id":id,"answer":answer,"bounded":plan.facts.list_maximum.get()}));
-    }
-    let row=json!({"record":[["nested",{"option":"U64"}],["label",{"str":3}],["x","I16"]]});
-    let data = |id:&str| vec!["\"w\"".into(),"\"go\"".into(),"make(x)".into(),id.to_string()];
-    for (ty,shape) in [
-        (0,json!("F16")), (1,json!("Bool")), (1,json!("U32")), (2,json!("Str")),
-        (2,json!({"str":0})),(2,json!({"str":-1})), (3,json!(null)),
-        (4,json!({"option":"I64"})),(4,json!("U64")), (5,json!({"seq":"F32"})),
-        (5,json!({"array":[3,"U64"]})),(5,json!({"array":[3]})),
-        (6,row.clone()),(6,json!({"record":[]})),(6,json!(false)),(7,json!({"seq":row})),
-        (8,json!({"record":[["<k","Bool"],["payload",row]]})),
-        (8,json!({"record":[["<k","Bool"],["payload",{"record":[["nested",{"option":"Str"}],["label","Str"],["x","U8"]]}]]})),
-        (9,json!(null)),(10,json!(0)),(11,json!({"seq":"U8"})),(11,json!("Str")),
-        (12,json!({"record":[]})),(13,json!({"seq":{"seq":"U16"}})),
-        (14,json!({"record":[["y","U8"]]})), (14,json!({"record":[["x"]]})),
-        (15,json!({"record":[["label","Bool"]]})),(99,json!("U8"))
+    let plan = program(&json!({}));
+    let types: Vec<u32> = plan
+        .types
+        .iter()
+        .enumerate()
+        .flat_map(|(i, r)| {
+            [
+                r.kind as u32,
+                r.elem.map_or(u32::MAX, |e| e.0),
+                r.fields.start,
+                r.fields.len,
+                plan.list_maxima[i].maximum,
+            ]
+        })
+        .collect();
+    let fields: Vec<_> = plan
+        .fields
+        .iter()
+        .map(|f| (plan.str(f.name), f.ty.0))
+        .collect();
+    println!("{}", json!({"op":"types","types":types,"fields":fields}));
+    for params in [
+        vec![],
+        vec![0, 1, 2, 3, 4, 5],
+        vec![6, 7, 8, 9, 12, 13, 16, 17],
+        vec![10],
+        vec![11],
     ] {
-        send(data(&ty.to_string()),json!({"w":{"go":shape}}));
+        let schema = params
+            .iter()
+            .map(|&ty| shape(&plan, TypesId(ty), 0))
+            .collect::<Result<Vec<_>, _>>();
+        println!(
+            "{}",
+            json!({"op":"schema","params":params,"answer":schema.ok().map(|v|json!(v).to_string())})
+        );
     }
-    for tag in ["U8","I8","U16","I16","U32","I32","F32","F64","I64","U64","U128","Bool"] {
-        let mut args=data("+0");
+    for id in [6, 8, 12, 14, 15, 16] {
+        plan.facts.list_maximum.set(false);
+        let zero = zero_value(&plan, TypesId(id), 0).unwrap();
+        let decode = surface_decode(&plan, TypesId(id), "v", "hud", 0).unwrap();
+        let answer=format!("{{world:{},value:{zero},zero:()=>{zero},decode:v=>{decode},pending:false,failed:false,failure:null,active:null,gate:()=>false}}",quote("world"));
+        println!(
+            "{}",
+            json!({"op":"surface","id":id,"answer":answer,"bounded":plan.facts.list_maximum.get()})
+        );
+    }
+    let row = json!({"record":[["nested",{"option":"U64"}],["label",{"str":3}],["x","I16"]]});
+    let data = |id: &str| {
+        vec![
+            "\"w\"".into(),
+            "\"go\"".into(),
+            "make(x)".into(),
+            id.to_string(),
+        ]
+    };
+    for (ty, shape) in [
+        (0, json!("F16")),
+        (1, json!("Bool")),
+        (1, json!("U32")),
+        (2, json!("Str")),
+        (2, json!({"str":0})),
+        (2, json!({"str":-1})),
+        (3, json!(null)),
+        (4, json!({"option":"I64"})),
+        (4, json!("U64")),
+        (5, json!({"seq":"F32"})),
+        (5, json!({"array":[3,"U64"]})),
+        (5, json!({"array":[3]})),
+        (6, row.clone()),
+        (6, json!({"record":[]})),
+        (6, json!(false)),
+        (7, json!({"seq":row})),
+        (8, json!({"record":[["<k","Bool"],["payload",row]]})),
+        (
+            8,
+            json!({"record":[["<k","Bool"],["payload",{"record":[["nested",{"option":"Str"}],["label","Str"],["x","U8"]]}]]}),
+        ),
+        (9, json!(null)),
+        (10, json!(0)),
+        (11, json!({"seq":"U8"})),
+        (11, json!("Str")),
+        (12, json!({"record":[]})),
+        (13, json!({"seq":{"seq":"U16"}})),
+        (14, json!({"record":[["y","U8"]]})),
+        (14, json!({"record":[["x"]]})),
+        (15, json!({"record":[["label","Bool"]]})),
+        (99, json!("U8")),
+    ] {
+        send(data(&ty.to_string()), json!({"w":{"go":shape}}));
+    }
+    for tag in [
+        "U8", "I8", "U16", "I16", "U32", "I32", "F32", "F64", "I64", "U64", "U128", "Bool",
+    ] {
+        let mut args = data("+0");
         args.push("req".into());
-        send(args,json!({"w":{"go":tag}}));
+        send(args, json!({"w":{"go":tag}}));
     }
-    let doc=json!({"w":{"go":"U8"}});
-    send(vec![],doc.clone());
-    send(data("0"),json!({}));
-    send(data("0"),json!({"w":{}}));
-    for id in ["","-1","++0","0 ","4294967295","4294967296","01"] {
-        send(data(id),doc.clone());
-    }
-    for (i,s) in [(0,"w"),(1,"false"),(1,"\"go\" "), (0," \"\\u0077\""),(1,"\"go\"x")] {
-        let mut args=data("0");
-        args[i]=s.into();
-        send(args,doc.clone());
-    }
-    let mut args=data("0");
-    args.extend(["a".into(),"b".into()]);
-    send(args,doc);
-    for source in ["", "http://localhost:80", "http://LOCALHOST:09/x", "http://127.1", "http://127.0.0.1:8000/a",
-                   "http://0177.1", "https://0x7f000001", "http://127.0.0.255:65535", "http://128.0.0.1",
-                   "http://[::1]", "https://domain.test:443/path", "HTTPS://EXAMPLE.ORG:0444?x",
-                   "https://127.0.0.256", "https://foo.13", "https://a.b.", "https://a..b", "http://localhost:65536",
-                   "https://foo_bar", "ftp://localhost", "https://u:p@host", "https://@host", "https://a-1.com",
-                   "https://exa%6dple.com/a", "http://127.1.", "https://exa%mple.test", "https://%2fhost.test",
-                   "https://%40host", "https://a%2eb", "https://:@a.com", "h\nttps:\r//a\tb.com",
-                   "https://12345", "https://0", "https://4294967296", "https://0xffffffff", "https://0.0.0.0.0"] {
-        println!("{}",json!({"op":"origin","source":source,"answer":url_origin(source)}));
-    }
-    for local in [false,true] {
-        let mut answer=select_template(include_str!("modules.js"),"local",local);
-        if local { answer.insert_str(0,&format!("{}\n",sanitize::href_runtime_js(&[]))); }
-        println!("{}",json!({"op":"host","local":local,"answer":answer}));
-    }
-    for routed in [false,true] {
-        let mut loaders=BTreeMap::new();
-        loaders.insert("app".into(),"exact-app-modules/index.js".into());
-        loaders.insert("keyboard".into(),"exact-pkg/keyboard/keyboard.mjs".into());
-        loaders.insert("local/one".into(),format!("exact-pkg/local/one/{}.mjs","0123456789abcdef".repeat(4)));
-        let modules=runtime::Modules{
-            loaders,
-            configs:BTreeMap::from([("app".into(),json!({"x":"</script>"}))]),
-            views:BTreeMap::from([("map-view".into(),("app".into(),"map-view".into()))]),
-            grants:"clipboard.write\nmedia.microphone".into()
-        };
-        let plan=runtime::Plan{facts:runtime::Facts{modules},routes:vec![();routed as usize]};
-        let answer=runtime::runtime(&plan,&census::Census{embed:None,fragment:None});
-        let m=&plan.facts.modules;
-        println!("{}",json!({"op":"runtime","routed":routed,"loaders":m.loaders,"configs":json!(m.configs).to_string(),
-                               "views":json!(m.views).to_string(),"grants":m.grants,"answer":answer}));
-    }
-    for mask in [0,1,2,4,8,16,32,63] {
-        let mut js=include_str!("world-mount.js").to_string();
-        for (bit,flag) in ["metrics","scale","shortcuts","late","frames","send"].iter().enumerate() {
-            js=select_template(&js,flag,mask&(1<<bit)!=0);
+    let mut deep = json!("U8");
+    for i in 1..=65 {
+        deep = json!({"seq":deep});
+        if i >= 64 {
+            send(data("18"), json!({"w":{"go":deep}}));
         }
-        if mask&32!=0 { js.push_str(include_str!("world-send.js")); }
-        let answer:String=js.lines().map(str::trim).collect();
-        println!("{}",json!({"op":"mount","mask":mask,"answer":answer}));
     }
-    for cursor in [false,true] {
-        let src=select_template(include_str!("world.js"),"bundle",false);
-        let answer:String=select_template(&src,"cursor",cursor).lines().map(str::trim).collect();
-        println!("{}",json!({"op":"world","cursor":cursor,"answer":answer}));
+    let doc = json!({"w":{"go":"U8"}});
+    send(vec![], doc.clone());
+    send(data("0"), json!({}));
+    send(data("0"), json!({"w":{}}));
+    for id in ["", "-1", "++0", "0 ", "4294967295", "4294967296", "01"] {
+        send(data(id), doc.clone());
     }
-    println!("{}",json!({"op":"asset","answer":include_str!("preview.js")}));
-    let files=BTreeMap::from([("embed.mjs".to_string(),b"export { mount } from './chunks/game.mjs'".to_vec()),
-        ("chunks/game.mjs".to_string(),b"first".to_vec()),("bridge.json".to_string(),br#"{"files":["embed.mjs","chunks/game.mjs","bridge.json"]}"#.to_vec())]);
-    println!("{}",json!({"op":"digest","files":files,"answer":witness::canonical_artifact_digest(&files)}));
+    for (i, s) in [
+        (0, "w"),
+        (1, "false"),
+        (1, "\"go\" "),
+        (0, " \"\\u0077\""),
+        (1, "\"go\"x"),
+    ] {
+        let mut args = data("0");
+        args[i] = s.into();
+        send(args, doc.clone());
+    }
+    let mut args = data("0");
+    args.extend(["a".into(), "b".into()]);
+    send(args, doc);
+    for source in [
+        "",
+        "http://localhost:80",
+        "http://LOCALHOST:09/x",
+        "http://127.1",
+        "http://127.0.0.1:8000/a",
+        "http://0177.1",
+        "https://0x7f000001",
+        "http://127.0.0.255:65535",
+        "http://128.0.0.1",
+        "http://[::1]",
+        "https://domain.test:443/path",
+        "HTTPS://EXAMPLE.ORG:0444?x",
+        "https://127.0.0.256",
+        "https://foo.13",
+        "https://a.b.",
+        "https://a..b",
+        "http://localhost:65536",
+        "https://foo_bar",
+        "ftp://localhost",
+        "https://u:p@host",
+        "https://@host",
+        "https://a-1.com",
+        "https://exa%6dple.com/a",
+        "http://127.1.",
+        "https://exa%mple.test",
+        "https://%2fhost.test",
+        "https://%40host",
+        "https://a%2eb",
+        "https://:@a.com",
+        "h\nttps:\r//a\tb.com",
+        "https://12345",
+        "https://bücher.example",
+        "https://b%C3%BCcher.example",
+        "https://東京.example",
+        "https://a。example",
+        "https://xn--bcher-kva.example",
+        "https://xn--",
+        "https://xn--a.example",
+        "https://a..example",
+        "https://¾localhost/foo?x#y",
+        "https://é.x",
+        "https://😀.test",
+        "https://0",
+        "https://4294967296",
+        "https://0xffffffff",
+        "https://0.0.0.0.0",
+    ] {
+        println!(
+            "{}",
+            json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
+    for doc in [
+        json!({}),
+        json!({"origin":null}),
+        json!({"origins":[]}),
+        json!({"origins":false}),
+        json!({"origins":["https://x","https://x","http://localhost"]}),
+        json!({"origin":"https://x","origins":["https://x"]}),
+        json!({"origin":"https://x"}),
+        json!({"origin":"https://X"}),
+        json!({"origin":"https://x/a"}),
+        json!({"origins":[false]}),
+        json!({"origin":"http://127.0.0.1:8080"}),
+        json!({"origin":"http://example.org"}),
+    ] {
+        let (form, entries): (u8, &[Value]) = match (doc.get("origin"), doc.get("origins")) {
+            (Some(v), None) => (1, std::slice::from_ref(v)),
+            (None, Some(Value::Array(v))) => (2, v),
+            _ => (3, &[]),
+        };
+        let entries: Vec<_> = entries.iter().map(|v| v.as_str().unwrap_or("")).collect();
+        let answer = match declared_origins(&doc) {
+            Ok(_) => 0,
+            Err(s) if s.starts_with("Set exactly") => -5,
+            Err(_) => -6,
+        };
+        println!(
+            "{}",
+            json!({"op":"policy","form":form,"entries":entries,"answer":answer})
+        );
+    }
+    for live in [false, true] {
+        for bound in [false, true] {
+            for count in [0, 1, 3] {
+                let mut entries = vec!["https://z", "http://localhost", "https://z"];
+                entries.truncate(count);
+                entries.extend(["https://a", "https://z"]);
+                let mut origins: BTreeSet<_> =
+                    entries[..count].iter().map(|s| s.to_string()).collect();
+                if bound {
+                    origins.extend(entries[count..].iter().map(|s| s.to_string()));
+                }
+                let mut assets = BTreeMap::new();
+                let answer = Previews { origins, live }.document_head(&mut assets);
+                assert_eq!(
+                    assets.contains_key("exact-preview.mjs"),
+                    live && !answer.is_empty()
+                );
+                println!(
+                    "{}",
+                    json!({"op":"head","live":live,"bound":bound,"literals":count,"entries":entries,"answer":answer})
+                );
+            }
+        }
+    }
+    for local in [false, true] {
+        let mut answer = select_template(include_str!("modules.js"), "local", local);
+        if local {
+            answer.insert_str(0, &format!("{}\n", sanitize::href_runtime_js(&[])));
+        }
+        println!("{}", json!({"op":"host","local":local,"answer":answer}));
+    }
+    for routed in [false, true] {
+        let mut loaders = BTreeMap::new();
+        loaders.insert("app".into(), "exact-app-modules/index.js".into());
+        loaders.insert("keyboard".into(), "exact-pkg/keyboard/keyboard.mjs".into());
+        loaders.insert(
+            "local/one".into(),
+            format!("exact-pkg/local/one/{}.mjs", "0123456789abcdef".repeat(4)),
+        );
+        let modules = runtime::Modules {
+            loaders,
+            configs: BTreeMap::from([("app".into(), json!({"x":"</script>"}))]),
+            views: BTreeMap::from([("map-view".into(), ("app".into(), "map-view".into()))]),
+            grants: "clipboard.write\nmedia.microphone".into(),
+        };
+        let plan = runtime::Plan {
+            facts: runtime::Facts { modules },
+            routes: vec![(); routed as usize],
+        };
+        let answer = runtime::runtime(
+            &plan,
+            &census::Census {
+                embed: None,
+                fragment: None,
+            },
+        );
+        let m = &plan.facts.modules;
+        println!(
+            "{}",
+            json!({"op":"runtime","routed":routed,"loaders":m.loaders,"configs":json!(m.configs).to_string(),
+                               "views":json!(m.views).to_string(),"grants":m.grants,"answer":answer})
+        );
+    }
+    for mask in [0, 1, 2, 4, 8, 16, 32, 63] {
+        let mut js = include_str!("world-mount.js").to_string();
+        for (bit, flag) in ["metrics", "scale", "shortcuts", "late", "frames", "send"]
+            .iter()
+            .enumerate()
+        {
+            js = select_template(&js, flag, mask & (1 << bit) != 0);
+        }
+        if mask & 32 != 0 {
+            js.push_str(include_str!("world-send.js"));
+        }
+        let answer: String = js.lines().map(str::trim).collect();
+        println!("{}", json!({"op":"mount","mask":mask,"answer":answer}));
+    }
+    for cursor in [false, true] {
+        let src = select_template(include_str!("world.js"), "bundle", false);
+        let answer: String = select_template(&src, "cursor", cursor)
+            .lines()
+            .map(str::trim)
+            .collect();
+        println!("{}", json!({"op":"world","cursor":cursor,"answer":answer}));
+    }
+    println!(
+        "{}",
+        json!({"op":"asset","answer":include_str!("preview.js")})
+    );
+    let files = BTreeMap::from([
+        (
+            "embed.mjs".to_string(),
+            b"export { mount } from './chunks/game.mjs'".to_vec(),
+        ),
+        ("chunks/game.mjs".to_string(), b"first".to_vec()),
+        (
+            "bridge.json".to_string(),
+            br#"{"files":["embed.mjs","chunks/game.mjs","bridge.json"]}"#.to_vec(),
+        ),
+    ]);
+    println!(
+        "{}",
+        json!({"op":"digest","files":files,"answer":witness::canonical_artifact_digest(&files)})
+    );
+
+    // Audit controls. Use an empty Record so a dropped array check can change
+    // the diagnostic even when there are no fields to project.
+    for shape in [
+        json!({}),
+        json!([]),
+        json!(null),
+        json!(0),
+        json!("x"),
+        json!([["x", "U8"]]),
+    ] {
+        send(data("12"), json!({"w":{"go":{"record":shape}}}));
+    }
+    for pad in [" ", "\t", "\n", "\r", "\t\n\r ", "\u{b}", "\u{0}"] {
+        for which in 0..2 {
+            let mut args = data("0");
+            args[which] = format!("{pad}{}{pad}", args[which]);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for id in ["0", "1", "12", "invalid", "4294967296"] {
+        for n in 4..=6 {
+            let mut args = data(id);
+            args.extend(["req".into(), "extra".into()]);
+            args.truncate(n);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for source in [
+        "https://مثال.example",
+        "https://हिन्दी.example",
+        "https://عربي.example",
+        "https://नमस्ते.example",
+        "https://مثال1.example",
+        "https://اa.example",
+        "https://aا.example",
+        "https://िह.example",
+        "https://1.مثال.example",
+        "https://क.example",
+        "https://हिन्दी.भारत",
+        "https://مثال.عربي",
+        "https://xn--z.example",
+        "https://ا-.example",
+        "https://ءa.example",
+        "https://¤.example",
+        "https://08",
+        "https://07",
+        "https://127.0.08.1",
+        "https://127.0.07.1",
+        // Credentials: only an empty username and no password pass.
+        "https://@a.test",
+        "https://:@a.test",
+        "https://u@a.test",
+        "https://:p@a.test",
+        "https://u:@a.test",
+        "https://::@a.test",
+        "https://@@a.test",
+        "https://a.test/x@y",
+        "https://a.test\\x@y",
+        "https://a.test?x@y",
+        "https://a.test#x@y",
+        "https:@a.test",
+        "https:///:@a.test",
+        // Loopback: HTTP needs localhost or an address in 127/8.
+        "http://localhost",
+        "http://LOCALHOST:80",
+        "http://localhost:81",
+        "http://localhost.test",
+        "http://xlocalhost",
+        "http://127.0.0.1",
+        "http://127.255.255.255:8080",
+        "http://126.255.255.255",
+        "http://128.0.0.1",
+        "http://2130706433",
+        "http://0x7f.1",
+        "http://1.127.0.0",
+        "http://a.test",
+        "https://1.2.3.4:443",
+        "https://1.2.3.4:444",
+        // DNS labels after the URL parser.
+        "https://a_b.test",
+        "https://a-b.test",
+        "https://a.test.",
+        "https://a..test",
+        "https://[::1]",
+        "https://xn--mgbh0fb.example",
+        "https://XN--MGBH0FB.EXAMPLE",
+        "https://a\u{200d}b.test",
+        "https://\u{915}\u{94d}\u{200d}.test",
+        "https://\u{627}\u{200c}\u{628}.test",
+        "https://\u{301}a.test",
+        "https://\u{fdfa}.test",
+        "https://\u{ff21}\u{ff0e}\u{ff42}",
+        "https://a\u{ad}b.test",
+        "https://\u{5d0}1.test",
+        "https://1\u{5d0}.test",
+        "https://\u{5d0}\u{661}\u{6f1}.test",
+    ] {
+        println!(
+            "{}",
+            json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
 }

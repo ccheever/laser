@@ -52,7 +52,10 @@ def install(d):
                 _=>unreachable!(),
             }
         }''')
-    replace(f,'call.capability.generation == generation','ad_bindings::ad_take(call.capability.generation,generation).unwrap()')
+    change(f,'        let mut calls = std::mem::take(&mut self.calls);','\n    }',
+           '        select_current(std::mem::take(&mut self.calls),generation,|c|c.capability.generation)')
+    with f.open('a') as output:
+        output.write('\n'+Path(__file__).with_name('filter.inc').read_text())
     replace(f,'match (held, reply) {','match ad_bindings::ad_deliver(held.is_ok(),held==Err(Unheld::Busy),reply.is_some()).unwrap() {')
     replace(f,'(Ok(()), _) => {','1 => {')
     replace(f,'(Err(Unheld::Busy), Some(reply)) => {','2 => {let reply=reply.unwrap();')
@@ -145,24 +148,23 @@ def install(d):
             return
         }''')
 
-    # Login and revision stamps are one K-owned array. DoorCapability
+    # The login, revisions and contention bit share one K record. DoorCapability
     # retains its own publicly borrowed login field.
-    change(f,"    /// The committed login generation the shown engine opened under.", "    /// The last read of the record", "    pub(crate) stamp: [u64;3],")
-    replace(f,'let verified = controller.committed();','''let mut stamp=[0;3];
-        assert_eq!(ad_bindings::ad_revision(&mut stamp,0,controller.committed(),true,false).unwrap(),1);''')
+    change(f,"    /// The committed login generation the shown engine opened under.", "    /// The last read of the record", "    pub(crate) stamp: ad_bindings::AdRevision,")
+    replace(f,'let verified = controller.committed();','''let mut stamp=ad_bindings::AdRevision::default();
+        assert_eq!(ad_bindings::ad_observe(&mut stamp,0,controller.committed(),true,false).unwrap(),1);''')
     replace(f,'            verified,\n            opened: verified,','            stamp,')
     replace(f,'            login: 0,','')
-    change(f,'        self.contended = moved ==', '        moved\n','''        let result=ad_bindings::ad_revision(&mut self.stamp,1,self.controller.committed(),
+    change(f,'        self.contended = moved ==', '        moved\n','''        let result=ad_bindings::ad_observe(&mut self.stamp,1,self.controller.committed(),
             moved.is_ok(),moved==Err(AuthError::StorageBusy)).unwrap();
-        assert_ne!(result,0);
-        self.contended=result==2;''')
+        assert_ne!(result,0);''')
     replace(f,'(self.login, self.opened) = (snapshot.generation, self.verified);',
-        'assert_eq!(ad_bindings::ad_revision(&mut self.stamp,2,snapshot.generation,true,false).unwrap(),1);')
+        'assert_eq!(ad_bindings::ad_observe(&mut self.stamp,2,snapshot.generation,true,false).unwrap(),1);')
     code=f.read_text()
     at=code.index('impl<\'a, B: LeasedBackend')
     import re
-    code=code[:at]+re.sub(r'\bself\.login\b','self.stamp[0]',code[at:])
-    f.write_text(code.replace('self.verified','self.stamp[1]').replace('self.opened','self.stamp[2]'))
+    code=code[:at]+re.sub(r'\bself\.login\b','self.stamp.login',code[at:])
+    f.write_text(code.replace('self.verified','self.stamp.verified').replace('self.opened','self.stamp.opened'))
     replace(f,'if self.contended {\n            return Vec::new();','if !ad_bindings::ad_drain(self.contended,self.calls.len().try_into().unwrap()).unwrap() {\n            return Vec::new();')
     replace(f,'if self.contended {\n            self.replies.push','if ad_bindings::ad_reply(0,self.contended,false).unwrap()==1 {\n            self.replies.push')
     replace(f,'if !self.is_live(capability) {','if ad_bindings::ad_reply(2,self.is_live(capability),false).unwrap()!=4 {')
@@ -332,3 +334,7 @@ def install(d):
                 _=>unreachable!()
             }
         }''')
+
+    replace(f,'    pub(crate) contended: bool,','')
+    replace(f,'            contended: false,','')
+    f.write_text(f.read_text().replace('self.contended = true;', 'assert_eq!(ad_bindings::ad_observe(&mut self.stamp,1,0,false,true).unwrap(),2);').replace('self.contended','self.stamp.busy'))

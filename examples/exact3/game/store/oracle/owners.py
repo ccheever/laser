@@ -86,7 +86,11 @@ def assemble(group, raw, vectors):
         tests += '\n' + (here/'counts.lsrk').read_text()
         tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
     binding = 'directory_owner.lsrk' if group == 'slots' else 'owner.lsrk'
-    owner = src+'\n'+(folder/binding).read_text()
+    owner = src+'\n'
+    if group == 'ties':
+        from records import declarations
+        owner += declarations()['GsColumnCounters'][0]+'\n'
+    owner += (folder/binding).read_text()
     return name, unit, dest, info, tests, src, owner
 
 
@@ -134,12 +138,10 @@ def check_owner(group, work, run, verify, digest):
     lean = build['lean_ir']
     info['native'] = dict(approved=lean['approved'], residual=lean['total']-lean['approved'])
     info['wasm32'] = verify(suite,'wasm32')
-    try:
-        run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', work/(group+'.wasm'))
-    except RuntimeError as error:
-        if 'LaserArena' not in str(error) or 'wasm32 clang failed' not in str(error):
-            raise
-        info['wasm32']['blocked'] = '\n'.join(str(error).splitlines()[:5])
+    module = work/(group+'.wasm')
+    run(laser, 'build', suite, '--target=wasm32', '--release', '--lean', '-o', module)
+    info['wasm_tests'] = int(run('node', 'oracle/wasm.js', module))
+    assert info['wasm_tests'] == info['tests']
     code, cases = bounded(group, src, tests)
     borrowed = work/('bounded_'+group+'.lsrk')
     borrowed.write_text(code+'\n'+cases)

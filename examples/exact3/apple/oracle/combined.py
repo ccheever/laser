@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import records
+import baseline, records, seams, storage, session_providers
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -34,6 +34,7 @@ def inventory():
         groups=list(csv.DictReader(fp,delimiter='\t'))
     rungs=Counter()
     statuses=Counter()
+    lines=Counter()
     missing=[]
     for spec in groups:
         name=spec['group']
@@ -47,10 +48,16 @@ def inventory():
                     if path not in expected or path in found:
                         raise ValueError(f'{name} has an unassigned or duplicate coverage row for {path}')
                     found.add(path)
+                    if not group_build:
+                        count=len((Path(os.environ['RUST_TREE'])/path).read_bytes().splitlines())
+                        if count!=int(entry['rust_lines']): raise ValueError(f'{path}: Rust line count changed')
+                    lines[entry['rung']]+=int(entry['rust_lines'])
                     rungs[entry['rung']]+=1
                     statuses[entry['status']]+=1
         missing.extend(sorted(expected-found))
+    if missing: failed.append('coverage')
     return dict(recorded=sum(statuses.values()),by_status=dict(statuses),by_rung=dict(rungs),
+                rust_lines_by_rung=dict(lines),
                 unreported=missing)
 
 def archives():
@@ -98,20 +105,75 @@ def run_group(name):
             failed.append(name)
             return
         cwd=project(name)
+        # A copied report from another machine is never evidence of this run.
+        if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
+        if name=='gestures' and not group_build:
+            # Extend the isolated replay before fingerprinting. Keep the
+            # group's own tests, Rust vectors and K implementation intact.
+            guards=(root/'oracle/gesture_boundaries.lsrk').read_text()
+            with (cwd/'oracle/boundary.lsrk').open('a') as f: f.write(guards)
+            with (cwd/'oracle/wasm.mjs').open('a') as f:
+                f.write((root/'oracle/gesture_memory.mjs').read_text())
+            state['lead_boundaries']=guards.count('pub fn test_gesture_')
+            state['lead_wasm_controls']=['normal append','allocation failure and retry']
+            state['mutation_source']=seams.gesture_sample(cwd)
+            env.setdefault('GESTURE_MUTATION_JOBS','2')
+            # The wrapper supplies laser_motion via --extern outside Cargo's
+            # dependency graph. Refresh its direct consumer on a warm run.
+            base=target/'apple-gestures'
+            if (base/'integrated/Cargo.toml').is_file() and (base/'native-target').is_dir():
+                import fcntl
+                with (base/'suite.lock').open('a') as lock:
+                    fcntl.flock(lock,fcntl.LOCK_EX)
+                    subprocess.run(['cargo','clean','--offline','--locked','--target-dir',
+                                    base/'native-target','-p','exact-motion'],cwd=base/'integrated',check=True)
+                state['refreshed_native_dependency']='exact-motion'
+        if name=='gestures' and sys.platform=='darwin':
+            # ld64.lld cannot parse the installed SDK's arm64e.x1 targets.
+            env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+            state['test_linker']='Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld'
         env['TMPDIR']=str(work/name)
         (work/name).mkdir(exist_ok=True)
         args=['bash','./check.sh',*(['build'] if group_build else [])]
         before=archives()
+    receipt=cwd/'evidence.json'
+    previous=receipt.stat().st_mtime_ns if receipt.exists() else None
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
     state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
-    if not mode and (not result.returncode or name=='lead') and (cwd/'evidence.json').exists():
-        data=json.loads((cwd/'evidence.json').read_text())
-        if name in ('lead','snapshot') or (root/name/'oracle/unit.py').exists():
-            assert data['compiler']==report['compiler'] and data['rust_pin']==report['rust_pin']
-            state['verified_pin']=data['compiler']
-        if name=='snapshot' or (root/name/'oracle/unit.py').exists():
-            shutil.copyfile(cwd/'evidence.json',root/name/'evidence.json')
+    if not mode:
+        if not receipt.is_file() or previous==receipt.stat().st_mtime_ns:
+            raise RuntimeError(f'{name} did not publish a fresh report')
+        data=json.loads(receipt.read_text())
+        compiler=data.get('compiler_pin') if name=='gestures' else data.get('compiler')
+        assert compiler==report['compiler'] and data['rust_pin']==report['rust_pin'], name
+        state['verified_pin']=compiler
+        if name=='gestures':
+            # Preserve the other lane's ledger and report. Capture our own
+            # observations, including a failed unfiltered suite.
+            replay=data.get('rung2',{})
+            state['build']=data.get('rung1')
+            state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows','skip_adapter','generated')}
+            state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
+            state['mutation_provenance']=replay.get('mutation_provenance',{})
+            state['shared']=data.get('shared',{})
+            expected=state['mutation_source']
+            assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
+            state['nonrefused']=[]
+            for stem, count in state['mutations'].items():
+                meta=state['mutation_provenance'][stem]
+                assert meta['pin']==report['compiler']
+                assert count==meta['limit']==expected['limit'] and meta['seed']==expected['seed']
+                state['nonrefused'].extend(row for row in replay['mutations'][stem][1:] if row.split('\t')[5]!='refused')
+            if state['nonrefused']: failed.append(name)
+            state['integration']=data.get('rung3')
+            state['failures']=data.get('failures',[])
+        elif name!='lead':
+            # Staffing changes must neither drop an adapter nor edit its owner's checkout.
+            shutil.copyfile(cwd/'evidence.json',work/name/'evidence.json')
+            state['observations']={key:data[key] for key in (
+                'vectors','wasm','native','lean','bypass','bypasses','seeds','generated',
+                'controller','differential','rung3') if key in data}
 
     if result.returncode: failed.append(name)
     if name=='lead':
@@ -156,9 +218,18 @@ int main(void) {
     subprocess.run([work/'joined'],check=True,cwd=work)
     report['link']['smoke']='passed'
 
+def compiler_identity():
+    # A coordinated rollout can replace the installed executable during a
+    # long Cargo build. Do not publish a mixed run under the original pin.
+    version=subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()
+    if 'git='+report['compiler'] not in version.split():
+        raise RuntimeError(f"compiler changed since sourcing the environment: {version}")
+    return version
+
 def main():
     if mode and mode not in (['build'],['differential']):
         return subprocess.call([sys.executable,'-B','oracle/check.py',*mode])
+    report["compiler_identity"]=compiler_identity()
     for name in groups():
         try: run_group(name)
         except Exception as error:
@@ -171,18 +242,39 @@ def main():
     except Exception as error:
         failed.append('imports')
         print(error,file=sys.stderr)
+    try:
+        report['shared']=seams.check()
+        if group_build:
+            clients=work/'shared-clients'
+            clients.mkdir(exist_ok=True)
+            shutil.copyfile(root/'types.lsrk',clients/'types.lsrk')
+            report['joined_clients']=storage.together(root,clients)
+            report['provider_clients']=session_providers.check(work/'provider-clients','build')
+    except Exception as error:
+        print('Shared Apple interfaces:',repr(error),file=sys.stderr)
+        failed.append('shared')
     try: link()
     except Exception as error:
         failed.append('link')
         print(error,file=sys.stderr)
+    if not mode and (root/'gestures/oracle/suite.py').is_file():
+        dest=work/'native/evidence.json'
+        dest.unlink(missing_ok=True)
+        result=subprocess.run([sys.executable,'-B','oracle/joint.py'],cwd=root)
+        if dest.is_file(): report['native']=json.loads(dest.read_text())
+        if result.returncode or not dest.is_file(): failed.append('native')
     try: report['coverage']=inventory()
     except Exception as error:
         failed.append('coverage')
         print(error,file=sys.stderr)
+    if compiler_identity()!=report['compiler_identity']:
+        raise RuntimeError('compiler changed during the Apple run')
     report['failed']=sorted(set(failed))
+    status=int(bool(failed)) if mode else baseline.classify(report,root)
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'
     dest.write_text(json.dumps(report,indent=2)+'\n')
     print('Joined',len(libraries),'archives. Failed:',report['failed'],flush=True)
-    return int(bool(failed))
+    if not mode: print('Comparison:', report['comparison'],flush=True)
+    return status
 
 if __name__=='__main__': sys.exit(main())

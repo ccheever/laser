@@ -3,7 +3,10 @@
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
 the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead writes checks/, sources/, editing/ and the crate entry points.
+evidence and notes. The lead currently writes editing/, shared/ and the crate entry points.
+Checks, sources and jobs are ready for new writers. Keep their existing
+directories and continue from their published coverage and adapters.
+GROUPS.tsv determines ownership as more groups start.
 The sibling crates api/, host/, ios/ and verify/ are separate assignments.
 Never take over a path from another row. Each coverage row belongs only
 to its own group. Treat cfg(test) children under origin_tests and
@@ -11,12 +14,16 @@ state_tests as Rust tests even where the inventory labels them src.
 
 ## Frozen calls
 
-Use [types.lsrk](types.lsrk) unchanged. It alone declares shared records
-and tagged alternatives. Private state and checked constructors stay
+Use [types.lsrk](types.lsrk) unchanged for the original 49 descriptors.
+The lead publishes additional storage and operations in [shared](shared).
+See [the stable interface](EXPORTS.md) for each defining file.
+Keep one copy of each required module next to types.lsrk in scratch.
+A new layout needs a new name. The lead tracks the dependency and
+waiting paths in [SEAMS.tsv](SEAMS.tsv) and [NEEDS.md](NEEDS.md). Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. With compiler update 5, every one
+`from "types.lsrk" import SesAsked`. With compiler update 6, every one
 of the 49 published records can travel by value across native and
 wasm32 module calls. The generated Rust interface borrows 27 of the
 arguments and takes 22 by value. Follow the generated signature for
@@ -24,6 +31,13 @@ each type. A group can import the same type as its caller. The test
 in oracle/records.py constructs every field, relays the whole record
 through another file and checks every returned field on each target.
 No shared record requires a source join. Keep the published layouts.
+Update 6 also accepts single boolean fields and nested public records.
+Import each referenced inner type directly from its defining file.
+For record slices all fields must still be numeric, including nested
+ones. The existing integer flags remain unchanged. As of update 7,
+a consumer can create an imported numeric row locally with fixed_new
+and lend the array directly with as_mut_slice(). The large path index
+still uses a caller loan. A K arena serves the growing capture.
 
 ## Joined build
 
@@ -50,14 +64,16 @@ copied recursively into scratch with file-local imports. A conflicting
 provider with the same basename fails the build. Imports of another
 file in the same sources.order and cross-group imports resolved in the
 root module are omitted there. Entries under vendor/ normally
-remain separate providers. A private helper, sum, owner or compound
-record that crosses a file boundary needs a local join. Plan's
+remain separate providers. A private helper, private sum or owner
+implementation that crosses a file boundary needs a local join. Plan's
 certify no_alloc also requires the body of base_validate in scope.
-In the six-group build, first verify all matching provider bytes.
+In the seven-group build, first verify all matching provider bytes.
 Inline the shared base files once in field, text, radix, number, pull,
 JSON, ignore and digest order. Bring the common syntax closure into
 the root before its raw lexer, then use the observation and Plan files
 in waits/sources.order. Include the Studio board table ahead of archive.
+Place jobs between carriers and editing. Its paint and handle files
+use a private byte-copy routine and the common number and text providers.
 Translate two-space indentation to tabs only in scratch. The shared
 session records remain imports. See BLOCKERS.md for the reduced case. If
 a provider requires an unusual assembly step, document its files and
@@ -118,3 +134,15 @@ the result or first error in the issuing owner. Charge attempted steps
 even on later refusal. Only the published prefix survives a retry.
 A trap loses the exact charge. Discard unpublished work, preserve
 external commits and close resources without reissuing completed work.
+
+## Shared owners on update 6
+
+Keep [types.lsrk](types.lsrk) as the sole definition of the original
+49 descriptors. Import the additional owners directly from their
+defining modules in [shared](shared). Never redeclare an existing
+descriptor. See [exports](EXPORTS.md) for layouts and lifetime rules.
+The root stages each shared provider once, checks any repeated bytes
+and imports only the production calls in the library. The test consumer
+imports the complete interface separately. Use `./check.sh shared` for
+a fast cross-file check and the root check for the linked comparison.
+The inventory in SEAMS.tsv retains publication-time path counts.

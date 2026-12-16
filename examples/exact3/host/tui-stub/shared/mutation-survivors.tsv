@@ -1,0 +1,2 @@
+file	line	change	reason
+serve/policy.lsrk	101	< to <=	On equality the additional iteration sees zero remaining bytes and returns false before reading a byte. The original loop falls through to the same false result.

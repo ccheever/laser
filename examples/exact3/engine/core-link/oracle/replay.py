@@ -1,5 +1,11 @@
 import json, struct
 
+def paired(*columns):
+    # Python 3.9 lacks strict zip. Never silently truncate an oracle row.
+    if len({len(c) for c in columns}) != 1:
+        raise ValueError('mismatched vector columns')
+    return zip(*columns)
+
 def literal(data):
     if isinstance(data,str): data=data.encode()
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
@@ -22,7 +28,7 @@ def case(row):
     if op=='images':
         label,a,*ans=args
         lines.append('let kinds='+literal(a))
-        for name,want in zip(('images','native_views','vectors'),ans,strict=True):
+        for name,want in paired(('images','native_views','vectors'),ans):
             check('cl_plan_uses_'+name+'(kinds)',want)
     elif op=='features':
         kinds,parents,bindings,n,f,s,ans=args
@@ -30,15 +36,15 @@ def case(row):
         bs=array(lines,'bindings',bindings)
         lines.append('let kinds='+literal(kinds))
         counts=f'faces: {n}, families: {f}, stacks: {s}'
-        for name,sub,want in zip(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
-            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans,strict=True):
+        for name,sub,want in paired(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
+            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans):
             check('cl_plan_uses_'+name+'('+sub+')',want)
     elif op in ('font','tags'):
         rows,pool,*ans=args
         arr=array(lines,'rows',rows)
         lines.append('let pool='+literal(pool))
         if op=='tags':
-            for name,want in zip(['select','video'],ans,strict=True):
+            for name,want in paired(['select','video'],ans):
                 check('cl_plan_uses_'+name+'(rows: '+arr+', pool:)',want)
         else:
             expected=ans[0] or []
@@ -111,7 +117,7 @@ def case(row):
         check(f'cl_value_grant(flags: {flags},rows: {a},text: {literal(text)})',want)
     elif op=='targets':
         tag,choices,mask=args
-        opts=','.join(f'{k}: {flag(x)}' for k,x in zip(('images','tier','native','scene','literal','enabled'),choices,strict=True))
+        opts=','.join(f'{k}: {flag(x)}' for k,x in paired(('images','tier','native','scene','literal','enabled'),choices))
         check(f'cl_target(tag: {tag},{opts})',mask)
     elif op=='collection':
         facts,answer=args
@@ -144,6 +150,9 @@ def case(row):
         src=array(lines,'src',words)
         lines.extend([f'var stack: FixedArray[u32, {4*(len(words)//5-1)}]=fixed_new()',
                       'var dst: FixedArray[u32, 3]=fixed_new()'])
+        check(f'cl_eval_font_ops(src: {src}, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())',0)
+        for i,v in enumerate(dst): check(f'dst[{i}]',v)
+        lines.append('src[0]=src[0]|65536')
         check(f'cl_eval_font_ops(src: {src}, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())',0)
         for i,v in enumerate(dst): check(f'dst[{i}]',v)
     elif op=='dimension':
@@ -220,11 +229,16 @@ def case(row):
                 for j,x in enumerate(answer):
                     check(f'order{term}[{j}]',len(ids)-1-ids[::-1].index(x))
             else: assert not all(responses)
-    elif op=='tracks':
+    elif op in ('tracks','template'):
         css,runs=args
-        n=sum(count for _,count in runs) if runs is not None else 4096
+        n=sum(count for _,count in runs) if runs is not None else 4097
         lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
-        check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
+        if op=='template':
+            lines.append('var ends: FixedArray[u32, 2]=fixed_new()')
+            check(f'cl_template_append(css: {literal(css)}, index: 0, edit ends: ends.as_mut_slice(), edit words: dst.as_mut_slice())',4294967295 if runs is None else 0)
+            check('ends[1]',0 if runs is None else 5*n)
+        else:
+            check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
         at=0
         for row,count in (runs or []):
             lines.append(f'for k in {at}..<{at+count}:')
@@ -258,7 +272,7 @@ def case(row):
         for i,x in enumerate(press): check(f'dst[{i}]',x)
     elif op=='layout':
         flags,word=args
-        args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
+        args=', '.join(k+': '+flag(v) for k,v in paired(['layout','flex','grid','columns','buttons','tier2'],flags))
         lines.append(f'var dst: FixedArray[u8, {len(word)}]=fixed_new()')
         check('cl_layout_link('+args+', edit dst: dst.as_mut_slice().take_mut('+str(len(word)-1)+'))',4294967295)
         check('cl_layout_link('+args+', edit dst: dst.as_mut_slice())',len(word))
@@ -289,6 +303,8 @@ def case(row):
         check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
         for i,x in enumerate(answer): check(f'dst[{i}]',x)
         if not explicit:
+            check(f'cl_plan_tier2_text_promotions({fields}, {end})',len(answer))
+            for i,x in enumerate(answer): check(f'dst[{i}]',x)
             check(f'cl_plan_needs_tier2_text({fields}, {end})',int(bool(answer)))
     elif op=='dictionary':
         key,word=args
@@ -296,19 +312,109 @@ def case(row):
         check(f'cl_dictionary(id: {key}, edit dst: dst.as_mut_slice())',len(word))
         lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
         return lines
+    elif op=='fetch_link':
+        empty,failures,pages,ids,word=args
+        a=array(lines,'ids',ids)
+        size=len(word)
+        lines+=[f'var order: FixedArray[u32, {max(1,len(ids))}]=fixed_new()',f'var dst: FixedArray[u8, {size}]=fixed_new()']
+        call=f'cl_fetch_link(empty: {flag(empty)},failures: {flag(failures)},pages: {flag(pages)},ids: {a},edit order: order.as_mut_slice()'
+        if ids: check(call+f'.take_mut({len(ids)-1}),edit dst: dst.as_mut_slice())',4294967294)
+        call+=',edit dst: dst.as_mut_slice()'
+        # No partial buffer may be published, even mid-number or separator.
+        lines.extend([f'for cut in 0..<{size}:',f'\tif {call}.take_mut(cut))!=CE_BAD: return false'])
+        check(call+')',size)
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
+    elif op=='padding':
+        id,code,refuse,(ok,reads,arms)=args
+        lines+=['var state: FixedArray[u32,3]=fixed_new()',f'let code={literal(code)}']
+        def step(reply,req):
+            check(f'cl_padding_step(id: {id},code:,reply: {reply},edit state: state.as_mut_slice())',req)
+        reply=0
+        for word in reads:
+            step(reply,1)
+            check('state[1]',word)
+            reply=word if word in (1,2) else 0
+            if reply:
+                assert arms.pop(0)==word
+                step(reply,2)
+                reply=int(not refuse)
+        assert not arms
+        step(reply,0 if ok else 3)
+    elif op=='easing':
+        tag,points,answer=args
+        lines+=['var p: FixedArray[u64,4]=fixed_new()','var dst: FixedArray[u32,4]=fixed_new()']
+        for i,v in enumerate(points): lines.append(f'p[{i}]={v}')
+        check(f'cl_easing(tag: {tag},points: p.as_slice(),edit dst: dst.as_mut_slice())',answer[0] if answer else 4294967295)
+        if answer and answer[0]==5:
+            for i,v in enumerate(answer[1:]): check(f'dst[{i}]',v)
+    elif op=='border':
+        edits,answer=args
+        a=array(lines,'edits',edits)
+        check(f'cl_border_roles({a})',answer)
+    elif op=='stored':
+        keys,ids=args
+        array(lines,'keys',sum(keys,[]))
+        array(lines,'ids',ids)
+        original=[keys[ids.index(i)] for i in range(1,max(ids)+1)]
+        array(lines,'original',sum(original,[]))
+        lines += [f'var storage: FixedArray[u32, {max(ids)*5+2}]=fixed_new()',
+                  'var result: FixedArray[u32, 5]=fixed_new()',
+                  f'for j in 0..<{len(keys)}:',
+                  '\tlet key=keys.as_slice().tail(5*j).take(5)',
+                  '\tvar st: FixedArray[u32,3]=fixed_new()']
+        for put,seq in [('true',[1,5,0]),('false',[1,4,5,0])]:
+            if put=='false': lines.append('\tfor z in 0..<3: st[z]=0')
+            for status in seq:
+                lines.append(f'\tif cl_dimension_store(put: {put},id: ids[j],key:,same: false,edit store: storage.as_mut_slice(),edit state: st.as_mut_slice(),edit result: result.as_mut_slice())!={status}: return false')
+            lines.append('\tif st[2]!=ids[j]: return false')
+        lines.append('\tfor z in 0..<5:')
+        lines.append('\t\tif result[z]!=original[5*(ids[j]-1)+z]: return false')
+        check('storage[0]',max(ids))
+    elif op=='grid_step':
+        ids,strings,answer=args
+        a=array(lines,'ids',ids)
+        lines+=['var words: FixedArray[u32, 20480]=fixed_new()']
+        for t in (0,1):
+            lines.extend([f'var s{t}: FixedArray[u32,4]=fixed_new()',f'var order{t}: FixedArray[u32,{max(1,len(ids))}]=fixed_new()',f'var ends{t}: FixedArray[u32,{len(ids)+1}]=fixed_new()'])
+            def step(css,expected):
+                check(f'cl_grid_step(ids: {a},terminal: {flag(bool(t))},parsed: {flag(css is not None)},css: {literal(css or "")},edit state: s{t}.as_mut_slice(),edit order: order{t}.as_mut_slice(),edit ends: ends{t}.as_mut_slice(),edit words: words.as_mut_slice())',expected)
+            step(None,int(bool(ids)))
+            at=0
+            for i,(css,tracks) in enumerate(strings):
+                check(f's{t}[0]',i)
+                step(css,4 if tracks is None else 1 if i+1<len(ids) else 2+t)
+                if tracks is None: break
+                for v in tracks:
+                    check(f'words[{at}]',v)
+                    at+=1
+                check(f'ends{t}[{i+1}]',at)
+            if answer is not None:
+                check(f's{t}[1]',len(answer))
+                for j,x in enumerate(answer):
+                    check(f'order{t}[{j}]',len(ids)-1-ids[::-1].index(x))
     else: raise ValueError(op)
     return lines+['return true']
 
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'grid_step.lsrk':['grid_step'],'dimension_store.lsrk':['table'],'border.lsrk':['border'],'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
-        body='\n\t'.join(case(json.loads(line)))
-        tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
+        row=json.loads(line)
+        variants=[] if only in ('template_store.lsrk','dimension_store.lsrk') else [row]
+        if row[0]=='table' and only in (None,'dimension_store.lsrk'):
+            variants.append(['stored',*row[1:]])
+        if row[0]=='tracks' and only in (None,'template_store.lsrk'):
+            variants.append(['template',*row[1:]])
+        for variant in variants:
+            body='\n\t'.join(case(variant))
+            tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
     assert tests
     private=(root/'oracle/refusals.lsrk').read_text()
     if only:
         private=''.join('@export_abi'+s for s in private.split('@export_abi')[1:] if ('test_cl_'+only.split('.')[0]+'_') in s)
+    for path in sorted((root/'oracle/edges').glob('*.lsrk')):
+        if only is None or path.name==only: private+='\n'+path.read_text()
     return '\n'.join(tests)+'\n'+private,len(tests)+private.count('pub fn test_cl_')

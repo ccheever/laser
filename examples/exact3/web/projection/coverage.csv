@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/projection.rs,1495,src,untouched,0,,Pending
-web/tests/browser_fixture.rs,880,test,untouched,0,,Pending
-web/tests/root-full.rs,267,test,untouched,0,,Pending
-web/tests/root-journey/mod.rs,141,test,untouched,0,,Pending
-web/tests/root-multi.rs,122,test,untouched,0,,Pending
-web/tests/root.rs,507,test,untouched,0,,Pending
-web/tests/scope_publications.rs,549,test,untouched,0,,Pending
-web/tests/support/hatch-plan.rs,110,test,untouched,0,,Pending
+web/src/projection.rs,1495,src,partial,1,bytes.lsrk controls.lsrk document.lsrk page.lsrk roots.lsrk routes.lsrk vendor/base/007/text.lsrk,"K owns admitted HTML and script order, controls, route decisions and ordered painted codes and handlers through the slot and resource closure. Rust retains engine settlement, Reads::of_codes, checked emission and producer orchestration"
+web/tests/browser_fixture.rs,880,test,untouched,0,,"Six selected cases. Five pass and the stock size failure recurs. Complete settled products are missing. TcpListener, TcpStream and the Bun browser driver remain host calls"
+web/tests/root-full.rs,267,test,untouched,0,,Two mixed passes. Rust still prepares and measures settled routed publications
+web/tests/root-journey/mod.rs,141,test,untouched,0,,Used by root-full. The Rust engine owns the settled frame and event stream
+web/tests/root-multi.rs,122,test,untouched,0,,One mixed pass. Current handler activation on the settled frame remains Rust
+web/tests/root.rs,507,test,untouched,0,,Nine mixed passes and four matched titles. Settled head and style publication remain Rust
+web/tests/scope_publications.rs,549,test,untouched,0,,"12 mixed passes, 2 stock failures and 6 ignored. Rust still selects request helpers for the settled route"
+web/tests/support/hatch-plan.rs,110,test,untouched,0,,One mixed pass. Native property filtering and both boot journals remain Rust

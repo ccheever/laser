@@ -1,9 +1,188 @@
 # Session API audit response
 
-## Round 2
+## Round 4
+
+The reviewer found no different answer. The fourth audit refuted
+the checkpoint integration evidence. All three source rows remain
+partial. No claim includes the public Serde derives.
+
+### F1 · Base snapshot
+
+Both checks stopped with `fields.lsrk must match base 007` because
+the unchanged bytes were under 006. The seven API base files now
+come from 007. All peer files match the integrated tree at e8e8008207.
+The build checks the ordered file set and compares every file against
+the newest publication by bytes. A new snapshot containing identical
+bytes no longer blocks the check. Edited or superseded bytes fail.
+
+### F2 · Checkpoints and refusals
+
+The installed runner has four new isolated public probes. Each output
+must first equal the unmodified Rust output. Then oracle/observe.py
+changes just one part of a successful binding result. The public
+output must equal the corresponding changed answer. Each process
+must also leave a marker from that binding.
+
+| Probe | Original Rust answer | Independently challenged results |
+|---|---|---|
+| checkpoint(12, 0xdead) | 12.000000000000dead | 72.000000000000dead and 12.000000000000dea |
+| parse_checkpoint("+12.+DeAd") | Some((12, 57005)) | Some((77, 57005)), Some((12, 33)) and None |
+| parse_checkpoint("1.g") | None | Some((21, 34)) |
+| Refused::new | EditRefused failure 1 | Busy failure 1 and EditRefused failure 7 |
+
+Refused::new converts K's returned discriminant to the public Code
+and uses the returned UTF-8. A binding failure on parse maps to None.
+For an invalid input this looks the same as the Rust answer. The
+forced acceptance above checks that path independently.
+
+I installed three substitutions separately in scratch. Each still
+called K. The first returned Rust format!, the second used split_once
+and from_str_radix, and the third returned the incoming refusal
+message. Each matched the initial probe. The corresponding change
+checks failed on digit, turns and message respectively. The standard
+check runs these change checks on every installation. See
+rung3.result_changes_verified and rung3.entry_skip_rejected.
+
+### F3 · Original-frame recovery
+
+Foreign error locations and nested ignored fields remain Rust work.
+The adapter can still try the original frame after a deep schema
+refusal or when the foreign visitor rejects normalized bytes. The
+installed observer records every successful recovery in the ordinary
+suites, vectors, probes and million-case comparisons. Any recovery
+there fails the check. For each of the four positive read probes the
+runner separately injects an invalid first byte into an otherwise
+successful K result. It checks the captured byte, original public
+answer and recovery marker. The four expected recoveries have their
+own markers. They cannot hide a recovery during ordinary use.
+This establishes the distinction for the tested inputs. It does
+not establish full foreign visitor equivalence.
+
+### F4 · Linker and mutation coverage
+
+The audit host's Darwin 27 linker rejected the SDK and wasm-ld was
+unavailable. The checks still require native -O3, ASan/UBSan, Pilot
+and wasm32. I used Linux x86-64. An invalidated or rejected entry in
+a version 2 report fails the run, including during directed mutations.
+
+All ten proposed API faults appear in oracle/mutations.tsv in audit
+order after the original 62. The optional last column selects the
+last matching span for the second empty-digest guard and the hex
+digit check, avoiding a different guard or vendored radix helper.
+The final two mutations target the new local storage paths.
+test_checkpoint_and_frame_edges covers the empty suffix after plus,
+g, 9, overflow, the last refusal code at exact capacity, and a
+one-byte frame and write. Existing tests cover exact formatting
+capacity and interrupted flush. test_owned_render and test_local_wire
+check row-size arithmetic, a rendered mount, and 256 versus 257 bytes.
+
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 286 cases on each of the four builds and rejected all 74
+directed changes. All 254 Rust answers matched the installed adapter.
+The 12 binding and 29 isolated skips failed as expected. The ordinary
+runs recorded no successful original-frame recovery. Each of the
+four deliberate corruptions was observed. The generated inputs,
+numeric send and receive sweeps and DeliveryReport refusal sweep
+each reached one million. The paired run passed all 51 Rust tests.
+
+## Round 3
+
+The reviewer confirmed the three previous public regressions were
+fixed. The third audit found two new failures in this crate. The
+three source rows remain partial.
+
+### F1 · Numeric tokens in pass-through values
+
+I first added two K cases and 20 public comparisons in
+oracle/probe.rs. At fec7c50a3 both K cases failed on all three arms
+and every public comparison differed. A send of 26237218680.016754
+lost the final 4. On receipt of 118446744073709551615 the result
+changed from 1.1844674407370955e+20 to 1.1844674407370957e+20.
+The cases include arrays, nested objects, WorkHandle, Answer::Handle
+and Answer::OpenDone.
+
+The type 06 visitor now calls base_index for validation and key
+links. sa_value_bytes walks those links, canonicalizes strings and
+copies every surviving scalar span directly from the source. It
+preserves the sign of zero, exponent case, trailing zeros and digits
+past u64. No floating-point printer runs on this path. Array order,
+decoded key ordering and last-key-wins behavior are retained. The
+published base files are unchanged.
+
+test_sa_verdict_number_bytes and test_sa_verdict_send_number cover
+the original failures. test_sa_verdict_spelling checks sorted keys,
+overwritten members, empty containers and number spelling together.
+The direct generator checks one million exact decimal records across
+both directions. For noncanonical numeric tokens the Value checks
+also compare the typed visitor's result with Rust, preserving the
+byte comparison of the rest of each record. The public number_sweep
+runs on both installations. It compares a million finite f64 sends
+byte for byte and a million receives of 16 to 25 significant digits
+by bits, Value and unread suffix. The Rust parse of the original
+token is the oracle for each receive.
+
+### F2 · Discarded receive output
+
+oracle/observe.py now observes the successful sa_encode output for
+all four isolated reads. It changes a single digit in a second run.
+Both the K payload and the caller's typed result must reflect that
+change. The original frame never changes. With the reviewer's seed
+that parses K's bytes and returns the original Rust parse, the
+installed check failed with `('K record discarded', 'receive',
+'sa_encode')`. The separate early-return and send tests remain.
+
+Foreign Serde visitors and original-frame errors still belong to
+Rust. A record rejected by the strict reader and K schema may use a
+Rust visitor for deep unknown fields. If a visitor rejects the K
+form it retries the input frame for the original result or location.
+These paths are outside the claim of K ownership.
+
+### F3 · ABI guards
+
+| Audit mutation | Coverage |
+|---|---|
+| A2 | With tag 6 base_jstring returns 6 or at least 18. The two comparisons are equivalent. See mutation-survivors.tsv. The directed fault accepts error 28 and is caught by invalid UTF-8. |
+| A4 | test_sa_stalled_pull checks a retreating, unchanged and advancing cursor through the guard used by sa_validate_record. |
+| A6 | test_sa_output_loan_boundary checks a loan one byte short and an exact loan on invalid outbound input, distinguishing capacity and validation errors. |
+| A8 | test_sa_partial_pair checks one slot with no write and two slots with a successful parse. |
+| A10 | test_sa_output_scanner checks byte values 47, 48, 57 and 58 and distinguishes 0.1e309 from 1e309. |
+
+### Fresh samples
+
+I ran the following command on each local implementation file,
+substituting its basename for FILE.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 593 --max 3 --jobs 1 --timeout 200
+```
+
+The initial record.lsrk sample forced a completion line even when
+the ticket was absent. test_display140 and test_display141 now compare
+the Rust display of the same turn with no completion and with a
+completed ticket zero. The final sample refused all 27 changes.
+
+See oracle/initial593.tsv for the superseded sample and
+oracle/review593.tsv for the final samples. A kmutate refusal may
+include a compiler failure. Each directed fault must fail a test.
+
+### Current verification
+
+Run ./check.sh build with RUST_TREE unset, then ./check.sh with it
+pointing to the Rust export. The clean run on compiler 91ed8193
+passed 283 cases per native build, Pilot and wasm32. All 62 directed
+changes caused test failures. The installed API matched 254 Rust
+answers, the reply limit test and all 14 engine tests. All 12 global
+and 26 entry-specific skips were detected. The four isolated readers
+and four writers passed the unchanged and modified return checks.
+The paired installation passed 51 tests. The coordinator plans to
+rerun the independent generators at the freeze.
+
+## Round 2 history
 
 The independent reviewer refuted the previous revision. These repairs
-await the coordinator's narrow recheck. The three source files remain
+were confirmed in round 3. The three source files remain
 partial. Rust still supplies the public Serde traits, foreign visitors,
 input and output streams and error conversion.
 
@@ -96,7 +275,7 @@ tests on each native build, Pilot and wasm32. All 55 directed changes
 caused test failures. The installed adapter matched 252 Rust answers
 and passed the reply limit test and all 14 engine tests. The paired
 installation passed 51 distinct Rust tests, including 36 conformance
-tests. The coordinator's independent recheck of F1 and F3 is pending.
+tests. Round 3 confirmed the fixes for F1, F2 and F3.
 
 ## Round 1 history
 

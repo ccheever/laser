@@ -90,7 +90,7 @@ fn rows<T: Data + Default>(id: u32) {
     println!("row-{id} {totals:?}");
 }
 
-fn saved() {
+fn saved(blob: bool) {
     let mut seed = SEED;
     let mut totals = [0u32; 5];
     let mut bytes = [0u8; 96];
@@ -121,11 +121,18 @@ fn saved() {
         };
         let src = &bytes[..end];
         let mut r = Reader::new(src);
-        let answer = read_saved(&mut r);
-        let k = ffi::pc_read_saved(src, &mut ids)
+        let answer = if blob { read_saved(&mut r) } else { Owed::decode(&mut r) };
+        let k = if blob { ffi::pc_read_saved(src, &mut ids) } else { ffi::pc_owed_decode(src, &mut ids) }
             .unwrap_or_else(|e| panic!("saved i={i} {src:02x?} {e:?}"));
         let (code, at) = match answer {
             Ok(o) => {
+                if !blob {
+                    let mut output = [0xa5; 96];
+                    let len = ffi::pc_owed_encode(o.fresh,&o.edited,&o.targeted,&mut output).unwrap() as usize;
+                    assert_eq!(&output[..len], encode(&o));
+                    assert_eq!(len,r.position());
+                    assert!(output[len..].iter().all(|&v| v==0xa5));
+                }
                 assert_eq!((k.fresh,k.edited as usize,k.targeted as usize),
                            (o.fresh,o.edited.len(),o.targeted.len()), "saved i={i} {src:02x?}");
                 assert!(ids[..o.edited.len()+o.targeted.len()].iter()
@@ -138,13 +145,15 @@ fn saved() {
                    "saved i={i} {src:02x?}");
         totals[code as usize] += 1;
     }
-    assert!(totals.iter().all(|&n| n>0));
-    println!("saved {totals:?}");
+    let outcomes = &totals[..if blob {5} else {4}];
+    assert!(outcomes.iter().all(|&n| n>0));
+    println!("{} {outcomes:?}", if blob {"saved"} else {"owed"});
 }
 
 fn main() {
     println!("seed {SEED}");
-    saved();
+    saved(true);
+    saved(false);
     impacts();
     rows::<MotionKind>(0);
     rows::<CcdMode>(1);

@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import os
 import json
-from records import joined_fragment, stage
+from records import joined_fragment, stage, with_operations
 from dependencies import VENDOR
 
 SCHEMA = ['group', 'paths', 'needs', 'ready', 'state']
@@ -77,7 +77,7 @@ def manifest(report=None):
 
 
 def sources(writers):
-    files = [*VENDOR, Path('types.lsrk')]
+    files = [*VENDOR, Path('types.lsrk'), *sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk'))]
     for group, info in writers.items():
         root = Path(group)
         join_list = root/'JOIN.txt'
@@ -97,7 +97,7 @@ def sources(writers):
             assert path not in files, path
             files.append(path)
             info['sources'].append(str(path))
-    return files
+    return with_operations(files)
 
 
 def group_checks(writers, work, run):

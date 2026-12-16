@@ -20,6 +20,12 @@ It never substitutes a count for a missing Wasm execution.
 | `./check.sh stress` | Seeded comparison against 4,096 Rust trees |
 | `./check.sh bench` | Paired placement and edge timings and peak RSS |
 
+[The phase vectors](../phases.rs) cover both sides of 64 and 128
+cleanup visits, wide occupancy and both automatic span axes. The
+[private group test](../phase_replay.lsrk) supplies an excessive
+span directly at group 2. Run the default check for all four targeted
+mutations in [the seed list](../mutations.tsv).
+
 The full run repeats the unmodified grid tests on the reference in a
 fresh copy. Observers restart child cursors and plans to drive the stock
 methods. The driver checks the sorted distinct records against
@@ -48,9 +54,10 @@ separate neighboring inputs of the equivalent kmutate edits.
 [calls.rs](calls.rs) links both the original and the forwarding code.
 [calls.py](calls.py) builds a separate binding that can return a wrong
 value before each K call. The control must pass without any bypass and
-fail on each bypass independently. The original 24 checks and the two
-additional retirement controls are recorded separately. The unmodified
-tests use clean bindings.
+fail on each bypass independently. The 24 checks include coverage in
+place of delta enumeration. Two more check retirement. A separate
+control zeros the signed answer after K runs, preserving its presence
+tag. The unmodified tests use clean bindings.
 
 ## Reproducing the cancellation finding
 
@@ -72,7 +79,9 @@ threshold and a wide map that crosses a 64-entry clear batch.
 The test drops the placement objects before draining each queue one
 step at a time. It checks terminal results and queue lengths, plus early
 release, short loans, double retirement, use after retirement and
-exhaustion of two interleaved release batches. The optional integration
+exhaustion of interleaved release batches. Two adjacent items share a
+zero-valued endpoint. The test checks both axes, a miss and all five
+published keys through their final release. The optional integration
 run uses a fresh Cargo target and verifies the retirement call occurs
 in the staged Rust source.
 See [retirement.json](retirement.json).
@@ -83,9 +92,9 @@ Line counts use wc -l. They are excluded from ported source totals.
 
 | Scope | Rust | Python | Node | K tests | Shell |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| oracle/adapter | 472 | 0 | 0 | 0 | 0 |
-| oracle, direct files | 1,200 | 272 | 27 | 174 | 0 |
-| oracle/stock, direct files | 866 | 529 | 32 | 220 | 0 |
+| oracle/adapter | 470 | 0 | 0 | 0 | 0 |
+| oracle, direct files | 1,330 | 333 | 27 | 189 | 0 |
+| oracle/stock, direct files | 944 | 558 | 32 | 220 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
 [Results and diagnostics](research.md) include the original cancellation

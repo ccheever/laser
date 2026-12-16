@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/gestures.rs,1500,src,partial,2,bridge.lsrk queues.lsrk snapshot.lsrk reorder.lsrk,179 Rust observations and 12 sampled faults. Rust owns typed event storage and part of the motion call sequence. Six focused integration cases pass.
+apple/src/gestures.rs,1500,src,partial,1,bridge.lsrk queues.lsrk snapshot.lsrk reorder.lsrk payload.lsrk store.lsrk,K owns pending queues and snapshot rows. Rust lends the typed event slice and projects payloads. It invokes motion and foreign callbacks. Renewing differential evidence.

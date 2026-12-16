@@ -237,8 +237,8 @@ pub fn test_web_viewport_row_requests() -> bool:
 	for i in 0..<7:
 		if web_viewport_row_request(admit: false,kind: 0,flags: 1<<i)!=0: return false
 	var ops: FixedArray[u32,4]=fixed_new()
-	ops[0]=35
-	ops[2]=36
+	ops[0]=36
+	ops[2]=42
 	ops[3]=1
 	if web_viewport_refresh(platforms: b"\x01\x00",instructions: ops.as_slice()): return false
 	if web_viewport_refresh(platforms: b"\x01",instructions: ops.as_slice()): return false
@@ -272,3 +272,101 @@ pub fn test_web_viewport_quote_status() -> bool:
 	if web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"x")!=-1: return false
 	if web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"\xff")!=-2: return false
 	return web_viewport_quote(edit dst: dst.as_mut_slice(),start: 0,raw: b"")==2
+
+pub fn test_web_viewport_ancestry() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,4]=fixed_new()
+	var regions: FixedArray[u32,4]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var sites: FixedArray[u32,2]=fixed_new()
+	regions[0]=2
+	regions[2]=1
+	nodes[3]=1
+	owners[0]=1
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=2: return false
+	if sites[0]!=1 or sites[1]!=0: return false
+	if web_viewport_ancestry(id: 2,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice().tail_mut(1))!=-1: return false
+	owners[0]=2
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	owners[0]=1
+	regions[2]=0
+	regions[3]=1
+	if web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())!=-3: return false
+	nodes[2]=2
+	return web_viewport_ancestry(id: 0,nodes: nodes.as_slice(),regions: regions.as_slice(),owners: owners.as_slice(),edit sites: sites.as_mut_slice())==-3
+
+pub fn test_web_viewport_row_collisions() -> bool:
+	facets fuel
+	var saved: FixedArray[u32,18]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	// Three rows, seven slots. 6 and 13 collide at the last slot.
+	saved[0]=6
+	saved[1]=11
+	saved[6]=13
+	saved[7]=22
+	saved[12]=6
+	saved[13]=33
+	rows[0]=13
+	rows[6]=20
+	rows[7]=99
+	rows[12]=6
+	rows[18]=13
+	if web_viewport_resume(success: true,saved: saved.as_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	if rows[1]!=22 or rows[7]!=99 or rows[13]!=33 or rows[19]!=22: return false
+	rows[13]=0
+	return web_viewport_unindexed(saved: saved.as_slice(),edit rows: rows.as_mut_slice())==3 and rows[13]==33
+
+pub fn test_web_viewport_gate_order() -> bool:
+	if web_viewport_gate(count: 0,completed: 0,failed: false)!=0: return false
+	if web_viewport_gate(count: 2,completed: 0,failed: false)!=1: return false
+	if web_viewport_gate(count: 2,completed: 1,failed: false)!=2: return false
+	if web_viewport_gate(count: 2,completed: 2,failed: true)!=3: return false
+	return web_viewport_gate(count: 2,completed: 2,failed: false)==0
+
+pub fn test_web_viewport_choices() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var ready: FixedArray[u8,2]=fixed_new()
+	var data: FixedArray[u8,17]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	let a=b"\x01\x01"
+	let b=b"\x02\x01\x00\x00\x00x"
+	let c=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_viewport_choices(id: 2,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	ends[0]=18
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	ends[0]=0
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: b"",edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice().tail_mut(1))!=-1: return false
+	if ends[1]!=0 or ready[0]!=0 or data[0]!=0: return false
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=17: return false
+	if not data.as_slice().eq_at(0,a) or not data.as_slice().eq_at(2,b) or not data.as_slice().eq_at(8,c): return false
+	if web_viewport_choices(id: 1,fine: b"",coarse: b"",none: b"",edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=17: return false
+	if web_viewport_choice(id: 1,sample: 0,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 0,sample: 3,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 0,sample: 2,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if not web_viewport_choice(id: 0,sample: 2,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=8 or span[1]!=17: return false
+	if not web_viewport_choice(id: 0,sample: 1,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=2 or span[1]!=8: return false
+	return not web_viewport_scalar(b"\x01\x02") and not web_viewport_scalar(b"\x02\x01\x00\x00\x00\xff")
+
+pub fn test_web_viewport_choice_offsets() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var ready: FixedArray[u8,2]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	let a=b"\x01\x00"
+	let b=b"\x02\x01\x00\x00\x00x"
+	if web_viewport_choices(id: 0,fine: a,coarse: a,none: a,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=6: return false
+	if web_viewport_choices(id: 1,fine: b,coarse: a,none: a,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=16: return false
+	if not web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=6 or span[1]!=12 or not data.as_slice().eq_at(6,b): return false
+	if web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice().take(6),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 1,sample: 0,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice().tail_mut(1)): return false
+	if web_viewport_scalar(b"") or web_viewport_scalar(b"\x00") or web_viewport_scalar(b"\x01"): return false
+	if web_viewport_scalar(b"\x02") or web_viewport_scalar(b"\x03\x00\x00\x00\x00"): return false
+	if web_viewport_scalar(b"\x02\x00\x00\x00\x00x"): return false
+	return web_viewport_scalar(b"\x02\x00\x00\x00\x00")

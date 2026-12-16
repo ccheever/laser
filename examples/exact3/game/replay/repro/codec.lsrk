@@ -1,0 +1,12 @@
+// Project a typed event row back across the replay ABI.
+sum InputKind:
+	Pressed
+	Released
+
+pub record Event:
+	kind: InputKind
+	payload: u32
+
+@export_abi
+pub fn gr_event_loan(events: Slice[Event]) -> u32:
+	return events.len

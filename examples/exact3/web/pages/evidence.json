@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rung1": {
@@ -9,14 +9,15 @@
       "$LASER verify $TMPDIR/pages.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/pages.lsrk --release --lean --target=wasm32 -o $TMPDIR/pages.wasm"
     ],
-    "sha256": "3921703dbca039348296ac0c25753a139dbf01ae4b9764ac2916bcd1d82a73a7",
+    "sha256": "13b517d3b8b54799c002162db0a357a7e05435f7b38cf836ae6fbbf4489959b7",
+    "declarations": 94,
     "native64": {
-      "approved": 186,
-      "residual": 115
+      "approved": 679,
+      "residual": 254
     },
     "wasm32": {
-      "approved": 186,
-      "residual": 115
+      "approved": 679,
+      "residual": 254
     }
   },
   "rung2": {
@@ -28,24 +29,3455 @@
       "$TMPDIR/bench",
       "rustc --edition=2021 oracle/fragment.rs -o $TMPDIR/fragment",
       "$TMPDIR/fragment",
-      "$LASER test $TMPDIR/replay.lsrk --json",
+      "rustc --edition=2021 oracle/known.rs -o $TMPDIR/known",
+      "$TMPDIR/known",
+      "rustc --edition=2021 -O ../../plan/oracle/debug_table.rs -o $TMPDIR/unicode",
+      "$TMPDIR/unicode",
+      "cargo build --locked --offline --manifest-path $RUST_TREE/Cargo.toml --target-dir $TMPDIR/json-target --release -p exact-diag -p exact-plan -p exact-route --lib --message-format=json",
+      "rustc --edition=2021 -Cpanic=abort -O oracle/generated.rs --extern serde_json=$TMPDIR/json-target/release/build/serde_json/a81211f448bcb083/out/libserde_json-a81211f448bcb083.rlib --extern exact_plan=$TMPDIR/json-target/release/libexact_plan.rlib --extern exact_route=$TMPDIR/json-target/release/libexact_route.rlib -L dependency=$TMPDIR/json-target/release -L dependency=$TMPDIR/json-target/release/build/arcstr/993b629d9ce86704/out -L dependency=$TMPDIR/json-target/release/build/block-buffer/2707e424eab53468/out -L dependency=$TMPDIR/json-target/release/build/block-buffer/994641a830d4dd8d/out -L dependency=$TMPDIR/json-target/release/build/cfg-if/372cd222c2c6f9e7/out -L dependency=$TMPDIR/json-target/release/build/cfg-if/c7d17884b7e1ca23/out -L dependency=$TMPDIR/json-target/release/build/cpufeatures/0286182dbc9095c1/out -L dependency=$TMPDIR/json-target/release/build/cpufeatures/a7aa15ada34c1bd8/out -L dependency=$TMPDIR/json-target/release/build/crypto-common/419b43930b201c5c/out -L dependency=$TMPDIR/json-target/release/build/crypto-common/535ed87a23c2f110/out -L dependency=$TMPDIR/json-target/release/build/digest/3423102092a20e27/out -L dependency=$TMPDIR/json-target/release/build/digest/5aa0a71c25ad7fa3/out -L dependency=$TMPDIR/json-target/release/build/exact-location/e096a61b9285dadb/out -L dependency=$TMPDIR/json-target/release/build/exact-num/4197636e3c67b9c6/out -L dependency=$TMPDIR/json-target/release/build/form_urlencoded/6d9c92661b15d498/out -L dependency=$TMPDIR/json-target/release/build/generic-array/92184d6187404726/out -L dependency=$TMPDIR/json-target/release/build/generic-array/d163eda4de5b14e5/out -L dependency=$TMPDIR/json-target/release/build/itoa/3b183e4aed5ba29b/out -L dependency=$TMPDIR/json-target/release/build/itoa/7287318a17630403/out -L dependency=$TMPDIR/json-target/release/build/libc/5ba8a8aaf5f0afdf/out -L dependency=$TMPDIR/json-target/release/build/libc/aaf982813705c78e/out -L dependency=$TMPDIR/json-target/release/build/memchr/0f5e70b04e866198/out -L dependency=$TMPDIR/json-target/release/build/memchr/1b23d2c415d24734/out -L dependency=$TMPDIR/json-target/release/build/percent-encoding/a61bb92f68ca52a1/out -L dependency=$TMPDIR/json-target/release/build/proc-macro2/f9e9444d4eb9f8c1/out -L dependency=$TMPDIR/json-target/release/build/quote/7e41ad3757fa6520/out -L dependency=$TMPDIR/json-target/release/build/serde/710769a70f417de0/out -L dependency=$TMPDIR/json-target/release/build/serde/cae6546a1b0948f7/out -L dependency=$TMPDIR/json-target/release/build/serde_core/931caba79f422528/out -L dependency=$TMPDIR/json-target/release/build/serde_core/9f2f946572acb684/out -L dependency=$TMPDIR/json-target/release/build/serde_derive/25d8347e2e4009e1/out -L dependency=$TMPDIR/json-target/release/build/serde_json/90ddff7150c53c98/out -L dependency=$TMPDIR/json-target/release/build/serde_json/a81211f448bcb083/out -L dependency=$TMPDIR/json-target/release/build/serde_spanned/d36dec901750e28f/out -L dependency=$TMPDIR/json-target/release/build/sha2/57338e27cbca76fe/out -L dependency=$TMPDIR/json-target/release/build/sha2/f9bbf329f478f9da/out -L dependency=$TMPDIR/json-target/release/build/syn/cf945f81b9038011/out -L dependency=$TMPDIR/json-target/release/build/toml/e971580e13255231/out -L dependency=$TMPDIR/json-target/release/build/toml_datetime/074575f85fd7d9e7/out -L dependency=$TMPDIR/json-target/release/build/toml_parser/a3906797da3b495e/out -L dependency=$TMPDIR/json-target/release/build/toml_writer/72962a5eb59eb0b6/out -L dependency=$TMPDIR/json-target/release/build/triomphe/eea90c02cb0038ee/out -L dependency=$TMPDIR/json-target/release/build/typenum/a611e901d81e0896/out -L dependency=$TMPDIR/json-target/release/build/typenum/d5fcc5b388fed465/out -L dependency=$TMPDIR/json-target/release/build/unicode-ident/8acea27688f06cee/out -L dependency=$TMPDIR/json-target/release/build/version_check/e4d96b06dde6e564/out -L dependency=$TMPDIR/json-target/release/build/winnow/acdf9053564b0745/out -L dependency=$TMPDIR/json-target/release/build/zmij/162288aec59630e3/out -L dependency=$TMPDIR/json-target/release/build/zmij/2a80a9dded85a09e/out -L $TMPDIR -lstatic=pages -o $TMPDIR/generated",
+      "$TMPDIR/generated probe",
+      "$TMPDIR/generated",
+      "rustc --edition=2021 -O oracle/scale.rs -L $TMPDIR -lstatic=pages -o $TMPDIR/scale",
+      "$TMPDIR/scale",
+      "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
       "node oracle/wasm.mjs $TMPDIR/replay.wasm",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/audit_faults.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/faults.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": 1000000,
+    "native_bypass": [
+      "web_pages_apply",
+      "web_pages_routes",
+      "web_pages_entries",
+      "web_pages_json_error",
+      "web_pages_route_table",
+      "web_pages_issue",
+      "web_pages_answer"
+    ],
+    "grammar": {
+      "valid": 1000000,
+      "invalid": 62500,
+      "lists": 400287,
+      "absent": 662213,
+      "decisions": {
+        "web_pages_affected": 1024,
+        "web_pages_any": 1024,
+        "web_pages_arms": 1024,
+        "web_pages_closure": 1024,
+        "web_pages_field": 4,
+        "web_pages_file": 16,
+        "web_pages_frontier": 122,
+        "web_pages_handler": 1024,
+        "web_pages_is_static": 3,
+        "web_pages_known": 1024,
+        "web_pages_markup": 1024,
+        "web_pages_navigate": 46,
+        "web_pages_patch_end": 1024,
+        "web_pages_pending": 1024,
+        "web_pages_populate": 24,
+        "web_pages_probe": 1024,
+        "web_pages_query_free": 1024,
+        "web_pages_record": 1024,
+        "web_pages_removed": 60,
+        "web_pages_scalar": 1024,
+        "web_pages_settle": 1024,
+        "web_pages_split": 1024,
+        "web_pages_statuses": 1024,
+        "web_pages_timer": 1024,
+        "web_pages_visible": 1024,
+        "web_pages_written": 1024
+      },
+      "unicode": 1112064,
+      "maps_ok": 779235,
+      "maps_refused": 220765
+    },
+    "scale": [
+      {
+        "operation": "continuity",
+        "size": 5000,
+        "rust_ns": 50730958,
+        "k_ns": 1205583,
+        "answer": 0
+      },
+      {
+        "operation": "continuity",
+        "size": 20000,
+        "rust_ns": 1945625,
+        "k_ns": 11674583,
+        "answer": 0
+      },
+      {
+        "operation": "continuity",
+        "size": 40000,
+        "rust_ns": 30165833,
+        "k_ns": 81744750,
+        "answer": 0
+      },
+      {
+        "operation": "admit",
+        "size": 200000,
+        "rust_ns": 7706390,
+        "k_ns": 141283177,
+        "answer": 4096
+      }
+    ],
     "roots": 397,
+    "admissions": 60,
     "fragments": 96,
-    "passed": 125,
+    "observed": 170,
+    "passed": 343,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_passed": 125,
+    "wasm_passed": 343,
     "refused": [
       "if i==0: return false -> if i==1: return false"
-    ]
+    ],
+    "audit_faults": [
+      "m03",
+      "m08",
+      "m09",
+      "m11",
+      "m12",
+      "m14",
+      "m17",
+      "m18",
+      "m20"
+    ],
+    "export_faults": {
+      "refused": 62,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "changes": {
+        "web_pages_route_table": [
+          "test_web_pages_route_fields",
+          "rows.len%4!=0",
+          "rows.len%4==0"
+        ],
+        "web_pages_issue": [
+          "test_web_pages_refusals",
+          "catalog[0]=4",
+          "catalog[0]=6"
+        ],
+        "web_pages_routes": [
+          "test_web_pages_tables",
+          "dst[0]!=91",
+          "dst[0]==91"
+        ],
+        "web_pages_entries": [
+          "test_web_pages_inputs",
+          "tag!=6",
+          "tag==6"
+        ],
+        "web_pages_json_error": [
+          "test_web_pages_syntax",
+          "line+=1",
+          "line+=2"
+        ],
+        "web_pages_apply": [
+          "test_web_pages_files",
+          "values.len==0",
+          "values.len!=0"
+        ],
+        "web_pages_segments": [
+          "test_web_pages_segments",
+          "pos!=data.len",
+          "pos==data.len"
+        ],
+        "web_pages_frontier": [
+          "test_web_pages_frontier",
+          "if at<count",
+          "if at<=count"
+        ],
+        "web_pages_prepend": [
+          "test_web_pages_insert_order",
+          "existing.len>2",
+          "existing.len>3"
+        ],
+        "web_pages_status_map": [
+          "test_web_pages_status_keys",
+          "flags[i]!=1",
+          "flags[i]==1"
+        ],
+        "web_pages_navigate": [
+          "test_web_pages_probe_schedule",
+          "target==count",
+          "target!=count"
+        ],
+        "web_pages_destinations": [
+          "test_web_pages_shells",
+          "if fixed:",
+          "if not fixed:"
+        ],
+        "web_pages_winners": [
+          "test_web_pages_shells",
+          "b: sorted[i+1])==0",
+          "b: sorted[i+1])!=0"
+        ],
+        "web_pages_field": [
+          "test_web_pages_dispatch",
+          "id==title",
+          "id!=title"
+        ],
+        "web_pages_enabled": [
+          "test_web_pages_boundaries",
+          "nodes[i]==head",
+          "nodes[i]!=head"
+        ],
+        "web_pages_patch_end": [
+          "test_web_pages_boundaries",
+          "not fragment",
+          "fragment"
+        ],
+        "web_head_emit": [
+          "test_web_pages_emit_0",
+          "if split:",
+          "if not split:"
+        ],
+        "web_pages_patch": [
+          "test_web_pages_mount",
+          "pos<0",
+          "pos>=0"
+        ],
+        "web_pages_limit": [
+          "test_web_pages_entry_retry",
+          "value>WEB_PAGES_MAX",
+          "value>=WEB_PAGES_MAX"
+        ],
+        "web_pages_known": [
+          "test_web_pages_entry_retry",
+          "flags[i]==0",
+          "flags[i]!=0"
+        ],
+        "web_pages_populate": [
+          "test_web_pages_dispatch",
+          "count>limit",
+          "count>=limit"
+        ],
+        "web_pages_entry": [
+          "test_web_pages_entry_retry",
+          "count>=limit",
+          "count>limit"
+        ],
+        "web_pages_file": [
+          "test_web_pages_entry_retry",
+          "head/",
+          "heads/"
+        ],
+        "web_pages_cold": [
+          "test_web_pages_cold_85",
+          "href[0]!=47",
+          "href[0]==47"
+        ],
+        "web_pages_path_head": [
+          "test_web_pages_boundaries",
+          "start: 0)<0",
+          "start: 0)>=0"
+        ],
+        "web_pages_statuses": [
+          "test_web_pages_dispatch",
+          "if redirect",
+          "if not redirect"
+        ],
+        "web_pages_admit": [
+          "test_web_pages_commit",
+          "state[0]+=1",
+          "state[0]+=2"
+        ],
+        "web_pages_overflow": [
+          "test_web_pages_boundaries",
+          "exceeds",
+          "exceeded"
+        ],
+        "web_pages_query_free": [
+          "test_web_pages_query_scope",
+          "arms[row+1]!=0",
+          "arms[row+1]==0"
+        ],
+        "web_pages_closure": [
+          "test_web_pages_closure",
+          "marks[dst]=1",
+          "marks[dst]=2"
+        ],
+        "web_pages_name": [
+          "test_web_pages_name_18",
+          "if hash<0",
+          "if hash>=0"
+        ],
+        "web_pages_candidate": [
+          "test_web_pages_scripts",
+          "or base_find",
+          "and base_find"
+        ],
+        "web_pages_is_static": [
+          "test_web_pages_boundaries",
+          "tag==0",
+          "tag==1"
+        ],
+        "web_pages_record": [
+          "test_web_pages_record_priority",
+          "if draws:",
+          "if not draws:"
+        ],
+        "web_pages_split": [
+          "test_web_pages_scripts",
+          "fixed or tab",
+          "fixed or not tab"
+        ],
+        "web_pages_settle": [
+          "test_web_pages_scripts",
+          "if tab:",
+          "if not tab:"
+        ],
+        "web_pages_visible": [
+          "test_web_pages_priority",
+          "key and width",
+          "key or width"
+        ],
+        "web_pages_timer": [
+          "test_web_pages_priority",
+          "due[i]<due",
+          "due[i]<=due"
+        ],
+        "web_pages_handler": [
+          "test_web_pages_priority",
+          "if navigate:",
+          "if not navigate:"
+        ],
+        "web_pages_probe": [
+          "test_web_pages_scripts",
+          "if sent:",
+          "if not sent:"
+        ],
+        "web_native_route_prove": [
+          "test_web_pages_proof_cycle",
+          "kind: 17",
+          "kind: 16"
+        ],
+        "web_pages_pending": [
+          "test_web_pages_request_order",
+          "gates[j]==0",
+          "gates[j]!=0"
+        ],
+        "web_pages_affected": [
+          "test_web_pages_request_order",
+          "persisted[id]!=0",
+          "persisted[id]==0"
+        ],
+        "web_pages_written": [
+          "test_web_pages_timer_frontier",
+          "seeds[i*2+1]==0",
+          "seeds[i*2+1]!=0"
+        ],
+        "web_pages_valid_root": [
+          "test_web_pages_id_0",
+          "root.len==0",
+          "root.len==1"
+        ],
+        "web_pages_row": [
+          "test_web_pages_rows",
+          "308",
+          "307"
+        ],
+        "web_pages_request": [
+          "test_web_pages_route_wire",
+          "canonical",
+          "canonicaX"
+        ],
+        "web_pages_answer": [
+          "test_web_pages_route_wire",
+          "tag=1",
+          "tag=0"
+        ],
+        "web_pages_literal": [
+          "test_web_pages_boundaries",
+          "not notfound",
+          "notfound"
+        ],
+        "web_pages_removed": [
+          "test_web_pages_remedy",
+          "count-1",
+          "count+1"
+        ],
+        "web_pages_static": [
+          "test_web_pages_boundaries",
+          "return build",
+          "return not build"
+        ],
+        "web_pages_any": [
+          "test_web_pages_eligibility",
+          "flags[i]==1",
+          "flags[i]==0"
+        ],
+        "web_pages_scalar": [
+          "test_web_pages_eligibility",
+          "and not web_pages_any",
+          "and web_pages_any"
+        ],
+        "web_pages_arms": [
+          "test_web_pages_eligibility",
+          "not navigate",
+          "navigate"
+        ],
+        "web_pages_markup": [
+          "test_web_pages_eligibility",
+          "if reply:",
+          "if not reply:"
+        ],
+        "web_pages_host": [
+          "test_web_pages_redirect",
+          "exact-path",
+          "exact_path"
+        ],
+        "web_pages_redirect": [
+          "test_web_pages_redirect",
+          "upper: true",
+          "upper: false"
+        ],
+        "web_static_pages_read": [
+          "test_web_pages_file_21",
+          "index.html",
+          "index.htm"
+        ],
+        "web_pages_enumerate": [
+          "test_web_pages_order",
+          "ids[n-1], b: sorted[i])!=0",
+          "ids[n-1], b: sorted[i])==0"
+        ],
+        "web_pages_push": [
+          "test_web_pages_order",
+          "stop-existing",
+          "stop+existing"
+        ],
+        "web_pages_continuity": [
+          "test_web_pages_dropped",
+          "if not found:",
+          "if found:"
+        ],
+        "web_pages_external": [
+          "test_web_pages_boundaries",
+          "Route",
+          "Routes"
+        ]
+      }
+    },
+    "kmutate": {
+      "command": "bash oracle/mutate.sh head.lsrk publication.lsrk route_table.lsrk static_pages.lsrk",
+      "by_file": {
+        "common.lsrk": {
+          "sha256": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "kmutate --max 5 with check.py replay",
+          "retained": true,
+          "attempts": 5
+        },
+        "head.lsrk": {
+          "sha256": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate with check.py mutant",
+          "retained": false,
+          "attempts": 40
+        },
+        "native_route.lsrk": {
+          "sha256": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "kmutate --max 5 with check.py replay",
+          "retained": true,
+          "attempts": 5
+        },
+        "publication.lsrk": {
+          "sha256": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate with check.py mutant",
+          "retained": false,
+          "attempts": 40
+        },
+        "root.lsrk": {
+          "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "kmutate --max 5 with check.py replay",
+          "retained": true,
+          "attempts": 5
+        },
+        "route_table.lsrk": {
+          "sha256": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate with check.py mutant",
+          "retained": false,
+          "attempts": 40
+        },
+        "rows.lsrk": {
+          "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "command": "kmutate --max 5 with check.py replay",
+          "retained": true,
+          "attempts": 5
+        },
+        "static_pages.lsrk": {
+          "sha256": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate with check.py mutant",
+          "retained": false,
+          "attempts": 40
+        }
+      },
+      "seeds": [
+        {
+          "file": "common.lsrk",
+          "line": "10",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "1",
+          "source": "for i in 0..<s.len:"
+        },
+        {
+          "file": "common.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "offsets.len==0 or offsets[0]!=0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if offsets.len==0 or offsets[0]!=0: return false"
+        },
+        {
+          "file": "common.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if offsets.len==0 or offsets[0]!=0: return false"
+        },
+        {
+          "file": "common.lsrk",
+          "line": "57",
+          "class": "1",
+          "was": "b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):"
+        },
+        {
+          "file": "common.lsrk",
+          "line": "66",
+          "class": "1",
+          "was": "width>=n-width",
+          "became": "false",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if width>=n-width: break"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "17",
+          "class": "1",
+          "was": "id==status",
+          "became": "false",
+          "result": "refused",
+          "seconds": "22",
+          "source": "if id==status: return 3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "17",
+          "class": "1",
+          "was": "id==status",
+          "became": "true",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if id==status: return 3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "35",
+          "class": "1",
+          "was": "not web_pages_patch_end(enabled:, fragment:)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_patch_end(enabled:, fragment:): return 0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "38",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: title)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: title): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\";\"): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "40",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_BEFORE): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "42",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_SPLIT)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_SPLIT): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "57",
+          "class": "1",
+          "was": "web_pages_patch_end(enabled:, fragment:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if web_pages_patch_end(enabled:, fragment:):"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "59",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "20",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: template.tail(end)): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "89",
+          "class": "1",
+          "was": "not web_pages_table(s:, offsets:) or not web_pages_utf8(url)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if not web_pages_table(s:, offsets:) or not web_pages_utf8(url): return -2"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "92",
+          "class": "1",
+          "was": "web_pages_eq(a: s.tail(row.start).take(row.count), b: url)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if web_pages_eq(a: s.tail(row.start).take(row.count), b: url): return 0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "103",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\".html\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\".html\"): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "109",
+          "class": "1",
+          "was": "not web_pages_utf8(href)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "19",
+          "source": "if not web_pages_utf8(href): return -2"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "112",
+          "class": "1",
+          "was": "hash>=0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if hash>=0: return hash"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "117",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "17",
+          "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "117",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "8",
+          "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "117",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "9",
+          "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "124",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if redirect or not present: return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "138",
+          "class": "1",
+          "was": ">=",
+          "became": ">",
+          "result": "refused",
+          "seconds": "4",
+          "source": "if id>=ends.len: return 0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "153",
+          "class": "1",
+          "was": "state.len!=2 or ends.len<2",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if state.len!=2 or ends.len<2: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "156",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "19",
+          "source": "if used>bytes.len or index.len<=last: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "156",
+          "class": "1",
+          "was": "used>bytes.len or index.len<=last",
+          "became": "false",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if used>bytes.len or index.len<=last: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "171",
+          "class": "1",
+          "was": "index[at]!=0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if index[at]!=0: return 0"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "173",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "20",
+          "source": "if url.len>bytes.len-used: return -4"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "185",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"Cold document URL closure exceeds \")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Cold document URL closure exceeds \"): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "232",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if phase==0 and (serial!=0 or state[1]!=0 or targets!=0): return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "232",
+          "class": "1",
+          "was": "phase==0 and (serial!=0 or state[1]!=0 or targets!=0)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if phase==0 and (serial!=0 or state[1]!=0 or targets!=0): return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "233",
+          "class": "1",
+          "was": "phase!=0 and state[1]>=documents",
+          "became": "false",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if phase!=0 and state[1]>=documents: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "244",
+          "class": "1",
+          "was": "phase==2",
+          "became": "false",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if phase==2:"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "244",
+          "class": "1",
+          "was": "phase==2",
+          "became": "true",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if phase==2:"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "245",
+          "class": "1",
+          "was": "!=",
+          "became": "==",
+          "result": "refused",
+          "seconds": "19",
+          "source": "if at>=count or targets!=count: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "245",
+          "class": "1",
+          "was": "at>=count or targets!=count",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if at>=count or targets!=count: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "249",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "22",
+          "source": "if at<count: action=2"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "266",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if not web_pages_table(s: urls, offsets: ends) or not web_pages_utf8(existing): return -2"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "269",
+          "class": "1",
+          "was": "left>0 and first>0xffffffffffffffff-as_u64(left-1)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if left>0 and first>0xffffffffffffffff-as_u64(left-1): return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "282",
+          "class": "1",
+          "was": "count<0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if count<0: return count"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "284",
+          "class": "1",
+          "was": "left!=0 or existing.len>2",
+          "became": "false",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if left!=0 or existing.len>2:"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "285",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\",\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "25",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "298",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "20",
+          "source": "if n>rows: return -3"
+        },
+        {
+          "file": "head.lsrk",
+          "line": "299",
+          "class": "1",
+          "was": "ids.len<=n",
+          "became": "false",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if ids.len<=n: return -1"
+        },
+        {
+          "file": "native_route.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": "shape",
+          "became": "true",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if shape: flags=flags|8"
+        },
+        {
+          "file": "native_route.lsrk",
+          "line": "77",
+          "class": "1",
+          "was": "due.len!=change.len or gate.len!=due.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if due.len!=change.len or gate.len!=due.len: return -3"
+        },
+        {
+          "file": "native_route.lsrk",
+          "line": "125",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254"
+        },
+        {
+          "file": "native_route.lsrk",
+          "line": "133",
+          "class": "1",
+          "was": "headers[code]!=0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])"
+        },
+        {
+          "file": "native_route.lsrk",
+          "line": "174",
+          "class": "1",
+          "was": "start!=gates.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if start!=gates.len: return -2"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "base_pull(s: raw, edit state: st.as_mut_slice())!=0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if base_pull(s: raw, edit state: st.as_mut_slice())!=0: return -2"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "base_pull(s: raw, edit state: st.as_mut_slice())!=0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if base_pull(s: raw, edit state: st.as_mut_slice())!=0: return -2"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "29",
+          "class": "1",
+          "was": "tag==0 or tag>=16",
+          "became": "false",
+          "result": "refused",
+          "seconds": "19",
+          "source": "if tag==0 or tag>=16: return -2"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "45",
+          "class": "1",
+          "was": "lo<hi",
+          "became": "false",
+          "result": "refused",
+          "seconds": "18",
+          "source": "while lo<hi:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "50",
+          "class": "1",
+          "was": "cmp<0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if cmp<0: lo=mid+1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "55",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "14",
+          "source": "let size=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(n))"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "72",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "14",
+          "source": "var redirect=false",
+          "equivalence": "The depth-one branch overwrites redirect for every row before the only read, which requires depth two and row true. No path reads its initial value."
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "80",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if depth==0: array=tag==1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "81",
+          "class": "1",
+          "was": "not array",
+          "became": "false",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if not array: continue"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "83",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if tag==2:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "88",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if any and not web_pages_write(edit dst: draft, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "88",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if any and not web_pages_write(edit dst: draft, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "99",
+          "class": "1",
+          "was": "depth!=2 or not row",
+          "became": "false",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if depth!=2 or not row: continue"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "100",
+          "class": "1",
+          "was": "tag==4",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if tag==4:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "101",
+          "class": "1",
+          "was": "id!=0 and not redirect",
+          "became": "false",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if id!=0 and not redirect:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "107",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if tag==5 or (document and tag==6):"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "107",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if tag==5 or (document and tag==6):"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "109",
+          "class": "1",
+          "was": "size<0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if size<0: return size"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "110",
+          "class": "1",
+          "was": "tag==5",
+          "became": "true",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if tag==5:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "117",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if not web_pages_write(edit dst: draft, edit n:, s: raw.tail(last)): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "136",
+          "class": "1",
+          "was": "n<0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if n<0: return n"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "137",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if web_files_insert(edit index:, edit bytes:, path: b\"routes.json\", content: canonical.take(as_u32(n)))==web_files_none(): return -3"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "138",
+          "class": "1",
+          "was": "web_files_stored_len(index)>as_u64(dst.len)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "2",
+          "source": "if web_files_stored_len(index)>as_u64(dst.len): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "148",
+          "class": "1",
+          "was": "true",
+          "became": "false",
+          "result": "refused",
+          "seconds": "11",
+          "source": "while true:"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "153",
+          "class": "1",
+          "was": "code==16 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a list\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if code==16 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a list\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "154",
+          "class": "1",
+          "was": "code==17 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing an object\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if code==17 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing an object\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "156",
+          "class": "1",
+          "was": "code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "156",
+          "class": "1",
+          "was": "code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "157",
+          "class": "1",
+          "was": "code==20 and not web_pages_write(edit dst:, edit n:, s: b\"expected `:`\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if code==20 and not web_pages_write(edit dst:, edit n:, s: b\"expected `:`\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "160",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if code==23 and not web_pages_write(edit dst:, edit n:, s: b\"expected ident\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "163",
+          "class": "1",
+          "was": "code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "163",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "165",
+          "class": "1",
+          "was": "code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "165",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "167",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "167",
+          "class": "1",
+          "was": "code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "170",
+          "class": "1",
+          "was": "code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "18",
+          "source": "if code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "170",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "172",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if code==35 and not web_pages_write(edit dst:, edit n:, s: b\"recursion limit exceeded\"): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "181",
+          "class": "1",
+          "was": "not web_pages_decimal(value: line, edit dst:, edit n:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if not web_pages_decimal(value: line, edit dst:, edit n:): return -1"
+        },
+        {
+          "file": "root.lsrk",
+          "line": "8",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "16",
+          "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
+        },
+        {
+          "file": "root.lsrk",
+          "line": "8",
+          "class": "1",
+          "was": "b==95 or (b>=65 and b<=90) or (b>=97 and b<=122)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
+        },
+        {
+          "file": "root.lsrk",
+          "line": "9",
+          "class": "1",
+          "was": "i==0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if i==0: return false"
+        },
+        {
+          "file": "root.lsrk",
+          "line": "10",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if b!=45 and (b<48 or b>57): return false"
+        },
+        {
+          "file": "root.lsrk",
+          "line": "10",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if b!=45 and (b<48 or b>57): return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "20",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "20",
+          "class": "1",
+          "was": "ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "20",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "31",
+          "class": "1",
+          "was": "not web_pages_decimal(value: rows[at], edit dst:, edit n:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if not web_pages_decimal(value: rows[at], edit dst:, edit n:): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "37",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":true\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":false\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "21",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":false\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "41",
+          "class": "1",
+          "was": "size!=0xffffffffffffffff",
+          "became": "false",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if size!=0xffffffffffffffff:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "42",
+          "class": "1",
+          "was": "size>=as_u64(ends.len-i)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if size>=as_u64(ends.len-i): return -3"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "45",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if j!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "45",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if j!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "46",
+          "class": "1",
+          "was": "not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "17",
+          "source": "if not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "51",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"]}\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "58",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "58",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\"\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "60",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "11",
+          "source": "while i<s.len:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "64",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "64",
+          "class": "1",
+          "was": "or",
+          "became": "and",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "69",
+          "class": "1",
+          "was": "cp==10",
+          "became": "false",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if cp==10: c=110"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "69",
+          "class": "1",
+          "was": "cp==10",
+          "became": "true",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if cp==10: c=110"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "70",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if cp==13: c=114"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "70",
+          "class": "1",
+          "was": "cp==13",
+          "became": "true",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if cp==13: c=114"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "74",
+          "class": "1",
+          "was": "plan_strings_escape(cp)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "else if plan_strings_escape(cp):"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "79",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if digit!=0 or j==5: started=true"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "80",
+          "class": "1",
+          "was": "started",
+          "became": "false",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if started:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "81",
+          "class": "1",
+          "was": "n==dst.len",
+          "became": "false",
+          "result": "refused",
+          "seconds": "14",
+          "source": "if n==dst.len: return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "81",
+          "class": "1",
+          "was": "n==dst.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if n==dst.len: return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "81",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if n==dst.len: return false"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "98",
+          "class": "1",
+          "was": "reason==0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if reason==0:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "99",
+          "class": "1",
+          "was": "fix",
+          "became": "false",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if fix:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "99",
+          "class": "1",
+          "was": "fix",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if fix:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "100",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"Set web_host to patterns or exact-path\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Set web_host to patterns or exact-path\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "105",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"Produce non-empty, non-dot URL segments in `pages=`\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Produce non-empty, non-dot URL segments in `pages=`\"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "108",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if not web_pages_debug(s: a, edit dst:, edit n:): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "109",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\" on route \"): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "112",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: detail): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "112",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: detail)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "12",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: detail): return -1"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "116",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "12",
+          "source": "else if reason==3:"
+        },
+        {
+          "file": "route_table.lsrk",
+          "line": "119",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "16",
+          "source": "else if reason==4:"
+        },
+        {
+          "file": "rows.lsrk",
+          "line": "23",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\")",
+          "became": "false",
+          "result": "refused",
+          "seconds": "19",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\"): return -1"
+        },
+        {
+          "file": "rows.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": ">=",
+          "became": ">",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if tag>=2:"
+        },
+        {
+          "file": "rows.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "tag>=2",
+          "became": "false",
+          "result": "refused",
+          "seconds": "21",
+          "source": "if tag>=2:"
+        },
+        {
+          "file": "rows.lsrk",
+          "line": "97",
+          "class": "1",
+          "was": "<=",
+          "became": "<",
+          "result": "SURVIVED",
+          "seconds": "18",
+          "source": "if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3",
+          "equivalence": "Only equality differs. The full prefix is then in bounds. A mismatch refuses immediately and a match ends in colon (58), so the required closing brace (125) is absent. Both paths return -3 before changing the tag."
+        },
+        {
+          "file": "rows.lsrk",
+          "line": "104",
+          "class": "1",
+          "was": "next[0]!=end",
+          "became": "false",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if next[0]!=end: return -3"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "5",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "8",
+          "source": "return build and web_pages_eq(a: pages, b: b\"@static\")"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "10",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "2",
+          "source": "for i in 0..<flags.len:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "16",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "8",
+          "source": "return router and pages and handlers and not resources and not mutations and not timers and not clock and slots and not web_pages_any(owned)"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "16",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "8",
+          "source": "return router and pages and handlers and not resources and not mutations and not timers and not clock and slots and not web_pages_any(owned)"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "20",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "9",
+          "source": "return live and not dev and not writes and not navigate and pages"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if not live or dev: return 1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "28",
+          "class": "1",
+          "was": "deferred",
+          "became": "false",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if deferred: return 3"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "30",
+          "class": "1",
+          "was": "failed",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if failed:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "32",
+          "class": "1",
+          "was": "dev",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if dev: return 0"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "38",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not present: return 0"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "47",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if not web_pages_utf8(pattern): return -2"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "51",
+          "class": "1",
+          "was": "b==47",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if b==47:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "56",
+          "class": "1",
+          "was": "dst.len-n<3",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if dst.len-n<3: return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "70",
+          "class": "1",
+          "was": "start<end and url[start]==47",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "while start<end and url[start]==47: start+=1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "70",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "7",
+          "source": "while start<end and url[start]==47: start+=1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "74",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: b\"/index.html\")",
+          "became": "true",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: b\"/index.html\"): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "86",
+          "class": "1",
+          "was": "n>=ids.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if n>=ids.len: return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "95",
+          "class": "1",
+          "was": "not web_pages_table(s:, offsets:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if not web_pages_table(s:, offsets:): return -2"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "96",
+          "class": "1",
+          "was": "existing>=offsets.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if existing>=offsets.len: return -3"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "98",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not web_pages_sort(s:, offsets:, edit ids:): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "101",
+          "class": "1",
+          "was": "ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "13",
+          "source": "if ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0: stop=ids[i]"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "110",
+          "class": "1",
+          "was": "and",
+          "became": "or",
+          "result": "refused",
+          "seconds": "12",
+          "source": "while start<end and s[start]==47: start+=1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "110",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "6",
+          "source": "while start<end and s[start]==47: start+=1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "115",
+          "class": "1",
+          "was": "i<0",
+          "became": "true",
+          "result": "refused",
+          "seconds": "6",
+          "source": "if i<0: return s.len"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "131",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if y==j: return false"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "133",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if not web_pages_eq(a: a.tail(i).take(x-i), b: b.tail(j).take(y-j)): return false"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "134",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if x==a.len or y==b.len: return x==a.len and y==b.len"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "144",
+          "class": "1",
+          "was": "previous>redirects or redirects>=offsets.len",
+          "became": "false",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if previous>redirects or redirects>=offsets.len: return -3"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "149",
+          "class": "1",
+          "was": "not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "149",
+          "class": "1",
+          "was": "not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "150",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "1",
+          "source": "for i in 0..<previous:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "151",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if not covered.push(0): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "157",
+          "class": "1",
+          "was": "id>=previous",
+          "became": "true",
+          "result": "refused",
+          "seconds": "11",
+          "source": "if id>=previous: next=id"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "161",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "3",
+          "source": "for i in 0..<previous:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "165",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "var found=false"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "166",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "1",
+          "source": "for j in redirects..<offsets.len-1:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "171",
+          "class": "1",
+          "was": "not found",
+          "became": "true",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if not found:"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "172",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "9",
+          "source": "if n==dropped.len: return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "182",
+          "class": "1",
+          "was": "not web_pages_write(edit dst:, edit n:, s: pattern)",
+          "became": "true",
+          "result": "refused",
+          "seconds": "8",
+          "source": "if not web_pages_write(edit dst:, edit n:, s: pattern): return -1"
+        },
+        {
+          "file": "static_pages.lsrk",
+          "line": "196",
+          "class": "1",
+          "was": "count>(data.len-5)/5",
+          "became": "false",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if count>(data.len-5)/5: return -2"
+        }
+      ]
+    }
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "test_sdk": "MacOSX26.5.sdk",
+  "rung3": {
+    "commands": [
+      "$LASER build $TMPDIR/pagesroute.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpagesroute.a",
+      "python3 -B -c 'import sys;sys.path.insert(0,\"oracle\");from join import join;from pathlib import Path;Path(sys.argv[1]).write_text(join(sorted(Path(\".\").glob(\"*.lsrk\"))))' $TMPDIR/pagesrecords.lsrk",
+      "$LASER build $TMPDIR/pagesrecords.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpagesrecords.a",
+      "$LASER build $TMPDIR/pagesinputs.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpagesinputs.a",
+      "$LASER verify $TMPDIR/location/location.lsrk --target=native64 --lean --json",
+      "$LASER build $TMPDIR/location/location.lsrk --release --lean --emit-abi $TMPDIR/location --static-lib $TMPDIR/location/libloc_native.a",
+      "python3 -B ../../location/oracle/adapter/overlay.py"
+    ],
+    "complete": false,
+    "regression_controls": 6,
+    "stock-web": {
+      "passed": 1034,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "traced_entries": 0,
+      "failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_client_hangup_keeps_the_next_request_alive",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_idle_client_does_not_block_server_shutdown",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "output": "oracle/failures/stock-web.txt"
+    },
+    "stock-dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "traced_entries": 0,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "reference_server_refuses_the_seeded_root_fallback",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "oracle/failures/stock-dependent.txt"
+    },
+    "location": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1,
+      "exit": 0,
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-static-web --test pages -- --test-threads=2"
+      ],
+      "traced_tests": [
+        "pages_cold_detail_and_authored_back_cancel_through_the_engine",
+        "pages_generated_urls_agree_with_location",
+        "pages_location_accepts_its_routes_table",
+        "pages_navigation_slice_holds_through_the_engine"
+      ],
+      "calls": 6671,
+      "failures": [],
+      "by_case": {
+        "pages_generated_urls_agree_with_location": {
+          "loc_call/73": 3554,
+          "loc_call/66": 2,
+          "loc_call/53": 354,
+          "loc_call/61": 12,
+          "loc_call/0": 1301,
+          "loc_call/6": 432,
+          "loc_call/26": 216,
+          "loc_call/27": 291,
+          "loc_call/8": 24,
+          "loc_call/10": 16,
+          "loc_call/1": 75,
+          "loc_call/30": 99
+        },
+        "pages_cold_detail_and_authored_back_cancel_through_the_engine": {
+          "loc_call/0": 18,
+          "loc_call/6": 2,
+          "loc_call/73": 28,
+          "loc_call/26": 1,
+          "loc_call/27": 3,
+          "loc_call/8": 2,
+          "loc_call/10": 1,
+          "loc_call/1": 1
+        },
+        "pages_location_accepts_its_routes_table": {
+          "loc_call/73": 6,
+          "loc_call/66": 1
+        },
+        "pages_navigation_slice_holds_through_the_engine": {
+          "loc_call/0": 71,
+          "loc_call/6": 5,
+          "loc_call/73": 119,
+          "loc_call/26": 1,
+          "loc_call/27": 16,
+          "loc_call/10": 1,
+          "loc_call/1": 10,
+          "loc_call/8": 9
+        }
+      },
+      "approved": 2609,
+      "residual": 322,
+      "bypass": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=loc_call cargo test --offline --locked --no-fail-fast -p exact-static-web --test pages pages_location_accepts_its_routes_table -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 0,
+        "failures": [
+          "pages_location_accepts_its_routes_table"
+        ],
+        "output": "oracle/failures/skip-loc_call.txt"
+      }
+    },
+    "capture": {
+      "passed": 29,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-static-web --test headings --test pages --test root-route --test root-static --test static_data_pages -- --test-threads=2"
+      ],
+      "traced_tests": [
+        "accepted_and_non_candidate_routes_get_no_reason_entry",
+        "app_imports::relative_app_imports_share_modules_and_track_their_sources",
+        "bare_hr_emits_layout_default_rule_and_tabpanel_covering_css_is_scoped",
+        "bare_list_resource_with_mutation_and_split_virtualized_list_paint_on_load",
+        "counter_fixture_reports_reason_for_scalar_build_route",
+        "dynamic_asset_collection_ignores_unrelated_text_and_remote_url_templates",
+        "general_app_ts_module_emits_browser_esm_and_refuses_impure_globals",
+        "headings_emit_their_platform_elements_without_script",
+        "in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles",
+        "independent_route_roots_share_the_existing_transaction",
+        "layout_rules_are_emitted_only_for_uncovered_properties",
+        "region_split_moved_script_reports_reason_under_shell_file",
+        "seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js",
+        "seeded_previous_build_url_continuity_refuses_dropped_slug_until_redirect_added",
+        "seeded_route_codec_closed_domain_matches_rust_including_empty_pages",
+        "seeded_static_blog_data_pages_markdown_exact_path_zero_js",
+        "seeded_swapped_mutation_reason_is_refused_by_name",
+        "seeded_wrong_element_and_out_of_range_level_are_refused",
+        "static_publication_serves_interactive_pages_prerendered_routes",
+        "static_route_proof_preserves_navigation_effects_and_live_inputs",
+        "static_route_reasons_cover_every_proof_stop",
+        "static_web_surfaces_width_padding_warning_and_admits_readonly_search_param_resource",
+        "stripped_cold_scalar_route_reports_no_reason",
+        "url_input_reasons_name_known_fields_and_preserve_merged_fallback",
+        "wave4_web_fixes_static_nav_push_routes_modal_dynamic_assets_and_persist"
+      ],
+      "calls": 4663,
+      "failures": [
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "output": "oracle/failures/capture.txt"
+    },
+    "ignored-reference": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-static-web --test pages pages_builds_its_first_paint -- --test-threads=2 --ignored"
+      ],
+      "traced_tests": [
+        "pages_builds_its_first_paint"
+      ],
+      "calls": 122,
+      "failures": []
+    },
+    "assigned": {
+      "passed": 29,
+      "failed": 1,
+      "ignored": 1,
+      "exit": 101,
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-static-web --test headings --test pages --test root-route --test root-static --test static_data_pages -- --test-threads=2"
+      ],
+      "traced_tests": [
+        "accepted_and_non_candidate_routes_get_no_reason_entry",
+        "app_imports::relative_app_imports_share_modules_and_track_their_sources",
+        "bare_hr_emits_layout_default_rule_and_tabpanel_covering_css_is_scoped",
+        "bare_list_resource_with_mutation_and_split_virtualized_list_paint_on_load",
+        "counter_fixture_reports_reason_for_scalar_build_route",
+        "dynamic_asset_collection_ignores_unrelated_text_and_remote_url_templates",
+        "general_app_ts_module_emits_browser_esm_and_refuses_impure_globals",
+        "headings_emit_their_platform_elements_without_script",
+        "in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles",
+        "independent_route_roots_share_the_existing_transaction",
+        "layout_rules_are_emitted_only_for_uncovered_properties",
+        "region_split_moved_script_reports_reason_under_shell_file",
+        "seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js",
+        "seeded_previous_build_url_continuity_refuses_dropped_slug_until_redirect_added",
+        "seeded_route_codec_closed_domain_matches_rust_including_empty_pages",
+        "seeded_static_blog_data_pages_markdown_exact_path_zero_js",
+        "seeded_swapped_mutation_reason_is_refused_by_name",
+        "seeded_wrong_element_and_out_of_range_level_are_refused",
+        "static_publication_serves_interactive_pages_prerendered_routes",
+        "static_route_proof_preserves_navigation_effects_and_live_inputs",
+        "static_route_reasons_cover_every_proof_stop",
+        "static_web_surfaces_width_padding_warning_and_admits_readonly_search_param_resource",
+        "stripped_cold_scalar_route_reports_no_reason",
+        "url_input_reasons_name_known_fields_and_preserve_merged_fallback",
+        "wave4_web_fixes_static_nav_push_routes_modal_dynamic_assets_and_persist"
+      ],
+      "calls": 747,
+      "failures": [
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "output": "oracle/failures/assigned.txt",
+      "target_regressions": [],
+      "new_failures": [],
+      "missing_failures": []
+    },
+    "ignored-linked": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "commands": [
+        "cargo test --offline --locked --no-fail-fast -p exact-static-web --test pages pages_builds_its_first_paint -- --test-threads=2 --ignored"
+      ],
+      "traced_tests": [
+        "pages_builds_its_first_paint"
+      ],
+      "calls": 21,
+      "failures": [],
+      "target_regressions": [],
+      "new_failures": [],
+      "missing_failures": []
+    },
+    "entries": [
+      "web_head_emit",
+      "web_native_route_prove",
+      "web_pages_admit",
+      "web_pages_affected",
+      "web_pages_answer",
+      "web_pages_any",
+      "web_pages_apply",
+      "web_pages_arms",
+      "web_pages_candidate",
+      "web_pages_closure",
+      "web_pages_cold",
+      "web_pages_continuity",
+      "web_pages_destinations",
+      "web_pages_enabled",
+      "web_pages_enumerate",
+      "web_pages_field",
+      "web_pages_frontier",
+      "web_pages_handler",
+      "web_pages_host",
+      "web_pages_is_static",
+      "web_pages_issue",
+      "web_pages_known",
+      "web_pages_limit",
+      "web_pages_literal",
+      "web_pages_markup",
+      "web_pages_name",
+      "web_pages_navigate",
+      "web_pages_patch",
+      "web_pages_patch_end",
+      "web_pages_pending",
+      "web_pages_populate",
+      "web_pages_prepend",
+      "web_pages_probe",
+      "web_pages_push",
+      "web_pages_query_free",
+      "web_pages_record",
+      "web_pages_request",
+      "web_pages_route_table",
+      "web_pages_routes",
+      "web_pages_row",
+      "web_pages_scalar",
+      "web_pages_segments",
+      "web_pages_settle",
+      "web_pages_split",
+      "web_pages_static",
+      "web_pages_timer",
+      "web_pages_visible",
+      "web_pages_winners",
+      "web_pages_written",
+      "web_static_pages_read",
+      "web_url_inputs_read"
+    ],
+    "bypass": {
+      "web_head_emit": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "commands": [
+          "PAGES_BYPASS=web_head_emit cargo test --offline --locked --no-fail-fast -p exact-static-web --test static_data_pages seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js -- --test-threads=2 --exact --nocapture"
+        ],
+        "traced_tests": [
+          "seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js"
+        ],
+        "calls": 45,
+        "failures": [],
+        "mismatched_outputs": 1,
+        "case": "seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js",
+        "reference_calls": 96,
+        "comparison_passed": false
+      },
+      "web_pages_admit": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_pages_admit cargo test --offline --locked --no-fail-fast -p exact-static-web --lib head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 6,
+        "failures": [
+          "head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth"
+        ],
+        "output": "oracle/failures/skip-web_pages_admit.txt"
+      },
+      "web_pages_frontier": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_pages_frontier cargo test --offline --locked --no-fail-fast -p exact-static-web --lib head::seeded_closure_limit_default_512_and_override -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 34,
+        "failures": [
+          "head::seeded_closure_limit_default_512_and_override"
+        ],
+        "output": "oracle/failures/skip-web_pages_frontier.txt"
+      },
+      "web_pages_segments": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_pages_segments cargo test --offline --locked --no-fail-fast -p exact-static-web --test static_data_pages in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 16,
+        "failures": [
+          "in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles"
+        ],
+        "output": "oracle/failures/skip-web_pages_segments.txt"
+      },
+      "web_static_pages_read": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_static_pages_read cargo test --offline --locked --no-fail-fast -p exact-static-web --test static_data_pages in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 11,
+        "failures": [
+          "in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles"
+        ],
+        "output": "oracle/failures/skip-web_static_pages_read.txt"
+      },
+      "web_native_route_prove": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_native_route_prove cargo test --offline --locked --no-fail-fast -p exact-static-web --test root-static static_route_reasons_cover_every_proof_stop -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 34,
+        "failures": [
+          "static_route_reasons_cover_every_proof_stop"
+        ],
+        "output": "oracle/failures/skip-web_native_route_prove.txt"
+      },
+      "web_pages_patch": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "commands": [
+          "PAGES_BYPASS=web_pages_patch cargo test --offline --locked --no-fail-fast -p exact-static-web --lib head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors -- --test-threads=2"
+        ],
+        "traced_tests": [],
+        "calls": 1,
+        "failures": [
+          "head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors"
+        ],
+        "output": "oracle/failures/skip-web_pages_patch.txt"
+      }
+    },
+    "linked-dependent": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "traced_entries": 1013,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "reference_server_refuses_the_seeded_root_fallback",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "oracle/failures/linked-dependent.txt",
+      "target_regressions": [],
+      "new_failures": [],
+      "missing_failures": []
+    },
+    "linked-web": {
+      "passed": 1034,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "traced_entries": 12671,
+      "failures": [
+        "a_literal_popover_fits_its_byte_ceiling",
+        "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "cold_and_prunes_only_route_invariant_guards",
+        "cold_entries_match_full_publications_in_chromium",
+        "cold_entry_browser_subset",
+        "cold_scroll_publications",
+        "control_publication_matches_main_bytes",
+        "counter_closure_ratchet",
+        "covered_members_fixture_publishes",
+        "draft_is_emitted_before_publication",
+        "events_unchanged_pages_keep_all_main_artifacts",
+        "feed_closure_and_handwritten_bytes",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
+        "plain_lengths_match_the_complete_prior_publications",
+        "products_documents_are_snapshots_without_script",
+        "publish_route_requests",
+        "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
+        "refused_reply_and_failure_settle_their_work",
+        "refused_turns_hostless_product",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
+        "regressions::unwritten_child_lengths_keep_their_publications",
+        "release_publications_keep_every_byte",
+        "release_recorder_changes_only_selected_rows",
+        "release_refuses_navigation_with_a_windowed_row_without_a_site",
+        "repairs::total_pin_publications",
+        "resident_publications_select_optional_paint_helpers",
+        "scalar_cold_counter_selects_its_fixed_helper",
+        "seeded_active_browser_steps",
+        "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+        "seeded_client_hangup_keeps_the_next_request_alive",
+        "seeded_feed_hostless_forced_refresh",
+        "seeded_idle_client_does_not_block_server_shutdown",
+        "seeded_products_zero_ceiling",
+        "seeded_short_resource_recovery_leaves_the_reply_pending",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "seeded_text_geometry",
+        "snapshot_constant_data_preserves_delivery",
+        "standalone_form_and_static_items_keep_their_script_bounds",
+        "static_long_list_emits_declarations_and_zero_script",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "viewport_bytes_and_seeded_growth",
+        "window::window_mode_script_bytes",
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
+      ],
+      "output": "oracle/failures/linked-web.txt",
+      "target_regressions": [],
+      "new_failures": [],
+      "missing_failures": []
+    },
+    "by_test": {
+      "web/tests/headings.rs": {
+        "headings_emit_their_platform_elements_without_script": {
+          "status": "ok",
+          "observed_indexes": [
+            107
+          ],
+          "entries": 11,
+          "reference_status": "ok"
+        },
+        "seeded_wrong_element_and_out_of_range_level_are_refused": {
+          "status": "ok",
+          "observed_indexes": [
+            107
+          ],
+          "entries": 11,
+          "reference_status": "ok"
+        },
+        "layout_rules_are_emitted_only_for_uncovered_properties": {
+          "status": "ok",
+          "observed_indexes": [
+            23,
+            95,
+            107
+          ],
+          "entries": 14,
+          "reference_status": "ok"
+        }
+      },
+      "web/tests/pages.rs": {
+        "pages_builds_its_first_paint": {
+          "status": "ignored",
+          "observed_indexes": [],
+          "entries": 0,
+          "reference_status": "ignored",
+          "separate_run": "ignored-linked"
+        },
+        "pages_cold_detail_and_authored_back_cancel_through_the_engine": {
+          "status": "ok",
+          "observed_indexes": [],
+          "entries": 0,
+          "reference_status": "ok",
+          "separate_run": "location"
+        },
+        "pages_location_accepts_its_routes_table": {
+          "status": "ok",
+          "observed_indexes": [],
+          "entries": 0,
+          "reference_status": "ok",
+          "separate_run": "location"
+        },
+        "pages_navigation_slice_holds_through_the_engine": {
+          "status": "ok",
+          "observed_indexes": [],
+          "entries": 0,
+          "reference_status": "ok",
+          "separate_run": "location"
+        },
+        "pages_generated_urls_agree_with_location": {
+          "status": "ok",
+          "observed_indexes": [],
+          "entries": 0,
+          "reference_status": "ok",
+          "separate_run": "location"
+        }
+      },
+      "web/tests/root-route.rs": {
+        "independent_route_roots_share_the_existing_transaction": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            9,
+            30,
+            95,
+            107,
+            109,
+            110,
+            140,
+            152,
+            162,
+            168
+          ],
+          "entries": 32,
+          "reference_status": "ok"
+        }
+      },
+      "web/tests/root-static.rs": {
+        "counter_fixture_reports_reason_for_scalar_build_route": {
+          "status": "ok",
+          "observed_indexes": [
+            6,
+            12,
+            107,
+            116,
+            133,
+            168
+          ],
+          "entries": 24,
+          "reference_status": "ok"
+        },
+        "accepted_and_non_candidate_routes_get_no_reason_entry": {
+          "status": "ok",
+          "observed_indexes": [
+            1,
+            2,
+            5,
+            6,
+            34,
+            101,
+            107,
+            109,
+            131,
+            143,
+            163,
+            167,
+            168
+          ],
+          "entries": 34,
+          "reference_status": "ok"
+        },
+        "region_split_moved_script_reports_reason_under_shell_file": {
+          "status": "ok",
+          "observed_indexes": [
+            1,
+            5,
+            6,
+            33,
+            89,
+            101,
+            107,
+            109,
+            131,
+            143,
+            158,
+            163,
+            167,
+            168
+          ],
+          "entries": 34,
+          "reference_status": "ok"
+        },
+        "seeded_swapped_mutation_reason_is_refused_by_name": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            10,
+            32,
+            101,
+            107,
+            109,
+            122,
+            123,
+            139,
+            141,
+            151,
+            153,
+            159,
+            163,
+            168
+          ],
+          "entries": 35,
+          "reference_status": "ok"
+        },
+        "static_route_proof_preserves_navigation_effects_and_live_inputs": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            10,
+            30,
+            33,
+            35,
+            89,
+            101,
+            107,
+            109,
+            110,
+            120,
+            126,
+            131,
+            132,
+            143,
+            144,
+            158,
+            163,
+            168
+          ],
+          "entries": 35,
+          "reference_status": "ok"
+        },
+        "stripped_cold_scalar_route_reports_no_reason": {
+          "status": "ok",
+          "observed_indexes": [
+            1,
+            5,
+            6,
+            30,
+            89,
+            101,
+            107,
+            109,
+            131,
+            143,
+            146,
+            163,
+            167,
+            168
+          ],
+          "entries": 34,
+          "reference_status": "ok"
+        },
+        "static_route_reasons_cover_every_proof_stop": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            10,
+            29,
+            30,
+            31,
+            32,
+            33,
+            36,
+            37,
+            101,
+            107,
+            109,
+            110,
+            112,
+            113,
+            117,
+            119,
+            120,
+            122,
+            123,
+            126,
+            131,
+            132,
+            135,
+            136,
+            137,
+            139,
+            141,
+            143,
+            144,
+            147,
+            148,
+            149,
+            150,
+            151,
+            153,
+            154,
+            155,
+            158,
+            159,
+            160,
+            163,
+            168
+          ],
+          "entries": 35,
+          "reference_status": "ok"
+        },
+        "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes": {
+          "status": "FAILED",
+          "observed_indexes": [
+            0,
+            2,
+            5,
+            7,
+            21,
+            105,
+            107,
+            109,
+            134,
+            145,
+            161,
+            167,
+            168
+          ],
+          "entries": 32,
+          "reference_status": "FAILED"
+        },
+        "url_input_reasons_name_known_fields_and_preserve_merged_fallback": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            10,
+            30,
+            101,
+            107,
+            109,
+            110,
+            131,
+            132,
+            143,
+            144,
+            156,
+            158,
+            163,
+            168
+          ],
+          "entries": 32,
+          "reference_status": "ok"
+        }
+      },
+      "web/tests/static_data_pages.rs": {
+        "bare_hr_emits_layout_default_rule_and_tabpanel_covering_css_is_scoped": {
+          "status": "ok",
+          "observed_indexes": [
+            0,
+            4,
+            6,
+            19,
+            103,
+            107,
+            109,
+            166,
+            167,
+            168
+          ],
+          "entries": 22,
+          "reference_status": "ok"
+        },
+        "app_imports::relative_app_imports_share_modules_and_track_their_sources": {
+          "status": "ok",
+          "observed_indexes": [
+            38,
+            93,
+            107
+          ],
+          "entries": 11,
+          "reference_status": "ok"
+        },
+        "dynamic_asset_collection_ignores_unrelated_text_and_remote_url_templates": {
+          "status": "ok",
+          "observed_indexes": [
+            6,
+            107,
+            168
+          ],
+          "entries": 14,
+          "reference_status": "ok"
+        },
+        "bare_list_resource_with_mutation_and_split_virtualized_list_paint_on_load": {
+          "status": "ok",
+          "observed_indexes": [
+            6,
+            7,
+            11,
+            16,
+            17,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            90,
+            104,
+            107,
+            109,
+            118,
+            125,
+            129,
+            131,
+            143,
+            168,
+            169
+          ],
+          "entries": 39,
+          "reference_status": "ok"
+        },
+        "general_app_ts_module_emits_browser_esm_and_refuses_impure_globals": {
+          "status": "ok",
+          "observed_indexes": [
+            6,
+            22,
+            102,
+            107,
+            109,
+            121,
+            168
+          ],
+          "entries": 26,
+          "reference_status": "ok"
+        },
+        "in_tree_static_blog_fixture_publishes_zero_js_exact_path_articles": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            8,
+            41,
+            42,
+            108,
+            168,
+            169
+          ],
+          "entries": 21,
+          "reference_status": "ok"
+        },
+        "seeded_mixed_static_pages_and_interactive_counter_keeps_articles_zero_js": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            8,
+            12,
+            25,
+            39,
+            40,
+            106,
+            107,
+            109,
+            115,
+            131,
+            132,
+            143,
+            164,
+            168,
+            169
+          ],
+          "entries": 46,
+          "reference_status": "ok"
+        },
+        "seeded_previous_build_url_continuity_refuses_dropped_slug_until_redirect_added": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            13,
+            20,
+            83,
+            84,
+            92,
+            107,
+            109,
+            127,
+            157,
+            168,
+            169
+          ],
+          "entries": 39,
+          "reference_status": "ok"
+        },
+        "seeded_static_blog_data_pages_markdown_exact_path_zero_js": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            8,
+            41,
+            42,
+            108,
+            168,
+            169
+          ],
+          "entries": 21,
+          "reference_status": "ok"
+        },
+        "seeded_route_codec_closed_domain_matches_rust_including_empty_pages": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            8,
+            26,
+            39,
+            40,
+            91,
+            107,
+            109,
+            115,
+            132,
+            168,
+            169
+          ],
+          "entries": 38,
+          "reference_status": "ok"
+        },
+        "static_web_surfaces_width_padding_warning_and_admits_readonly_search_param_resource": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            20,
+            100,
+            107,
+            109,
+            124,
+            168
+          ],
+          "entries": 27,
+          "reference_status": "ok"
+        },
+        "static_publication_serves_interactive_pages_prerendered_routes": {
+          "status": "ok",
+          "observed_indexes": [
+            5,
+            6,
+            15,
+            24,
+            87,
+            88,
+            99,
+            107,
+            109,
+            111,
+            130,
+            131,
+            132,
+            143,
+            168,
+            169
+          ],
+          "entries": 40,
+          "reference_status": "ok"
+        },
+        "wave4_web_fixes_static_nav_push_routes_modal_dynamic_assets_and_persist": {
+          "status": "ok",
+          "observed_indexes": [
+            0,
+            3,
+            5,
+            6,
+            7,
+            14,
+            18,
+            26,
+            27,
+            28,
+            85,
+            86,
+            94,
+            96,
+            97,
+            98,
+            107,
+            109,
+            114,
+            115,
+            128,
+            129,
+            138,
+            142,
+            161,
+            165,
+            167,
+            168,
+            169
+          ],
+          "entries": 40,
+          "reference_status": "ok"
+        }
+      }
+    },
+    "module_tests": {
+      "stock": [
+        "head::authored_notfound_does_not_spend_a_concrete_url",
+        "head::seeded_closure_limit_default_512_and_override",
+        "head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth",
+        "head::tests::declared_samples_leave_room_for_explicit_cold_entries",
+        "head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors",
+        "native_route::tests::persisted_slot_and_parameterized_build_route_report_exact_outcomes",
+        "native_route::tests::projection_classifies_static_routes_without_decoding_pages_again",
+        "native_route::tests::prove_checks_route_candidacy_and_per_route_resources"
+      ],
+      "linked": [
+        "head::authored_notfound_does_not_spend_a_concrete_url",
+        "head::seeded_closure_limit_default_512_and_override",
+        "head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth",
+        "head::tests::declared_samples_leave_room_for_explicit_cold_entries",
+        "head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors",
+        "native_route::tests::persisted_slot_and_parameterized_build_route_report_exact_outcomes",
+        "native_route::tests::projection_classifies_static_routes_without_decoding_pages_again",
+        "native_route::tests::prove_checks_route_candidacy_and_per_route_resources"
+      ]
+    },
+    "regression_free": true
+  }
 }

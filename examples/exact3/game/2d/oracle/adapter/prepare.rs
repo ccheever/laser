@@ -52,10 +52,11 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
             _ => unreachable!(),
         }
         sizes.extend([u32::from(id), w, h]);
-        rows.push(glyphs);
+        rows.push((glyphs, pairs));
     }
     let mut places = vec![0; source.len() * 2 + 2];
-    let result = g2::g2_pack_sets(&sizes, &mut places).unwrap();
+    let mut directory = vec![0; source.len()];
+    let result = g2::g2_pack_sets(&sizes, &mut places, &mut directory).unwrap();
     let i = (result >> 32) as usize;
     match result as u32 {
         0 => (),
@@ -69,7 +70,7 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
     let size = [places[0], places[1]];
     let mut rgba = vec![0; (size[0] * size[1] * 4) as usize];
     let mut sets = Vec::new();
-    for ((set, mut words), xy) in source.iter().zip(rows).zip(places[2..].chunks_exact(2)) {
+    for ((set, (mut words, pairs)), xy) in source.iter().zip(rows).zip(places[2..].chunks_exact(2)) {
         let [w, h] = set.image_size;
         assert!(g2::g2_blit_set(xy[0], xy[1], size[0], w, h, &set.rgba, &mut rgba).unwrap());
         let replacement =
@@ -77,25 +78,13 @@ pub(crate) fn prepare(source: &[GlyphSet]) -> Prepared {
         if replacement == u32::MAX {
             refusal::glyph_replacement(set.id.get(), set.replacement as u32);
         }
-        let glyphs = words
-            .chunks_exact(8)
-            .map(|g| {
-                Glyph::new(
-                    char::from_u32(g[0]).unwrap(),
-                    g[1..5].try_into().unwrap(),
-                    f32::from_bits(g[5]),
-                    Vec2::new(f32::from_bits(g[6]), f32::from_bits(g[7])),
-                )
-            })
-            .collect();
         sets.push(PreparedSet {
-            id: set.id,
             line_height: set.line_height,
             baseline: set.baseline,
-            replacement: replacement as usize,
-            glyphs,
-            kerning: set.kerning.clone(),
+            replacement,
+            glyphs: words.into_boxed_slice(),
+            kerning: pairs.into_boxed_slice(),
         });
     }
-    Prepared { size, rgba, sets }
+    Prepared { size, rgba, sets, directory }
 }

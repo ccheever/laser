@@ -1,0 +1,70 @@
+// Inputs are already validated values in the append-only evaluator heap.
+// Restrict each string to its own bytes even if another value follows it.
+fn cp_session_call(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, id, n: u32) -> u32:
+	facets no_gc, fuel
+	if n<1 or n>3 or n!=ce_roster(id) or n>frame.sp-frame.base: return CE_BAD
+	let first=h[mem[frame.sp-n]]
+	if (first==14 and (id==22 or id==40 or id==28 or id==54)) or (first==2 and cp_session_string_result(id:)):
+		return cp_session_leaf(edit frame:, edit mem:, edit h:, edit w:, id:, n:, list: first==14)
+	frame.sp-=n
+	let p=mem[frame.sp]
+	let tag=h[p]
+	if id==5 or id==46 or id==47:
+		if tag!=0: return CE_BAD
+		let raw=h.read_u64_le(p+1)
+		if not cp_session_finite(raw): return CE_BAD
+		let rounded=ce_round_op(id:, raw:)
+		return ce_push_number(edit f: frame, edit mem:, edit h:, edit w:, bits: rounded)
+	if id==2 or id==3:
+		if tag!=2 and tag!=14: return CE_BAD
+		var size=h.read_u32_le(p+1)
+		if id==3: return ce_push_bool(edit f: frame, edit mem:, value: size==0)
+		if tag==2: size=ce_length(s: h.tail(p+5), z: size)
+		return ce_push_number(edit f: frame, edit mem:, edit h:, edit w:, bits: f64_to_bits(i64_to_f64(as_i64(size))))
+	if id!=22 and id!=34 and id!=35 and id!=40: return CE_BAD
+	let q=mem[frame.sp+1]
+	if tag!=2 or h[q]!=2: return CE_BAD
+	let index=cp_session_text_call(h:, p:, q:, id:)
+	if index< -1: return CE_BAD
+	if id!=40: return ce_push_bool(edit f: frame, edit mem:, value: index>=0)
+	return ce_push_number(edit f: frame, edit mem:, edit h:, edit w:, bits: f64_to_bits(i64_to_f64(index)))
+
+fn cp_session_text_call(h: Slice[u8], p, q, id: u32) -> i64:
+	facets no_gc, fuel
+	let a=h.tail(p+5).take(h.read_u32_le(p+1))
+	let b=h.tail(q+5).take(h.read_u32_le(q+1))
+	if id==34 or id==35:
+		if b.len>a.len: return -1
+		var start: u32=0
+		if id==35: start=a.len-b.len
+		if ce_match(s: a, t: b, i: start): return 0
+		return -1
+	return ce_index_of(s: a, t: b)
+
+// These calls produce fresh values. A list operation that retains
+// source row identities must keep using the typed provider.
+fn cp_session_string_result(id: u32) -> bool:
+	facets no_gc
+	return id==20 or id==21 or id==23 or id==36 or id==37 or id==38 or id==41 or id==45 or id==56 or id==62
+
+fn cp_session_leaf(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, id, n: u32, list: bool) -> u32:
+	facets no_gc, fuel
+	let mark=w.pos
+	let packed=ce_collect(edit f: frame, edit mem:, edit h:, edit w:, count: n, t: 14)
+	if packed!=0: return packed
+	frame.sp-=1
+	frame.detail=0
+	var result: FixedArray[u8,2310]=fixed_new()
+	var ends: FixedArray[u32,462]=fixed_new()
+	var size: u32=0
+	if true:
+		let args=h.tail(mark).take(w.pos-mark)
+		let b=ce_end(s: args, at: 5)
+		var c=b
+		if b<args.len: c=ce_end(s: args, at: b)
+		if list:
+			size=ce_items(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())
+		else:
+			size=ce_call_text(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())
+	w.pos=mark
+	return ce_write_call(edit f: frame, edit mem:, edit h:, edit w:, tmp: result.as_slice(), aux: ends.as_slice(), n: size)

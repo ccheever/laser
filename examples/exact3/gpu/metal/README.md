@@ -7,17 +7,19 @@ APIs. A name is planned until its file has evidence in the owning group's
 coverage table. The [reports table](coverage.csv) is at the crate root. Each other group
 has a separate table. The native adapter loads a single K library, while
 Rust still owns much of the device graph and the Apple object lifetimes.
-These are the operations that currently run in K.
+[SEAMS.tsv](SEAMS.tsv) ranks dependencies by waiting lines. See
+[EXPORTS.md](EXPORTS.md) for shared operations, [NEEDS.md](NEEDS.md)
+for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
-| [reports](coverage.csv) | Feedback, calibration, sampling, counters, memory request order | Host clocks, SDK callbacks and device table iterators |
+| [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
 | [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
-| [surfaces](surfaces/coverage.csv) | Session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
-| [resources](resources/coverage.csv) | Key mixing, pipeline issue and drain, indirect pool and reservations | Rust maps, descriptors, staging, buffers and clamp encoder |
+| [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
+| [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
 | [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
 | [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
@@ -44,7 +46,7 @@ its underlying native token until release.
 | attach_surface, detach_surface | gm_device_attach_surface, gm_device_detach_surface | Device owns table membership and deferred layer releases. |
 | adapter_identity, current_allocated_size, texture_storage_mode_is_memoryless, host_time_ns | gm_device_ prefix | Device reads registry identity, byte count, generation-checked texture mode and monotonic clock. |
 | lose_device, recover_device, is_lost | gm_device_ prefix | Device drains old receipts and resources before opening the next generation. |
-| MetalMemory, MetalDevice::memory | GmMemory, gm_memory | Device returns a copy of device, textures, buffers, belt_idle, in_flight, retired, snapshots and zeros. |
+| MetalMemory, MetalDevice::memory | GmMemory, gm_account_open, gm_account_reply, gm_memory | Device returns a copy of device, textures, buffers, belt_idle, in_flight, retired, snapshots and zeros. |
 | MetalCounters (all 18 macro fields), MetalFrameRecord (calls, encoders_before_first_drawable), counters, frame_record, reset_counters | GmCounters, GmFrameRecord, gm_device_ prefix | Device owns totals and last submission delta. Reset clears both. |
 | hold_completion_at, fail_nth_allocation, fail_next_command_buffer, fail_next_background_command_buffer, seed_bypass_indirect_clamp, failed_buffer_released | gm_device_ prefix | Development-only device state and weak staging probe. |
 | HostLayer, new, set_pixel_size, release | GmLayer, gm_host_ prefix | Main thread configures the host retain. Failed release returns it intact. |
@@ -80,15 +82,17 @@ retains a slice. See [research.md](research.md) for limitations and measurements
 |---|---|---|
 | feedback and duration | Five receipt slots in 38 words, keys, cancellation, callback order, nanosecond rounding, expiry, eviction and publication | Lock, weak callback, monotonic clock and typed reply conversion |
 | sampling and ticks | Buffer sizes, first-fit reuse, three free slots, page growth, sample pairs, calibration and ordered replies | Retained SDK objects, page loans, GPU effects and publication into the Rust reply queue |
-| memory | Request order, iterator termination, object classification and eight totals | Borrowed table iterators, native byte counts, transfer and indirect pool subtotals |
-| probe and counter | First matching counter set, allocation error message, query bounds, empty range handling, payload validation and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
+| memory and shared/gm_accounting | Live and nested allocation visits, classification, iteration and eight totals | Native sizes and borrowed collections |
+| probe, counter and requests | First matching counter set, clock initialization, buffer descriptors, attachment slots and indices, allocation error message, range checks and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
 
-Memory starts at request 1. Requests 1, 4, 5 and 6 take the next live
+Memory starts at request 1 or request 0 for an empty directory. Requests 1, 4, 5 and 6 take the next live
 object, flight, retired object and layer respectively. A missing element
-ends that iterator. Requests 0, 2, 3 and 7 read device bytes, belt bytes,
-indirect bytes and zero-buffer bytes. Result 8 publishes the report and
+ends that iterator. Requests 0, 2, 3 and 7 read device bytes, borrow one
+belt bucket, read an indirect buffer or read zero-buffer bytes. Request 12
+walks idle chunks. Requests 13 through 15 walk a flight's chunks, scratch
+and readbacks one allocation at a time. Result 8 publishes the report and
 9 rejects the completion. Requests 10 and 11 read the same retired
-buffer or texture a second time. The Rust pair projection takes the
+buffer or texture a second time. The K projection takes the
 first texture size and the second buffer size. Probe requests 0 through 3 read support, fetch
 the list, advance and compare a name. Results 4 and 5 select or refuse.
 A timestamp attachment returns a pair of 16-bit indices, u32 MAX for an
@@ -96,6 +100,14 @@ unsampled pass or a nonzero page size in the high word. On a size request
 the low bit selects a new page over growth. The caller retries the same
 pass. Only the first page can sample. A counter query is bounded by 4,096
 samples in the production path. Apple targets use little-endian words.
+
+The SDK adapter dispatches bounded requests from [requests.lsrk](reports/requests.lsrk).
+Clock request 1 lends two initial words. Commands 2 through 6 create the
+descriptor, set the counter set, choose shared storage, set the sample count
+and allocate the buffer. Commands 7 through 13 fetch the attachment array,
+choose slot zero, bind the buffer and set the four render sample positions.
+The host supplies the native no-sample value. Only the vertex start and
+fragment end are sampled. No pointer escapes a request batch.
 
 ## Running the checks
 
@@ -113,15 +125,23 @@ landed group checks in [manifest order](GROUPS.tsv). Each group check
 gets an isolated scratch copy and target. The final native library is
 a single import graph containing all listed production modules. The
 check uses `nm -g` to require one definition per generated ABI declaration. A
-separate two-module test round-trips the fields of every shared record.
+separate two-module test round-trips the original 50 shared records.
+The shared replay exercises typed arena growth, replacement, all fields,
+invalid indexes, ordered maps, handler tags and live state transitions.
+The inventory recomputes SEAMS.tsv line counts from the pin and rejects
+duplicate names or paths, undeclared owners and out-of-order ranks.
 [LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 006 integral and digest providers.
+  base 007 integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
+* Run `shared/check.sh` to compare the shared Rust references and replay
+  the new K modules on native, Pilot and wasm32. The replay-only mode
+  with FOCUS set to the implementation stem without gm_ is for mutations.
+  The default parent check includes the shared suite.
 * On macOS the default check harvests the original Rust observations,
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
@@ -133,25 +153,44 @@ separate two-module test round-trips the fields of every shared record.
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
+## Reports test replay
+
+[The case list](oracle/cases.tsv) covers the 17 cases in src/tests.rs.
+In separate scratch runs the original device and the integrated device
+record the same submissions, capability inputs and six tick queries.
+The two Metal validation child processes are distinguished by their
+default and nil seeds. The script compares every input byte and requires
+the listed K calls to return successfully on the relevant test thread.
+The normal integration and dependent runs have no observers.
+
+The device codec is built separately from the unchanged vendored sources
+in their provider order. It decodes and re-encodes every submitted frame,
+including the 16 MiB uploads, and checks the requested capability masks.
+These calls are replay evidence. Production queue, validation and transfer
+paths keep their own partial status. The Metal tests still depend on an
+Apple host with timestamp support and the Metal validation layer.
+
 ## Scaffolding
 
 Physical lines in each oracle and its check script are shown below.
-The Rust adapter column counts files under oracle/adapter. Python
+The Rust adapter column counts files under oracle/adapter or shared/adapter. Python
 includes overlay source substitutions and shared drivers. The root also
-has the Node wasm32 probe. K here means oracle helpers and replay tests.
+has Node wasm32 probes for the joined graph and timestamp packets. The shared row counts its own Node runner.
+K here means oracle helpers, replay tests and the shared link probe.
 Generated bindings, saved vectors and production modules are excluded.
 None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1067 | 427 | 901 | 258 | 22 | 33 |
+| reports | 1393 | 515 | 1186 | 294 | 22 | 71 |
 | archive | 241 | 102 | 37 | 37 | 17 | 0 |
 | validation | 303 | 39 | 49 | 38 | 17 | 0 |
-| native | 1232 | 457 | 411 | 133 | 18 | 0 |
+| native | 1232 | 460 | 427 | 133 | 18 | 0 |
 | pacing | 155 | 41 | 78 | 19 | 17 | 0 |
-| surfaces | 234 | 23 | 69 | 16 | 17 | 0 |
-| resources | 329 | 93 | 80 | 55 | 17 | 0 |
+| surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
+| resources | 329 | 93 | 125 | 55 | 17 | 0 |
 | passes | 139 | 22 | 75 | 29 | 17 | 0 |
-| transfers | 134 | 82 | 45 | 28 | 17 | 0 |
-| queue | 309 | 150 | 43 | 21 | 17 | 0 |
+| transfers | 134 | 82 | 49 | 28 | 17 | 0 |
+| queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |
+| shared | 77 | 333 | 306 | 678 | 19 | 136 |

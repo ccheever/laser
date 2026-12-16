@@ -3,16 +3,15 @@ mod k {
     include!(concat!(env!("D"), "/k/md.rs"));
 }
 use std::{borrow::Cow, collections::BTreeMap};
-fn dispatch(
-    op: u32,
-    s: &str,
-    r: Range,
-    arg: &str,
-    kinds: &str,
-    faces: &str,
-    mode: u32,
-) -> Vec<u32> {
-    let mut words = initial_words(op, [s.len(), arg.len(), kinds.len(), faces.len()]);
+enum Reply {
+    Small(Vec<u32>),
+    Large(String),
+    Refused,
+}
+fn dispatch(op: u32, s: &str, r: Range, arg: &str, kinds: &str, faces: &str, mode: u32) -> Reply {
+    let Some(mut words) = initial_words([s.len(), arg.len(), kinds.len(), faces.len()]) else {
+        return wide(op, r, mode, s, arg, kinds, faces);
+    };
     loop {
         let mut w = vec![0; words as usize];
         let st = k::md_request(
@@ -35,9 +34,18 @@ fn dispatch(
                         std::fs::write(path, op.to_string()).unwrap();
                     }
                 });
-                return w;
+                return Reply::Small(w);
             }
-            1 => words = grow(words, w[0]),
+            1 => {
+                // A zero minimum after a fresh capacity refusal can mean
+                // that the requested word count itself exceeds u32.
+                let larger = grow(words, w[0]);
+                if w[0] == 0 || larger.is_none_or(|n| n > 400_000_000) {
+                    drop(w);
+                    return wide(op, r, mode, s, arg, kinds, faces);
+                }
+                words = larger.unwrap();
+            }
             _ => panic!("md request {op} status {st}"),
         }
     }
@@ -45,7 +53,12 @@ fn dispatch(
 fn word(w: &[u32], i: usize) -> usize {
     w[i] as usize
 }
-fn output(w: Vec<u32>) -> String {
+fn output(reply: Reply) -> String {
+    let w = match reply {
+        Reply::Small(w) => w,
+        Reply::Large(text) => return text,
+        Reply::Refused => return String::new(),
+    };
     let out = w[word(&w, 2)..word(&w, 0)]
         .iter()
         .map(|&c| u8::try_from(c).unwrap())
@@ -77,7 +90,7 @@ fn num(v: &mut String, n: impl std::fmt::Display) {
     v.push_str(&format!("{n}:"))
 }
 fn txt(v: &mut String, s: &str) {
-    num(v, size(s.len()));
+    num(v, s.len());
     v.push_str(s)
 }
 fn pair(v: &mut String, r: Range) {
@@ -115,9 +128,15 @@ impl<'a> Read<'a> {
         self.tag(":");
         n
     }
+    fn length(&mut self) -> usize {
+        let n = self.0.bytes().take_while(u8::is_ascii_digit).count();
+        let size = self.take(n).parse().unwrap();
+        self.tag(":");
+        size
+    }
     fn text(&mut self) -> String {
-        let n = self.n();
-        self.take(n as usize).to_owned()
+        let n = self.length();
+        self.take(n).to_owned()
     }
     fn range(&mut self) -> Range {
         Range::new(self.n(), self.n())
@@ -172,8 +191,37 @@ impl<'a> Read<'a> {
         }
     }
 }
+const PART: usize = 1 << 20;
+fn parts(mut s: &str, mut visit: impl FnMut(u32, u32, &[u8])) {
+    let mut first = 1;
+    loop {
+        let (piece, rest) = s.split_at(s.floor_char_boundary(PART.min(s.len())));
+        visit(first, rest.is_empty() as u32, piece.as_bytes());
+        if rest.is_empty() {
+            break;
+        }
+        first = 0;
+        s = rest;
+    }
+}
+fn command_code(n: &str, a: &str) -> u32 {
+    let mut state = k::md_name(&n.as_bytes()[..n.len().min(PART)]).unwrap();
+    parts(a, |first, last, bytes| {
+        state = k::md_argument(state, first, last, bytes).unwrap();
+    });
+    state
+}
+fn append_quoted(dst: &mut String, s: &str) {
+    let mut buf = vec![0; 6 * PART.min(s.len()) + 2];
+    parts(s, |first, last, bytes| {
+        let n = k::md_json_part(first, last, bytes, &mut buf).unwrap();
+        dst.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap())
+    });
+}
 fn quoted(x: &str) -> String {
-    call(11, x, Range::default(), "")
+    let mut result = String::new();
+    append_quoted(&mut result, x);
+    result
 }
 impl Atoms {
     fn fields(&self) -> (String, String) {
@@ -203,6 +251,9 @@ impl Atoms {
     }
     fn load(k: &str, f: &str, mode: u32) -> Self {
         let result = output(dispatch(12, "", Range::default(), "", k, f, mode));
+        if result.is_empty() {
+            return Default::default();
+        }
         let mut d = Read(&result);
         let mut a = Self::default();
         while !d.eat(";") {
@@ -246,12 +297,12 @@ impl Atoms {
         Self::load(&k, &f, 3)
     }
     pub fn is_empty(&self) -> bool {
-        k::md_empty(size(self.kinds.len())).unwrap() == 1
+        k::md_empty(u32::try_from(self.kinds.len()).unwrap_or(u32::MAX)).unwrap() == 1
     }
     pub fn face(&self, s: &str) -> Option<&AtomFace> {
         let slot = configured(38, s, Range::default(), self)
             .parse::<usize>()
-            .unwrap();
+            .ok()?;
         self.faces.values().nth(slot.checked_sub(1)?)
     }
 }
@@ -261,6 +312,9 @@ pub fn style(s: &str, r: Option<Range>) -> Styled {
 pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
     use ParagraphKind as P;
     let result = configured(1 + r.is_some() as u32, s, r.unwrap_or_default(), a);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = Styled::default();
     d.tag("{\"p\":[");
@@ -374,10 +428,11 @@ pub fn style_with(s: &str, r: Option<Range>, a: &Atoms) -> Styled {
     v
 }
 pub fn plain(s: &str) -> String {
-    call(3, s, Range::new(0, u32::MAX), "")
+    output(dispatch(3, s, Range::new(0, u32::MAX), "", "", "", 4))
 }
 pub fn plain_with(s: &str, a: &Atoms) -> String {
-    plain_range(s, Range::new(0, u32::MAX), a)
+    let (k, f) = a.fields();
+    output(dispatch(3, s, Range::new(0, u32::MAX), "", &k, &f, 6))
 }
 pub fn plain_range(s: &str, r: Range, a: &Atoms) -> String {
     configured(3, s, r, a)
@@ -398,8 +453,12 @@ impl Provider {
     }
 }
 pub fn video(s: &str) -> bool {
-    size(s.len());
-    k::md_video(s.as_bytes()).unwrap() == 1
+    if s.len() <= PART {
+        return k::md_video(s.as_bytes()).unwrap() == 1;
+    }
+    let mut state = 0;
+    parts(s, |_, _, bytes| state = k::md_path(state, bytes).unwrap());
+    k::md_suffix(state).unwrap() == 1
 }
 pub fn segments(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 5)
@@ -408,17 +467,39 @@ pub fn segments_with_fences(s: &str, n: usize) -> Vec<Segment<'_>> {
     segs(s, n, 6)
 }
 fn segs(s: &str, n: usize, op: u32) -> Vec<Segment<'_>> {
-    // No distance between two positions in a K input can exceed u32::MAX.
+    if s.len() > u32::MAX as usize {
+        return read_segments(
+            s,
+            output(wide(
+                op,
+                Range {
+                    start: n as u32,
+                    end: (n >> 32) as u32,
+                },
+                0,
+                s,
+                "",
+                "",
+                "",
+            )),
+        );
+    }
     let limit = u32::try_from(n).unwrap_or(u32::MAX);
-    let result = call(op, s, Range::caret(limit), "");
+    read_segments(s, call(op, s, Range::caret(limit), ""))
+}
+fn read_segments(s: &str, result: String) -> Vec<Segment<'_>> {
     let mut d = Read(&result);
     let mut v = vec![];
     let borrow = |d: &mut Read| {
-        let start = d.n() as usize;
-        &s[start..start + d.n() as usize]
+        let start = d.length();
+        &s[start..start + d.length()]
     };
     let target = |d: &mut Read| {
-        if d.eat("4294967295:") {
+        if d.eat(if s.len() > u32::MAX as usize {
+            "18446744073709551615:"
+        } else {
+            "4294967295:"
+        }) {
             Cow::Owned(d.text())
         } else {
             Cow::Borrowed(borrow(d))
@@ -470,6 +551,9 @@ pub fn pieces(s: &str) -> Vec<Piece> {
 }
 pub fn pieces_with(s: &str, a: &Atoms) -> Vec<Piece> {
     let result = configured(7, s, Range::default(), a);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = vec![];
     while !d.eat(";") {
@@ -528,7 +612,9 @@ pub fn spoken(pieces: &[Piece]) -> String {
     call(20, "", Range::default(), &arg)
 }
 pub fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
-    let result = call(10, s, Range::default(), "");
+    // A first part already exceeds K's complete reply budget.
+    let first = &s[..s.floor_char_boundary(s.len().min(PART))];
+    let result = call(10, first, Range::default(), "");
     if result.is_empty() {
         return None;
     }
@@ -545,6 +631,9 @@ pub fn reply_runs(s: &str) -> Option<Vec<ReplyRun>> {
 }
 pub fn selection(s: &str, r: Range) -> Selection {
     let result = call(15, s, r, "");
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     Selection {
         formats: d.text(),
@@ -584,6 +673,9 @@ fn command_tag(c: &Command) -> (u32, String) {
 pub fn edit(s: &str, r: Range, c: Command) -> Edit {
     let (op, arg) = command_tag(&c);
     let result = call(op + 20, s, r, &arg);
+    if result.is_empty() {
+        return Default::default();
+    }
     let mut d = Read(&result);
     let mut v = Edit::default();
     d.tag("{\"replacements\":[");
@@ -613,15 +705,14 @@ pub mod wire {
     use super::*;
     pub fn command(n: &str, a: &str) -> Option<Command> {
         use Command::*;
-        let s = call(17, n, Range::default(), a);
-        let mut d = Read(&s);
-        Some(match d.n() {
+        let code = command_code(n, a);
+        Some(match code & 255 {
             1 => Bold,
             2 => Italic,
             3 => Code,
             4 => Strike,
             5 => Link(a.into()),
-            6 => Heading(u8::try_from(d.n()).unwrap()),
+            6 => Heading(u8::try_from(code >> 8).unwrap()),
             7 => Bullet,
             8 => Ordered,
             9 => Task,
@@ -637,7 +728,7 @@ pub mod wire {
         })
     }
     pub fn json_string(dst: &mut String, s: &str) {
-        dst.push_str(&quoted(s))
+        append_quoted(dst, s)
     }
     pub fn style(s: &str, r: Option<Range>) -> String {
         call(13 + r.is_some() as u32, s, r.unwrap_or_default(), "")
@@ -649,12 +740,27 @@ pub mod wire {
         configured(8, s, r, a)
     }
     pub fn edit(s: &str, r: Range, n: &str, a: &str) -> String {
-        call(9, s, r, &format!("{}:{n}{a}", size(n.len())))
+        if n.len() > PART || a.len() > PART {
+            // Only Link and Figure carry a string. Marshal the value K decoded.
+            let code = command_code(n, a);
+            let level;
+            let payload = match code & 255 {
+                0 => return call(9, s, r, "0:"),
+                5 | 13 => a,
+                6 => {
+                    level = (code >> 8).to_string();
+                    &level
+                }
+                _ => "",
+            };
+            return call(9, s, r, &format!("{}:{n}{payload}", n.len()));
+        }
+        call(9, s, r, &format!("{}:{n}{a}", n.len()))
     }
     pub fn styled(v: &Styled) -> String {
         use ParagraphKind as P;
         let mut o = String::new();
-        num(&mut o, size(v.paragraphs.len()));
+        num(&mut o, v.paragraphs.len());
         for p in &v.paragraphs {
             pair(&mut o, p.range);
             let (k, l) = match &p.kind {
@@ -677,17 +783,17 @@ pub mod wire {
             num(&mut o, p.depth);
             num(&mut o, p.quote);
         }
-        num(&mut o, size(v.spans.len()));
+        num(&mut o, v.spans.len());
         for p in &v.spans {
             pair(&mut o, p.range);
             num(&mut o, p.style);
             txt(&mut o, &p.href)
         }
-        num(&mut o, size(v.hidden.len()));
+        num(&mut o, v.hidden.len());
         for p in &v.hidden {
             pair(&mut o, *p)
         }
-        num(&mut o, size(v.replaced.len()));
+        num(&mut o, v.replaced.len());
         for p in &v.replaced {
             pair(&mut o, p.range);
             let (k, s) = match &p.with {
@@ -714,7 +820,17 @@ struct Analysis {
 }
 #[cfg(test)]
 fn analyze_selection(s: &str, r: &std::ops::Range<usize>) -> Analysis {
-    let w = dispatch(16, s, Range::new(size(r.start), size(r.end)), "", "", "", 0);
+    let Reply::Small(w) = dispatch(
+        16,
+        s,
+        Range::new(r.start as u32, r.end as u32),
+        "",
+        "",
+        "",
+        0,
+    ) else {
+        unreachable!()
+    };
     let constructs = (0..word(&w, 7))
         .map(|i| {
             let p = word(&w, 6) + i * 8;

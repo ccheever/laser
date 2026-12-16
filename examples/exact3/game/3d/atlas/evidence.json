@@ -1,0 +1,1868 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C debug-assertions=yes -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_atlas_config laser_test_g3_atlas_register laser_test_g3_atlas_text laser_test_g3_atlas_scenes laser_test_g3_atlas_signals laser_test_g3_atlas_timeline laser_test_g3_atlas_keys laser_test_g3_atlas_refusals laser_test_g3_atlas_distance laser_test_g3_atlas_edits laser_test_g3_atlas_boundaries laser_test_g3_atlas_incomplete_rows",
+      "exit": 0
+    },
+    {
+      "command": "verify cached fault report faults_0.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_local_shadow_list",
+          "mutation": [
+            "gd_fnv1a(b\"LampShadow\")",
+            "gd_fnv1a(b\"LampShade\")"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_atlas_name",
+          "mutation": [
+            "name: b\"local.atlas\"",
+            "name: b\"local.axlas\""
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_atlas_config",
+          "mutation": [
+            "atlas_size: 1024, tile_size: 256",
+            "atlas_size: 1024, tile_size: 255"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_atlas_set",
+          "mutation": [
+            "field==0: x.atlas_size",
+            "field==1: x.atlas_size"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_atlas_set",
+          "mutation": [
+            "field==1: x.tile_size",
+            "field==0: x.tile_size"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_atlas_set",
+          "mutation": [
+            "field==2: x.max_tiles",
+            "field==4: x.max_tiles"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_atlas_set",
+          "mutation": [
+            "field==3: x.bias",
+            "field==2: x.bias"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_atlas_set",
+          "mutation": [
+            "field==4: x.normal_bias",
+            "field==0: x.normal_bias"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_atlas_power",
+          "mutation": [
+            "n>=8 and n<=limit",
+            "n>8 and n<=limit"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_atlas_power",
+          "mutation": [
+            "n<=limit and (n&(n-1))",
+            "n<limit and (n&(n-1))"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "874f08b05e769a9266ccbe2106980e97df2fe165e8a076a86fa86d5af67d32aa",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "3b3953a8de63615ce5c795e50fae90dcf96fe1ad76d37069c0958366d7780ad5"
+    },
+    {
+      "command": "verify cached fault report faults_10.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_atlas_power",
+          "mutation": [
+            "(n&(n-1))==0",
+            "(n&(n-1))!=0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "if not lamps: return 5",
+            "if lamps: return 5"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "limit: 2048): return 1",
+            "limit: 1024): return 1"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "limit: 8192) or c.atlas_size",
+            "limit: 4096) or c.atlas_size"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "c.atlas_size<c.tile_size",
+            "c.atlas_size<=c.tile_size"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "c.max_tiles<1",
+            "c.max_tiles<=1"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "c.max_tiles>64",
+            "c.max_tiles>=64"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "c.max_tiles>grid*grid",
+            "c.max_tiles>=grid*grid"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "not g3_values_finite(c.bias)",
+            "false"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "f32_from_bits(c.bias)<0.0",
+            "f32_from_bits(c.bias)<=0.0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "f1c56921c79713e7d0e8275ecf759fa699aa2151633870758c1ad35e2fca0b74",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "943d06f06a286413646ffdffd936336a8a6eab3ed4238be323de3fb39333a9a7"
+    },
+    {
+      "command": "verify cached fault report faults_20.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "not g3_values_finite(c.normal_bias)",
+            "false"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_atlas_validate",
+          "mutation": [
+            "f32_from_bits(c.normal_bias)<0.0",
+            "f32_from_bits(c.normal_bias)<=0.0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_config",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_register",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_atlas_register",
+          "mutation": [
+            "index>count or g3_atlas_validate",
+            "index>=count or g3_atlas_validate"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_atlas_register",
+          "mutation": [
+            "count>3 or index>count",
+            "count>=3 or index>count"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_atlas_register",
+          "mutation": [
+            "q.count=c.max_tiles*96",
+            "q.count=c.max_tiles*92"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_atlas_register",
+          "mutation": [
+            "if index==count:",
+            "if index!=count:"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_atlas_register",
+          "mutation": [
+            "count==0: q.serial=1",
+            "count!=0: q.serial=1"
+          ],
+          "cases": [
+            "test_g3_atlas_register"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_atlas_text",
+          "mutation": [
+            "cascades>3 or seed>2",
+            "cascades>=3 or seed>2"
+          ],
+          "cases": [
+            "test_g3_atlas_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_atlas_text",
+          "mutation": [
+            "if cascades==0:\n\t\tn=gd_copy",
+            "if cascades!=0:\n\t\tn=gd_copy"
+          ],
+          "cases": [
+            "test_g3_atlas_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_atlas_text",
+          "mutation": [
+            "weight * lit_local_shadow",
+            "weight + lit_local_shadow"
+          ],
+          "cases": [
+            "test_g3_atlas_text"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "1d328dc8f471e2bc5e55cc14874d0ec8c7fa70cb97240e7892fe8b1b40239097",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "3ff8ffbd13f0bda8b12b80b9d312d397ddb66f4ec9b2bde1807b637cf0b13373"
+    },
+    {
+      "command": "verify cached fault report faults_30.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_atlas_text",
+          "mutation": [
+            "if seed==1: return gd_replace",
+            "if seed==0: return gd_replace"
+          ],
+          "cases": [
+            "test_g3_atlas_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_atlas_text",
+          "mutation": [
+            "if seed==2: return gd_replace",
+            "if seed==0: return gd_replace"
+          ],
+          "cases": [
+            "test_g3_atlas_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_atlas_seed",
+          "mutation": [
+            "if not enabled or tag>1: return G3LocalShadowFault",
+            "if enabled or tag>1: return G3LocalShadowFault"
+          ],
+          "cases": [
+            "test_g3_atlas_signals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_atlas_seed",
+          "mutation": [
+            "G3LocalShadowFault(tag: tag+1)",
+            "G3LocalShadowFault(tag: tag+2)"
+          ],
+          "cases": [
+            "test_g3_atlas_signals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_atlas_work",
+          "mutation": [
+            "if enabled: return current",
+            "if not enabled: return current"
+          ],
+          "cases": [
+            "test_g3_atlas_signals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "keys[a+k]<keys[b+k]",
+            "keys[a+k]>keys[b+k]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "keys[a+k]>keys[b+k]",
+            "keys[a+k]<keys[b+k]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if l<r: return 0",
+            "if l>r: return 0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if l>r: return 2",
+            "if l<r: return 2"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if na<nb: return 0",
+            "if na>nb: return 0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "e53067153a09dc44e816ec7b8d80dcff6b4d863c12c46d0fc94d5383422a25d9",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "1a11158a4610b5093f5e95ecc54ef922c995951d8bf591c161c88fd63da1bc34"
+    },
+    {
+      "command": "verify cached fault report faults_40.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if na>nb: return 2",
+            "if na<nb: return 2"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if keys[a+7]<keys[b+7]",
+            "if keys[a+7]>keys[b+7]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_atlas_cmp",
+          "mutation": [
+            "if keys[a+7]>keys[b+7]",
+            "if keys[a+7]<keys[b+7]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_keys",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_atlas_move",
+          "mutation": [
+            "bank[4+dst*25+j]=bank[4+src*25+j]",
+            "bank[4+dst*25+j]=0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_atlas_domain",
+          "mutation": [
+            "not g3_values_finite(radius) or",
+            "false or"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_scenes",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_atlas_domain",
+          "mutation": [
+            "f32_from_bits(radius)<=0.05",
+            "f32_from_bits(radius)<0.05"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_scenes",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_atlas_domain",
+          "mutation": [
+            "not g3_values_finite(outer) or",
+            "false or"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_scenes",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_atlas_domain",
+          "mutation": [
+            "f32_from_bits(outer)>f32_from_bits(G3_MAX_SPOT_OUTER)",
+            "f32_from_bits(outer)>=f32_from_bits(G3_MAX_SPOT_OUTER)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_edits",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_scenes",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "let roll=bank[1]==0",
+            "let roll=bank[1]!=0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[2]!=lo or bank[3]!=hi",
+            "bank[2]==lo or bank[3]!=hi"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "d026c8edd06d63dbb7637484ea4252a20623aeda7eded73c1a89172080d205ee",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "7f5bc7135001599acb11c68835cc195e850d4ecce09a64c78ec21367404c1401"
+    },
+    {
+      "command": "verify cached fault report faults_50.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[3]!=hi",
+            "bank[3]==hi"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "keys[8*i+1]==view",
+            "keys[8*i+1]!=view"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[a+5+j]=bank[a+15+j]",
+            "bank[a+5+j]=0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "if not forget:\n\t\tbank[1]=1",
+            "if forget:\n\t\tbank[1]=1"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "part: kind!=3",
+            "part: kind==3"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "if reset: bank[a+5+j]",
+            "if not reset: bank[a+5+j]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "if edits[row+1]==0",
+            "if edits[row+1]!=0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "if reset or not found: bank[a+5+j]",
+            "if reset and not found: bank[a+5+j]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[a+2]=edits[row+2]",
+            "bank[a+2]=edits[row+3]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[a+3]=edits[row+3]",
+            "bank[a+3]=edits[row+2]"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "d273e09dfee4b3cfdc5fc2400d656b4315852b2c70293830e275762a17dc0df3",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "1b856f76fb2e5e81c4c2380c185266ffbb51e08fb68e4af97996d7368a5331b2"
+    },
+    {
+      "command": "verify cached fault report faults_60.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "bank[a+4]=0\n\t\tif bank[a+1]==0",
+            "bank[a+4]=1\n\t\tif bank[a+1]==0"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "marker=bank[a]",
+            "marker=count"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_atlas_sync",
+          "mutation": [
+            "if err!=0: return err\n\t\t\tbank[a+4]=1",
+            "if err==0: return err\n\t\t\tbank[a+4]=1"
+          ],
+          "cases": [
+            "test_g3_atlas_edits",
+            "test_g3_atlas_refusals",
+            "test_g3_atlas_timeline"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_atlas_visit",
+          "mutation": [
+            "row[4]!=0 and (not scoped",
+            "row[4]==0 and (not scoped"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_atlas_visit",
+          "mutation": [
+            "not scoped or owner_view==view",
+            "not scoped or owner_view!=view"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_atlas_frame",
+          "mutation": [
+            "if fresh or pending.len!=previous.len",
+            "if not fresh or pending.len!=previous.len"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_atlas_frame",
+          "mutation": [
+            "not previous.eq_at(0,pending)",
+            "previous.eq_at(0,pending)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "if response==1: return 2\n\tvar pos",
+            "if response==1: return 1\n\tvar pos"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "if response==2:\n\t\tif matrix.len",
+            "if response!=2:\n\t\tif matrix.len"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "g3_atlas_point(m: matrix, v: up)",
+            "g3_atlas_point(m: matrix, v: right)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "9b990348f5eb3112ead70b5cbacde6a56e3f975332b43d9c55e5daefbc07b4e7",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "fce5070052571c776d8f38b4ee5fb168c40ea246d8915590c09d693355ed91df"
+    },
+    {
+      "command": "verify cached fault report faults_70.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "gm_cross(a: forward, b: up))\n\t\tup=gm_v3_unit",
+            "gm_cross(a: up, b: forward))\n\t\tup=gm_v3_unit"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "g3_lamp_endpoint(pair: row, i: 15)",
+            "g3_lamp_endpoint(pair: row, i: 5)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "right=gm_q_rotate(q: p.q, v: right)",
+            "right=gm_q_rotate(q: p.q, v: up)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "up=gm_q_rotate(q: p.q, v: up)",
+            "up=gm_q_rotate(q: p.q, v: right)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_atlas_pose",
+          "mutation": [
+            "forward=gm_q_rotate(q: p.q, v: forward)",
+            "forward=gm_q_rotate(q: p.q, v: up)"
+          ],
+          "cases": [
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_atlas_distance",
+          "mutation": [
+            "gm_v3_length_squared(d)*1000.0",
+            "gm_v3_length_squared(d)*100.0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_distance",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_atlas_distance",
+          "mutation": [
+            "if exp==255 and (v&0x7fffff)!=0: return 0",
+            "if exp==255 and (v&0x7fffff)!=0: return 1"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_distance",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_atlas_distance",
+          "mutation": [
+            "if exp>=191: return 0xffffffffffffffff",
+            "if exp>=191: return 1"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_distance",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_atlas_distance",
+          "mutation": [
+            "return sig<<(exp-150)",
+            "return sig<<(exp-149)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_distance",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_atlas_axis",
+          "mutation": [
+            "if face%2!=0: v= -1.0",
+            "if face%2==0: v= -1.0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "48e9b9ba7dd7cabb43c5b6d3d4443a99bc1fa85a47888fa1d85dfdcf9680ac6b",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "08002a217c711876354a3a8c1ccf1e396ede1b9a40ed406899dd2e779f356ec1"
+    },
+    {
+      "command": "verify cached fault report faults_80.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_atlas_axis",
+          "mutation": [
+            "if face<2: return GMV3",
+            "if face<=2: return GMV3"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_atlas_axis",
+          "mutation": [
+            "if face<4: return GMV3",
+            "if face<=4: return GMV3"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_atlas_line",
+          "mutation": [
+            "m[4+r]=f32_to_bits(v.y*scale)",
+            "m[4+r]=f32_to_bits(v.z*scale)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "var near=far*0.01",
+            "var near=far*0.02"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "if near<0.02: near=0.02",
+            "if near<0.02: near=0.01"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "if near>0.15: near=0.15",
+            "if near>0.15: near=0.16"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "1.0/(1.0+2.0*texel)",
+            "1.0/(1.0+1.0*texel)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "focal=1.0/gm_tan(fov*0.5)",
+            "focal=1.0/gm_tan(fov*0.4)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "if face==2 or face==3: up=g3_atlas_axis(face+2)",
+            "if face==2: up=g3_atlas_axis(face+2)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "let a= -near/(far-near)",
+            "let a=near/(far-near)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "4f3c2cf9a90ba32bf0baf5e9b112ffe36992823182c5ec3562add9306b3ae340",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "f39501456fcf0bc9a9167f948fc2ec72250a65f2c5866b49209261981fdf00de"
+    },
+    {
+      "command": "verify cached fault report faults_90.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "let b=(far*near)/(far-near)",
+            "let b=(far*near)/(far+near)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "slot%grid*tile",
+            "slot/grid*tile"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "slot/grid*tile",
+            "slot%grid*tile"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "m[20]=c.bias",
+            "m[20]=c.normal_bias"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "m[21]=c.normal_bias",
+            "m[21]=c.bias"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_atlas_tile",
+          "mutation": [
+            "m[22]=f32_to_bits(texel)",
+            "m[22]=f32_to_bits(inv)"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "if last<d or (last==d",
+            "if last>d or (last==d"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "last==d and lights[work[prev]]<=lights[p]",
+            "last==d and lights[work[prev]]>=lights[p]"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "var needed: u32=6",
+            "var needed: u32=5"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "if lights[p+1]==2: needed=1",
+            "if lights[p+1]==2: needed=2"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 22,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "8b6fc6ed166496308703182842599aef3e7e5bec8f863a9dd07aa8bb105919d6",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "d95b876f6e70004c0a24e96e2d28d6edb42a4fe05fcffc185aaa92b4c81f7521"
+    },
+    {
+      "command": "verify cached fault report faults_100.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "if used+needed>cap:",
+            "if used+needed>=cap:"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_101",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "dropped+=1\n\t\t\tcontinue",
+            "dropped+=2\n\t\t\tcontinue"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_102",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "if work[a-3]<=lights[p]",
+            "if work[a-3]>=lights[p]"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_103",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "work[a+2]=f32_to_bits(g3_cluster_float(needed))",
+            "work[a+2]=f32_to_bits(g3_cluster_float(used))"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_104",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "work[0]=placed",
+            "work[0]=used"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_105",
+          "target": "g3_local_shadows_fit",
+          "mutation": [
+            "cam.len<3 or lights.len%16!=0",
+            "cam.len<3 and lights.len%16!=0"
+          ],
+          "cases": [
+            "test_g3_atlas_boundaries",
+            "test_g3_atlas_incomplete_rows",
+            "test_g3_atlas_scenes"
+          ]
+        }
+      ],
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "581a08c95ac49ecde8b70ea12a5ad22737d91e3922e7e3070f5bb69ce65b91b6",
+        "args": [
+          "test",
+          "faults_100.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "257fac442b06cef11a32ccb92eede6e633352cfd2c9fc078f5b6fad4560b32c6"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 386,
+        "residual": 309
+      },
+      "wasm32": {
+        "approved": 386,
+        "residual": 309
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 12,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_atlas_config",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_register",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_text",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_scenes",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_signals",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_timeline",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_keys",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_refusals",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_distance",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_edits",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_boundaries",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_atlas_incomplete_rows",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 12
+      },
+      "mutations_refused": 106
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/007/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "atlas"
+    ],
+    "sources": [
+      "atlas/config.lsrk",
+      "atlas/sync.lsrk",
+      "atlas/fit.lsrk"
+    ]
+  },
+  "vectors": {
+    "config": 64,
+    "listing": 1,
+    "text": 12,
+    "fit": 24
+  }
+}

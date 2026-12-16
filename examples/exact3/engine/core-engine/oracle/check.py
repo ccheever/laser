@@ -110,10 +110,14 @@ def build(name, source):
         entry[arch] = dict(approved=ok, residual=stats["lean_total_sites"] - ok)
         out = ["-o", scratch / (name + ".wasm")] if arch == "wasm32" else [
             "--emit-abi", abi, "--static-lib", abi / ("lib" + name + ".a")]
-        run(laser, "build", src, *flags, "--release", *out)
+        # Owner selection supplies the native target. Verify both targets
+        # explicitly and keep the ordinary Wasm export build.
+        session = name == "combined" and arch == "native64" and "\nowner CeSnapshotMount:" in source
+        build_flags = ["--lean", "--owner", "CeSnapshotMount"] if session else flags
+        run(laser, "build", src, *build_flags, "--release", *out)
         entry["commands"] += [
             f"laser verify {src.name} --lean --target={arch} --json",
-            f"laser build {src.name} --lean --target={arch} --release " +
+            f"laser build {src.name} {' '.join(build_flags)} --release " +
             (f"-o {name}.wasm" if arch == "wasm32" else f"--emit-abi abi --static-lib abi/lib{name}.a")]
     report["rungs"].setdefault(1, {})[name] = entry
     print(name, entry, flush=True)
@@ -143,6 +147,7 @@ def replay(name, source, tests, mutations):
     assert a == wasm_tests, (name, a, wasm_tests)
     refused = []
     for label, old, new in mutations:
+        check_pins()
         assert source.count(old) == 1, (label, old)
         src.write_text(source.replace(old, new) + tests)
         run(laser, "test", src, refusal=True)
@@ -214,6 +219,12 @@ def sibling():
 def main(bench):
     report['base'] = base_vendor.audit()
     source_check()
+    if sys.argv[1:] == ['seams']:
+        report["passed"] = combined.check(sys.modules[__name__], False)
+        check_pins()
+        if not report["passed"]:
+            raise SystemExit("Shared interface check failed")
+        return
     if not bench:
         linear.test(sys.modules[__name__])
     source = "\n".join(Path(f"paint/{part}.lsrk").read_text() for part in ["linear", "inset"])
@@ -250,8 +261,8 @@ def main(bench):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["differential"], ["joined"], ["bench"]):
-        raise SystemExit("usage: ./check.sh [differential|joined|bench]")
+    if sys.argv[1:] not in ([], ["differential"], ["joined"], ["bench"], ["seams"]):
+        raise SystemExit("usage: ./check.sh [differential|joined|bench|seams]")
     report["mode"] = sys.argv[1] if sys.argv[1:] else "full"
     bench = sys.argv[1:] == ["bench"]
     try:

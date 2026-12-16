@@ -93,3 +93,13 @@ a7_descent	raw[6]=size*0.2	raw[6]=size*0.3
 path-error-index	if a.len==5: radius=a[4]	if a.len==5: radius=a[3]
 path-error-count	x: (a.len-4)/2	x: (a.len-2)/2
 path-rule	if args.len!=0: word[0]=f64_to_bits(args[0])	if false: word[0]=f64_to_bits(args[0])
+pen-width	v<=0.0 or v==pen.width	v<0.0 or v==pen.width
+pen-dash	s.len%2==1:	s.len%2==0:
+pen-quality	q==26 or q==pen.quality	q!=26 or q==pen.quality
+snapshot-copy	point[j]=cursor[j]	point[j]=cursor[0]
+getter-offset	if field==124: v=p.y	if field==124: v=p.x
+image-key	if cmp<0: lo=mid+1	if cmp>0: lo=mid+1
+frame-default	mounted: 0.0,cause: 0	mounted: 1.0,cause: 0
+n_weight_lo	v>=1.0 and v<=1000.0	v>1.0 and v<=1000.0
+n_hex_plus	b==43 and i==0	b==43
+n_list_neg	code==23 and x<0.0	code==23 and x<=0.0

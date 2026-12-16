@@ -68,7 +68,24 @@ impl Seed {
     }
 }
 
+include!("command_generate.rs");
+include!("call_generate.rs");
+
 fn main() {
+    differential_calls();
+    differential_emits();
+    differential_commands();
+    differential_pool();
+    differential_prefix();
+    differential_active();
+    differential_values();
+    differential_region();
+    differential_agenda();
+    differential_effects();
+    differential_answers();
+    differential_urls();
+    differential_writes();
+    differential_forward();
     differential_parent();
     differential_other();
     differential_pages();
@@ -384,6 +401,20 @@ fn demand_batches(rng: &mut Seed) -> (usize,usize) {
             assert_eq!(demand, table[answer as u32 as usize], "value at case {i}");
         }
         let declared = keys.iter().copied().map(u64::from).collect::<Vec<_>>();
+        let mut wide = [0u64;16];
+        let mut expected = BTreeMap::<u64,Demand>::new();
+        for j in 0..n {
+            wide[j] = (declared[j]<<32) | (j%2) as u64;
+            let d = table[tags[j] as usize];
+            expected.entry(wide[j]).and_modify(|v| *v = v.merge(d)).or_insert(d);
+        }
+        let mut pairs = [0u64;32];
+        let size = ffi::cp_demand_map(&wide[..n], &tags, &mut order, &mut pairs).unwrap();
+        assert_eq!(size as usize, expected.len(), "wide length at case {i}");
+        for ((key, demand), pair) in expected.into_iter().zip(pairs.chunks_exact(2)) {
+            assert_eq!(key, pair[0], "wide key at case {i}");
+            assert_eq!(demand, table[pair[1] as usize], "wide value at case {i}");
+        }
         let kind = (rng.next()%4) as u32;
         let flags = rng.next() % 32;
         let expected = access::run(kind as u64, flags, &declared);
@@ -672,3 +703,370 @@ fn differential_parent() {
     }
     println!("1000000 {enabled}");
 }
+
+include!("forward.rs");
+
+fn differential_forward() {
+    use exact_plan::{ActionsId, ActionsRange, ArgsRange, SlotsRange, ComponentDefsId,
+        ComponentDefFramesRow, ComponentUseFramesRow, ComponentUseActionsRow,
+        ComponentUseActionsRange, ComponentUsesId};
+    let mut rng = Seed(0xda7a55c014f8);
+    let mut p = Plan::default();
+    let mut counts = [0; 6];
+    for trial in 0..1_000_000 {
+        p.component_def_frames.clear();
+        p.component_use_frames.clear();
+        p.component_use_actions.clear();
+        for n in 0..rng.next()%6 {
+            let begin = if rng.next()%4 == 0 { u32::MAX-5 } else { n as u32*4 };
+            p.component_def_frames.push(ComponentDefFramesRow {
+                def:ComponentDefsId(n as u32),
+                slots:SlotsRange { start:rng.next() as u32, len:0 },
+                action_props:ActionsRange { start:begin, len:(rng.next()%5) as u32 },
+            });
+        }
+        for n in 0..rng.next()%6 {
+            let start = p.component_use_actions.len() as u32;
+            let len = (rng.next()%5) as u32;
+            for _ in 0..len {
+                p.component_use_actions.push(ComponentUseActionsRow {
+                    target: ActionsId(rng.next() as u32),
+                    curried: ArgsRange { start:rng.next() as u16 as u32, len:rng.next() as u16 as u32 }
+                });
+            }
+            p.component_use_frames.push(ComponentUseFramesRow {
+                use_id:ComponentUsesId(n as u32), slot_arm: None,
+                action_args:ComponentUseActionsRange { start, len },
+            });
+        }
+        let (bytes, defs, uses) = frame_bytes(&p);
+        let id = ActionsId(if rng.next()%4 == 0 {u32::MAX-(rng.next()%7) as u32} else {(rng.next()%16) as u32});
+        let depth = rng.next()%19;
+        let key = match rng.next()%10 {0=>0,1=>u64::MAX,_=>1+rng.next()%5};
+        let prop = p.component_action_prop(id);
+        let def = if rng.next()%2 == 0 { prop.map_or(0,|(d,_)|d.0) } else { (rng.next()%5) as u32 };
+        let mut msg = [defs, uses, id.0.into(), depth, key, def.into()];
+        let got = ffi::cp_session_forward(&bytes,&mut msg).unwrap();
+        let kind = match prop {
+            None => 0,
+            Some(_) if depth >= 16 => 4,
+            Some(_) if key == 0 => 1,
+            Some(_) if key == u64::MAX => 5,
+            Some((d,_)) if d.0 != def => 2,
+            Some((_,k)) => {
+                let frame = p.use_frame(ComponentUsesId((key-1) as u32));
+                if let Some(n) = frame.and_then(|f| f.action_args.iter().nth(k as usize)) {
+                    let row = p.component_use_action(n);
+                    assert_eq!(msg[2..5],[u64::from(row.target.0),row.curried.start.into(),row.curried.len.into()]);
+                    3
+                } else { 5 }
+            }
+        };
+        assert_eq!(got, [0,0,0,0,3,9][kind], "frame {trial}");
+        if got == 0 { assert_eq!(msg[0], kind as u64); }
+        if kind == 2 || kind == 3 { assert_eq!(msg[1], depth+1); }
+        counts[kind] += 1;
+    }
+    for n in counts { print!("{n} "); }
+}
+
+include!("written.rs");
+
+fn differential_writes() {
+    let mut rng = Seed(0xda7a55c014f9);
+    let mut counts = [0; 4];
+    for trial in 0..1_000_000 {
+        let size = (rng.next()%20) as usize;
+        let slot = (rng.next()%22) as usize;
+        let (a,b) = if trial%64 == 0 {
+            let mut rows = vec![Value::Number(-0.); 255 + (rng.next()%265) as usize];
+            if trial%128 == 0 { rows[14]=Value::some(Value::str("prefix")); }
+            let a = Value::list(rows.clone());
+            *rows.last_mut().unwrap() = if trial%192 == 0 { rng.number() } else { Value::Number(0.) };
+            counts[3] += 1;
+            (a,Value::list(rows))
+        } else {
+            let a = rng.value(5);
+            let b = if rng.next()%2 == 0 { a.clone() } else { rng.value(5) };
+            (a,b)
+        };
+        let observed = written(slot,size,|| { assert!(slot<size); &a },&b);
+        let expected = (slot<size).then(|| a != b);
+        assert_eq!(observed, expected, "written {trial} {a:?} {b:?}");
+        counts[observed.map_or(2,usize::from)] += 1;
+    }
+    for n in counts { print!("{n} "); }
+}
+
+mod route_projection {
+    use exact_core_eval::routes as exact_route;
+    include!("wire.rs");
+}
+
+fn differential_urls() {
+    let source=include_str!("urls.contract");
+    let plan=contract::compile(source).unwrap();
+    let routes=exact_core_eval::routes::Routes::new(&plan).unwrap();
+    let wire=route_projection::Wire::plan(&plan).unwrap().current(&routes.table).unwrap();
+    let mut rng=Seed(0xda7a55c014fa);
+    let mut arena=vec![0;8192];
+    let mut accepted=0;
+    let mut redirects=0;
+    let mut changed=0;
+    let mut windows=[0;4];
+    let names=["openWindow","openWindow!","open","OPENWINDOW","openWindow\0","close",""];
+    let paths=["/i/","/old/","/","/s","/p/","/f","/c","//","/?_ctx=",""];
+    let parts=["","0","0001","4294967296","-1","1.5","intro","%31","%2f","%FF","%","a","?","\0","字"," "];
+    let queries=["","?flag=true","?flag=0","?flag=false","?q=","?sort=Top","?sort=X","?q=1&q=2",
+        "?q=ok&offset=-9","?offset=0","?q=+","?q=%2B","?","?_ctx=%2F","?q=%E5%AD%97","?bad=1"];
+    for trial in 0..1_000_000 {
+        let mask=rng.next();
+        let name=if mask&64!=0 { names[0] } else { names[rng.next() as usize%names.len()] };
+        let (routed,has,filtering,reset,guards)=(mask&1!=0,mask&2!=0,mask&4!=0,mask&8!=0,mask&16!=0);
+        let expected=match (name,filtering,routed,has,reset && guards) {
+            ("openWindow",true,_,_,true)=>3,
+            ("openWindow",false,true,true,_)=>1,
+            ("openWindow",false,true,false,_)=>2,
+            _=>0,
+        };
+        let kind=ffi::cp_session_open(name.as_bytes(),routed,has,filtering,reset,guards).unwrap();
+        assert_eq!(kind,expected,"command {trial} {name:?} {mask}");
+        windows[kind as usize]+=1;
+        let mut raw=match rng.next()%6 {
+            0|1=>format!("/i/{}",rng.next()%10000),
+            2=>format!("/old/{}",rng.next()%10000),
+            _=>format!("{}{}",paths[rng.next() as usize%paths.len()],parts[rng.next() as usize%parts.len()]),
+        };
+        if rng.next()%3!=0 { raw.push_str(queries[rng.next() as usize%queries.len()]); }
+        match rng.next()%24 {
+            0=>raw.push_str("#fragment"),
+            1=>raw.push_str("?q=\n"),
+            2=>raw.push_str("&q=%00"),
+            3=>raw.push((rng.next() as u8) as char),
+            4=>raw.push_str("#"),
+            5=>raw.push_str("?q=a#b#c"),
+            _=>(),
+        }
+        if trial%65536==0 { raw="/i/7?q=".to_owned()+&"a".repeat(4095+trial%3); }
+        let expected=routes.canonical_url(&raw).ok();
+        let at=loop {
+            let at=ffi::cp_session_url(&wire.0,raw.as_bytes(),&mut arena).unwrap();
+            if at!=u32::MAX { break at as usize; }
+            arena.resize(arena.len()*2,0);
+        };
+        let result=(at!=0).then(|| {
+            let n=arena[at] as usize;
+            String::from_utf8(arena[at+1..at+1+n].iter().map(|&b|u8::try_from(b).unwrap()).collect()).unwrap()
+        });
+        assert_eq!(result,expected,"window {trial} {raw:?}");
+        if let Some(value) = result {
+            accepted+=1;
+            if value!=raw {changed+=1;}
+            if raw.starts_with("/old/") { redirects+=1; }
+        }
+    }
+    print!("{accepted} {changed} {redirects} ");
+    for n in windows { print!("{n} "); }
+}
+
+include!("answer_pages.rs");
+
+fn differential_answers() {
+    use exact_plan::{ResourcesId,StrId};
+    use exact_core_plan::{PAGINATED,WorkTarget};
+    mod original_order {
+        use exact_plan::Plan;
+        use exact_core_plan::{PAGINATED,WorkTarget};
+        include!("reply_order.rs");
+        pub fn order(p: &Plan, mask:u32, input:&[(WorkTarget,u64,usize)], live:bool)->Vec<u64> {
+            reference(p,mask,input,live)
+        }
+    }
+    let mut rng=Seed(0xda7a55c014fb);
+    let mut plan=contract::compile(include_str!("page.contract")).unwrap();
+    let page=plan.resource_pages[0].clone();
+    let mut commands=[0u64;4];
+    let mut pages=0;
+    for trial in 0..1_000_000 {
+        let mask=rng.next() as u32;
+        plan.resource_pages.clear();
+        let stride=1+(rng.next()%4) as u32;
+        for i in 0..rng.next()%7 {
+            let mut row=page.clone();
+            row.resource=ResourcesId(i as u32*stride);
+            plan.resource_pages.push(row);
+        }
+        let mut input=Vec::new();
+        let mut targets=Vec::new();
+        for pos in 0..rng.next() as usize%17 {
+            let id=rng.next() as usize%12;
+            let (kind,target) = match rng.next()%5 {
+                0=>(0,WorkTarget::Mutation{index:id,source:StrId(0),fetch:None}),
+                1=>(2,WorkTarget::Member{family:id,id:pos}),
+                _=>(1,WorkTarget::Resource(id)),
+            };
+            targets.push((kind<<32)|id as u64);
+            input.push((target,0u64,pos));
+        }
+        let live=!input.is_empty() && rng.next()%2==0;
+        let expected=original_order::order(&plan,mask,&input,live);
+        let mut result=vec![u64::MAX;targets.len()];
+        let n=ffi::cp_session_answers(mask,live,&page_bytes(&plan),&targets,&mut result).unwrap();
+        assert_eq!(n as usize, expected.len(),"answer count {trial} {targets:?} {mask} {live}");
+        assert_eq!(&result[..n as usize],expected,"answer order {trial} {targets:?} {mask} {live}");
+        for call in expected { commands[(call>>32) as usize-1]+=1; }
+        if mask & PAGINATED!=0 && !plan.resource_pages.is_empty() { pages+=1; }
+    }
+    print!("1000000 {pages} ");
+    for n in commands { print!("{n} "); }
+}
+
+fn differential_effects() {
+    mod gates {
+        include!("effects_reference.rs");
+        pub fn want(select:u32,data:bool,input:&[u64]) -> (u64,u64,u64,u64) {
+            reference(select,data,input)
+        }
+    }
+    let mut rng=Seed(0xda7a55c014fc);
+    let mut totals=[0;5];
+    for trial in 0..1_000_000 {
+        let select=rng.next() as u32;
+        let data=rng.next()&1==1;
+        let mut a=[0;12];
+        for v in &mut a {
+            *v=match rng.next()%6 {
+                0=>1,1=>u32::MAX as u64+1,2=>u64::MAX,_=>0,
+            };
+        }
+        let want=gates::want(select,data,&a);
+        let tasks=ffi::cp_session_prepare(select,data,a[0],a[1],a[2]!=0).unwrap();
+        let style=|query| ffi::cp_session_styles(a[3],a[4]!=0,a[5],a[6],a[7],query).unwrap();
+        let first=style(0);
+        let choice=if first==2 {style(1+u32::from(a[8]!=0))} else {first};
+        let effects=ffi::cp_session_effects(a[9],a[10],a[11]!=0).unwrap();
+        let got=(u64::from(tasks),u64::from(first==2),u64::from(choice),u64::from(effects));
+        assert_eq!(got,want,"prepare {trial} {select} {data} {a:?}");
+        totals[0]+=tasks&1;
+        totals[1]+=tasks>>1;
+        totals[2]+=u32::from(first==2);
+        totals[3]+=choice;
+        totals[4]+=u32::from(effects);
+    }
+    print!("1000000 ");
+    for total in totals {print!("{total} ");}
+}
+
+fn differential_agenda() {
+    use std::collections::BTreeSet;
+    let mut rng=Seed(0xda7a55c014fd);
+    let mut k=host::Session::new(1).unwrap();
+    k.create(0).unwrap();
+    assert_eq!(k.send(0,0,&[],&[],&mut [0,1,1,u32::MAX as u64,0,0,0,0,0,0]).unwrap(),0);
+    let mut calls=0usize;
+    let mut deferred=0usize;
+    let mut duplicates=0usize;
+    let mut popped=0usize;
+    for batch in 0..8192 {
+        let n=1+rng.next()%1024;
+        let mut active=BTreeSet::<u64>::new();
+        let mut later=Vec::new();
+        let mut call=|op:u32,rows:&[u64]| {
+            let mut msg=[0u64;10];
+            if op==103 {msg[0]=n;}
+            let status=k.send(0,op,&[],rows,&mut msg).unwrap();
+            assert_eq!(status,0,"agenda batch {batch} step {calls} op {op} len {n} {rows:?}");
+            calls+=1;
+            msg[0]
+        };
+        call(103,&[]);
+        for phase in 0..2 {
+            for _ in 0..32 {
+                let mut wake=[0u64;12];
+                let loan=&mut wake[..(rng.next()%13) as usize];
+                for id in loan.iter_mut() {
+                    *id=rng.next()%n;
+                    duplicates+=usize::from(!active.insert(*id));
+                }
+                call(104,loan);
+                for _ in 0..rng.next()%6 {
+                    let head=active.pop_first();
+                    assert_eq!(call(105,&[]),head.unwrap_or(u64::MAX),"agenda batch {batch} phase {phase} {n} {loan:?}");
+                    if let Some(id)=head {
+                        popped+=1;
+                        if phase==0 && rng.next()%3==0 {
+                            later.push(id);
+                            call(106,&[id]);
+                            deferred+=1;
+                        }
+                    }
+                }
+            }
+            if phase==0 || batch%2==0 {
+                while let Some(id)=active.pop_first() {
+                    assert_eq!(call(105,&[]),id,"finish batch {batch} phase {phase} {n}");
+                    popped+=1;
+                }
+                assert_eq!(call(105,&[]),u64::MAX);
+            }
+            if phase==0 {
+                call(107,&[]);
+                active.extend(later.drain(..));
+            }
+        }
+        // Every other batch closes while there may still be active work.
+        call(108,&[]);
+    }
+    print!("{calls} {popped} {duplicates} {deferred} ");
+}
+
+include!("region_reference.rs");
+fn differential_region() {
+    use std::collections::BTreeSet;
+    let mut rng=Seed(0xda7a55c014fe);
+    let mut hits=0;
+    let mut pages=0;
+    let mut repeat=0;
+    let mut modes=[0;3];
+    for trial in 0..1_000_000 {
+        let n=if trial%1024==0 {250} else {rng.next()%14};
+        let m=if trial%1024==0 {1024} else {rng.next()%40};
+        let id=|v:u64| if v&1==0 { v } else { (v>>1)&255 };
+        let mut changed=(0..n).map(|_|id(rng.next())).collect::<BTreeSet<_>>();
+        let mut loan=changed.iter().copied().collect::<Vec<_>>();
+        loan.push(0);
+        let clock=id(rng.next());
+        let tick=rng.next()&1==1;
+        if tick {repeat+=usize::from(!changed.insert(clock));}
+        let size=ffi::cp_session_changes(&mut loan,tick,clock).unwrap();
+        assert_eq!(size as usize,changed.len());
+        loan.truncate(size as usize);
+        assert!(loan.iter().eq(changed.iter()));
+        let reads=(0..m).map(|_|id(rng.next())).collect::<BTreeSet<_>>();
+        let mut at=0;
+        let width=(1+rng.next()%32) as usize;
+        while at<size {
+            let from=loan[at as usize];
+            let page=reads.range(from..).copied().take(width).collect::<Vec<_>>();
+            let next=ffi::cp_session_probe(&loan,at,&page).unwrap();
+            assert!(next>at);
+            at=next;
+            pages+=1;
+        }
+        let hit=at==u32::MAX;
+        assert_eq!(hit,changed.iter().any(|k| reads.contains(k)),"region trial {trial}");
+        hits+=usize::from(hit);
+        let select=rng.next() as u32;
+        let flags=rng.next();
+        let flag=|bit:u32| flags>>bit&1!=0;
+        let expected=gate(select,flag(0),hit,flag(1),flag(2),flag(3),flag(4));
+        let result=ffi::cp_session_region(select,flag(0),hit,flag(1),flag(2),flag(3),flag(4)).unwrap();
+        assert_eq!(expected,result);
+        let mode=ffi::cp_session_render(hit,flag(5),flag(6),flag(7)).unwrap();
+        assert_eq!(mode,render(hit,flag(5),flag(6),flag(7)));
+        modes[mode as usize]+=1;
+    }
+    print!("1000000 {hits} {pages} {repeat} {} {} {} ",modes[0],modes[1],modes[2]);
+}
+
+include!("action_generate.rs");

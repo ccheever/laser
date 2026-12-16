@@ -1,10 +1,10 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "8b38db56f8e5cff3e42e4f04c3527b4219b444897509b586f4fb294ddf0fa627",
+  "sha256": "d5c1b54d4647b76a68b285759a64d043b5cdc50ac283fff98ce95432d9d25701",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -17,12 +17,12 @@
       "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
     ],
     "native64": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     },
     "wasm32": {
-      "approved": 602,
-      "residual": 370
+      "approved": 598,
+      "residual": 401
     },
     "plan_native64": {
       "approved": 381,
@@ -32,5 +32,256 @@
       "approved": 381,
       "residual": 204
     }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O $WORK/expiry.rs -o $WORK/expiry",
+      "$WORK/expiry",
+      "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --lib --message-format=json)",
+      "(cd $WORK/workspace && cargo run --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -q -p exact-session-ios --example ios_vectors)",
+      "python3 -B oracle/fuzz.py",
+      "$LASER test $WORK/suite.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $WORK/suite.lsrk --target=wasm32 --release --lean -o $WORK/suite.wasm",
+      "node oracle/wasm.js $WORK/suite.wasm",
+      "$LASER test $WORK/plan-suite.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $WORK/plan-suite.lsrk --target=wasm32 --release --lean -o $WORK/plan-suite.wasm",
+      "node oracle/wasm.js $WORK/plan-suite.wasm",
+      "$LASER build $WORK/mutated.lsrk --target=wasm32 --release --lean -o $WORK/mutated.wasm",
+      "node oracle/refuse.js $WORK/mutated.wasm 34",
+      "$LASER build $WORK/badplan.lsrk --target=wasm32 --release --lean -o $WORK/badplan.wasm",
+      "node oracle/wasm.js $WORK/badplan.wasm"
+    ],
+    "linked_vectors": 172,
+    "stress": {
+      "json": 1000000,
+      "invalid_json": 413224,
+      "container": 1000000
+    },
+    "completed": {
+      "suite.lsrk": 231,
+      "plan-suite.lsrk": 2
+    },
+    "vectors": 197,
+    "private": 34,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "rejected": [
+      [
+        "pid",
+        "if mode==4",
+        "if mode==3",
+        "pid"
+      ],
+      [
+        "watch",
+        "environment and",
+        "environment or",
+        "effect_errors"
+      ],
+      [
+        "delete",
+        "if not found",
+        "if found",
+        "effect_errors"
+      ],
+      [
+        "response",
+        "if root!=3",
+        "if root==3",
+        "spans"
+      ],
+      [
+        "boot",
+        "if not booted",
+        "if booted",
+        "pool_boot_7"
+      ],
+      [
+        "row",
+        "if primary:",
+        "if not primary:",
+        "row_0"
+      ],
+      [
+        "resource",
+        "if id.len==0",
+        "if id.len!=0",
+        "row_0"
+      ],
+      [
+        "lease_json",
+        "if (again>>32)!=1:",
+        "if (again>>32)==1:",
+        "lease_diagnostic"
+      ],
+      [
+        "expired",
+        ">=600000",
+        ">600000",
+        "idle_0"
+      ],
+      [
+        "release",
+        "if released: return 0",
+        "if released: return 1",
+        "release"
+      ],
+      [
+        "container",
+        "i>=id.len",
+        "i>id.len",
+        "private_paths"
+      ],
+      [
+        "rank",
+        "not runtime",
+        "runtime",
+        "pool_choices"
+      ],
+      [
+        "wait",
+        "seconds!=0",
+        "seconds==0",
+        "pool_choices"
+      ],
+      [
+        "reserve",
+        "rows<2",
+        "rows<1",
+        "pool_choices"
+      ],
+      [
+        "reap",
+        "not claimed",
+        "claimed",
+        "pool_choices"
+      ],
+      [
+        "boot_failure",
+        "retried or",
+        "retried and",
+        "boot_failure"
+      ],
+      [
+        "install",
+        "if known",
+        "if not known",
+        "bundle_slots"
+      ],
+      [
+        "ticket",
+        "left<count",
+        "left<=count",
+        "ticket_end"
+      ],
+      [
+        "batch",
+        "received<expected",
+        "received>expected",
+        "exchanges"
+      ],
+      [
+        "outcome",
+        "tag==13 and",
+        "tag==13 or",
+        "reply_mismatch"
+      ],
+      [
+        "event",
+        "capture==0",
+        "capture==1",
+        "replay"
+      ],
+      [
+        "request",
+        "if bind",
+        "if not bind",
+        "private_observation"
+      ],
+      [
+        "change",
+        "lines-1>4294967295",
+        "lines-1>=4294967295",
+        "design_ends"
+      ],
+      [
+        "values",
+        "entries[p+1]>store.len",
+        "entries[p+1]>=store.len",
+        "design_ends"
+      ],
+      [
+        "fold",
+        "if tuples!=1",
+        "if tuples==1",
+        "design_private"
+      ],
+      [
+        "prepare",
+        "if tokens_same",
+        "if not tokens_same",
+        "compile_phases"
+      ],
+      [
+        "candidate",
+        "if prev==11",
+        "if prev==14",
+        "candidate"
+      ],
+      [
+        "drafts",
+        "after[j]!=key",
+        "after[j]==key",
+        "drafts"
+      ],
+      [
+        "replacement",
+        "b\".edit-a\"",
+        "b\".edit-b\"",
+        "edit"
+      ],
+      [
+        "close",
+        "if not device",
+        "if device",
+        "close"
+      ],
+      [
+        "connect",
+        "elapsed_ms>=30000",
+        "elapsed_ms>30000",
+        "host_policy"
+      ],
+      [
+        "key",
+        "random.len!=32",
+        "random.len==32",
+        "restart"
+      ],
+      [
+        "main",
+        "job[3]==4",
+        "job[3]==5",
+        "lease_scanner"
+      ],
+      [
+        "lease_json",
+        "return as_i64(at)+",
+        "return 1+as_i64(at)+",
+        "lease_space"
+      ],
+      [
+        "plan",
+        "if not publish:",
+        "if publish:",
+        "plan_0"
+      ]
+    ],
+    "wasm": 231,
+    "plan_vectors": 2,
+    "plan_wasm": 2
   }
 }

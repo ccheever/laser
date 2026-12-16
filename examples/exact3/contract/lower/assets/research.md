@@ -5,7 +5,7 @@
 The [coverage ledger](coverage.csv) uses the nine paths in the assignment.
 The [replay record](evidence.json) includes the exact compiler, Rust toolchain
 and source hashes. It counts groups of cases as tests. One invocation can
-compare up to eight observations. The test set contains 1,076 Rust
+compare up to eight observations. The test set contains 1,115 Rust
 observations plus private K checks for capacities, file requests, cancellation,
 repeated publication and rejected edits. The three native arms compare
 optimized code, forced checks with sanitizers and Pilot. The Node check
@@ -24,11 +24,45 @@ suite. Input partitions and exact counts are in the evidence JSON.
 The integration workspace replaces the nine bodies, retains the test tails
 and uses a separate generated binding crate to keep the lowering crate's
 unsafe-code prohibition. The vendored SVG bridge uses the same archive.
-The kernel's declaration scope, plan builder, AST producer, theme callbacks
+The kernel's declaration scope, enclosing Rust builder, AST producer, theme callbacks
 and host descriptors remain external. The adapter has to project Rust
 expressions, materialize the resulting lists and apply builder operations.
 Only synchronous calls borrow these values. This is evidence for this
 group in the Rust pipeline. It does not exercise an all-K lowering job.
+
+### Plan admission
+
+K admits the merged family and its stack together. It reads back the
+face range and the first member of each referenced stack using Plan's
+typed accessors. A host transaction maps its local family ID to the
+enclosing builder's ID. K also admits each new sound after hashing and
+returns the interned path and digest with the admitted WAV fields.
+Both operations still need bounded input tables. Fonts additionally
+need the enclosing job's retained stores to avoid repeated indexing.
+
+A profile with at most 65,536 bytes across its four possible strings
+uses the builder's pool. K resolves each admitted ID against the original
+bytes, including embedded zeroes. Above that loan size the typed table
+refers to host strings by slot. This keeps one-based descriptor ordinals
+wide and avoids copying large values. The cases exercise both modes,
+equal strings, missing source, default intent and a rejected third string.
+
+The integration probes independently skip the four calls and change a
+successful answer by flipping a face's italic flag, swapping fallback
+members, reducing a frame count or dropping a profile. The public driver
+compares serialized plans and diagnostics with the stock implementation.
+The six Plan files have 36 sampled edits. The single equivalent change
+reads a zero-length absent stack before returning the same sentinel.
+
+At 0537039127 the clean archive passed 291 tests on each native arm
+and Wasm. The integrated suites reached 78 calls, with 78 rejected
+bypasses and 16 rejected changed results. A separate scratch test
+interleaved 40 profiles, 40 families with stacks and 40 sounds on one
+live builder. After growth, all 120 rows retained their original
+references to the four distinct strings. All three native arms agreed.
+The aggregate plus the extra builder imports in [NOTES.md](NOTES.md)
+passed `laser check` with zero diagnostics. The lead still has to
+enable those imports in the regular aggregate.
 
 ## What changed during replay
 
@@ -47,23 +81,61 @@ group in the Rust pipeline. It does not exercise an all-K lowering job.
 * Newly caught mutations included a wrong fvar tag, package-root selection,
   a style suffix without priority, font extension and source diagnostics,
   WAV step selection, an extra even-odd prefix and malformed icon publication.
-  [The sample](oracle/kmutate.tsv) records six seed-1 faults per local
-  implementation file. Five equivalent mutations are explained in
+  [The sample](oracle/kmutate.tsv) records six seed-2 faults per local
+  implementation file. Current and earlier equivalent mutations are explained in
   [mutation-survivors.tsv](mutation-survivors.tsv). The sample covers a small
   fraction of the possible edits. It cannot establish exhaustive boundary
   coverage. The regular check separately clones changed functions and their
   transitive callers under unique names, and requires a failing replay for
   each edit. A compiler failure does not count as a refusal.
 
+## Paging and ownership
+
+The schema fixes the image hint vocabulary. The longest hint or special
+attribute is 23 bytes, and the longest profile comparison is 21 bytes.
+Lending up to 32 bytes, cut at a UTF-8 boundary, leaves at least 29 for
+a longer string, so it cannot introduce a false match. Image literals
+use the total static vocabulary length plus four as the cut point.
+Source paths and diagnostic names remain borrowed from the original AST.
+The generator includes 256 attributes, 130 nested choices, and profiles
+spanning three pages with non-ASCII input, embedded NULs and duplicate
+sources. K tests place the continuation above 2^32.
+
+The bundled walk uses a shared syntax visitor, the occurrence index and
+source spans from CsFile. It ignores extra positional arguments and
+non-source attributes. Constant folding includes nested templates.
+A dynamic interpolation discards the complete candidate. For image
+validation the caller lends an expression prefix with deferred holes.
+K requests only holes under selected value arms, excluding conditions
+and initializers, and checks the resulting stream across pages.
+
+The font walker keeps the environment before each let. Each identifier
+visit can revisit the same initializer in the outer environment. The
+private comparison exercises both arms of one such binding, a trimmed
+measure name, two tuple values and an ASCII-folded family match.
+Family edits follow K's prefix instructions on disjoint Rust references.
+The font store receives the plan ID and upper weight and style of each
+face. Rebuilding the borrowed cache on each lookup is quadratic in
+the number of keys in the worst case. The file reader walks validated
+links once after locating the first declaration. It retains a host span
+by handle because the syntax crate hides its expression identity.
+
+The icon filter uses chained buckets
+for one publication, allocating two u32 words per used name and checking
+full bytes for collisions. Neither index survives the call. The theme
+service owns tuple rows within one response. The syntax provider,
+theme callbacks and generation-wide plan and icon stores still live
+outside this group. The ledger records the five remaining partials.
+
 ## Dependencies and authorship
 
 The shared lower prefix supplies the frozen records, foundation byte helpers
-and base 005. Extra base modules are in `base.txt`. SHA-256 and JSON
+and base 007. Extra base modules are in `base.txt`. SHA-256 and JSON
 decoding run in K. Plan paths, type declarations and semantics sources,
 the SVG provider, its kernel word helpers and exact-num sources are unchanged
 copies. The group join reads shared modules from the lead's vendor directory.
 The aggregate already injects Plan modules for termination and number
-modules for styles. See [assembly notes](NOTES.md) for duplicated inputs. No tables are transcribed
+modules for styles. The [assembly notes](NOTES.md) describe lifetimes and common dependencies. No tables are transcribed
 during a K build. `roles.lsrk` carries the schema spelling-to-ordinal table
 at the pin. Local `families.lsrk` covers the Forma family list and kernel
 token filtering used here. These can move to the providers once those K
@@ -75,7 +147,7 @@ order keeps one declaration for each type. Native declaration imports alone
 could not remove this join. A nested replay loop initially produced
 `Lean cutpoint check failed` for `cl_assets_targets`. Extracting the origin
 description and bounding the cursor let the same checks through the strict
-Wasm gate. Eight checker disagreements in base 005 `base_shortest` remain
+Wasm gate. Eight checker disagreements in base 007 `base_shortest` remain
 runtime checks. Approved sites do not prove termination, native code or the
 external callbacks.
 
@@ -97,55 +169,60 @@ both implementations. The shared host, one fixture and combined RSS make
 this a baseline only. Repeated packing and linear lookup of names in the
 projection bridge are additional costs outside this benchmark.
 
-On macOS arm64 the medians were 1,460,500 ns for Rust and 5,503,167 ns
-for K per batch. K took longer on all nine pairs. The combined peak
-resident size was 2,031,616 bytes.
+On macOS arm64 the median was 1,471,792 ns for Rust and 6,012,208 ns for
+K. K took longer in all nine pairs. The combined peak resident size
+was 2,031,616 bytes. The [index measurements](oracle/index_bench.tsv)
+exercise different work. With 65,536 distinct keys, the sound, icon form,
+source visit and publication loops took 13.10, 3.76, 17.67 and 11.78 ms
+on this host. Times include the call boundary and exclude constructing
+the projected inputs. Each workload checks its outputs. A probe compares
+key bytes and, for a visit, the source kind and span. It never treats a
+hash collision as a match. Probing is expected constant time per key
+apart from reading the key. An adversarial cluster can still take linear
+time per probe. There is no claim of a worst-case bound from the timings.
 
-## Audit rerun
+## Independent audit rerun
 
-Compiler 378c10b8 with Rust 1.100.1 approved 2,908 of 4,533 production
-sites, retaining 1,625 checks. All 250 replays passed on all three
-native builds and in Wasm. The reference includes 101 SVG observations
-and 12 face lists. The new cases include truncated paint functions,
-out-of-order weights and mixed variable and static declarations. Axis
-endpoints come from signed 16.16 fixed point. Their scale cannot produce
-a NaN. The checks compare the bits of each present finite endpoint.
-The width-scale literal is bound to a typed f32 local.
+The [audit response](AUDIT-RESPONSE.md) maps all three reports to the tests.
+An admitted manifest and an on-disk manifest have different contracts.
+Only the disk input needs serde's depth check. For admitted values the
+adapter lends object keys and type tags. The K projection retains the
+first three key levels, including empty keys and escape sequences. It
+discards the contents below a target key. K sorts target names and
+combines origins. Rust lends the already constructed Value. It no longer
+serializes an entire manifest, even for an irrelevant deep child.
 
-The ordinary gate rejected all 17 independent edits. The larger mutation
-run exposed missing assertions for SVG warnings and distinct reasons,
-the four-byte URL prefix, exact profile storage, malformed image ends,
-mixed font faces and invalid text in icon errors. Two more edits exposed
-a missing test at icon publication. The current tests check each short
-loan and verify that failure leaves the header intact. The complete
-seed-1 sample of six per file rejected 85 of 90. The five equivalent
-programs are listed with their bounds arguments. This sampling does
-not prove every possible edit is detected.
+The full comparison uses the stock Cargo artifacts identified by JSON
+messages, including build-script output directories. Seeded inputs
+exercise the release library in a separate process. Each reported
+category has one million comparisons. Some categories share an input,
+for example the three image operations. These are counts of observations,
+not a claim of distinct documents. The fixed TSV and the private K
+boundary tests separately exercise the native arms and Wasm. The
+adversarial mutation run and the unmodified Cargo suites also have
+separate evidence. The generated wrapper emits its trace only after a
+successful K return. The negative test launches that same executable
+with one wrapper returning early and requires failure at the named call.
 
-The 117 local K functions all have callers reachable from the replay
-exports in the joined source. This is a static check. The runtime traces
-count actual calls through the generated wrappers. The unmodified aggregate
-join stops on a duplicate-path assertion. Removing the seven duplicate
-inputs in scratch yielded 117 files. The combined release archive built
-with 5,779 of 10,037 sites approved. The group did not modify the parent
-manifest or coverage ledger.
+[The native wide probe](oracle/wide.py) maps 4 GiB plus 256 bytes.
+The adapter first lends a prefix, then a separate axis table at
+4,294,967,280 or 4,294,967,295. Both origins give the stock answer
+at the exact end, one byte short and with trailing bytes. The WAV reader
+skips a maximal odd chunk and finds a data header at 4,294,967,340.
+The six WAV lengths test a missing header, a partial header, an empty
+body, a partial frame, a complete body and trailing data. Only the
+touched pages need backing. This tests address arithmetic and the
+adapter, without hashing a multi-gigabyte payload. A separate K test
+checks the split SHA-256 at 64 and 120 bytes against a known digest.
+The native probe compares nine complete hash results with `hashlib`
+for lengths 65,535 through 1,048,620, covering the 64 KiB loan
+boundary and both sides of SHA-256's padding transition. All axis endpoints originate in signed 16.16
+fixed point and cannot be NaN. The generated test compares their raw
+bits. Other projections still have size limits. See the [ledger](coverage.csv)
+for status by source file, including host and store ownership.
 
-The default Cargo suites passed 205 lowering tests and 25 evaluator
-tests. The generated entry traces in [evidence.json](evidence.json)
-separate these tests from the extra public API driver. The driver compares
-the same Rust caller against both libraries. Its 23 observations matched.
-The lowering suite entered 29 wrappers, the evaluator eight, and the
-supplemental driver 43. Together they entered 50 of 77 wrappers.
-The other 27 have standalone replay paths or K callers. Direct entry from
-the integrated Rust runs remains unobserved for these wrappers. It includes package confinement,
-missing files, native SVG errors, the 64 KiB icon threshold, profile
-precedence, encoded font plans and WAV files of exactly ten seconds,
-one frame more and eleven seconds. Dynamic application observations
-and standalone K tests cover different paths. The traces count calls at
-the Rust boundary, excluding K-to-K calls. The three operand limit cases
-skipped by default are recorded [separately](oracle/operand_limits.txt).
-
-To rerun the latter after `./check.sh`, use the same target and toolchain.
+Three operand-limit tests are ignored by default. To exercise them
+separately after the full check, use the same target and toolchain.
 
 ```sh
 export ASSET_LIB="$CARGO_TARGET_DIR/lower-assets"

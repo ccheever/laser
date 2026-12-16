@@ -1,11 +1,12 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_pin_command": "$K_PIN",
-  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rung1": {
     "commands": [
+      "$LASER --version",
       "rustc --version",
       "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
       "$LASER verify corepkg.lsrk --lean --json",
@@ -13,35 +14,41 @@
     ],
     "vendor": {
       "media/ignore.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/pull.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/radix.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ]
     },
-    "definitions": 95,
-    "source_sha256": "6772c57fc1fd71b0a3455741fad4ed8384683a60eb1cc2a0e1242518c667e4ad",
+    "definitions": 96,
+    "source_sha256": "2972540a641030366cc5b2389e14486aaa58172cfca0406692e702b90656db86",
+    "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 729,
-    "residual": 269
+    "approved": 736,
+    "residual": 264
   },
   "rung2": {
     "commands": [
       "cargo rustc --offline --locked -p exact-pkg-media --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
       "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-media --lib",
+      "cargo run --offline --locked -p exact-pkg-media -q --example refusals",
       "cargo run --offline --locked -p exact-pkg-media -q --example vectors",
-      "$LASER test replay.lsrk --json",
+      "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
       "node wasm.js",
-      "$LASER test mutant.lsrk --json"
+      "$LASER test mutant.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated": {
       "entries": {
@@ -64,14 +71,14 @@
       "tests::stop_audio_recording_returns_the_recording_output_and_refuses_when_idle"
     ],
     "tests_sha256": "0d3fa8678b519b8d8d82ecf85e8251c2bf5006be1c0acb35465df8fa439875a7",
-    "private_tests": 14,
-    "vectors_sha256": "ad591feab5712d5c3c124355d5b5dde685074fde8d5806d7c2d2e90957c53e0b",
+    "private_tests": 25,
+    "vectors_sha256": "39f274e29b8682930dc7ae0fc28da3045bc812a6bc20fdaffd76f47404937a3b",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 111,
+    "passed": 125,
     "refused": {
       "@exact/media": 1,
       "s[8]==cap": 1,
@@ -79,7 +86,7 @@
       "audio==0 and video==0": 1,
       "b\"web\"": 1,
       "\\\"moof\\\"": 1,
-      "last-first+1": 1,
+      "last-%first+%1": 1,
       "count: 13": 1,
       "size>67108864": 1,
       "attempt[0]>=32": 1,
@@ -98,28 +105,137 @@
       "if code==22: return med_put": 1,
       "if p>=s.len or s[p]!=91": 1,
       "if end>=i+2 and": 1,
-      "if pos<s.len and s[pos]==44:": 1
+      "if pos<s.len and s[pos]==44:": 1,
+      "if checked and producer==18446744073709551615": 1,
+      "if start: return 4294967293": 1,
+      "cap>4294967295": 1,
+      "s[7]>=cap": 1,
+      "if n>as_u64(dst.len/8)": 1,
+      "if op>5: return 0": 1,
+      "if completion==2: command=9": 1,
+      "if event==5: return 5": 1,
+      "if code==23: return med_put": 1,
+      "if code==28: n=med_put": 1,
+      "while i<s.len and s[i]==34:": 1,
+      "if i>=s.len or s[i]!=44: break": 1,
+      "i>=s.len or s[i]!=44: break": 1,
+      "not med_valid(durable)": 1,
+      "base_validate(target)!=as_u64(target.len)": 1,
+      "base_compare(a: name, b: b\"takePhoto\")==0": 1,
+      "if s.len<13 or s[6]==0:": 1,
+      "if slot>=as_u64((s.len-13)/6): return 4294967295": 1,
+      "slot>=as_u64((s.len-13)/6): return 4294967295": 1,
+      "if i>=s.len or s[i]!=44:": 1,
+      "if end>=s.len: return at": 1,
+      "if pos>=s.len or s[pos]!=44:": 1,
+      "while end<s.len and s[end]!=93:": 1,
+      "if event==35:": 1,
+      "if base_validate(s)!=as_u64(s.len): return false": 1,
+      "if finish>=s.len or finish<pos+2:": 1,
+      "denied or photo or not (": 1,
+      "if cap==0: cap=1": 1
     },
-    "wasm_passed": 111,
-    "mutation_sha256": "bbc2f7e01a2dd3b02299f4a77fd0099a435e289e7321c35d41b0518e47d8b8b8"
+    "wasm_passed": 125,
+    "mutation_sha256": "2fdb928646f54ba4f5eeb93caecdd444467624444bb1bea0cde0bd31ea9d3935"
   },
   "rung3": {
     "commands": [
+      "cargo run --offline --locked -p exact-pkg-media -q --example refusals",
+      "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
-      "cargo test --offline --locked -p exact-pkg-media",
-      "cargo test --offline --locked -p exact-module-registry"
+      "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-media",
+      "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
+    "profile_cases": 54,
+    "panics": 26,
+    "required_native_entries": [
+      "med_admission",
+      "med_bridge",
+      "med_file",
+      "med_filename",
+      "med_host",
+      "med_message",
+      "med_request",
+      "med_scenario",
+      "med_text"
+    ],
+    "native_control_calls": [
+      "med_request",
+      "med_scenario"
+    ],
+    "skip_native_refused": true,
     "skip_k_refused": true,
     "matched_package_tests": 8,
     "package": {
       "name": "exact-pkg-media",
       "passed": 8,
-      "ignored": 0
+      "ignored": 0,
+      "k_entries": {
+        "med_admission": 14,
+        "med_bridge": 2,
+        "med_capture": 27,
+        "med_drain": 1,
+        "med_file": 24,
+        "med_filename": 6,
+        "med_host": 3,
+        "med_initial": 12,
+        "med_message": 3,
+        "med_metadata": 5,
+        "med_profile_step": 103,
+        "med_push": 6,
+        "med_recording_json": 2,
+        "med_request": 66,
+        "med_scenario": 5,
+        "med_schema": 15,
+        "med_text": 25
+      }
     },
     "dependent": {
       "name": "exact-module-registry",
       "passed": 41,
-      "ignored": 23
-    }
+      "ignored": 23,
+      "k_entries": {
+        "med_admission": 3,
+        "med_capture": 4,
+        "med_drain": 1,
+        "med_file": 8,
+        "med_filename": 2,
+        "med_host": 1,
+        "med_initial": 1,
+        "med_metadata": 1,
+        "med_profile_step": 10,
+        "med_push": 6,
+        "med_recording_json": 1,
+        "med_request": 27,
+        "med_schema": 44,
+        "med_text": 4
+      }
+    },
+    "unreplayed": [],
+    "direct_calls": [
+      "med_admission",
+      "med_bridge",
+      "med_capture",
+      "med_drain",
+      "med_file",
+      "med_filename",
+      "med_host",
+      "med_initial",
+      "med_message",
+      "med_metadata",
+      "med_profile_step",
+      "med_push",
+      "med_recording_json",
+      "med_request",
+      "med_scenario",
+      "med_schema",
+      "med_text"
+    ],
+    "replay_only_exports": [
+      "med_step"
+    ],
+    "outside_integration_graph": [
+      "med_step"
+    ]
   }
 }

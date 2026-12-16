@@ -1,0 +1,15 @@
+file	line	was	became	equivalence
+handles/directory.lsrk	13	false	true	The initial same flag is overwritten on event 4. No other event reads it.
+handles/directory.lsrk	14	event==4	true	Event 4 still compares the actual paths. Other events pass two empty loans and never inspect same.
+shared/entry_map.lsrk	23	<	<=	entry_find handles every equal number before sorted insertion. Only distinct numbers reach the shift loop.
+shared/handle_owner.lsrk	14	>	>=	At equality the additional assignment writes the existing peak value back into its own field.
+shared/segment_map.lsrk	25	<	<=	segment_install updates an equal key and returns before shifting any rows. The insertion loop sees only distinct keys.
+shared/medium.lsrk	40	<=	<	At equality the extra path computes zero additional bytes, subtracts zero from free space, writes back the same charge and returns success.
+shared/pending.lsrk	16	<	<=	pending_find rejects equal file numbers before entering the insertion loop.
+shared/ancestors.lsrk	24	a.rank<item.rank	a.rank<=item.rank	The rank is the position in the ordered set of interned paths. Equal ranks identify the same token and duplicate tokens return before this loop. The equal-depth comparison has its own out-of-order test.
+shared/segment_image.lsrk	22	>	>=	At equality the loop over segment.size..<n has no elements and performs no writes.
+shared/segment_image.lsrk	22	n>segment.size	true	When n is no larger than segment.size the half-open forward loop has no elements. When it grows the original already enters the loop.
+shared/uncovered.lsrk	16	<	<=	uncovered_find rejects an equal file number before any insertion shifts.
+shared/unheaded.lsrk	20	<	<=	unheaded_find handles equal keys before insertion. Only different header numbers reach this comparison.
+shared/numbered.lsrk	18	<	<=	numbered_find rejects a duplicate before the first shift. Equality cannot reach this loop.
+shared/recovered_rows.lsrk	22	<	<=	rows_apply performs update or removal and returns for an existing key before the insertion loop.

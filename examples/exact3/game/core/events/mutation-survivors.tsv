@@ -6,11 +6,134 @@ store.lsrk	41	>	>=	When p==store.used, store.used-p is 0<13 so the disjunction a
 wire.lsrk	11	0	1	r.at is read only while r.error!=0, and gc_events_fail sets error and at together; the start value is never observed.
 wire.lsrk	111	0	1	Reached only when gc_events_kind failed (r.error set) or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
 wire.lsrk	153	7	8	gc_events_kind_write returns 0 to 7 or GC_EVENTS_BAD, never 8, so tag 8 is refused either way; GC_EVENTS_BAD still fails the bound (test_gc_events_wire_kind_names).
+player.lsrk	18	false	true	A failed take leaves the reader error set, so the blob read on line 19 fails at once and gc_events_edge returns false as before; edges[at] is never read.
+player.lsrk	35	>	>=	For edges.len>=dst.len the next disjunct dst.len-edges.len<5 is already true when the two are equal, so the guard refuses the same inputs.
+queue.lsrk	9	2	3	Any mid in [lo, hi) keeps the upper-bound search correct and terminating; this function counts no work.
+queue.lsrk	28	256	257	At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored (line 52), so a 257th slot is never used.
+store.lsrk	25	0	1	gc_events_event returns false only after setting r.error, and otherwise r.pos!=event.len; gc_events_result returns the error or status 8 before reading written.
+store.lsrk	28	>	>=	The surviving change is p>data.len to p>=data.len: at p==data.len every event (at least 13 bytes) already fails event.len>data.len-p, so the same packs are refused.
+loans.lsrk	36	0	1	Reached only with r.error set; gc_events_result returns that error and zero length before reading written.
+loans.lsrk	42	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
+loans.lsrk	46	0	1	Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.
+loans.lsrk	54	0	1	gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.
+projections.lsrk	24	true	false	Every row the inner scan reads is also read with text: true by the outer loop (line 15), which returns GC_EVENTS_BAD for invalid UTF-8 before any count is returned, so only the work on the way differs.
+projections.lsrk	63	0	1	gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.
+projections.lsrk	66	0	1	Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.
+projections.lsrk	80	8	7	gd_shape_decode refuses fewer than 8 nodes itself (code 8 at 0, test_gc_events_projection_contact_cursor), so after a successful decode nodes.len>=8 and the branch is never taken.
+projections.lsrk	81	0	1	Unreachable: see line 80.
+projections.lsrk	81	8	9	Unreachable: see line 80.
+projections.lsrk	81	8	7	Unreachable: see line 80.
+pending.lsrk	19	false	true	The initial layout is read only on paths where r.error is set, which both callers return on at once, and for version 3, where active is used only to choose end=s.presses over s.moves and the two are equal (no presses or contacts are read).
+pending.lsrk	19	0	1	Each field is assigned before a successful return except contacts and active in version 3; contacts is read only by gc_events_validate, which always parses version 5, and active as on the same line.
+pending.lsrk	56	0	1	Reached only with r.error set or r.pos!=src.len; gc_events_result returns before reading written.
+pending.lsrk	76	256	257	At most GC_PLAYER_INPUT_MAX_ACTIONS (256) indices are stored before line 100 returns, so a 257th slot is never written.
+pending.lsrk	90	false	true	gc_events_parse_pending already read every queued event with the same or a narrower slots setting, so this read cannot fail.
+pending.lsrk	110	5	6	gc_events_parse_pending distinguishes only version==3; every other version parses the current layout.
+pending.lsrk	110	5	4	gc_events_parse_pending distinguishes only version==3; every other version parses the current layout.
+pending.lsrk	113	256	257	The table is indexed by a u8 player, so entry 256 is never read or written.
+pending.lsrk	122	src[p+9]==0	true	Marking more players only adds gc_events_distinct checks; a player without queued presses or buffered presses has no names and passes, and every player with names is already marked.
+pending.lsrk	122	9	10	src[p+10] is the second byte of a u32 tag below 8, always zero, so every event marks its player: as the line above, extra checks only.
+pending.lsrk	123	7	6	Unreachable: gc_events_parse_pending read the same events with the same slots setting, so this read cannot fail.
+pending.lsrk	123	7	8	Unreachable: see the line above.
+pending.lsrk	131	<	<=	s.moves==s.anchors only when no move list follows the pending value, and then both equal src.len: the count read at src.len fails and gives zero moves, so the loop does nothing.
+pending.lsrk	131	s.moves<s.anchors	true	As above: with s.moves==s.anchors==src.len the move count reads as zero.
+pending.lsrk	141	7	8	Unreachable: gc_events_parse_pending read every held move with the same slots setting.
+pending.lsrk	141	7	6	Unreachable: see the line above.
+pending.lsrk	175	false	true	Unreachable: gc_events_parse_pending read the same events, and this read uses slots: true, which accepts a superset.
+pending.lsrk	177	false	true	Unreachable: the whole value was copied to dst first, so each canonical axis word fits at the offset its bytes were copied to.
+pending.lsrk	188	false	true	Unreachable: gc_events_parse_pending read the same blobs.
+pending.lsrk	188	true	false	gc_events_parse_pending already checked these names as UTF-8; this pass only locates the axis values.
+pending.lsrk	190	false	true	Unreachable: see line 177.
+pending.lsrk	192	false	true	Unreachable: gc_events_queue_bits fails only if an event read or an axis write fails, and neither can (lines 175 and 177).
+snapshot.lsrk	16	false	true	gc_sim_holding calls gc_events_held, gc_events_presses and gc_events_active, none of which reads state.fold.
+snapshot.lsrk	16	0	1	visits is a work counter this export never returns; fault and args are not read by gc_events_held, gc_events_presses or gc_events_active (used is refused separately).
+snapshot.lsrk	56	0	1	visits is a work counter this export never returns; args is never read; gc_events_apply_pointer reads fault only for primary pointers, and here slot is true (used is refused separately).
+snapshot.lsrk	88	1	2	Slot keys 0, 2 and 3 order like 0, 1 and 2 and still fit the two bits below the view, so held moves sort the same.
+snapshot.lsrk	90	34	35	View<<2 occupies bits 2 to 33, so shifting the player one bit further keeps the fields disjoint and the order unchanged.
+state.lsrk	119	false	true	A failed take leaves r.error set. Every caller then calls gc_events_presses, whose first count read fails at once, and returns the same first error and visit count.
+state.lsrk	121	0	1	Player rows (kind 0) compare equal on kind and player alone (gc_events_compare line 92), and their p is never read.
+state.lsrk	127	false	true	As line 119: the reader error is sticky and the next read in every caller fails with the same first error.
+state.lsrk	139	false	true	As line 119; the caller's next call is gc_events_active, whose first count read fails at once.
+state.lsrk	143	false	true	As line 139.
+state.lsrk	155	false	true	As line 119; every caller next reads a count (queue, list) that fails at once with the first error kept.
+state.lsrk	156	false	true	As line 155.
+state.lsrk	162	false	true	As line 155.
+state.lsrk	181	0	1	Player rows compare on kind and player alone, so p does not change which row is found (see line 121).
+state.lsrk	239	action==2 and slot	true	For a primary pointer, put only replaces p with this event's view offset, which holds the same view; kind, player, flags and aux are those of the found row.
+state.lsrk	239	and	or	As above for a primary move; for a slot, action 1 inserts the same row and action 3 removes it right after the put.
+state.lsrk	126	false	true	As line 119: a failed blob read leaves r.error set and the next read in every caller fails with the same first error.
+state.lsrk	141	false	true	As line 139: a failed blob read leaves r.error set and the next read in every caller fails with the same first error.
+snapshot.lsrk	40	>	>=	At pos==dst.len the next disjunct dst.len-pos<25 is already true, so the same destinations are refused.
+snapshot.lsrk	83	32	33	A u32 view fills bits 0 to 31, so the player field at bit 33 stays disjoint and anchors sort in the same (player, view) order.
+pending.lsrk	70	a.slots==0	false	gc_events_read_anchors leaves end_pos==first whenever it reads no slot list, so size is the same either way.
+admit.lsrk	26	0	1	The placeholder count is overwritten at the same offset by line 37, which always runs after it.
+admit.lsrk	66	0	1	The placeholder count is overwritten at the same offset by line 77, which always runs after it.
+admit.lsrk	99	0	1	The surviving change is the initial view: only pointer and contact keys compare by view, and they set it on lines 106 and 110; other keys with equal player, name and kind are the same stream either way.
+admit.lsrk	101	src.read_u32_le(p)!=0	true	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. An empty name keeps sorting before other names; only its order against that player's pointer streams changes, and those rows go to other lists.
+admit.lsrk	102	1	2	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Axis streams append no rows, so their place among pointer streams does not matter.
+admit.lsrk	105	2	1	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Pointer streams keep their order among themselves (by view); only their place against streams that append to other lists changes.
+admit.lsrk	105	2	3	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. As 2 to 1: pointer streams are ordered among themselves by view either way.
+admit.lsrk	109	6	5	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. First and Second keep their order and stay above the pointer kind; kind 5 meets only content, which appends no rows.
+admit.lsrk	109	6	7	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Kinds 7 and 8 keep First before Second and meet no other stream kind.
+admit.lsrk	112	0	1	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Arguments and content append no rows and all messages stay one stream in their own list.
+admit.lsrk	114	3	2	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages remain one stream; their place against pointer streams changes only between different lists.
+admit.lsrk	114	3	4	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages share a key with arguments, which append no rows, so messages keep arrival order.
+admit.lsrk	114	5	4	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages and content share kind 5 and arguments take 3; messages still keep arrival order.
+admit.lsrk	114	5	6	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.
+admit.lsrk	114	==	!=	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.
+admit.lsrk	114	tag==5	false	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Messages take kind 5 with content; messages keep arrival order.
+admit.lsrk	114	tag==5	true	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. Arguments and content join the message stream and append no rows; messages keep arrival order.
+admit.lsrk	115	tag==6	true	In a folded tick only rows appended in apply order depend on stream order: samples and anchors (pointers), contact rows (contacts), DOWN/UP rows (actions under fault 4) and messages, each in its own list. All global streams share one key; only messages append rows and they keep arrival order.
+admit.lsrk	121	<	<=	Only reached when a.pl!=b.pl, where <= and < agree.
+admit.lsrk	127	<	<=	Only reached when a.kind!=b.kind, where <= and < agree.
+admit.lsrk	141	<	<=	The extra pass at width==n merges [0, n) with an empty run: it copies the order unchanged and counts no visits (b<high fails).
+admit.lsrk	145	>	>=	At mid==n the assignment stores n again.
+admit.lsrk	145	mid>n	false	When mid>n the run [low, n) has no right half: high is n, b=mid>=high, so each step takes order[a] for a<n in order and the run is copied unchanged.
+admit.lsrk	147	>	>=	At high==n the assignment stores n again.
+admit.lsrk	217	>	>=	At state.args==queued the assignment stores the same value.
 contacts.lsrk	15	33	34	view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.
+contacts.lsrk	21	0	1	The two survivors are first and end_pos, read only when slots>0 (rows_read, state) or the lists are non-empty (pending); every path that reads them has assigned them first.
 contacts.lsrk	35	0	1	prev is compared only when i!=0, after the first iteration has assigned it.
-contacts.lsrk	57	a.slots==0	false	gc_events_read_anchors leaves end_pos==first whenever slots==0 (lines 28, 29 and 32 return before line 49), so both copies take the same bytes.
-contacts.lsrk	64	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
-contacts.lsrk	81	>	>=	Line 80 has already returned when key==k, so >= and > agree on every key that reaches line 81.
-contacts.lsrk	81	key>k	false	The slot keys were checked strictly ascending by the read on line 72, so no key after one greater than k can equal k; the scan only takes longer.
-contacts.lsrk	100	0	1	Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.
-contacts.lsrk	103	0	1	gc_events_pointer returns false only after a reader error is set, and otherwise s.pos!=sample.len; gc_events_result returns before reading written.
+contacts.lsrk	111	0	1	The three survivors are ax, ay and owned, always assigned on lines 121 to 123 before the row is returned.
+contacts.lsrk	217	<	<=	Line 217 returns only when h.player!=player, where < and <= agree.
+contacts.lsrk	218	<	<=	Line 218 returns only when h.view!=view, where < and <= agree.
+contacts.lsrk	226	2	3	mid=lo+(hi-lo)/3 still lies in lo..<hi, so the lower-bound search ends at the same index.
+contacts.lsrk	260	2	3	mid=i+(hi-i)/3 still lies in i..<hi, so the lower-bound search ends at the same index.
+contacts.lsrk	298	true	false	rows_admit discards the result (let _=).
+contacts.lsrk	306	true	false	rows_admit discards the result (let _=).
+contacts.lsrk	316	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	321	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	328	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	339	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	342	>	>=	Every close follows the open that raised depth, so depth>0 and depth>=0 both hold here.
+contacts.lsrk	342	t.depth>0	true	Every close follows the open that raised depth, so depth>0 always holds here.
+contacts.lsrk	348	20	19	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	348	20	21	A larger digit buffer holds the same at most 10 digits.
+contacts.lsrk	355	20	19	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	20	21	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	>=	>	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	n>=20	false	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	355	true	false	Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.
+contacts.lsrk	363	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	367	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	374	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	380	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	387	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	395	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	403	false	true	The surviving occurrence is braced: false; braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text. (first: true is refused.)
+contacts.lsrk	407	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	412	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	419	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	425	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	438	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	441	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	444	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	447	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	451	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	458	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	462	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	465	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	468	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.
+contacts.lsrk	473	true	false	The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.
+contacts.lsrk	484	true	false	list_close returns to primary_text or slots_text, whose callers discard the bool; the empty list wrote "[]" already.
+contacts.lsrk	525	true	false	braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.

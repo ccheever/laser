@@ -1,0 +1,86 @@
+from "types.lsrk" import AhScopeKey
+
+// Four header words: count, next unused slot, free list and root link.
+// A six-word leaf stores zero, ID and AhScopeKey. A branch stores the
+// highest differing bit and two links. Masks decrease along every path.
+fn ah_scope_slot(edit bank: Slice[u32]) -> u32:
+	if bank[2]!=0:
+		let p=bank[2]
+		bank[2]=bank[p]
+		return p
+	var p=bank[1]
+	if p==0: p=4
+	bank[1]=p+6
+	return p
+
+fn ah_scope_leaf(edit bank: Slice[u32],p,id: u32,row: AhScopeKey) -> unit:
+	bank[p]=0
+	bank[p+1]=id
+	bank[p+2]=row.scheme
+	bank[p+3]=row.accent
+	bank[p+4]=row.light
+	bank[p+5]=row.dark
+
+fn ah_scope_side(id,mask: u32) -> u32:
+	if (id&mask)!=0: return 2
+	return 1
+
+// Only pass a fresh zeroed bank or the entire bank returned by K.
+// Get, put, delete, reset and count. A failed put leaves all links intact.
+@export_abi
+pub fn ah_scope_store(op,id: u32,edit bank: Slice[u32],edit data: Slice[u32]) -> u32:
+	facets fuel
+	if bank.len<4: return 0xffffffff
+	if op==3:
+		for i in 0..<4: bank[i]=0
+		return 1
+	if op==4: return bank[0]
+	if op>2 or data.len<4: return 0xffffffff
+	var link: u32=3
+	var parent: u32=3
+	var p=bank[link]
+	while p!=0 and bank[p]!=0:
+		parent=link
+		link=p+ah_scope_side(id:,mask:bank[p])
+		p=bank[link]
+	let found=p!=0 and bank[p+1]==id
+	if op!=1:
+		if not found: return 0
+		for i in 0..<4: data[i]=bank[p+2+i]
+		if op==2:
+			if link==3: bank[3]=0
+			else:
+				let fork=bank[parent]
+				let other=fork+3-(link-fork)
+				bank[parent]=bank[other]
+				bank[fork]=bank[2]
+				bank[2]=fork
+			bank[p]=bank[2]
+			bank[2]=p
+			bank[0]-=1
+		return 1
+	let row=AhScopeKey(scheme:data[0],accent:data[1],light:data[2],dark:data[3])
+	if found:
+		ah_scope_leaf(edit bank:,p:,id:,row:)
+		return 1
+	if (bank.len-4)/6<=2*bank[0]: return 0xffffffff
+	let leaf=ah_scope_slot(edit bank:)
+	ah_scope_leaf(edit bank:,p:leaf,id:,row:)
+	if p==0: bank[3]=leaf
+	else:
+		let changed=id^bank[p+1]
+		var bit: u32=0x80000000
+		while (changed&bit)==0: bit=bit>>1
+		link=3
+		p=bank[link]
+		while bank[p]>bit:
+			link=p+ah_scope_side(id:,mask:bank[p])
+			p=bank[link]
+		let fork=ah_scope_slot(edit bank:)
+		let side=ah_scope_side(id:,mask:bit)
+		bank[fork]=bit
+		bank[fork+side]=leaf
+		bank[fork+3-side]=p
+		bank[link]=fork
+	bank[0]+=1
+	return 1

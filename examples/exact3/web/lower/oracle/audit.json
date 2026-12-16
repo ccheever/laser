@@ -1,72 +1,186 @@
 {
   "expr_calls": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "110dfe6369f12bab0f8c0386962d11405847976d7b895fd9ecbb0e886104cf6b",
+    "report_sha256": "be0484ae3acc96d3a12bbe5403cbd7d278ed27cf08983722c23132ad44213239",
     "refused": 40,
     "equivalent": 0,
     "report": "oracle/call_mutations.tsv"
   },
   "expr_analysis": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "26460560caea5a29a4fedb2a1536a1b17935c51134ba7f683d2af4673b135283",
+    "report_sha256": "1d5b4867325ef25b4601b460e59a748f4446a2ad539d597de64514b71e487a32",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/expr_analysis_mutations.tsv"
   },
   "witness": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "bc8eeab7f6d575625644923964225c7a317a0741963a29a5f33ffe481c9493e7",
+    "report_sha256": "d9684ebe9bc9b2c8d7c4f45e0a1f23d05bc0b9cd779b06774db61ade49403f0f",
     "refused": 7,
     "equivalent": 1,
     "report": "oracle/witness_mutations.tsv"
   },
   "expr_alternatives": {
-    "refused": 40,
-    "equivalent": 0,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "8b6034efd9802de5824304bea2036d716d23b818789d9a43df6007a2f1ef4683",
+    "report_sha256": "0bce32e61967021bb14e4d5bac6ad8adb3319d56160577bdf19cd459b057f16b",
+    "refused": 39,
+    "equivalent": 1,
     "report": "oracle/expr_alternatives_mutations.tsv"
   },
   "expr_helpers": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "90c0634c2b7d19e237d90f7e919eed2d44ca26bf1b66c5b213983ef267848092",
+    "report_sha256": "2c0126df7602d31c1145207172c6427ce5263e3860c310c9330f1a7bc66fe721",
     "refused": 40,
     "equivalent": 0,
     "report": "oracle/expr_helpers_mutations.tsv"
   },
   "expr_finite": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "1676df4492aa5a461cd4b7ac01c7c62918851a75cd4fb1b3623788258acac797",
+    "report_sha256": "c4a63ca9d45f40fb6e99f3c334f8451cf1006cdb0349f64a6f86b84a323fa51c",
     "refused": 7,
     "equivalent": 1,
     "report": "oracle/expr_finite_mutations.tsv"
   },
   "lowering": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "833c40a31dfa7ef508fa566d455c29d5badae602181bee5724955714f9c6d97a",
+    "report_sha256": "ffe79d4526f7707f1335a46b7a908dc436a436d5a92dbb2fa4644a4d96d3e4b1",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/lowering_mutations.tsv"
   },
   "lower_print": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "b46e77a9378b1d9719bc2ace2f29cf372373461aeedd0b3e021ac33c21163fc7",
+    "report_sha256": "dea7b48a41a0483a4cfd920969d8a2cbe054abc21b9dd92c427ef03ec23209ca",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/lower_print_mutations.tsv"
   },
   "witness_build": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "10537fd1ba653dfc0c1c4e8748854887ba80e6aab8b414da998f397b6b229479",
+    "report_sha256": "efb14f016869caf57e3658a68e5e775b805ec83f8a42c7757d138cb000ffe42c",
     "refused": 7,
     "equivalent": 1,
     "report": "oracle/witness_build_mutations.tsv"
   },
   "lower_stage": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "bb5380a9b3ddb1f51a16b0dc95cd3e509c6b0c6517790c8195ef9ea5fb61f875",
+    "report_sha256": "3ff89f44f17dc15063454cef8bcee6d61a196815d55bcc7f8ed53e5cb76fe011",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/lower_stage_mutations.tsv"
   },
   "finite_visit": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "b2083cdbfe15c58c596cd7da5a3688d6df0f590fe227f51ff75f883b52efcbb3",
+    "report_sha256": "76ae309a58bbba86305b172533467432a1f13b5061248e63cc37ad33b8725d71",
     "refused": 6,
     "equivalent": 2,
     "report": "oracle/finite_visit_mutations.tsv"
   },
   "web_decode": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "5729d5c581420cd865a20e065d3b55d33a4167bcac538323bae153d1a8d870d2",
+    "report_sha256": "377df91dbc1420b7d41ed1b1dabf19be7314ef3cd7b430c6734cb8a5c23acc1f",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/web_decode_mutations.tsv"
   },
   "alternative_values": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "487b2a19bd81773008b521ba94699d4115cfcc3fc778e4e74e2ecdcb40a66c6a",
+    "report_sha256": "55230b6d613d68af52d77c63ca1cd6d4118276ccc11ee2146868d7d3a51f767d",
     "refused": 7,
     "equivalent": 1,
     "report": "oracle/alternative_values_mutations.tsv"
   },
   "witness_plan": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "input_sha256": "a4d316c5e50f649cd800c480930b287eeff83b0510652d50eb3689a799af5a1a",
+    "report_sha256": "027962ddade8babf6d964694f3700f14093d2bf2825f02ff3472cf2f2554bda4",
     "refused": 8,
     "equivalent": 0,
     "report": "oracle/witness_plan_mutations.tsv"
+  },
+  "lower_reasons": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "cde270641638da82c5fca9760fbf039ea9152e77e3a34377a59849bbb37a8cc2",
+    "report_sha256": "5e71d648f99e79781d6078f8773b3ce11260cc690c4210b2bc8bdf10dae44e58",
+    "refused": 7,
+    "equivalent": 1,
+    "report": "oracle/lower_reasons_mutations.tsv"
+  },
+  "lower_fold": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "964128d0397dc99d93eebbdf382f1b5b7ffb22f498266596ed990a5e175acbe4",
+    "report_sha256": "8bb92be9ade7b4af04beb2edcf4963461e132703568cfc3a12f9496918d40dee",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/lower_fold_mutations.tsv"
+  },
+  "lower_walk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "66a1320e09f1cfec602de15d8e449c2058c6986a5924f99010ed0c38c2bc4d81",
+    "report_sha256": "9b4e6073a7fd54ae73d53cf904943994ba12a06ce6a00e2f3bcf61389387c264",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/lower_walk_mutations.tsv"
+  },
+  "finite_keys": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "0ce5a9369ddc41fc061163db6720a2839edd29d785c6560f3fac8e757458e885",
+    "report_sha256": "47a5d4178efa5318677d733558494feba47a8c661cf6118d8b03a99f7544410d",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/finite_keys_mutations.tsv"
+  },
+  "alternative_fields": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "input_sha256": "c5c9a3eb55e89b0a63c2183801420e25dc5a939520b08e653ca5132ddfc8d326",
+    "report_sha256": "c52c9b94ea3679736d015315d44bf7de1062ceb92a1d141a1f253d0e5cd6fbe4",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/alternative_fields_mutations.tsv"
+  },
+  "witness_publish": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "048b59e236f5407667a963151bff2203f381b9fb0fa8dd48a0f8ee5b1eb5cce8",
+    "report_sha256": "f1201695622940b96d3b07c03d42c8e36299dc1f4b2c298d0454d402cf74eea8",
+    "refused": 6,
+    "equivalent": 2,
+    "report": "oracle/witness_publish_mutations.tsv"
+  },
+  "witness_check": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "b91eeff3e8acd8571d066f270029648ac940e153244a31d7424d6bee141c8fdf",
+    "report_sha256": "b98773aa59c1153a816bc289ab0d3a87222bce9084188bd8c2c1796e0fae7a84",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/witness_check_mutations.tsv"
+  },
+  "witness_map": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "3cb12e9fd5ef9d36eae9cb2b697a720e9d78b2353badcc3fa867dea77b8579e6",
+    "report_sha256": "97129fe1dbbd11be7d0d1d88da1432ff8ab84df1d876d1e71371fa3d98546eb3",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/witness_map_mutations.tsv"
+  },
+  "witness_review": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "input_sha256": "b8f50fdd4477066452f141f0b4f01d84b5739c6e0e8abade611ce7335d502ba5",
+    "report_sha256": "db9623ede72858d7f6252a4fbb263d50c5232b6e6e0ce1d7dcbeac08aeb11da4",
+    "refused": 8,
+    "equivalent": 0,
+    "report": "oracle/witness_review_mutations.tsv"
   }
 }

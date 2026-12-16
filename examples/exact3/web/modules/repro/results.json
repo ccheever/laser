@@ -1,0 +1,100 @@
+{
+  "ok": false,
+  "passed": 5,
+  "failed": 4,
+  "pilot_fuel": 5000000,
+  "fuel_exhausted": 0,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failures": [
+    {
+      "test": "test_web_modules_repro_import",
+      "path": "boundary.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_import 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_import 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_pinned",
+      "path": "boundary.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_pinned 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_pinned 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_preview",
+      "path": "boundary.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_preview 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_preview 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_modules_repro_products",
+      "path": "boundary.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_modules_repro_products 0 0",
+      "native-asan-ubsan": "test_web_modules_repro_products 0 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ],
+  "elapsed_ms": 34474.536,
+  "test_report_version": 2,
+  "entry_errors": 0,
+  "entries": [
+    {
+      "path": "boundary.lsrk",
+      "status": "complete",
+      "tests": [
+        {
+          "name": "test_web_modules_repro_import",
+          "status": "failed"
+        },
+        {
+          "name": "test_web_modules_repro_local",
+          "status": "passed"
+        },
+        {
+          "name": "test_web_modules_repro_provider",
+          "status": "passed"
+        },
+        {
+          "name": "test_web_modules_repro_pinned",
+          "status": "failed"
+        },
+        {
+          "name": "test_web_modules_repro_preview",
+          "status": "failed"
+        },
+        {
+          "name": "test_web_modules_repro_world",
+          "status": "passed"
+        },
+        {
+          "name": "test_web_modules_repro_bridge",
+          "status": "passed"
+        },
+        {
+          "name": "test_web_modules_repro_constant",
+          "status": "passed"
+        },
+        {
+          "name": "test_web_modules_repro_products",
+          "status": "failed"
+        }
+      ],
+      "imported_tests": [],
+      "fuel_exhausted": 0,
+      "error": null
+    }
+  ]
+}

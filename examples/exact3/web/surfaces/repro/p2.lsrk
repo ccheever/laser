@@ -1,0 +1,4 @@
+// Provisional capability. The publication entry web_build starts a job.
+// The tests need settled site or embed files from a source fixture.
+pub fn web_surfaces_repro_p2(source: Slice[u8], embed: u8, edit files: Slice[u8]) -> i64:
+	return web_publish_settled_site(source:, embed:, edit files:)

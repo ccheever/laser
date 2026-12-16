@@ -20,34 +20,85 @@ UTF-8 returns -2 and invalid descriptors return -3.
 | emit_codec, emit_for_plan | web_route_codec_read then web_route_codec_emit | K builds the JSON, selects runtime code and transfers script bytes to routing. |
 | emit_guards | web_routespec_guard_failure, web_routespec_guards | Expressions supplies predicate bytes or failure. K groups guards, determines holds and prints admission and enforcement. |
 | route_locations::declared_rows, location_params, location_rows | web_routespec_locations | K builds projections over the caller's names, patterns and domains. |
-| CheckedLocations, new, LocationLookup::checked, location_table | web_routespec_lookup, web_routespec_locations | K controls cache transitions and projects validation domains. Rust retains the lifetime-bound payload and dispatches the table callback. |
+| CheckedLocations, new, LocationLookup::checked, location_table | web_routespec_lookup, web_routespec_checked, web_routespec_table | K selects the provider, issues requests, publishes a table handle or refusal and accounts for visits. The plan lends one typed slot. |
 | url_inputs::reads, reads_in | web_url_inputs_read | Analyzer owns worklist, visited bodies, abstract stack and local joins per invocation. |
 | admit, needed | web_routespec_admit, web_routespec_diagnose, web_url_inputs_read | K scans bindings then regions, selecting the first diagnostic and site. Provenance supplies source ranges. |
 | shared_hrefs | web_routespec_hrefs | K traverses dependencies and returns the ordered set of sensitive sites. |
 
 ## How to run
 
-Use the environment in [PORTING](../../PORTING.md) including K_PIN,
-EXACT3_PIN, the pinned Rust toolchain, RUST_TREE and writable private
-build and cache directories. The scripts use Python 3, Node, an external
-time command, kmutate, and the offline Cargo cache. Run from here.
+`check.sh` names no lane and no absolute path. It reads `LASER`,
+`LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR` and `K_PIN`
+from the environment (`~/k-port/env.sh` sets them), and every mode that
+reads Rust also needs `RUST_TREE`, the pinned Exact3 checkout. The
+pinned Rust toolchain comes from `RUSTUP_TOOLCHAIN` or the tree's
+`rust-toolchain.toml`. The scripts use Python 3, Node, an external `time`
+command, `kmutate` and the offline Cargo cache. Run from this directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Assemble sanitize, facts and routespec in the lead join. Check, verify and build native64 and wasm32 with Lean. No Rust checkout required. |
-| `./check.sh k` | Also replay committed vectors on three builds and wasm32 without reading Rust. |
-| `./check.sh bench` | Benchmark both splitters and compare generated paths. |
-| `./check.sh differential` | Reharvest in scratch, compare committed answers, replay all builds and run fault injection. |
-| `./check.sh` | Also run stock and adapted suites and write [evidence.json](evidence.json). A failing suite returns nonzero even on matching failures. |
-| `./check.sh harvest` | Explicitly replace vectors from pinned Rust and run the full check. |
+| `./check.sh build` | Assemble sanitize, facts and routespec in the lead join. Check, verify and build native64 and wasm32 with Lean. No Rust tree needed. |
+| `./check.sh k` | Also replay every committed vector and private test on three native builds and on wasm32. No Rust tree needed. |
+| `./check.sh bench` | Benchmark both splitters and compare one million generated paths. |
+| `./check.sh differential` | Recapture every Rust answer in scratch, require it to equal the committed vectors, replay all builds and run the mutation gate. |
+| `./check.sh` | Also run the stock and adapted suites, the skip controls and the diagnostics, and write [evidence.json](evidence.json). A failing suite returns nonzero even when stock Rust fails the same way. |
+| `./check.sh harvest` | Replace the committed vectors from pinned Rust, then run the full check. |
 
-The full run copies the Rust tree into CARGO_TARGET_DIR/routespec/tree.
-It instruments private functions for capture, restores the originals for
-the stock run and replaces only the three implementations for integration.
-The copied Cargo graph registers a local package for compiler-generated
-FFI so the web crate keeps its unsafe-code ban. The original Rust tree
-and test files stay unchanged. Set ROUTESPEC_MUTATIONS to increase the
-default one deterministic kmutate sample per file.
+Optional settings: `ROUTESPEC_WORK` (scratch directory, default
+`$CARGO_TARGET_DIR/routespec`), `ROUTESPEC_TEST_THREADS` (Cargo test
+threads, default 2), `ROUTESPEC_MUTATIONS` (faults per file, default all),
+`ROUTESPEC_MUTATION_JOBS` (default 2), `ROUTESPEC_MUTATION_TIMEOUT`
+(seconds per fault, default 90) and `ROUTESPEC_SWEEP=reuse` (fail instead
+of sweeping a file whose recorded sweep is stale).
+
+The full run copies the Rust tree into `$ROUTESPEC_WORK/tree`. It
+instruments private functions for capture, restores the originals for
+the stock run and replaces only the three implementations for
+integration. The copied Cargo graph registers a local package for the
+compiler-generated FFI so the web crate keeps its unsafe-code ban. The
+original Rust tree and its test files stay unchanged.
+
+### What each stage shows
+
+* **Vectors.** [plans.bin](oracle/plans.bin) holds every Rust answer the
+  instrumented originals return during the crate's own route tests, the
+  [sample](oracle/sample.rs) and [probe](oracle/probe.rs) cases, and a
+  fixed prefix of each million-input generator. Rust computes every
+  expected value. [three.py](oracle/three.py) frames them per operation
+  and [expect.lsrk](oracle/expect.lsrk) replays them in K. Each byte answer
+  must come back exactly at its own length, and seven smaller capacities
+  must each return the capacity refusal -1. Names are also read back as
+  spans and requoted. [refusal.lsrk](oracle/refusal.lsrk) adds K tests for
+  refusals, protocol guards and packet framing that no Rust input reaches.
+  Their expected values are written by hand from the ABI below.
+* **Generated comparisons.** One million inputs each for path splitting,
+  plan conversion with names and location parameters, URL bytecode,
+  shared hrefs and `emit_codec` with `emit_js`, each compared with the
+  unmodified Rust on the host. Refusals and panics count as answers.
+* **Mutation gate.** [sweep.py](oracle/sweep.py) runs `kmutate` on every
+  implementation file with every fault it can seed.
+  [mutant.py](oracle/mutant.py) puts the copy in place of the checked
+  sources in the lead's join and replays all vectors on a fresh wasm32
+  build. The unchanged copy goes through the same build, so a harness
+  fault stops the sweep instead of looking like a refusal. A surviving
+  fault passes only with a line in
+  [mutation-survivors.tsv](mutation-survivors.tsv) saying why the changed
+  program gives the same answers. [retained.json](oracle/retained.json)
+  records each file's sweep with its compiler pin, the file hash and the
+  corpus hash. A file is swept again when either hash changes.
+  `sweep.py --recheck` reruns only a record's survivors against a grown
+  corpus and records both corpora.
+* **Skip controls (R9).** `bypass()` makes every K export return 0 and
+  requires the codec, location and URL tests to fail. The per-path test
+  ([intercept.rs](oracle/intercept.rs) with
+  [codec_paths.rs](oracle/codec_paths.rs),
+  [location_paths.rs](oracle/location_paths.rs) and
+  [url_paths.rs](oracle/url_paths.rs)) runs each adapter entry once
+  normally and compares it with the unmodified Rust. It then reruns the
+  entry with each K export it names suppressed, returning 0 and then -99
+  without calling K. The entry must have called that export and must
+  panic or change its answer. The check fails if any export the adapter
+  calls is left unexercised.
 
 ## Data and lifetime
 
@@ -80,12 +131,34 @@ Rust supplies the external plan accessors, route-window fact, expression
 bytes or errors, projected arms and href bindings, resource inputs,
 provenance and the diagnostic container. The adapter packages facts
 eagerly. K chooses the first applicable guard failure and URL refusal.
-Rust materializes borrowed exact_location rows, calls its checked table
-constructor, stores the opaque result or error, invokes the consumer
-and updates the Rust test instrumentation. See [research](research.md)
-for the remaining integration limits.
+The location provider supplies the opaque exact_location::Routes value.
+Only the provider can construct that dependency's private index.
+The adapter performs the constructor and callback requested by K, lends
+the binding's typed slot, and transfers visit counts to the Rust cells.
 
-Production here is 1,685 K lines in eleven files, excluding dependencies.
-The 806 lines of adapter Rust, 1,222 lines of other oracle code (including
+## Location protocol
+
+The caller zeroes three u32 cache words per lookup owner. The first is
+the result kind, the second is a one-based table slot or the byte length
+of the saved UTF-8 refusal, and the third records the outstanding request.
+A slot belongs to a single plan generation and cannot be shared between
+owners. The adapter drops it with that owner. No Rust borrow crosses into K.
+
+* web_routespec_checked issues request 3 or 4 for ordinary or observed
+  validation. Completion 1 supplies success and its validation cost.
+  Completion 2 supplies an error. On short error storage the pending
+  request stays live so only the completion is retried. Actions 5 and 6
+  publish a handle and an error respectively. Action 7 leaves the old
+  result intact. Later hits return 1 or 2 without validation.
+* web_routespec_table selects the supplied lookup (1) or temporary
+  projection (2). Only successful acquisition issues a consumer request
+  (3). The final result is refusal (4) or success (5). K counts the
+  actual change in visits even for a failed callback. The opaque generic
+  result belongs to the provider until the completion is accepted.
+
+See [research](research.md) for the remaining integration limits.
+
+Production here is 1,756 K lines in eleven files, excluding dependencies.
+The 870 lines of adapter Rust, 1,714 lines of other oracle code (including
 private K tests) and ten lines of shell are scaffolding. Generated bindings
 and test vectors are excluded from these counts.

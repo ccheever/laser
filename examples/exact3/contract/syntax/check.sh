@@ -22,6 +22,11 @@ if [[ ${1:-} != build ]]; then
     fi
 fi
 python3 -B "$src/../../base/refresh.py" "$src/vendor/base" | tee base.log
+# The base refresh checks every K byte. Check the release marker too,
+# before the first compiler invocation or Cargo build.
+if [[ -f $src/members/oracle/base.py ]]; then
+    python3 -B "$src/members/oracle/base.py" | tee base-marker.log
+fi
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
@@ -30,12 +35,28 @@ grep "LEAN " joined.verify.log
 # Run the production graph as well as the standalone mutation input.
 "$LASER" verify graph.lsrk --lean --target=native64 > graph.verify.log || { tail -30 graph.verify.log; exit 1; }
 grep "LEAN " graph.verify.log
+while read -r module; do
+    "$LASER" verify "$module" --lean --target=native64 > "$module.verify.log"
+    grep "LEAN " "$module.verify.log"
+done < <(cat "$src/shared/sources.txt"; echo document.lsrk)
 "$LASER" build graph.lsrk --release --lean --target=native64 --emit-abi "$here/graph_abi" --static-lib "$here/libgraph.a" > graph.native.log
-"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line > graph.wasm.log
+"$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_tree_view --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
+bash "$src/shared/document-check.sh" | tee document.log
+bash "$src/shared/equality-check.sh" | tee equality.log
+bash "$src/shared/expanded-check.sh" | tee expanded.log
+bash "$src/shared/parser-check.sh" | tee parser.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    bash "$src/shared/check.sh" | tee shared.log
+    bash "$src/shared/diagnostics-check.sh" | tee diagnostics.log
+    bash "$src/shared/partial-check.sh" | tee partial.log
+    bash "$src/shared/source-check.sh" | tee source.log
+    python3 -B "$src/oracle/inspection.py" | tee inspection.log
+    mkdir records
+    (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
+    node "$src/cursor/oracle/session.js" graph.wasm | tee graph.session.log
     node "$src/oracle/actions.js" actions.bin | tee actions.log
     K_ACTION_ABI="$here/graph_abi/graph.rs" rustc --edition 2024 -O -L "$here" -l static=graph "$src/oracle/actions.rs" -o actions
     ./actions | tee -a actions.log
@@ -43,9 +64,9 @@ if [[ $# == 0 ]]; then
     python3 -B "$src/oracle/groups.py"
     export K_PIN=$(cat compiler-pin) EXACT3_PIN=$(cat exact3-pin)
     failed=()
-    cat graph.lsrk "$src/oracle/assembly.lsrk" > assembled.lsrk
+    python3 -B "$src/oracle/assembly.py" --prepare
     echo "Checking cursor, tree and expression integration"
-    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+    if "$LASER" test assembled.lsrk --native-timeout-ms 3600000 2>&1 | tee assembled.log; then
         python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
     else
         failed+=(assembly)
@@ -78,6 +99,22 @@ if [[ $# == 0 ]]; then
             failed+=("$group")
         fi
     done < "$here/groups.txt"
+    if [[ -f cursor.status && $(<cursor.status) == 0 ]]; then
+        echo "Checking nested action statements"
+        # Link the fresh, unmodified parser captured by the cursor group
+        # and the joined production graph from this run.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/cursor"
+            here=$(head -1 cursor.log)
+            source "$src/oracle/compile.sh"
+            K_ACTION_ABI="$PWD/graph_abi/graph.rs" rustc --edition 2024 -O -C panic=abort \
+                -L "$PWD" -l static=graph "${deps[@]}" --extern "cs_capture=$here/libcs_capture.rlib" \
+                "$src/oracle/nested.rs" -o nested
+            ./nested
+        ) | tee nested.log || failed+=(nested)
+    else
+        failed+=(nested)
+    fi
     echo "Checking lex"
 fi
 cd "$RUST_TREE"

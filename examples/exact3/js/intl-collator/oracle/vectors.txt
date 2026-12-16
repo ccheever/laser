@@ -148,6 +148,131 @@ pub fn test_jc_edge_context_branches() -> bool:
 	return chars[0]==769 and chars[1]==768 and chars[2]==770
 
 @export_abi
+pub fn test_jc_edge_elements_levels() -> bool:
+	facets no_gc, fuel
+	if jc_level(x: 0x1234000000000000, level: 2)!=0: return false
+	if jc_level(x: 0x1234000000000000, level: 3)!=0x12340000: return false
+	if jc_level(x: 0x1234000005060788, level: 1)!=0x0506: return false
+	if jc_level(x: 0x1234000005060788, level: 2)!=0x0708: return false
+	var a: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u64, 3]=fixed_new()
+	a[0]=0x1000000005000500
+	b[0]=0x1000000005000500
+	a[1]=0x05000500
+	b[1]=0x06000500
+	a[2]=0x0200000005000500
+	b[2]=0x0200000005000500
+	if jc_segment(seq: a.as_slice(), start: 0, stop: 3)!=2: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: true)!=1: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: false)!=1: return false
+	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 4, strength: 3, backwards: false)!=4: return false
+	if jc_backwards(a: a.as_slice(), na: 0, b: b.as_slice(), nb: 1)!=1: return false
+	a[1]=0
+	b[1]=0
+	a[2]=0
+	b[2]=0
+	if jc_backwards(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3)!=2: return false
+	return jc_segment(seq: a.as_slice(), start: 0, stop: 3)==3
+
+@export_abi
+pub fn test_jc_edge_context_skips() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	if jc_prefix(b: b"", d:, a: b"abc", other: b"abcd", numeric: false)!=1: return false
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 16)
+	d.nfd=n
+	// The second and third marks tie. The second fails the trie match
+	// and blocks a third mark that would have succeeded on its own.
+	let tied=b"\x00\x00\x00\x00\x01\xd8\x00\x00\x02\xd8\x00\x00\x02\xd8\x00\x00\x00\x00\x07\x00\x30\x00\x02\x03\x03\x80"
+	var chars: FixedArray[u32, 3]=fixed_new()
+	chars[0]=769
+	chars[1]=771
+	chars[2]=770
+	if jc_suffix(b: tied, d:, ctx: JcSpan(pos: 16, len: 10), v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=7: return false
+	// Give both tries a distinct high-range default for the last syllable.
+	n.small=true
+	n.limit=4096
+	n.data=JcSpan(pos: 0, len: 8)
+	d.nfd=n
+	n.data=JcSpan(pos: 8, len: 8)
+	d.root=n
+	let raw=b"\x01\x00\x00\x00\x00\x00\x00\x00\xcd\x00\x00\x00\x00\x00\x00\x00"
+	if jc_boundary(b: raw, d:, cp: 55203)!=0: return false
+	return jc_boundary(b: raw, d:, cp: 55204)==205
+
+@export_abi
+pub fn test_jc_edge_trie_stable() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 12)
+	d.nfd=n
+	let marks=b"\xe6\xd8\x00\x00\xdc\xd8\x00\x00\xe6\xd8\x00\x00"
+	var short: FixedArray[u32, 16]=fixed_new()
+	var full: FixedArray[u32, 34]=fixed_new()
+	var less: FixedArray[u32, 33]=fixed_new()
+	let text=b"\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80\xcc\x81\xcc\x82\xcc\x81\xcc\x80"
+	if jc_decompose(b: marks, d:, text: text.take(32), edit chars: short.as_mut_slice())!=16: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: less.as_mut_slice())!=4294967295: return false
+	if jc_decompose(b: marks, d:, text:, edit chars: full.as_mut_slice())!=17: return false
+	for i in 0..<8:
+		if short[i]!=769 or full[i]!=769: return false
+		if short[i+8]!=768+(i%2)*2 or full[i+8]!=short[i+8]: return false
+	return full[16]==768
+
+@export_abi
+pub fn test_jc_edge_elements_leading() -> bool:
+	facets no_gc, fuel
+	var d=jc_blank()
+	var root=d.root
+	root.data=JcSpan(pos: 0, len: 12)
+	d.root=root
+	let b=b"\x05\x05\x00\x10\xca\x00\x00\x00\xc9\x00\x00\x00"
+	if jc_leading(b:, d:, text: b"@")!=0x10000000: return false
+	if jc_leading(b:, d:, text: b"A")!=0 or jc_leading(b:, d:, text: b"B")!=0: return false
+	if jc_leading(b:, d:, text: b"")!=0: return false
+	// A nonzero decomposition must prevent an otherwise decisive root weight.
+	d.nfd=root
+	if jc_leading(b:, d:, text: b"@")!=0: return false
+	let empty=jc_blank()
+	d.nfd=empty.nfd
+	d.flags=256
+	return jc_leading(b:, d:, text: b"@")==0
+
+@export_abi
+pub fn test_jc_edge_cache_early() -> bool:
+	facets no_gc, fuel
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_test_pair(tag: b"en", a: text, other: b"b", option: 3)!=1: return false
+	if jc_test_pair(tag: b"en", a: b"b", other: text, option: 3)!=3: return false
+	return jc_test_pair(tag: b"en", a: text, other: b"a", option: 3)==4
+
+// Confirm a successful leading-primary shortcut and an ordinary retry
+// on opposite sides of its size guard, with exactly one scratch scalar.
+@export_abi
+pub fn test_jc_edge_cache_capacity() -> bool:
+	facets no_gc, fuel
+	var counters: FixedArray[u32, 3]=fixed_new()
+	counters[2]=9
+	if jc_length(counters.as_slice())!=9: return false
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 16]=fixed_new()
+	var table: FixedArray[u32, 19]=fixed_new()
+	if jc_open(b: JC_WINDOW, edit table: table.as_mut_slice())!=0: return false
+	let slot=jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag: b"en-u-kf-upper", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+	if slot!=20: return false
+	var chars: FixedArray[u32, 1]=fixed_new()
+	var left: FixedArray[u64, 1]=fixed_new()
+	var right: FixedArray[u64, 1]=fixed_new()
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text.take(64), other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"b", other: text.take(64), edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text, other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=1: return false
+	return jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"A", other: b"a", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())==1
+
+@export_abi
 pub fn test_jc_order_0() -> bool:
 	facets no_gc, fuel
 	if jc_test_pair(tag: b"\x65\x6e\x2d\x55\x53", a: b"\x61", other: b"\x62", option: 3)!=1: return false
@@ -277,6 +402,396 @@ pub fn test_jc_order_20() -> bool:
 pub fn test_jc_order_21() -> bool:
 	facets no_gc, fuel
 	if jc_test_pair(tag: b"\x65\x6e\x2d\x75", a: b"\x61", other: b"\x62", option: 0)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_22() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x63\x6f\x2d\x62\x2d\x74\x72\x75\x65\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_23() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x62\x2d\x61\x62\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_24() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x4a\x4a\x4b\x2d\x61\x2d\xc4\xb0\x2d\x5a\x33\x6c\x39\x52\x61\x58\x69", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_25() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x76\x47\x2d\x6a\x2d\x4a\x34\x64\x6e\x78\x2d\x73\x74\x5f\x45\x43\x59\x30\x2d\x65\x36\x39\x2d\x6b\x66", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_26() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_27() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\xc3\xa9", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_28() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x78\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_29() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x75\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_30() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x74\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_31() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x66\x72\x2d\x43\x41\x2d\x73\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_32() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x62\x63\x5f\x64\x65", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_33() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x5f\x55\x53", a: b"\x61", other: b"\x62", option: 3)!=11: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_34() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x62\x63", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_35() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d\x5f\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_36() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d\x5f\x5f\x5f\x5f\x5f\x5f\x5f\x5f", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_37() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d\x5f\x5f\x5f\x5f\x5f\x5f\x5f\x5f\x5f", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_38() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_39() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\xc4\xb0\x2d\x75\x2d\x6b\x6e", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_40() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x30\x2d\xc4\xb0\x2d\x61\x62\x63\x2d\x75\x2d\x6b\x6e", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_41() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\xc4\xb1\x2d\x6f\x6b\x2d\xe2\x84\xaa", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_42() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x5f\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_43() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_44() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x74\x2d\x61\x61\x2d\xc4\xb0\x2d\x61\x62\x63", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_45() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x75\x2d\x61\x62\x63\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_46() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x78\x2d\x61\x61\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_47() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x62\x2d\xc4\xb0\x2d\xc4\xb0", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_48() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x73\x2d\x68\x34", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_49() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x35\x2d\x61\x62\x2d\x75\x2d\x6b\x6e", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_50() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x35\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_51() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x38\x2d\x61\x62\x2d\x78\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_52() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x70\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_53() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x73\x2d\x38\x2d\x39\x39\x71\x67\x2d\x78\x2d\x35\x56\x2d\x32\x72\x35\x63", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_54() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x72\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_55() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x74\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_56() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x61\x2d\x61\x62\x2d\x62\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_57() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x7a\x68\x2d\x39\x2d\x32\x51\x67\x2d\x59", a: b"\x61", other: b"\x62", option: 3)!=13: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_58() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x33\x2d\x6a\x4d\x2d\x33\x2d\x68\x34", a: b"\x61", other: b"\x62", option: 3)!=14: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_59() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x73\x2d\x61\x62\x2d\x53\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=14: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_60() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x30\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=14: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_61() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x7a\x2d\x61\x62\x2d\x5a\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=14: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_62() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x55\x2d\x63\x61", a: b"\x61", other: b"\x62", option: 3)!=14: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_63() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x78\x2d\x38\x2d\x61\x62\x2d\x78", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_64() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x7a\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_65() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x61\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_66() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x30\x2d\x61\x61\x2d\x7a\x2d\x7a\x7a", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_67() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x30\x2d\x61\x62\x2d\x50\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_68() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x70\x2d\x63\x64\x2d\x30\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_69() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x31\x2d\x61\x62\x2d\x51\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_70() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x71\x2d\x63\x64\x2d\x31\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_71() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x32\x2d\x61\x62\x2d\x52\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_72() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x72\x2d\x63\x64\x2d\x32\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_73() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x33\x2d\x61\x62\x2d\x53\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_74() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x73\x2d\x63\x64\x2d\x33\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_75() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x34\x2d\x61\x62\x2d\x54\x2d\x65\x6e", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_76() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x74\x2d\x65\x6e\x2d\x34\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_77() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x35\x2d\x61\x62\x2d\x55\x2d\x6b\x6e", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_78() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x75\x2d\x6b\x6e\x2d\x35\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_79() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x36\x2d\x61\x62\x2d\x56\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_80() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x76\x2d\x63\x64\x2d\x36\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_81() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x37\x2d\x61\x62\x2d\x57\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_82() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x77\x2d\x63\x64\x2d\x37\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_83() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x38\x2d\x61\x62\x2d\x58\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_84() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x78\x2d\x63\x64\x2d\x38\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_85() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x39\x2d\x61\x62\x2d\x59\x2d\x63\x64", a: b"\x61", other: b"\x62", option: 3)!=1: return false
+	return true
+
+@export_abi
+pub fn test_jc_order_86() -> bool:
+	facets no_gc, fuel
+	if jc_test_pair(tag: b"\x65\x6e\x2d\x79\x2d\x63\x64\x2d\x39\x2d\x61\x62", a: b"\x61", other: b"\x62", option: 3)!=1: return false
 	return true
 
 @export_abi

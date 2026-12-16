@@ -2,9 +2,10 @@ import sys, os, struct, re, subprocess, json, shutil, platform
 from pathlib import Path
 from collections import Counter
 from results import clean,report
-from seeds import mutants,bypass
+from seeds import mutants,bypass,review_faults
 from overlay import suites,harvest,edges,boundaries
 from combined import combined
+from live import check_link,control
 
 work=Path(os.environ['TMPDIR'])
 laser=os.environ['LASER']
@@ -33,8 +34,8 @@ def declare():
     return run(work/'declare')
 
 def assemble():
-    for p in [Path('../types.lsrk'), *Path('vendor/base').glob('*.lsrk')]:
-        shutil.copy(p,work)
+    from modules import stage
+    stage(work)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
     unit='\n'.join(p.read_text() for p in files)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',unit)
@@ -63,8 +64,10 @@ def replay():
         data=literal(bytes.fromhex(raw[0] if raw else ''))
         body.append(f'pub fn test_web_shapes_refusal_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_reject(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {data}, code: {code})\n')
     out.write_text('\n'.join(body))
-    result=run(laser,'test',out,'--json','--pilot-fuel','200000000')
-    log['tests']=json.loads(result)
+    result=run(laser,'test',out,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000')
+    from test_report import checked
+    log['tests']=checked(json.loads(result),out)
+    assert log['tests']['ok']
     log['vectors']=counts
     print(result[:450],flush=True)
     return out
@@ -78,6 +81,10 @@ def build():
         log[target]=dict(approved=a,residual=b-a)
     log['wasm_vectors']=int(run('node','oracle/wasm.mjs',work/'shapes.wasm'))
 
+def baked_probe():
+    run(sys.executable,'-B','row/linked.py',env=dict(os.environ,PYTHONPATH=str(Path('oracle').resolve())))
+
+
 assemble()
 if mode=='replay':
     replay()
@@ -90,6 +97,8 @@ if mode=='focused':
     Path('joined.json').write_text(json.dumps(joined,indent=2)+'\n')
     linked=suites(work,False,run)
     Path('focused.json').write_text(json.dumps(linked,indent=2)+'\n')
+    baked_probe()
+    if not check_link(linked):sys.exit('Missing linked K operations. See focused.json.')
     sys.exit(int(any(r['exit'] or not r.get('passed') for r in linked.values())))
 if mode=='joined':
     print(combined(work,run))
@@ -123,7 +132,7 @@ else:
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 if mode in ('check','generate','dependencies'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
-    log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation'])
+    log['generated']=dict(seed="5eeda171",finite_seed="5eeda17100000001",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation','finite argument quote','relative href','plan candidates','literal JSON','column record','group data','property key'])
     assert n>=1000000 and 0<errors<n
     print(log['generated'],flush=True)
     if mode=='generate': sys.exit()
@@ -147,6 +156,7 @@ if mode=='dependencies':
     log['joined_source_sha256']=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest()
     log['assigned']=suites(work,False,run)
     Path('dependencies.json').write_text(json.dumps(log,indent=2)+'\n')
+    assert check_link(log['assigned']),log['assigned']
     for i,count in enumerate([9,8]):
         row=log['assigned'][str(i)]
         assert row['exit']==0 and row['passed']==count and not row['failed']
@@ -155,6 +165,7 @@ build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
 log['bypass_refused_ops']=bypass(work,run)
+log['audit_factory_faults']=review_faults(work,run,src)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
 log['differential']=True
@@ -165,6 +176,13 @@ save()
 if mode=='check':
     audit_log=(work/'mutations.log').open('w')
     process=subprocess.Popen([sys.executable,'-B','oracle/audit.py'],stdout=audit_log,stderr=subprocess.STDOUT)
+    import hashlib
+    focused=suites(work,False,run)
+    baked_probe()
+    deps=dict(log,assigned=focused,joined_source_sha256=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest())
+    Path('dependencies.json').write_text(json.dumps(deps,indent=2)+'\n')
+    log['stock_body_fault']=control(work,run,suites)
+    save()
     linked=suites(work,False,run,True)
     log['integration']=linked
     save()
@@ -178,7 +196,5 @@ if mode=='check':
         log['audit']=json.loads(Path('audit.json').read_text())
         save()
     if code:sys.exit('Mutation audit failed. See mutations.log and audit.json.')
-    if assigned['passed']!=17:
-        sys.exit('Assigned case missing or unsuccessful. See focused.json.')
-    if any(r['exit'] or not r.get('passed') for r in linked.values()):
-        sys.exit('Integration failed. See evidence.json and oracle/failures.')
+    from gates import require
+    require(log,focused,assigned)

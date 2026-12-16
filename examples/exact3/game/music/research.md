@@ -1,6 +1,28 @@
 # Music findings
 
-## Current compiler and independent audit
+## Compiler update 5
+
+The two full edge transcripts now agree, including the precise panic
+locations within short stereo output and the addition overflow at the
+last block. An intermediate comparison printed four generic assertion
+payloads and a TryFromIntError where Rust printed indexing and addition
+errors. The original write prefixes already agreed. The u64 failed
+field changes the private generated queue layout. Every consumer is
+built against the regenerated bindings. Portable slice lengths remain
+u32.
+
+The new seed 3 sample covered eleven inputs and 27 edits. Two preserve
+the result, as recorded in the ledger for track and schedule. The tests
+also cover earlier samples against the pre-width queue. The wider queue
+moved one seed onto the second chunk. The final suite forces each
+possible conjunction change on that line.
+
+Three alternating rounds on Darwin arm64 produced 367,500,000 frames
+per million calls for both implementations. K took 2.207–2.221 ms and
+Rust took 2.856–3.117 ms. Peak combined RSS was 1,949,696 bytes on a
+shared host. These measurements cover the clock alone.
+
+## Earlier compiler and independent audit
 
 On Darwin arm64 with 9d7587d8, Rust and the adapter passed the same 16
 supplemental tests. Before the width fixes, the adapter passed six of the
@@ -198,3 +220,26 @@ The ledger explains the fixed owned-buffer assertion and the redundant
 retries on a deterministic corrupt block. A separate regression checks
 the failed block and the refused PCM loan. The sampling count is separate
 from the 17 deliberate changes in the main check.
+
+## Compiler update 7
+
+The fresh archive and Rust-free build passed on compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. The counts stayed at 438 of
+519 native sites and 485 of 579 Wasm sites. All 54 distinct three-arm
+cases, 17 Wasm checks and 36 deliberate controls passed. Twenty-three
+tests failed at a disabled K binding. The 11 implementation inputs,
+vectors and tests are unchanged, so the seed 3 sample remains pinned
+to 91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+The shared machine produced the following paired nanosecond samples.
+All six rounds agreed on the frame total. The combined process peaked
+at 1,949,696 bytes. The spread reflects substantial host contention.
+
+```
+tick-frame-count,0,Rust,2939667,367500000
+tick-frame-count,0,K,2256875,367500000
+tick-frame-count,1,K,2301583,367500000
+tick-frame-count,1,Rust,25670750,367500000
+tick-frame-count,2,Rust,35671458,367500000
+tick-frame-count,2,K,2280458,367500000
+```

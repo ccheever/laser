@@ -1,3 +1,4 @@
+from "checksum.lsrk" import base_fnv64
 from "number.lsrk" import base_digits
 
 const WEB_PAGES_BEFORE: Slice[u8]=b"function documentHead(){const best={};for(const n of r.querySelectorAll('template[data-head]')){if(n.closest('"
@@ -123,21 +124,58 @@ pub fn web_pages_statuses(table, redirect, present: bool, status: u32) -> i32:
 	if redirect or not present: return -1
 	return as_i32(status)
 
-// The final offset and the new bytes are uncommitted storage. Return the
-// old prefix untouched on duplicate, invalid input, capacity or ceiling.
+// Slots 1..capacity hold one-based row ids. A zero header asks K to
+// validate and index the committed prefix once. The caller keeps this
+// exclusive cache across admissions and zeroes it after a resize.
+fn web_pages_bucket(url, bytes: Slice[u8], ends, index: Slice[u32]) -> u32:
+	facets fuel
+	let cap=index.len-1
+	let hash=base_fnv64(prior: 0xcbf29ce484222325, s: url)
+	var at=as_u32(hash%as_u64(cap))+1
+	for probe in 0..<cap:
+		let id=index[at]
+		if id==0: return at
+		if id>=ends.len: return 0
+		let a=ends[id-1]
+		let b=ends[id]
+		if b<a or b>bytes.len: return 0
+		if web_pages_eq(a: bytes.tail(a).take(b-a), b: url): return at
+		if at==cap: at=1
+		else: at+=1
+	return 0
+
+// The final offset and the new bytes are uncommitted storage. The table
+// and credit commit only after the entire new URL fits. Duplicate lookup
+// precedes the credit check even at (or beyond) the admission ceiling.
 @export_abi
-pub fn web_pages_admit(url: Slice[u8], edit bytes: Slice[u8], edit ends: Slice[u32], edit state: Slice[u64]) -> i32:
+pub fn web_pages_admit(url: Slice[u8], edit bytes: Slice[u8], edit ends: Slice[u32], edit state: Slice[u64], edit index: Slice[u32]) -> i32:
 	facets fuel
 	if state.len!=2 or ends.len<2: return -3
 	let last=ends.len-1
 	let used=ends[last-1]
-	if used>bytes.len: return -3
-	let r=web_pages_entry(s: bytes.take(used), offsets: ends.take(last), url:, count: state[0], limit: state[1])
-	if r!=1: return r
+	if used>bytes.len or index.len<=last: return -3
+	if not web_pages_utf8(url): return -2
+	if index[0]==0:
+		if not web_pages_table(s: bytes.take(used), offsets: ends.take(last)): return -2
+		for i in 1..<index.len:
+			index[i]=0
+		for i in 1..<last:
+			let row=web_pages_span(offsets: ends, i: i-1)
+			let slot=web_pages_bucket(url: bytes.tail(row.start).take(row.count), bytes: bytes.take(used), ends: ends.take(last), index:)
+			if slot==0: return -3
+			index[slot]=i
+		index[0]=last
+	if index[0]!=last: return -3
+	let at=web_pages_bucket(url:, bytes: bytes.take(used), ends: ends.take(last), index:)
+	if at==0: return -3
+	if index[at]!=0: return 0
+	if state[0]>=state[1]: return -1
 	if url.len>bytes.len-used: return -4
 	var n=used
 	if not web_pages_write(edit dst: bytes, edit n:, s: url): return -4
 	ends[last]=n
+	index[at]=last
+	index[0]=ends.len
 	state[0]+=1
 	return 1
 
@@ -150,3 +188,127 @@ pub fn web_pages_overflow(limit: u64, edit dst: Slice[u8]) -> i64:
 	n+=as_u32(digits)
 	if not web_pages_write(edit dst:, edit n:, s: b" URLs; reduce its build-time closure"): return -1
 	return as_i64(n)
+
+// Each node has a one-based parent, arm and head/binding flags. An arm
+// points to its enclosing arm and carries subject and key dependency bits.
+// A malformed parent chain cannot keep a checked reader spinning.
+@export_abi
+pub fn web_pages_query_free(resources, mutations: bool, nodes, arms: Slice[u32]) -> i32:
+	facets fuel
+	if resources or mutations: return 0
+	if nodes.len%3!=0 or arms.len%2!=0: return -3
+	let count=nodes.len/3
+	let regions=arms.len/2
+	for i in 0..<count:
+		let flags=nodes[3*i+2]
+		if (flags&1)==0: continue
+		if (flags&2)!=0: return 0
+		var parent=i+1
+		var remaining=count
+		while parent!=0:
+			if parent>count or remaining==0: return -3
+			remaining-=1
+			let at=(parent-1)*3
+			var arm=nodes[at+1]
+			var budget=regions
+			while arm!=0:
+				if arm>regions or budget==0: return -3
+				budget-=1
+				let row=(arm-1)*2
+				if arms[row+1]!=0: return 0
+				arm=arms[row]
+			parent=nodes[at]
+	return 1
+
+// Frontier = phase, document index, target index, target count, serial.
+// Boot completion supplies an ordered unique target batch. Admission adds
+// a document only on publication. A late or repeated completion cannot
+// advance the queue. Terminal states cannot be reopened by growing docs.
+@export_abi
+pub fn web_pages_frontier(edit state: Slice[u32], serial, documents, targets: u32, cancelled: bool) -> i32:
+	if state.len!=5: return -3
+	let phase=state[0]
+	if serial!=state[4] or phase>2: return -3
+	if phase==0 and (serial!=0 or state[1]!=0 or targets!=0): return -3
+	if phase!=0 and state[1]>=documents: return -3
+	if cancelled:
+		state[0]=4
+		return -2
+	if serial==4294967295: return -4
+	var doc=state[1]
+	var at=state[2]
+	var count=state[3]
+	if phase==1:
+		at=0
+		count=targets
+	if phase==2:
+		if at>=count or targets!=count: return -3
+		at+=1
+	var action: u32=1
+	if phase!=0:
+		if at<count: action=2
+		else: doc+=1
+	if doc==documents: action=3
+	state[0]=action
+	state[1]=doc
+	state[2]=at
+	state[3]=count
+	state[4]=serial+1
+	if action==3: return 0
+	return as_i32(action)
+
+// Existing is the canonical array from the typed route-table owner.
+// The committed URL suffix starts at document number first. Emit it
+// directly in reverse insertion order. No intermediate JSON rows escape.
+@export_abi
+pub fn web_pages_prepend(existing, urls: Slice[u8], ends: Slice[u32], first: u64, cold, independent: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_pages_table(s: urls, offsets: ends) or not web_pages_utf8(existing): return -2
+	if existing.len<2 or existing[0]!=91 or existing[existing.len-1]!=93: return -3
+	var left=ends.len-1
+	if left>0 and first>0xffffffffffffffff-as_u64(left-1): return -3
+	var tag: u32=2
+	if cold: tag=3
+	var n: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"["): return -1
+	// head/ + at most 20 decimal digits + .html
+	var name: FixedArray[u8,30]=fixed_new()
+	while left>0:
+		left-=1
+		let r=web_pages_span(offsets: ends, i: left)
+		let size=web_pages_file(index: first+as_u64(left), edit dst: name.as_mut_slice())
+		if size<0: return size
+		let count=web_pages_row(tag:, url: urls.tail(r.start).take(r.count), file: name.as_slice().take(as_u32(size)), independent:, edit dst: dst.tail_mut(n))
+		if count<0: return count
+		n+=as_u32(count)
+		if left!=0 or existing.len>2:
+			if not web_pages_write(edit dst:, edit n:, s: b","): return -1
+	if not web_pages_write(edit dst:, edit n:, s: existing.tail(1)): return -1
+	return as_i64(n)
+
+// Document filenames precede the sorted status keys in one byte store.
+// An absent field is distinct from the empty string. The last result
+// word requests a synthetic not-found row. Zero preserves a row.
+@export_abi
+pub fn web_pages_status_map(bytes: Slice[u8], ends: Slice[u32], flags: Slice[u8], edit ids: Slice[u32]) -> i32:
+	facets fuel
+	if not web_pages_table(s: bytes, offsets: ends): return -2
+	let n=flags.len
+	let rows=ends.len-1
+	if n>rows: return -3
+	if ids.len<=n: return -1
+	ids[n]=0
+	for k in n..<rows:
+		let span=web_pages_span(offsets: ends, i: k)
+		if web_pages_eq(a: bytes.tail(span.start).take(span.count), b: b"404.html"): ids[n]=k-n+1
+	for i in 0..<n:
+		ids[i]=0
+		if flags[i]!=1: continue
+		var lo=n
+		var hi=rows
+		while lo<hi:
+			let j=lo+(hi-lo)/2
+			if web_pages_compare(s: bytes, offsets: ends, a: j, b: i)<0: lo=j+1
+			else: hi=j
+		if lo<rows and web_pages_compare(s: bytes, offsets: ends, a: lo, b: i)==0: ids[i]=lo-n+1
+	return 0

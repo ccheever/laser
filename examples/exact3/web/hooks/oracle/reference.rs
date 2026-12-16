@@ -29,7 +29,39 @@ fn case(template: &str, pairs: &[(&str, &str)]) {
     };
     println!("parts\t{}\t{}\t{n}\t{}", bytes(template.as_bytes()), bytes(&packed), bytes(result.as_bytes()));
 }
+#[cfg(generated)]
+mod generated;
+#[cfg(generated)]
+fn main(){generated::run()}
+#[cfg(not(generated))]
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("adoption") {
+        for mask in [0, 513, 513 | (1<<17), 513 | (1<<29), 513 | (1<<29) | 4096, 0x241e8f8a699] {
+            for mode in 0..2 {
+                for refused in ["", "tru", "true", "truee", "true\0", "trueπ", "TRUE", "truf",
+                                "false", "refused", "verdict!=='Accepted'"] {
+                    let mut js = String::new();
+                    hot(mask).finish_adoption(&mut js, mode != 0, refused);
+                    emit(&format!("control 5 {mask} {mode}"), refused, "", &js);
+                }
+            }
+            for bits in [mask & !4, mask | 4] {
+                emit(&format!("control 7 {bits} 0"), "", "", hot(bits).retire());
+            }
+        }
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("guards") {
+        let mut state = 0x241e8f8a699u64;
+        for _ in 0..8192 {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            let mask = state >> 20;
+            let h = hot(mask);
+            println!("{mask} {} {} {}", h.activates_early() as u8, h.restores_at_startup() as u8,
+                     h.event_dispatch().map_or(0, |v| 1 + v as u8));
+        }
+        return;
+    }
     more();
     if option_env!("EXACT_CONTROL_AUDIT").is_some() {return;}
     let tests = include_str!(concat!(env!("RUST_TREE"), "/web/src/control_hooks_tests.rs"));
@@ -38,6 +70,11 @@ fn main() {
         case(input.trim_matches('"'), &[("visit", "")]);
     }
     case("", &[]);
+    case("/*control.x*/*control.x*/", &[("x", "Y")]);
+    case("/*control.a*/", &[("a", "/*control.b*/"), ("b", "ok")]);
+    for name in ["visit","", "x\n\t\u{301}\"","🦀"]{
+        emit("error",name,"",&parts("",&[(name,"")]).unwrap_err());
+    }
     case("/*control.wrong*/", &[("visit", "")]);
     case("x/*control.a*/", &[("a", "/*control.b*/"), ("b", "✓")]);
     case("/*control.a*/", &[("a", ""), ("b", "")]);
@@ -58,15 +95,15 @@ fn emit(op: &str, a: &str, b: &str, result: &str) {
     println!("{op}\t{}\t{}\t{}\t{}", bytes(a.as_bytes()), bytes(b.as_bytes()), result.len(), bytes(result.as_bytes()));
 }
 fn more() {
-    for mask in [1, 0x0fffdfffffff, 513, 0x24a8300619, 0x3000000, 0x20f60001, 0x20501, 0x401, 0x20503, 0x0c4c1a03, 0x111401, 0x111741, 0x2018002401, 0x1ffffff] {
-        let mut h=hot(mask);
+    for mask in [1, 0x10000020205, 0x0fffdfffffff, 513, 0x24a8300619, 0x3000000, 0x20f60001, 0x20501, 0x401, 0x20503, 0x0c4c1a03, 0x111401, 0x111741, 0x2018002401, 0x1ffffff] {
+        let h=hot(mask);
         let audit=if option_env!("EXACT_CONTROL_AUDIT").is_some(){1u64<<46}else{0};
         let flags=mask|audit;
         for mode in 0..2 {
             emit(&format!("control 8 {flags} {mode}"),"","",&h.activation_body(mode!=0).unwrap());
         }
     }
-    for mask in [0,1,0x0fffdfffffff, 0x2000001, 0x24a8300619, 0x20f60001, 0x20501, 0x601, 0x440201, 0x428001, 0x0c4c1a03] {
+    for mask in [0,1,0x80420001,0x0fffdfffffff, 0x2000001, 0x24a8300619, 0x20f60001, 0x20501, 0x601, 0x440201, 0x428001, 0x0c4c1a03] {
         let mut h=hot(mask);
         let mut flags=mask;
         if option_env!("EXACT_CONTROL_AUDIT").is_some(){flags|=1u64<<46;}

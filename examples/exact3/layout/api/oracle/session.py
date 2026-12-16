@@ -1,9 +1,8 @@
 """Exercise session failure paths in a small join for quick fault checks."""
-import json
 from pathlib import Path
 import re
-import subprocess
-from run import LASER, OUT, build, run
+from laser_tests import laser_test
+from run import OUT, build, run
 
 def fixtures():
     return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication","shaping","cold"))
@@ -180,7 +179,22 @@ def focused(joined=None, extra=""):
             keep.add(name)
             calls=set(re.findall(r"\b\w+\b",blocks[name]))
             pending.extend((calls & blocks.keys())-keep)
-    return "\n".join(s for k,s in blocks.items() if k in keep),tests
+    source="\n".join(s for k,s in blocks.items() if k in keep)
+    # Declaration slicing drops imports. Rebuild the header from the
+    # surviving uses. K rejects unused names, even on a needed sibling.
+    from groups import IMPORT
+    from imports import consumer
+    used=set(re.findall(r"\b\w+\b",re.sub(r"//[^\n]*","",source)))
+    headers=[]
+    for file,symbols in IMPORT.findall(joined):
+        if file=="exchange.lsrk" or (file=="fields.lsrk" and 'from "exchange.lsrk" import ' not in joined):
+            source=consumer(source,(OUT/file).read_text(),module=file)
+            continue
+        required=[name for name in symbols.split(", ") if name in used]
+        if required:
+            headers.append(f'from "{file}" import {", ".join(required)}')
+    source="\n".join([*headers,source])
+    return source,tests
 
 
 def check():
@@ -191,19 +205,20 @@ def check():
     for name,old,new in [("control","",""),*SEEDS]:
         assert not old or source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new) if old else source)
-        p=subprocess.run([LASER,"test",path,"--target=native64","--json"],
-                         capture_output=True,text=True)
-        if not p.stdout.strip(): raise RuntimeError((name,p.returncode,p.stderr))
-        report=json.loads(p.stdout)
+        report=laser_test(path, expect_failure=bool(old))
         assert report["passed"]+report["failed"]==len(tests),(name,report)
         assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         if not old:
-            assert not p.returncode and report["passed"]==len(tests),report
+            assert report["ok"] and report["passed"]==len(tests),report
         else:
-            assert p.returncode>0 and report["failed"] and report["passed"],(name,report)
+            assert report["failed"] and report["passed"],(name,report)
             result[name]=report["failed"]
         print("session",name,report["passed"],report["failed"],flush=True)
-    path.write_text(source)
+    # Module builds export only declared host entries. Keep the tests
+    # private in production and expose every control in the Wasm harness.
+    entry,count=re.subn(r"^fn test_la_session_", "@export_abi\nfn test_la_session_",source,flags=re.M)
+    assert count==len(tests)
+    path.write_text(entry)
     wasm=OUT/"session_test.wasm"
     build(path,"wasm32",["-o",wasm])
     run("node","oracle/session.mjs",wasm,*tests)

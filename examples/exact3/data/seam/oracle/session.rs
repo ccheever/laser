@@ -21,7 +21,7 @@ pub fn harvest() {
         }
         println!("seam_test_auth_callback(spec: {},i: {i},expected: 0,word: {})",lit(spec),lit(""));
     }
-    for raw in ["app:/cb","HTTPS://Me@HERE.Example/a","http://a:b@user@localhost:3000/"]{
+    for raw in ["https://@a.example/x","https://a.example/x","app:/cb","HTTPS://Me@HERE.Example/a","http://a:b@user@localhost:3000/"]{
         let url=Url::parse(raw).unwrap();
         let host=url.authority.unwrap_or_default();
         let scheme=raw.split_once(':').unwrap().0;
@@ -88,6 +88,8 @@ pub fn harvest() {
         );
     }
     for input in [
+        r#""url":"https://a.example","callback":"app:/cb","state":"s""#,
+        r#"{"url":"https://a.example","callback":"app:/cb","state":"s"}"#,
         "{}",
         &s.to_json(),
         r#"{"url":"https://good.example/auth","url":"https://evil.example/steal","callback":"myapp:/cb","state":"s1"}"#,
@@ -186,8 +188,15 @@ pub fn harvest() {
                 .unwrap_or_else(|e| e),
         );
     }
+    for url in ["https://a.example/x?client_id=1", "https://@a.example/x?client_id=1"] {
+        let session=Session{url:url.into(),callback:"app:/cb".into(),state:"s".into(),ephemeral:false,message:None};
+        case(2,&[url,&session.callback,&session.state,""],false,false,session.summary_with(None));
+    }
     for val in [
         grant,
+        "auth.session https://@a.example/x",
+        "auth.session https://a.example/x",
+        "auth.session https://a.example",
         "auth.session",
         "auth.session https://foo/a",
         "auth.sessions bar",
@@ -227,6 +236,9 @@ pub fn harvest() {
         "http://localhost:443/",
         "http://[::1]/",
         "https://a@b@HOST:42/path",
+        "https://@a.example/x",
+        "https://a.example/x",
+        "https://a@a.example/x",
         "app:/cb",
         "bad",
     ] {
@@ -252,6 +264,58 @@ pub fn harvest() {
             bytes(call, out.as_bytes())
         } else {
             println!("{call}==SEAM_NONE")
+        }
+    }
+}
+
+pub fn audit() {
+    for (a,b) in [("","https://example.com"),("aa","a"),("a","ab"),("",""),("é","é"),("abc","abd")] {
+        println!("seam_auth_same(a: {},b: {})=={}",lit(a),lit(b),same(a,b));
+    }
+    for s in ["http://localhost:x9","http://127.0.0.1:x9/cb","http://127.0.0.1:+9/cb","http://localhost:09"] {
+        println!("seam_auth_loopback(s: {},fixture: true,agent: true)=={}",lit(s),u32::from(declared_fixture(Some(s.into()),true).is_some()));
+    }
+    let mut session=Session{url:"https://login.example/auth".into(),callback:"app:/cb".into(),state:"st".into(),message:None,ephemeral:false};
+    for a in ["a","💡"] {
+        for n in [0,1,499,500,501] {
+            session.message=Some(a.repeat(n));
+            let text=session.to_json();
+            case(5,&[&text],false,false,Session::from_json(&text).map(|v|v.to_json()).unwrap_or_else(|e|e));
+        }
+    }
+    session.message=None;
+    for url in ["https://user:pass@login.example/auth","https://login.example/auth"] {
+        session.url=url.into();
+        for cb in ["app:/cb","https://me@here/cb"] {
+            session.callback=cb.into();
+            let text=session.to_json();
+            case(5,&[&text],false,false,Session::from_json(&text).map(|v|v.to_json()).unwrap_or_else(|e|e));
+        }
+    }
+    session.callback="app:/cb".into();
+    for (grant,url) in [("https://xn--zn7c.example","https://xn--zn7c.example"),("\x01https://example.com","https://example.com")] {
+        for path in ["/a","/authorize"] {
+            session.url=format!("{url}{path}");
+            let parsed=Url::parse(&session.url).unwrap();
+            println!("seam_test_auth_admit(grant: {},origin: {})=={}",lit(grant),lit(parsed.origin().unwrap()),origin_admits(grant,&parsed));
+            let spec=format!("auth.session {grant}\nauth.callback app:/cb");
+            case(3,&[&session.url,&session.callback,&spec,&spec,""],false,false,check_grants(&session,&spec,None,None).err().unwrap_or_default());
+        }
+    }
+    for s in ["net.fetch https://xn--zn7c.example","net.fetch https://x\u{ad}n--zn7c.example",
+              "net.fetch \x01https://example.com","net.fetch https://example.com\x01",
+              "net.fetch \x01custom://example.com","net.websocket app://localhost:0\x01",
+              "net.fetch https://*.example.com/a*","net.fetch https://xn--zca.EXAMPLE.:\x01",
+              &format!("net.fetch https://{}\u{ad}.example","a".repeat(1005)),
+              "net.fetch https://one.example\nnet.fetch https://two.example\nnot-grant"] {
+        bytes(format!("seam_test_link(s: {},edit dst: buf.as_mut_slice())",lit(s)),grants::validate(s).err().unwrap_or_default().as_bytes());
+        bytes(format!("seam_test_normalized(s: {},edit dst: buf.as_mut_slice())",lit(s)),grants::normalized_json(s).as_bytes());
+        let parsed=grants::parse(s).map(|g|g.lines().join("\n")).unwrap_or_else(|e|grants::refusal(&e));
+        bytes(format!("seam_test_grant_scan(spec: {},link: 1,edit dst: buf.as_mut_slice())",lit(s)),parsed.as_bytes());
+    }
+    for url in ["ht\ttps://example.com/a","https://ex\tample.com/a","https://example.com:\t443/a","https://ex\nample.com/a","https://ex\rample.com/a","  https://example.com/","\x01https://example.com/","https://example.com\x01","wss://ex\tample.com/ws","https://xn--zn7c.example/x"] {
+        for spec in ["net.fetch https://example.com","net.fetch https://example.com\x01","net.websocket wss://example.com","net.fetch https://xn--zn7c.example"] {
+            println!("seam_test_grant(spec: {},scope: {},url: {},expected: {},scoped: false)",lit(spec),lit(spec),lit(url),lit(grants::admitting(spec,None,url).unwrap_or("")));
         }
     }
 }

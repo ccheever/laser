@@ -1,0 +1,139 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_stage, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_clone
+from "equality.lsrk" import GcLookRule, gc_look_rule, gc_look_same
+from "declaration.lsrk" import GcDeclProbe, GcDeclaration, GcLookSlot, GcResolved, gc_decl_probe, gc_decl_new
+
+from "typed.lsrk" import GcTypedLook, gc_look_downcast
+from "arguments.lsrk" import GcQueuedArgs
+from "calls.lsrk" import GcGameCalls, gc_calls_setup, gc_calls_tick
+from "presentation.lsrk" import GcFieldSeen, GcFieldFrame, gc_calls_present
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_token, gc_instance_drop
+
+pub record GcFramesProbes:
+	reads: u64
+	judged: u64
+
+// A sorted, fresh arrival band appends directly. Only the candidate
+// bank may be modified. The caller cancels even a partially filled box.
+pub fn gc_frames_append(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit decl: GcDeclaration, epoch, bits: u64) -> u32:
+	facets fuel
+	requires rows.len<=pool.limit
+	if epoch==0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return 3
+	let at=slots.len
+	let look=decl.value.look
+	if at>0:
+		let prev=slots.at(at-1)
+		if prev.owner>decl.owner or (prev.owner==decl.owner and prev.current.look>=look): return 3
+	var candidate=decl.value
+	if not gc_box_fill(edit pool:, edit rows:, edit box: candidate, value: bits): return 4
+	decl.value=candidate
+	var spare=gc_box_empty(look)
+	let code=gc_box_clone(edit life:, edit rows:, source: candidate, edit dst: spare)
+	if code!=1: return code
+	decl.hint=GcResolved(slot: at, born: epoch, added: true, changed: false, same: 0, spare:)
+	let empty=gc_box_empty(look)
+	if not slots.push(GcLookSlot(owner: decl.owner, born: 0, changed: 0, busy: true, current: empty, before: empty)): return 4
+	decl.prepared=true
+	return 1
+
+// Run::stage_at checks the concrete type even for a judge supplied
+// with an unrelated physical row. Never dispatch equality on a miss.
+pub fn gc_frames_judge(edit rows: Arena[GcLookBuffer], edit rule: GcLookRule, current, candidate: GcLookBox) -> u32:
+	let actual=gc_look_downcast(edit rows:, box: current, wanted: candidate.look)
+	if actual.status==2: return 3
+	if actual.status==0: return 0
+	let before=gc_buffer_find(edit rows:, token: current.token)
+	let after=gc_buffer_find(edit rows:, token: candidate.token)
+	if after.look!=candidate.look: return 3
+	return gc_look_same(edit rule:, before:, after:)
+
+// Same-key word specialization. A retained reservation borrows the old
+// claim on equality. A replacement transfers at gc_decl_publish only.
+pub fn gc_frames_stage_word(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit decl: GcDeclaration, edit work: GcFramesProbes, bits: u64) -> u32:
+	facets fuel
+	requires rows.len<=pool.limit
+	if decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return 3
+	let probe=gc_decl_probe(edit slots:, decl:)
+	work.reads+=probe.reads
+	if probe.slot==slots.len: return 0
+	var old=slots.at(probe.slot)
+	if old.busy: return 3
+	let current=old.current.token
+	let look=decl.value.look
+	let token=gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)
+	if token==0: return 4
+	let candidate=GcLookBox(look:, token:, serial: 0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	let same=gc_frames_judge(edit rows:, edit rule:, current: old.current, candidate:)
+	work.judged+=1
+	if token!=current: decl.value=candidate
+	if same>1 or gc_buffer_find(edit rows:, token:).value!=bits: return 3
+	decl.hint=GcResolved(slot: probe.slot, born: old.born, added: false, changed: same==0, same: 2-same, spare: gc_box_empty(look))
+	old.busy=true
+	slots[probe.slot]=old
+	decl.prepared=true
+	return 1
+
+// Repeated declarations overwrite their own input. Reject another
+// attempt while a reservation or its displaced value is outstanding.
+pub fn gc_frames_record(edit bank: Arena[GcDeclaration], at: u32, owner, look: u64) -> bool:
+	facets fuel
+	if at>bank.len: return false
+	if at==bank.len: return bank.push(gc_decl_new(owner:, look:))
+	let saved=bank.at(at)
+	if saved.prepared or saved.value.token!=0 or saved.hint.spare.token!=0: return false
+	if saved.owner!=owner or saved.value.look!=look: bank[at]=gc_decl_new(owner:, look:)
+	return true
+
+// The dense specialization belongs to Field alone. The same root and
+// active arguments flow through setup, tick and presentation.
+pub fn gc_frames_dense(edit game: GcGameCalls, args: GcQueuedArgs, ticks: u32, edit values: Arena[u64], edit frame: GcFieldFrame, edit seen: Arena[GcFieldSeen]) -> u32:
+	facets fuel
+	requires frame.count<=seen.len
+	if game.game!=1: return 3
+	if not game.ready:
+		let setup=gc_calls_setup(edit state: game, edit rows: values, args:)
+		if setup!=1: return setup
+	if game.count>values.len: return 3
+	for i in 0..<ticks:
+		let code=gc_calls_tick(edit state: game, edit rows: values, args:)
+		if code!=1: return code
+	return gc_calls_present(state: game, edit rows: values, edit frame:, edit seen:)
+
+// A candidate holds a separate claim, even when it interns the same
+// bytes as the live owner. The caller publishes or cancels the value
+// reservation before settling its key. Byte offsets never survive a drop.
+pub record GcFramesOwner:
+	live: GcInstanceKey
+	staged: GcInstanceKey
+
+pub fn gc_frames_owner() -> GcFramesOwner:
+	let empty=gc_instance_empty(namespace: 0, index: 0)
+	return GcFramesOwner(live: empty, staged: empty)
+
+pub fn gc_frames_claim(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit owner: GcFramesOwner, edit decl: GcDeclaration, namespace, index: u32, key: Slice[u8], look: u64) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if owner.staged.claim.generation!=0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return false
+	var next=gc_instance_empty(namespace:, index:)
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: next, key:): return false
+	owner.staged=next
+	let token=gc_instance_token(edit cells:, key: next)
+	if decl.owner!=token or decl.value.look!=look: decl=gc_decl_new(owner: token, look:)
+	return true
+
+pub fn gc_frames_finish_key(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit owner: GcFramesOwner, decl: GcDeclaration, commit: bool) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	if decl.prepared: return false
+	let token=gc_instance_token(edit cells:, key: owner.staged)
+	if token==0 or token!=decl.owner: return false
+	var release=owner.staged
+	if commit:
+		release=owner.live
+		owner.live=owner.staged
+	owner.staged=gc_instance_empty(namespace: 0, index: 0)
+	if release.claim.generation==0: return true
+	return gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: release)

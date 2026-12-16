@@ -49,8 +49,27 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     key.high_subshape=bits as u32;
     key
 }''')
-    body(f,'fn holds(','''ps::ps_invalid(self.pair==boundary::pair(k),self.owner==k.low,self.slot.is_none(),self.slot.unwrap_or(0),k.low_subshape,k.high_subshape).unwrap()''')
-    span(f,'if p.id.to_entity() == owner','let key = EntityKey::from_entity(owner);','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
+    span(f,'#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]','pub(super) struct Terrain', '''type Invalid=ps::PsInvalid;
+fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
+    ps::ps_invalid_hit(rows,encoded(k.low),encoded(k.high),k.low_subshape,k.high_subshape).unwrap()
+}
+''')
+    span(f,'let key = EntityKey::from_entity(owner);','if wake {','''let (mode,slots)=match clear{
+        Clear::None=>(0,[None;6]),
+        Clear::All=>(1,[None;6]),
+        Clear::Slots(s)=>(2,s),
+    };
+    let n=self.invalid.len();
+    self.invalid.resize(n+6,Invalid::default());
+    let written=ps::ps_invalidate(encoded(EntityKey::from_entity(owner)),encoded(p.id),mode,
+        &slots.map(|s|s.map_or(1u64<<32,u64::from)),&mut self.invalid[n..]).unwrap();
+    self.invalid.truncate(n+written as usize);
+    ''')
+    replace(f,'sort_unique(&mut self.invalid);','let live=ps::ps_invalid_order(&mut self.invalid).unwrap();self.invalid.truncate(live as usize);')
+    span(f,'let other = if v.pair.low','previous.extend(','''let other=if v.low==v.owner{v.high}else{v.low};
+        ''')
+    replace(f,'d.incident(other.index)','d.incident((other>>32) as u32)')
+    span(f,'if p.id.to_entity() == owner','let (mode,slots)=match clear','''let (other_on,other_touches)=p.collider.map_or((0,0),|c|(c.on,c.touches));
                     if !ps::ps_mark(p.id.to_entity()==owner,p.body.dynamic(),p.collider.is_some(),on,touches,
                         other_on,other_touches,b.intersects(&p.resting_bound(d.settings.unwrap().0.slop))).unwrap(){return;}
                     ''')
@@ -72,7 +91,27 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
             let mut result=[0.;3];
             ps::ps_lowest(up.x,up.y,up.z,&heights,&mut result).unwrap();
             result''')
-    span(f,'if self.bound(id, p).contains(&path)','match self.extra.binary_search_by_key','''if !ps::ps_path(self.bound(id,p).contains(&path),self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path))).unwrap(){continue;}
+    replace(f,'extra: Vec<(u32, Aabb)>,','extra:Vec<ps::PsTravel>,')
+    replace(f,'grew: bool,','grew:[u32;1],')
+    replace(f,'fn lowest(','''fn packed(a:Aabb)->[u32;6]{
+        [a.min.x,a.min.y,a.min.z,a.max.x,a.max.y,a.max.z].map(f32::to_bits)
+    }
+    fn lowest(''')
+    body(f,'fn bound(&self,','''let mut dst=[0;6];
+        ps::ps_travel_bound(&self.extra,id,&packed(p.bound),&mut dst).unwrap();
+        let [x,y,z,a,b,c]=dst.map(f32::from_bits);
+        Aabb{min:Vec3::new(x,y,z),max:Vec3::new(a,b,c)}''')
+    body(f,'pub fn paths(','''for &(id,path) in paths{
+        let Some(p)=d.get(id) else{continue};
+        let meets=self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path));
+        self.extra.push(Default::default());
+        let n=ps::ps_travel(id,&packed(p.bound),&packed(path),meets,&mut self.extra,&mut self.grew).unwrap();
+        self.extra.truncate(n as usize);
+    }''')
+    replace(f,'let mut swept = Vec::new();','let mut swept=Vec::new();let mut sweep_keys=Vec::new();')
+    replace(f,'swept.sort_unstable();','sweep_keys=order_rows(&mut swept,|&(e,i)|[encoded(EntityKey::from_entity(e)),i.into()]);')
+    span(f,'let start = swept.partition_point','} else {', '''let span=ps::ps_sweep_span(&sweep_keys,encoded(src.id)).unwrap();
+                candidates.extend(swept[(span>>32) as usize..span as u32 as usize].iter().map(|v|v.1));
             ''')
     span(f,'if p.source == 0 {\n            ManifoldKey','\n    }\n    pub fn merge','logical(k,p.source,patch)')
     replace(f,'r.patch_slot == slot && r.slot != slot','ps::ps_peer(r.patch_slot,r.slot,slot).unwrap()')
@@ -89,13 +128,25 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
                         ''')
     f='prescribed.rs'
     span(f,'fn moving(m: SourceMotion)','fn material(', '')
-    replace(f,'self.keys.push((n as usize, 0));','''let mut subshapes=[0;2];
-        let side=ps::ps_meeting(low,source,i,j,&mut subshapes).unwrap();
-        self.keys.push((n as usize, 0));''')
-    replace(f,'subshapes: if low { [i, j] } else { [j, i] },','subshapes,')
-    replace(f,'surface: source.then_some(usize::from(!low)),','surface: (side!=2).then_some(side as usize),')
-    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', '''if !ps::ps_prescribed(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion)).unwrap(){continue;}
-                ''')
+    span(f,'let n =\n            u32::try_from(self.parts.len())','        Ok(())', """let mut dst=[ps::PsPolygon::default()];
+        if !ps::ps_add_polygon(self.parts.len() as u64,a.id==self.pair.low,source,i,j,&mut dst).unwrap(){
+            return Err(StepError::Overflow("source polygons").into());
+        }
+        let row=dst[0];
+        let ends=[a,b];
+        self.keys.push((row.key as usize,row.second as usize));
+        self.parts.push(SurfacePair{
+            ends:[ends[row.left as usize].clone(),ends[row.right as usize].clone()],
+            subshapes:[row.low,row.high],
+            surface:(row.surface!=2).then_some(row.surface as usize),
+        });
+""")
+    span(f,'if i == j','let mut meeting = Meeting::new(p, q)?;', """let mut directions=[ps::PsDirection::default();2];
+                let n=ps::ps_directions(i as u32,j as u32,p.body.id==q.body.id,p.allows(q),p.bound.intersects(&q.bound),moving(attempt.revisions[j].kept.motion),&mut directions).unwrap();
+                if n==0{continue;}
+                """)
+    replace(f,'for (primary, second) in [(i, j), (j, i)] {',"""for direction in &directions[..n as usize] {
+                    let (primary,second)=(direction.primary as usize,direction.second as usize);""")
     replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
                                 if action&1!=0''')
     replace(f,'if volume && primary < second {','if action&2!=0 {')
@@ -111,32 +162,51 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     from overlay import root
     f='contact_world.rs'
     replace(f,'fn moving(m:',(root/'adapter/pairs.rs').read_text()+'\nfn moving(m:')
-    replace(f,'entries.partition_point(|v| v.pair < pair)', 'pair_row(entries,pair,|v|v.pair)')
     body(f,'fn reopened(','''let n=required.len();
         required.resize(n+frontier.len()-before,0);
         ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
-    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,invalid(std::slice::from_ref(&v),k)).unwrap()')
     f='candidates.rs'
-    body(f,'fn pair(&self,','self.pairs.get(pair_row(&self.pairs,p,|r|r.pair))')
-    body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
-        let r=ps::ps_retry(&mut grew).unwrap();
-        self.grew=grew[0]!=0;
-        r''')
-    body(f,'fn root(','''let ids:Vec<_>=self.bases.iter().map(|p|p.body.id.index).collect();
-        self.bases.get(ps::ps_first(&ids,id).unwrap() as usize)''')
-    body(f,'fn base(','''let keys:Vec<_>=self.bases.iter().map(|p|encoded(p.id)).collect();
-        self.bases.get(ps::ps_lookup(&keys,encoded(id)).unwrap() as usize)''')
-    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
-    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);')
+    replace(f,'bases: Vec<Proxy>,','''bases:Vec<Proxy>,roots:Vec<(u32,usize)>,root_ids:Vec<u32>,owners:Vec<u64>,pair_words:Vec<u64>,''')
+    replace(f,'regions: Vec<Region>,','regions: Vec<Region>, slots:Vec<u32>,')
+    replace(f,'regions: Vec::new(),','regions: Vec::new(),slots:Vec::new(),')
+    replace(f,'let mut implicit = 0u64;', 'let mut admission=[0u64;3];')
+    span(f,'capacity(\n                "max_entity_slots",','let body = d.body(root)', '''match ps::ps_prepare_one(b.collider.index,root.index,limit.into(),
+                d.body(EntityKey::from_entity(b.collider)).is_some_and(|p|p.collider.is_some()),
+                d.body(root).is_some(),&mut admission).unwrap() {
+                1=>return Err(StepError::Capacity{field:"max_entity_slots",required:admission[1],limit:admission[2]}),
+                2=>extra_roots.push(encoded(root)),
+                _=>{}
+            }
+            ''')
+    span(f,'sort_unique(&mut extra_roots);','Ok(())', '''let mut order=vec![0;extra_roots.len()];
+        let status=ps::ps_prepared(&extra_roots,d.bodies as u64,d.colliders as u64,
+            limits.max_bodies.into(),limits.max_colliders.into(),&mut order,&mut admission).unwrap();
+        if status!=0 {
+            return Err(StepError::Capacity{field:if status==1{"max_bodies"}else{"max_colliders"},
+                required:admission[1],limit:admission[2]});
+        }
+        self.owners=self.bases.iter().map(|p|encoded(p.id)).collect();
+        self.roots=self.bases.iter().enumerate().map(|(i,p)|(p.body.id.index,i)).collect();
+        order_rows(&mut self.roots,|&(id,_)|[u64::from(id),0]);
+        self.root_ids=self.roots.iter().map(|r|r.0).collect();''')
+    replace(f,'self.pairs.clear();','self.pairs.clear();self.pair_words.clear();')
+    body(f,'fn pair(&self,','self.pairs.get(ps::ps_pair_index(&self.pair_words,encoded(p.low),encoded(p.high)).unwrap() as usize)')
+    body(f,'fn retry(', 'ps::ps_retry(&mut self.grew).unwrap()')
+    body(f,'fn root(','''let i=ps::ps_first(&self.root_ids,id).unwrap() as usize;
+        self.roots.get(i).map(|&(_,j)|&self.bases[j])''')
+    body(f,'fn base(','''self.bases.get(ps::ps_lookup(&self.owners,encoded(id)).unwrap() as usize)''')
+    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','self.pair_words=order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
+    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);candidate.slots=candidate.regions.iter().map(|r|r.slot).collect();')
     replace(f,'candidate.keys.sort_unstable();','order_rows(&mut candidate.keys,|&(a,b)|[a as u64,b as u64]);')
-    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let r=p.regions.get(ps::ps_first(&ids,slot).unwrap() as usize)?;
+    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids=&p.slots;
+        let r=p.regions.get(ps::ps_first(ids,slot).unwrap() as usize)?;
         ''')
-    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids=&p.slots;
+        let i=ps::ps_first(ids,slot).unwrap() as usize;
         p.regions.get(i)?;''')
-    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids=&p.slots;
+        let i=ps::ps_first(ids,slot).unwrap() as usize;
         if i==ids.len(){''')
     f='prescribed.rs'
     body(f,'fn pair(&self,','self.0.get(pair_row(&self.0,p,|r|r.pair))')
@@ -148,13 +218,4 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
             tested.push(m.pair);
             required.extend_from_slice(&row[..n as usize]);
         }''')
-    span(f,'let n =\n            u32::try_from(self.parts.len())','let mut subshapes=', '''let low=a.id==self.pair.low;
-        let mut order=[0;3];
-        if !ps::ps_polygon(self.parts.len() as u64,low,&mut order).unwrap(){
-            return Err(StepError::Overflow("source polygons").into());
-        }
-        let n=order[0];
-        let ends=[a,b];
-        ''')
-    span(f,'ends: if low {','subshapes,','ends:[ends[order[1] as usize].clone(),ends[order[2] as usize].clone()],')
     replace(f,'if !meeting.parts.is_empty() {','if ps::ps_supports(meeting.parts.len() as u64,0,0,&mut [0;2]).unwrap()!=0 {')

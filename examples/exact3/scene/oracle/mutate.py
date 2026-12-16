@@ -62,7 +62,7 @@ seeds = sparse+[
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
-    ("if visits[i]==visit: return scene_node_key","if visits[i]!=visit: return scene_node_key"),
+    ("if visits[i]==visit: return scene_linear_match","if visits[i]!=visit: return scene_linear_match"),
     ("if tag==0: width=b.read_u32_le(4)", "if tag!=0: width=b.read_u32_le(4)"),
     ("dst[j]=metrics[j]", "dst[j]=metrics[0]"),
     ("source=17+3*flavor","source=17"),
@@ -97,7 +97,7 @@ seeds = sparse+[
     ('if start>end or end>size:', 'if start>end:'),
     ('b"invalid base64 padding"', 'b"invalid base64 digit"'),
     ('dst[p+j]=doc[i+j+2]', 'dst[p+j]=doc[i+j+1]'),
-    ("slots[at]=scene_entry_order(as_u64(i))+1", "slots[at]=scene_entry_order(as_u64(i))+2"),
+    ("slots[i]=scene_entry_order(as_u64(i))+1", "slots[i]=scene_entry_order(as_u64(i))+2"),
     ("if native or as_u32(rows[i+1])!=0", "if as_u32(rows[i+1])!=0"),
     ("p.pending=tables", "p.pending=0"),
     ("if not p.taken: return 2","if not p.taken: return 3"),
@@ -118,7 +118,41 @@ seeds = sparse+[
     ('n>=2147483648', 'n>2147483648'),
     ('order | SCENE_BACK_GUARDED', 'order & SCENE_BACK_GUARDED'),
 ]
+from fault import replay
+audit_seeds = [
+    ("motion","has>1: c.error=6","has>2: c.error=6"),
+    ("motion","leave>8","leave>9"),
+    ("shadow","bits>=0x80000000","bits>0x80000000"),
+    ("walk_stub"," or c==12 or c==13"," or c==13"),
+    ("reorder_payload","low-56320","low-56319"),
+    ("reorder_payload","lower>102","lower>103"),
+    ("motion","c.prev=offset&0x7fffffff","c.prev=offset"),
+    ("presented_stack","visits.len>slots.len","slots.len>visits.len"),
+    ("layout_source","count>32: return -2","count>64: return -2"),
+    ("motion","(offset&0x7fffffff)<c.prev","c.prev<(offset&0x7fffffff)"),
+    ("shadow","bits<0x7f800000 or bits==0x80000000","bits<0x7f800000"),
+    ("symbol","0..<9:","0..<8:"),
+    ("motion","mask>31","mask>63"),
+    ("record_layout","width>18446744073709551615-offset","false"),
+    ("reorder_payload","as_u64(raw.len)>SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES","as_u64(raw.len)>=SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES"),
+    ("exgl","version==3 and raw.len-i==12","false"),
+    ("reorder_payload","low>57343","low>=57343"),
+    ("reorder_payload"," and c!=13",""),
+    ("reorder_payload","state.before and offsets","offsets"),
+    ("presented_stack","slots[i]>slots[last]","slots[i]<slots[last]"),
+    ("presented_stack","as_u64(old)<<32","as_u64(route)<<32"),
+    ("presented_stack","visits[slots[mid]-1]<=visit","visits[slots[mid]-1]<visit"),
+    ("pixel_grid","if keys[0]==0:\n\t\t\tlet raw","if false:\n\t\t\tlet raw"),
+    ("pixel_grid","if key<id:","if key>id:"),
+    ("pixel_grid","if child<size and","if child>size and"),
+]
+start_audit=len(seeds)
+seeds.extend((old,new) for _,old,new in audit_seeds)
+
 def check_seed(index):
+    if index>=start_audit:
+        module,old,new=audit_seeds[index-start_audit]
+        return run_seed(index,module,replay(module),old,new)
     old,new=seeds[index]
     module=next(m for m in modules if old in pieces[m])
     source="\n".join(pieces[m] for m in ["types"]+deps.get(module,[])+[module])
@@ -139,11 +173,14 @@ def check_seed(index):
         end=body.find("\nfn scene_replay_",body.index("fn scene_replay_"+group+"(")+1)
         if end<0: end=body.index("@export_abi",start)
         test=body.split("fn test_scene_vector_"+group+"()",1)[1].split("@export_abi",1)[0]
-        parts={"navigation":["bytes","revision","entry_index"],"trace":["bytes","producer"],"ui":["codegen_layout","layout_source","native_source"],"motion_source":["codegen_layout","layout_source","wire_source","motion_source"],"shadow_source":["codegen_layout","layout_source","wire_source","shadow_source"],"exgl_source":["codegen_layout","layout_source","wire_source","exgl_source"],"features":["vector_build"],"refresh":["bytes","sides","read","snapshot"],"emit":["codegen_layout","layout_source"],"rich":["bytes","text"],"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
+        parts={"navigation":["bytes","revision","entry_index"],"trace":["bytes","producer"],"ui":["codegen_layout","layout_source","debug_table","native_source"],"motion_source":["codegen_layout","layout_source","wire_source","motion_source"],"shadow_source":["codegen_layout","layout_source","wire_source","shadow_source"],"exgl_source":["codegen_layout","layout_source","wire_source","exgl_source"],"features":["vector_build"],"refresh":["bytes","sides","read","snapshot"],"emit":["codegen_layout","layout_source"],"rich":["bytes","text"],"tabs":["bytes","revision","entry_index","read","sides","snapshot"],"placements":["bytes","pixel_grid"],"measure":["bytes","text"],"catalogue":["vector_build"],"traits":["native_build"],"tiers":["tier"],"pairs":["row_pairs"],"image_pairs":["row_pairs"],"wire":["vendor/base/codec","bytes","shadow","motion"],"roles":["walk_stub"],"positions":["revision","bytes","presented_stack"],"apply":["bytes","sides","read","snapshot"],"exgl":["vendor/base/codec","bytes","exgl"],"layouts":["record_layout","codegen_layout"]}[group]
         prefix="\n".join(pieces[m] for m in ["types","vendor/base/text","reorder_payload"]+parts)
         source=prefix+"\n"+body[start:end]+"\n@export_abi\nfn test_scene_vector_"+group+"()"+test
     if module=="row_pairs" and old.startswith("if w.seed!=2 and data[row+4]"):
         source=source.replace("at==0 or (w.seed!=2 and data[at+4]!=role)", "at==0")
+    run_seed(index,module,source,old,new)
+
+def run_seed(index,module,source,old,new):
     assert old in source, old
     work=Path(f"seed{index}")
     work.mkdir(exist_ok=True)

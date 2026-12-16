@@ -115,10 +115,53 @@ covers accepted records with unescaped printable names.
 
 The two native change logs lend one serial per probe. K selects each
 probe and the first retained entry, both for reads and for expiry.
+The probe sequence follows Rust partition_point exactly. Expiry can panic
+on MAX + 1, so a speculative read beyond the cut can change the answer.
 `gc_looks_cursor` handles the clear and checked reader arithmetic
 before the ordinary window decision. `gc_looks_advance` checks both
 the presentation serial and the preparation epoch. These checks apply
 in every game profile. The adapter maps failure to the original panic.
+
+The live bridge uses the generated GcLooksLife and GcLooksStamp layouts
+for row birth, last change, scope and epoch. GcLooksArrival selects the
+matching neighbour for dense arrivals. K requests the clone, empty
+buffer or swap appropriate for each preparation and commit. The host
+executes that request against the erased Rust value. The separate
+import test in oracle/graph.lsrk uses the same records across modules.
+
+[The scalar specialization](scalar.lsrk) owns the instance key, slot,
+current and previous values and publication history for a game with
+one u32 instance and the same u32 published under one name. It uses
+the Core shared providers for interning, comparison, cloning, typed
+reads, prepared map publication, work counters and retirement. The log reads through a separate claim after
+replacement or removal. The K run compares six observations at each
+of 16 presentations with [the Rust game](oracle/scalar.rs). See
+[the calling convention](NOTES.md) for capacity and lifetime.
+This closed path is separate from the generic Cargo adapter.
+
+The live [track operations](dispatch.lsrk) use the registered K
+interpolation routines for primitive, vector, quaternion, pose and array
+fields. A Track passes its eased weight once. The derive lends the Timed
+track fields for the K deadline calculation. Empty boxes and Still have
+no deadline. The game's own callbacks remain available for other types.
+
+[The publication codec](codec.lsrk) uses the shared graph, reader and
+writer for all eleven numeric and boolean primitives and fixed arrays
+of those primitives. The Rust bridge supplies typed bit conversions
+and detached output storage. The driver compares one million generated
+inputs, including truncated values, trailing bytes, invalid booleans,
+NaN payloads and signed zeros. An independent million comparisons use
+the original Lerp and Track deadline implementations.
+
+For the host projection, GcLooksPending rows and GcLooksBatch record
+the order of sets and withdrawals. K issues the next slot or retained
+name handle. GcLooksField carries field and type name spans, tag and
+type ID beside the three-word limit nodes. K compares those rows and
+the names, ignores capacities for equality, constructs the refusal
+path and assembles the two reader errors. Rust supplies the live Data
+declaration, the Debug and Display fragments, Rc payloads and static
+string handles. The names, shape nodes, payload and diagnostic output
+for a single declaration still need to fit individual u32 slices.
 
 The adapter also calls the generated native ABI for restart operations,
 limits, track requests, retarget refusals and selected row, hint and log
@@ -140,6 +183,9 @@ existing caches. The check otherwise creates temporary ones.
 Set BUN to the Bun executable or provide it on PATH. With no override,
 the adapter also checks the game's documented per-user install location
 using the packageManager version from the Rust checkout.
+The Rust registration suite requires that version. Wasm builds need
+wasm-ld and the replays use Node. All of these steps are required in
+the full check.
 
 | Command | Scope |
 |---|---|
@@ -152,6 +198,11 @@ using the packageManager version from the Rust checkout.
 Each invocation prints a fresh output directory under CARGO_TARGET_DIR.
 A full run writes evidence.json there. Review that file before copying
 it to the group for a commit. The harness leaves the checkout unchanged.
+For a clean Core checkout the source.revision field names the commit
+tested. For an archive or dirty tree this field is null. The check
+also records hashes of the Looks inputs, production join, main test
+program and clean fixture program. The receipt commit necessarily
+follows the tested commit. Use source.revision to reproduce the joins.
 The coverage ledger counts newlines as wc -l does. PLAN uses one extra
 line per path, which the lead's aggregate restores.
 For a focused audit after a test run, use
@@ -160,7 +211,9 @@ the directory printed by the run. The audit requires kmutate on PATH.
 A full scan emits [mutation-scan.json](mutation-scan.json) in that
 output directory. After separate per-file runs in the same directory,
 `python3 -B oracle/scan.py "$output" --report` checks the sources and
-test joins before aggregating their TSVs. Each sample hash includes the
+test joins before aggregating their TSVs. A file without fresh output
+keeps the previous result and pin only when the production source,
+test input and vector hashes still match. Each sample hash includes the
 ordered line, original token, replacement and result of each edit.
 Equivalent mutations are documented in [mutation-survivors.tsv](mutation-survivors.tsv).
 
@@ -170,18 +223,24 @@ The check resolves libraries through Cargo artifact messages and uses
 the emitted Rust ABI. The scratch overlay retains the original test
 bodies. The negative control selects one forwarding entry per process,
 returns a fixed value before its K call and requires the corresponding
-original test to pass normally and fail with the bypass. The adapter
-builds no generated or derived Rust codec for these controls.
-Rust still supplies the generic Data implementations for Publish::new
+original test to pass normally and fail with the bypass. Additional controls
+replace the answer after K returns for the observer, interpolation,
+track deadlines and both directions of the publication codec.
+The [observer driver](oracle/observer.rs) also challenges both tag and
+tick and checks a deliberately substituted Rust answer. An unmodified
+Rust observer is the independent reference in the ordinary run.
+Rust still supplies custom Data implementations for Publish::new
 and Looks::read_publication, the declaration metadata, Debug formatting,
 user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
 See [NOTES](NOTES.md) for what a K game must provide.
 
 The standalone panic comparison compiles the original private name table
-and restart observer beside their K adapters. It compares twelve refusals
+and restart observer beside their K adapters. It compares fourteen refusals
 including the capacity panic, two reader overflows, two debug phase
 overflows, and the counters and names retained after overflow. It also checks descending serials
-and pruning at the history floor through both observers.
+and third-slot pruning at and above the history floor through both
+observers. The checked log includes an expiry that avoids probing MAX
+and one that must probe it.
 
 The generated comparison uses seed 3861. A million cases per byte entry
 exercise nested typed payloads, malformed data, ordinal keys, UTF-8 names
@@ -191,20 +250,29 @@ case passes an actual 4,294,967,297-byte UTF-8 string across the
 u32 slice boundary. It needs a 64-bit address space. The Rust fixture
 uses a zero-filled allocation and writes the two suffix bytes.
 
-Four more comparisons per iteration cover both native log searches,
+Four more comparisons per iteration cover both log cuts and probe sequences,
 the reader decision and counter advancement. Refusals include the path,
 actual length, limit and unit. The original private limit walker is copied verbatim into the
-oracle only. Track results compare NaNs by class and all other words
-bit for bit, including both signed zeros. ProbeScene compares captured
+oracle only. Another million declaration pairs check field order, tags,
+IDs, names, variant metadata and capacities. The original Hud reader
+also produces one million errors for shape mismatches and a custom
+decoder that asks for an extra byte.
+
+The generated easing, track and full-precision samples each use one
+million inputs. The first 512 combine both signed zeros, infinities,
+a NaN, both signs of the smallest subnormal and one half in all three
+float positions. The rest draw arbitrary f32 words. The panic oracle
+covers a positive elapsed tick at the fixed-point overflow boundary.
+Float results compare NaNs by class and every other result by bits. ProbeScene compares captured
 deltas and uses explicit failed-operation statuses. A separate test lends the Looks table to Frames, refuses publication
 after interning, checks the committed dependency bank, and retries.
 The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The twelve production sources listed in join have 1,634 lines. The
-adapter has 489 lines, comprising 280 Rust lines and 209 Python lines.
-The other harness sources and check.sh have 3,123 lines, including 1,585
+The seventeen production sources listed in join have 2,049 lines. The
+adapter has 888 lines, comprising 462 Rust lines and 426 Python lines.
+The other harness sources and check.sh have 4,191 lines, including 1,974
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

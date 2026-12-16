@@ -16,7 +16,18 @@ def bake(s,capture):
         s+='\n'+Path('oracle/bake-cases.rs').read_text().replace('// BAKED',body).replace('// DEFER',defer)
     else:
         s=s[:k]+Path('oracle/adapter/defer.rs').read_text()+s[l:i]+Path('oracle/adapter/bake.rs').read_text()+s[j:]
-        s=s.replace('rows.push(format!("[{key},{children}]"));','rows.extend([key,children]);')
+        s=s.replace('content: BTreeMap<usize, BTreeMap<String, Content>>','content: BTreeMap<usize, ContentIndex>')
+        s=s[:s.index("fn field<'a>")]+"""fn projected_field(data: &[u8]) -> (&str, &[u8]) {
+    let size = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+    let (text, rest) = data[4..].split_at(size);
+    (std::str::from_utf8(text).unwrap(), rest)
+}
+
+"""+s[s.index('impl Bake {'):]
+        start=s.index('            let Value::List(items)')
+        end=s.index('            baked\n                .subjects',start)
+        s=s[:start]+Path('oracle/adapter/project.rs').read_text()+s[end:]
+        s+='\n'+Path('oracle/adapter/cache.rs').read_text()
         s=s.replace('format!("[{}]", rows.join(","))','crate::shapes_bridge::emit(46,&[0,0],&rows.iter().map(String::as_str).collect::<Vec<_>>())')
         s=s.replace('format!("children:{item}[1]")','crate::shapes_bridge::emit(46,&[1,0],&[&item])')
         s=s.replace('format!("rowMarkdown{region}")','crate::shapes_bridge::emit(46,&[2,region],&[])')

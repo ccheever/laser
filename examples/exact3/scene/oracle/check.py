@@ -27,6 +27,17 @@ results = {
     "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     "rungs": {str(n): [] for n in range(1,4)},
 }
+snapshots = sorted(p for p in (src.parent/"base/snapshot").iterdir() if p.name.isdigit())
+vendor = src/"vendor/base"
+results["base"] = {}
+for path in sorted(vendor.glob("*.lsrk")):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    print(path.name, "matches base snapshots", matches, flush=True)
+    if not matches or matches[-1] != snapshots[-1].name or (vendor/"SNAPSHOT").read_text().strip() not in matches:
+        sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
+    results["base"][path.name] = matches[-1]
+
 dest = src/"evidence.json"
 def save():
     if not bench and not build:
@@ -79,6 +90,12 @@ def integration():
     item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
     item["packages"]=["exact-scene","exact-scene-images","exact-painted"]
     item["cargo"]="cargo test --locked --offline --no-fail-fast -p exact-scene -p exact-scene-images -p exact-painted --lib --tests"
+    item["calls"]=sorted(set(Path("scene-integration.calls").read_text().splitlines())) if Path("scene-integration.calls").exists() else []
+    checks=re.findall(r"^rejected overlay edits (\d+)$",out,re.M)
+    item["overlay_edits_rejected"]=int(checks[-1]) if checks else 0
+    item["calls_verified"]="integration call audit passed" in out
+    if not item["exit"]:
+        assert item["calls_verified"] and item["overlay_edits_rejected"] and item["calls"]
     print(item["counts"])
     return item["exit"]
 
@@ -98,11 +115,17 @@ if bench:
 
 harvest()
 results["replay_declarations"]=audit(Path("replay.lsrk").read_text())
-item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64"])
-print(out.strip())
-ok,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-assert ok==total and total>=len(join.vectors)
-item.update(passed=ok,vector_groups=len(join.vectors))
+item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64","--json"])
+report=json.loads(out)
+assert report["ok"] and not report["failed"] and not report["entry_errors"]
+entry,=report["entries"]
+assert (entry["path"],entry["status"])==("replay.lsrk","complete")
+assert all(t["status"]=="passed" for t in entry["tests"])
+names={t["name"] for t in entry["tests"]}
+assert all("test_scene_vector_"+name in names for name in join.vectors)
+assert len(names)==len(entry["tests"])==report["passed"]
+item.update(passed=report["passed"],arms=report["arms"],vector_groups=len(join.vectors))
+print(report["passed"],"tests passed on",report["arms"])
 for target in ["native64","wasm32"]:
     item,out=run(1,"verify-"+target,[laser,"verify","scene.lsrk","--lean","--target="+target])
     approved,total=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",out).groups())
@@ -111,6 +134,12 @@ for target in ["native64","wasm32"]:
 native()
 item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
+item["stack_builds"]=re.findall(r"^.* strided visits indexed by Rust .*$",out,re.M)
+item["sparse_builds"]=re.findall(r"^.* sparse IDs, four K updates in .*$",out,re.M)
+assert item["sparse_builds"]
+print(*item["sparse_builds"],sep="\n")
+assert item["stack_builds"]
+print(*item["stack_builds"],sep="\n")
 assert item["matches"]
 print(*item["matches"],sep="\n")
 item,out=run(2,"early-returns",["bash",src/"oracle/rust.sh","skip"])

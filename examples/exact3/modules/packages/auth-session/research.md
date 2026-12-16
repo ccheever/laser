@@ -1,25 +1,52 @@
 # auth-session port study
 
-## Ownership and misses
+## What moved to K
 
-K validates URL syntax, matches grants, decodes query values, handles malformed UTF-8 in escaped bytes, detects duplicates and compares every byte of equal-length states. No timing guarantee follows from functional tests. The core owns single-flight identity, ephemeral mode, matching completion, cancellation, the 16-attempt limit and release decisions. The adapter retains strings and handles, maps error details and invokes the supplied edge and listener. The unchanged tests run real local TCP calls. The macOS Swift driver is platform-gated and ignored. Its URL literals run through the Rust and K validators on Linux. No browser or live identity provider ran.
+au_native issues validation, sheet and verification requests in order. It clears the launch flag on every completion and keeps the previous published result on error. au_publish writes the last result as four end offsets and two presence flags. au_message renders all public error variants, including nested server errors. The escape table in data/escape.lsrk was generated from the pinned string Debug formatter. The driver rebuilds it from all Unicode scalars and requires byte equality on each run. The generator also compares full public messages with Rust.
 
-The first expanded replay passed 110 of 114 cases. A short prefix triggered `slice.eq_at(0, len=16) out of bounds (slice len=2)`. Explicit length checks now precede prefix tests. Grouped mutable arguments left the second buffer read-only. Spelling out both edits fixed LSR1003. The first full vocabulary test hit LEAN_CUTPOINT_FAIL and stopped the schema scan before seeding. Smaller groups preserve every comparison. The initial scan also missed undersized buffers, validation propagation and failed launch paths. Probes now include a 47-byte reply buffer and separately clipped callback and state fields. The only equivalent edit changes the base_quote error test at zero. A successful quoted string takes at least two bytes.
+Six library mutations initially survived. Rust vectors now distinguish same-length incorrect schemes and hosts, an IPv6 grant ending at the authority and unknown operation names. The private suite checks invalid and descending grant offsets and asks for a close on cancelling a listener. A seventh change stalled on a query separator. The Wasm runner bounds the synchronous suite after compilation and loading so that a failure to advance stops the test.
 
-## Dependencies and remaining work
+The local-server snapshot is now present. au_loopback uses its ls_origin address writer. The host still performs requested TCP calls. The validator and parser probes cover authority delimiters, loopback ports, embedded control characters, 511/512/513-byte states, duplicate parameters, fragment ordering and malformed percent-encoded UTF-8. All 256 escaped tag bytes occur in the seeded corpus. Raw invalid bytes are tested privately because the Rust public signatures require valid strings. Full equal-length state comparison makes no machine timing claim. Real local TCP tests run on Linux. The ignored macOS Swift test's literals are included in the validator replay. No Swift runtime or live identity provider was exercised.
 
-There is no local-server K snapshot in the merged tree. au_loopback, au_http and au_retry provide the package's address formatting, HTTP choice and retry decisions. Rust performs the requested bind, serve and close through the original local-server dependency. Base 004 supplies the UTF-8 routines, base_nibble for decoding and the JSON string writer for au_reply. The local hexadecimal decoder was removed.
+## Friction
 
-The door, doubles and schema snapshots under vendor are unchanged. Their K row interfaces cannot supply the Rust consumer's typed ModuleDoor, reducer or ModuleSchema. Integration uses those Rust dependencies. K provides the serialized descriptor, concrete reply bytes and operation decisions. Rust still owns generic serde conversions, typed backing storage and calls to injected traits. A retained slice cannot be a K record field and a function type cannot express these open callbacks. Both source rows remain partial. The README maps each public item to its owner.
+Initial short inputs trapped when eq_at read beyond a two-byte slice. Each prefix comparison now checks length first. Splitting the vocabulary assertions into smaller functions also resolved a Lean cutpoint failure without dropping cases.
 
-## Evidence
+## Remaining boundary
 
-Lean approved 246 sites and left 164 residual. The original and adapted harnesses agree on 129 vectors including the complete descriptor. All 142 checks passed on native release, forced sanitizers, Pilot and Wasm. All 37 targeted changes and 119 of 120 sampled mutations were refused. The sample fixes seed 1 and takes 40 changes per implementation file. It cannot rule out faults at unsampled sites.
+K validates requests, parses redirects and controls listener lifetime. Rust owns serde for AuthSessionRequest and AuthSessionResult and performs the requested socket calls. The caller's serializer and deserializer are open generic Rust types. The minimal reproducer is repro/serde.lsrk. Concrete schema bytes and operation replies are owned by K. The adapter converts typed Rust values and borrows backing from its caller. The README describes which storage each side lends. The generic derives leave lib.rs partial.
 
-The unchanged package tests passed 8 cases. The unchanged registry passed 41 with 23 ignored, swapping this package alone. The vectors project selected state and results from the public calls. Full typed interactions are covered by integration tests only. The first direct Rust link found multiple builds of serde_json. A Cargo example in a private mirror now resolves the locked dependency graph.
+## Independent audit
 
-## Baseline
+The harvest now includes seven requests with overlapping faults, plus redirect cases combining a wrong callback, duplicates and malformed state. The first matching failure must agree with Rust. K validates the callback before parsing parameters and compares state after rejecting duplicate fields. Grant end offsets and output expansions are checked before allocation. Synthetic sizes exercise the u32 limit without allocating several GiB.
 
-The workload runs 10,000 redirect verifications with a dynamic loopback port and a returned code. Cargo uses the optimized host-dev profile. Native includes the release K library and its Rust adapter. After warmup, seven alternating pairs produced matching checksums. The Rust median was 9,164,172 ns and the native median was 13,521,916 ns (1.48 times Rust). Median process peak RSS was 2,444 KiB for Rust and 2,528 KiB for native.
+See [the audit response](AUDIT-RESPONSE.md) for the reproduced failures, fixes and remaining limits. Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on Linux x86-64. All 36 vendored base files matched snapshot 007. The library build approved 318 sites and retained 275 runtime checks. The standalone run cleared both Rust source variables. Native release, ASan/UBSan, Pilot and Wasm each passed 189 tests.
 
-baseline.json retains the raw pairs. VmHWM includes startup and libraries. The first wait4 measurement inherited the launcher peak and was discarded. Shared-machine scheduling and binding cost limit interpretation of these figures.
+The stock and adapted harvests agreed on 166 vectors. With seed 0x1172, the generator compared one million inputs in each category (loopback, publication, double, debug, url, grant, request, redirect, reducer, reply). Categories share inputs. The Unicode check also compared all 1,112,064 scalar values. The unchanged package passed 8 tests and the registry passed 41 with 23 ignored. The separate binding executable detected 19 early errors and 19 corrupted successful results.
+
+The targeted replay refused 44 edits. Seed 1 refused 120 of 120 sampled edits. All three samples ran on Update 7. The previous quote writer equality change and the separate A8 review mutation are explained in mutation-survivors.tsv. Each record gives its compiler pin and source fingerprint. A change to the joined replay invalidates the stored sample. The Linux run left the archived package files unchanged. macOS remains unverified.
+
+## Earlier private helper probes
+
+These diagnostics refer to the case numbering at commit 72263197da. The current totals above exclude them.
+
+
+In a separate scratch run, each private implementation body was replaced individually with `return false` or `return 0` according to its result type. The unchanged copy passed `./check.sh replay` first. Each replacement reached a failing Wasm assertion. These probes are separate from the kmutate sample.
+
+File | Helper | First failed export
+---|---|---
+schema.lsrk | `au_copy` | `laser_test_case114`
+native.lsrk | `au_debug_string` | `laser_test_au_debug`
+native.lsrk | `au_loop_error` | `laser_test_au_loop_errors`
+lib.lsrk | `au_port` | `laser_test_case19`
+lib.lsrk | `au_equal` | `laser_test_case19`
+lib.lsrk | `au_lower` | `laser_test_case5`
+lib.lsrk | `au_loop_host` | `laser_test_case19`
+lib.lsrk | `au_blank` | `laser_test_case52`
+lib.lsrk | `au_decode` | `laser_test_case48`
+lib.lsrk | `au_lossy` | `laser_test_case48`
+lib.lsrk | `au_key` | `laser_test_case48`
+
+## Paired baseline
+
+The workload runs 10,000 redirect verifications with a loopback port and a returned code. The executable pairs used the host-dev profile. Seven alternating measurements after warmup gave equal checksums. Median time was 11,407,229 ns in Rust and 13,534,270 ns through the K adapter (1.19 times Rust). The median peak RSS was 2,300 KiB and 2,400 KiB respectively. GNU time measured memory under shared-machine load. See baseline.json for raw samples.

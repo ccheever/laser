@@ -1,0 +1,36 @@
+fn ah_wn_letter(c: u8) -> bool:
+	let lower=c|32
+	return lower>=97 and lower<=122
+
+fn ah_wn_label(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	for i in 0..<s.len: dst[i]=s[i]
+	return 256+s.len
+
+@export_abi
+pub fn ah_window_url_named(src: Slice[u8],state: u32,last: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<65: return 0xffffffff
+	if state>=256: return state
+	var n=state
+	var i: u32=0
+	while i<src.len:
+		let c=src[i]
+		i+=1
+		if n==0 and c<=32: continue
+		if c==58 and n!=0:
+			if n>64: return ah_wn_label(s:b"a URL whose scheme is longer than 64 characters",edit dst:)
+			dst[n]=58
+			return 257+n
+		let letter=ah_wn_letter(c:)
+		if not letter and (n==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46)): return ah_wn_label(s:b"a URL with no scheme",edit dst:)
+		if n<64:
+			// Valid digits and punctuation already have bit 5 set.
+			dst[n]=c|32
+			n+=1
+		else:
+			n=65
+			// Skip runs only after validating their first byte.
+			let run=as_u32(c)*0x01010101
+			while src.len-i>=4 and src.read_u32_le(i)==run: i+=4
+	if not last: return n
+	return ah_wn_label(s:b"a URL with no scheme",edit dst:)

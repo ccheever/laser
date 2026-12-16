@@ -72,3 +72,74 @@ fn direct_validators() {
     edge.destroy();
     assert!(edge.is_destroyed());
 }
+
+#[test]
+fn abi_extent_limits() {
+    let max = u32::MAX as usize;
+    assert_eq!(abi_size(&[max - 1, 1], 1, 0), Some(max));
+    assert_eq!(abi_size(&[max, 1], 1, 0), None);
+    assert_eq!(abi_size(&[usize::MAX], 6, 64), None);
+    let end = (max - 64) / 6;
+    assert_eq!(abi_size(&[end], 6, 64), Some(end * 6 + 64));
+    assert_eq!(abi_size(&[end + 1], 6, 64), None);
+}
+
+#[test]
+fn streamed_reply() {
+    let input = "x".repeat(65535) + "🦋" + &"\0\n\"".repeat(30000);
+    let reply = result(&input, true);
+    assert_eq!(reply["callbackUrl"], input);
+    assert_eq!(reply["ephemeral"], true);
+}
+
+#[test]
+fn streamed_message() {
+    use AuthSessionError::*;
+    let s = "z".repeat(65535) + "🦋" + &"\0\n\"".repeat(30000);
+    for error in [
+        StateMismatch {
+            expected: s.clone(),
+            actual: s.clone(),
+        },
+        CallbackMismatch {
+            expected: String::new(),
+            actual: s.clone(),
+        },
+        Unavailable(s.clone()),
+        Loopback(exact_pkg_local_server::LocalServerError::Io(s)),
+    ] {
+        assert_eq!(native::message(&error), format!("{error:?}"));
+    }
+}
+
+#[test]
+fn double_callback_bytes() {
+    let env = StepEnv {
+        now_ms: 0,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let input = ReducerInput::Call {
+        request_id: 1,
+        operation: "openAuthSession".into(),
+        args: [
+            ("callback".into(), "exactapp://auth/callback".into()),
+            ("state".into(), "csrf-state-canonical-01".into()),
+            ("ephemeral".into(), true.into()),
+        ]
+        .into(),
+    };
+    let (_, effects) = AuthSessionReducer.step(&AuthSessionReducer.initial_state(), &input, &env);
+    let [ReducerEffect::Reply {
+        result: Ok(value), ..
+    }] = effects.as_slice()
+    else {
+        panic!("missing double reply")
+    };
+    assert_eq!(
+        value["callbackUrl"],
+        "exactapp://auth/callback?code=double-auth-code&state=csrf-state-canonical-01"
+    );
+}

@@ -1,0 +1,7 @@
+file	line	change	reason
+body.lsrk	9	>= to >	When offset equals size, left is zero and both paths return zero.
+body.lsrk	11	> to >=	When left equals the limit both branches return 1048576.
+body.lsrk	11	threshold 1048576 to 1048575	The only changed branch is at left equal to 1048576. The literal return and the narrowed remaining length are identical there.
+debug_body.lsrk	6	3 to 4	An unsigned byte needs at most three decimal digits. The fourth byte is never read or sent.
+debug_body.lsrk	9	upper false to true	Hexadecimal formatting is off and base_padded never consults the case flag on the decimal path.
+debug_body.lsrk	9	width 0 to 1	Every unsigned byte has at least one decimal digit, including zero. No padding is added in either case.

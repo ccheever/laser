@@ -1,83 +1,119 @@
-# Static web bindings lane
+# Static web bindings · Update 7
 
-Experimental branch lane/web-g-bindings. Shipping Rust remains in place.
-The last local integration refresh was 513a16a27. The assigned sources
-use Exact3 fa6a2bcc, Laser 91ed8193 and rustc 1.100.1.
+**Keep shipping Rust.** Neither requested row advanced. The larger
+row, binding-stops.rs, now uses the base JSON reader in K. The
+binding-members.rs path now uses the active group's walk. Both still
+need operations that those providers do not expose. The [coverage
+table](coverage.csv) covers all 3,633 assigned lines.
 
 | Highest rung | Files | Rust lines | State |
 |---|---:|---:|---|
-| 0 | 1 | 289 | root_height.rs needs historical publication hashes |
+| 0 | 1 | 289 | Historical publication hashes missing |
 | 1 | 0 | 0 | |
-| 2 | 9 | 3,344 | One complete source (129), five partial sources (3,027) and three replayed test files (188) |
-| 3 | 0 | 0 | Web and dependent suites failed |
+| 2 | 9 | 3,344 | One complete source, five partial sources, three replayed test files |
+| 3 | 0 | 0 | No passing integrated comparison |
 
-The original binding-constants.rs evaluator is bypassed in the
-linked scratch package. The full [check](evidence.json) exited 1.
+The provider snapshot is 03cc742837. The tests use compiler 3214567e,
+Exact3 fa6a2bcc and rustc 1.100.1. The original Rust checkout stays
+unchanged. The [provider requests](NOTES.md) and [reproducers](BLOCKERS.md)
+specify the missing operations and affected ranges.
+
+## Transfers and remaining blockers
+
+* **Stops, 361 lines.** K decodes the ordered definitions and references,
+  preserves duplicate-field refusals and finds the final function edge
+  for a source location. Rust still opens the overlaid compile session,
+  parses assignments and bodies, maps source points and applies captured
+  callbacks. The missing operation is cli_compile_session_symbol_edges.
+* **Members, 329 lines.** K builds resource ranges and handler inputs,
+  closes slot reads and writes through initializers, excludes the router
+  and chooses whole-view and partitioned reads. Rust projects visible
+  plan facts, constructs scopes, decides lazy windows and walks the tree.
+  The missing lexical operation is web_expr_at_arm.
+* **Bindings.** Dependency discovery and retained-view publication still
+  need web_derives_publish with scoped first-use effects.
+* **Row elision.** The normalized row uses WebRowPlanDeps. The scope
+  and census caller still needs web_expr_values with per-value spans.
+* **Styles.** WebStyleParts carries the K decision. Rust still supplies
+  finite leaves and publishes ordered census effects. The missing
+  operation is web_expr_finite.
+* **Root height.** The ignored historical comparison needs an independent
+  EXACT_ROOT_HEIGHT_MAIN digest manifest. The four active cases cannot
+  establish the ignored case. The whole file stays at rung 0.
+
+## Correctness and ownership
+
+The inventory first failed with `ValueError: vendor/base/006/fields.lsrk must equal snapshot 007`. All 18
+vendored files matched 007 byte for byte. The strict arithmetic check
+then caught a [NaN payload mismatch](oracle/nan-failure.txt) at input
+5,570. The local K evaluator now quiets NaNs while preserving their
+payloads on the pinned host. The additional 405 pairs passed.
+
+* Lean verified native64 and Wasm32 with 4,089 approved sites and
+  2,274 retained checks on each. The [replay](replay.json) passed
+  1,568 tests in optimized native, ASan/UBSan and Pilot, including 244
+  byte results and 3,846 query rows. Production Wasm passed 6,574 calls.
+  The [boundary suite](limits.json) passed 26 tests in the same three
+  modes and 6,598 Wasm calls including the production cases.
+* The native comparison passed 27 million generated inputs, including
+  a million each for symbol lookup, membership policy and reached slots.
+  The [proof comparison](proof-bits.json) checked a million inputs for
+  each of two entries. [Frame resolution](frames.json) passed 296 pairs.
+* Only symbols.lsrk and observe.lsrk received new mutation sweeps for
+  the two transfers. The [audit](AUDIT-RESPONSE.md) accounts for 840
+  initial edits across 21 files. Of 67 distinct survivor positions,
+  54 were caught on recheck and 13 have [equivalence arguments](mutation-survivors.tsv).
+  The separate writer timeout remains unresolved.
+* The check rejected 40 export bypasses, 14 audit faults and 53
+  additional mutations. The [42-group join](combined.json) passed
+  on both targets. The joined Wasm also passed the 6,574 bindings
+  calls, 189 embed calls and the scope and window probes.
+
+## Timing and adoption
+
+[Eight paired trials](research.md) record raw samples, memory,
+Rust controls and uncertainty. All used production K hash ea3e7810f6a6.
+The median K/Rust ratios were 0.779 for rollback, 1.531 for DOM,
+1.162 for versions, 0.596 for membership frames, 1.644 for constants
+and 1.563 for reached slots including plan conversion. Each central
+range crossed parity. None establishes parity.
+
+K took 1.968 times as long for one symbol lookup per compiler response
+and 26.009 times as long for 16 repeated lookups. K decodes the same
+JSON for every writer. Rust retains a map. Profile batching or indexing
+edges per overlay generation and measure integrated publication before
+considering adoption. The lane excludes reviewers, so the design panel
+seats remain open.
+
+## Repository checks
+
+The repository gate exceeded its budget on repeated runs. One ended
+with `LLP references and metadata: spawnSync python3 ETIMEDOUT` after
+60 seconds. Individual commands passed seven budget categories, 22
+caps tests and issue validation. The standalone reference scan passed
+2,305 references in 337 LLP documents with zero errors and zero
+unchecked entries.
+
+## Linked tests and controls
+
+The [full check](evidence.json) exited 1 after about 50 minutes with
+`RuntimeError: Rung 3 failed. See integration.json and linked diagnostics.`
 
 | Unmodified suite | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| exact-static-web | 1,038 | 46 | 250 |
-| exact-web-routes-check | 85 | 6 | 21 |
+| [exact-static-web](oracle/exact-static-web.txt) | 1,038 | 46 | 250 |
+| [exact-web-routes-check](oracle/exact-web-routes-check.txt) | 85 | 6 | 21 |
 
-The 455 web library passes and 117 ignored are included. All 52
-failures repeated at the same panic locations on restored Rust.
-All 11 printed web assertion value comparisons matched. The recorded
-outputs are [web](oracle/exact-static-web.txt), [routes](oracle/exact-web-routes-check.txt),
-[stock web](oracle/stock-exact-static-web.txt) and
-[stock routes](oracle/stock-exact-web-routes-check.txt).
+All 455 active web library tests passed with 117 ignored. All four
+active root-height cases passed. The mechanism matrix passed 10/10.
+The [isolated publication comparison](matrix-repeats.json) passed
+100/100 linked and 100/100 with the original code restored.
 
-One additional result differs. The full 2,701-case mechanism matrix
-passed this time. The separate owned-delayed-state plus design-mode
-diagnostic passed 9/10 on K and 10/10 on stock Rust. The linked run
-reported BadColor for TextColor at binding 21, also observed in the
-older matrix at f4506bff7. Each test executable then passed another
-100 publications in ten fresh processes. [Repeat results](matrix-repeats.json)
-do not establish a cause or resolve the mismatch.
-
-## Checks
-
-Both targets passed release Lean verification with 3,415 approved
-and 2,149 residual sites apiece. The differential compared 244 byte
-outputs, 3,205 query rows and 15 readers at one million inputs each.
-All 939 tests passed under native O3, ASan/UBSan and Pilot, alongside
-4,954 Wasm calls, 44 detected mutations and 28 detected bypasses.
-
-The mutation sample across 13 files seeded 520 edits. The follow-up
-run separated ambiguous positions. Of 43 candidate edits, 33 failed
-and ten preserve observable results as recorded in mutation-survivors.tsv.
-The Update 5 boundary run passed 15 tests across three arms and 4,967
-Wasm calls. The seven-group build passed with 8,800 approved and
-4,643 residual sites per target and replayed 189 embed, 4 derive,
-68 window and 9 shape-to-key checks. The focused frame-provider join
-matched both answers for 296 guard and visit cases.
-
-The repository gate hit its 60-second timeout. All four individual
-commands passed with seven budget categories, 22 budget tests, the
-issue format check and 2,089 references in 310 LLP documents.
-
-## Dependencies and blockers
-
-The five [consumers](repro) reproduce absent provider calls. The
-shares in [BLOCKERS.md](BLOCKERS.md) count affected Rust ranges,
-including mixed K and Rust bodies. They are upper bounds.
-
-| File | Affected lines | Missing operation |
-|---|---:|---|
-| bindings.rs | 758/1,494 (50.7%) | Scoped validating derive invocation |
-| binding-members.rs | 212/329 (64.4%) | Construct the enclosing arm scope before frame lookup |
-| binding-stops.rs | 243/361 (67.3%) | Symbol edges from overlaid CompileSession sources |
-| binding-styles.rs | 257/306 (84.0%) | Finite expression alternatives with ordered census effects |
-| binding_elide.rs | 122/537 (22.7%) | Individual lexical values with spans for shape inputs |
-
-All four active root-height cases passed in the current linked
-suite. The remaining ignored case needs EXACT_ROOT_HEIGHT_MAIN.
-The full web join fails on duplicate NumWidth declarations and the
-expressions subset on duplicate NumDecimal declarations. Omitting
-windows exposes a Lean cutpoint failure in web_expressions_copy.
-
-The paired K/Rust median elapsed ratios on this host were 0.767
-[0.196, 4.476] for rollback, 1.426 [1.199, 3.568] for the DOM template
-and 1.819 [0.870, 4.873] for constant evaluation. DOM regressed.
-Rollback and constants remain unresolved. [Research](research.md)
-includes the timing, memory and uncertainty details. Integrated parity
-has not been measured. Retain Rust.
+The [control](stock.json) reran the failing cases only. The restored
+[web](oracle/stock-exact-static-web.txt) and
+[routes](oracle/stock-exact-web-routes-check.txt) builds reproduced
+the same 52 failures at the same panic locations. All 11 web cases
+that printed assertion values agreed. The diagnostics include fixture
+differences and denied network operations under the offline runner.
+No linked-only failure was observed. Both suites must still pass for
+rung 3. The remaining source operations independently block promotion.

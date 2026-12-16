@@ -1,0 +1,52 @@
+from "types.lsrk" import CpMountedRegion
+from "types.lsrk" import CpRegionChange
+
+// Each mounted session lends exactly one links, live, position and
+// reads slot. The keyed row slot can be absent or replaced. Instances
+// read through the optional second slot belong to a nested window.
+fn cp_session_region_loan(edit region: CpMountedRegion, op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<3: return 8
+	if op==138:
+		if msg[0]>1 or msg[1]>1 or msg[2]>1: return 8
+		if not cp_mounted_register(edit region:, links: 1, live: 1, position: 1, reads: 1, rows: as_u32(msg[0]), forest: msg[1]!=0, positions: msg[2]!=0): return 8
+		return 0
+	if region.program==0: return 8
+	if op==139:
+		if msg[0]>=8 or msg[1]>0xffffffff: return 8
+		let windows=(as_u32(msg[1])&CP_LINKS_WINDOWS)!=0
+		msg[0]=as_u64(cp_mounted_member(region:, member: as_u32(msg[0]), windows:))
+		return 0
+	if op==140:
+		if msg[0]>1 or msg[1]>1: return 8
+		let change=CpRegionChange(tag: as_u8(msg[0]), candidate: as_u32(msg[1]), reads: 1, live: 1)
+		if not cp_mounted_install(edit region:, change:): return 8
+		return 0
+	if op==141:
+		if msg[0]>1: return 8
+		var nested: u32=0
+		if msg[0]!=0: nested=2
+		msg[0]=as_u64(cp_mounted_instances(region:, window: nested))
+		return 0
+	return 8
+
+fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op>=138:
+		if not s.mounted: return 8
+		if op>=173 and op<=176: return cp_table_declarations(edit s:, edit walk:, op:, args:, edit msg:)
+		if op>=166 and op<=169: return cp_table_derived(edit s:, edit walk:, op:, edit msg:)
+		if op>=160 and op<=165: return cp_table_guard(edit s:, edit walk:, op:, edit msg:)
+		return cp_session_region_loan(edit region:, op:, edit msg:)
+	return cp_session_send_tables(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+
+// Use the standard per-operation rows from the links group.
+pub fn cp_session_kept_target(op: u32, forest: bool) -> u64:
+	facets no_gc
+	return cp_kept_target(links: cp_links_kept(), render: 0, op:, forest:)
+
+// Admission borrows the sole bound-edge table of the active product.
+pub fn cp_session_edge(selection, id: u32, linked, width, style: bool, edges: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let product=CpProduct(flex: 0, grid: 0, buttons: 0, bound_edges: 0)
+	return cp_edge_missing(product:, table: 0, selection:, id:, linked:, width:, style:, edges:)

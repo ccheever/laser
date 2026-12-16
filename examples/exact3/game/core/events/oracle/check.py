@@ -63,6 +63,15 @@ tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
 source_tests += (root/'oracle/private.lsrk').read_text()
 source_tests += (root/'oracle/corpus.lsrk').read_text()
+import admit_corpus
+assert admit_corpus.text() == (root/'oracle/admit_corpus.lsrk').read_text()
+source_tests += (root/'oracle/admit_corpus.lsrk').read_text()
+# Rust's snapshots of each generated input and its pending checkpoint corpus.
+import snapshot_corpus, pending_corpus
+assert snapshot_corpus.text() == (root/'oracle/snapshot_corpus.lsrk').read_text()
+source_tests += (root/'oracle/snapshot_corpus.lsrk').read_text()
+assert pending_corpus.text(['generated-admissions.log', 'generated-slots.log']) == (root/'oracle/pending_corpus.lsrk').read_text()
+source_tests += (root/'oracle/pending_corpus.lsrk').read_text()
 for limits in sorted((root/'oracle').glob('*_limits.lsrk')):
     source_tests += limits.read_text()
 program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'
@@ -74,7 +83,7 @@ count, total = re.search(r'(\d+)/(\d+) passed', log).groups()
 assert int(count) == int(total) > 0
 edits = [('prefix', 'topic[9]==47', 'topic[9]==48')]
 edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
-          ('owner', 'if owned: visible=1', 'if owned: visible=0'),
+          ('owner', 'if owned: flag=1', 'if owned: flag=0'),
           ('order', 'k<=prev', 'k<prev'),
           ('phase_check', 'src[p+25]>1', 'src[p+25]>2'),
           ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),

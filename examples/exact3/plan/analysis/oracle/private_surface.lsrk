@@ -27,3 +27,27 @@ pub fn test_pa_shape_limits() -> bool:
 	var w: FixedArray[u32, 8]=fixed_new()
 	let size=pa_shape(s: s.as_slice(), ty: 0, root: 1, start: 0, published: false, w: w.as_slice(), edit d: d.as_mut_slice())
 	return pa_eq(a: d.as_slice().take(size), b: b"\x01record: expected Option")
+
+pub fn test_pa_index() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	var w: FixedArray[u32, 128]=fixed_new()
+	var r=PaReader(at: 0, used: 8, text: 0, error: 0, key: 0)
+	let text=b"{\"c\":0,\"a\":1,\"b\":2,\"e\":3,\"d\":4}"
+	if pa_parse(s: text, edit r:, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	let root=w[9]
+	if pa_height(w: w.as_slice(), node: root)!=3: return false
+	if pa_height(w: w.as_slice(), node: w[root+8])!=1: return false
+	if pa_height(w: w.as_slice(), node: w[root+9])!=2: return false
+	var empty=PaReader(at: 0, used: 8, text: 0, error: 0, key: 0)
+	return pa_parse(s: text, edit r: empty, edit w: w.as_mut_slice(), edit d: d.as_mut_slice().take_mut(0))==PA_FULL
+
+pub fn test_pa_empty_copy() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	return pa_copy(edit d: d.as_mut_slice(), pos: 1, start: 0, n: 0)==1
+
+pub fn test_pa_left_height() -> bool:
+	var w: FixedArray[u32, 24]=fixed_new()
+	w[9]=12
+	w[22]=1
+	return pa_update_height(edit w: w.as_mut_slice(), node: 1)==2

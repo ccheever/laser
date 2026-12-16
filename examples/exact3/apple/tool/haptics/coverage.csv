@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/ahap.rs,420,src,untouched,0,,Interface only
-apple/tool/src/build/haptics.rs,541,src,untouched,0,,Interface only
-apple/tool/tests/haptic_playback.rs,44,test,untouched,0,,Two macOS Swift probes
+apple/tool/src/build/ahap.rs,420,src,complete,2,tape.lsrk escapes.lsrk schema.lsrk ahap.lsrk,K normalizes and parses AHAP including unsigned times and diagnostic locations. Rust copies the resulting flag and waveform paths.
+apple/tool/src/build/haptics.rs,541,src,complete,2,hooks.lsrk select.lsrk playback.lsrk manifest.lsrk value.lsrk,K owns manifest lookup and selection through staging and linking. The host lends plan facts and executes confined reads and writes plus directory operations.
+apple/tool/tests/haptic_playback.rs,44,test,replayed,2,oracle/probe.lsrk,K constructs both Swift argument lists. The macOS host compiles and runs both probes. The original Rust target also runs separately.

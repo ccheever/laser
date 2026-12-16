@@ -52,6 +52,7 @@ fn inputs(table:&Shapes3D){
         emit("shape",w);
     };
     let bad=V::new(f32::NAN,1.,1.);
+    check(Shape::Sphere{radius:1.},V::splat(-0.),255,0,false,0);
     for x in [0f32,-0.,f32::from_bits(1),-1.,0.5,f32::NAN,f32::INFINITY]{
         for half in [V::new(x,1.,2.),V::new(2.,x,1.),V::new(1.,2.,x)]{
             check(Shape::Box{half},V::X,255,0,false,0);
@@ -472,8 +473,10 @@ fn footprint_examples(sheet:&Geometry,pose:Pose){
 fn carrier_cases(pose:Pose){
     let fold=TriMesh3D::seal(vec![V::ZERO,V::X,V::Y,V::X+V::Y+V::Z],
         vec![[0,1,2],[2,1,3]]).unwrap();
+    // The horizontal input triangle is first. Keep its identity fixed even
+    // when the front normal or reported part count is deliberately wrong.
+    let part=fold.triangle_clusters()[0] as usize;
     let g=Geometry{kind:Kind::Mesh(Shared::new(fold)),centre:V::ZERO,axes:[V::X,V::Y,V::Z]};
-    let part=(0..g.len()).find(|&i|g.part(i).front()==Some(V::Z)).unwrap();
     let record=|centre:V,half:f32,side:V,travel:[V;2],last:V,flags:u32|{
         let shape=Geometry{kind:Kind::Round{radius:0.125,half},centre,axes:g.axes};
         let mut row=shadow_input(&g,&shape,part,pose);

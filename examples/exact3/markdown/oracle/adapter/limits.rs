@@ -1,24 +1,18 @@
-// Slice lengths and directory indices count elements. In particular the
-// workspace length counts words, even when its byte size exceeds 32 bits.
-fn size(n: usize) -> u32 {
-    u32::try_from(n).expect("Markdown slice length exceeds u32")
-}
-fn initial_words(op: u32, lengths: [usize; 4]) -> u32 {
-    let [s, arg, kinds, faces] = lengths.map(size);
-    if op == 10 && s > 2048 {
-        return 3;
+// Each foreign slice has an independent element count. Only pass lengths
+// that fit, even for operations that could return before looking at the text.
+fn initial_words(lengths: [usize; 4]) -> Option<u32> {
+    let [s, arg, kinds, faces] = lengths;
+    if lengths.into_iter().any(|n| n > u32::MAX as usize) {
+        return None;
     }
-    // A small initial loan lets K answer simple requests without a dense
-    // parser allocation. K returns the required minimum if it needs more.
-    let extra = u64::from(arg) + u64::from(kinds) + u64::from(faces);
-    let estimate = 96 * u64::from(s) + 64 * extra;
-    4096 + estimate.min(8192) as u32
+    let estimate = 96 * s as u64 + 64 * (arg as u64 + kinds as u64 + faces as u64);
+    Some(4096 + estimate.min(8192) as u32)
 }
-fn grow(words: u32, minimum: u32) -> u32 {
+fn grow(words: u32, minimum: u32) -> Option<u32> {
     let next = minimum.max(words.saturating_mul(2));
-    assert!(
-        next > words,
-        "Markdown exhausted the addressable word region"
-    );
-    next
+    (next > words).then_some(next)
+}
+
+fn apply_carry(carry: u64) {
+    let _ = u32::MAX + u32::try_from(carry).unwrap();
 }

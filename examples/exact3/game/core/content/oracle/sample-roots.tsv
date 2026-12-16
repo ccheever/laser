@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+roots.lsrk	7	1	false	true	refused	50	var state=gc_args_new(value: as_u64(setup), paused: false, limit: 1)
+roots.lsrk	11	1	not	(removed)	refused	89	if not gc_args_admit(edit state:, edit rows:, now: 0, due: plan.due): return gc_args_new(value: 0, paused: false, limit: 0)
+roots.lsrk	38	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len))	false	refused	103	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len)): return false
+roots.lsrk	44	1	not gc_payload_share(edit cells:, source: capture, edit dst: opened)	true	refused	83	if not gc_payload_share(edit cells:, source: capture, edit dst: opened): return false
+roots.lsrk	45	1	false	true	SURVIVED	63	if not gc_payload_share(edit cells:, source: opened, edit dst: fork): return false
+roots.lsrk	48	1	false	true	SURVIVED	67	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: live): return false
+roots.lsrk	53	1	not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork)	false	refused	63	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork): return false
+roots.lsrk	54	1	==	!=	refused	95	return pool.used==0

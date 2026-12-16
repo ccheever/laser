@@ -376,3 +376,238 @@ The original solver still runs the enclosing passes and the sleep
 and held-support paths. The projection composes the scalar and
 packed row adapters, renaming the packed copies of two Row methods
 that would otherwise conflict.
+
+## Publication
+
+The receipt layout has three four-word impulse columns, followed by the
+constraint width, point count, manifold count and both support counts.
+Only the active prefix is finite-checked. A negative zero accepted on
+input becomes a positive zero, while a stored negative zero still
+distinguishes a hot write. The removal list uses physics/core's stable
+merge on six-word keys. A duplicate is consumed before copying the next
+distinct key down over earlier entries. The ordered scan needs a single
+cursor over the live rows. The observer extracts these operations from
+the pinned finalize function. The adapter retains the World, its map
+readers, sorted insert hints, staging arrays and the ground callback.
+
+## Step
+
+The initial two scratch charges count pairs and gathered bodies. The
+final two count scheduled sweeps and scalar rows. In both phases K calls
+the provider twice, stopping at the first refusal, and returns the exact
+required size on capacity failure. Epoch wrap clears old stamps and
+slots, and changes the retry and reopen state even at equal capacity.
+An active nonsensor endpoint transfers wakefulness once per newly
+tested pair, in input order. Refreshed impulses are accumulated in the
+old frame, finite-checked and canonicalised before projection into the
+new basis and clipping by the friction disk. The observer takes the
+decision expressions from attempt before adapting the scratch copy.
+The control checks enumerate every combination of nine booleans.
+
+The projection still receives borrowed slices allocated and resized by
+the Rust buffers. The generic World dispatch, ground walk and transaction
+are not supplied by the K join. Neither this projection nor the example
+establishes a K-owned simulation. The example and architecture tests
+need the registered tier, and each uncredited test stays at zero until
+all of its cases run against the corresponding implementation.
+
+## End of the group pass
+
+The seven provider directories at the final merge supply 304 unchanged
+K files. The joined module reaches the provider's scratch admission
+and stable row merge directly. There are no edits to the shared schema,
+external compiler, provider files or pinned tests.
+
+The inventory checks each group's production closure against a digest
+computed from the current join, and each fixture against the reported
+input digest. Older full mutation reports are retained where a later
+compiler verification covers the same group. The fourteen current
+closures and their fixtures matched on 91ed8193. The sum of 9,053
+three-arm tests counts test entry points, including grouped vector
+tests. The million generated mesh inputs are separate.
+
+The ignored publication test arms EveryResponse. Its sweep digest
+differs at the first of three values, while both added-shape values
+match. The result, including the assertion text with the thread ID
+removed, agrees with the stock run. See commit/integration.json.
+The two default save failures persist independently of this seed.
+The release allocation control also shows why the extra debug failure
+should be reported with its build profile. See solver/allocation.json.
+
+## Shared body ownership on update 6
+
+A numeric row preserves entity generation, the working axes tag and
+binary64 momentum without exposing the frozen private sum or declaring
+another provider's pose. The direct three-arm module test and wasm32
+both accept a borrowed arena. The public functions edit an existing
+row by checked slot or append a new id. Flattening the release library
+exposes every public function to Wasm. Hide the arena operations only
+at that boundary. The original sibling modules keep their visibility.
+
+The initial kmutate pass refused 76 of 79 edits in shared/body.lsrk.
+Calling with 32 columns, mode 3 and slot equal to length distinguished
+all three widened preconditions. The typed export returns status 4 on
+each unmodified call. Returning an out-of-bounds status after entering
+the function also fails the test. The conversion pass initially refused
+11 of 24 edits. Reading the shared row before translating back and
+checking the translated flags against motion snapshots rejected eleven
+more. Two equivalent changes are explained in bodies/mutation-survivors.tsv.
+
+## Placed frames and the ordinary pair walk
+
+The mesh store stays borrowed just long enough to read its cluster count.
+The cursor holds only a width, next ordinal and exclusive end, so freeing
+the loan cannot invalidate later iterator calls. Two maximum u32 counts
+fit in a u64 product. Direct checks cover that final pair, zero columns,
+a stopped cursor and all combinations of the plan flags. A named predicate
+implements each plan and a stored tag selects it. The indexed fields
+implementation still uses its external Index reader in mesh_windows.rs.
+
+Of 74 automatic edits across geometry, part_walk and ordinary, 66 were
+caught immediately. Reading the placed ordinal and probing non-mesh
+placement with an empty store reject two further edits. The other six
+are documented in shared/mutation-survivors.tsv and
+terrain/mutation-survivors.tsv. No trial timed out.
+
+## Provider refresh after the Geometry join
+
+At 549c1a092f the seven providers supply 324 K files. The refresh changed
+or added 47. The closure selects the physics-core PC_IEEE_ZERO declaration
+with pc_contact_bias and keeps its upstream value. The batch guard and
+level clearing come from the same provider. The new game/data GDReader
+carries a u64 absolute offset. The mesh and geometry decoders start with
+the provider's gd_reader, so neither exporter needs a duplicate layout.
+These changes invalidate earlier source digests wherever the selected
+reader, contact bias or batching code appears.
+
+## Temporary storage for contacts
+
+An Arena on update 6 accepts element reads and writes but has no
+as_mut_slice method for borrowing its initialized prefix. The minimal
+reproducer is recorded in the lane blockers. The release join
+specializes the existing K contact functions for arena arguments,
+replaces two prefix lengths explicitly and preserves the slice versions
+for direct comparison. The adapter neither allocates nor grows the
+three buffers in the owned entries. The side, travel and test controls
+still cross the boundary. A future persistent tick owner can reuse
+capacity within one call.
+
+The first two mutation runs on the retry loop were interrupted. Replacing
+the entire growth test with false also removed the call and a refusal
+looped indefinitely. Those runs contribute no rejections. The revised
+loop has at most 32 attempts. Eight records, successive doublings up to
+2^28 and a final clamp fit in 27 growths. The shape that exposed the
+problem is still in the replay. An arena growth can also replace the
+Wasm memory buffer. The module check reloads the result view after the
+call. This fixed a detached view that previously returned undefined.
+
+The first geometry adapter fault run stopped when a substituted front
+normal broke the selection of a folded fixture. The observer now takes
+the cluster of the first saved input triangle from the topology.
+Unchanged vectors and the full fault list passed after that correction.
+
+## Contact capacity guard checks
+
+Run `./check.sh contact-limits` to reproduce 84 Wasm calls on a
+sealed unit triangle. Four entries test zero, the exact scratch limit
+and both neighbors. Two more modes change just one frame kind. A
+nonexistent ordinal on the second frame must return status 7 and the
+unchanged positive-zero normal. An unconditional reversal would expose
+negative zero. Fourteen of sixteen changes are detected. Widening the
+ordinary or part limit is equivalent because the next call checks the
+original bound again. Rejected calls leave the sentinel unchanged.
+
+## Compiler update 7
+
+The 3214567e merge supplied 355 provider files. The 42 changes are
+in core, data and math. The shared core additions cover look values,
+argument and resource bytes and staging. They do not yet supply the
+typed World transaction, marks and registry operations in NEEDS.md.
+
+Each test invocation in this crate names one file. The check requires
+the v2 report for that path and rejects incomplete entries, an empty
+case list, omitted cases and invalidations. Individual native executables
+may take up to 3,600,000 milliseconds on the shared machine. Mutated
+K still needs an actual failed case. Native builds of projected
+adapters keep their own independent bypass challenges.
+
+A Wasm function with local arenas can grow memory and detach a saved
+JavaScript typed array. Reload both the input and return views from
+the current memory buffer for every vector. This affects the observer
+only and leaves the K ABI unchanged.
+
+At upstream `03cc742837`, 393 dependency files match the seven
+provider trees byte for byte. This includes the Owed codec and the
+new schema and call records. The projection's selected dependencies
+did not change in this merge. Three generated data files retain
+the provider's trailing blank line.
+
+The incidence harness initially used the reserved word `out` for
+an output slice. After renaming it, the combined nested replay loops
+failed the Lean cutpoint check. A separate replay function consumes
+one edit and returns the next cursor. This preserved every check
+and all 24 new streams passed. The shared record importer also
+rejected a guard comparing shifted u64 keys. The private checked
+constructor now enforces the same endpoint condition. The overlap
+visitor checks pair capacity in a private function for the same
+reason.
+
+## Broad refresh and overlap work
+
+A retained overlap is two physical indices. The first version wrote
+the pair directly to two places. The current implementation invokes
+the same K visitor for both retained and fresh pairs. A fresh batch
+stays in a local arena until the backing extent is known. The
+original bounded listing laws include a 16,000-leaf pile. They
+passed under the current projection. The per-query node snapshot
+still copies the full high-water node range before each batch. A
+direct loan of typed nodes would remove that copy and avoid encoding
+the directory and free stack at fixed offsets in one u32 slice.
+
+Two counterexamples reduced boundary tests to small inputs.
+A single proxy with key zero can name a body at physical index
+0xfffffffe. The slot scan checks both keys. An empty child list
+can also name that root, and tests the header condition before
+the shared append helper gets a chance to reject the same key.
+The automatic mutation log distinguishes genuine refusals,
+timeouts and accepted variants. An interrupted variant never counts
+as a refusal.
+
+A callback replay needs a progress check as well as equality of
+values. One edit advanced the cached cursor by two after every
+emitted pair. When the last advance overshot the length there
+were no more callbacks and the replay kept polling. Comparing
+the cursor delta to the emitted count checks the contract before
+the next call.
+
+The provider order in GROUPS.tsv serves a different purpose from
+the actual K closure. The inventory derives each digest using
+the group's own oracle/providers, its join file, the linked shared
+operations and the selected vendor functions. A provider edit
+can invalidate three downstream checks without changing the
+downstream groups. The lead replays those checks in scratch and
+keeps the records in shared/verification. Group-local evidence
+continues to take precedence when its digest matches.
+
+The merge at aa4e82d684 added or changed 78 vendor files. There
+are now 459 matching K files across seven dependencies. Core's
+GsColumnPage, GsColumnValue, GsRowLoan and fetch functions describe
+generic versioned storage. GcChangeBatch handles render notices.
+I still need the engine's marks since a revision, typed Physics3D
+component reads and the World hierarchy during refresh. Physics
+core did not change in this merge. The existing projection closure
+still matches all 14 reports on the update 7 compiler.
+
+## Rereading a compound
+
+K keeps separate cursors for the sorted initial roots and the
+live descendants in depth-first order. The pending stack contains
+physical indices. A single immutable World loan spans expansion,
+so resolving an index uses the same revision throughout. Pruning
+a nested rigid body prevents accidentally loading its children as
+part of the outer compound. Roots and edited children overlap.
+Deduplicating the names before walking any family is necessary
+for the linear capacity law. Each source row is resolved once and
+K remembers the position of the first failed pose. Five family
+sizes have traces in which the input order reverses two different
+pose failures.

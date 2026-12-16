@@ -1,6 +1,6 @@
 """Replay the unmodified package, then substitute only the clipboard implementation."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
-from replay import replay
+from replay import replay, check_entry
 from integration import integrate
 from pathlib import Path
 
@@ -28,14 +28,28 @@ def run(*args,cwd=work,fail=False):
     command=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(target),"$CARGO_TARGET_DIR")
     data["commands"].append(command)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
-    if fail and r.returncode and '"failed"' in r.stdout and json.loads(r.stdout)["failed"]:
-        return json.loads(r.stdout)["failed"]
+    if args[:2]==(laser,"test") and r.stdout.strip().startswith("{"):
+        report=json.loads(r.stdout)
+        if any(e["status"]=="invalidated" for e in report["entries"]) and "--native-timeout-ms" not in args:
+            return run(*args,"--native-timeout-ms","3600000",cwd=cwd,fail=fail)
+        check_entry(report,args[2],(cwd/args[2]).read_text())
+        if fail and r.returncode==1 and report["failed"]:
+            return report["failed"]
     if r.returncode or fail:
         sys.exit(command+"\n"+r.stderr[-4000:]+r.stdout[-3000:])
     return r.stdout
 def cargo(action,*args,pkg="exact-pkg-clipboard"):
     return run("cargo",action,"--offline","--locked","-p",pkg,*args,cwd=tree)
 stage("rung1")
+snapshots=Path("../../../base/snapshot")
+latest=max((p for p in snapshots.iterdir() if p.name.isdecimal()),key=lambda p:int(p.name))
+data["base_snapshot"]={}
+for path in sorted(Path("vendor/base").rglob("*.lsrk")):
+    ref=latest/path.relative_to("vendor/base")
+    assert path.read_bytes()==ref.read_bytes(),f"refresh {path} from {ref}"
+    data["base_snapshot"][str(path)]=latest.name
+assert data["base_snapshot"]
+print("Base",data["base_snapshot"],flush=True)
 body="\n".join(Path(f+".lsrk").read_text() for f in Path("order").read_text().split())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 (work/"clipboard.lsrk").write_text(body)
@@ -57,7 +71,7 @@ if not mode:
     # Two fault workers run beside the main check. Its copies
     # build in separate directories and share only the content cache.
     fault_log=(work/"faults.log").open("w")
-    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
+    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py","--changed"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
 if tree.exists() and mode in (["capture"],["integrate"]):
     shutil.rmtree(crate)
     shutil.copytree(rust/"modules/packages/clipboard",crate)
@@ -105,7 +119,8 @@ tests=list(replay(rows))
 private=Path("oracle/private.lsrk").read_text().expandtabs(2)
 tests.extend(re.findall(r"pub fn test_.*?(?=pub fn test_|\Z)",private,re.S))
 data.update(vectors=len(rows),private=len(tests)-len(rows),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest())
-suite="\n".join(tests)
+support=Path("oracle/track_test.lsrk").read_text().expandtabs(2)+"\n"
+suite=support+"\n".join(tests)
 (work/"replay.lsrk").write_text(body+"\n"+suite)
 v=json.loads(run(laser,"test","replay.lsrk","--json"))
 assert v["ok"] and v["passed"]==len(tests) and set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -121,6 +136,7 @@ for mutation in Path("oracle/mutations").read_text().splitlines():
     print("Checking mutation",key,old,flush=True)
     chosen="\n".join(t for t in tests if "test_clip_"+key+"_" in t)
     assert chosen
+    if key in ("tracker","path"): chosen=support+chosen
     (work/"mutant.lsrk").write_text(body.replace(old,new,1)+"\n"+chosen)
     data["refused"][old]=run(laser,"test","mutant.lsrk","--json",fail=True)
 print(len(tests),"replays,",len(data["refused"]),"mutations refused",flush=True)
@@ -129,7 +145,7 @@ if not mode:
     shutil.copyfile(work/"clipboard.rs",examples/"clipboard.rs")
     cargo("rustc","--release","--example","generated","--","-Lnative="+str(work),"-lstatic=clipboard")
     generated=json.loads(run(target/"release/examples/generated"))
-    assert min(generated[k] for k in ("html","plain","invalid_utf8","crc","png"))>=1_000_000
+    assert min(generated[k] for k in ("html","plain","invalid_utf8","crc","png","path_pairs"))>=1_000_000
     assert generated["png_accepted"]+generated["png_refused"]==generated["png"]
     assert min(generated["png_accepted"],generated["png_refused"])>0
     data["generated"]=generated
@@ -142,7 +158,9 @@ if not mode:
     outcomes=(work/"kmutate.tsv").read_text().splitlines()[1:]
     assert outcomes and all(r.split("\t")[5] in ("refused","SURVIVED") for r in outcomes)
     refused=sum(r.split("\t")[5]=="refused" for r in outcomes)
-    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,
+    samples=json.loads((target/"clipboard_faults/samples.json").read_text())
+    assert set(samples["by_file"])=={p.name for p in Path(".").glob("*.lsrk")}
+    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py --changed",seed=1,max_per_file=40,**samples,
         refused=refused,equivalent=len(outcomes)-refused,seeded=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
     (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("kmutate",refused,"refused,",len(outcomes)-refused,"equivalent",flush=True)

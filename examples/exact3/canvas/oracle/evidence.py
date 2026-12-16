@@ -39,7 +39,7 @@ for line in (work/'math.log').read_text().splitlines():
 assert math
 evidence['platform_comparison']={'reference':'libm 0.2.16','platform':platform.platform(),'operations':math}
 evidence['rungs']['2']['commands'].insert(0,'python3 oracle/workspace.py reference '+crate)
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'lib.rs (composite extent, causes, error display, CSS parse and serialization in context)', 'context.rs (object IDs, paint opcodes, gradients, rotation and sealing)', 'context/image.rs (table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)', 'context/text.rs (keywords, spacing, measure request, font publication, position)', 'outline.rs', 'path2d.rs (parser, commands, append, paint)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer, records, text, validation, diagnostics and describe)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['seam.rs', 'lib.rs (default frame, composite extent, causes, error display, CSS parse and serialization in context)', 'context.rs (pen and dash state, FIFO colours, object IDs, paint opcodes, gradients, rotation and sealing)', 'context/image.rs (image key index, table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)', 'context/text.rs (keywords, spacing, measure request, font publication, position)', 'outline.rs', 'path2d.rs (parser, commands, append, paint)', 'geom.rs (matrix methods and curves)', 'font.rs (parsing, serialization, preparation and measurement)', 'list.rs (writer, records, text, validation, diagnostics and describe)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')
@@ -50,8 +50,11 @@ assert 'test port_probe::compare_original ... ok' in (work/('exact-'+crate+'.int
 integration['supplemental_in_passed']=['port_probe::compare_original']
 integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
 integration['bypass_faults']=json.loads((work/'trace.json').read_text())
+tests=(work/('exact-'+crate+'.integration')).read_text()
+integration['contract_in_passed']=re.findall(r'^test (\S*port_contract::\S+) \.\.\. ok$',tests,re.M)
+assert integration['contract_in_passed']
 integration['original_passed']=dict(integration['passed'])
-integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])
+integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])+len(integration['contract_in_passed'])
 integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
 evidence['private_regressions']=regressions(src,work,k)

@@ -1,6 +1,6 @@
 """Replace selected bodies only in the isolated workspace. Tests stay intact."""
 from pathlib import Path
-import os, shutil
+import os, shutil, re, hashlib
 
 def edit(src,name,body):
     at=src.index('fn '+name+'(')
@@ -33,8 +33,19 @@ def host(src):
         crate::resource::sources::keyed(plan),visit,census.uses_omitted_style_reader(),
         census.paint.as_ref().is_some_and(|paint|paint.install_ranges),census.editable_button_layout]
         .into_iter().enumerate().fold(0u32,|v,(i,b)|v|((b as u32)<<i));'''
+    if not capture:
+        flags=flags.replace('census.sites.iter().any(|site|site.get("tuple").is_some())','false')
+        flags+="""
+        let mut keys=Vec::new();
+        let mut ends=Vec::new();
+        for object in census.sites.iter().filter_map(serde_json::Value::as_object){
+            for key in object.keys(){
+                keys.extend_from_slice(key.as_bytes());
+                ends.push(keys.len().try_into().unwrap());
+            }
+        }"""
     src=wrap(src,'host_runtime','host_emit','flags','',
-        'k::write(32768,|dst| k::web_mutation_host_emit(flags,dst))', flags)
+        'k::write(32768,|dst| k::web_mutation_site_host(flags,&keys,&ends,dst))', flags)
     for name,op,arg,spec,plain in [
         ('host_reply','reply','template','1,0,reply_cause as u8',False),
         ('reply_recovery','reply','template','0,reply_source as u8,reply_cause as u8',False),
@@ -60,9 +71,17 @@ def host(src):
         super::observe("local_rows",&[mask as u32],&[a,b,c],&Ok(answer.clone().err().unwrap_or_default()));
         answer'''+src[j:]
     else:
-        src=edit(src,'local_request_rows',setup+'''
-        let err=k::write(128,|dst| k::web_mutation_local_rows(mask,a.as_bytes(),b.as_bytes(),c.as_bytes(),dst))?;
+        src=edit(src,'local_request_rows','''
+        let view=mutation_view::view(plan);
+        let code=mutation_view::code(plan);
+        let fetches:Vec<_>=plan.fetches.iter().map(|f|f.source.0).collect();
+        let sources:Vec<_>=plan.sources.iter().map(|s|s.name.0).collect();
+        let mutations:Vec<_>=plan.mutations.iter().map(|m|m.slot.0).collect();
+        let slots:Vec<_>=plan.slots.iter().map(|s|s.name.0).collect();
+        let err=k::write(128,|dst| k::web_mutation_first_request(&fetches,&sources,&code.resources,
+            &mutations,&slots,&view.strs,&view.text,dst))?;
         if err.is_empty(){Ok(())}else{Err(err)}''')
+        src=src.replace('fn mutation_sends(plan: &Plan)', 'fn mutation_sends(plan: &Plan, writes:&[k::WebMutationWrite])')
         src=edit(src,'mutation_sends',Path('oracle/adapter/actions.rs').read_text())
     at=src.index('    if DELIVERY_MARKERS')
     draw=src.index('    let source = crate::drawing::turn',at)
@@ -77,8 +96,7 @@ def host(src):
         super::observe("transaction",&[local as u32],&[&source],&answer);
         answer'''+src[end:]
     else:
-        src=src[:at]+'''    k::checked(k::web_mutation_delivery(source.as_bytes()).unwrap())?;
-'''+src[draw:pick]+'''    k::write(source.len(),|dst|k::web_mutation_transaction(source.as_bytes(),local as u8,dst))'''+src[end:]
+        src=src[:at]+Path('oracle/adapter/wire.rs').read_text()+src[end:]
     return src
 
 def gates(src):
@@ -92,11 +110,10 @@ def gates(src):
         'k::write(runtime.len()+256,|dst|k::web_mutation_guard_gates(runtime.as_bytes(),cycle,keyed as u8,pages,dst))',
         'let cycle=can_cycle_gates(plan) as u8;let pages=(!plan.resource_pages.is_empty()) as u8;'+('let original=runtime.clone();' if capture else ''))
     if not capture:
-        src=edit(src,'arithmetic',"""
-    let mode=if root.is_some(){0}else if plan.facts.route_arms.is_some(){2}else{1};
-    mutation_walk(plan,root,mode,0)""")
-        src=edit(src,'can_cycle_gates','    mutation_walk(plan,None,3,0)')
-        src=edit(src,'unread_router','    mutation_walk(plan,None,4,router.0)')
+        src=edit(src,'guarded','    arithmetic(plan,root)')
+        src=edit(src,'arithmetic','    mutation_walk(plan,root,0,0)')
+        src=edit(src,'can_cycle_gates','    mutation_walk(plan,None,1,0)')
+        src=edit(src,'unread_router','    mutation_walk(plan,None,2,router.0)')
         src+='\n'+Path('oracle/adapter/roots.rs').read_text()
     return src
 
@@ -132,25 +149,45 @@ def prepare(work,reference,run):
     build=(rust/'web/build.rs').read_text()
     lib=(rust/'web/src/lib.rs').read_text()
     if not capture:
-        os.environ['BINDINGS']=str(work/'webmutation.rs')
+        observed,n=re.subn(r'(?m)^(    let st = unsafe \{ laser_web_mutation_(\w+)\(.*)$',
+            r'    if super::bypass("\2") { return Err(LaserError::ContractViolation); }\n\1\n    super::trace("\2");',(work/'webmutation.rs').read_text())
+        assert n==len(Path('oracle/abi.txt').read_text().splitlines())
+        bindings=work/'observed.rs'
+        bindings.write_text(observed)
+        os.environ['BINDINGS']=str(bindings)
         run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','mutation_bridge',
             '-L','native='+str(work),'-l','static=webmutation','oracle/adapter/bridge.rs','-o',work/'libmutation_bridge.rlib')
         lib+='\nextern crate mutation_bridge;\n'
         build=build.replace('fn main() {','''fn main() {
         println!("cargo:rustc-link-search={}",env!("TMPDIR"));
         println!("cargo:rerun-if-changed={}/libmutation_bridge.rlib",env!("TMPDIR"));''')
-    (web/'build.rs').write_text(build)
+    # Use a distinct path so a cached stock build script cannot stand in
+    # for the one that names the generated bridge. Restore it for capture.
+    manifest=(rust/'web/Cargo.toml').read_text()
+    script='mutation_link_'+hashlib.sha256(os.fsencode(work)).hexdigest()[:12]+'.rs'
+    if not capture:
+        manifest=manifest.replace('[package]',f'[package]\nbuild = "{script}"',1)
+    (web/'Cargo.toml').write_text(manifest)
+    (web/('build.rs' if capture else script)).write_text(build)
     (web/'src/lib.rs').write_text(lib)
     for file,patch in [('mutation',main),('mutation_gates',gates),('mutation_host',host)]:
         file='web/src/'+file+'.rs'
         result=patch((rust/file).read_text())
         if not capture: result+='\nuse crate::mutation_bridge as k;\n'
+        if not capture and patch in (host,gates):
+            view=Path('../shared/adapter/plan_view.rs').resolve()
+            result+=f'\n#[path = "{view}"] mod mutation_view;\n'
         (tree/file).write_text(result)
     return tree
 
 def script(src):
+    src=src.replace('    let (mut reply_source, app_mutations) = host::mutation_sends(plan)?;',
+        '''    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|k::WebMutationWrite{
+        slot:m.slot.0,queued:(m.mode==exact_plan::MutationMode::Queue) as u8,
+        follows:m.then.is_some() as u8}).collect();
+    let (mut reply_source, app_mutations) = host::mutation_sends(plan,&mutation_slots)?;''')
     start=src.index('    let deferred_local =')
-    end=src.index('    let (mut reply_source',start)
+    end=src.index('    let mutation_slots:',start)
     src=src[:start]+'''    let deferred_local=census.split_regions && !cold && no_requests;
     let facts=[
         cold,!plan.fetches.is_empty(),!plan.resources.is_empty(),!plan.mutations.is_empty(),
@@ -165,21 +202,43 @@ def script(src):
     let local=k::checked(k::web_mutation_local(&facts).unwrap())?==1;
     if census.split_regions && local {local_request_rows(plan)?;}
 '''+src[end:]
+    start=src.index('        if reached != slots(continuation)')
+    end=src.index('    }\n    let emitted_start',start)
+    src=src[:start]+"""        k::checked(k::web_mutation_layout(&reached,&slots(continuation)).unwrap())?;
+"""+src[end:]
+    start=src.index('    if visit {\n        plan.facts.visit_restored_slots')
+    end=src.index('    if let Some(cold)',start)
+    src=src[:start]+"""    let skip:Vec<u32>=excluded.iter().map(|i|(*i).try_into().unwrap()).collect();
+    if visit {
+        let mut restored=vec![0;reached.len()];
+        let n=k::checked(k::web_mutation_restore(&reached,&skip,&mut restored).unwrap())?;
+        restored.truncate(n);
+        plan.facts.visit_restored_slots.replace(restored);
+    }
+"""+src[end:]
+    src=src.replace('census.record(format!("slot {id}"), "script");',
+        'census.record(k::write(15,|dst|k::web_mutation_label(*id,dst))?, "script");')
     start=src.index('        let declaration = format!("let s')
-    end=src.index('    }\\n    let initializers',start)
+    end=src.index('    }\n    let initializers',start)
     src=src[:start]+Path("oracle/adapter/slots.rs").read_text()+src[end:]
     start=src.index('    let values = (0..reached.len())')
     end=src.index('    if crate::resource::sources::extended(plan)',start)
-    src=src[:start]+"""    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|m.slot.0).collect();
-    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,dst))?);
+    src=src[:start]+"""    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,mutation_slots.len().try_into().unwrap(),dst))?);
 """+src[end:]
     start=src.index('        let template = host::request_template(')
     end=src.index('        let template = crate::admission::auth::reply_fields',start)
-    src=src[:start]+"""        let writes=!crate::resource::sources::read_only(plan);
-        let scheduled=development || routed || crate::admission::auth::declared(plan)
-            || plan.mutations.iter().any(|m|m.mode==exact_plan::MutationMode::Queue||m.then.is_some());
-        let template=k::write(16384,|dst|k::web_mutation_runtime(writes as u8,scheduled as u8,dst))?;
+    src=src[:start]+"""        let template=k::write(16384,|dst|k::web_mutation_schedule(
+            crate::resource::sources::read_only(plan) as u8,development as u8,routed as u8,
+            crate::admission::auth::declared(plan) as u8,&mutation_slots,dst))?;
 """+src[end:]
+    src=src.replace("        let template = crate::resource::request_mount(&template, plan)?;", """
+        let resources:Vec<_>=plan.resources.iter().map(|r|{
+            crate::resource::sources::platform(plan,r) as u8
+            | ((crate::world::resource(plan,r) as u8)<<1)
+            | ((crate::app_data::esm::resource(plan,r) as u8)<<2)
+        }).collect();
+        let template=k::write(template.len()+64,|dst|k::web_mutation_mount(template.as_bytes(),
+            plan.mutations.len().try_into().unwrap(),&resources,dst))?;""")
     start=src.index('    let startup = routed')
     end=src.index('    page.startup_boundary',start)
     src=src[:start]+'''    let startup=k::web_mutation_startup(routed as u8,page.initial_read as u8,
@@ -188,19 +247,15 @@ def script(src):
         shell.bindings.iter().filter(|b|!crate::projection::props::hatch(b)).count() as u32).unwrap();
 '''+src[end:]
     start=src.index('    if plan.facts.tx_split {',src.index('    let head_length = head.len()'))
-    end=src.index('    if census.split_regions {',start)
-    src=src[:start]+'''    let mut offsets=[0;2];
-    let mut frame=|begin,end| k::write(activation.len()+view.len()+js.len()+160,|dst|
-        k::web_mutation_emit(activation.as_bytes(),view.as_bytes(),js.as_bytes(),
-        plan.facts.tx_split as u8,begin,end,&mut offsets,dst));
-    page.edit_activation=edit_tables.map(|t|frame(t.start.try_into().unwrap(),t.end.try_into().unwrap())).transpose()?;
-    let mut activation=frame(u32::MAX,u32::MAX)?;
-    if offsets[0]!=u32::MAX {page.activation_view=Some(offsets[0] as usize..offsets[1] as usize);}
-'''+src[end:]
-    start=src.index('    page.edit_activation = edit_tables.map')
     end=src.index('    crate::admission::auth::runtime',start)
-    src=src[:start]+src[end:]
-    src=src.replace('let end = activation.len() + js.len();','let end = activation.len();')
+    src=src[:start]+Path('oracle/adapter/assemble.rs').read_text()+src[end:]
+    start=src.index('        let targets = serde_json::json!([')
+    end=src.index('        let css_names:',start)
+    src=src[:start]+Path('oracle/adapter/tables.rs').read_text()+src[end:]
+    start=src.index('        let css_names:')
+    end=src.index('        js.push_str(if routed {',start)
+    src=src[:start]+Path('oracle/adapter/schema.rs').read_text()+src[end:]
+    src+='\n'+Path('oracle/adapter/census.rs').read_text()
     start=src.index('    let has_guards =')
     end=src.index('    let window_pins',start)
     src=src[:start]+"""    let runtime=k::write(runtime.len()+128,|dst|k::web_mutation_route_hooks(runtime.as_bytes(),

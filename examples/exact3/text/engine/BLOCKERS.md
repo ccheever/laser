@@ -1,6 +1,106 @@
 # exact-text lead
 
-## Current scope on 2f0700f0
+## Update 7 on 3214567e
+
+The lead owns core and the integration checks. The other eight
+groups have directories and published interfaces. See [the assignments](GROUPS.tsv).
+A group lane can change its own coverage and evidence while working.
+The lead reruns each group in scratch and records the local summary in
+[the combined results](evidence.json).
+
+* The native scanner now borrows windows with u64 positions. The
+  historical single-loan limit below still applies to the original
+  session. A synthetic high offset exercises the boundary. A real
+  multi-gigabyte allocation has not been measured.
+* K now owns page visits and work charges. The remaining work in
+  src/work.rs needs the actual typed payloads from their producers.
+  Rust still owns generic Vec pages, iteration, the executor,
+  FragmentArena and destructors. See [the payload probe](#generic-payloads-and-drop)
+  and [the owner requests](NEEDS.md). The pin still reports
+  "K line 1: expected fn or pub fn" for the payload probe.
+* src/lib.rs links the remaining Rust modules, their borrowed shaper
+  interfaces and the no_std prelude. Removing that root depends on
+  preserving those public interfaces across the remaining groups.
+* tests/support/mod.rs contains fixture shapers without standalone cases.
+  The fixtures run through the Rust suites. The local Unicode files are
+  selected rows. EXACT_UCD_DIR is unset. The full data needed for the
+  four ignored conformance cases is absent, and full bidi resolution
+  remains with the bidi group. Do not use the sample files as full data.
+
+The four checks under [historical scope](#historical-scope-on-2f0700f0)
+now give the following results.
+
+| Probe | Current result |
+|---|---|
+| request.lsrk | LSR0105 requires a private function parameter and a concrete export wrapper |
+| loan.lsrk | LSR1001 refuses a stored second-class view and LSR0105 rejects the expression |
+| columns.lsrk | Numeric row slice accepted |
+| writable.lsrk | LSR0105 expects MutSlice[u32] and finds Slice[u32] |
+
+### Repository gate on 3214567e
+
+The first wrapper attempt reached reference validation after passing
+budget, cap and issue checks. Its final diagnostic follows.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+The unmodified retry reached the same point.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+Running node scripts/caps.mjs, node scripts/caps.test.mjs,
+node scripts/issue.mjs check and python3 ref-check individually
+passed seven budget categories, 22 cap tests, issue format and
+337 LLP documents with 2,305 references in 60,874 files. No
+reference errors or unchecked references remained.
+
+## Update 6 on 335a4d45
+
+Compiler update 6 admits mutable shared records, numeric row loans,
+borrowed arenas and named operations. The earlier import errors below
+are historical. A stored callback that captures a host loan still needs
+an explicit request protocol. See [the inventory](SEAMS.tsv) and
+[requests for other owners](NEEDS.md). The end walk in paint owns the
+cursor in K and consumes individual copied flow rows.
+
+The first flattened build reported "Wasm Arena, Pool and Handle values
+must stay inside a call". Keep public sibling arena operations internal
+when joining. To reproduce the naming restriction, replace flow.lsrk
+in the import of a scratch copy of paint/ends.lsrk with ../shared/flow.lsrk.
+The compiler reports "expected a sibling .lsrk filename". Stage both
+files together. A module search path for checked dependencies would
+avoid copying them.
+
+### Repository gate on the refreshed checkout
+
+Two runs of `npm run check` exceeded the wrapper's shared deadline.
+The second run ended with the following lines.
+
+```text
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+Running the same commands in sequence from the repository root without
+the wrapper's deadline succeeded. `node scripts/caps.mjs` passed seven
+categories, `node scripts/caps.test.mjs` passed 22 of 22 cases,
+`node scripts/issue.mjs check` passed and `python3 ref-check` reported
+328 LLP documents, 2,233 references in 54,233 files, zero errors and
+zero unchecked references. The final unmodified
+`npm run check` passed in 33.63 seconds.
+
+## Historical scope on 2f0700f0
 
 All nine groups have partial integration. The scans have a native loan size
 limit described below. The Rust module root in src/lib.rs
@@ -41,6 +141,10 @@ for current outcomes. Earlier pin diagnostics below are historical.
 
 ## Native text loan bound
 
+The following describes the earlier TeScanOwner. The integrated
+adapter switched to [bounded loans](core/windows.lsrk) on 3214567e.
+The old owner still has independent admission and rollback tests.
+
 The public scans in src/grapheme.rs and src/linebreak.rs take &str
 and produce usize offsets. On a 64-bit host the integrated native
 owner has a smaller domain. Reproduce with the five-line
@@ -69,6 +173,70 @@ Test the high base with small pages before allocating large real inputs.
 The same issue applies to flow storage and edits.
 
 ## Friction
+
+### Writable subranges and constant-width fields on 3214567e
+
+An attempted short-output test used
+`edit dst: dst.as_mut_slice().take(7)` on an eight-word array.
+LSR0105 reports "expected MutSlice[u64], found Slice[u64]".
+The subsequent mutable loans also raised LSR1003. The test now
+allocates a separate FixedArray[u64,7]. A checked writable prefix
+would allow testing the exact borrowed range against a sentinel.
+The proposed operation remains in [the study](research.md#sub-rfc-b-borrow-a-checked-writable-prefix).
+
+An early ASCII word predicate without parentheses raised LSR0010
+for mixed precedence classes. The working version groups the mask
+before comparing it with zero. A local named out also raised LSR0002.
+Use start_at for the first free output position.
+
+
+### A guarded field in an imported precondition on 335a4d45
+
+The scheduled checkpoint used a u32 step count under 256. Testing the
+same field immediately before the call still produced a counterexample.
+Put these two files together and run
+`"$LASER" verify example.lsrk --target=native64 --lean --json`.
+
+```text
+// work.lsrk
+pub record Counter:
+	steps: u32
+
+pub fn fresh() -> Counter:
+	return Counter(steps: 0)
+
+pub fn charge(edit work: Counter) -> bool:
+	requires work.steps<256
+	work.steps=(work.steps+1)&255
+	return true
+
+// example.lsrk
+from "work.lsrk" import Counter, fresh, charge
+
+@export_abi
+fn test_counter() -> bool:
+	var work: Counter=fresh()
+	if work.steps>=256: return false
+	return charge(edit work:)
+```
+
+The result has `counterexamples=1` and `callee_requires` with
+"could not prove imported `charge` `requires:` at call site".
+I would like the proof of the preceding guard to reach the sibling.
+The working version in [checkpoints](shared/checkpoints.lsrk) uses the
+Rust u8 field and widens only for the sum. No guard is needed for
+that representation. This no longer blocks the checkpoint module.
+
+### Importing a type mentioned only through inference
+
+In a scratch copy of [the paint handoff test](shared/paint_state_test.lsrk),
+remove TeEndCursor from the first import and leave te_end_open. Stage
+paint/ends.lsrk and shared/flow.lsrk as siblings. Checking reports
+LSR0203, "missing type `TeEndCursor` required by import from `ends`".
+I would like the constructor result to infer the nominal type across
+modules. Importing the type directly from its defining file works.
+
+The dated diagnostics below predate update 6.
 
 ### Scope of shared declaration imports on 378c10b8
 
@@ -484,7 +652,7 @@ change. No result covers direct K publication of a typed Line.
 
 ## Selection and current pin
 
-Run `"$LASER" verify vendor/base/005/libm/remainder.lsrk --target=native64 --lean --json`.
+Run `"$LASER" verify vendor/base/007/libm/remainder.lsrk --target=native64 --lean --json`.
 The private unconstrained base_m_mod has one counterexample. Remainder
 uses two integer remainder operations, and the verifier cannot infer
 the divisor contract of the callers. See research.md for the joined

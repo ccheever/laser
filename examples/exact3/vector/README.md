@@ -22,7 +22,7 @@ The independent serde Serialize surface still uses the Rust derives.
 |---|---|---|
 | `lower` | `vector_lower` | catalogue publisher |
 | `record` | `vector_record` | catalogue publisher |
-| `bake` | `vector_bake` | catalogue publisher |
+| `bake` | `vector_publish` | catalogue publisher |
 
 ### src/lower.rs
 
@@ -135,7 +135,7 @@ and ULP distance. The platform totals include both harvested vectors and
 the generated native checks.
 
 Both build modes compare vendored base and libm files against snapshot
-006 under `../base/snapshot`. Keep that sibling directory when extracting
+007 under `../base/snapshot`. Keep that sibling directory when extracting
 an archive. Library builds need no reference source.
 
 ## Record tape
@@ -155,7 +155,20 @@ All floats occupy raw binary32 words. vector_try_encode consumes that layout.
 
 ## Current interface and integration
 
-The partial implementation accepts lowered word tapes. vector_bake consumes
+The adapter passes typed headers declared in fields.lsrk. For
+`vector_publish`, each vector_Issue gives a site and two UTF-8 lengths
+in the message pool. Each vector_Source gives a site and a record
+size in words. K gives refusals priority over publication. Supply a
+tape with room for two extra words per record and temporary space
+for the larger of one encoding and the diagnostic pool with twelve
+header bytes per issue.
+
+`vector_pack_record` packs a borrowed header, four viewBox words,
+label bytes, node payloads and an ordered slice of vector_PaintRow.
+`vector_encode_record` returns the byte count or the rendered diagnostic
+length in its upper word. The low word gives status.
+
+The lower-level implementation accepts lowered word tapes. vector_bake consumes
 (root site, word count, tape) entries and a separate refusal stream of
 (site, length-prefixed what, length-prefixed fix). Status 32 publishes a
 UTF-8 error in place of bytes. vector_encode_error renders a wire refusal
@@ -169,6 +182,15 @@ in a scratch checkout. Generated bindings live in a separate rlib. The
 original structs retain their Serialize derivations. The adapter converts
 Rust structures to and from the K tape, including enum discriminants.
 The script runs exact-vector and exact-sdui-host with unchanged tests.
+
+K owns the stable index in table.lsrk. A vector_Entry holds the key,
+source, value tag and payload bits. `vector_binding` decodes each
+expression. `vector_order` sorts a permutation with one temporary index
+per input and optionally collapses duplicates to their last occurrence.
+Bindings and geometry use this mode. Region diagnostics retain all
+occurrences. `vector_entry_range` gives a half-open binary-search result
+as two u32 offsets with the start in the low word. K formats numeric
+geometry properties and checks node, label and segment ceilings.
 
 The integrated lower.rs overlay forwards view_box and dashes to
 vector_lengths (u32 f32 payloads with status 255 for invalid), length
@@ -184,7 +206,7 @@ reads one literal instruction and Return. Tags 0 through 3 mean bound,
 number bits, boolean and borrowed string ID. vector_dynamic_row uses
 three zeroed words per site, per SVG root. The low 16 bits give the
 row and the high bits select reuse, publish, first overflow or repeated
-overflow. Rust still traverses regions, resolves bindings and inherited
+overflow. Rust still traverses regions, resolves themes and inherited
 paint, invokes arbitrary path rewrites and collects plan diagnostics.
 `vector_region_reason` selects a retained diagnostic or the loop refusal.
 It requests an operand description with u32::MAX when needed for a When
@@ -206,8 +228,8 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-Under oracle/ the harness has 2,724 text lines and the adapter has
-547 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 3,201 text lines and the adapter has
+753 more, counted recursively with wc -l. Counts exclude compressed
 vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,
 and generated test functions are outside these counts. None contributes
@@ -216,7 +238,11 @@ harvested replay. The corpus includes graph isolation and retirement
 checks, synthesized wire failures and stock lowerer inputs. The argument and folding
 suites have partial replay of compiled plans. The compiler and state
 engine remain external.
-The host oracle and the full lowering suite are not marked replayed.
+The replay checks channel and colour selection from engine events,
+single-entry geometry and paint witnesses, over-limit diagnostics
+and radius comparisons across the 23 folding families. The host still
+compiles contracts and obtains styles and path coordinates. The macOS
+decoder comparison and application-site dump remain external.
 
 
 ## Reproducing the comparison
@@ -231,8 +257,9 @@ For each line of oracle/kmutate.tsv, run the following from this
 directory with FILE and FAMILIES set to its first two fields. The
 runner unpacks the committed vectors, joins the local copy, selects
 the listed replay families and checks their private cases.
-Set MAX to 12. The shape and transform families include capacity tests. See mutation-survivors.tsv for equivalent
+Set MAX to 12. The shape and transform families include capacity tests. The bake sampler also runs oracle/storage.lsrk for undersized scratch and header-only tapes. See mutation-survivors.tsv for equivalent
 changes.
+The final column identifies the sampled compiler pin.
 The table records the sampler separately from the named faults
 in evidence.json. The runtime_bounds module itself contains tests.
 

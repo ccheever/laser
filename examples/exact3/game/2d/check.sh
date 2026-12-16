@@ -6,7 +6,7 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 case "${1:-check}" in
-    build|mutant) unset RUST_TREE ;;
+    build|mutant|pack) unset RUST_TREE ;;
     *) : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 source root}"
        test -d "$RUST_TREE/game/2d/src"
        export RUST_TREE="$(cd "$RUST_TREE" && pwd)" ;;
@@ -15,3 +15,7 @@ export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/g2.XXXXXXXX")"
 cd "$(dirname "$0")"
 echo "Logs in $TMPDIR"
 python3 oracle/check.py "${1:-check}"
+if [ "${1:-check}" = check ]; then
+    python3 oracle/fallback.py "$TMPDIR"
+    python3 oracle/extrema.py "$TMPDIR"
+fi

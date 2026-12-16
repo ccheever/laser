@@ -63,14 +63,36 @@ fn urls() {
         ))
     }
     cases.extend(generated.iter().map(|s| (s.as_str(), true)));
+    cases.extend([
+        ("http://[::0:0:0:0:0:0:1]/", true),
+        ("http://[::0:0:0:0:0:0:0:1]/", true),
+        ("http://[0:0:0:0:0:0:0:1]/", true),
+    ]);
+    for url in [
+        "http://[::001]/",
+        "http://[::0001]/",
+        "http://[::00001]/",
+        "http://[0::00001]:15475#f",
+        "ws://[0::00001]:58854#f",
+        "https://user@h/",
+        "https://userh/",
+        "https://[::00001]/",
+        "ws://[0000:0000:0000:0000:0000:0000:0000:0001]/",
+        "http://[00000:0000:0000:0000:0000:0000:0000:0001]/",
+        "http://127.0.0.1.5/",
+        "http://127.0.0.1/",
+    ] {
+        cases.extend([(url, false), (url, true)]);
+    }
     for (i, (url, dev)) in cases.into_iter().enumerate() {
         test(
             "url",
             i,
             format!(
-                "ss_validate_first_party_url(url: {}, dev: {dev})=={}",
+                "ss_check_url(url: {}, dev: {dev}, code: {}, message: {})",
                 lit(url),
-                original(url, dev)
+                original(url, dev),
+                lit(validate_first_party_url(url, dev).err().unwrap_or_default())
             ),
         )
     }
@@ -97,6 +119,7 @@ fn main() {
     legacy_overrides();
     formula_cases();
     lines();
+    syntax_cases();
     documents();
     demo_payloads();
     batches();

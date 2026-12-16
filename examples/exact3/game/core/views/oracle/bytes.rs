@@ -8,6 +8,138 @@ fn next(seed: &mut u32) -> u32 {
     *seed
 }
 
+include!("float.rs");
+
+fn ordinal(i: u32, raw: &[u8]) {
+    use exact_game_core::{Entity, Owner};
+    let mut key = Vec::with_capacity(raw.len() + 9);
+    key.extend((raw.len() as u32).to_le_bytes());
+    key.extend(raw);
+    key.extend(
+        match i % 5 {
+            0 => u32::MAX,
+            1 => 0,
+            _ => i,
+        }
+        .to_le_bytes(),
+    );
+    let mut channel = std::str::from_utf8(raw).unwrap_or("invalid");
+    let instance = i % 17 != 0;
+    match (i / 5) % 10 {
+        0 => key[..4].copy_from_slice(&u32::MAX.to_le_bytes()),
+        1 => key.truncate(i as usize % key.len()),
+        2 => key.push(0xff),
+        3 => channel = "different",
+        4 => key.truncate(key.len() - 1 - (i as usize % 4)),
+        5 => key[..4].copy_from_slice(&0u32.to_le_bytes()),
+        _ => {}
+    }
+    let owner = if instance {
+        Owner::Instance {
+            scope: (0, u32::MAX),
+            key: key.as_slice().into(),
+        }
+    } else {
+        Owner::Entity(Entity {
+            index: i,
+            generation: 0,
+        })
+    };
+    let expected = owner
+        .ordered_ordinal(channel)
+        .map_or(0, |x| (1u64 << 32) | x as u64);
+    assert_eq!(
+        k::gc_owner_ordered_ordinal(instance, &key, channel.as_bytes()).unwrap(),
+        expected,
+        "ordinal {i} {owner:?} {channel:?}"
+    );
+}
+
+// Feed arbitrary canonical key bytes, even non-text, through the same
+// request loop as the proof. Construct Rust owners independently.
+fn proof(i: u32, name: &[u8]) {
+    use exact_game_core::Owner;
+    let mut other = name.to_vec();
+    if i % 7 == 1 {
+        other.push(0);
+    }
+    if i % 7 == 2 && !other.is_empty() {
+        other[0] ^= 1;
+    }
+    let mut keys = name.to_vec();
+    keys.extend(&other);
+    let alpha = (0, u32::MAX);
+    let beta = (u32::from(i % 17 == 0), u32::MAX);
+    let left = Owner::Instance {
+        scope: alpha,
+        key: name.into(),
+    };
+    let right = Owner::Instance {
+        scope: beta,
+        key: other.as_slice().into(),
+    };
+    let changed = u64::from(i % 11);
+    let serial = changed + u64::from(i % 3 == 0);
+    let second = changed + u64::from(i % 5 == 0);
+    let other_changed = changed + u64::from(i % 19 == 0);
+    let now = u64::from(i).wrapping_mul(0x9e3779b97f4a7c15);
+    let newer = now ^ u64::from(i % 13 == 0);
+    let before = (i % 4 != 0).then_some(!now);
+    let prior = (i % 6 != 0).then_some(!now ^ u64::from(i % 2 == 0));
+    let expected = left != right
+        || changed != other_changed
+        || now != newer
+        || before.filter(|_| changed == serial) != prior.filter(|_| other_changed == second);
+    let n = name.len() as u64;
+    let mut a = [
+        1,
+        u64::from(alpha.1),
+        n,
+        77,
+        1,
+        changed,
+        0,
+        0,
+        0,
+        u64::from(before.is_some()),
+    ];
+    let mut b = [
+        1,
+        (u64::from(beta.0) << 32) | u64::from(beta.1),
+        (n << 32) | other.len() as u64,
+        77,
+        2,
+        other_changed,
+        0,
+        0,
+        0,
+        u64::from(prior.is_some()),
+    ];
+    let mut phase = 0;
+    let different = loop {
+        match k::gc_views_difference(phase, serial, second, &a, &b, &keys, &[]).unwrap() {
+            1 => break false,
+            2 => break true,
+            4 if phase == 0 => {
+                a[7] = now;
+                b[7] = newer;
+                phase = 1;
+            }
+            5 if phase == 1 => {
+                assert!(
+                    changed == serial && other_changed == second,
+                    "hidden value {i}"
+                );
+                a[8] = before.unwrap();
+                b[8] = prior.unwrap();
+                phase = 2;
+            }
+            code => panic!("proof request {i} {code} {a:?} {b:?} {keys:?}"),
+        }
+    };
+    assert_eq!(different, expected, "proof {i} {a:?} {b:?} {keys:?}");
+}
+
 fn check(i: u32, seed: &mut u32) {
     // All byte values, complete and truncated scalars, empty parts,
     // combining forms, interior NUL and mixed control characters.
@@ -54,6 +186,8 @@ fn check(i: u32, seed: &mut u32) {
         n = at;
     }
     let input = &name[..n];
+    ordinal(i, input);
+    proof(i, input);
     let valid = std::str::from_utf8(input).is_ok();
     let mut table = [0u32; 12];
     let mut stored = [0u8; 66];
@@ -61,18 +195,51 @@ fn check(i: u32, seed: &mut u32) {
     table[1] = 2;
     let fits = i % 5 != 0 || n == 0;
     let cap = 2 + n - (!fits as usize);
-    let coord = f32::from_bits(match i % 16 {
-        0 => 0xffffffff,
-        1 => 0x7f800001,
-        2 => 0x7fa00000,
-        3 => 0xff800001,
-        4 => 0x7fc00001,
-        5 => 0x80000000,
-        _ => *seed,
-    });
-    let status =
-        k::gc_views_anchor_store(&mut table, &mut stored[..cap], 1, 2, input, coord, 2., 3., 4.)
-            .unwrap();
+    let rect = floats(i, seed);
+    let coords = [rect.x, rect.y, rect.width, rect.height];
+    let status = k::gc_views_anchor_store(
+        &mut table,
+        &mut stored[..cap],
+        1,
+        2,
+        input,
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height,
+    )
+    .unwrap();
+    let mut page = k::GcViewsPage {
+        rows: 1,
+        used: 2,
+        ..Default::default()
+    };
+    let mut arena = [0u8; 66];
+    arena[..2].copy_from_slice(b"ok");
+    let mut rows = [k::GcViewsAnchorRow::default(); 2];
+    rows[0].count = 2;
+    let admitted = k::gc_views_page_store(
+        &mut page,
+        &mut rows[1],
+        &mut arena[..cap],
+        input,
+        false,
+        false,
+        rect,
+    )
+    .unwrap();
+    assert_eq!(
+        admitted,
+        if !valid {
+            3
+        } else if fits {
+            0
+        } else {
+            2
+        },
+        "page {i} {input:?}"
+    );
+    assert_eq!(arena, stored, "bytes {i}");
     assert_eq!(
         status,
         if !valid {
@@ -85,10 +252,13 @@ fn check(i: u32, seed: &mut u32) {
         "store {i} {input:?}"
     );
     if status == 0 {
-        if coord.is_nan() {
-            assert!(f32::from_bits(table[8]).is_nan(), "anchor NaN {i}");
-        } else {
-            assert_eq!(table[8], coord.to_bits(), "anchor x {i}");
+        let row = rows[1];
+        for (index, word) in [row.x, row.y, row.width, row.height]
+            .into_iter()
+            .enumerate()
+        {
+            same(f32::from_bits(word), coords[index], i);
+            same(f32::from_bits(table[8 + index]), coords[index], i);
         }
         assert_eq!(&stored[2..2 + n], input, "{i} {input:?}");
     } else {
@@ -111,6 +281,17 @@ fn check(i: u32, seed: &mut u32) {
         k::gc_views_anchor_find(&table, &stored, 1 + u32::from(status == 0), used, word).unwrap(),
         want,
         "find {i} {input:?} {word:?}"
+    );
+    let mut scan = k::GcViewsScan::default();
+    let found = k::gc_views_page_find(&mut scan, page, &rows, &arena, word, false).unwrap();
+    assert_eq!(
+        found,
+        match want {
+            0 => 2,
+            6 => 3,
+            _ => 0,
+        },
+        "page find {i} {input:?} {word:?}"
     );
     let other = if i % 7 == 0 { &word[..n / 2] } else { word };
     assert_eq!(
@@ -161,11 +342,31 @@ fn check(i: u32, seed: &mut u32) {
     }
 }
 fn main() {
+    // The Rust clamp in rig_tick always uses +0 as the second max operand.
+    for a in [0.0f32, -0.0] {
+        for b in [0.0f32, -0.0] {
+            let (size, inset) = std::hint::black_box((a, b));
+            same(
+                k::gc_views_extent(size, inset, inset).unwrap(),
+                (size - inset - inset).max(0.0),
+                0,
+            );
+        }
+    }
     let mut seed = 0x9be49172;
     let mut checked = 0;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(text) = info.payload().downcast_ref::<String>() {
+            if text.starts_with("lens ") {
+                return;
+            }
+        }
+        hook(info);
+    }));
     for i in 0..1_000_000 {
         check(i, &mut seed);
         checked += 1;
     }
-    println!("{checked} anchor_store anchor_find same_save ordered_instance look_name");
+    println!("{checked} anchor_store anchor_find same_save ordered_instance ordered_ordinal proof_row look_name page_store page_find extent pixels lens live_project");
 }

@@ -10,27 +10,34 @@ replace_body("spawn","fn is_path(", "crate::laser_lane::gs_is_path(text.as_bytes
 replace_body("spawn","fn continued(", "crate::laser_lane::gs_continued(hash, bytes).unwrap()")
 replace_body("keys","fn words(","[crate::laser_lane::gs_roll_kind().unwrap(),self.0]")
 replace_body("keys","pub fn keyed(","self.key(Key(crate::laser_lane::gs_keyed(path.as_bytes()).unwrap()))")
-replace_body("tables","fn distance(","""
-let mut row=vec![0;b.len()+1];
-crate::laser_lane::gs_distance(a,b,&mut row).unwrap() as usize""")
+# K's nearest search already calls gs_distance. No direct Rust caller remains.
+table=src/"tables.rs"
+text=table.read_text()
+table.write_text(text[:text.index("/// The edit distance between two byte strings")])
 replace_body("lib","pub(crate) fn find(","""
 let probe=crate::laser_lane::gs_search(&self.bundle.tables[t].keys,key,self.seeded(Seed::KeysScanned)).unwrap();
 self.count(|w|w.compared+=probe.compared);
 (probe.index!=u32::MAX).then_some(probe.index as usize)""")
-replace_body("resolve","fn node_of_rows(","""
-let mut rows=vec![0;part.rows.len()];
-let parents:Vec<_>=part.nodes.iter().map(|v|v.parent).collect();
-let first:Vec<_>=part.nodes.iter().map(|v|v.first).collect();
-let count:Vec<_>=part.nodes.iter().map(|v|u32::from(v.count)).collect();
-let paths:Vec<_>=part.paths.iter().map(|v|v.node).collect();
-match crate::laser_lane::gs_node_rows(&parents,&first,&count,&paths,part.prefab,&mut rows).unwrap(){
-0=>Ok(rows),
-1=>Err(no::malformed("nodes in creation order, with their rows in order")),
-2=>Err(no::malformed("every row a node's, key paths by node")),
-_=>Err(no::malformed("a prefab of one root at node zero, unkeyed")),
-}""")
 path=src/"resolve.rs"
 s=path.read_text()
+a=s.index("fn node_of_rows(")
+b=s.index("/// Whether a value of",a)
+s=s[:a]+(here/"oracle/adapter/layout.rs").read_text()+"\n"+s[b:]
+s=s.replace("let nodes = node_of_rows(part)?;","let (plan, order) = layout(part)?;")
+a=s.index("        let mut next = 0;",s.index("    fn part("))
+b=s.index("            let carried =",a)
+s=s[:a]+"""        let next = plan.last().map_or(0,|row|row.end as usize);
+        for (r, row) in part.rows.iter().enumerate() {
+            let node = plan[r].node;
+            let first = plan[r].begin as usize;
+            let end = plan[r].end as usize;
+            let holes = &part.holes[first..end];
+"""+s[b:]
+a=s.index("            let mut paths: Vec<Hole>")
+b=s.index("            let (mut placed,",a)
+s=s[:a]+"""            let paths: Vec<Hole> = order[first..end].iter().map(|h|
+                (&holes[h.ordinal as usize].path[..],h.ordinal)).collect();
+"""+s[b:]
 s=s.replace("table.rows.len() as u32",'u32::try_from(table.rows.len()).expect("table exceeds u32")')
 a=s.index("        let ordered = table.at")
 b=s.index("            return Err(no::malformed",a)
@@ -164,3 +171,24 @@ fn render(code:&'static str,args:Vec<exact_game_core::data::refusal::Argument>)-
     Fragment::new(String::from_utf8(out).unwrap(),code,args)
 }
 """)
+
+# Decode through K, then copy only validated spans into the retained OnceLock.
+p=src/"tables.rs"
+s=p.read_text()
+a=s.index("        let Ok(KeyTexts")
+b=s.index("        let ours =",a)
+s=s[:a]+"""        if crate::laser_lane::gs_names(texts,0,false,false).unwrap()!=0 {return false;}
+"""+s[b:]
+s=s.replace("        if checked && digest != ours {","""        let status=crate::laser_lane::gs_names(texts,ours,checked,self.resolved.texts.get().is_some()).unwrap();
+        if status==2 {""")
+s=s.replace("        self.resolved.texts.set(texts).is_ok()","""        if status!=0 {return false;}
+        let mut labels=Vec::new();
+        let mut cursor=0;
+        while (cursor as usize)<texts.len() {
+            let label=crate::laser_lane::gs_label(texts,cursor).unwrap();
+            if label.end==u32::MAX {break;}
+            labels.push(String::from_utf8(texts[label.begin as usize..label.end as usize].to_vec()).unwrap());
+            cursor=label.end;
+        }
+        self.resolved.texts.set(labels).is_ok()""")
+p.write_text(s)

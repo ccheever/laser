@@ -28,16 +28,19 @@ def install(src,work,rust):
     sys.path.insert(0,str(codec))
     import names
     sys.path.pop(0)
+    sys.path.insert(0,str(codec/'adapter'))
+    from carriers import presence
+    sys.path.pop(0)
     schema=(rust/'plan/tables/format.json').read_text()
     (work/'format.json').write_text(schema)
     names.write(work)
     tables=json.loads(schema)['tables']
     body=['use super::*;','use plan_semantics_k::ffi;',projection(tables,[t['name'] for t in tables])]
     adapter=(codec/'adapter/codec_k.rs').read_text()
-    presence=''.join('        u64::from(p.'+name+'.is_some()),\n' for name in ('router','locale','format','snapshot_refresh'))
-    adapter=adapter.replace('ffi::plan_adapter_image(', 'ffi::plan_semantics_image(').replace('    ];',presence+'    ];',1)
-    body.append(adapter[adapter.index('pub(super) fn image'):adapter.index('    static FIRST:')])
-    body.append(adapter[adapter.index('    (dst, values.into_iter()'):])
+    # The codec adapter's header columns and presence flags, as its
+    # overlay generates them: an all-ones optional ID may be present.
+    body.append(adapter[adapter.index('fn columns'):adapter.index('pub(super) fn validate')])
+    body.append(presence(tables))
     body.append((work/'field_names.rs').read_text())
     body.append((here/'publish.rs').read_text())
     body.append('fn publish(p:&mut Plan, counts:&[u32], rows:&[u64]) {let mut cells=rows.iter().copied();')

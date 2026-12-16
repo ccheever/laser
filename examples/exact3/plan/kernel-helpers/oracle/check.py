@@ -109,6 +109,21 @@ def replay(rows):
 	let r=kh_set_plan_style(p:w.tail(8+w.read_u32_le(4)),value:w,id:211,tuple:0,profiles:0,written:false,edit digits:digits.as_mut_slice())
 	"""
             call="((r>>4)&1)"
+        elif tag=="plan_style":
+            pre=f'let w={literal(data)}\n\t'+"""let id=w.read_u32_le(0)
+	let v=w.tail(12).take(w.read_u32_le(8))
+	let p=w.tail(12+v.len)
+	var digits: FixedArray[u32,2]=fixed_new()
+	var payload: FixedArray[u64,1]=fixed_new()
+	let r=kh_set_plan_style(p:,value:v,id:,tuple:0,profiles:0,written:w.read_u32_le(4)!=0,edit digits:digits.as_mut_slice())
+	var code: u64=r
+	if r!=8 and r!=9:
+		code=0
+		let t=kh_set_style(id:,p:v,column:0,stacks:2,initial:0,named:false,edit payload:payload.as_mut_slice())
+		if t==0: code=8
+		if t==1: code=9
+	"""
+            call="code"
         elif tag=="mode":
             pre=f'let w={literal(data)}\n\t'+"""let p=w.tail(12+w.read_u32_le(8))
 	var digits: FixedArray[u32,2]=fixed_new()
@@ -133,6 +148,19 @@ def replay(rows):
 			else:
 				if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
 				j+=4+as_u32(r)
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="typeface":
+            pre=dst+f'let p={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var j: u32=0
+	for i in 0..<"""+value+""":
+		let r=kh_theme_entry(p:,key:p.take(24),saved:b"",i:,tuple:0,edit dst:dst.as_mut_slice())
+		if (as_u32(r>>32)&1)==0:
+			if exp.read_u32_le(j)!=KH_NO: return false
+			j+=4
+		else:
+			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
+			j+=4+as_u32(r)
 	"""
             call="j"
             value="exp.len"
@@ -222,6 +250,11 @@ def replay(rows):
             if int(value)>>32==7 and (int.from_bytes(bytes.fromhex(expected),'little')&0x7fffffffffffffff)>0x7ff0000000000000:
                 pre+='if (dst.as_slice().read_u64_le(0)&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n\t'
             elif expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            if int(value)>>32==4:
+                # Text output fits exactly in its own length and not in one less.
+                n=int(value)&0xffffffff
+                pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n}))!=r: return false\n\t'
+                if n>0: pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n-1}))==r: return false\n\t'
             call="r"
         elif tag=="members":
             pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
@@ -292,6 +325,20 @@ def replay(rows):
         elif tag in ("head","inactive","tabs","covered"):
             mode=("head","inactive","tabs","covered").index(tag)
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            # The same transcript one reply at a time resumes from saved steps.
+            pre+=f'var q2: FixedArray[u32,320]=fixed_new()\n\tvar again: FixedArray[u32,32]=fixed_new()\n\tif kh_resubmit(mode:{mode},p:,edit q:q2.as_mut_slice(),edit dst:again.as_mut_slice())!=result: return false\n\tfor i in 0..<16:\n\t\tif again[i]!=slots[i]: return false\n\t'
+            # At every scratch width, one reply at a time ends as the whole
+            # transcript does: the same answer or the same request to grow.
+            pre+=f'''for w in 1..<17:
+		var qa: FixedArray[u32,160]=fixed_new()
+		var qb: FixedArray[u32,160]=fixed_new()
+		var da: FixedArray[u32,32]=fixed_new()
+		var db: FixedArray[u32,32]=fixed_new()
+		let a=kh_walk(mode:{mode},p:,edit q:qa.as_mut_slice().take_mut(10*w),edit dst:da.as_mut_slice())
+		if kh_resubmit(mode:{mode},p:,edit q:qb.as_mut_slice().take_mut(10*w),edit dst:db.as_mut_slice())!=a: return false
+		for i in 0..<16:
+			if da[i]!=db[i]: return false
+	'''
             exp=bytes.fromhex(expected)
             def word():
                 nonlocal exp
@@ -347,6 +394,19 @@ def replay(rows):
                 fn="kh_tokens" if tag=="tokens" else "kh_edit_json"
                 writer=f'{fn}(p:,edit dst:dst.as_mut_slice())'
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            if tag in ("json","tokens","batch","snapshot","notice") and len(expected)>0:
+                # Every destination one byte or more too short is refused.
+                short=writer.replace('edit dst:dst.as_mut_slice()','edit dst:dst.as_mut_slice().take_mut(k)')
+                pre+=f'''for k in 0..<n:
+		if {short}!=KH_NO: return false
+	'''
+            if tag=="structure":
+                # Every shorter body either refuses or gives the same digest.
+                pre+=f'''var small: FixedArray[u8,64]=fixed_new()
+	for k in 0..<{len(data)//2+8}:
+		let r=kh_structure(p:,edit q:q.as_mut_slice(),edit tmp:body.as_mut_slice().take_mut(k),edit dst:small.as_mut_slice())
+		if r!=KH_NO and (r!=n or not gr_eq(a:small.as_slice().take(r),b:dst.as_slice().take(n))): return false
+	'''
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
         elif tag=="profile":
@@ -364,6 +424,24 @@ def replay(rows):
             pre=dst+scratch+f'let n=kh_map_error(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
+        elif tag=="style_bits":
+            # The f64 bits K stores at each setter request, against serde's.
+            pre=scratch.replace("1536","4096").replace("256","512")+f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	var at: u32=0
+	var budget=s.len
+	while status==7:
+		if budget==0: return false
+		budget-=1
+		let row=j[2]
+		if j[j[j[row+2]+3]]==4:
+			if at+8>exp.len: return false
+			if (as_u64(j[row+9])|(as_u64(j[row+10])<<32))!=exp.read_u64_le(at): return false
+			at+=8
+		status=kh_style_table(s:,reply:1,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
+	if status!=0: return false
+	"""
+            call="at"
+            value="exp.len"
         elif tag=="styles":
             pre=scratch+f'''let s={literal(data)}
 	var status=kh_style_table(s:,reply:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())
@@ -402,8 +480,18 @@ def replay(rows):
         elif tag=="units":
             call=f"kh_uses_units(p:{literal(data)},bits:0)"
         elif tag=="scan":
-            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
+            # Deeply nested tool faces need more than the usual scratch.
+            cells,size=(4096,512) if b'[[[[[[[[' in bytes.fromhex(data) else (1024,128)
+            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,{cells}]=fixed_new()\n\tvar d: FixedArray[u8,{size}]=fixed_new()\n\t'
             pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
+            raw=bytes.fromhex(data)
+            if b'":[[' in raw and b'[[[[[[[[' not in raw:
+                # A decoration table literal: every smaller scratch asks
+                # for more (all ones) or gives the same bits.
+                pre+=f'''for k in 0..<{min((cells-24)//12+1,size+1,len(raw))}:
+		let r=kh_uses(p:,edit j:j.as_mut_slice().take_mut(12*k+24),edit d:d.as_mut_slice().take_mut(k))
+		if r!=0xffffffffffffffff and r!=bits: return false
+	'''
             pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
             # A single tool with an empty object needs two bytes and four JSON cells.
             raw=bytes.fromhex(data)
@@ -429,6 +517,9 @@ def replay(rows):
             n=len(expected)//8
             ids=[int.from_bytes(bytes.fromhex(expected[j:j+8]),"little") for j in range(0,len(expected),8)]
             pre=f'let p={literal(data)}\n\tvar dst: FixedArray[u32,64]=fixed_new()\n\tif kh_panel_sites(p:,edit dst:dst.as_mut_slice())!={n}: return false\n\t'
+            # Exactly n slots hold the sites; one fewer is refused.
+            pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n}))!={n}: return false\n\t'
+            if n>0: pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n-1}))!=KH_NO: return false\n\t'
             for j,x in enumerate(ids):
                 pre+=f'if dst[{j}]!={x}: return false\n\t'
             pre+=f'if kh_bound_prop(p:,prop:21)!={str(int(value)>1).lower()}: return false\n\t'
@@ -454,6 +545,38 @@ def build_k():
     evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     return src
 
+def replay_k(rows,src):
+    # Everything that needs only the K and the committed Rust results:
+    # the three-arm suite, the refused mutations and the Wasm replay.
+    private=Path("oracle/private.lsrk").read_text()
+    for repro in sorted(Path('repro').glob('*.lsrk')):
+        private+='\n'+repro.read_text()
+    test_src=src+'\n'+Path('oracle/frame_check.lsrk').read_text()
+    suite=test_src+'\n'+replay(rows)+'\n'+private
+    names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
+    assert len(names)==len(rows)+len(re.findall(r"(?m)^pub fn test_kh_",private))
+    evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
+    evidence["private"]=len(names)-len(rows)
+    (work/"suite.lsrk").write_text(suite)
+    # Loaded hosts can pass the default five minutes (update 7).
+    result=run(laser,"test","suite.lsrk","--native-timeout-ms","3600000")
+    print(result,flush=True)
+    assert f"{len(names)}/{len(names)} passed" in result
+    evidence['three_arm']=len(names)
+    for labels,mutant in batches(test_src,rows,replay):
+        first=labels[0][0]
+        print('Checking mutations',first,'to',labels[-1][0],flush=True)
+        filename=f'mutants{first}.lsrk'
+        (work/filename).write_text(mutant)
+        out=run(laser,'test',filename,reject=True)
+        failed={int(n) for n in re.findall(r'FAIL test_kh_fault(\d+)_',out)}
+        missing=[(i,old) for i,old in labels if i not in failed]
+        if missing: raise ValueError(f'Surviving mutations {missing}')
+        evidence.setdefault("refused",[]).extend(old for _,old in labels)
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
+    evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
+    print(evidence['lean'],evidence['wasm'],flush=True)
+
 def check():
     assert rust and evidence['exact3']
     evidence["rustc"]=run("rustc","--version").strip()
@@ -471,33 +594,7 @@ def check():
         print(result)
         (work/"baseline.csv").write_text(result)
         return
-    private=Path("oracle/private.lsrk").read_text()
-    for repro in sorted(Path('repro').glob('*.lsrk')):
-        private+='\n'+repro.read_text()
-    test_src=src+'\n'+Path('oracle/frame_check.lsrk').read_text()
-    suite=test_src+'\n'+replay(rows)+'\n'+private
-    names=re.findall(r'(?m)^pub fn (test_kh_\w+)\(',suite)
-    assert len(names)==len(rows)+len(re.findall(r"(?m)^pub fn test_kh_",private))
-    evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
-    evidence["private"]=len(names)-len(rows)
-    (work/"suite.lsrk").write_text(suite)
-    result=run(laser,"test","suite.lsrk")
-    print(result,flush=True)
-    assert f"{len(names)}/{len(names)} passed" in result
-    evidence['three_arm']=len(names)
-    for labels,mutant in batches(test_src,rows,replay):
-        first=labels[0][0]
-        print('Checking mutations',first,'to',labels[-1][0],flush=True)
-        filename=f'mutants{first}.lsrk'
-        (work/filename).write_text(mutant)
-        out=run(laser,'test',filename,reject=True)
-        failed={int(n) for n in re.findall(r'FAIL test_kh_fault(\d+)_',out)}
-        missing=[(i,old) for i,old in labels if i not in failed]
-        if missing: raise ValueError(f'Surviving mutations {missing}')
-        evidence.setdefault("refused",[]).extend(old for _,old in labels)
-    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576',*[x for name in names for x in ('--wasm-export','laser_'+name)])
-    evidence['wasm']=int(run('node',str(root/'oracle/wasm.js'),str(len(names))))
-    print(evidence['lean'],evidence['wasm'],flush=True)
+    replay_k(rows,src)
     from integrate import integrate
     evidence["integration"]=integrate(rust,work,run)
     print(evidence["integration"],flush=True)
@@ -507,7 +604,9 @@ def check():
     assert library()==src
 if __name__=="__main__":
     if sys.argv[1:]==["k-only"]:
-        build_k()
+        # The committed Rust results stand in for a Rust tree.
+        rows=[line.split("\t") for line in Path("oracle/vectors.tsv").read_text().splitlines()]
+        replay_k(rows,build_k())
         (work/'k-only.json').write_text(json.dumps(evidence,indent=2)+'\n')
     else:
         try:

@@ -1,8 +1,128 @@
 # Engine host audit response
 
-## Round 2
+## Round 4
 
-The independent verdict was **verified with gaps**. The host source
+The reviewer confirmed the three engine rows with gaps. The source
+remains partial. The two test modules are replayed unchanged.
+
+### F1 · Base snapshot and peer refresh
+
+I reproduced `fields.lsrk must match base 007` with the previous
+vendor directory. The old bytes were current. The directory name
+check failed after snapshot publication. The build compares the
+entire ordered base set with the latest published bytes and reports
+each match. Edited and superseded files fail. All seven base files
+are from 007. I refreshed the peers at e8e8008207, including the
+current host stage, identity and shared ignored-value reader.
+
+### F2 and F3 · Sibling API
+
+These findings concern the API. Its check now challenges successful
+checkpoint and refusal results and detects original-frame recoveries.
+The engine check uses the unmodified API. The pair run installs both
+ports under separate native symbol prefixes.
+
+### F4 · Linker and mutation coverage
+
+The reviewer could not link the native baselines on Darwin 27 and
+lacked wasm-ld. I used Linux x86-64. All four builds are required.
+A version 2 test report must have the intended path, a complete entry
+and all test statuses. A timeout or compile error cannot stand in for
+a failed test.
+
+The seven proposed mutations E1 through E7 follow the inline scroll
+mutation in oracle/mutations.tsv. test_journal_transitions checks
+failed typing, the inclusive clock boundary, applied versus presented
+revisions, style replay, both reset values and the session match
+with different owner and session IDs. test_inline_scroll checks
+the stored spans, exact scalar bits and absence of an external slot.
+The installed probe also round-trips all four ScrollMotion variants
+through Journal and checks signed zero and a NaN payload by bits.
+This extra probe runs separately from the original Cargo test cases.
+
+K stores typed scroll entries inline. Reply still uses an opaque
+slot. The adapter supplies the journal allocation across invocations,
+holds the client and scene, performs OS calls and invokes captured
+callbacks. Private named K functions cannot store or move an arbitrary
+Rust closure. The generated owner still fails the Send bound.
+
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 189 cases on each of the four builds and rejected all 61
+directed changes. The generator matched one million inputs. All
+34 binding skips and 34 successful return changes were rejected.
+The engine and conformance suites passed 14 and 36 cases. Both
+adapters together passed 51 cases including the API reply limit.
+
+## Round 3
+
+The reviewer reproduced the engine answers and found a gap in
+evidence that the adapter uses them. The engine source remains
+partial. Rust still holds live resources and performs foreign calls.
+
+### F3 · One past the journal
+
+test_walk_previous_at_live_end allocates two rows and publishes
+only the first. A previous action on the first row succeeds. Both
+action codes 1 and 2 on the second row must refuse. Publishing the
+second row permits its action and preserves its high index word.
+This catches E6 without relying on a bounds trap.
+
+### F4 · Discarded native results
+
+oracle/observe.py changes the return of each required generated
+binding in a scratch build after the native call succeeds. The ABI
+status stays successful. A marker must show that an actual return
+changed. The exercising command must expose the difference through
+a public probe result, an assertion, a failed Rust test or an
+observed effect. No other binding changes in that run. Early-return
+checks still run separately.
+
+The public probe now prints the JournalReceipt disposition, a
+diagnostic ID and whether replay copied the contract before failing
+on a bad manifest. It also exercises a token edit. For se_checkpoint,
+se_directory and se_token, the reply can stay identical while the
+host work changes. The observer records the actual client checkpoint,
+directory read or token source read in a normal and a changed run.
+The two runs must differ on that effect.
+
+I also applied the reviewer's Rust recomputation of se_disposition
+to the scratch adapter. It kept the ordinary probe output but discarded
+the changed successful return. The observer failed with
+`('installed adapter ignored changed K answer', 'se_disposition')`.
+
+### Fresh samples
+
+I ran the following command on each local implementation file,
+substituting its basename for FILE.
+
+```sh
+kmutate FILE.lsrk --root . --run 'python3 -B oracle/replay.py' --seed 593 --max 3 --jobs 1 --timeout 200
+```
+
+The diagnostic.lsrk sample accepted a short preimage digest as a
+match. test_preimage_short_digest now compares loans of 15 and 16
+bytes and checks the refusal leaves the first byte alone. The final
+sample refused all 18 changes.
+
+See oracle/initial593.tsv for the superseded sample and
+oracle/review593.tsv for the final samples. A kmutate refusal may
+include a compiler failure. Each directed fault must fail a test.
+
+### Current verification
+
+The clean run with compiler 91ed8193 passed 187 cases per native
+build, Pilot and wasm32. All 53 directed changes failed tests.
+The installed host passed all 14 original and 36 conformance tests.
+The 34 early returns and 34 changed successful returns were all
+detected. The isolated probe caught 23 changes and the engine tests
+caught 11. The three host effect comparisons showed an extra client
+checkpoint read and the loss of directory and token source reads.
+
+## Round 2 history
+
+The round 2 verdict was **verified with gaps**. The host source
 remains partial. Rust owns live resources and the calls into the OS,
 session and scene, plus typed response matching and error conversion.
 Both original test modules remain replayed.

@@ -1,3 +1,4 @@
+import report
 import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ def run(*args, bad=False, panic=None):
     cmd = list(map(str,args))
     log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
     p = subprocess.run(cmd, text=True, capture_output=True)
+    if bad and cmd[:2]==[laser,"test"]: assert p.returncode==1, p.stderr[-800:]
     if (p.returncode != 0) != bad:
         print(log[-1],p.stdout[-1800:],p.stderr[-1800:])
         raise SystemExit(1)
@@ -37,6 +39,7 @@ def rust(name, *extra):
     run("rustc","--edition=2021","-O","-Clto=thin","-Ccodegen-units=1","-Cpanic=abort",*search,
         "--extern","exact_data_seam="+artifacts["exact_data_seam"],
         "--extern","serde_json="+artifacts["serde_json"],
+        "--extern","exact_num="+artifacts["exact_num"],
         "--extern","exact_plan="+artifacts["exact_plan"],
         f"oracle/{name}.rs","-o",d/name,*extra)
 
@@ -60,6 +63,7 @@ stack=["--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
 if sys.argv[1:] == ["k-only"]:
     run(laser,"build",lib,"--release","--lean","--target=wasm32",*stack,"-o",d/"seam.wasm")
     run(laser,"build",host,"--release","--lean","--target=native64","--static-lib",d/"host.a")
+    run(laser,"build",host,"--release","--lean","--target=wasm32",*stack,"-o",d/"host.wasm")
     check_pin()
     print("K-only Wasm and hosted archive built with",pin)
     sys.exit()
@@ -108,19 +112,23 @@ vectors=run(d/"vectors")
 native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_request_socket_error(", "seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
 lines=[x for x in vectors.splitlines() if x not in native_lines]
 source+="\n"+Path("oracle/tests.lsrk").read_text()
-from fault import render
-guards=Path("oracle/guards.lsrk").read_text()
+from fault import render,probes
+guards=Path("oracle/guards.lsrk").read_text()+"\n"+Path("oracle/audit_guards.lsrk").read_text()
 private=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",guards)]
-source+="\n"+guards
+encoding_probes,checks=probes(source,"encoding")
+private+=checks
+source+="\n"+guards+"\n"+encoding_probes
 tests=render(lines+private)
 replay=d/"replay.lsrk"
 replay.write_text(source+tests)
 native_replay=d/"native_replay.lsrk"
 native_guards=Path("oracle/native_guards.lsrk").read_text()
 private_host=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",native_guards)]
+plan_probes,checks=probes(native_source,"lib")
+private_host+=checks
 host_tests=render(native_lines+private_host)
-native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+native_guards+host_tests)
-result=json.loads(run(laser,"test",replay,"--json"))
+native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+native_guards+"\n"+plan_probes+host_tests)
+result=report.tests(run(laser,"test",replay,"--json"),replay)
 assert result["ok"] and result["passed"]==tests.count("pub fn test_") and len(result["arms"])==3
 print("Replay",len(lines),result)
 wasm=d/"replay.wasm"
@@ -130,9 +138,12 @@ assert n==tests.count("pub fn test_")
 j=json.loads(run(laser,"verify",host,"--lean","--target=native64","--json"))
 assert j["ok"] and j["lean_certify_ok"]
 proof["hosted"]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"],functions=j["total_fns"])
-hosted=json.loads(run(laser,"test",native_replay,"--target=native64","--json"))
+hosted=report.tests(run(laser,"test",native_replay,"--target=native64","--json"),native_replay)
 assert hosted["ok"] and hosted["passed"]==host_tests.count("pub fn test_")+2 and len(hosted["arms"])==3
 print("Hosted",len(native_lines),hosted)
+run(laser,"build",native_replay,"--release","--lean","--target=wasm32",*stack,"-o",d/"host.wasm")
+host_wasm=int(run("node","oracle/wasm.js",d/"host.wasm"))
+assert host_wasm==hosted["passed"],host_wasm
 (d/"native").mkdir(exist_ok=True)
 native_lib=d/"native/seam.lsrk"
 native_lib.write_text(native_source)
@@ -154,31 +165,54 @@ libraries={j["target"]["name"]:f for j in map(json.loads,messages.splitlines())
 args=["rustc","--edition=2021","-Awarnings","-L",d]
 for directory in sorted({str(Path(f).parent) for f in libraries.values()}):
     args.extend(["-L","dependency="+directory])
-for name in ("exact_data_seam","serde_json","exact_plan"):
+for name in ("exact_data_seam","serde_json","exact_plan","exact_num"):
     args.extend(["--extern",name+"="+libraries[name]])
-run(*args,"oracle/vectors.rs","-o",d/"overlay-vectors")
+run(*args,"--cfg","seam_overlay","oracle/vectors.rs","-o",d/"overlay-vectors")
 paired=run(d/"overlay-vectors")
 if paired!=vectors:
     (d/"overlay-vectors.txt").write_text(paired)
     raise SystemExit("Adapter mismatch. Compare $TMPDIR/vectors.txt with $TMPDIR/overlay-vectors.txt")
 print("Adapter matched",len(paired.splitlines()))
+entries=run(d/"vectors","entries")
+via_k=run(d/"overlay-vectors","entries")
+assert entries==via_k,(entries,via_k)
+assert 'declared ["' in entries
+controls={"seam_encoding_str":"field ","seam_grants_redacted":"redacted ",
+          "seam_grants_list":"declared ","seam_failure_parse":"failure "}
+for symbol,prefix in controls.items():
+    os.environ["SEAM_POISON"]=symbol
+    try:
+        changed=run(d/"overlay-vectors","entries")
+    finally:
+        del os.environ["SEAM_POISON"]
+    def rows(text):
+        return [x for x in text.splitlines() if x.startswith(prefix)]
+    assert rows(entries) and rows(entries)!=rows(changed),symbol+" does not affect the public answer"
+print("ABI controls",list(controls))
+scale={exe:run(d/exe,"scale").splitlines() for exe in ("vectors","overlay-vectors")}
+print("Scaling (ns)",scale)
 panics=["absent-request","absent-reply"]
 for exe in ["vectors","overlay-vectors"]:
     for case in panics:
         run(d/exe,case,bad=True,panic="a declared source")
 print("Stock and overlay panics",panics)
 assert len(set(bindings))==len(bindings)
-print("Observed K return inside",len(list(trace.iterdir())),"methods before extra dependents")
+print("Observed",len(list(trace.iterdir())),"ABI edges before extra dependents")
+import grammar
+grammar_rounds=grammar.compare(d,run,rust)
+assert grammar_rounds==1_000_000
+print("Public API generated rounds",grammar_rounds)
 import mutate
-refused=mutate.check(d,files,lines,render,run,laser,native_files,native_lines)
+refused=mutate.check(d,files,lines+private,render,run,laser,native_files,native_lines+private_host)
 print("Mutations refused",len(refused))
 check_pin()
 assert binary==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler=pin,compiler_source="K_PIN or LASER_PIN",
+    portable_library_sha256=hashlib.sha256(lib.read_bytes()).hexdigest(),
     binary_sha256=binary, rustc=rustc, aggregate_vectors=len(vectors.splitlines()),
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",installed=bindings,panics=panics,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(generated_rounds=generated,hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",installed=bindings,grammar_rounds=grammar_rounds,panics=panics,controls=controls,scale_ns=scale,entry_rows=len(entries.splitlines()),counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(portable=result,generated_rounds=generated,hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,host_wasm=host_wasm,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

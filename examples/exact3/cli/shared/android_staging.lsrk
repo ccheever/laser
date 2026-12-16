@@ -1,0 +1,54 @@
+// Request 5 establishes a private directory. The staged bytes remain
+// pinned until a terminal answer. Only request 8 may rename the package.
+pub record XcliAndroidStaging:
+	step: u32
+	release: bool
+	custom: bool
+	direct: bool
+	apple: bool
+	root: bool
+	staged: bool
+	published: bool
+
+pub fn xcli_android_stage(release,custom,direct,apple: bool) -> XcliAndroidStaging:
+	return XcliAndroidStaging(step: 1,release:,custom:,direct:,apple:,root: false,staged: false,published: false)
+
+pub fn xcli_android_package(bytes: Slice[u8]) -> bool:
+	return bytes.len>=4 and bytes.eq_at(0,b"PK\x03\x04")
+
+// 0 negative or I/O failure, 1 success, 2 builder exit failure.
+// Replies do not retain the input bytes, including on failed validation.
+pub fn xcli_android_advance(edit s: XcliAndroidStaging,reply: u32,bytes: Slice[u8]) -> bool:
+	requires s.step>=1 and s.step<=8
+	if reply>2 or (reply==2 and s.step!=6): return false
+	if s.step==1:
+		if reply==0: s.step=10
+		else if not s.direct: s.step=11
+		else if s.apple: s.step=12
+		else: s.step=2
+	else if s.step==2:
+		s.root=reply==1
+		s.step=3
+	else if s.step==3:
+		if reply==0: s.step=13
+		else: s.step=4
+	else if s.step==4:
+		if reply==0: s.step=14
+		else: s.step=5
+	else if s.step==5:
+		s.staged=reply==1
+		if s.staged: s.step=6
+		else: s.step=15
+	else if s.step==6:
+		if reply==0: s.step=16
+		else if reply==2: s.step=17
+		else: s.step=7
+	else if s.step==7:
+		if reply==0: s.step=18
+		else if not xcli_android_package(bytes:): s.step=19
+		else: s.step=8
+	else:
+		s.published=reply==1
+		if s.published: s.step=9
+		else: s.step=20
+	return true

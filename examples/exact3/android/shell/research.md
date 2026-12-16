@@ -162,7 +162,7 @@ nine. With an installed JDK, the stock shell binaries passed 186, 26
 and 30. The dependent binaries passed 19, 44, 3, 4 and 10. Zero-test
 binaries are excluded from those totals.
 
-The corpus has 22 harvested groups and 32 private groups. The latter
+The corpus has 23 harvested groups and 36 private groups. The latter
 include malformed loans, callback sequencing, counter saturation and
 the full-capacity boundaries. The generated native comparison uses
 one million inputs each for keyboard, world keys, joystick axes, motion
@@ -172,9 +172,9 @@ typed as Box<str> do not enter a separate text parser. Rust and K agree
 on repeated takes and oversized tail returns with debug assertions
 enabled and disabled, including the queue state after catching a panic.
 
-The gate injects 126 directed changes. A separate ledger covers 757
-kmutate changes in 19 local files. It samples 40 per file except clock,
-which has 37 candidates. The 11 survivors are equivalent and justified
+The gate injects 153 directed changes. A separate ledger covers 837
+kmutate changes in 21 local files. It samples 40 per file except clock,
+which has 37 candidates. The 15 survivors are equivalent and justified
 individually in mutation-survivors.tsv. The two sets overlap. The
 default gate and audit mode rerun the samples on copies with the
 committed corpus and require the recorded edits and verdicts to match.
@@ -354,3 +354,155 @@ each of four targets. Stock and mixed suites matched on 242 shell and
 The [nine paired samples](oracle/bench-debug.csv) agreed on all checksums.
 Median time per million wall translations was 0.396 ms in Rust and
 0.834 ms through K. The measurement excludes formatting.
+
+## Third review on compiler 335a4d45
+
+The original check accepted a clock that called K and then recomputed
+the offset or wall timestamp in Rust. It also accepted swapped messages
+for multiplication and addition overflow. I reproduced all three before
+changing the gate. A separate invocation now changes six completed binding
+results. It checks the affected clock fields, returned values, registration
+codes, union fields and panic payloads. All three seeded adapters failed
+integration afterward. Two further substitutions of Rust values for the
+timestamp word and registration result also failed. These controls
+establish propagation for the tested outputs. The other traces record
+execution. See the [round 3 response](AUDIT-RESPONSE.md).
+
+The first clean rerun covered those fixes alone. The next change used
+private function parameters for selecting active and retired window
+pins. The mutation runner had to retain a named function passed as an
+argument even when the caller never invoked that function directly.
+K now stores pending moves as two banks of six-word rows. The lower
+bank has the newest sample and the upper bank keeps an excursion.
+A 64-bit occupancy mask distinguishes every slot, including slot 63.
+Reading slot 64 must refuse before shifting. A mutation allowing it
+survived with an empty bank. Setting bit zero before that read exposed
+the invalid access on the next run. The four new equivalent mutations
+compare equal lengths when selecting one of two identical byte or
+haptic limits.
+
+K also records held samples, removal times, applied lifecycle rows and
+thermal readings. Contact and move storage use 1,560 and 3,080 bytes
+respectively, excluding links and host pins. The queue stores raw float
+bits. The host still supplies shared record identity across snapshots.
+For text, the 65,536-byte admission bound does not constrain a malformed
+return. The stock comparison includes a returned string with a four-byte
+scalar crossing the first loan boundary. UTF-8 is checked on the whole
+drained payload. The mixed path allocates a separate byte buffer on
+admission, so it can transiently hold both copies of a string.
+
+The JNI and worker changes carry both portable probes and host limits.
+The Rust harvester extracts the original guards for registration, post
+and event handles and haptic limits. It also reads the four exact Java
+refusal messages. The live JVM exercises field reads and weak Activity
+status delivery. The additional thermal fixture uses real threads and
+mock NDK operations. Android method registration, NDK pointer lifetime,
+Linux file descriptors and the SIGPIPE mask still need native runs.
+The module facade contains only cfg attributes, declarations and
+reexports. The gate compares it before the extra Darwin fixture expands
+the thermal cfg in scratch.
+
+A clean archive of 0732ba2a9 passed the K-only, default and benchmark
+commands on Darwin arm64. The [gate record](evidence.json) reports
+470 Lean approvals, 518 residual sites and 510 emitted checks. Each of
+the four targets passed 59 replay groups. Five million generated
+comparisons matched. All 153 directed faults were refused, and the
+837 sampled edits yielded 822 refusals and 15 equivalences. The shell
+and dependent suites matched Rust on 242 and 80 tests respectively,
+reaching 126 required bindings. The thermal run passed 30 additional
+tests. All 96 archived file hashes were unchanged.
+
+The [nine clock runs](oracle/bench-u6.csv) have identical checksums.
+Median time per million translations was 0.392 ms in Rust and 0.818 ms
+through K. The Rust and K carriers each occupy 16 bytes. Neither loop
+allocates. This measures the cost of wall translation alone.
+
+## Update 7 on compiler 3214567e49
+
+The pre-change archive at 03cc742837 ran K-only replay, the full
+comparison and the clock benchmark. For that baseline the scratch driver
+read the 335a4d45 mutation ledger as instructed. It retained the pin and
+did not rerun the old sample. Before and after hashes matched for all 97
+archived crate files.
+
+### Shared records and host ownership
+
+The binding generator now supplies seven layouts from [schema.lsrk](schema.lsrk).
+Each consumer imports the records it names. The driver joins those
+imports once for the library and computes the subset used in a replay.
+The compiler reported no mutation sites in the declaration-only schema.
+
+* AshFrame keeps focus, deferred loss, the first delayed save and
+  overflow together. AshInbox keeps closure, loss flags and the latest
+  thermal revision and payload. The lifecycle tests can still seed those
+  fields. The applied-edge tests compare pointer identity across clones,
+  so the host keeps immutable pins.
+* AshAnchor stores projected coordinates after the original f32 divide.
+  AshEvent contains the accepted variant and exact payload bits.
+  The host retains shared rows and sealed movement runs. AshTransfer
+  advances the UTF-8 cursor. K rebases wrapped slots and stamps when
+  an invalid oversized return grows the backing array.
+* AshSurface retains the last accepted size and inset observation.
+  K visits the staged and live slots in order. AshRelease pairs each
+  owner slot with its receipt position. The host still moves the actual
+  window and runs its destructor. The publication helper keeps its
+  captured closure, ArcSwap operations and arbitrary result type.
+* K now gates haptic transfers, orders Activity close and listener
+  delivery, accumulates motion replies and renders descriptor paths.
+  The physical Android interfaces and Linux descriptor operations
+  remain outside the verified host configuration.
+
+### Differential and bypass checks
+
+The stream probe drives the original input module and the same mixed
+body used by Cargo. A million operations include 46,747 claims. Each
+step compares the admission result, queue length and drained records
+in order. A separate million calls compare the public distance predicate.
+The motion probe now compares float words in each submitted variant.
+The generators include negative zero, both infinities, NaN and a
+subnormal for each coordinate, density and axis value.
+
+The JNI probe supplies deterministic host completions to the original
+source files and the actual mixed adapters. It compares one million
+extent changes, one million inset reports and one million status
+deliveries. Calls, error exits, exception classes, exact text and the
+forwarded density bits are observable. The crate's original live JVM
+tests also run. This evidence raises view_reports.rs and status.rs
+to complete at their existing rung. JNI still performs the operations
+and owns its handles.
+
+Returning the stock answer for just one report exposed a gap in the
+first bypass probe. Another caller of the shared formatter could fail
+first. Each altered result now has to fail in the intended entry.
+The probes perturb four input results and five JNI caller and binding
+pairs. The control returning the stock answer produced no mismatch in
+each isolated case, which the gate rejects.
+
+The first archive failed while injecting the window-focus edit. Moving
+the schema import had removed the exact fragment that the driver tried
+to replace. The driver now requires a unique match and a changed replay
+before it runs a negative test. An isolated replay also accepted a copied
+anchor coordinate. Two asymmetric vectors now detect either axis swap.
+All 183 directed edits failed in the subsequent run. The directed and
+sampled fault sets overlap.
+
+### Clean archive on 3214567e49
+
+The [gate record](evidence.json) covers 4790ae79d1 on Darwin arm64.
+All 118 archived files had the same hash after the run. Lean approved
+536 sites with 536 residual sites and 528 emitted checks. Each of the
+four targets passed 73 groups. The 242 shell tests and 80 dependent
+tests matched by name with 133 required bindings. All 30 thermal
+doubles passed. Both post contract configurations passed. The ten
+million generated comparisons include one distance decision per queue
+iteration and three JNI calls per generated seed.
+
+The new sweep refused 397 of 399 edits across 14 modules. One survivor
+adds an unused local array cell. The other formats a widened nonnegative
+descriptor as signed. The verified old ledger contributes 822 refusals
+and 15 equivalent edits across 21 unchanged modules on 335a4d45.
+The compiler pin for each module appears in the gate record.
+
+All [nine clock samples](oracle/bench-u7.csv) agreed on the checksum.
+Median time per million calls was 0.438 ms for Rust and 0.905 ms through
+K. Both carriers occupy 16 bytes and neither loop allocates.

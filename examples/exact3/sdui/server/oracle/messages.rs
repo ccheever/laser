@@ -1,5 +1,92 @@
 use exact_sdui_server::{dry_run_widget, JsonlCompiler, JsonlDiagnostic};
 fn messages() {
+    for (i, (raw, key, prefix)) in [
+        (
+            r#"{"op":"series","id":"s","from":"cat","to":1,"x":2,"y":3}"#,
+            "from",
+            "invalid formula in 'from': ",
+        ),
+        (
+            r#"{"op":"patch","calcs":{"dog":"bad"}}"#,
+            "dog",
+            "invalid formula for calc 'dog': ",
+        ),
+        (
+            r#"{"op":"node","kind":"text","text":"{bad"}"#,
+            "text",
+            "invalid interpolation in 'text': ",
+        ),
+        (
+            r#"{"op":"node","kind":"text","when":"bad"}"#,
+            "when",
+            "invalid visibility formula in 'when': ",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        let mut fresh = JsonlCompiler::new();
+        fresh
+            .feed_line_checked(r#"{"op":"cell","id":"car","value":2}"#)
+            .unwrap();
+        let d = if i == 1 {
+            c.feed_line_checked(raw)
+        } else {
+            fresh.feed_line_checked(raw)
+        }
+        .unwrap_err();
+        let cause = d.message.strip_prefix(prefix).unwrap();
+        let mut hint = ((cause.len() + 4) as u32).to_le_bytes().to_vec();
+        hint.extend(cause.as_bytes());
+        let fix = d.fix.as_deref().unwrap_or("");
+        hint.extend(fix.as_bytes());
+        let b = |s: &str| bytes(s.as_bytes());
+        test("seriesmsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",80+i,b(&d.op),b(key),bytes(&hint),b(&d.code),b(&d.field),b(&d.message),b(fix)));
+    }
+    for i in 0..8 {
+        let mut doc = serde_json::json!({"op":"series","id":"s","from":0,"to":1,"x":2,"y":3});
+        let field = ["from", "to", "x", "y"][i % 4];
+        if i < 4 {
+            doc.as_object_mut().unwrap().remove(field);
+        } else {
+            doc[field] = serde_json::Value::Null;
+        }
+        let d = JsonlCompiler::new()
+            .feed_line_checked(&doc.to_string())
+            .unwrap_err();
+        let b = |s: &str| bytes(s.as_bytes());
+        assert!(d.fix.is_none());
+        let status = if i == 0 { 11 } else { 84 + i };
+        test("seriesfield",i,format!("ss_check_message(status: {status},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",b(&d.op),b(""),b(""),b(&d.code),b(&d.field),b(&d.message),b("")));
+    }
+    for (i, (field, value, key)) in [
+        ("surfac", "0", "surfac"),
+        ("tone", "true", "tone"),
+        ("surface", r#""crd""#, "crd"),
+        ("tone", r#""mutd""#, "mutd"),
+        ("emphasis", r#""captio""#, "captio"),
+        ("padding", r#""xss""#, "xss"),
+        ("gap", r#""tiny""#, "tiny"),
+        ("align", r#""lft""#, "lft"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let line = format!(r#"{{"op":"node","kind":"text","style":{{"{field}":{value}}}}}"#);
+        let d = JsonlCompiler::new().feed_line_checked(&line).unwrap_err();
+        let b = |s: &str| bytes(s.as_bytes());
+        let fix = b(d.fix.as_deref().unwrap_or(""));
+        test("stylemsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",70+i,b(&d.op),b(key),fix,b(&d.code),b(&d.field),b(&d.message),fix));
+    }
     for (i, (line, code, op, key, msg, fix)) in [
         (0, "", "", "", "", None),
         (
@@ -84,5 +171,43 @@ fn messages() {
             ""
         };
         test("message",i,format!("ss_check_message(status: {status},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",b(&d.op),b(key),b(hint),b(&d.code),b(&d.field),b(&d.message),b(repair)));
+    }
+    for (i, (raw, key)) in [
+        (r#"{"op":"patch","cells":[]}"#, ""),
+        (r#"{"op":"patch","calcs":0}"#, ""),
+        (r#"{"op":"patch","nodes":false}"#, ""),
+        (r#"{"op":"patch","cells":{"cat":1}}"#, "cat"),
+        (r#"{"op":"patch","calcs":{"do":1}}"#, "do"),
+        (r#"{"op":"patch","nodes":{"αβ":{}}}"#, "αβ"),
+        (r#"{"op":"patch","cells":{"car":false}}"#, "car"),
+        (r#"{"op":"patch","calcs":{"dog":1}}"#, "dog"),
+        (r#"{"op":"patch","nodes":{"α":"bad"}}"#, "α"),
+        (r#"{"op":"patch","nodes":{"α":{"tetx":"hi"}}}"#, "tetx"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut c = JsonlCompiler::new();
+        for line in [
+            r#"{"op":"init","id":"w"}"#,
+            r#"{"op":"cell","id":"car","value":2}"#,
+            r#"{"op":"calc","id":"dog","expr":"car+1"}"#,
+            r#"{"op":"node","id":"α","kind":"text","text":"{dog}"}"#,
+            r#"{"op":"done"}"#,
+        ] {
+            c.feed_line_checked(line).unwrap();
+        }
+        let d = c.feed_line_checked(raw).unwrap_err();
+        let mut hint = Vec::new();
+        if i == 9 {
+            hint.extend(2u32.to_le_bytes());
+            hint.extend("α".as_bytes());
+        }
+        let fix = d.fix.as_deref().unwrap_or("");
+        if i != 6 {
+            hint.extend(fix.as_bytes());
+        }
+        let b = |s: &str| bytes(s.as_bytes());
+        test("patchmsg",i,format!("ss_check_message(status: {},op: {},key: {},hint: {},code: {},field: {},msg: {},repair: {})",60+i,b(&d.op),b(key),bytes(&hint),b(&d.code),b(&d.field),b(&d.message),b(fix)));
     }
 }

@@ -8,6 +8,7 @@ vectors=Path("oracle/vectors.txt").read_text()
 window, edges=Path("oracle/boundaries.lsrk").read_text().split("\n",1)
 assert vectors.startswith(window+"\n")
 joined+="\n"+vectors+"\n"+edges
+joined+="\n"+Path("oracle/mutation_cases.lsrk").read_text()
 joined=re.sub(r"^(?:@export_abi|from .*)\n","",joined,flags=re.M)
 matches=list(re.finditer(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",joined,re.M))
 parts={}
@@ -16,7 +17,7 @@ for i,m in enumerate(matches):
     parts[m[1]]=joined[m.start():matches[i+1].start() if i+1<len(matches) else None]
 prefix={
   "errors":("missing_","typed_error","message_content","provider"),
-  "cache":("fifo",),
+  "cache":("fifo","order_1","order_8"),
   "blob":("magic","provider"),
   "trie":("bad_index",),
   "types":("fifo",)

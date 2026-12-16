@@ -1,0 +1,5 @@
+from "types.lsrk" import ClLowering
+
+// Plan publication needs the builder that belongs to this lowerer.
+fn builder(sink: ClLowering) -> u32:
+  return sink.l.b

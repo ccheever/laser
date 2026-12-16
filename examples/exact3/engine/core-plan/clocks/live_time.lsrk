@@ -4,7 +4,7 @@
 const CP_CLOCKS_BYTES: u32=320
 const CP_CLOCKS_WORDS: u32=13
 
-// Context identity compares epoch and offset by bits, then the original
+// Context identity compares epoch and offset by Display identity, then the original
 // slash-delimited strings. This preserves even ambiguous slash boundaries.
 @export_abi
 pub fn cp_time_context(defaults: bool, epoch, offset: u64, locale, zone: Slice[u8], edit meta: Slice[u64], edit text: Slice[u8]) -> u32:
@@ -27,10 +27,44 @@ pub fn cp_time_context(defaults: bool, epoch, offset: u64, locale, zone: Slice[u
 	meta[3]=num_bytes(edit dst: text, pos: p+1, s: zone)
 	return 0
 
+fn cp_clocks_changed(x, y: u64) -> bool:
+	if x==y: return false
+	let a=f64_from_bits(x)
+	let b=f64_from_bits(y)
+	return a==a or b==b
+
 @export_abi
 pub fn cp_clocks_context_changed(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
 	if a.len!=4 or b.len!=4: return true
-	return a[0]!=b[0] or a[1]!=b[1] or left.len!=right.len or not left.eq_at(0, right)
+	return cp_clocks_changed(x: a[0], y: b[0]) or cp_clocks_changed(x: a[1], y: b[1]) or left.len!=right.len or not left.eq_at(0, right)
+
+// A reservation key ends with /offset/epoch/shape. Its prefix test
+// can succeed even on context change when locale/zone contains slashes.
+// Render the numeric suffixes only on that uncommon shortening path.
+fn cp_clocks_suffix(meta: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	dst[0]=47
+	let off=as_u32(base_display(bits: meta[1], single: false, json: false, edit dst: dst.tail_mut(1)))
+	dst[1+off]=47
+	let epoch=as_u32(base_display(bits: meta[0], single: false, json: false, edit dst: dst.tail_mut(off+2)))
+	dst[2+off+epoch]=47
+	return 3+off+epoch
+
+fn cp_clocks_prefix(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
+	facets fuel
+	if left.len<=right.len or not left.eq_at(0, right): return false
+	let tail=left.tail(right.len)
+	if tail[0]!=47: return false
+	var old: FixedArray[u8, 704]=fixed_new()
+	var new: FixedArray[u8, 704]=fixed_new()
+	let n=cp_clocks_suffix(meta: a, edit dst: old.as_mut_slice())
+	let m=cp_clocks_suffix(meta: b, edit dst: new.as_mut_slice())
+	for i in 0..<m:
+		if i<tail.len:
+			if new[i]!=tail[i]: return false
+		else:
+			if i-tail.len>=n or new[i]!=old[i-tail.len]: return false
+	return true
 
 // rows[0] counts slots. A row is id, tag, datetime present, datetime bits,
 // format, dirty, due present, due bits, text length, reserve length,
@@ -66,11 +100,129 @@ fn cp_clocks_copy_slot(edit rows: Slice[u64], edit bytes: Slice[u8], src, dst: u
 		bytes[dst*CP_CLOCKS_BYTES+j]=bytes[src*CP_CLOCKS_BYTES+j]
 	return true
 
-fn cp_clocks_erase(edit rows: Slice[u64], edit bytes: Slice[u8], index: u32) -> bool:
+// Mutable slots are dense. A digital search tree consumes one bit of
+// the id per edge, so even adversarial ids need at most 64 edges.
+// Offsets 48 and 52 in the display padding hold one-based child links.
+// Byte 60 of slot zero holds the root. A committed snapshot has no index.
+fn cp_clocks_put(edit bytes: Slice[u8], pos, value: u32) -> bool:
+	bytes[pos]=as_u8(value)
+	bytes[pos+1]=as_u8(value>>8)
+	bytes[pos+2]=as_u8(value>>16)
+	bytes[pos+3]=as_u8(value>>24)
+	return true
+
+fn cp_clocks_link(rows: Slice[u64], bytes: Slice[u8], id: u64) -> u32:
+	var link: u32=60
+	var bits=id
+	for i in 0..<65:
+		let node=bytes.read_u32_le(link)
+		if node==0: return link
+		if as_u64(node)>rows[0]: return 0
+		if rows[1+(node-1)*CP_CLOCKS_WORDS]==id: return link
+		link=(node-1)*CP_CLOCKS_BYTES+48+4*as_u32(bits&1)
+		bits=bits>>1
+	return 0
+
+fn cp_clocks_attach(edit bytes: Slice[u8], link, index: u32) -> bool:
+	let at=index*CP_CLOCKS_BYTES+48
+	let _=cp_clocks_put(edit bytes:, pos: at, value: 0)
+	let _=cp_clocks_put(edit bytes:, pos: at+4, value: 0)
+	return cp_clocks_put(edit bytes:, pos: link, value: index+1)
+
+fn cp_clocks_index(rows: Slice[u64], edit bytes: Slice[u8]) -> bool:
+	if rows[0]==0: return cp_clocks_put(edit bytes:, pos: 60, value: 0)
+	if bytes.read_u32_le(60)!=0: return true
 	let n=as_u32(rows[0])
-	for j in index+1..<n:
-		let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: j, dst: j-1)
+	for i in 0..<n:
+		let link=cp_clocks_link(rows:, bytes:, id: rows[1+i*CP_CLOCKS_WORDS])
+		if link==0 or bytes.read_u32_le(link)!=0: return false
+		let _=cp_clocks_attach(edit bytes:, link:, index: i)
+	return true
+
+// Detach a descendant leaf, promote it to the removed node's position,
+// then move the last physical row into the hole and repair its incoming link.
+fn cp_clocks_erase(edit rows: Slice[u64], edit bytes: Slice[u8], index: u32) -> bool:
+	if not cp_clocks_index(rows:, edit bytes:): return false
+	let link=cp_clocks_link(rows:, bytes:, id: rows[1+index*CP_CLOCKS_WORDS])
+	if link==0 or bytes.read_u32_le(link)!=index+1: return false
+	var edge=link
+	var leaf=index+1
+	for i in 0..<65:
+		let at=(leaf-1)*CP_CLOCKS_BYTES+48
+		var child=at
+		if bytes.read_u32_le(child)==0: child=at+4
+		let next=bytes.read_u32_le(child)
+		if next==0: break
+		if as_u64(next)>rows[0] or i==64: return false
+		edge=child
+		leaf=next
+	let _=cp_clocks_put(edit bytes:, pos: edge, value: 0)
+	if edge!=link:
+		for i in 0..<8:
+			bytes[(leaf-1)*CP_CLOCKS_BYTES+48+i]=bytes[index*CP_CLOCKS_BYTES+48+i]
+		let _=cp_clocks_put(edit bytes:, pos: link, value: leaf)
+	let last=as_u32(rows[0])-1
+	if index!=last:
+		let incoming=cp_clocks_link(rows:, bytes:, id: rows[1+last*CP_CLOCKS_WORDS])
+		if incoming==0 or bytes.read_u32_le(incoming)!=last+1: return false
+		let _=cp_clocks_put(edit bytes:, pos: incoming, value: index+1)
+		let root=bytes.read_u32_le(60)
+		let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: last, dst: index)
+		let _=cp_clocks_put(edit bytes:, pos: 60, value: root)
 	rows[0]=rows[0]-1
+	return true
+
+// Publish in SlotId order once per turn. Stable byte passes sort the
+// generation first, then the 16-bit slot. Only indices move until the
+// final permutation. The two link fields now serve as index buffers.
+fn cp_clocks_order_slots(edit rows: Slice[u64], edit bytes: Slice[u8]) -> bool:
+	facets fuel
+	let n=as_u32(rows[0])
+	if n==0: return true
+	let _=cp_clocks_put(edit bytes:, pos: 60, value: 0)
+	var sorted=true
+	for i in 1..<n:
+		let p=1+i*CP_CLOCKS_WORDS
+		if cp_clocks_before(a: rows[p], b: rows[p-CP_CLOCKS_WORDS]):
+			sorted=false
+			break
+	if sorted: return true
+	for i in 0..<n:
+		let _=cp_clocks_put(edit bytes:, pos: i*CP_CLOCKS_BYTES+48, value: i)
+	var counts: FixedArray[u32, 256]=fixed_new()
+	for pass in 0..<6:
+		let src=48+4*(pass%2)
+		let dst=100-src
+		let shift=(32+pass*8)%64
+		for i in 0..<256: counts[i]=0
+		for i in 0..<n:
+			let digit=as_u32(rows[1+i*CP_CLOCKS_WORDS]>>shift)&255
+			counts[digit]=counts[digit]+1
+		var total: u32=0
+		for i in 0..<256:
+			let size=counts[i]
+			counts[i]=total
+			total+=size
+		for i in 0..<n:
+			let index=bytes.read_u32_le(i*CP_CLOCKS_BYTES+src)
+			let digit=as_u32(rows[1+index*CP_CLOCKS_WORDS]>>shift)&255
+			let _=cp_clocks_put(edit bytes:, pos: counts[digit]*CP_CLOCKS_BYTES+dst, value: index)
+			counts[digit]=counts[digit]+1
+	for i in 0..<n:
+		let index=bytes.read_u32_le(i*CP_CLOCKS_BYTES+48)
+		let _=cp_clocks_put(edit bytes:, pos: index*CP_CLOCKS_BYTES+52, value: i)
+	for i in 0..<n:
+		while true:
+			let j=bytes.read_u32_le(i*CP_CLOCKS_BYTES+52)
+			if i==j: break
+			for r in 0..<CP_CLOCKS_WORDS:
+				let word=rows[1+i*CP_CLOCKS_WORDS+r]
+				rows[1+i*CP_CLOCKS_WORDS+r]=rows[1+j*CP_CLOCKS_WORDS+r]
+				rows[1+j*CP_CLOCKS_WORDS+r]=word
+			for r in 0..<CP_CLOCKS_BYTES:
+				let byte=bytes[i*CP_CLOCKS_BYTES+r]
+				bytes[i*CP_CLOCKS_BYTES+r]=bytes[j*CP_CLOCKS_BYTES+r]
+				bytes[j*CP_CLOCKS_BYTES+r]=byte
 	return true
 
 @export_abi
@@ -82,6 +234,8 @@ pub fn cp_live_times_begin(old: Slice[u64], data: Slice[u8], edit rows: Slice[u6
 	let size=n*CP_CLOCKS_BYTES
 	for i in 0..<count: rows[i]=old[i]
 	for j in 0..<size: bytes[j]=data[j]
+	if size>0:
+		let _=cp_clocks_put(edit bytes:, pos: 60, value: 0)
 	return 0
 
 // TimeWrite in source order. The session also sends Removed for slots
@@ -91,13 +245,21 @@ pub fn cp_live_times_write(edit rows: Slice[u64], edit bytes: Slice[u8], id: u64
 	facets fuel
 	if not cp_clocks_store(rows:, bytes:) or op>3 or as_u32(id)>=65536: return 1
 	if base_validate(text)!=as_u64(text.len): return 2
-	let idx=cp_clocks_find(rows:, id:)
 	let n=as_u32(rows[0])
+	if cp_clocks_capacity(rows)==0:
+		if op==3 or not present or (op==0 and (text.len!=4 or not text.eq_at(0, b"time"))): return 0
+		return 1
+	if not cp_clocks_index(rows:, edit bytes:): return 2
+	let link=cp_clocks_link(rows:, bytes:, id:)
+	if link==0: return 2
+	let node=bytes.read_u32_le(link)
+	var idx=n
+	if node!=0: idx=node-1
 	let p=1+idx*CP_CLOCKS_WORDS
 	let found=idx<n and rows[p]==id
 	if op==3:
 		if found:
-			let _=cp_clocks_erase(edit rows:, edit bytes:, index: idx)
+			if not cp_clocks_erase(edit rows:, edit bytes:, index: idx): return 2
 		return 0
 	var value: u64=0
 	if present:
@@ -109,10 +271,7 @@ pub fn cp_live_times_write(edit rows: Slice[u64], edit bytes: Slice[u8], id: u64
 	if not found:
 		if value==0: return 0
 		if n>=cp_clocks_capacity(rows): return 1
-		var j=n
-		while j>idx:
-			let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: j-1, dst: j)
-			j=j-1
+		let _=cp_clocks_attach(edit bytes:, link:, index: idx)
 		for i in 0..<CP_CLOCKS_WORDS: rows[p+i]=0
 		rows[p]=id
 		rows[0]=rows[0]+1
@@ -135,7 +294,7 @@ pub fn cp_live_times_due(rows: Slice[u64], edit due: Slice[u64]) -> bool:
 		if rows[p+6]!=1: continue
 		let t=f64_from_bits(rows[p+7])
 		let best=f64_from_bits(due[0])
-		if not seen or best!=best or t<best: due[0]=rows[p+7]
+		if not seen or best!=best or t<best or (t==0.0 and best==0.0 and rows[p+7]>due[0]): due[0]=rows[p+7]
 		seen=true
 	return seen
 
@@ -167,10 +326,10 @@ fn cp_clocks_replace(edit bytes: Slice[u8], start: u32, length: u64, fresh: Slic
 	for j in 0..<fresh.len: bytes[start+j]=fresh[j]
 	return true
 
-fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], index: u32, at, now, offset: f64, changed: bool) -> u32:
+fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], index: u32, at, now, offset: f64, changed, prefix, checked: bool) -> u32:
 	let p=1+index*CP_CLOCKS_WORDS
 	let start=index*CP_CLOCKS_BYTES
-	if not changed and rows[p+5]==0 and (rows[p+6]==0 or f64_from_bits(rows[p+7])>at): return 0
+	if not changed and rows[p+5]==0 and (rows[p+6]==0 or not (f64_from_bits(rows[p+7])<=at)): return 0
 	rows[p+5]=0
 	rows[p+6]=0
 	let dt=f64_from_bits(rows[p+3])
@@ -181,6 +340,9 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 	var text: FixedArray[u8, 64]=fixed_new()
 	var n: u64=0
 	if rows[p+2]==1 and cp_clocks_instant(dt) and fmt<=10:
+		if checked:
+			let status=cp_clocks_overflow(dt:, now: shown, offset:, fmt:)
+			if status!=0: return status
 		n=cp_clocks_english(edit dst: text.as_mut_slice(), dt:, now: shown, offset:, fmt:)
 	if n==0:
 		rows[p+12]=0
@@ -188,10 +350,11 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 			rows[p+9]=0
 			let _=cp_clocks_emit(edit effects:, id: rows[p], op: 1, index:)
 	else:
-		let reset=changed or rows[p+11]!=rows[p+3] or rows[p+12]!=as_u64(fmt)
+		let reset=(changed and not prefix) or rows[p+11]!=rows[p+3] or rows[p+12]!=as_u64(fmt)
 		let shape=as_u64(cp_clocks_shape(cp_clocks_seconds(delta: dt-shown, fmt:)))
-		if reset or (fmt==2 and shape>rows[p+10]):
-			rows[p+10]=shape
+		let grows=fmt==2 and shape>rows[p+10]
+		if reset or grows: rows[p+10]=shape
+		if changed or reset or grows:
 			rows[p+11]=rows[p+3]
 			rows[p+12]=as_u64(fmt)
 			var model: FixedArray[u8, 256]=fixed_new()
@@ -206,7 +369,7 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 		if fmt==2 or (fmt==3 and dt>now):
 			rows[p+6]=1
 			rows[p+7]=f64_to_bits(at+1000.0-cp_clocks_mod(x: now-dt, y: 1000.0))
-	if n>64: return 1
+	if n>48: return 1
 	if cp_clocks_replace(edit bytes:, start:, length: rows[p+8], fresh: text.as_slice().take(as_u32(n))):
 		rows[p+8]=n
 		var op: u64=3
@@ -214,11 +377,11 @@ fn cp_clocks_tick(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Sl
 		let _=cp_clocks_emit(edit effects:, id: rows[p], op:, index:)
 	return 0
 
-@export_abi
-pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed: bool) -> u32:
+fn cp_clocks_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed, prefix, checked: bool) -> u32:
 	facets fuel
 	if not cp_clocks_store(rows:, bytes:) or effects.len==0: return 1
 	if rows[0]>as_u64((effects.len-1)/6): return 1
+	if not cp_clocks_order_slots(edit rows:, edit bytes:): return 2
 	effects[0]=0
 	let n=as_u32(rows[0])
 	var kept: u32=0
@@ -231,11 +394,13 @@ pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit ef
 		if kept!=i:
 			let _=cp_clocks_copy_slot(edit rows:, edit bytes:, src: i, dst: kept)
 		kept+=1
+	if kept>0:
+		let _=cp_clocks_put(edit bytes:, pos: 60, value: 0)
 	rows[0]=as_u64(kept)
 	let now=epoch+at
 	let end=kept
 	for j in 0..<end:
-		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:)
+		let status=cp_clocks_tick(edit rows:, edit bytes:, edit effects:, index: j, at:, now:, offset:, changed:, prefix:, checked:)
 		if status!=0: return status
 	return 0
 
@@ -284,7 +449,7 @@ pub fn cp_clocks_prune(edit rows: Slice[u64], edit bytes: Slice[u8], edit cursor
 		let idx=as_u32(end)
 		if rows[1+CP_CLOCKS_WORDS*idx]!=cursor[2]: return 2
 		if not live:
-			let _=cp_clocks_erase(edit rows:, edit bytes:, index: idx)
+			if not cp_clocks_erase(edit rows:, edit bytes:, index: idx): return 2
 	if end==0:
 		cursor[0]=2
 		return 0
@@ -343,3 +508,43 @@ pub fn cp_live_times_observe(edit rows: Slice[u64], edit bytes: Slice[u8], id: u
 	if not live:
 		return cp_live_times_write(edit rows:, edit bytes:, id:, op: 3, present: false, bits: 0, text: b"")
 	return cp_live_times_write(edit rows:, edit bytes:, id:, op:, present:, bits:, text:)
+
+// For callers supplying an explicit reset flag and release arithmetic.
+@export_abi
+pub fn cp_live_times_stage(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at, epoch, offset: f64, changed: bool) -> u32:
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch:, offset:, changed:, prefix: false, checked: false)
+
+@export_abi
+pub fn cp_live_times_stage_context(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at: f64, a, b: Slice[u64], left, right: Slice[u8], checked: bool) -> u32:
+	facets fuel
+	if a.len!=4 or b.len!=4: return 2
+	let changed=cp_clocks_context_changed(a:, b:, left:, right:)
+	let prefix=changed and cp_clocks_prefix(a:, b:, left:, right:)
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed:, prefix:, checked:)
+
+// Compare two equally chunked locale/zone streams. Once the new key
+// ends, at most 704 more old bytes can affect /offset/epoch/ matching.
+// State holds the retained length and a mismatch flag. A mismatch
+// inside the common prefix precludes both equality and prefix reuse.
+@export_abi
+pub fn cp_clocks_context_chunk(a, b: Slice[u8], edit state: Slice[u32], edit tail: Slice[u8]) -> u32:
+	if state.len!=2 or tail.len<704 or state[0]>704 or state[1]>1: return 2
+	if state[1]!=0 or state[0]==704: return 0
+	if a.len<b.len or (state[0]!=0 and b.len!=0) or not a.eq_at(0,b):
+		state[1]=1
+		return 0
+	var n=state[0]
+	for i in b.len..<a.len:
+		if n==704: break
+		tail[n]=a[i]
+		n+=1
+	state[0]=n
+	return 0
+
+@export_abi
+pub fn cp_clocks_stage_stream(edit rows: Slice[u64], edit bytes: Slice[u8], edit effects: Slice[u64], at: f64, a, b: Slice[u64], state: Slice[u32], tail: Slice[u8], checked: bool) -> u32:
+	facets fuel
+	if a.len!=4 or b.len!=4 or state.len!=2 or state[0]>tail.len or state[1]>1: return 2
+	if state[1]==0:
+		return cp_live_times_stage_context(edit rows:, edit bytes:, edit effects:, at:, a:, b:, left: tail.take(state[0]), right: b"", checked:)
+	return cp_clocks_stage(edit rows:, edit bytes:, edit effects:, at:, epoch: f64_from_bits(b[0]), offset: f64_from_bits(b[1]), changed: true, prefix: false, checked:)

@@ -61,8 +61,9 @@ def patch(data, replace):
 
 ''')
     data=replace(data,'        for _ in 0..attempts {','        let pending = Arc::new', '''        let mut tried=0;
-        while ash::ash_attempt(tried,attempts as u64).unwrap() {
-            tried+=1;
+        loop {
+            tried=ash::ash_retry(tried,attempts as u64).unwrap();
+            if tried==0 {break}
             let current=self.state.load();
             let mut next=(**current).clone();
             let reply=change(self,&mut next);
@@ -80,6 +81,14 @@ def patch(data, replace):
             }
         }
 ''')
+    data=replace(data,'        // An already awake frame', '    pub(super) fn has_offered_activity', """        assert_eq!(ash::ash_begin_help(0,false).unwrap(),1);
+        let waking=self.activity_waking.load();
+        if ash::ash_begin_help(1,waking.is_some()).unwrap()==2 {
+            waking.as_ref().unwrap().frame_helping.store(true,Ordering::Release);
+        }
+    }
+
+""")
     return data[:data.index('        // An early consumer')]+'''        let mut notify=Some(published);
         let mut receipt=None;
         for step in 0.. {

@@ -25,6 +25,8 @@ def origins():
 def base_snapshot():
     snapshots=Path("../../base/snapshot")
     latest=max(p for p in snapshots.iterdir() if p.name.isdigit())
+    # Snapshot labels can predate a release that kept these files intact.
+    # Reject stale bytes, even if a local label claims the latest release.
     checked={}
     for path in sorted(Path("vendor/base").rglob("*.lsrk")):
         source=latest/path.relative_to("vendor/base")
@@ -34,3 +36,11 @@ def base_snapshot():
         checked[str(path)]=latest.name
     assert checked
     return checked
+
+
+def methods():
+    # Project the same three unmodified grants definitions for a small
+    # isolated replay. The integrated join already includes all three.
+    body=origins()
+    return ''.join(re.search(r'^(?:pub )?fn '+name+r'\(.*?\n(?=\n|$|(?:pub )?fn )',body,re.S|re.M)[0]
+                   for name in ("gr_lower","gr_ci","gr_method"))

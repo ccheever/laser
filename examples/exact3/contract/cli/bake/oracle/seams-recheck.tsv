@@ -1,0 +1,22 @@
+file	line	was	became	column	result
+session.lsrk	95	>=	>	24	SURVIVED
+session.lsrk	95	or	and	17	refused
+session.lsrk	95	or	and	28	SURVIVED
+session.lsrk	95	or	and	41	refused
+live.lsrk	87	==	!=	10	refused
+live.lsrk	87	==	!=	23	refused
+live.lsrk	87	==	!=	34	refused
+live.lsrk	87	==	!=	47	refused
+projection.lsrk	97	result==0	false	6	SURVIVED
+fragments.lsrk	23	<	<=	10	SURVIVED
+batch.lsrk	8	<	<=	11	SURVIVED
+batch.lsrk	8	d.len<4	false	6	refused
+batch.lsrk	13	or	and	26	refused
+batch.lsrk	27	>	>=	12	SURVIVED
+batch.lsrk	27	first>edges.len	false	7	refused
+batch.lsrk	29	>	>=	8	refused
+batch.lsrk	29	n>edges.len-first	false	7	refused
+batch.lsrk	38	>=	>	11	refused
+batch.lsrk	38	slot>=tree.nodes	false	7	refused
+batch.lsrk	52	count>kids.len or n>actions.len	false	5	refused
+batch.lsrk	52	or	and	20	refused

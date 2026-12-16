@@ -6,6 +6,7 @@ fn main() {
     fonts();
     raster();
     session();
+    painted();
     atlas();
     boundaries();
     inputs();
@@ -538,6 +539,65 @@ fn session() {
     println!();
 }
 
+// Whole rendered frames, hashed: headings, wrapped and aligned paragraphs,
+// a large font, fields with a value, a placeholder and a password, and a
+// button whose label joins nested text. The K-backed tree must print the
+// same rows, so every paint and measurement output reaches a comparison.
+fn painted() {
+    use exact_linux::{Host, Keys};
+    const PAGE: &str = r#"component App
+  state name = "Ada"
+  state pass = "hunter2"
+  action rename(v: string)
+    name = v
+  action keep(v: string)
+    pass = v
+  view
+    column gap=3 padding=5
+      text "Details" role="heading" aria-level=2
+      text "A paragraph long enough to wrap over several lines of a small display." testId="para"
+      text "Centred" text-align="center" width="100%"
+      text "Right" text-align="end" width="100%"
+      text "Big" font-size=32
+      input value=name input=rename aria-label="Name" testId="name"
+      input placeholder="Nothing yet" aria-label="Empty" testId="empty"
+      input type="password" value=pass input=keep aria-label="Pass" testId="pass"
+      button press=rename("x") testId="go":
+        text "Go "
+        text "now"
+"#;
+    let fnv = |pixels: &[u32]| {
+        pixels.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, p| {
+            (h ^ u64::from(*p)).wrapping_mul(0x0000_0100_0000_01b3)
+        })
+    };
+    let plan = contract::compile(PAGE).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut host = Host::boot(plan, "/", (), (), (200, 260)).unwrap();
+    host.keys_are(Keys::Keyboard);
+    for step in 0..4 {
+        match step {
+            1 => host.set_focus(host.find("name")),
+            2 => {
+                host.key_down(30, false).unwrap();
+                host.key_up(30);
+            }
+            3 => {
+                host.set_focus(host.find("pass"));
+                host.key_down(14, false).unwrap();
+                host.key_up(14);
+            }
+            _ => {}
+        }
+        let frame = host.frame().unwrap();
+        println!(
+            "painted {step} {} {} {:016x}",
+            frame.width,
+            frame.height,
+            fnv(&frame.pixels)
+        );
+    }
+}
+
 fn atlas() {
     let font = include_str!("../fonts/born2bsportyv2-16.bdf");
     print!("atlas {} x", hex(font));
@@ -769,7 +829,7 @@ fn review_cases() {
     use std::panic::{catch_unwind, set_hook, take_hook};
     let hook = take_hook();
     set_hook(Box::new(|_| {}));
-    for id in 0..=25 {
+    for id in 0..=68 {
         let result = catch_unwind(|| {
             let mut f = Frame::new(16, 12, 0x10203040);
             let mut r = Rect {
@@ -858,12 +918,132 @@ fn review_cases() {
                     r.x = i32::MAX;
                     r.y = 100;
                 }
+                // A corner whose radii multiply to the largest product
+                // the squared ellipse test fits in i64, and one past it.
+                26 | 27 => {
+                    r = Rect {
+                        x: 0,
+                        y: -1518,
+                        w: 1_000_000,
+                        h: 3000,
+                    };
+                    radii[0] = (if id == 26 { 999_671 } else { 999_672 }, 1519);
+                }
+                // The inset fits, but the bottom edge passes i32 on row 1.
+                28 => widths = [1, 1, -2_147_483_645, 1],
+                29 => r.x = 100,
+                // Round clips over the whole frame whose corner cut runs
+                // on a row outside the shape's own rect, or at an i64
+                // limit of the ellipse test. 30/31: ry = 0, where Rust's
+                // 4*rx*rx overflows before the factor ry (audit B2).
+                30..=33 | 52..=55 => {
+                    let (shape, corner) = match id {
+                        30 | 31 => (
+                            Rect { x: 0, y: 1, w: 1_518_500_250, h: 1 },
+                            (if id == 30 { 1_518_500_250 } else { 1_518_500_249 }, 0),
+                        ),
+                        // rx*ry = 1,518,500,250 with the left side fitting:
+                        // only the right side 4*rx*rx*ry*ry overflows.
+                        32 => (
+                            Rect { x: 0, y: -1241, w: 2_000_000, h: 3000 },
+                            (1_222_625, 1242),
+                        ),
+                        // A row above the shape cuts all three columns.
+                        33 => (Rect { x: 0, y: 1, w: 10, h: 1 }, (3, 0)),
+                        // dy = 3,037,000,499 squares inside i64; two more do not.
+                        52 | 53 => (
+                            Rect { x: 0, y: if id == 52 { 1_518_500_251 } else { 1_518_500_250 }, w: 10, h: 1 },
+                            (1, 0),
+                        ),
+                        // dx*dx + dy*dy fits, then passes i64 by two rows.
+                        _ => (
+                            Rect { x: 0, y: if id == 54 { 433_821_123 } else { 433_821_122 }, w: 10, h: 1_000_000_000 },
+                            (1, 1_000_000_000),
+                        ),
+                    };
+                    let mut round = SQUARE;
+                    round[0] = corner;
+                    clip.round = Some((shape, round));
+                    r = f.bounds();
+                }
+                // Each inset subtraction on either side of i32.
+                34..=41 => {
+                    r = Rect { x: 0, y: 0, w: 10, h: 10 };
+                    let edge = [2, 3, 0, 1][(id as usize - 34) / 2];
+                    widths = [0; 4];
+                    widths[edge] = if id % 2 == 0 { -2_147_483_647 } else { -2_147_483_637 };
+                    // 38..=41: the first subtraction overflows and the
+                    // second, by the opposite width, would bring it back.
+                    if id >= 38 {
+                        widths[edge ^ 2] = 100;
+                    }
+                    inner(r, SQUARE, widths);
+                    return 0;
+                }
+                // Each of the four radius sums fitted() takes, past i32
+                // and at i32::MAX; 50/51 through inner.
+                42..=51 => {
+                    let side = if id >= 50 { 0 } else { (id as usize - 42) / 2 };
+                    let big = if id % 2 == 0 { i32::MAX } else { i32::MAX - 1 };
+                    match side {
+                        0 => radii = [(big, 0), (1, 0), (0, 0), (0, 0)],
+                        1 => radii = [(0, 0), (0, big), (0, 1), (0, 0)],
+                        2 => radii = [(0, 0), (0, 0), (1, 0), (big, 0)],
+                        _ => radii = [(0, big), (0, 0), (0, 0), (0, 1)],
+                    }
+                    if id >= 50 {
+                        inner(Rect { x: 0, y: 0, w: 10, h: 10 }, radii, [0; 4]);
+                        return 0;
+                    }
+                }
+                // Text at scale u32::MAX: each dot is -1 wide and draws nothing.
+                56 => {
+                    f.text("A", r.x, r.y, u32::MAX, clip, 255);
+                    return u32::try_from(f.pixels.iter().filter(|&&p| p != 0xff102030).count()).unwrap();
+                }
+                // One corner's radius less its border passes i32 while the
+                // inset still fits: top left by its left width, bottom left
+                // by its left width, bottom right by its bottom width.
+                // 63..=65: radius 4, which still fits.
+                57..=59 | 63..=65 => {
+                    let k = if id < 60 { 5 } else { 4 };
+                    let (radii, widths) = match id {
+                        57 | 63 => ([(k, k), (0, 0), (0, 0), (0, 0)], [0, i32::MAX, 0, -2_147_483_643]),
+                        58 | 64 => ([(0, 0), (0, 0), (0, 0), (k, k)], [0, i32::MAX, 0, -2_147_483_643]),
+                        _ => ([(0, 0), (0, 0), (k, k), (0, 0)], [i32::MAX, 0, -2_147_483_643, 0]),
+                    };
+                    inner(Rect { x: 0, y: 0, w: 10, h: 10 }, radii, widths);
+                    return 0;
+                }
+                // A round clip whose row offsets pass i32: above on row 0,
+                // the shape's last row on row 0, below on row 1.
+                // 66..=68: one step back, on only the rows that still fit.
+                60..=62 | 66..=68 => {
+                    let mut round = SQUARE;
+                    let shape = match id {
+                        60 => Rect { x: 0, y: i32::MIN, w: 10, h: 100 },
+                        61 => Rect { x: 0, y: -2_147_483_643, w: 10, h: -5 },
+                        62 => Rect { x: 0, y: 0, w: 10, h: -2_147_483_647 },
+                        66 => Rect { x: 0, y: -2_147_483_647, w: 10, h: 1 },
+                        67 => Rect { x: 0, y: -2_147_483_642, w: 10, h: -5 },
+                        _ => Rect { x: 0, y: 0, w: 10, h: -2_147_483_646 },
+                    };
+                    if id >= 66 {
+                        clip.rect.h = if id == 68 { 2 } else { 1 };
+                    }
+                    if id != 60 && id != 66 {
+                        round[0] = (0, 1);
+                        round[1] = (0, 1);
+                    }
+                    clip.round = Some((shape, round));
+                    r = f.bounds();
+                }
                 _ => unreachable!(),
             }
             match id {
                 1 | 3 | 5 | 15 => f.invert(r, radii, clip),
-                6 | 16 | 23 => f.border(r, radii, widths, [255; 4], clip),
-                7 | 17 => f.picture(
+                6 | 16 | 23 | 28 => f.border(r, radii, widths, [255; 4], clip),
+                7 | 17 | 29 => f.picture(
                     &Picture {
                         width: 1,
                         height: 1,

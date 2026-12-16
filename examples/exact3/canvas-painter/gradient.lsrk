@@ -233,21 +233,25 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 	let param=cp_parameter(q:,x:,y:)
 	let n=v.len/3
 	var color: FixedArray[f32,4]=fixed_new()
-	if param.ok and n!=0:
-		var lo=0
-		var hi=n
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			if f64_from_bits(v[3*mid])<=param.t: lo=mid+1
-			else: hi=mid
+	// Missing colors bypass global alpha, including a negative zero.
+	if not param.ok or n==0:
 		for i in 0..<4:
-			if lo==0: color[i]=cp_stop(v:,i: 0,k: i)
-			else if lo==n: color[i]=cp_stop(v:,i: n-1,k: i)
-			else:
-				let at=f64_from_bits(v[3*(lo-1)])
-				let frac=f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))
-				let complement: f32=gp_one-frac
-				color[i]=cp_stop(v:,i: lo-1,k: i)*complement+cp_stop(v:,i: lo,k: i)*frac
+			dst[i]=0  // transparent black
+		return
+	var lo=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if f64_from_bits(v[3*mid])<=param.t: lo=mid+1
+		else: hi=mid
+	for i in 0..<4:
+		if lo==0: color[i]=cp_stop(v:,i: 0,k: i)
+		else if lo==n: color[i]=cp_stop(v:,i: n-1,k: i)
+		else:
+			let at=f64_from_bits(v[3*(lo-1)])
+			let frac=f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))
+			let complement: f32=gp_one-frac
+			color[i]=cp_stop(v:,i: lo-1,k: i)*complement+cp_stop(v:,i: lo,k: i)*frac
 	let alpha=color[3]*cp_f(h: q,i: 13)
 	let bias=cp_dither(x:,y:)/cp_white
 	for k in 0..<4:
@@ -255,7 +259,7 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 		if k!=3:
 			c=color[k]*alpha
 			if dither: c=gp_lo(a: alpha,b: gp_hi(a: gp_zero,b: c+bias))
-		if dither and q[14]!=0: c=cp_unit(cp_byte(c))
+		if dither and q[14]!=0: c=cp_round_unit(c)
 		dst[k]=f32_to_bits(c)
 	return
 
@@ -279,6 +283,7 @@ pub fn cp_add_stop(edit h: Slice[u64],t: f64,rgba: Slice[u32]) -> u32:
 	if node==0: return cp_GROW
 	h[node]=h[p+9]
 	h[node+1]=f64_to_bits(t+0.0)
+	h[90]=h[node+1]  // key returned to the standalone caller
 	for j in 0..<4:
 		h[node+2+j]=as_u64(rgba[j])
 	h[p+9]=as_u64(node)
@@ -306,6 +311,20 @@ pub fn cp_paint(edit h: Slice[u64],left: u64) -> u32:
 	facets no_gc, fuel
 	let mark=h[0]
 	h[11]=left
-	let status=cp_snapshot(edit h:,p: as_u32(h[5]))
-	if status!=0: h[0]=mark
-	return status
+	let p=as_u32(h[5])
+	let cached=h[p+11]!=0
+	let status=cp_snapshot(edit h:,p:)
+	if status!=0:
+		h[0]=mark
+		return status
+	// The standalone definition has one host handle. A zero address asks
+	// for it again, even when the saved revision has no stops.
+	let current=as_u32(h[5])
+	h[90]=0
+	h[91]=0
+	if not cached:
+		let snap=as_u32(h[current+11])
+		h[90]=as_u64(snap+1)
+		h[91]=3*h[snap]
+	let _=cp_copy(edit h:,dst: 92,src: current+2,n: 7)
+	return 0

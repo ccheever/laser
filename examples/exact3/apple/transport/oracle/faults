@@ -8,3 +8,7 @@ if state==4: return 21<<8 => if state==4: return 20<<8
 if id==20 or id==25: return 1 => if id==20 or id==24: return 1
 if index+1==part: return 1 => if index+1==part: return 0
 value: b"unknown location " => value: b"unknown address "
+if size<=8192: return 0 => if size<8192: return 0
+if src.len>dst.len: return false => if src.len>=dst.len: return false
+job.offset+=as_u64(n) => job.offset+=as_u64(n)-1
+x: as_u64(body[i]) => x: as_u64(body[0])

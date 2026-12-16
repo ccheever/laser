@@ -388,8 +388,8 @@ verbatim declaration before the private function excerpts.
 
 ## Tier 2 text and SVG subtrees
 
-The vector provider still leaves lower_plan in Rust. The adapter borrows
-its accepted roots, distinct from all authored SVG roots used in admission.
+The first version borrowed accepted roots from Rust. The SVG pass below
+now selects them in K. Admission still uses all authored SVG roots.
 No Rust walk or style decision supplies the K answers. K invokes stamp's
 ordered propagation. A boundary or forward edge triggers core-plan's
 ancestor traversal against the initial propagated mask. K then writes
@@ -965,7 +965,7 @@ Plan::needs_account_classification at 513a16a27. The local stand-in
 uses the plan provider's account-name predicate and instruction reader.
 It checks resource presence, host account sources, executable sends
 when mutations exist, and the names and values of actual fetch headers.
-Remove these helpers when the upstream classifier lands.
+This was superseded at 7ed7c602a as described below.
 
 The first contract-level cookie fixture failed in the contract compiler
 with “cOOkIe is a header the browser sets itself and drops from a
@@ -1039,3 +1039,456 @@ each growth request, the two-word result bound and final sentinels.
 The 4,034-vector harvest produced 4,039 checks per target and the linked
 probe rejected all 100 bypasses. These are targeted results. The full
 automatic sweep has a different recorded source list.
+
+## Origin registry on 91ed8193
+
+The product entry uses the admitted declaration and borrows the body
+again after collection normalization. That exposes the same packed
+binding and node columns used by the ordinary registry. A private K
+projection maps only the columns read by the core-plan wake query.
+Origin's clock implementation consumes opcode and operand-zero pairs.
+The first attempt passed operand one. The served-products fixture
+then selected the monotonic opener and produced 670 bytes instead of
+588. plan_code_decode puts operand zero at word two and the argument
+count at word three for Call. Send still needs word three for its
+source string. The corrected comparison retained both assertions.
+
+The harvest covers all four openers, write-only geometry, a write-only
+elapsed read, a timer with no authored elapsed call, wall alone, a
+projected account collection, a damaged account resource and field,
+and framing an unrelated or served collection as an account. Ten
+successful frames (five flat, two projected and three notebook) matched
+both strings and the router bit. All 34 errors matched byte for byte.
+The native C comparison retries from zero and checks the final sentinels.
+K tests also exercise reuse of the same initialized work loans.
+
+## Typed calls on 91ed8193
+
+The typed link wrappers still ask for account classification only when
+the scanner returns a request. K searches resource sources, Send targets
+and credentialed headers. The shared header helper also handles the
+byte entry. The original provider caches answers on a collection. The
+selection adapter computes the result from the current immutable loan
+and does not reproduce the provider's private cache or its instrumentation.
+The typed opener takes its clock byte from K. It reads the wake predicate
+from the ordinary plan and elapsed calls from both that plan and the
+separate site code ranges.
+
+The 48 new table comparisons include 36 ordinary plans, 12 collections,
+12 true account decisions and clock bytes 0, 1, 2, 3, 6 and 7. In
+addition to the four existing test filters, the joined check now runs
+six original origin_tests cases using the actual adapter. All six passed.
+
+## Accepted SVG roots for vector_sites
+
+The upstream vector group provides geometry and paint primitives. Its
+full plan traversal was missing, so svg_roots.lsrk, svg_paint.lsrk and
+svg_geometry.lsrk implement the acceptance path of lower_plan(plan,
+None). Selection consumes only the root IDs. No drawing output or
+general-purpose vector lowerer is claimed. Replace this local traversal
+when the vector provider publishes its complete plan entry.
+
+The K walk indexes the parent edges, rejects regions under a candidate,
+and tracks inherited paint and dash limits per branch. Visiting bindings
+in reverse gives the last occurrence of each property or style its value.
+The original lowerer supplies the differential answers in the oracle
+only. Tests vary literal types, repeated keys, multiple roots, malformed
+paths, transforms, colour forms, stroke budgets and unsupported nodes.
+The first comparison disagreed on 120 of 265. I read binding start and
+length at bytes 17 and 21. They begin at bytes 13 and 17 of the 33-byte
+row. Correcting that offset left 135 accepted cases and 130 empty
+answers with no differences. The C comparison checks every fixed
+scratch loan one word short and retries variable storage from zero.
+
+The pre-split export failed Lean's cutpoint check. Moving the edge index
+and the region flags into separate helpers restored the certificate.
+The first combined build reported unknown SvgEllipse and SvgAffine.
+Kernel style and vector use identical SVG sources with different
+projections. The joiner now resolves their union in provider order.
+If one consumer needs a complete source, that source wins.
+
+## Typed collection flags
+
+The typed and wire paths share at_origin_bits. The typed path borrows
+the enum ordinals, raw order bytes and declaration fields. It uses the
+provider's projected-order reader with an admitted core-plan view for
+the field type, source and write-operation checks. The ordinary wire
+reader retains the provider's table-based notebook check. Twelve
+admitted collections gave the same seven bits as the Rust methods,
+including mapped fields, paging and all three notebook selections.
+
+An allocation failure on the SVG traversal stack now returns the
+invalid-loan status. Only geometry buffer exhaustion asks for larger
+slices. Eighteen additional Rust cases include duplicate theme labels,
+wide-gamut refusals, transforms and a 123-command path with and without
+a final illegal command. The C runner starts at zero words and doubles
+until K can decide each case. Both long paths reached a decision.
+
+The served-products case also runs with stored reply order. The
+core-link served_two_key.contract case runs as supplied, without the
+field pointer and with stored reply order. The four resulting flag
+words were 68, 67, 66 and 71 in that order. All 48 envelope comparisons
+use Rust output as the only oracle.
+
+The overlay drops selects_style, native_kind, scene_table,
+has_reorder_handle, ancestor_nodes, accessibility_rows, names_role and
+native_style_group. Each was subsumed by the K code called above it.
+The first compile reported E0432 because the original Canvas file
+still imported scene_table. The overlay now also drops that unused
+import line. The 158 joined tests pass without these definitions.
+
+The direct typed link entry was compared on 36 ordinary plans and 16
+collections. It reuses the link record builder. Only ordinary units
+participate in account classification. Collection arguments also
+participate in the format, geometry and seek scan. Neither path
+publishes a partial record. The probe builds the same Rust RequiredLinks
+from the eleven ABI words for the typed and explicit callback cases.
+The first build omitted svg.rs from the adapter list and received
+E0425 for svg_roots. Restoring the module fixed the five Rust filters.
+
+## Decoded account and code-unit providers at 7ed7c602a
+
+Both provider sources and the three updated core-plan bytecode files
+compare byte for byte with the upstream tree. The plan walk supplies
+ordinary ranges, followed by collection arguments. The wake view uses
+the argument count to delimit the ordinary prefix. The link scanner
+sees the whole sequence. The decoded account classification calls the
+plan provider directly, while typed header matching uses its
+case-insensitive name and substring helpers. The wire-origin account
+envelope still needs a separate decoder.
+
+Four additional typed projections exercise persisted settings,
+format and keyframes, Canvas and component definitions, and a surface
+source. They bring the comparison to 56 plans. The two list registry
+requests in the Linux-only link test now run through the native and
+Wasm replays on this host. The Linux binary and symbol assertions were
+not executed. The 41 active macOS cases in selection_tests.rs all
+passed. Its three macOS archive tests remain separate.
+
+## Mutation build cost
+
+The first 50-file trial used the 4,409-vector typed-link source before
+the plan/account import. Every unmodified pair passed. The 208 exported
+symbols in the complete archive were present exactly once in every
+pair. The median time to compile the independent archive was 6.525 s
+once per file. The median rebuild, link and comparison took 0.855 s.
+These are build times on a shared host. They exclude the initial
+compilation of the C checker and say nothing about application speed.
+The terminal check for FAIL lines returned 1 because it found none.
+
+The split starts from all declarations in a file, follows references
+backwards to consumers and takes their forward dependencies. It uses
+whole words, so an unrelated field or comment can add a dependency.
+Unchanged shared callees in the rebuilt unit are private. An ambiguous
+file span, missing consumer or export mismatch stops the check.
+
+The first automatic run on svg_roots.lsrk rejected 186 of 241 changes,
+with 55 survivors and no timeouts. This is an open test gap. The
+initial UIKit stamp run likewise left 150 of 432 changes undetected.
+See targeted_partition in evidence.json for the per-file trial sizes.
+
+## Label context and clock inputs
+
+The 172 additional UIKit cases cover selection and trimming through a
+parent, a grandparent, a child, a region, a component use or a slot.
+Separate cases exercise heading-only styles, visibility, row defaults,
+passive labels, gesture exclusions and scale origin. They add 352
+style decisions. The ABI runner rejects an out-of-range site, an
+out-of-range binding and a loan one element short of the largest
+requested node. It also reuses nonzero work buffers.
+
+The clock harness reads the three literal manifests and contracts
+directly from tests/clock_selection.rs, with apple-vectors as the
+fourth input. It compiles the files with the original path compiler.
+Both the typed calls and encoded plan queries run in K. Clock was
+false for apple-vectors and the image list and true for the mutation
+continuation and the elapsed-time label. No listener was opened.
+Archive membership and the two simulator observations are outside
+this replay.
+
+## Ignored archive probes
+
+The macOS control used a new scratch copy of the pinned workspace.
+The other run reused the 235-source typed-link archive in targeted_req.
+The command was cargo test --offline --locked -p exact-apple-tool
+--lib -- --test-threads=1 --ignored with the three names in
+../oracle/archives.py. Nested Cargo commands inherited offline mode.
+The test bodies had identical SHA-256 hashes and both runs started all
+three tests. The two E0308 diagnostic blocks and the missing archive
+message agree exactly, including their panic locations. See
+../archives.json. These are build failures. No link-map or executable
+assertion is counted from either run.
+
+From the crate root with the normal environment, run
+python3 -B oracle/archives.py linked on an existing joined checkout.
+For the stock comparison use a separate AT_WORK initialized with
+python3 -B oracle/workspace.py and run python3 -B oracle/archives.py
+reference. Both commands retain the full log and a machine-readable
+receipt in the scratch joined directory. Neither starts a simulator.
+
+## Visitor and archive inputs on 335a4d45
+
+The style callback now returns its Boolean to K. Three whole-library
+changes independently reversed the stop condition, reversed the
+initial check or suppressed the callback request. The unmodified
+comparison passed and each changed executable exited 1. The generated
+adapter made 597 visitor calls across 192 input rows.
+
+A disabled clock adapter first panicked on the new mutation-clock
+fixture before the probe could see a different result row. The fixture
+now emits its observed answer before the unchanged equality assertion.
+The probe checks the fixture name, false versus true, the assertion site,
+the exit code and a changed output prefix. It still rejects an earlier
+crash. Both Rust harvests produced identical bytes.
+
+The three Canvas row sets and four session product plans now run
+independently of the failing Cargo steps. The Hello, reply, window and
+seek inputs exercise required_links, required_rows and ordinary registry
+generation. Both resident and retired-wake Canvas contracts also run.
+This does not turn the archive assertions into passes.
+
+The 4,615-vector stamp comparison rejected 363 of the 432 mutations,
+81 more than the first run. No mutation timed out. The 69 survivors
+are still under review. The heading-only flags for IDs 64, 65 and 69
+are 7 in the pinned table, so those three rows already have the basic
+acceptance flag. A different heading decision cannot change them.
+
+## SVG record limit
+
+The root itself consumes no slot. The generated Rust probe builds a
+single SVG root followed by 65,534, 65,535 and 65,536 immediate SvgGroup
+children. It compares accepted sites against exact_vector::lower::lower_plan
+and checks the reference refusal at overflow. The native mutation harness
+constructs the same widths with static arrays so these cases need no
+multi-megabyte text fixtures. The original partition passed with its
+export set checked. Each one-step cutoff change, both incorrect increments
+and counting all or no nodes failed the comparison. Run
+python3 -B oracle/svg_limit_seeds.py after the selection build to repeat
+the six changes against the full source without editing it.
+
+## Gesture policies and label providers
+
+The classifier reads the exact-gesture dataset key. A Pan handler alone
+changes the competing-pan check but does not select planar rotation.
+The new typed inputs cross the key with handler presence, planar and
+nonplanar rotations, layout transitions, passive selection and dynamic
+visibility. All four product modes run for each input. Each new test
+clones its own plan so adding the key leaves older string pools intact.
+
+The native matrix also varies every five-bit provider answer on two
+labels and two containers with and without the heading property. The
+pinned catalogue always returns 7 on those three style IDs. Those 128
+synthetic masks check the caller protocol independently of the 48 new
+Rust rows.
+
+## Linked source audit
+
+The pinned selection.rs has 91 functions and methods, including one
+inline test. The linked copy calls a K entry in 71 bodies and delegates
+five more through K-backed helpers. Eight helpers are folded into their
+callers. Two accessors expose the K flag value and four forwarding calls
+retain their original return conversion or default arguments. The inline
+test stays byte-identical. The static names map K ordinals to Rust
+references. The presenter booleans and their macro are absent.
+
+oracle/selection_audit.py checks that census before linking. Substituting
+each of the 76 replaced bodies and appending each of the eight removed
+helpers one by one failed the structural guard. The independent bypass
+probe verifies runtime calls and compares answers. A census alone cannot
+establish complete source ownership or rung 3.
+
+## Link names and origin arguments
+
+The Rust test module uses NAMES directly to synthesize inputs. Its two
+uses survive in the disposable overlay. Only cfg(test) includes the
+fixture with those names. The linked application receives declaration
+IDs, bytes and exclusive ends from K. The original and adapted probes
+compare the same key order and spelling against the full registry
+vector. Name changes can be checked with python3 -B oracle/name_seeds.py
+from selection after a build. The matrix checks one short buffer at
+every cut in the recipe, invalid high bits and out-of-order key IDs.
+
+The origin adapter calls K even when an identical result is already
+interned. It compares the bytes on every hit. Three immutable strings
+and their slice views live for the program lifetime because constructor
+and features return static references. No adapter stores a recipe or
+assigns feature flags. The process cache is adapter storage only.
+
+## Typed code traversal
+
+The read-only Rust projection copies each table row once. For example
+it lends both gate and key together for every timer. The original
+Plan::each_code instead visits all gates before all keys. The K plan
+provider performs that walk. Only the private linked checkout replaces
+the callback in the copied core-plan adapter. The vendored source
+and reference input remain unmodified. New oracle rows record both
+the input columns and the output of the original walk. The independent
+boundary test sets the high bits of both words and checks every table,
+including the two absent from the 63 original inputs.
+
+## Parent, metric and provider boundaries
+
+An independently constructed three-node chain has two different
+ancestors. Changing the immediate parent's node kind or placing a
+selection binding in its second slot can suppress trimming. The matrix
+also checks the empty ancestor scratch path on jobs that cannot trim,
+the written break-word rule, corner shape defaults, and a heading
+property after a nonzero first binding. It varies each Web-metric bit
+without relying on the upstream catalogue to enable that combination.
+These are protocol checks in addition to the recorded Rust rows.
+
+## Spelling ownership
+
+A reference-only Rust table contains the schema spellings. The harness
+checks its text against the pinned schema. The linked copy has no such
+table. For each of the 256 schema bits K reads field from the matching
+ROM row. K supplies the three diagnostic names and the four clock
+openers. Static lifetime storage belongs to the Rust caller. The census
+now also rejects a restored spelling table or fixed opener literal.
+
+Every valid style ID is replayed. The C checker also tries six invalid
+IDs, every truncated name capacity and a missing slot. Each byte after
+the loan and the word beyond the slot must be unchanged. The name guard
+and exact row lookup intentionally overlap for the dense pinned schema.
+Both occurrences of the change from zero to one on line 69 are tracked.
+
+The parent case with a nonzero starting offset originally left equal
+values on opposite sides of the cursor. Starting at binding two maps
+the erroneous subtraction to a distinct preceding field. The stamp
+sweep now finds only the 14 documented equivalents. The origin sweep
+also tested the argument writer and all four opener spellings. Growing
+the scratch name by one and changing a value overwritten on all paths
+have no observable effect.
+
+## Selection baseline protocol
+
+Run `./check.sh bench` for image_roots. Each sample makes 20,000 calls
+on four fixed symbol lists with zero, partial, repeated and complete
+matches. Compare every returned vector in order and release it inside the
+timer. Build the pinned function and the actual shim together with rustc
+-O and link the Lean release library. Alternate order, discard three
+warmups and retain 21 pairs with a second Rust sample for noise. Report
+median elapsed times, paired percentage quartiles and allocation calls
+and bytes through the host allocator. K uses a seven-byte caller loan
+and no arena on this path. These measurements exclude compilation and
+do not cover product build time or peak process memory.
+
+On this arm64 host the median for 20,000 calls was 1,024,875 ns in
+Rust and 3,057,917 ns through K. The median paired increase was
+199.76% (quartiles 195.20%, 252.02%). The Rust repeat changed by
+−0.09% at the median. The K adapter allocated 720,000 host bytes
+in 10,000 calls against 1,280,000 bytes in 15,000 calls for Rust.
+Both return the same ordered vector. Knowing its exact length before
+collecting explains the lower host allocation count. The shared host
+had large timing outliers. See [raw pairs](oracle/pairs.csv).
+
+## Composed Canvas replies
+
+The original 2,197 byte perturbations remain. A second seed composes
+a million replies with variable tuple position, preceding successes,
+whitespace, malformed nesting, Unicode escapes, raw byte replacements,
+truncation and counts through u64::MAX. Both drawer entry points receive
+each input. Compare every name span, decoded byte, arity, return code
+and prefixed diagnostic with the exact Vec<(String, usize)> visitor.
+A standalone run against the scratch Cargo graph found 728,179 errors
+and 271,821 successes, with no differences. This tests short replies
+on a 64-bit host. It does not establish large-input memory behavior.
+
+## Buffer growth and Canvas workspace
+
+Rust lends storage and K decides when to request more. The former
+doubling policy could skip the final representable u32 length. The new
+adapter helper reaches that length and rejects a retry that cannot make
+progress. The arithmetic tests exercise zero and both sides of 2^31
+without allocating that much memory. They say nothing about available
+physical memory. Single slices still require lengths representable in
+u32.
+
+A successful roster tuple needs at least six input bytes for two
+brackets, two quotes, a comma and a digit. Even on an invalid suffix,
+only a complete tuple can publish three words. Reserving three words
+per six bytes instead of per byte avoids a premature slice overflow.
+Colour and stream buffers start small and follow the K size requests.
+The saved worker completion remains available during each retry.
+
+## Worker stderr and exact capacities
+
+The drawing job used to ask for three bytes per input byte on every
+nonzero worker exit. That bound is sufficient but can exceed u32 for
+otherwise representable output. K now sums the valid prefix and one
+replacement per invalid subsequence with base_validate, including the
+final incomplete scalar. It checks the exact i64 size before calling
+ls_lossy. The six recorded stderr replies now exercise exact loans and
+nonempty one-short retries. A separate release ABI test compares a
+million deterministic 0 to 32 byte strings with String::from_utf8_lossy.
+It checks both state words, every refused output byte, the published
+length, the bytes and a canary. All passed.
+
+The first small native test build omitted base_compare and reported
+LSR0102, unknown K function base_compare. Including the same provider
+declaration as the complete join gave 33 passes on each native arm.
+The first mutation sample found two gaps. Changing the descriptor check
+in wire.lsrk from less than nine to less than or equal to nine passed
+the tests at eight and eleven. Check exactly nine and its canary too.
+Deleting the rectangle width write in svg_geometry.lsrk still admitted
+the root because a missing dimension legally omits a shape. The C
+matrix now checks the actual tape of a 2 by 3 rectangle.
+
+## Standalone verification on compiler 3214567e
+
+The same ordered K programs use the lead's base projection, plan,
+origin, core-plan, vector and package helpers. The ten base inputs
+matched snapshot 007 byte for byte. No private copy of a shared
+layout is needed. The build accepted 6,187 sites with 3,983 residual
+checks. The Wasm replay accepted 93,907 with 28,417 residual checks.
+All 4,988 harvested rows matched byte for byte. The six additional
+private checks bring both the version 2 native report and the Wasm
+execution to 4,994. The native report contains one complete entry
+with no errors on native-o3, native-asan-ubsan and Pilot.
+
+The generated comparisons included a million typed plans, a million
+link plans, a million registry calls and a million role cases in
+addition to the Canvas inputs, 4,608 row combinations and six SVG
+limits. These use optimized Rust over the same pinned Cargo graph.
+The nine focused mutations of queries and fields all failed named
+tests from the 392 applicable rows. The old whole-library seed path
+and full matrix are still available. The new evidence distinguishes
+the single-fault sample across the 50 local files from those audits.
+
+The first detailed drawing run was invalid. It rejected the parser
+diagnostic “expected exclusive upper bound '..<'” as a harness error
+and a mutated loop timed out after ten seconds. It also missed a
+change from < to <= in the offset loop. An extra pass over the empty
+suffix produces the same length but violates the progress bound.
+A test-only copy counts passes. A valid run consumes at least one
+byte per pass or finishes on the final incomplete suffix. It can
+never need more passes than the byte count. Compare this count-bounded
+copy with every recorded stderr length before exercising the original
+mutant. A timeout still fails the audit.
+
+The repeat rejected all 186 drawing mutations against 171 relevant
+records, including the publication traces. No trial timed out.
+The final sample rejected 49 mutations at comparison and one malformed
+glyph range at compile time. A further well-formed glyph node change
+from 7 to 8 failed the actual comparison. Both first-pass survivors
+now fail. No sampled compile error is counted as a value mismatch.
+
+The first two repository checks stopped at reference validation
+with spawnSync python3 ETIMEDOUT at 60.02 and 60.01 seconds. The
+standalone reference check passed with 337 documents and 2,305
+references. The unmodified npm gate then passed in 36.81 seconds.
+Parsing the Rust logs initially missed four expected panics and the
+case with codesign output. The ledger now checks all three status
+counts after accounting for nested Cargo suites and these lines.
+
+The 111 bypasses all changed the recorded results. Both builds passed
+the same 73 filtered tests and 423 Apple library tests, and failed
+the same Swift source ratchet and explicit ignored suspension assertion.
+The first stock dependent failed AppKit navigation at the resting
+offset precondition, including a repeat of its navigation binary.
+The K build passed 128. A new stock workspace passed the same 128,
+including navigation. The Swift fixture concatenates host sources
+without a selection call. Keep the initial outcome difference and
+the matching second control, with no claim about the cause. The
+receipt retains the failed comparison. See [REPORT.md](REPORT.md),
+[BLOCKERS.md](BLOCKERS.md) and the [earlier runs](oracle/previous.json).

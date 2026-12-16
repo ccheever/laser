@@ -36,9 +36,16 @@ def vectors(instances,cost):
     return '\n'.join(lines)+'\n'
 
 
+def table_vectors(text):
+    assert re.search(r'test result: ok\. 2 passed; 0 failed;',text)
+    samples=re.findall(r'storage N=(\d+) seeded=(true|false) scope_bytes=\d+->\d+ pages=(\d+) reverse_live=(\d+) reverse_peak=(\d+) full_slots=(\d+)',text)
+    assert len(samples)==4
+    return ''.join(' '.join(t)+'\n' for t in sorted(samples))
+
+
 def harvest(game,commands):
     logs=[]
-    for spec in (['--lib','present::instance_edit_tests::'],['--test','present_cost']):
+    for spec in (['--lib','present::instance_edit_tests::'],['--test','present_cost'],['--lib','present::present_table::shrinking::']):
         args=['cargo','test','--offline','--locked','-p','exact-game-core',*spec,'--','--nocapture','--test-threads=1']
         commands.append('CARGO_PROFILE_DEV_DEBUG=0 '+' '.join(args))
         env=dict(os.environ,CARGO_PROFILE_DEV_DEBUG='0')
@@ -46,14 +53,22 @@ def harvest(game,commands):
         Path(spec[-1].strip(':').replace('::','_')+'.log').write_text(check.stdout)
         check.check_returncode()
         logs.append(check.stdout)
-    actual=vectors(*logs)
+    instances=instance_vectors(logs[0])
+    assert instances==(here/'instances.txt').read_text()
+    table=table_vectors(logs[2])
+    assert table==(here/'table.txt').read_text(),table
+    Path('table.txt').write_text(table)
+    actual=vectors(*logs[:2])
     assert actual==(here/'warm.txt').read_text(),actual
+    return instances
 
 
 def body(home,core):
     parts=[(core/p).read_text() for p in ['types.lsrk','vendor/game/data/text.lsrk',
         'looks/decisions.lsrk','looks/rows.lsrk','looks/transaction.lsrk']]
     parts.extend([(home/'warm.lsrk').read_text(),(here/'warm.lsrk').read_text()])
+    parts.insert(0,'from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find, gc_buffer_stage, gc_buffer_release')
+    parts.append((here/'warm_full.lsrk').read_text())
     for i,line in enumerate((here/'warm.txt').read_text().splitlines()):
         kind,n,changed,writes,probes=line.split()
         instance='false' if kind=='entity' else 'true'
@@ -61,3 +76,26 @@ def body(home,core):
         parts.extend([f'pub fn test_gc_frames_retained_{i}() -> bool:',
             f'\treturn gc_frames_warm_cases(rows_n: {n}, changed: {changed}, writes: {writes}, probes: {probes}, instance: {instance}, warm: {warm})'])
     return '\n'.join(parts)+'\n'
+
+
+def instance_vectors(text):
+    """Keep exact work counts where observed and the law for band lookups."""
+    assert 'arriving_instances_index_each_row_once ... ok' in text
+    assert 'ordering_visits_no_key_of_a_scope_that_keeps_its_rows ... ok' in text
+    lines=[]
+    work=sorted(set(tuple(map(int,x)) for x in re.findall(
+        r'N=(\d+) seed=(\d+): replayed=(\d+) lookups=(\d+) judgments=(\d+)',text)))
+    assert {seed for _,seed,*_ in work}=={0,1,2}
+    for n,seed,replayed,lookups,judgments in work:
+        lines.append(f'retain {n} {n} {seed} {replayed} {judgments} {lookups} {n}')
+    for rows,changed,rewrite,writes in re.findall(
+            r'(\d+) staged, (\d+) changed, rewrite=(true|false): (\d+) writes',text):
+        lines.append(f'retain {int(rows)//2} {changed} {3 if rewrite=="true" else 4} 0 0 {rows} {writes}')
+    arrivals=re.findall(r'n=(\d+) repeat=(true|false) lookups=(\d+) bound=(\d+)',text)
+    assert len(arrivals)==12
+    for i,(n,repeat,steps,bound) in enumerate(arrivals):
+        # The single-threaded test binary emits the N=N case, then growth
+        # at 12 and 18 existing owners per arrival, in source order.
+        ratio=[1,12,18][i//4]
+        lines.append(f'arrive {n} {ratio} {repeat} {bound} {str(int(steps)>int(bound)).lower()}')
+    return '\n'.join(lines)+'\n'

@@ -30,6 +30,10 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
     Aabb{min:p-V::splat(r),max:p+V::splat(r)}
 }
 pub(super) fn run(){
+    incident_cases();
+    family_cases();
+    owner_cases();
+    expansion_cases();
     let all=area(0.,0.,0.,256.);
     let a=area(0.,0.,0.,1.);
     let b=area(3.,0.,0.,1.);
@@ -49,6 +53,13 @@ pub(super) fn run(){
         let mut events=vec![(0,23,b),(0,0,a),(0,1,b),(0,2,b),(0,3,a),list];
         events.extend([(0,1,a),(0,2,a),list,(1,2,a),(1,0,b),(1,3,b),list,(0,0,b),see,list]);
         trace(None,stale,&events);
+    }
+    // Keep the sparse list live while two fresh ids enter the same leaf
+    // neighbourhood. The lower moved id must emit their pair first.
+    for limit in [None,Some(0),Some(1),Some(2),Some(3)]{
+        trace(limit,false,&[(0,23,b),list,(0,7,a),(0,2,a),list,(0,2,b),list]);
+        trace(limit,false,&[(0,23,a),(0,21,a),list,(0,1,a),(0,5,a),list,(1,1,a),list]);
+        trace(limit,false,&[(0,23,a),list,(0,3,a),(0,7,a),(0,9,a),list]);
     }
     // A containment boundary on each axis and the next outward value.
     for axis in [V::X,V::Y,V::Z]{
@@ -81,6 +92,7 @@ pub(super) fn run(){
         trace(if seed%3==0{Some((seed%7) as usize)}else{None},false,&events);
     }
     predictions();
+    materials();
 }
 use exact_game_core::{Game,Identity,Registration,Sim,Input};
 struct Scene;
@@ -189,6 +201,265 @@ fn predictions(){
             row.push(index.held(&body) as u32);
             put(&mut row,index.cold_bound(&proxy));
             emit("candidate",row);
+            if i<40 {
+                let size=i%10;
+                let limit=(i/10*3) as u32;
+                let mut view=Derived::default();
+                view.slots.resize(size,None);
+                let mut data=vec![12,size as u32,limit];
+                for (j,slot) in view.slots.iter_mut().enumerate(){
+                    let live=(j+i)%3!=1;
+                    data.push(live as u32);
+                    if live {
+                        let mut p=proxy.clone();
+                        p.id=EntityKey{index:j as u32,generation:u32::MAX-j as u32};
+                        p.body.id=p.id;
+                        *slot=Some(p);
+                    }
+                }
+                let ids:Vec<_>=view.ids().collect();
+                data.extend([ids.len() as u32,slot_extent(&view,limit) as u32]);
+                data.extend(ids);
+                emit("slots",data);
+            }
         }
     });
+}
+
+struct RollingScene;
+impl Game for RollingScene{
+    type Args=();
+    fn registration()->Registration{register_rolling(Registration::new())}
+    fn setup(w:&mut World,_:&()){initialize(w,None);}
+    fn tick(_: &mut World,_:&Input,_:&()){}
+}
+fn materials(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<RollingScene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        let tiny=f32::from_bits(1);
+        for (friction,restitution,arm) in [
+            (0.,0.,0.),(-0.,-0.,-0.),(tiny,1.,tiny),(1.,0.25,0.5),(f32::MAX,1.,f32::MAX),
+            (-tiny,1.,1.),(f32::INFINITY,0.,0.),(f32::NAN,1.,tiny),(0.,-tiny,0.),
+            (0.,f32::from_bits(0x3f800001),tiny),(0.,f32::NAN,0.),
+            (0.,1.,-tiny),(0.,1.,f32::INFINITY),(0.,1.,f32::NAN),
+        ]{
+            for present in [false,true]{
+                let e=w.spawn((Transform(Pose::default()),Material{friction,restitution},RollingResistance{arm}));
+                if present {w.insert(e,Collider::new(Shape::Box{half:V::ONE}));}
+                for enabled in [false,true]{
+                    let result=Proxy::read(w,e,e,Pose::default(),PhysicsConfig::default(),enabled);
+                    let status=match result{
+                        Ok(_)=>0,Err(StepError::Invalid("nonfinite scalar"))=>1,
+                        Err(StepError::Invalid("material"))=>2,
+                        Err(StepError::Invalid("rolling resistance on a root with no collider"))=>3,
+                        Err(StepError::Invalid("rolling resistance"))=>4,
+                        Err(e)=>panic!("{e:?}"),
+                    };
+                    emit("material",vec![11,friction.to_bits(),restitution.to_bits(),arm.to_bits(),present as _,enabled as _,status]);
+                }
+            }
+        }
+    });
+}
+
+fn incident_cases(){
+    for seed in 0u32..24 {
+        let key=|lo,lg,hi,hg,i,j|ManifoldKey{
+            low:EntityKey{index:lo,generation:lg}, high:EntityKey{index:hi,generation:hg},
+            low_subshape:i,high_subshape:j
+        };
+        let left=seed%3;
+        let right=left+3;
+        let a=key(left,0,right,4,seed,0);
+        let b=key(left,0,right,4,seed,u32::MAX);
+        let c=key(left,0,right,5,0,0);
+        let d=key(left,1,right,0,0,0);
+        let e=key(left,0,right+1,0,seed,2);
+        let f=key(0,0,right,0,0,0);
+        let g=key(left,0,right,4,seed+1,0);
+        let edits=[(e,false),(d,true),(b,true),(c,true),(a,true),(a,true),
+                   (g,true),(e,true),(f,true),(c,false),(b,false),(b,false),
+                   (a,false),(d,false),(a,true),(g,false),(e,false),(f,false)];
+        let mut state=Derived::default();
+        let mut data=vec![13,edits.len() as u32];
+        let words=|k:ManifoldKey|[k.low.index,k.low.generation,k.high.index,k.high.generation,k.low_subshape,k.high_subshape];
+        for (k,live) in edits{
+            let owner=if seed%2==0{k.low.index}else{k.high.index};
+            let before:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,owner,live as u32,before.len() as u32/6]);
+            data.extend(words(k));
+            data.extend(before);
+            state.incidence(k,live);
+            let after:Vec<u32>=state.incident(owner).copied().flat_map(words).collect();
+            data.extend([state.adjacent.len() as u32,after.len() as u32/6]);
+            data.extend(after);
+        }
+        emit("incident",data);
+    }
+}
+
+fn family_cases(){
+    use exact_game_collide::{Collider,Shape};
+    for n in [0u32,1,2,3,4,7,8,15,16,31,32,64]{
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let make=|| Collider::new(Shape::Box{half:V::splat(0.25)});
+            let mut roots=Vec::new();
+            for i in 0..2{
+                let e=w.spawn((Transform(Pose{translation:V::new(i as f32,0.,0.),..Pose::IDENTITY}),make()));
+                set(w,e,RigidBody3D{motion_kind:2,..Default::default()});
+                set(w,e,MassProps3D{inv_mass:1.,inv_inertia:[6.,6.,6.,0.,0.,0.],..Default::default()});
+                set(w,e,Velocity3D::default());
+                roots.push(e);
+            }
+            let mut children=vec![];
+            for i in 0..n {
+                let child=w.spawn((Transform(Pose{translation:V::new(i as f32,0.,0.),..Pose::IDENTITY}),make()));
+                w.set_parent(child,Some(roots[0])).unwrap();
+                children.push(child);
+            }
+            let key=w.capability::<Physics3D>().key;
+            let mut state=Derived::default();
+            let mut dirty=Vec::new();
+            let mut words=vec![14,n,roots[0].index,roots[1].index];
+            words.extend(children.iter().map(|x|x.index));
+            for pass in 0..2{
+                if pass==1{
+                    for child in children.iter().step_by(2){
+                        w.set_parent(*child,Some(roots[1])).unwrap();
+                    }
+                }
+                state.refresh(w,&key,&mut dirty,false).unwrap();
+                for &root in &roots {
+                    let family=state.family(root.index).collect::<Vec<_>>();
+                    words.push(family.len() as u32);
+                    words.extend(family);
+                }
+                words.push(state.movers.len() as u32);
+                words.extend_from_slice(&state.movers);
+            }
+            emit("family",words);
+        });
+    }
+}
+
+fn owner_cases(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        for depth in [0,1,2,3,8,31] {
+            for mode in 0..9 {
+                let mut chain=vec![];
+                let mut words=vec![15,depth+1];
+                for i in 0..=depth {
+                    let rigid=(i==depth && mode!=1) || (i==1 && mode==2);
+                    let present=mode!=3 || i%2==1;
+                    let mut local=Pose{translation:V::new(i as f32+0.25,-0.,-3.),
+                        rotation:Quat::from_axis_angle(if i%2==0{V::Z}else{V::Y},0.125*(i+1) as f32),
+                        ..Pose::IDENTITY};
+                    if i==depth/2 {
+                        match mode{
+                            4=>local.translation.x=f32::INFINITY,
+                            5=>local.rotation.y=f32::NAN,
+                            6=>local.scale.x=2.,
+                            7=>local.rotation.w=0.,
+                            _=>{}
+                        }
+                    }
+                    if mode==8 && i==depth {local.scale.z=0.;}
+                    let c=Collider::new(Shape::Box{half:V::ONE});
+                    let e=if present {w.spawn((Transform(local),c))} else {w.spawn((c,))};
+                    if rigid {set(w,e,RigidBody3D::default());}
+                    chain.push(e);
+                    words.extend([e.index,rigid as u32,present as u32]);
+                    pose(&mut words,local);
+                }
+                for link in chain.windows(2){w.set_parent(link[0],Some(link[1])).unwrap();}
+                match Derived::owner(w,chain[0]){
+                    Ok(Some((root,local)))=>{words.extend([1,0,root.index]);pose(&mut words,local);}
+                    Ok(None)=>words.extend([2,0]),
+                    Err(StepError::Invalid("nonfinite scalar"))=>words.extend([3,1]),
+                    Err(StepError::Invalid("quaternion"))=>words.extend([3,2]),
+                    Err(StepError::Invalid("rigid pose"))=>words.extend([3,3]),
+                    Err(e)=>panic!("{e:?}"),
+                }
+                emit("owner",words);
+            }
+        }
+    });
+}
+
+fn expansion_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn disposition(r:Result<(),StepError>)->u32{
+        match r {
+            Ok(())=>0,
+            Err(StepError::Invalid("nonfinite scalar"))=>1,
+            Err(StepError::Invalid("quaternion"))=>2,
+            Err(StepError::Invalid("rigid pose"))=>3,
+            Err(e)=>panic!("{e:?}"),
+        }
+    }
+    for n in [1usize,2,4,8,16] {
+        let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+        sim.edit(|w|{
+            w.resource_mut::<Limits>().max_entity_slots=1<<20;
+            let make=|| Collider::new(Shape::Box{half:V::splat(0.25)});
+            let mut entities=Vec::new();
+            for _ in 0..2{
+                let e=w.spawn((Transform(Pose::IDENTITY),make()));
+                set(w,e,RigidBody3D::default());
+                entities.push(e);
+            }
+            for i in 0..n {
+                let child=w.spawn((Transform(Pose::IDENTITY),make()));
+                w.set_parent(child,Some(entities[i%2])).unwrap();
+                entities.push(child);
+            }
+            let key=w.capability::<Physics3D>().key;
+            let mut state=Derived::default();
+            state.refresh(w,&key,&mut vec![],false).unwrap();
+            let branch=w.spawn((Transform(Pose::IDENTITY),));
+            w.set_parent(branch,Some(entities[1])).unwrap();
+            entities.push(branch);
+            w.set_parent(entities[2],Some(branch)).unwrap();
+            let sub=w.spawn((Transform(Pose::IDENTITY),));
+            set(w,sub,RigidBody3D::default());
+            w.set_parent(sub,Some(entities[1])).unwrap();
+            entities.push(sub);
+            let other=w.spawn((Transform(Pose::IDENTITY),make()));
+            w.set_parent(other,Some(sub)).unwrap();
+            entities.push(other);
+            for invalid in [Pose{scale:V::splat(0.),..Pose::IDENTITY},Pose{translation:V::splat(f32::INFINITY),..Pose::IDENTITY}]{
+                let bad=w.spawn((Transform(invalid),make()));
+                w.set_parent(bad,Some(entities[0])).unwrap();
+                entities.push(bad);
+            }
+            let ids:Vec<_>=entities.iter().map(|e|e.index).collect();
+            let last=ids.len()-1;
+            for initial in [vec![],vec![ids[0]],vec![ids[1]],vec![ids[2]],vec![ids[2],ids[2]],vec![branch.index],vec![other.index],
+                vec![ids[last-1],ids[last]],vec![ids[last],ids[last-1],ids[2]],ids[..n+2].to_vec(),ids.clone()]{
+                let mut data=vec![16,entities.len() as u32,initial.len() as u32];
+                data.extend_from_slice(&initial);
+                for &e in &entities{
+                    let saved=state.children(e.index);
+                    let live:Vec<_>=w.children(e).map(|c|c.index).collect();
+                    let prior=state.get(e.index).map_or(u32::MAX,|p|p.body.id.index);
+                    let owner=Derived::owner(w,e);
+                    let current=owner.as_ref().ok().and_then(|o|o.as_ref()).map_or(u32::MAX,|p|p.0.index);
+                    data.extend([e.index,w.has::<RigidBody3D>(e) as u32,w.has::<Collider>(e) as u32,prior,current,
+                        disposition(owner.map(|_|())),saved.len() as u32,live.len() as u32]);
+                    data.extend_from_slice(saved);
+                    data.extend(live);
+                }
+                let mut named=initial;
+                let status=disposition(state.expand(w,&key,&mut named));
+                data.extend([status,named.len() as u32]);
+                data.extend(named);
+                emit("expand",data);
+            }
+        });
+    }
 }

@@ -43,16 +43,24 @@ def build(unit,body):
         assert 0<=a<=b
         evidence['lean'][unit+'_'+target]=dict(approved=a,residual=b-a)
 
-def replay(unit,source,faults):
+def replay(unit,source,faults,pilot=()):
     path=unit+'_test.lsrk'
     Path(path).write_text(source)
-    data=json.loads(run(2,laser,'test',path,'--json'))
+    # Native runs on a loaded machine can pass the default five minutes.
+    pilot=(*pilot,'--native-timeout-ms','3600000')
+    data=json.loads(run(2,laser,'test',path,'--json',*pilot))
     assert data['ok'] and data['passed'] and len(data['arms'])==3
+    # An entry error leaves failed at 0: require the one file, complete,
+    # with every test passed.
+    assert data['entry_errors']==0 and [e['path'] for e in data['entries']]==[path]
+    entry=data['entries'][0]
+    assert entry['status']=='complete' and all(t['status']=='passed' for t in entry['tests'])
+    assert len(entry['tests'])==data['passed']==len(re.findall(r'^(?:pub )?fn test_\w*\(\)',source,re.M))
     evidence['tests'][unit]=data['passed']
     for old,new in faults:
         assert old in source,old
         Path('mutant.lsrk').write_text(source.replace(old,new,1))
-        run(2,laser,'test','mutant.lsrk',negative=True,quiet=True)
+        run(2,laser,'test','mutant.lsrk',*pilot,negative=True,quiet=True)
         evidence['mutations'].append([unit,old,new])
 
 def libraries():
@@ -99,12 +107,31 @@ def vectors(name,*args):
     elif name=='publication': data=run(2,'./cli_oracle',quiet=True)
     else: data=run(2,'./vectors',crate/'tests/refusals.rs',*args,quiet=True)
     path=oracle/(name+'.lsrk')
-    if mode==['harvest']: path.write_text(data)
+    if 'harvest' in mode: path.write_text(data)
     assert data==path.read_text(),name
     evidence.setdefault('vectors',{})[name]=dict(count=data.count('pub fn test_'),sha256=hashlib.sha256(data.encode()).hexdigest())
     return data
 
 run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
+def vm_section():
+    # Vectors that run out of 10M fuel need more Pilot steps than the default.
+    vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
+    # NaN selection vectors expose NaN bits, a property of the host's
+    # floating point (WORKAROUNDS R4). K computes them as wasmi does on
+    # x86-64; elsewhere this step is skipped by name.
+    if platform.machine() in ('x86_64','AMD64'): vm+=vectors('nan','nan')
+    else: evidence.setdefault('not_run',[]).append('vm NaN selection vectors: NaN bits are a host property (R4)')
+    replay('vm',vm,VM_FAULTS,('--pilot-fuel','4000000000'))
+VM_FAULTS=[('if index[WB_H_EXPORTS+WB_X_MEMORY]!=(3<<28)','if false'),('required_fuel=")','required_fuel: ")'),
+           ('trap=WT_DIV_ZERO','trap=WT_OVERFLOW'),('if eng[f]==0:','if false:'),('if frames.len>=WB_DEPTH','if frames.len>WB_DEPTH'),
+           ('return wb_trap_text(code: kind','return wb_trap_text(code: WT_FUEL')]
+if mode[:1]==['vm']:
+    # The engine section alone: stock-crate vectors and the 3-arm replay.
+    libs,paths=libraries()
+    compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')
+    vm_section()
+    print(json.dumps(evidence['tests']),json.dumps(evidence['mutations']))
+    sys.exit()
 core=join(dict.fromkeys(sections['interp']+sections['cli']))
 # Check the exact release join, including unchanged vendor code. The
 # pinned compiler also rejects unknown calls and oversized Wasm frames.
@@ -154,7 +181,7 @@ def probe():
     # The production test binaries never link this library.
     constants()
     bindings=Path('abi/wb.rs').read_text()
-    hooks=dict(words='0',storage='0',capacity='0',work='false',built='true',count='true',counts='true',new='true',at='true',
+    hooks=dict(words='0',storage='0',capacity='0',engine='0',work='false',built='true',count='true',counts='true',new='true',at='true',
                fields='0',refusal='0',compile='1',batch='2',request='10',evaluate='8',
                replay='0',step='2',finish='5',id='0',error='0')
     cli_hooks=dict(command='6',usage='0',json_error='0',prepare='8',package='0',sources='0',
@@ -283,6 +310,11 @@ evidence['generated']=dict.fromkeys(['value','memory','package','sources','metad
 totals=json.loads(run(2,'./generate'))+json.loads(run(2,'./selection_inputs'))
 for i,key in enumerate(evidence['generated']):
     evidence['generated'][key]=dict(ok=totals[2*i],err=totals[2*i+1])
+# R11: one million seeded modules through compile, evaluation and fuel.
+compile_rs('wasm_inputs',oracle/'wasm_inputs.rs','exact_web_bake exact_plan serde_json wasmi',['-O','-L.','-lstatic=wb'])
+# kmutate's engine group relinks the generator against each mutant.
+Path('wasm_inputs.args').write_bytes(Path('link.args').read_bytes())
+evidence['generated']['wasm']=json.loads(run(2,'./wasm_inputs','1000000','8602549806002536449'))
 compile_rs('reference',oracle/'probe.rs','exact_web_bake exact_plan serde_json wat')
 probe()
 compile_rs('vectors',oracle/'vectors.rs','exact_web_bake exact_plan wat serde_json exact_static_web')
@@ -291,8 +323,7 @@ evidence["tests"]["wasm"]=int(run(2,"node",oracle/"wasm.js",oracle/"counts.lsrk"
 replay('work',tests,[('bank[op]+=1','bank[op]+=2'),('WB_VALUE: u64=16777216','WB_VALUE: u64=16777215')])
 fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
 replay('refusal',fmt,[('if base_validate(s)!=as_u64(s.len): return 0xffffffff','if false: return 0xffffffff'),('if present:', 'if not present:'),('fields[2]=1','fields[2]=0'),('fields[1]=1','fields[1]=0')])
-vm=join(sections['interp']+['oracle/evaluate','oracle/limits'])+vectors('modules','vm')
-replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
+vm_section()
 adapter()
 compile_rs('json_inputs',oracle/'json_inputs.rs','serde_json')
 compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')

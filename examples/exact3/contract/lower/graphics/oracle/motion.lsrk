@@ -1,0 +1,211 @@
+fn cl_graphics_motion_case(phase: u32, tag,s,names,decls: Slice[u8], status: u32, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u32,32]=fixed_new()
+  var rows: FixedArray[f64,256]=fixed_new()
+  var buf: FixedArray[u8,1024]=fixed_new()
+  let n=cl_graphics_load(raw: decls,edit dst: d.as_mut_slice())
+  var code=as_u64(0)
+  if phase==3:
+    code=as_u64(cl_svg_animation_reason(bad: true,literal: true,text: s,edit rows: rows.as_mut_slice(),edit dst: buf.as_mut_slice()))
+  else:
+    code=cl_svg_motion(phase:,tag:,text: s,names:,decls: d.as_slice().take(n),edit rows: rows.as_mut_slice(),edit dst: buf.as_mut_slice())
+  return as_u32(code>>32)==status and as_u32(code)==message.len and buf.as_slice().eq_at(0,message)
+
+fn cl_graphics_literal_results(text: Slice[u8], a,ids: Slice[u32], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  for i in 0..<ids.len:
+    let p=4*ids[i]
+    if not expected.eq_at(at,text.tail(a[p+2]).take(a[p+3])): return false
+    at+=a[p+3]
+    if at>=expected.len or expected[at]!=0: return false
+    at+=1
+  return at==expected.len
+
+fn cl_graphics_choice_case(length: bool, text,rows,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,128]=fixed_new()
+  var stack: FixedArray[u32,320]=fixed_new()
+  var ids: FixedArray[u32,80]=fixed_new()
+  var work: FixedArray[u32,80]=fixed_new()
+  var numbers: FixedArray[u64,32]=fixed_new()
+  var tmp: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_graphics_load(raw: rows,edit dst: a.as_mut_slice())
+  let data=a.as_slice().take(n)
+  if length:
+    let r=cl_svg_length(name: b"refX",text:,a: data,nums: numbers.as_slice().take(n/4),edit f: stack.as_mut_slice(),edit marks: ids.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+    return as_u32(r)==expected.len and dst.as_slice().eq_at(0,expected)
+  let count=cl_svg_each_literal(text:,a: data,edit stack: stack.as_mut_slice(),edit dst: ids.as_mut_slice())
+  if count==CL_NONE: return false
+  return cl_graphics_literal_results(text:,a: data,ids: ids.as_slice().take(count),expected:)
+
+fn cl_graphics_rule_case(css: Slice[u8], mask: u32, message: Slice[u8], check: bool) -> bool:
+  facets no_gc, fuel
+  var frames: FixedArray[f64,160]=fixed_new()
+  var values: FixedArray[f64,13056]=fixed_new()
+  var curves: FixedArray[f64,512]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  let answer=cl_svg_declare_keyframes(name: b"demo",css:,edit frames: frames.as_mut_slice(),edit values: values.as_mut_slice(),edit curves: curves.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if as_u32(answer>>32)!=mask: return false
+  return not check or (as_u32(answer)==message.len and dst.as_slice().eq_at(0,message))
+
+fn cl_graphics_frame_case(text: Slice[u8], width: u32, known: bool, mask, kind: u32, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var css: FixedArray[u8,1024]=fixed_new()
+  var messages: FixedArray[u8,1024]=fixed_new()
+  var tmp: FixedArray[u8,512]=fixed_new()
+  var hint: FixedArray[u8,512]=fixed_new()
+  var issues: FixedArray[u32,3]=fixed_new()
+  var site: FixedArray[u32,1]=fixed_new()
+  var frames: FixedArray[u32,2]=fixed_new()
+  var attrs: FixedArray[u32,5]=fixed_new()
+  var selectors: FixedArray[f64,2]=fixed_new()
+  selectors[1]=100.0
+  frames[0]=2
+  frames[1]=1
+  attrs[1]=width
+  attrs[2]=width
+  attrs[3]=text.len-width
+  if known: attrs[4]=1
+  let result=cl_svg_frames(name: b"demo",text:,frames: frames.as_slice(),selectors: selectors.as_slice(),attrs: attrs.as_slice(),theme: b"",tokens: b"",edit site: site.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit hint: hint.as_mut_slice(),edit issues: issues.as_mut_slice(),edit messages: messages.as_mut_slice(),edit css: css.as_mut_slice())
+  if (result>>32)!=0:
+    return (result>>32)==1 and issues[0]==0 and issues[1]==kind and issues[2]==message.len and messages.as_slice().eq_at(0,message)
+  return cl_graphics_rule_case(css: css.as_slice().take(as_u32(result)),mask:,message:,check: kind==1)
+
+fn cl_graphics_parts_equal(plan: Slice[u32], dst,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  for i in 0..<8:
+    let j=i*3+3
+    if as_u32(expected[p])!=plan[j]: return false
+    let size=as_u32(expected[p+1])
+    p+=2
+    if size==255: continue
+    if plan[j+2]-plan[j+1]!=size or not dst.eq_at(plan[j+1],expected.tail(p).take(size)): return false
+    p+=size
+  return p==expected.len
+
+fn cl_graphics_compose_case(text,rows: Slice[u8], status,first,rm,written,kept: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,80]=fixed_new()
+  var work: FixedArray[u32,32]=fixed_new()
+  var plan: FixedArray[u32,27]=fixed_new()
+  var base: FixedArray[f64,512]=fixed_new()
+  var row: FixedArray[f64,512]=fixed_new()
+  var patch: FixedArray[f64,512]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  let n=cl_graphics_load(raw: rows,edit dst: a.as_mut_slice())
+  let result=cl_svg_compose_animation(text:,a: a.as_slice().take(n),edit work: work.as_mut_slice(),edit plan: plan.as_mut_slice(),edit base: base.as_mut_slice(),edit row: row.as_mut_slice(),edit patch: patch.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if as_u32(result>>32)!=status: return false
+  if status==0: return result==0
+  if status<3:
+    if plan[0]!=first or plan[1]!=rm or plan[2]!=written: return false
+    for i in 0..<n/6:
+      if (work[i*2]==CL_NONE)!=((kept&(1<<i))!=0): return false
+    if status==2: return cl_graphics_parts_equal(plan: plan.as_slice(),dst: dst.as_slice(),expected:)
+  return as_u32(result)==expected.len and dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_cl_graphics_compose_commands() -> bool:
+  facets no_gc, fuel
+  var commands: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,8]=fixed_new()
+  if cl_svg_numeric_part(bits: 0x400a000000000000,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"3.25"): return false
+  if cl_svg_unset_as(kinds: b"\x02\x01",edit commands: commands.as_mut_slice()): return false
+  if not cl_svg_unset_as(kinds: b"\x02\x02\x01\x00\x01",edit commands: commands.as_mut_slice()): return false
+  return commands[0]==18 and commands[1]==12 and commands[2]==10 and commands[3]==7 and commands[4]==3
+
+@export_abi
+pub fn test_cl_graphics_motion_order() -> bool:
+  facets no_gc, fuel
+  if cl_svg_checks(name: b"-exact-exit-animation",timeline: true)!=5: return false
+  if cl_svg_checks(name: b"animation",timeline: true)!=3: return false
+  if cl_svg_checks(name: b"animation",timeline: false)!=1: return false
+  return cl_svg_checks(name: b"animation-name",timeline: true)==0
+
+@export_abi
+pub fn test_cl_graphics_frames_dependencies() -> bool:
+  facets no_gc, fuel
+  var site: FixedArray[u32,2]=fixed_new()
+  var tmp: FixedArray[u8,256]=fixed_new()
+  var hint: FixedArray[u8,256]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let theme=b"\x01\x03\x00\x00\x00\x03\x00\x00\x00inkred\x02\x00\x00\x00\x00\x00\x00\x00\x00"
+  let v=cl_svg_frame_attr(decl: b"demo",name: b"fill",raw: b"ink",constant: true,theme:,tokens: b"",edit site: site.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit hint: hint.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if v!=9 or not dst.as_slice().eq_at(0,b"fill:red;"): return false
+  let tokens=b"\x09\x00\x00\x00\x04\x00\x00\x00ease.tokeease"
+  let a=cl_svg_frame_attr(decl: b"demo",name: b"animation-timing-function",raw: b"ease.toke",constant: true,theme:,tokens:,edit site: site.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit hint: hint.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if a!=31 or not dst.as_slice().eq_at(0,b"animation-timing-function:ease;"): return false
+  var decls: FixedArray[u32,3]=fixed_new()
+  decls[1]=4
+  if cl_svg_frame_duplicate(name: b"demo",names: b"demo",decls: decls.as_slice(),edit dst: dst.as_mut_slice())==0: return false
+  return cl_svg_frame_duplicate(name: b"other",names: b"demo",decls: decls.as_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_graphics_frames_issue_capacity() -> bool:
+  facets no_gc, fuel
+  var css: FixedArray[u8,1024]=fixed_new()
+  var messages: FixedArray[u8,1024]=fixed_new()
+  var tmp: FixedArray[u8,512]=fixed_new()
+  var hint: FixedArray[u8,512]=fixed_new()
+  var issues: FixedArray[u32,2]=fixed_new()
+  var site: FixedArray[u32,1]=fixed_new()
+  var frames: FixedArray[u32,2]=fixed_new()
+  var attrs: FixedArray[u32,5]=fixed_new()
+  var selectors: FixedArray[f64,1]=fixed_new()
+  frames[0]=1
+  frames[1]=1
+  attrs[1]=6
+  let result=cl_svg_frames(name: b"demo",text: b"height",frames: frames.as_slice(),selectors: selectors.as_slice(),attrs: attrs.as_slice(),theme: b"",tokens: b"",edit site: site.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit hint: hint.as_mut_slice(),edit issues: issues.as_mut_slice(),edit messages: messages.as_mut_slice(),edit css: css.as_mut_slice())
+  return result==0xffffffffffffffff
+
+@export_abi
+pub fn test_cl_graphics_choices_limits() -> bool:
+  facets no_gc, fuel
+  var tmp: FixedArray[u8,3]=fixed_new()
+  if cl_graphics_copy(edit tmp: tmp.as_mut_slice(),pos: 2,start: 0,end: 2)!=CL_NONE: return false
+  return cl_graphics_copy(edit tmp: tmp.as_mut_slice(),pos: 2,start: 0,end: 1)==3
+
+// Visit budget: each literal reached before the 4,096th visit counts.
+fn cl_graphics_budget_case(text,rows: Slice[u8], count: u32) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,256]=fixed_new()
+  var stack: FixedArray[u32,1024]=fixed_new()
+  var dst: FixedArray[u32,2048]=fixed_new()
+  let n=cl_graphics_load(raw: rows,edit dst: a.as_mut_slice())
+  let data=a.as_slice().take(n)
+  let found=cl_svg_each_literal(text:,a: data,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if found!=count: return false
+  for i in 0..<found:
+    if data[4*dst[i]]!=1: return false
+  return true
+
+// Length budget over `wraps` ascriptions of a template whose first part
+// is "x" and whose other parts are empty strings. The harness checks that
+// these rows equal the Rust adapter's projection before emitting the case.
+fn cl_graphics_budget_length_case(parts,wraps: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,5472]=fixed_new()
+  var nums: FixedArray[u64,1368]=fixed_new()
+  var marks: FixedArray[u32,2737]=fixed_new()
+  var work: FixedArray[u32,2737]=fixed_new()
+  var f: FixedArray[u32,128]=fixed_new()
+  var tmp: FixedArray[u8,256]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  if parts==0 or wraps>2 or parts>1365: return false
+  let n=wraps+1+parts
+  for i in 0..<wraps:
+    a[4*i]=7
+    a[4*i+1]=4*n
+  a[4*wraps]=8
+  a[4*wraps+1]=4*n
+  for i in 0..<parts:
+    let p=4*(wraps+1+i)
+    a[p]=1
+    a[p+1]=p+4
+    if i==0: a[p+3]=1
+    else: a[p+2]=1
+  let r=cl_svg_length(name: b"refX",text: b"x",a: a.as_slice().take(4*n),nums: nums.as_slice().take(n),edit f: f.as_mut_slice(),edit marks: marks.as_mut_slice().take_mut(2*n+1),edit work: work.as_mut_slice().take_mut(2*n+1),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if r==0xffffffffffffffff: return false
+  return as_u32(r)==expected.len and dst.as_slice().eq_at(0,expected)

@@ -100,7 +100,11 @@ mod dt_columns;
         lib=(lib[:a]+Path('oracle/adapter/refusal.rs').read_text()+
              Path('compare/oracle/verdict.rs').read_text()+lib[b:])
     if not adapter:
-        (src/'dt_bypass.rs').write_text(copies())
+        with (src/'rng.rs').open('a') as f:
+            f.write('\npub(crate) fn observed_seed(r:Rng)->u64{r.0}\n')
+        with (src/'state_path.rs').open('a') as f:
+            f.write('\npub(crate) fn observed_item(s:&str,i:usize,a:char,b:char)->Option<&str>{item(s,i,a,b)}\n')
+        (src/'dt_bypass.rs').write_text(copies((src/'dt.rs').read_text()))
         lib+='\n#[cfg(test)] mod dt_bypass;\n'
         shutil.copyfile('oracle/mirror.rs',src/'dt_mirror_ref.rs')
         shutil.copyfile('oracle/adapter/mirror.rs',src/'dt_mirror_adapter.rs')
@@ -131,6 +135,14 @@ mod dt_columns;
             script=Path(row['group'],'oracle','spec.py')
             if script.exists():
                 lib=runpy.run_path(str(script))['install'](src,lib)
+        # Use the owner's literal writer in every job that emits a Lean term.
+        for module in ('expansion','leanrun','lowering','script'):
+            target=src/(module+'.rs')
+            text=target.read_text()
+            assert 'contract::lean::string' in text,module
+            target.write_text(text.replace('contract::lean::string','crate::dt_lean_string::string'))
+    shutil.copyfile('oracle/adapter/lean_string.rs',src/'dt_lean_string.rs')
+    lib+='\nmod dt_lean_string;\n'
     (src/'lib.rs').write_text(lib)
     os.environ.update(DT_OUTPUT=str(build),RUST_TEST_THREADS='2',DIFFTEST_JOBS='2',LEAN_NUM_THREADS='1')
 
@@ -147,7 +159,7 @@ def calls(abi):
     # Log the first completed call to each generated binding in each
     # process. Do not edit the binding, the adapter or any test.
     code=['use super::dt_bindings::ffi as k;', 'use k::LaserError;']
-    for name,args,ret in re.findall(r'pub fn (dt_\w+)\(([^)]*)\) -> ([^\n{]+) \{',abi):
+    for name,args,ret in re.findall(r'pub fn (dt_\w+|cli_string)\(([^)]*)\) -> ([^\n{]+) \{',abi):
         values=', '.join(arg.split(':')[0].strip() for arg in args.split(','))
         code.append(f'''
 pub fn {name}({args}) -> {ret} {{

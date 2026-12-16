@@ -1,65 +1,147 @@
 # Views
 
-The join assumes base, World's unchanged Store column_stats and
-types, and the Looks decisions, rows, transaction and proof entries.
-Use one GcViewsIssuer for anchor revisions in each session. The
-history caller supplies a GcViewsBoundary and runs the closed game's
-rig step, reframe or cut when requested. A failed view callback must
-leave configuration incomplete on first attachment. Retry after an
-overlay comparison keeps the completed shot.
+The aggregate supplies the frozen types, Data text functions, World's
+Store statistics, Looks, History and Frames. The standalone prelude
+projects the same History frame and Frames revision decisions. For
+advance, lend five zero u64 words and dispatch each returned effect
+until Done. Preserve both the edit and index loans from declare to
+apply, with two index words per declared row. On an interrupted
+comparison, keep the already completed shot and step clock. On a
+failed first attachment, keep configuration incomplete.
 
 ## For the lead
 
-No changes to frozen types requested. In the aggregate keep the
-World copies of game/store types and column_stats before Views.
-History may share the gc_sim_advance_around scheduler. Lend five
-zero u64 words and dispatch the returned effect until Done.
+The frozen declarations need no edits. Keep GcSize, GcInsets, GcRect,
+GcSettings and GcTick in the common fields provider. The anchor import
+test uses GcRect from oracle/imports.py. Keep Lens, Camera and Shot in
+the ordered join for their sum types. Views owns GcViewsTimeline and
+the typed anchor pages. The portable specialization uses a single
+GcViewsIssuer per session. A session owner must supply distinct anchor
+revisions even for separately constructed views with the same ViewId.
+The live adapter still lends the Arc identity comparison.
 
-History's gc_history_frame now decides the final tick, present and rig
-flags in around.lsrk. Standalone builds select that declaration and
-function from history/control.lsrk. The aggregate needs no extra source.
-The earlier 186-source aggregate passed before the dense twin additions.
-The adapter borrows the unmodified Tree overlay and joins its dependencies
-once with Views in scratch. The separate render probe records native
-returns by case. Tree remains the only owner of propagation.
+The following requests concern general game support beyond the
+closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
-The Rust overlay_retry_keeps_the_completed_rig_step fixture observes
-the completed camera before the retry of an interrupted comparison.
-Keep that shot and the step clock. A combined publication rule that
-restores the camera too will fail that fixture. Immutable tokens can
-stage a complete replacement. Arbitrary Eq that unwinds during apply
-needs producer cooperation to reproduce partial visibility. Frames
-still needs to own the proof clone, pending breaks and scope resets
-together. The Views join issues requests for these effects. In particular it
-needs a Frames snapshot preserving Looks storage, clearing settings
-and proof faults and capturing pending breaks before incremental
-publication. The new Frames join supplies GcPresent and the immutable
-scope banks. Its GcFramesScopes has no typed look_rows or bake loan
-for the original read and proof paths (see repro/presentation.lsrk).
-The game specialization also needs the producer's clone, comparison
-and release operations. See repro/view.lsrk for the open callback limit.
+* Looks needs a LookRows loan with the
+  producer's bake operation and storage for open values. The
+  owner must retain the producer's clone, comparison and release
+  semantics. A comparison can unwind after earlier rows become visible.
+  Keep the committed camera across retry as observed by
+  overlay_retry_keeps_the_completed_rig_step.
+* The detached read bank is now supplied by shared/proof.lsrk.
+  The remaining frame operations are detailed below.
+* The game owner needs typed present and view operations for Calls
+  and a RigSlot specialization per game, including factory, mutable
+  access, clone, step, reframe, cut and release. A compile-time
+  operation parameter works for closed bodies. A live slot can come
+  from any consumer and must be retained for later calls. See
+  [the slot probe](repro/view.lsrk).
 
-At 74a884c05 the group ledger accepts the receipts. The shared join
-stops on the following duplicate in World.
+### Published look providers on 3dfd1fda9d
 
-```text
-ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
-```
+Views now imports the lead's buffer, box, equality and declaration
+providers in layer.lsrk. The native owner is separate from the flat
+join per PLAN. It uses the same visibility projection as the lead.
+For a closed word, gc_decl_prepare already compares the old claim
+with gc_look_same and stages its own candidate. Calling gc_buffer_stage
+in addition would acquire a redundant claim. Each View has a distinct
+pool. The host supplies the birth of the projected RowKey as the
+stable ID inside that namespace.
 
-Please give the two private functions distinct names in World or
-separate the standalone programs from the production manifest.
-Views omits World dense twin programs from its Tree adapter only.
-It uses neither function and leaves the shared join unchanged.
-The integrated binding observes gc_tree_tick and gc_tree_report.
-The propagation planner is now an internal call by gc_tree_tick.
+The open path still needs a way to lend
+typed references from the K table to row, changes and instances.
+General LookValue::as_any and Look::until remain open. A lossless scalar
+projection must come from the producer. A Look bound alone supplies
+neither bits nor an inverse. The Rc and Arc inside view_machine's
+Overlay cannot use the published Touchy comparison. Its latch is
+per object, either operand can independently fail, and the shared
+atomic step count must remain observable. Keep the existing private
+game type and that comparison on the open path. The current borrowed
+Rust index also supplies publication order, logs and restart state
+to consumers. Please expose those loans from the common Looks owner.
 
-The portable overlay needs two scratch index words per declaration
-through publication. Use the same index loan across declare and apply.
-The order loan remains the published order until commit. The admission
-and publication work does not change any shared record.
+### Detached presentation through aa4e82d684
 
+Views imports GcProofSnapshot, gc_proof_empty, gc_proof_snapshot
+and gc_proof_retire from shared/proof.lsrk in snapshot.lsrk. The
+private bank carries the pending entity notifications, clocks,
+sequence and restart flags, stage and epoch per scope, masks and
+tagged reads for each scope and the outside reader. The detached
+consumer has its own cursor. K returns absent settings and zero
+faults. The retained scalar claims include hidden previous boxes.
+The owner unpins all captured references before unwinding box claims.
 
-The live reframe equality now takes the geometry, revision, five
-settings and a host Arc identity bit. The presented revision uses
-gc_frames_since from frames/scopes.lsrk. Only the standalone prelude
-projects this declaration. The group join already supplies it.
+For src/sim/presentation.rs the typed frame provider still needs
+the following operations.
+
+* Please lend the live and detached PreparedMap and sparse scope
+  roots together with staging, group order, user directories,
+  declaration keys and publication epochs to the Frames driver.
+  GcProofSnapshot takes a flat four-word read bank. It cannot
+  publish changes into the real game's typed groups. The adapter
+  still projects group shape and concrete keys and clones the
+  PreparedMap of readers. No independent map update is staged in
+  Views. The shared banks and meter belong at the point where
+  Frames mutates that directory.
+* Supply the concrete current and previous Erased types with
+  their clone, release and equality callbacks, plus the borrowed
+  Indexed layout, projection and log. The current K comparison
+  resolves the registered Token by type and word, and requests
+  game equality for open payloads only after comparing keys and
+  changed serials. An open operation may panic or observe its own
+  history. A numeric slot alone cannot implement that callback.
+* Supply the real game Read, producer, LookRows and bake loans
+  on each branch. The current tag 4 only handles resize. See the
+  [scope probe](repro/presentation.lsrk). Please also expose a
+  segmented capture API. The native owner ABI currently requires
+  each input loan to fit i32::MAX elements before capture, even
+  though a consumer can resume a page at a time.
+
+### Instance, typed read and Scene providers through 03cc742837
+
+* For src/view.rs each overlay now interns a canonical scope and key
+  in an independent pool and orders it with gc_instance_order. The
+  Rust RowKey projection still requires Rc bytes for borrowed queries.
+  Please expose the common overlay root and index with a lifetime for
+  borrowed owner keys, restart logs and typed references. The current
+  producer still stages a Rust Run before the view receives the bytes.
+  gc_look_typed supplies closed current and previous words. Open Look
+  implementations need the game-specific reversible representation
+  or a typed loan carrying the actual producer and its operations.
+* The explicit resize Scene binding uses tag 4 of gc_calls_view.
+  The original game keeps its Overlay constructor private. The probe
+  registers a converter in the same module as the unchanged game.
+  A general Calls registry needs the game identity, its concrete look
+  codecs and its own camera and rig callbacks. The current tags cannot
+  express arbitrary calls to Read, game-defined rig mutation or unwind.
+  Please keep the retained camera across a failed callback.
+
+* For src/sim/presentation.rs the resize Scene now dispatches both
+  present passes through gc_calls_present. The published tag 4 only
+  handles a world with no declarations. Field needs the same live
+  GcGameCalls, rows and arguments as setup and tick, plus a separate
+  proof frame. Please expose the actual History root and a detached
+  Frames loan. A locally reconstructed Field would miss the game's
+  real updates. Other games need their own typed producers and scope
+  effects, including refusal and panic state. The typed loan and bake requests above still apply.
+
+## Compiler 335a4d45
+
+World's two dense declarations are distinct again. Both participate
+in the integrated library. The merged 208-source baseline and the
+211-source join with Views changes checked with zero diagnostics.
+The Tree report probe now supplies a boolean current-node flag.
+The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
+propagation. Views owns the proof order, the audit cursor and both
+finding payloads, and decides whether each visit steps a rig.
+
+## For the lead on instance key limits
+
+The native owner binding emits a per-slice i32::MAX check on the key
+and the returned canonical bytes. The shared GcInstanceKey also uses
+one u32-indexed GcPayloadPool. To accept a larger key or a larger
+aggregate live set, please expose a paged key claim and an operation
+to compare and read its pieces. The scope, key and ordinal must still
+have one identity across pieces. Independent chunk interning would
+change the order and could alias different complete keys.

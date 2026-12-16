@@ -55,6 +55,9 @@ def exercise(directory, source, cases, reject=False):
         assert result['failed'] > 0 and not result['ok']
     else:
         assert result['ok'] and result['passed'] and len(result['arms']) == 3
+        # Update 7: an entry error leaves failed at 0. Require the one entry complete.
+        assert result['entry_errors'] == 0 and [e['path'].rsplit('/', 1)[-1] for e in result['entries']] == ['replay.lsrk'] and result['entries'][0]['status'] == 'complete', result['entries']
+        assert len(result['entries'][0]['tests']) == result['passed'] and all(t['status'] == 'passed' for t in result['entries'][0]['tests'])
     return result
 
 
@@ -91,6 +94,10 @@ def dependencies():
 def inventory():
     tree = Path(os.environ['RUST_TREE']).resolve()
     seen, groups, strongest = set(), set(), {}
+    # The lead's ledger holds schedule and every group without its own.
+    with Path('coverage.csv').open() as f:
+        top = list(csv.DictReader(f))
+    claimed = set()
     with Path('GROUPS.tsv').open() as stream:
         for group in csv.DictReader(stream, delimiter='\t'):
             key = group['group']
@@ -101,21 +108,29 @@ def inventory():
             for name in owned:
                 assert name not in seen, name
                 seen.add(name)
-            ledger = Path('coverage.csv') if key == 'schedule' else Path(key)/'coverage.csv'
-            if key not in ('schedule','units') and not ledger.exists():
-                continue
+            ledger = Path(key)/'coverage.csv'
+            own = key == 'units' or (key != 'schedule' and ledger.exists())
+            if own:
+                assert not {r['rust_path'] for r in top} & set(owned), (key, 'rows in both ledgers')
+                with ledger.open() as f:
+                    rows = list(csv.DictReader(f))
+            else:
+                ledger = Path('coverage.csv')
+                rows = [r for r in top if r['rust_path'] in owned]
             covered = set()
-            with ledger.open() as f:
-                for row in csv.DictReader(f):
-                    name = row['rust_path']
-                    assert name in owned and name not in covered, (ledger, name)
-                    covered.add(name)
-                    assert int(row['rust_lines']) == len((tree / name).read_bytes().splitlines()), name
-                    rung = int(row['rung'])
-                    assert 0 <= rung <= 4, (ledger, name, rung)
-                    strongest[name] = max(strongest.get(name,0),rung)
-            if key in ('schedule','units'):
+            for row in rows:
+                name = row['rust_path']
+                assert name in owned and name not in covered, (ledger, name)
+                covered.add(name)
+                assert int(row['rust_lines']) == len((tree / name).read_bytes().splitlines()), name
+                rung = int(row['rung'])
+                assert 0 <= rung <= 4, (ledger, name, rung)
+                strongest[name] = max(strongest.get(name,0),rung)
+            if not own or key == 'units':
                 assert covered == set(owned), (ledger, set(owned)-covered)
+            if not own:
+                claimed |= covered
+    assert claimed == {r['rust_path'] for r in top}, 'top-level rows outside their groups'
     assert seen == {p.relative_to(tree).as_posix() for p in (tree / 'loop').rglob('*.rs')}
     def totals(paths):
         return dict(files=len(paths),lines=sum(len((tree/name).read_bytes().splitlines()) for name in paths))

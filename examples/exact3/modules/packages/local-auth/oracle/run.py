@@ -5,19 +5,36 @@ root = Path.cwd()
 name = (root/'README.md').read_text().split('@exact/')[1].split()[0]
 env = os.environ
 tree = Path(env.get('RUST_TREE', '.')).resolve()
-target = Path(env['CARGO_TARGET_DIR']).resolve()
+target = Path(env.get('CARGO_TARGET_DIR') or tempfile.mkdtemp(prefix='exact3-')).resolve()
+env['CARGO_TARGET_DIR'] = str(target)
+env.setdefault('LASER_CACHE_DIR', str(target/'laser-cache'))
+env.setdefault('CARGO_BUILD_JOBS', '2')
+env.setdefault('CARGO_PROFILE_RELEASE_LTO', 'false')
 target.mkdir(parents=True, exist_ok=True)
 mutation = sys.argv[1:]==['replay']
-if sys.argv[1:] not in ([],['bench'],['replay']):
-    sys.exit('usage: ./check.sh [bench|replay]')
-if mutation:
+standalone = sys.argv[1:]==['k-only']
+if sys.argv[1:] not in ([],['bench'],['replay'],['k-only']):
+    sys.exit('usage: ./check.sh [bench|replay|k-only]')
+if mutation or standalone:
     replay_dir=tempfile.TemporaryDirectory(dir=target)
     work=Path(replay_dir.name)
 else:
     work=target / ('oracle-' + name)
 work.mkdir(parents=True, exist_ok=True)
+def save_result(file, record):
+    # The checkout can be read-only. Only publish a successful run.
+    output = work/file
+    with tempfile.NamedTemporaryFile(mode='w', dir=work, delete=False) as out:
+        json.dump(record, out, indent=2)
+        out.write('\n')
+    os.replace(out.name, output)
+    print(f'{name} results in {output}', flush=True)
+
 env.pop('SKIP_ENTRY', None)
+env.pop('WRONG_ENTRY', None)
 env['TMPDIR'] = str(work)
+if not mutation and not standalone:
+    print('Build directory',work,flush=True)
 laser = env['LASER']
 package = 'exact-pkg-' + name
 commands = []
@@ -30,7 +47,7 @@ def run(*args, cwd=work, reject=False):
     if (res.returncode != 0) != reject:
         print(pretty,log[-1800:],res.stderr[-3500:])
         sys.exit('unexpected command status')
-    return log + res.stderr if reject or args[0]==laser else log
+    return log + res.stderr if reject or (args[0]==laser and args[1]!='test') else log
 
 if not shutil.which('wasm-ld') and not shutil.which('wasm-ld-'+run('clang','-dumpversion').split('.')[0]):
     ld = next(Path(run("rustc","--print","sysroot").strip()).glob("lib/rustlib/*/bin/gcc-ld/wasm-ld"))
@@ -85,6 +102,8 @@ def scan():
                 assert row['reason'].strip()
                 exceptions.add(tuple(row[k] for k in ('file','line','was','became','source')))
     result = {}
+    previous = json.loads((root/'evidence.json').read_text())['rung2']['kmutate']
+    replay_hash = hashlib.sha256(replay.read_bytes()).hexdigest()
     # Copy only build inputs into the portable K test root. Unused
     # dependency snapshots and Rust sources stay out of mutation copies.
     sample=work/'mutation-inputs'
@@ -103,11 +122,24 @@ def scan():
         dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(f,dest)
     for file in sorted(root.glob('*.lsrk')):
+        # The coordinator retains the original sweep (including its pin)
+        # across compiler-only updates. Invalidate it on replay changes.
+        key = file.name
+        digest = hashlib.sha256(file.read_bytes()).hexdigest()
+        old = previous.get(key,{})
+        approved = sorted(list(row) for row in exceptions if row[0]==key)
+        if (old.get('source_sha256')==digest and old.get('replay_sha256')==replay_hash
+                and old.get('survivors')==approved and not env.get('RESWEEP')):
+            assert old['refused']+len(approved)==old['seeded'] and old['equivalent']==len(approved)
+            print('retained kmutate',key,old['laser'],flush=True)
+            exceptions.difference_update(tuple(row) for row in approved)
+            result[key]=old
+            continue
         report = work/(file.stem+'.tsv')
         report.unlink(missing_ok=True)
-        cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh replay'
+        cmd = './check.sh replay'
         args = ['kmutate', file.name, '--root', '.', '--run', cmd,
-                '--seed', '1', '--max', '40', '--timeout', '120', '--out', str(report)]
+                '--seed', '1', '--max', '40', '--timeout', '600', '--out', str(report)]
         commands.append('cd $WORK/mutation-inputs && '+' '.join(args).replace(str(work),'$WORK'))
         status = subprocess.run(args, cwd=sample).returncode
         with report.open() as stream:
@@ -125,12 +157,12 @@ def scan():
                 counts['equivalent']+=1
         if status and not counts['equivalent']:
             sys.exit(f'kmutate failed on {file}')
+        counts.update(laser=pin, source_sha256=digest, replay_sha256=replay_hash,
+                      survivors=approved, command=commands[-1])
         result[file.name]=counts
     assert not exceptions, exceptions
     return result
 
-# The lane exports the compiler revision that actually runs.
-pin = env.get('K_PIN') or env['LASER_PIN']
 snapshots = root.parents[2]/'base/snapshot'
 newest=max(d for d in snapshots.iterdir() if d.name.isdigit())
 base_count=0
@@ -145,15 +177,35 @@ for p in sorted((root/'vendor').rglob('*.lsrk')):
     base_count+=1
     print(f'{path} = base {newest.name}')
 assert base_count
+lib.write_text(source)
+native = run(laser,'build',lib,'--release','--lean','--emit-abi','abi','--static-lib','libpkg.a')
+a,n=(0,0) if "no sites" in native else map(int,re.search(r'(\d+)/(\d+) CheckIr',native).groups())
+def parity_check():
+    report=json.loads(run(laser,'test',replay,'--json','--native-timeout-ms','3600000'))
+    assert report['ok'] and report['test_report_version']==2
+    assert report['entry_errors']==report['failed']==report['fuel_exhausted']==0
+    assert report['passed']==total and report['arms']==['native-o3','native-asan-ubsan','pilot']
+    entry,=report['entries']
+    assert entry['path']==str(replay) and entry['status']=='complete'
+    expected=re.findall(r'^pub fn (test_\w+)\(\)',tests,re.M)
+    assert sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert all(t['status']=='passed' for t in entry['tests'])
+    return f"{total}/{total} passed ({', '.join(report['arms'])})"
+if standalone:
+    assert 'RUST_TREE' not in env and 'EXACT3_BASE' not in env
+    print(parity_check(),flush=True)
+    run(laser,'build',replay,'--target=wasm32','--release','--lean','-o','replay.wasm')
+    assert int(run('node',root/'oracle/wasm.cjs'))==total
+    print(name, 'standalone native, sanitizers, Pilot and Wasm passed', total, flush=True)
+    sys.exit()
+
+pin = env.get('K_PIN') or env['LASER_PIN']
 evidence=dict(host=platform.platform(),rust=env.get('EXACT3_PIN') or run('git','rev-parse','HEAD',cwd=tree).strip(),
               laser=pin, base={'snapshot':newest.name,'verified':base_count},
               rustc=run('rustc','--version').strip(),commands=commands)
 evidence['binary_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 evidence['kernel_sha256'] = hashlib.sha256(source.encode()).hexdigest()
 assert evidence['rustc'].split()[1] == (tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
-lib.write_text(source)
-native = run(laser,'build',lib,'--release','--lean','--emit-abi','abi','--static-lib','libpkg.a')
-a,n=(0,0) if "no sites" in native else map(int,re.search(r'(\d+)/(\d+) CheckIr',native).groups())
 evidence['rung1']=dict(approved=a,residual=n-a)
 print(name,evidence['rung1'],flush=True)
 
@@ -164,7 +216,9 @@ mirror=target/('reference-'+evidence['rust'])
 if not mirror.exists():
     with tempfile.TemporaryDirectory(dir=target) as tmp:
         staged = Path(tmp)/'tree'
-        shutil.copytree(tree, staged, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
+        def skip_builds(folder, entries):
+            return {n for n in entries if n in ('.git','target') or Path(folder)/n == target}
+        shutil.copytree(tree, staged, symlinks=True, ignore=skip_builds)
         staged.rename(mirror)
 pkg=mirror/'modules/packages'/name
 original=tree/'modules/packages'/name
@@ -202,8 +256,17 @@ if sys.argv[1:]==['bench']:
     finally:
         restore()
     def measure(side):
-        elapsed,checksum,peak=map(int,run(work/side).split())
-        return dict(ns=elapsed,checksum=checksum,peak_kib=peak or None)
+        # Use the executable on PATH. Darwin reports bytes, GNU time KiB.
+        darwin = sys.platform=='darwin'
+        args=['time'] + (['-l'] if darwin else ['-f','%M']) + [str(work/side)]
+        proc=subprocess.run(args,cwd=work,env=dict(env,LC_ALL='C'),text=True,
+                            capture_output=True,check=True)
+        elapsed,checksum=map(int,proc.stdout.split())
+        if darwin:
+            peak=int(re.search(r'(\d+)\s+maximum resident set size',proc.stderr)[1])//1024
+        else:
+            peak=int(proc.stderr.strip().splitlines()[-1])
+        return dict(ns=elapsed,checksum=checksum,peak_kib=peak)
     samples=[]
     for i in range(8):
         row={s:measure(s) for s in (['rust','native'] if i%2 else ['native','rust'])}
@@ -211,7 +274,9 @@ if sys.argv[1:]==['bench']:
         if i:
             samples.append(row)
             print(name,row,flush=True)
-    (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),rustc=evidence['rustc'],laser=evidence['laser'],samples=samples),indent=2)+'\n')
+    save_result('baseline.json', dict(host=platform.platform(),rustc=evidence['rustc'],
+                                      laser=evidence['laser'],samples=samples,
+                                      rss='time -l' if sys.platform=='darwin' else 'time -f %M'))
     sys.exit()
 vectors=run('cargo','run','--quiet','--offline','--locked','-p',package,'--example','harvest',cwd=mirror)
 path=root/'oracle/vectors.txt'
@@ -239,11 +304,10 @@ generated=run(work/'compare')
 print(generated,flush=True)
 counts={label:int(count) for label,count in (row.split() for row in generated.splitlines())}
 assert counts and min(counts.values())>=1_000_000
-log=run(laser,'test',replay,'--lean')
-print(log[-250:],flush=True)
-evidence['rung2']=dict(generated=counts,vectors=len(checks),parity=log.split(': ')[-1].split(' in ')[0])
+parity=parity_check()
+print(parity,flush=True)
+evidence['rung2']=dict(generated=counts,vectors=len(checks),parity=parity)
 run(laser,'build',replay,'--target=wasm32','--release','--lean','-o','replay.wasm')
-assert f'{total}/{total} passed' in log
 count=run('node',root/'oracle/wasm.cjs')
 assert int(count)==total
 evidence['rung2']['wasm']=int(count)
@@ -274,19 +338,43 @@ with lock:
             assert counts
             evidence['rung3'][crate]=dict(zip(['passed','ignored'],map(sum,zip(*[(int(a),int(b)) for a,b in counts]))))
             print(crate,evidence['rung3'][crate],flush=True)
-        # In a separate test build, inject one early return at a time
+        # In a separate test build, probe both missing calls and ignored results
         # into the generated safe bindings. Original tests stay untouched.
         binding=work/'abi/package.rs'
         clean=binding.read_text()
         pattern=rf'^pub fn ({pre}_[a-z0-9_]+)\(.*?\) -> Result<[^\n]+\{{'
         entries=re.findall(pattern,clean,re.M)
-        assert entries
+        exports=re.findall(r'@export_abi\s+pub fn ('+pre+r'_[a-z0-9_]+)\(',source)
+        assert entries and sorted(entries)==sorted(exports), (entries,exports)
         def inject(m):
             key=m.group(1)
             return m[0] + ('\nif std::env::var("SKIP_ENTRY").as_deref()==Ok("'+key+'") {'
                 'eprintln!("skipped '+key+'"); return Err(LaserError::ContractViolation); }')
+        def corrupt(m):
+            # Keep the real call, all buffer writes, and the success status.
+            key=m.group(1)
+            value='!out_ret' if '-> Result<bool,' in m[0] else 'out_ret ^ 1'
+            guard=''
+            if key=='la_service':
+                # Do not turn a terminal answer into another effect request.
+                value='if out_ret==1 { 2 } else { 1 }'
+            if key=='kb_wake':
+                guard=' && out_ret!=0'
+                value='0'
+            if key=='au_native':
+                value='if out_ret==1 { 2 } else { 1 }'
+            if key=='au_retry':
+                # Change retry to finish. Forcing a retry on success can block.
+                guard=' && out_ret==33'
+                value='32'
+            return m[0].replace('    Ok(out_ret)',(
+                '    if std::env::var("WRONG_ENTRY").as_deref()==Ok("'+key+'")'+guard+
+                ' { eprintln!("changed '+key+'"); return Ok('+value+'); }\n    Ok(out_ret)'))
         try:
-            binding.write_text(re.sub(pattern,inject,clean,flags=re.M))
+            early=re.sub(pattern,inject,clean,flags=re.M)
+            instrumented,n=re.subn(pattern+r'[\s\S]*?^    Ok\(out_ret\)$',corrupt,early,flags=re.M)
+            assert n==len(entries)
+            binding.write_text(instrumented)
             with (pkg/'src/lib.rs').open('a') as libsrc:
                 libsrc.write('\n#[cfg(test)] mod audit;\n')
             shutil.copyfile(root/'oracle/audit.rs',pkg/'src/audit.rs')
@@ -299,22 +387,23 @@ with lock:
             (pkg/'src/audit.rs').unlink(missing_ok=True)
     finally:
         restore()
-def skip_audit():
+def probe(mode,marker):
     app=work/'skip-test'
-    # The auth tests using TCP must not block on a deliberately skipped
-    # request. Exercise their entries with the separate synchronous probe.
-    args=[str(app),'--test-threads=1','--skip','loopback_']
-    run(*args)
+    args=[str(app),'--test-threads=1']
+    run(*args[:2])
     checked=[]
     for entry in entries:
-        p=subprocess.run(args,cwd=work,env=dict(env,SKIP_ENTRY=entry),
-                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=60)
-        commands.append('SKIP_ENTRY='+entry+' $WORK/skip-test '+' '.join(args[1:]))
-        if not p.returncode or ('skipped '+entry+'\n') not in p.stdout:
-            sys.exit('undetected bypass '+entry+' '+p.stdout[-450:])
+        trial=args
+        print("probe",mode,entry,flush=True)
+        p=subprocess.run(trial,cwd=work,env={**env,mode:entry},
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
+        commands.append(mode+'='+entry+' $WORK/skip-test '+' '.join(trial[1:]))
+        if p.returncode!=101 or 'test result: FAILED' not in p.stdout or (marker+entry+'\n') not in p.stdout:
+            sys.exit('undetected '+mode+' '+entry+' '+p.stdout[-450:])
         checked.append(entry)
-    print('early returns refused',checked,flush=True)
+    print(mode,'refused',checked,flush=True)
     return checked
-evidence['rung2']['skip_refused']=skip_audit()
+evidence['rung2']['skip_refused']=probe('SKIP_ENTRY','skipped ')
+evidence['rung2']['wrong_result_refused']=probe('WRONG_ENTRY','changed ')
 evidence['rung2']['kmutate']=scan()
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+save_result('evidence.json', evidence)

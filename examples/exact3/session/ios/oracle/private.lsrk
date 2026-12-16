@@ -425,38 +425,41 @@ pub fn test_ios_reply_mismatch() -> bool:
 
 pub fn test_ios_lease_scanner() -> bool:
 	facets fuel
-	if ios_main(prev: 0, verb: b"lease", argc: 2, ok: true, present: false)!=7: return false
-	if ios_main(prev: 0, verb: b"leases", argc: 3, ok: true, present: false)!=7: return false
-	if ios_main(prev: 0, verb: b"leases", argc: 2, ok: true, present: false)!=1: return false
-	if ios_main(prev: 1, verb: b"", argc: 0, ok: false, present: false)!=8: return false
-	if ios_main(prev: 1, verb: b"", argc: 0, ok: true, present: false)!=2: return false
-	if ios_main(prev: 2, verb: b"", argc: 0, ok: true, present: true)!=3: return false
-	if ios_main(prev: 3, verb: b"", argc: 0, ok: true, present: false)!=2: return false
-	if ios_main(prev: 3, verb: b"", argc: 0, ok: true, present: true)!=4: return false
-	if ios_main(prev: 4, verb: b"", argc: 0, ok: true, present: true)!=5: return false
-	if ios_main(prev: 5, verb: b"", argc: 0, ok: true, present: true)!=2: return false
-	if ios_main(prev: 2, verb: b"", argc: 0, ok: true, present: false)!=6: return false
-	return ios_main(prev: 6, verb: b"", argc: 0, ok: true, present: false)==0
+	var state: FixedArray[u64,18]=fixed_new()
+	if ios_main(edit job: state.as_mut_slice(), prev: 0, verb: b"lease", argc: 2, ok: true, present: false)!=7: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 0, verb: b"leases", argc: 3, ok: true, present: false)!=7: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 0, verb: b"leases", argc: 2, ok: true, present: false)!=1: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 1, verb: b"", argc: 0, ok: false, present: false)!=8: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 1, verb: b"", argc: 0, ok: true, present: false)!=2: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 2, verb: b"", argc: 0, ok: true, present: true)!=3: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 3, verb: b"", argc: 0, ok: true, present: false)!=2: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 2, verb: b"", argc: 0, ok: true, present: true)!=3: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 3, verb: b"", argc: 0, ok: true, present: true)!=4: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 4, verb: b"", argc: 0, ok: true, present: true)!=5: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 5, verb: b"", argc: 0, ok: true, present: true)!=2: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 2, verb: b"", argc: 0, ok: true, present: false)!=6: return false
+	if state[17]!=1: return false
+	return ios_main(edit job: state.as_mut_slice(), prev: 6, verb: b"", argc: 0, ok: true, present: false)==0
 
 pub fn test_ios_lease_space() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,8]=fixed_new()
-	var tape: FixedArray[u32,8]=fixed_new()
 	var err: FixedArray[u8,8]=fixed_new()
-	if ios_lease_json(s: b"", at: 0, finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1), edit diagnostic: err.as_mut_slice())!=-1: return false
-	if ios_lease_json(s: b"null", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4), edit diagnostic: err.as_mut_slice())!=-1: return false
-	if ios_lease_json(s: b"null", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=5: return false
-	if ios_lease_json(s: b"0", at: 5, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=7: return false
-	if ios_lease_json(s: b"", at: 7, finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=8: return false
+	if ios_lease_json(s: b"", at: 0, finish: true, edit dst: dst.as_mut_slice().take_mut(1), edit diagnostic: err.as_mut_slice())!=-1: return false
+	if ios_lease_json(s: b"null", at: 0, finish: false, edit dst: dst.as_mut_slice().take_mut(4), edit diagnostic: err.as_mut_slice())!=-1: return false
+	if ios_lease_json(s: b"null", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=5: return false
+	if ios_lease_json(s: b"0", at: 5, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=7: return false
+	if ios_lease_json(s: b"", at: 7, finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=8: return false
 	return dst.as_slice().eq_at(0,b"[null,0]")
 
 pub fn test_ios_lease_diagnostic() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,64]=fixed_new()
-	var tape: FixedArray[u32,8]=fixed_new()
 	var err: FixedArray[u8,64]=fixed_new()
-	if ios_lease_json(s: b"[1,]", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice().take_mut(2))!=-1: return false
-	let n=ios_lease_json(s: b"[1,]", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())
+	if ios_lease_json(s: b"[1,]", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice().take_mut(2))!=-1: return false
+	let short=ios_lease_json(s: b"[1,]", at: 0, finish: false, edit dst: dst.as_mut_slice().take_mut(2), edit diagnostic: err.as_mut_slice())
+	if short>=-1: return false
+	let n=ios_lease_json(s: b"[1,]", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())
 	let msg=b"trailing comma at line 1 column 4"
 	return n==-2-as_i64(msg.len) and err.as_slice().eq_at(0,msg)
 
@@ -506,3 +509,21 @@ pub fn test_ios_effect_errors() -> bool:
 	if ios_delete(prev: 2, found: true, booted: true, shutdown_error: true, delete_error: false)!=3: return false
 	if ios_delete(prev: 2, found: true, booted: true, shutdown_error: true, delete_error: true)!=5: return false
 	return ios_delete(prev: 2, found: true, booted: true, shutdown_error: false, delete_error: true)==4
+
+pub fn test_ios_lease_failures() -> bool:
+	facets fuel
+	var state: FixedArray[u64,18]=fixed_new()
+	var output: FixedArray[u8,64]=fixed_new()
+	if ios_usage(edit dst: output.as_mut_slice().take_mut(2))!=-1: return false
+	let message=b"use exact-session-ios leases <output-root>"
+	if ios_usage(edit dst: output.as_mut_slice())!=as_i64(message.len): return false
+	if not output.as_slice().eq_at(0, message): return false
+	if ios_main(edit job: state.as_mut_slice().take_mut(17), prev: 0, verb: b"leases", argc: 2, ok: true, present: false)!=8: return false
+	if ios_main(edit job: state.as_mut_slice().take_mut(17), prev: 1, verb: b"", argc: 0, ok: true, present: false)!=8: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 6, verb: b"", argc: 0, ok: false, present: false)!=8: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 1, verb: b"", argc: 0, ok: true, present: false)!=2: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 2, verb: b"", argc: 0, ok: true, present: true)!=3: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 3, verb: b"", argc: 0, ok: true, present: true)!=4: return false
+	if ios_main(edit job: state.as_mut_slice(), prev: 4, verb: b"", argc: 0, ok: false, present: true)!=8: return false
+	if state[4]!=1 or state[17]!=0: return false
+	return ios_main(edit job: state.as_mut_slice(), prev: 2, verb: b"", argc: 0, ok: true, present: true)==8

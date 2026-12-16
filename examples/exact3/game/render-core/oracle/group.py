@@ -1,8 +1,9 @@
 """Independent group differential. Integration runs once for the combined production join."""
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
+from test_report import OPTIONS, validate as check_report
 from providers import pose_math,receipts,key_data
-from join import sources
+from join import sources,linked_source
 
 def source(group):
     root=group.parent
@@ -16,6 +17,7 @@ def source(group):
         pieces.extend([index_data(),pose_math(True,True)])
     if group.name=='producer':
         from providers import gpu_rows
+        pieces.extend(linked_source(p) for p in sources(root/'shared'))
         pieces.extend([gpu_rows(),receipts(True)])
     if group.name=='assets':
         from providers import gpu_rows
@@ -170,9 +172,7 @@ pub fn rc_replay_{name}(v: Slice[u8]) -> bool:
             suite+=f'\npub fn test_rc_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{name}(b"{literal}")\n'
     (work/'tests.lsrk').write_text(src+suite)
     print('Vectors', {k:len(v) for k,v in tables.items()}, flush=True)
-    tests=run(laser,'test','tests.lsrk')
-    print(tests[-420:],flush=True)
-    n=int(re.search(r'(\d+)/(\d+) passed',tests)[1])
+    n=check_report(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
     assert n==wasm(run,laser,root)
     refused=[]
     if mode not in ('smoke','record'):

@@ -1,0 +1,213 @@
+fn cs_norm_kind(a: Slice[u64], x: u32) -> u32:
+  if x==0: return 0
+  return as_u32(a[x])
+
+fn cs_norm_tag(a: Slice[u64], x: u32) -> u32:
+  if x==0: return CS_NONE
+  return as_u32(a[x+1])
+
+fn cs_norm_data(a: Slice[u64], x: u32) -> u32:
+  return as_u32(a[x+4])
+
+fn cs_norm_last(a: Slice[u64], x: u32) -> u32:
+  if cs_norm_len(a:, x:)==0: return 0
+  return cs_norm_get(a:, x:, i: cs_norm_len(a:, x:)-1)
+
+fn cs_norm_pop(edit a: Slice[u64], x: u32) -> u32:
+  let v=cs_norm_last(a:, x:)
+  if cs_norm_len(a:, x:)>0: a[x+2]=a[x+2]-1
+  return v
+
+fn cs_norm_push(edit a: Slice[u64], x, value: u32) -> unit:
+  if a[0]==0 or x==0: return
+  let n=cs_norm_len(a:, x:)
+  if a[x+3]==as_u64(n):
+    let p=as_u32(a[0])
+    if a.len-p<2 or n>(a.len-p-2)/2:
+      a[0]=0
+      return
+    let old=cs_norm_data(a:, x:)
+    for i in 0..<n: a[p+i]=a[old+i]
+    let cap=n*2+2
+    a[x+3]=as_u64(cap)
+    a[x+4]=as_u64(p)
+    a[0]=as_u64(p+cap)
+  a[x+2]=as_u64(n+1)
+  cs_norm_set(edit a:, x:, i: n, v: value)
+  return
+
+fn cs_norm_extend(edit a: Slice[u64], x, y: u32) -> unit:
+  let n=cs_norm_len(a:, x: y)
+  for i in 0..<n: cs_norm_push(edit a:, x:, value: cs_norm_get(a:, x: y, i:))
+  return
+
+fn cs_norm_insert(edit a: Slice[u64], x, pos, value: u32) -> unit:
+  let n=cs_norm_len(a:, x:)
+  cs_norm_push(edit a:, x:, value:)
+  if a[0]==0: return
+  for i in pos..<n:
+    let j=n-(i-pos)
+    cs_norm_set(edit a:, x:, i: j, v: cs_norm_get(a:, x:, i: j-1))
+  cs_norm_set(edit a:, x:, i: pos, v: value)
+  return
+
+fn cs_norm_remove(edit a: Slice[u64], x, pos: u32) -> u32:
+  let v=cs_norm_get(a:, x:, i: pos)
+  let n=cs_norm_len(a:, x:)
+  for i in pos+1..<n: cs_norm_set(edit a:, x:, i: i-1, v: cs_norm_get(a:, x:, i:))
+  let _=cs_norm_pop(edit a:, x:)
+  return v
+
+fn cs_norm_copy(edit a: Slice[u64], x: u32) -> u32:
+  if x==0: return 0
+  let n=cs_norm_len(a:, x:)
+  let y=cs_norm_new(edit a:, kind: cs_norm_kind(a:, x:), tag: cs_norm_tag(a:, x:), n:)
+  if y==0: return 0
+  for i in 0..<n: a[cs_norm_data(a:, x: y)+i]=a[cs_norm_data(a:, x:)+i]
+  return y
+
+fn cs_norm_word(a: Slice[u64], x: u32, s: Slice[u8]) -> bool:
+  if x==0 or cs_norm_len(a:, x:)!=s.len: return false
+  for i in 0..<s.len:
+    if cs_norm_get(a:, x:, i:)!=as_u32(s[i]): return false
+  return true
+
+fn cs_norm_less(a: Slice[u64], x, y: u32) -> bool:
+  let n=cs_norm_len(a:, x:)
+  for i in 0..<n:
+    if i>=cs_norm_len(a:, x: y): return false
+    let l=cs_norm_get(a:, x:, i:)
+    let r=cs_norm_get(a:, x: y, i:)
+    if l!=r: return l<r
+  return n<cs_norm_len(a:, x: y)
+
+fn cs_norm_find(a: Slice[u64], xs, name: u32, reverse: bool) -> u32:
+  let n=cs_norm_len(a:, x: xs)
+  for i in 0..<n:
+    var j=i
+    if reverse: j=n-1-i
+    let x=cs_norm_get(a:, x: xs, i: j)
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x:, i: 0), y: name): return x
+  return 0
+
+fn cs_norm_named(a: Slice[u64], xs: u32, name: Slice[u8]) -> u32:
+  let n=cs_norm_len(a:, x: xs)
+  for i in 0..<n:
+    let x=cs_norm_get(a:, x: xs, i:)
+    if cs_norm_word(a:, x: cs_norm_get(a:, x:, i: 0), s: name): return x
+  return 0
+
+fn cs_norm_has(a: Slice[u64], xs, name: u32) -> bool:
+  let n=cs_norm_len(a:, x: xs)
+  for i in 0..<n:
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x: xs, i:), y: name): return true
+  return false
+
+fn cs_norm_putname(edit a: Slice[u64], xs, name: u32) -> unit:
+  let n=cs_norm_len(a:, x: xs)
+  for i in 0..<n:
+    let v=cs_norm_get(a:, x: xs, i:)
+    if cs_norm_eq(a:, x: v, y: name): return
+    if cs_norm_less(a:, x: name, y: v):
+      cs_norm_insert(edit a:, x: xs, pos: i, value: name)
+      return
+  cs_norm_push(edit a:, x: xs, value: name)
+  return
+
+fn cs_norm_number(edit a: Slice[u64], value: u32) -> u32:
+  let x=cs_norm_text(edit a:, s: b"")
+  var q=value
+  for i in 0..<10:
+    cs_norm_insert(edit a:, x:, pos: 0, value: 48+q%10)
+    q=q/10
+    if q==0: break
+  return x
+
+fn cs_norm_token(edit a: Slice[u64], expr: u32) -> u32:
+  let span=cs_norm_copy(edit a:, x: cs_norm_last(a:, x: expr))
+  cs_norm_set(edit a:, x: span, i: 4, v: 0)
+  return span
+
+fn cs_norm_error(edit a: Slice[u64], span: u32, id: Slice[u8], message: u32) -> u32:
+  let e=cs_norm_row3(edit a:, k: 145, t: 0, f0: cs_norm_text(edit a:, s: id), f1: message, f2: span)
+  a[1]=as_u64(e)
+  return 0
+
+fn cs_norm_failed(a: Slice[u64]) -> bool:
+  return a[0]==0 or a[1]!=0
+
+fn cs_norm_row1(edit a: Slice[u64], k, t, f0: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 1)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  return x
+
+fn cs_norm_row2(edit a: Slice[u64], k, t, f0,f1: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 2)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  return x
+
+fn cs_norm_row3(edit a: Slice[u64], k, t, f0,f1,f2: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 3)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  return x
+
+fn cs_norm_row4(edit a: Slice[u64], k, t, f0,f1,f2,f3: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 4)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  cs_norm_set(edit a:, x:, i: 3, v: f3)
+  return x
+
+fn cs_norm_row5(edit a: Slice[u64], k, t, f0,f1,f2,f3,f4: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 5)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  cs_norm_set(edit a:, x:, i: 3, v: f3)
+  cs_norm_set(edit a:, x:, i: 4, v: f4)
+  return x
+
+fn cs_norm_row6(edit a: Slice[u64], k, t, f0,f1,f2,f3,f4,f5: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: k, tag: t, n: 6)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  cs_norm_set(edit a:, x:, i: 3, v: f3)
+  cs_norm_set(edit a:, x:, i: 4, v: f4)
+  cs_norm_set(edit a:, x:, i: 5, v: f5)
+  return x
+
+fn cs_norm_ls0(edit a: Slice[u64]) -> u32:
+  let x=cs_norm_new(edit a:, kind: 1, tag: 0, n: 0)
+  return x
+
+fn cs_norm_ls1(edit a: Slice[u64], f0: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: 1, tag: 0, n: 1)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  return x
+
+fn cs_norm_ls2(edit a: Slice[u64], f0, f1: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: 1, tag: 0, n: 2)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  return x
+
+fn cs_norm_ls3(edit a: Slice[u64], f0, f1, f2: u32) -> u32:
+  let x=cs_norm_new(edit a:, kind: 1, tag: 0, n: 3)
+  cs_norm_set(edit a:, x:, i: 0, v: f0)
+  cs_norm_set(edit a:, x:, i: 1, v: f1)
+  cs_norm_set(edit a:, x:, i: 2, v: f2)
+  return x
+
+fn cs_norm_join(edit a: Slice[u64], x, y: u32) -> u32:
+  let s=cs_norm_copy(edit a:, x:)
+  cs_norm_extend(edit a:, x: s, y:)
+  return s
+
+fn cs_norm_pattern(a: Slice[u64], x: u32) -> u32:
+  if cs_norm_tag(a:, x:)!=0: return 0
+  return cs_match_pattern_bindings(tag: cs_norm_tag(a:, x:), bindings: cs_norm_get(a:, x:, i: 2))

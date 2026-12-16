@@ -51,8 +51,12 @@ the used prefix and publishes a length or status. KH_NO is the all-ones
 u32 sentinel for a missing reference or insufficient space, according
 to the operation. Read each operation's status before consuming output.
 High words carry diagnostics, flags, request kinds or counts. For a walk,
-the adapter grows a short tape or scratch buffer, then resubmits the
-transcript. Earlier callbacks are never called again. Font and theme
+the adapter appends one reply to the tape and resubmits it, growing a
+short tape or scratch buffer when asked. Earlier callbacks are never
+called again. The walk saves its step in dst[16..32] (a check word with
+the mode, the scratch width, the tape position and the loop state), and
+a resubmission resumes there, so a walk reads each reply once. A new
+walk passes a zeroed dst; with fewer than 32 words it starts over. Font and theme
 owners keep their published prefixes between calls and release storage
 when the session ends. The production library has no Rust build step.
 oracle/source.py joins K sources and their reachable vendor definitions.
@@ -68,6 +72,7 @@ Run from this directory.
 ```sh
 ./check.sh
 ./check.sh bench
+./check.sh k-only
 ```
 
 The check regenerates the Rust answers in a private workspace, compares
@@ -86,6 +91,13 @@ both the unmodified crate and the adapter to compare generated inputs
 without separate-process serialization. Its fixed seed and input appear
 in the first failed comparison. Public text APIs take UTF-8. A separate
 raw byte test checks acceptance against serde_json before that boundary.
+
+`./check.sh k-only` needs no Rust tree. It builds the K library with
+Lean, replays the committed oracle/vectors.tsv and the private tests on
+three arms, refuses every row of oracle/mutations.tsv and runs the same
+suite as Wasm in Node. Regenerating the Rust results, the Debug table,
+the adapter's Cargo tests, the generated comparisons and the scaling
+test need the full check.
 The Rust Debug escape table is regenerated with the selected rustc and
 compared across the full non-ASCII scalar range. Floating prop results
 compare NaNs by class and other values by bits, including signed zeros.
@@ -104,32 +116,43 @@ Rust const qualification of name and bitset helpers is lost at the FFI
 boundary. A caller relying on const evaluation needs a separate solution.
 
 To reproduce the automatic mutation sample, run this from the crate.
-Each unchanged copy must pass first. The additional audit corpus covers
-faults found after the main oracle was collected.
+Each unchanged copy must pass first. The probe joins the copy's K and
+replays every committed vector group that reaches the mutated file,
+with the private tests. mutation-results.tsv holds the last full run
+(532 faults over the 23 files). Thirteen files ran under compiler
+91ed8193. wake, writer, json and schema ran under 335a4d45, as did a
+second sweep of activation, decorations, design, head and paint after
+they changed; uses ran while the binary changed. Each of the 66 faults
+the run accepted
+now has a vector or test, recorded as a row of oracle/mutations.tsv
+that the check must refuse, or a line in mutation-survivors.tsv giving
+why the changed program is the same program. One, debug.lsrk 22
+(`cp==KH_NO` to `false`), makes kh_debug loop on an invalid byte; kmutate
+counts a hang as refused, and it has no row because it would hang the
+check.
 
 ```sh
 for f in *.lsrk; do
-  kmutate "$f" --root . --max 2 --seed 1 --run "python3 oracle/probe.py $f"
+  [ "$f" = probe.lsrk ] && continue
+  kmutate "$f" --root . --max 25 --seed 7 --jobs 2 --run "python3 oracle/probe.py $f"
 done
 ```
 
-The check uses base snapshot 005. The schema ID constants, plan table
-layout, role aliases and Unicode Debug ranges are committed data. No
-Rust input is needed to assemble or build the K library. For example,
-after setting TMPDIR to an existing scratch directory, run
-
-```sh
-PYTHONPATH=oracle python3 -c 'from source import library; print(library())' > "$TMPDIR/kh.lsrk"
-(cd "$TMPDIR" && "$LASER" build kh.lsrk --release --lean --emit-abi abi --static-lib libkh.a)
-```
+The vendored base files are snapshot 006. check.sh first runs
+../../base/refresh.py on vendor/base, which fails on a stale copy. The
+colour tie constant differs between x86-64 and AArch64, so
+oracle/source.py joins the file for the host, as svg-parse/join.sh
+does. The schema ID constants, plan table layout, role aliases and
+Unicode Debug ranges are committed K, so no Rust input is needed to
+assemble or build the K library (`./check.sh k-only`).
 
 ## Size of the scaffolding
 
 Rust fixture generation, generated comparisons, Unicode verification
-and benchmarks total 2,571 lines. The adapter totals 1,851 lines,
+and benchmarks total 3,260 lines. The adapter totals 1,870 lines,
 including 164 copied unchanged from plan/analysis. Python scripts total
-812 lines, the Node runner 11, comparison K under oracle 76 and the two
+996 lines, the Node runner 11, comparison K under oracle 363 and the two
 K reproducers 18. These counts exclude vector and mutation data,
-generated bindings, the shell entry point and vendor. The 22 top-level
-K fragments total 2,941 lines. Coverage counts the source lines of the
+generated bindings, the shell entry point and vendor. The 23 top-level
+K fragments total 3,201 lines. Coverage counts the source lines of the
 seven original Rust files.

@@ -4,6 +4,7 @@ from collections import Counter
 import csv, json, sys, os
 from faults import missing_returns
 from vendor import verify_dependencies
+from samples import check_samples
 
 
 def table(file,sep=','):
@@ -34,11 +35,20 @@ def audit():
     e=json.loads(evidence.read_text())
     assert e['compiler']==os.environ['LASER_PIN'] and e['rust']==os.environ['EXACT3_PIN']
     assert e['rung3']==json.loads(Path('integration.json').read_text())
-    assert e['rung1']['ir_hash']==json.loads(Path('host-evidence.json').read_text())['ir_hash']
+    host=json.loads(Path('host-evidence.json').read_text())
+    assert e['rung1']['ir_hash']==host['ir_hash']
+    assert host['compiler']==e['compiler']==json.loads(Path('bench.json').read_text())['compiler']
+    assert host['order']['checked_returns']>0 and host['order']['rust_sort_exit']!=0
+    assert e['rung2']['parsers']['launch_lists']==sum(5**i for i in range(8))
+    assert e['rung2']['parsers']['duplicate_lists']>0
+    assert 0<e['rung2']['parsers']['form_controls']<e['rung2']['parsers']['per_entry']
+    for fault in ('while i<end/2:', 'var root=end/2'):
+        assert e['rung2']['refused'][fault]>0
     assert e['wasm']['passed']==e['rung2']['replay']['passed']
     observed=e['rung3']['exact-macos']
     assert observed['trace']['observed']==sum(bool(r['completed_calls']) for r in trace)
     ops=set(observed['bypass']['entries'])
+    assert set(observed['bypass']['discarded_returns'])==ops
     platform='darwin' if e['host'].lower().startswith(('darwin','macos')) else 'linux'
     assert not missing_returns(ops,platform) and not observed['bypass']['missing']
     assert set(observed['bypass']['supplemental_assertions'])==set(Path('oracle/probe-returns.txt').read_text().split())
@@ -61,12 +71,16 @@ def audit():
     notes=table('mutation-survivors.tsv','\t')
     assert Counter(survivors)==Counter((r['file'],r['line']) for r in notes)
     print(len(counts),'implementation files',sum(totals.values()),totals)
+    compilers=check_samples()
+    print('sweep compilers',Counter(compilers.values()))
     if '--refresh-sweeps' in sys.argv:
         # Only refresh separately recorded kmutate data after the sweeps
         # finish. All test statuses, pins and other measurements stay intact.
         e['rung2']['recorded_sweeps']=counts
+        e['rung2']['sweep_compilers']=compilers
         evidence.write_text(json.dumps(e,indent=2)+'\n')
     assert e['rung2']['recorded_sweeps']==counts
+    assert e['rung2']['sweep_compilers']==compilers
 
 
 if __name__=='__main__':audit()

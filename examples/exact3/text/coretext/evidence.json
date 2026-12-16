@@ -6,19 +6,24 @@
     "3": 0,
     "4": 0
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
-    "approved": 1112,
-    "residual": 948
+    "approved": 1240,
+    "residual": 1168
+  },
+  "owner": {
+    "command": "laser build ct.lsrk --owner CtSession --release --lean --emit-abi . --static-lib libct.a",
+    "module": "built session owner CtSession in .",
+    "linked": "built ct owner CtSession in ."
   },
   "replay": {
     "command": "bash oracle/replay.sh mutations",
-    "ordinary": 85,
-    "refused": 21,
+    "ordinary": 110,
+    "refused": 32,
     "mutations": [
       {
         "file": "cmap.lsrk",
@@ -70,11 +75,11 @@
         "replay": "test_ct_bound_steps"
       },
       {
-        "file": "fonts.lsrk",
-        "function": "ct_invalidate",
+        "file": "session.lsrk",
+        "function": "ct_keep_stack",
         "was": "65535)!=stack",
         "mutant": "65535)==stack",
-        "replay": "test_ct_stack"
+        "replay": "test_ct_stack_filter"
       },
       {
         "file": "shaper.lsrk",
@@ -166,10 +171,87 @@
         "was": "if s[1]==2: return 4",
         "mutant": "if s[1]==2: return 5",
         "replay": "test_ct_styles"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_kern",
+        "was": "(cov>>8)!=0",
+        "mutant": "(cov>>9)!=0",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_explicit",
+        "was": " or left>last",
+        "mutant": "",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_layout",
+        "was": "(flags&2)",
+        "mutant": "(flags&4)",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_matrix",
+        "was": "for r in 0..<rows",
+        "mutant": "for r in 1..<rows",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_face_finish",
+        "was": "cp: 32)\n\t\thy=ct_gid(d: cmap, cp: 45)",
+        "mutant": "cp: 45)\n\t\thy=ct_gid(d: cmap, cp: 32)",
+        "replay": "test_ct_face_identities"
+      },
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_fmt12",
+        "was": "(glyph+(low-start))&0xffffffff",
+        "mutant": "(glyph+(low-start))",
+        "replay": "test_ct_cmap"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_class",
+        "was": "target>=n",
+        "mutant": "target>n",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_fmt4",
+        "was": "g>65535",
+        "mutant": "g>65536",
+        "replay": "test_ct_cmap"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_neighbor",
+        "was": "x<=0x482",
+        "mutant": "x<=0x483",
+        "replay": "test_ct_neighbor_guards"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_proof",
+        "was": "a[6146]==as_u64(prev) and ",
+        "mutant": "",
+        "replay": "test_ct_hyphen_identity"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_overhang",
+        "was": "x< -0.001",
+        "mutant": "x<= -0.001",
+        "replay": "test_ct_overhang_threshold"
       }
     ],
     "ok": true,
-    "passed": 106,
+    "passed": 142,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -179,7 +261,588 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 27063.635
+    "elapsed_ms": 348171.655,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_ct_refusal_and_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_proof_publication",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_face_requests",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_reject_bad_range",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_shaping_refusals",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_batch_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_band_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_name_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_window_progress",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_harvest_progress",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_known_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cache_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_slots",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_styled_spans",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cascade_job",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_hyphen_sequence",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_partition_request",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_visual_group",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_stack",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_stack_filter",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_dynamic_needles",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_packet_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cf_ranges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_resource_steps",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_session_slots",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_gap_positions",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_empty_cf_ranges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_font_choices",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_font_loans",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_line_requests",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_line_retry_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_interval_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_fallback_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_thai_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cache_edge_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_partition_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cascade_refusals",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_token_ranges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_clean_run_threshold",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_space_and_hyphen_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_window_identity",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_bank",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_history",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_lessons",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_saved_packets",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_c_strings",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_training_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_float_ties",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_source_span",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_name_index",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_c_string_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_fit_neighbors",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_placement_neighbors",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_owner_refusals",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_fit_exact",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_source_short",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_interval_lengths",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_font_capacity",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_face_transaction",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_bound_steps",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_table_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_pair_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_neighbor_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_clipped_maps",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_table_lengths",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_face_identities",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_hyphen_identity",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_overhang_threshold",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_bitmap_domain",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_rollback_words",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_rollback_window",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_utf_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_tables",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cmap",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_scalars",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_clusters",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_pens",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_cache",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_styles",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_units",
+            "status": "passed"
+          },
+          {
+            "name": "test_ct_fonts",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_kill_31",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "oracle": {
     "command": "cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}",
@@ -190,15 +853,24 @@
       "rejected": 433905
     },
     "tables": {
-      "table_vectors": 98,
-      "cmap_vectors": 269,
+      "table_length_cases": 3,
+      "table_max_bytes": 4294967295,
+      "table_vectors": 112,
+      "cmap_vectors": 292,
       "font_tables": 14,
       "generated_kern": 1000000,
       "generated_gpos": 1000000,
       "generated_gsub": 1000000,
-      "generated_cmap": 1000000
+      "generated_cmap": 1000000,
+      "structured_kern": 1000000,
+      "structured_gpos": 1000000,
+      "structured_gsub": 1000000,
+      "structured_cmap": 1000000
     },
     "shaping": {
+      "float_vectors": 70,
+      "float_values": 14,
+      "cf_buffers": 2097152,
       "fonts": 40,
       "styles": 380,
       "units": 52,
@@ -315,6 +987,7 @@
         "ct_box",
         "ct_break",
         "ct_byte",
+        "ct_c_string",
         "ct_cache_len",
         "ct_cache_need",
         "ct_cascade",
@@ -329,6 +1002,7 @@
         "ct_face_slots",
         "ct_face_step",
         "ct_fallback",
+        "ct_fetch_run",
         "ct_fill",
         "ct_find_slot",
         "ct_gaps",
@@ -342,11 +1016,13 @@
         "ct_interior",
         "ct_intervals",
         "ct_learn",
+        "ct_lessons",
         "ct_ltr",
         "ct_member",
         "ct_metrics",
         "ct_misses",
         "ct_monotone",
+        "ct_name_id",
         "ct_named",
         "ct_option_slot",
         "ct_origin",
@@ -359,18 +1035,25 @@
         "ct_pressure",
         "ct_proof",
         "ct_publish_flags",
+        "ct_put",
+        "ct_read",
         "ct_rebase",
+        "ct_recent",
         "ct_refresh",
         "ct_register",
         "ct_reserve",
+        "ct_reset_bank",
         "ct_reset_step",
         "ct_resume",
         "ct_retention",
         "ct_retry",
         "ct_route",
-        "ct_script",
+        "ct_save_packet",
+        "ct_save_window",
+        "ct_select_run",
         "ct_separators",
         "ct_shape",
+        "ct_shift",
         "ct_size_request",
         "ct_snap",
         "ct_soft",
@@ -379,6 +1062,7 @@
         "ct_space_valid",
         "ct_subslice",
         "ct_tab",
+        "ct_table_lengths",
         "ct_tail",
         "ct_token_ranges",
         "ct_train",
@@ -387,53 +1071,52 @@
         "ct_unit_px",
         "ct_unwrap_size",
         "ct_visual",
-        "ct_window",
         "ct_word_ok",
         "ct_word_policy",
         "ct_wrap"
       ],
       "missing": [],
       "stock_refused": true,
-      "omission_controls": 61,
+      "omission_controls": 74,
       "passed": true
     }
   },
   "wasm": {
     "command": "bash oracle/wasm.sh",
-    "passed": 106,
-    "approved": 2679,
-    "residual": 1385
+    "passed": 142,
+    "approved": 3561,
+    "residual": 1948
   },
   "remaining": [
     {
       "file": "text/coretext/src/ffi.rs",
       "lines": "1014",
-      "retained": "973",
-      "percent": "96.0"
+      "retained": "966",
+      "percent": "95.3"
     },
     {
       "file": "text/coretext/src/fonts.rs",
       "lines": "498",
-      "retained": "248",
-      "percent": "49.8"
+      "retained": "233",
+      "percent": "46.8"
     },
     {
       "file": "text/coretext/src/shaper.rs",
       "lines": "1147",
-      "retained": "421",
-      "percent": "36.7"
+      "retained": "344",
+      "percent": "30.0"
     },
     {
       "file": "text/coretext/src/shaper/word_cache.rs",
       "lines": "1053",
-      "retained": "353",
-      "percent": "33.5"
+      "retained": "325",
+      "percent": "30.9"
     },
     {
       "file": "text/coretext/src/typesetter.rs",
       "lines": "862",
-      "retained": "517",
-      "percent": "60.0"
+      "retained": "504",
+      "percent": "58.5"
     }
   ],
   "faces": {
@@ -441,7 +1124,7 @@
     "faces": 11,
     "published": 5,
     "refused": 6,
-    "proofs": 3604480,
+    "proofs": 4325376,
     "bounds": 110,
     "scalars": 1112064
   },
@@ -462,6 +1145,7 @@
       "ct_break",
       "ct_bundle",
       "ct_byte",
+      "ct_c_string",
       "ct_cache_len",
       "ct_cache_need",
       "ct_candidate",
@@ -479,6 +1163,7 @@
       "ct_fallback",
       "ct_family",
       "ct_family_possible",
+      "ct_fetch_run",
       "ct_fill",
       "ct_find_slot",
       "ct_gaps",
@@ -493,11 +1178,13 @@
       "ct_intervals",
       "ct_invalidate",
       "ct_learn",
+      "ct_lessons",
       "ct_ltr",
       "ct_member",
       "ct_metrics",
       "ct_misses",
       "ct_monotone",
+      "ct_name_id",
       "ct_named",
       "ct_option_slot",
       "ct_origin",
@@ -510,19 +1197,27 @@
       "ct_pressure",
       "ct_proof",
       "ct_publish_flags",
+      "ct_put",
+      "ct_read",
       "ct_rebase",
+      "ct_recent",
       "ct_refresh",
       "ct_register",
+      "ct_remember",
       "ct_reserve",
+      "ct_reset_bank",
       "ct_reset_step",
       "ct_resolved",
       "ct_resume",
       "ct_retention",
       "ct_retry",
       "ct_route",
-      "ct_script",
+      "ct_save_packet",
+      "ct_save_window",
+      "ct_select_run",
       "ct_separators",
       "ct_shape",
+      "ct_shift",
       "ct_size_request",
       "ct_snap",
       "ct_soft",
@@ -532,6 +1227,7 @@
       "ct_stack",
       "ct_subslice",
       "ct_tab",
+      "ct_table_lengths",
       "ct_tail",
       "ct_token_ranges",
       "ct_train",
@@ -540,7 +1236,6 @@
       "ct_unit_px",
       "ct_unwrap_size",
       "ct_visual",
-      "ct_window",
       "ct_word_ok",
       "ct_word_policy",
       "ct_wrap"
@@ -613,8 +1308,13 @@
         "refused": true
       },
       {
-        "entry": "ct_cache_len",
+        "entry": "ct_c_string",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_cache_len",
+        "case": "adapter/a_reader_of_the_record_cannot_tell_who_wrote_it",
         "refused": true
       },
       {
@@ -698,6 +1398,11 @@
         "refused": true
       },
       {
+        "entry": "ct_fetch_run",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
         "entry": "ct_fill",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
@@ -768,6 +1473,11 @@
         "refused": true
       },
       {
+        "entry": "ct_lessons",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
         "entry": "ct_ltr",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
@@ -790,6 +1500,11 @@
       {
         "entry": "ct_monotone",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_name_id",
+        "case": "adapter/a_line_the_typesetter_makes_too_wide_gives_way_to_the_break_before",
         "refused": true
       },
       {
@@ -853,7 +1568,22 @@
         "refused": true
       },
       {
+        "entry": "ct_put",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_read",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
         "entry": "ct_rebase",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_recent",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
       },
@@ -868,8 +1598,18 @@
         "refused": true
       },
       {
+        "entry": "ct_remember",
+        "case": "catalogue",
+        "refused": true
+      },
+      {
         "entry": "ct_reserve",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_reset_bank",
+        "case": "catalogue",
         "refused": true
       },
       {
@@ -903,7 +1643,17 @@
         "refused": true
       },
       {
-        "entry": "ct_script",
+        "entry": "ct_save_packet",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_save_window",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_select_run",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
       },
@@ -914,6 +1664,11 @@
       },
       {
         "entry": "ct_shape",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
+        "entry": "ct_shift",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
       },
@@ -963,6 +1718,11 @@
         "refused": true
       },
       {
+        "entry": "ct_table_lengths",
+        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
+        "refused": true
+      },
+      {
         "entry": "ct_tail",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
@@ -1003,11 +1763,6 @@
         "refused": true
       },
       {
-        "entry": "ct_window",
-        "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
-        "refused": true
-      },
-      {
         "entry": "ct_word_ok",
         "case": "adapter/a_collapsible_space_that_begins_a_line_is_removed",
         "refused": true
@@ -1033,6 +1788,7 @@
       "ct_best",
       "ct_bundle",
       "ct_byte",
+      "ct_c_string",
       "ct_cache_len",
       "ct_cache_need",
       "ct_candidate",
@@ -1056,9 +1812,11 @@
       "ct_interior",
       "ct_invalidate",
       "ct_learn",
+      "ct_lessons",
       "ct_metrics",
       "ct_misses",
       "ct_monotone",
+      "ct_name_id",
       "ct_named",
       "ct_packet",
       "ct_packet_size",
@@ -1066,18 +1824,25 @@
       "ct_pens",
       "ct_pressure",
       "ct_proof",
+      "ct_put",
+      "ct_read",
       "ct_rebase",
+      "ct_recent",
       "ct_refresh",
       "ct_register",
+      "ct_remember",
       "ct_reserve",
+      "ct_reset_bank",
       "ct_reset_step",
       "ct_resolved",
       "ct_retention",
-      "ct_script",
+      "ct_save_packet",
+      "ct_save_window",
       "ct_separators",
       "ct_size_request",
       "ct_snap",
       "ct_stack",
+      "ct_table_lengths",
       "ct_train",
       "ct_visual",
       "ct_word_policy"
@@ -1141,7 +1906,9 @@
         "error[E0425]: cannot find function `on_interim` in this scope"
       ]
     },
-    "completed_calls": []
+    "completed_calls": [
+      "ct_c_string"
+    ]
   },
   "plan_specific_product": {
     "selected-stock": {
@@ -1176,7 +1943,7 @@
         "ct_bound_step",
         "ct_bounds_commit",
         "ct_byte",
-        "ct_cache_len",
+        "ct_c_string",
         "ct_cache_need",
         "ct_cf_range",
         "ct_covers",
@@ -1197,14 +1964,19 @@
         "ct_packet_size",
         "ct_pens",
         "ct_proof",
+        "ct_put",
+        "ct_read",
         "ct_rebase",
         "ct_register",
         "ct_reserve",
         "ct_resume",
         "ct_route",
+        "ct_save_packet",
+        "ct_select_run",
         "ct_shape",
         "ct_size_request",
         "ct_snap",
+        "ct_table_lengths",
         "ct_try_batch",
         "ct_unit",
         "ct_word_ok"
@@ -1212,7 +1984,7 @@
       "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi": [
         "ct_ascii",
         "ct_byte",
-        "ct_cache_len",
+        "ct_c_string",
         "ct_cache_need",
         "ct_cf_range",
         "ct_count_clusters",
@@ -1233,13 +2005,18 @@
         "ct_packet",
         "ct_packet_size",
         "ct_pens",
+        "ct_put",
+        "ct_read",
         "ct_rebase",
         "ct_register",
         "ct_reserve",
         "ct_route",
+        "ct_save_packet",
+        "ct_select_run",
         "ct_shape",
         "ct_size_request",
         "ct_snap",
+        "ct_table_lengths",
         "ct_try_batch",
         "ct_unit",
         "ct_word_ok"

@@ -1,0 +1,193 @@
+// A session lends a byte store and a directory of (references, offset,
+// capacity). The caller must retain before copying a live handle. Reuse
+// holes in physical order without moving any other live paragraph.
+record LaTextAllocation:
+	ok: bool
+	value: LaShapeParagraph
+
+fn la_text_failure() -> LaTextAllocation:
+	return LaTextAllocation(ok: false, value: LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 0), hash: 0))
+
+fn la_shape_paragraph_with_capacity(edit slots: Slice[u32], limit, capacity: u32) -> LaTextAllocation:
+	facets fuel
+	if capacity>limit: return la_text_failure()
+	let n=slots.len/3
+	var free=n
+	var start: u32=0
+	// An unused last slot caches the end and next index of a contiguous
+	// prefix. Release and in-place extension invalidate this hint.
+	if n==0: return la_text_failure()
+	let last=(n-1)*3
+	var dense=true
+	if slots[last]==0 and slots[last+2]!=0:
+		free=slots[last+2]-1
+		start=slots[last+1]
+	else:
+		var live: Arena[u32]=arena_new(0)
+		for j in 0..<n:
+			let at=j*3
+			if slots[at]==0:
+				if free==n: free=j
+				continue
+			let pos=slots[at+1]
+			if free!=n or pos!=start: dense=false
+			start=pos+slots[at+2]
+			// A min-heap of offsets avoids scanning every slot again
+			// for each overlapping interval after out-of-order frees.
+			if slots[at+2]==0: continue
+			var child=live.len
+			if not live.push(at): return la_text_failure()
+			while child!=0:
+				let parent=(child-1)/2
+				let top=live.at(parent)
+				if slots[top+1]<=pos: break
+				live[child]=top
+				child=parent
+			live[child]=at
+		if free==n: return la_text_failure()
+		if not dense:
+			start=0
+			while live.len!=0:
+				let head=live.at(0)
+				let pos=slots[head+1]
+				if pos>=start and pos-start>=capacity: break
+				start=pos+slots[head+2]
+				let tail=live.at(live.len-1)
+				live.pop()
+				if live.len==0: break
+				var root: u32=0
+				while root<live.len/2:
+					var pick=root*2+1
+					if pick+1<live.len and slots[live.at(pick+1)+1]<slots[live.at(pick)+1]: pick+=1
+					let small=live.at(pick)
+					if slots[tail+1]<=slots[small+1]: break
+					live[root]=small
+					root=pick
+				live[root]=tail
+	if start>limit-capacity: return la_text_failure()
+	if dense and free+1<n:
+		slots[last+1]=start+capacity
+		slots[last+2]=free+2
+	let id=free*3
+	slots[id]=1
+	slots[id+1]=start
+	slots[id+2]=capacity
+	return LaTextAllocation(ok: true, value: LaShapeParagraph(id:, text: LaSpan(start:, count: 0), hash: 0))
+
+fn la_shape_paragraph_default(edit slots: Slice[u32], limit: u32) -> LaTextAllocation:
+	return la_shape_paragraph_with_capacity(edit slots:, limit:, capacity: 0)
+
+fn la_shape_paragraph_retain(edit slots: Slice[u32], p: LaShapeParagraph) -> bool:
+	if p.id>=slots.len or slots[p.id]==0 or slots[p.id]==0xffffffff: return false
+	slots[p.id]=slots[p.id]+1
+	return true
+
+fn la_text_invalidate(edit slots: Slice[u32]) -> bool:
+	let last=(slots.len/3-1)*3
+	if slots[last]==0: slots[last+2]=0
+	return true
+
+fn la_shape_paragraph_release(edit slots: Slice[u32], p: LaShapeParagraph) -> bool:
+	if p.id>=slots.len or slots[p.id]==0: return false
+	slots[p.id]=slots[p.id]-1
+	if slots[p.id]==0:
+		let reset=la_text_invalidate(edit slots:)
+	return true
+
+fn la_text_extend(hash: u64, scalar: u32) -> u64:
+	return (hash*%0x100000001b3)^as_u64(scalar)
+
+record LaTextDigest:
+	valid: bool
+	hash: u64
+
+fn la_text_digest(text: Slice[u8]) -> LaTextDigest:
+	facets no_gc, fuel
+	var hash: u64=0
+	var at: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		if as_u32(next)==0xffffffff: return LaTextDigest(valid: false, hash: 0)
+		hash=la_text_extend(hash:, scalar: as_u32(next))
+		at=as_u32(next>>32)
+	return LaTextDigest(valid: true, hash:)
+
+fn la_shape_paragraph_from_ref_str(edit slots: Slice[u32], edit store: Slice[u8], text: Slice[u8]) -> LaTextAllocation:
+	facets fuel
+	let d=la_text_digest(text)
+	if not d.valid: return la_text_failure()
+	let a=la_shape_paragraph_with_capacity(edit slots:, limit: store.len, capacity: text.len)
+	if not a.ok: return a
+	let p=a.value
+	let start=p.text.start
+	for i in 0..<text.len: store[start+i]=text[i]
+	return LaTextAllocation(ok: true, value: LaShapeParagraph(id: p.id, text: LaSpan(start:, count: text.len), hash: d.hash))
+
+fn la_shape_paragraph_from_string(edit slots: Slice[u32], edit store: Slice[u8], text: Slice[u8]) -> LaTextAllocation:
+	return la_shape_paragraph_from_ref_str(edit slots:, edit store:, text:)
+
+fn la_shape_paragraph_push(edit slots: Slice[u32], edit store: Slice[u8], edit p: LaShapeParagraph, ch: u32) -> bool:
+	facets fuel
+	if ch>0x10ffff or (ch>=0xd800 and ch<=0xdfff): return false
+	var buf: FixedArray[u8, 4]=fixed_new()
+	let add=base_emit(edit dst: buf.as_mut_slice(), at: 0, x: ch)
+	let n=p.text.count
+	if n>store.len or add>store.len-n: return false
+	let need=n+add
+	var id=p.id
+	if id>=slots.len or slots[id]==0: return false
+	var start=p.text.start
+	if slots[id]>1 or need>slots[id+2]:
+		let unique=slots[id]==1
+		// A unique tail can extend in place, even with no spare slot.
+		var extend=unique and start<=store.len-need
+		let count=slots.len/3
+		for i in 0..<count:
+			let at=i*3
+			if at==id or slots[at]==0: continue
+			let pos=slots[at+1]
+			if extend and pos<start+need and pos+slots[at+2]>start: extend=false
+		if extend:
+			slots[id+2]=need
+			let reset=la_text_invalidate(edit slots:)
+		else:
+			let fresh=la_shape_paragraph_with_capacity(edit slots:, limit: store.len, capacity: need)
+			if not fresh.ok: return false
+			let dest=fresh.value
+			for i in 0..<n: store[dest.text.start+i]=store[start+i]
+			slots[id]=slots[id]-1
+			let reset=la_text_invalidate(edit slots:)
+			id=dest.id
+			start=dest.text.start
+	for i in 0..<add: store[start+n+i]=buf[i]
+	p=LaShapeParagraph(id:, text: LaSpan(start:, count: need), hash: la_text_extend(hash: p.hash, scalar: ch))
+	return true
+
+fn la_shape_paragraph_ptr_eq(a, b: LaShapeParagraph) -> bool:
+	return a.id==b.id
+
+fn la_shape_paragraph_hash(p: LaShapeParagraph) -> u64:
+	return p.hash
+
+fn la_shape_paragraph_write_hash(p: LaShapeParagraph) -> u64:
+	return p.hash
+
+fn la_shape_paragraph_as_str(p: LaShapeParagraph) -> LaSpan:
+	return p.text
+
+fn la_shape_paragraph_as_ref(p: LaShapeParagraph) -> LaSpan:
+	return p.text
+
+fn la_shape_paragraph_deref(p: LaShapeParagraph) -> LaSpan:
+	return p.text
+
+fn la_shape_paragraph_partial_eq_ref_str_eq(p: LaShapeParagraph, store, text: Slice[u8]) -> bool:
+	if p.text.count!=text.len: return false
+	let bytes=store.tail(p.text.start)
+	return base_compare(a: bytes.take(p.text.count), b: text)==0
+
+fn la_shape_paragraph_partial_eq(a, b: LaShapeParagraph, store: Slice[u8]) -> bool:
+	if la_shape_paragraph_ptr_eq(a:, b:): return true
+	if a.hash!=b.hash: return false
+	let bytes=store.tail(b.text.start)
+	return la_shape_paragraph_partial_eq_ref_str_eq(p: a, store:, text: bytes.take(b.text.count))

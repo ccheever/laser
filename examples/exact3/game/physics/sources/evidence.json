@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -16,11 +16,15 @@
       "exit": 0
     },
     {
-      "command": "$LASER test suite.lsrk",
+      "command": "$LASER test suite.lsrk --json",
       "exit": 0
     },
     {
       "command": "node oracle/wasm.js oracle/windows.bin",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js oracle/zero.bin",
       "exit": 0
     },
     {
@@ -61,12 +65,12 @@
       "ignored": 0
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_batch_384",
         "test_ps_batch_448",
-        "test_ps_batch_512"
+        "test_ps_batch_512",
+        "test_ps_batch_576"
       ],
       "change": [
         "if m.tag==2:",
@@ -74,7 +78,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -87,12 +91,12 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_batch_320",
         "test_ps_batch_384",
-        "test_ps_batch_448"
+        "test_ps_batch_448",
+        "test_ps_batch_512"
       ],
       "change": [
         "if planar: t.z=0.0",
@@ -100,20 +104,20 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
+        "test_ps_zero_words",
         "test_ps_batch_256",
-        "test_ps_batch_320",
-        "test_ps_batch_384"
+        "test_ps_batch_320"
       ],
       "change": [
-        "gm_min(a: a.lo.x",
-        "gm_max(a: a.lo.x"
+        "ps_min(a: a.lo.x",
+        "ps_max(a: a.lo.x"
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -126,7 +130,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_feature_0",
@@ -139,7 +143,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_assign_0",
@@ -152,7 +156,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_fan_names"
@@ -163,22 +167,23 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_invalid_rows",
         "test_ps_two_live_features"
       ],
       "change": [
-        "if gap or ps_find",
-        "if not gap or ps_find"
+        "if gap or hit==n:",
+        "if not gap or hit==n:"
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_reference_release",
+        "test_ps_abi_neighbors",
         "test_ps_update_slot"
       ],
       "change": [
@@ -187,7 +192,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_scratch_1",
@@ -200,11 +205,12 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_live_features",
-        "test_ps_two_retained_patches"
+        "test_ps_two_retained_patches",
+        "test_ps_slot_order_and_capacity"
       ],
       "change": [
         "if rows[prev+3]==id:",
@@ -212,7 +218,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_live_features"
@@ -223,7 +229,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_continuity_retains_depth"
@@ -234,7 +240,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_unregistered_or_fixed"
@@ -245,7 +251,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_unregistered_or_fixed"
@@ -256,7 +262,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publication",
@@ -268,11 +274,12 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_attempt_retry",
-        "test_ps_rust_attempt_2"
+        "test_ps_rust_attempt_2",
+        "test_ps_sticky_change"
       ],
       "change": [
         "lane: 5, count: 1, stride: 1024",
@@ -280,7 +287,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publication",
@@ -292,7 +299,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route"
@@ -303,7 +310,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -316,7 +323,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -329,7 +336,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -341,7 +348,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_tile_0_0",
@@ -354,7 +361,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_listing"
@@ -365,7 +372,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_wake_policy"
@@ -376,10 +383,11 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_manifolds"
+        "test_ps_manifolds",
+        "test_ps_invalidation_batch"
       ],
       "change": [
         "if not same_pair:",
@@ -387,7 +395,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_candidates"
@@ -398,7 +406,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_manifolds",
@@ -411,10 +419,11 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_prescribed"
+        "test_ps_prescribed",
+        "test_ps_polygon_rows"
       ],
       "change": [
         "if not low: side=1",
@@ -422,7 +431,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_release_plan"
@@ -433,7 +442,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_project_1_false",
@@ -446,7 +455,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_attempt_retry"
@@ -457,7 +466,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route"
@@ -468,7 +477,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_binding_limits"
@@ -479,7 +488,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_materials"
@@ -490,7 +499,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_candidates"
@@ -501,7 +510,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -514,7 +523,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -526,7 +535,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_retained_patches"
@@ -537,18 +546,18 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_two_retained_patches"
+        "test_ps_invalid_rows"
       ],
       "change": [
-        "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
-        "if true: count=count+1"
+        "if count==0 or count!=rows[i+4]:",
+        "if count==0:"
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_preserve_binding_depth"
@@ -559,7 +568,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_preserve_binding_depth"
@@ -570,7 +579,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_handle_permissions",
@@ -582,7 +591,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_error_fields",
@@ -594,7 +603,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_error_fields",
@@ -607,7 +616,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -620,7 +629,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_open_complete",
@@ -633,7 +642,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_open_complete",
@@ -646,7 +655,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_registration_cycle"
@@ -657,7 +666,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_step_errors"
@@ -668,7 +677,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_ordinary_hooks",
@@ -681,7 +690,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_ordinary_hooks"
@@ -692,7 +701,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publish_order"
@@ -703,21 +712,23 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_intern_sequence"
+        "test_ps_intern_sequence",
+        "test_ps_rehash_and_resume"
       ],
       "change": [
-        "state[4]=as_u64(n)+5",
-        "state[4]=as_u64(n)+4"
+        "state[4]=as_u64(words)+5",
+        "state[4]=as_u64(words)+4"
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_kept_cursor"
+        "test_ps_kept_cursor",
+        "test_ps_saved_cursor"
       ],
       "change": [
         "if receipt!=owner: return 0",
@@ -725,7 +736,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_visit_edges"
@@ -736,9 +747,10 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
+        "test_ps_polygon_rows",
         "test_ps_polygon_limits"
       ],
       "change": [
@@ -747,7 +759,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_pair_permutation"
@@ -758,14 +770,306 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
+        "test_ps_fan_names",
         "test_ps_retry_indices"
       ],
       "change": [
-        "if ids[i]==id: return i",
-        "if ids[i]!=id: return i"
+        "if lo<ids.len and ids[lo]==id: return lo",
+        "if lo<ids.len and ids[lo]!=id: return lo"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_256",
+        "test_ps_batch_320",
+        "test_ps_batch_448"
+      ],
+      "change": [
+        "\tvar far: f32=0.0\n\tfor i in 0..<8:",
+        "\tvar far: f32=0.0\n\tfor i in 0..<7:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_320",
+        "test_ps_batch_512",
+        "test_ps_batch_640"
+      ],
+      "change": [
+        "\tvar result=b\n\tfor j in 0..<8:",
+        "\tvar result=b\n\tfor j in 0..<7:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_batch_256",
+        "test_ps_batch_320"
+      ],
+      "change": [
+        "\tvar radius: f32=0.0\n\tfor i in 0..<8:",
+        "\tvar radius: f32=0.0\n\tfor i in 0..<7:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_corner_index"
+      ],
+      "change": [
+        "if (i&1)!=0: p.",
+        "if (i&1)==0: p."
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_corner_index"
+      ],
+      "change": [
+        "if (i&2)!=0: p.",
+        "if (i&2)==0: p."
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_corner_index"
+      ],
+      "change": [
+        "if (i&4)!=0: p.",
+        "if (i&4)==0: p."
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_after_last_live_slot"
+      ],
+      "change": [
+        "if high>next: state[1]=high",
+        "if high>=next: state[1]=high"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_slot_order_and_capacity"
+      ],
+      "change": [
+        "else if rows[i+1]<parts[pos+1]: lo=mid+1",
+        "else if true: lo=mid+1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_slot_order_and_capacity"
+      ],
+      "change": [
+        "if n>tmp.len/2: return false",
+        "if n>=tmp.len/2: return false"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_seek_one_word_miss"
+      ],
+      "change": [
+        "if a==low and b==high: pos[3]=mid",
+        "if a==low or b==high: pos[3]=mid"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_slot_order_and_capacity"
+      ],
+      "change": [
+        "or parts.len%19!=0: return false",
+        "or parts.len%19!=0: return true"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_sticky_change"
+      ],
+      "change": [
+        "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif state[0]==PS_REFUSED:",
+        "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif false:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_travel_order"
+      ],
+      "change": [
+        "if found: original=",
+        "if not found: original="
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_sweep_span"
+      ],
+      "change": [
+        "if words[2*mid]<=owner:",
+        "if words[2*mid]<owner:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalidation_batch"
+      ],
+      "change": [
+        "if slots[j]>=PS_NONE:",
+        "if slots[j]>PS_NONE:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalidation_batch"
+      ],
+      "change": [
+        "return a.code<b.code",
+        "return a.code>b.code"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_bidirectional_walk"
+      ],
+      "change": [
+        "if state[1]<6:",
+        "if state[1]<5:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_bidirectional_walk"
+      ],
+      "change": [
+        "if state[0]==3: return fetch|4",
+        "if state[0]==3: return 4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_patch_snapshot"
+      ],
+      "change": [
+        "if i<6: offset=6",
+        "if i<6: offset=0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_patch_snapshot"
+      ],
+      "change": [
+        "dst[i]=r.slot",
+        "dst[i]=0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reverse_directory"
+      ],
+      "change": [
+        "rows[pos]=rows[pos-1]",
+        "rows[pos]=rows[pos]"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reverse_directory"
+      ],
+      "change": [
+        "if picks[j]==lo: duplicate=true",
+        "if picks[j]!=lo: duplicate=true"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_polygon_rows"
+      ],
+      "change": [
+        "surface: side)",
+        "surface: 2)"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_polygon_rows"
+      ],
+      "change": [
+        "dst[1]=PsDirection(primary: j, second: i)",
+        "dst[1]=PsDirection(primary: i, second: j)"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_saved_cursor"
+      ],
+      "change": [
+        "if state[0]<length: return 5",
+        "if state[0]<length: return 4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_saved_cursor"
+      ],
+      "change": [
+        "state[2]=owner",
+        "state[2]=receipt+1"
       ]
     },
     {
@@ -774,6 +1078,10 @@
     },
     {
       "command": "./debug/examples/adapter_probe",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
       "exit": 0
     },
     {
@@ -807,18 +1115,34 @@
       "failed": 0,
       "passed": 2,
       "ignored": 0
+    },
+    {
+      "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --profile test -p exact-game-physics-3d --example ps_binding",
+      "exit": 0
     }
   ],
-  "window_vectors": 905,
-  "k_sha256": "e07da99abbc658dc57b0288f4d488cac9969c8813327c6dcb8423490a5c6d10f",
-  "vectors_sha256": "facb9e411145c5079ef869b42a0c2ae8c90ce4ff0783b25643a83fa5f8d4a792",
+  "base_snapshot": "007",
+  "zero_vectors": 4,
+  "zero_sha256": "7a3d8f6a5fc093742308166a2487b4395dc9c1d7696db6f216b1f4da8fffad5f",
+  "window_vectors": 1162,
+  "k_sha256": "e5a8347e6d00a4baf31ff1fc5d2402a0e272fd2e9ef0efdc19ea69b3a5dad9a6",
+  "vectors_sha256": "a38294f772a1471217fb2c3db031a79dc194fae33ddc80bba7fe14051f2c4171",
+  "rows_sha256": "0184a108f10458821bc03b9c3b5d1db3212443c0464261c2ba040de6505708d6",
   "lean": {
-    "approved": 278,
-    "residual": 322
+    "approved": 493,
+    "residual": 504
   },
-  "three_arm_tests": 134,
-  "wasm_rows": 905,
-  "wasm_tests": 134,
+  "three_arm_tests": 168,
+  "wasm_rows": 1162,
+  "wasm_tests": 168,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "kernel_tests": 2,
   "hook_tests": 2,
@@ -827,8 +1151,59 @@
   "saved_tests": 13,
   "attempt_tests": 8,
   "route_tests": 10,
-  "mutants_refused": 60,
+  "mutants_refused": 86,
   "ordered_index": {
+    "owner_skips": [
+      "ps_travel_bound",
+      "ps_travel",
+      "ps_sweep_span",
+      "ps_invalidate",
+      "ps_invalid_order",
+      "ps_invalid_hit",
+      "ps_walk_fan",
+      "ps_change_slots",
+      "ps_reverse",
+      "ps_reverse_picks",
+      "ps_add_polygon",
+      "ps_directions",
+      "ps_saved_step",
+      "ps_validate"
+    ],
+    "travel": 6144,
+    "scaling_ns": [
+      {
+        "n": 200,
+        "order": 96042,
+        "pair_swaps": 10542,
+        "unique": 4125,
+        "intern": 4000,
+        "valid": 24375
+      },
+      {
+        "n": 1000,
+        "order": 51667,
+        "pair_swaps": 52959,
+        "unique": 16958,
+        "intern": 19792,
+        "valid": 150208
+      },
+      {
+        "n": 4000,
+        "order": 262833,
+        "pair_swaps": 1970542,
+        "unique": 628000,
+        "intern": 85542,
+        "valid": 756625
+      },
+      {
+        "n": 16000,
+        "order": 1384542,
+        "pair_swaps": 2390417,
+        "unique": 375375,
+        "intern": 333958,
+        "valid": 4318042
+      }
+    ],
     "accepted": 313523,
     "refused": 686477,
     "seed": "0x511cb072"
@@ -1331,6 +1706,396 @@
       "failed": [
         "ordinary_pending"
       ]
+    },
+    "ps_begin": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
+        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_revise": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
+        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_publish": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::rest::seeded_removal_of_the_resting_support",
+        "judge::source_ground_laws",
+        "judge::the_game_can_lend_a_source_and_settle_its_shared_record_after_acceptance",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_order": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal_after_an_earlier_source_keeps_both_records_and_the_shared_budget",
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_lookup": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_field": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::refusal::every_source_refusal_keeps_its_payload_and_the_nonempty_budget",
+        "judge::refusal::provenance_domain_and_a_nonrigid_path_refuse_before_publication",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_saved_step": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_intern": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_exposed_feature_is_shared_at_a_corner_and_distinct_after_8192_cells",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel"
+      ]
+    },
+    "ps_valid": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_travel": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots"
+      ]
+    },
+    "ps_travel_bound": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::source_ground_laws",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_reverse": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
+    "ps_reverse_picks": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
+    "ps_add_polygon": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_directions": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_feature": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_exposed_feature_is_shared_at_a_corner_and_distinct_after_8192_cells",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
+    "ps_tile": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_pair_index": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_pair_swaps": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_first": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel"
+      ]
+    },
+    "ps_lowest": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::source_ground_laws",
+        "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_unique": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::a_jump_renews_a_pair_at_its_destination_without_reusing_support",
+        "judge::a_refusal_during_listing_or_the_rigid_solve_can_retry_the_same_pending_write",
+        "judge::an_advancing_source_meets_a_stationary_prescribed_body_on_its_path",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::implicit_source_rows_and_selected_geometry_obey_the_rigid_limits",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::refusal::patch_rows_share_the_accepted_map_limit_with_manifolds",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::seeded_closed_platform_stops_the_draw_from_below",
+        "judge::source_ground_laws",
+        "judge::the_child_owns_the_contact_and_its_kinematic_root_owns_the_travel",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_check_binding": {
+      "binary": "ps_binding",
+      "failed": [
+        "absent",
+        "negative",
+        "nonfinite",
+        "restitution",
+        "sensor",
+        "domain",
+        "planar"
+      ]
+    },
+    "ps_scratch": {
+      "binary": "ps_binding",
+      "failed": [
+        "scratch_exact",
+        "scratch_over",
+        "scratch_mul"
+      ]
     }
+  },
+  "binding_reference": {
+    "valid": "Ok(())",
+    "absent": "Err(Binding { owner: Entity { index: 0, generation: 1 }, reason: \"source collider is not live\" })",
+    "negative": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source material\" })",
+    "nonfinite": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source material\" })",
+    "restitution": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"source material\" })",
+    "sensor": "Err(Binding { owner: Entity { index: 1, generation: 0 }, reason: \"offset or sensor source collider\" })",
+    "domain": "Err(Domain { owner: Entity { index: 0, generation: 0 } })",
+    "planar": "Err(Binding { owner: Entity { index: 0, generation: 0 }, reason: \"nonplanar source placement\" })",
+    "scratch_exact": "Ok(()) 64",
+    "scratch_over": "Err(Capacity { field: \"max_scratch_bytes\", required: 65, limit: 64 }) 64",
+    "scratch_mul": "Err(Overflow(\"scratch bytes\")) 64"
   }
 }

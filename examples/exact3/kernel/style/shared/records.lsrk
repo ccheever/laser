@@ -1,0 +1,119 @@
+// A pool publishes a prefix of a caller-supplied u64 array. Only the
+// comparison module may edit that prefix. Keys are nonzero identities.
+pub record KsComparisonPool:
+	used: u32
+	count: u32
+
+// The first word is a header in the calc preorder encoding. A view
+// borrows its pool until the next edit. A zero key means absent.
+pub record KsComparisonView:
+	key: u64
+	first: u32
+	words: u32
+
+// The style process setting. Column is the stored metric selector
+// before fallback to the role column, in metrics::set_column order.
+pub record KsMetricColumn:
+	column: u32
+
+// An absent side is 0xffffffff. The relative entry owns a comparison
+// if its unit is FontMath. The authored value belongs to the style pool.
+pub record KsPreparedLength:
+	relative: u32
+	value: u32
+
+// Keep keys ordered by kind, id, dark. A report increments generation
+// only when the retained rows change, including removal of a whole key.
+pub record KsReportedColor:
+	kind: u32
+	id: u32
+	dark: u32
+	rgba: u32
+
+pub record KsReportedTable:
+	first: u32
+	count: u32
+	generation: u64
+
+// One owning session restores the previous thread-local switch.
+pub record KsLiveProperties:
+	thread: u64
+	previous: u32
+
+// Remaining child ids occupy [front, back) in the borrowed tree.
+pub record KsChildCursor:
+	tree: u32
+	front: u32
+	back: u32
+
+pub record KsInitialStyles:
+	document: u32
+	header: u32
+	tabBar: u32
+	segmented: u32
+	textStyles: u32
+	webControl: u32
+	webButton: u32
+	webProjectedButton: u32
+	neutralControls: u32
+	iosStarts: u32
+
+// strict is 0 or 1 once sampled, all ones before the first misread.
+pub record KsInsetDiagnostic:
+	strict: u32
+	warned: u32
+
+// Keys and identities index the same KsInternEntry pool. The last
+// strong release removes both weak links. nextId is never decremented.
+pub record KsInternTable:
+	keys: u32
+	ids: u32
+	entries: u32
+	nextId: u64
+
+// A style description of a cell's source for the formatter. Both
+// optional strings point into a retained byte pool.
+pub record KsScaleOrigin:
+	kind: u32
+	name: u32
+	why: u32
+
+// References are table handles. The thread table holds the count and
+// optional start for each thread. Opened batches have their own tokens.
+pub record KsWideTable:
+	slots: u32
+	free: u32
+	byText: u32
+	holders: u32
+	nextHolder: u64
+	interns: u64
+	threads: u32
+	opened: u32
+	nextBatch: u64
+	stirred: u32
+	live: u32
+	refusals: u64
+	told: u32
+
+pub record KsWideThread:
+	thread: u64
+	holders: u32
+	hasBatch: u32
+	start: u64
+
+pub record KsCornerKeyword:
+	name: u32
+	corner: u32
+	origin: u32
+
+// An absolute M, L, C or Z with a span of raw f32 words.
+pub record KsClipCommand:
+	letter: u32
+	first: u32
+	count: u32
+
+// The document's root font survives replacing the page environment.
+// The display scale is independent of the viewport and segment grid.
+pub record KsTreeSettings:
+	rootFontBits: u32
+	displayScaleBits: u32

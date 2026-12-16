@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-music",
   "command": "bash check.sh",
@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 436,
-        "residual": 78,
-        "total": 514,
+        "approved": 438,
+        "residual": 81,
+        "total": 519,
         "functions": 85
       },
       "wasm_checks": 17,
       "wasm_lean": {
-        "approved": 483,
-        "total": 574,
-        "residual": 91
+        "approved": 485,
+        "total": 579,
+        "residual": 94
       },
       "wasm_scope": "Codec, queue, scripted scheduler and growing arena storage."
     },
@@ -48,10 +48,11 @@
         "5120 queue operations matched",
         "2400 scheduler ticks and mixes matched"
       ],
-      "additional_boundary_tests": 28,
-      "total_three_arm_tests_excluding_controls": 45,
-      "audit_mutations_rejected": 10,
-      "total_mutations_rejected": 22,
+      "additional_boundary_tests": 37,
+      "total_three_arm_tests_excluding_controls": 54,
+      "audit_mutations_rejected": 24,
+      "total_mutations_rejected": 36,
+      "edge_records": 137,
       "libm": "libm v0.2.16",
       "trig": [
         "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
@@ -70,18 +71,18 @@
         "PORT_SKIP_K=1 clock_fault_order (expected failure)",
         "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
       ],
-      "supplementary_refusals": 16,
+      "supplementary_refusals": 17,
       "adapter": "oracle/adapter/lib.rs",
       "bypass_rejected": "game_music_checked_tick",
-      "cargo_passes_including_repeats": 46,
+      "cargo_passes_including_repeats": 47,
       "primary_cargo_passes": {
         "audio_player": 26,
         "music": 4
       },
-      "passed": 22,
+      "passed": 23,
       "failed_at_disabled_entry": {
         "audio_player": 2,
-        "music": 20
+        "music": 21
       },
       "outside_entry_count": 24,
       "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."

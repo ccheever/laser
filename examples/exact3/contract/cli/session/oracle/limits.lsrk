@@ -1,0 +1,142 @@
+pub fn test_cli_session_keys() -> bool:
+	let n=CLI_SESSION_NONE
+	if cli_contract_key(raw: 1, canonical: 2, error: 0, joined: 3, absent: true, parent_dir: true)!=2: return false
+	if cli_contract_key(raw: 1, canonical: n, error: 1, joined: 3, absent: true, parent_dir: true)!=3: return false
+	if cli_contract_key(raw: 1, canonical: n, error: 1, joined: 3, absent: false, parent_dir: true)!=1: return false
+	if cli_contract_key(raw: 1, canonical: n, error: 1, joined: 3, absent: true, parent_dir: false)!=1: return false
+	if cli_contract_key(raw: 1, canonical: n, error: 1, joined: n, absent: true, parent_dir: true)!=1: return false
+	if cli_contract_key(raw: 1, canonical: n, error: 2, joined: 3, absent: true, parent_dir: true)!=1: return false
+	if cli_design_key(raw: 1, canonical: 2, joined: 3)!=2: return false
+	if cli_design_key(raw: 1, canonical: n, joined: 3)!=3: return false
+	return cli_design_key(raw: 1, canonical: n, joined: n)==1
+
+pub fn test_cli_session_context() -> bool:
+	var s=cli_compile_session_with_workspace_policy(cache: 7, overlays: 8, policy: 9)
+	let n=CLI_SESSION_NONE
+	if cli_compile_session_retained_mut(edit s:, kept: 11)!=n: return false
+	if cli_compile_session_retained(s)!=11: return false
+	s.design_overlay=4
+	s.observed_paths=3
+	var cx=cli_compile_session_with_cx(s)
+	if cx.cache!=7 or cx.policy!=9 or cx.contract_overlays!=8 or cx.design_overlay!=4 or cx.observed_paths!=3: return false
+	if cli_cx_policy_root(cx:, root: 2)!=2 or cli_cx_policy_root(cx: cli_cx_empty(), root: 2)!=n: return false
+	if cx.retention!=n or cx.diagnostic_sources!=n or cli_cx_is_verification_edit(cx:, app: n): return false
+	cx.verification_entry=5
+	if not cli_cx_is_verification_edit(cx:, app: 5) or cli_cx_is_verification_edit(cx:, app: 4): return false
+	cx.design_overlay=6
+	cx.contract_overlays=10
+	if cli_compile_session_finish(edit s:, cx:)!=4: return false
+	return s.design_overlay==6 and s.contract_overlays==8
+
+pub fn test_cli_session_short_loan() -> bool:
+	var m: FixedArray[u32, 4]=fixed_new()
+	let absent=CLI_SESSION_NONE
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 0, raw: 2, key: 3, text: 4)!=2: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 2, raw: 2, key: 5, text: 8)!=absent: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 3, raw: 2, key: 3, text: 8)!=absent: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 2, raw: absent, key: 3, text: 8)!=absent: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 2, raw: 2, key: absent, text: 8)!=absent: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 2, raw: 2, key: 3, text: absent)!=absent: return false
+	if cli_cx_overlay_index(entries: m.as_slice(), count: 3, key: 3)!=absent: return false
+	if cli_cx_contract_text(entries: m.as_slice(), count: 2, raw: 2, key: 5)!=4: return false
+	if cli_compile_session_set_contract_overlay(edit entries: m.as_mut_slice(), count: 2, raw: 3, key: 3, text: 7)!=2: return false
+	if cli_cx_contract_text(entries: m.as_slice(), count: 2, raw: 2, key: 3)!=7: return false
+	var triples: FixedArray[u32, 6]=fixed_new()
+	triples[0]=2
+	triples[1]=3
+	triples[2]=4
+	triples[3]=2
+	triples[4]=3
+	triples[5]=5
+	if cli_compile_session_set_contract_overlays(triples: triples.as_slice(), edit staged: m.as_mut_slice())!=2 or m[1]!=5 or m[3]!=5: return false
+	triples[3]=4
+	if cli_compile_session_set_contract_overlays(triples: triples.as_slice(), edit staged: m.as_mut_slice())!=absent: return false
+	if cli_compile_session_set_contract_overlays(triples: triples.as_slice().take(5), edit staged: m.as_mut_slice())!=absent: return false
+	if cli_compile_session_set_design_overlay(edit design: m.as_mut_slice(), key: 1, text: 2): return false
+	let _=cli_compile_session_clear_contract_overlays(edit entries: m.as_mut_slice())
+	return m[0]==absent and m[3]==absent
+
+pub fn test_cli_session_design_replay() -> bool:
+	var d: FixedArray[u32, 2]=fixed_new()
+	let n=CLI_SESSION_NONE
+	if cli_compile_session_set_design_overlay(edit design: d.as_mut_slice(), key: n, text: 2): return false
+	if cli_compile_session_set_design_overlay(edit design: d.as_mut_slice(), key: 1, text: n): return false
+	if not cli_compile_session_set_design_overlay(edit design: d.as_mut_slice(), key: 1, text: 2): return false
+	if cli_cx_advance_design_text(edit design: d.as_mut_slice(), key: 0, text: 3): return false
+	if cli_cx_advance_design_text(edit design: d.as_mut_slice(), key: 1, text: n): return false
+	if d[1]!=2 or not cli_cx_advance_design_text(edit design: d.as_mut_slice(), key: 1, text: 3): return false
+	return d[1]==3 and not cli_cx_has_design_overlay(design: d.as_slice().take(1), key: 1)
+
+pub fn test_cli_retention_nested() -> bool:
+	var cx=cli_cx_empty()
+	let n=CLI_SESSION_NONE
+	var state=cli_retention_build(offered: 1, capture: 2, paths: 3)
+	if cli_retention_build_in(edit cx:, state: 10)!=n: return false
+	let outer=cli_check_path_reusing_in(edit cx:, state: 11)
+	if outer!=10 or cx.retention!=11: return false
+	if cli_retention_build_in(edit cx:, state: outer)!=11 or cx.retention!=10: return false
+	if state.stop!=2 or state.capture!=2 or state.paths!=3 or state.keep!=1 or state.stale!=0 or state.kept!=n or state.reused!=0 or state.offered_scan!=n: return false
+	if cli_retention_surfaces(0) or not cli_retention_surfaces(1) or cli_retention_surfaces(2): return false
+	if cli_verifying(n) or not cli_verifying(0): return false
+	let offer=CliKept(file: 1, strings: 2, mapped: 1, types: 4, expanded: 5, scan: 6)
+	if cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 1, parses: false): return false
+	if cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 0, parses: true): return false
+	if cli_retention_reuse(edit state:, offer:, file: 1, strings: 3, mapped: 1, parses: true): return false
+	if cli_retention_reuse(edit state:, offer:, file: 2, strings: 2, mapped: 1, parses: true): return false
+	if not cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 1, parses: true): return false
+	if cli_retention_reuse(edit state:, offer:, file: 1, strings: 2, mapped: 1, parses: true): return false
+	if state.offered!=n or state.offered_scan!=6: return false
+	if not cli_check_witnesses(edit state:, types_equal: true, expanded_equal: true) or state.stale!=0: return false
+	if cli_check_witnesses(edit state:, types_equal: false, expanded_equal: true) or state.stale!=1 or state.offered_scan!=n: return false
+	if cli_check_witnesses(edit state:, types_equal: true, expanded_equal: false): return false
+	if not cli_retention_keep(edit state:, kept: 12) or not cli_retention_keep_paths(edit state:, paths: 8): return false
+	state.keep=0
+	if cli_retention_keep(edit state:, kept: 13) or cli_retention_keep_paths(edit state:, paths: 9): return false
+	let result=cli_retention_finish(state:, retention: 4, candidates: 5, rows: 6, left: 7)
+	if result.retention!=4 or result.candidates!=5 or result.kept!=12 or result.reused!=1 or result.stale!=1 or result.rows!=6 or result.paths!=8 or result.left!=7: return false
+	state=cli_retention_new(offered: n, stop: 1, capture: 0, paths: 0)
+	if not cli_retention_refused_fresh(edit state:): return false
+	return state.stale==1
+
+pub fn test_cli_session_invalid_new_key() -> bool:
+	var entries: FixedArray[u32, 4]=fixed_new()
+	let n=CLI_SESSION_NONE
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: n, key: 2, text: 3)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: n, text: 3)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: 2, text: n)!=n: return false
+	if cli_compile_session_set_contract_overlay(edit entries: entries.as_mut_slice(), count: 0, raw: 1, key: 1, text: 3)!=1: return false
+	return entries[0]==1 and entries[1]==3 and entries[2]==0 and entries[3]==0
+
+pub fn test_cli_session_path_ranges() -> bool:
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	let n=CLI_SESSION_NONE
+	ids[0]=1
+	if cli_session_observe_paths(edit paths: ids.as_mut_slice(), start: 0, used: 1, blob: b"x", offsets: offsets.as_slice())!=n: return false
+	ids[0]=0
+	offsets[0]=1
+	if cli_session_observe_paths(edit paths: ids.as_mut_slice(), start: 0, used: 1, blob: b"x", offsets: offsets.as_slice())!=n: return false
+	offsets[1]=2
+	if cli_session_observe_paths(edit paths: ids.as_mut_slice(), start: 0, used: 1, blob: b"x", offsets: offsets.as_slice())!=n: return false
+	offsets[1]=1
+	if cli_session_observe_paths(edit paths: ids.as_mut_slice(), start: 0, used: 1, blob: b"x", offsets: offsets.as_slice())!=1: return false
+	return cli_session_path_order(a: b"./z", b: b"z")<0 and cli_session_path_order(a: b"a/.", b: b"a/")==0
+
+pub fn test_cli_session_clear_is_atomic() -> bool:
+	var t: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u64, 9]=fixed_new()
+	var short: FixedArray[u64, 8]=fixed_new()
+	t[0]=1
+	b[0]=2
+	if cli_compile_session_clear_cache(edit files: short.as_mut_slice(), edit designs: b.as_mut_slice(), edit data: t.as_mut_slice()): return false
+	if cli_compile_session_clear_cache(edit files: t.as_mut_slice(), edit designs: short.as_mut_slice(), edit data: b.as_mut_slice()): return false
+	if cli_compile_session_clear_cache(edit files: t.as_mut_slice(), edit designs: b.as_mut_slice(), edit data: short.as_mut_slice()): return false
+	return t[0]==1 and b[0]==2
+
+pub fn test_cli_session_cached_context() -> bool:
+	let s=cli_compile_session_with_workspace_policy(cache: 0, overlays: 1, policy: 2)
+	let cx=cli_compile_session_with_cx(s)
+	var stats: FixedArray[u64, 7]=fixed_new()
+	var short: FixedArray[u64, 9]=fixed_new()
+	if cli_cx_try_parse_cached(cx:, edit stats: stats.as_mut_slice(), edit table: short.as_mut_slice(), path: 0, src: b"")!=CLI_CACHE_BUSY: return false
+	return cli_cx_intern_cached_data_bytes(cx:, edit stats: stats.as_mut_slice(), edit table: short.as_mut_slice(), path: 0, src: b"") == CLI_CACHE_BUSY

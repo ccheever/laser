@@ -5,6 +5,12 @@ mod k {
     include!(env!("READ_ABI"));
 }
 
+impl WorldInstance {
+    pub(crate) fn new() -> Self {
+        Self(Arc::new(()))
+    }
+}
+
 impl PartialEq for WorldInstance {
     fn eq(&self, other: &Self) -> bool {
         // Both identities are pinned for the call. K keeps neither address.
@@ -34,6 +40,7 @@ impl Dependency {
             Row(c, i) => [0, c as u64, i.into()],
             Column(c) => [1, c as u64, 0],
             Resource(c) => [2, c as u64, 0],
+            #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
             Look(a, b) => [3, a, b],
             Life(i) => [4, i.into(), 0],
             Lives => [5, 0, 0],
@@ -52,6 +59,7 @@ impl Dependency {
             0 => Row(usize::try_from(a).unwrap(), words[2].try_into().unwrap()),
             1 => Column(usize::try_from(a).unwrap()),
             2 => Resource(usize::try_from(a).unwrap()),
+            #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
             3 => Look(a, words[2]),
             4 => Life(a.try_into().unwrap()),
             5 => Lives,
@@ -97,17 +105,16 @@ impl PartialEq for Dependency {
 impl std::fmt::Debug for Dependency {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut bytes = [0; 16];
-        let n =
-            k::gc_read_dependency_name(self.encode()[0].try_into().unwrap(), &mut bytes).unwrap();
+        let [tag, a, b] = self.encode();
+        let tag = tag.try_into().unwrap();
+        let n = k::gc_read_dependency_name(tag, &mut bytes).unwrap();
         let mut tuple = f.debug_tuple(std::str::from_utf8(&bytes[..n as usize]).unwrap());
-        use Dependency::*;
-        match self {
-            Row(i, j) => tuple.field(i).field(j),
-            Column(i) | Resource(i) => tuple.field(i),
-            Look(i, j) => tuple.field(i).field(j),
-            Life(i) | Epoch(i) => tuple.field(i),
-            Before(t) => tuple.field(t),
-            _ => &mut tuple,
+        match k::gc_read_debug_layout(tag).unwrap() {
+            0 => &mut tuple,
+            1 => tuple.field(&a),
+            2 => tuple.field(&a).field(&b),
+            3 => tuple.field(&tick_key(crate::Tick(a))),
+            _ => unreachable!(),
         }
         .finish()
     }
@@ -119,14 +126,26 @@ fn narrow(n: usize) -> u32 {
 
 impl Dependencies {
     pub fn has(&self, slot: usize) -> bool {
-        k::gc_read_contains(self.first, &self.own, narrow(slot)).unwrap()
+        let window = k::gc_read_window(slot as u64).unwrap();
+        let offset = window.offset as usize;
+        let loan = self.own.get(offset..=offset).unwrap_or_default();
+        k::gc_read_contains(self.first, loan, window.local).unwrap()
     }
     pub fn words(&self) -> impl Iterator<Item = u64> + '_ {
-        (0..=narrow(self.own.len())).map(|i| k::gc_read_word(self.first, &self.own, i).unwrap())
+        std::iter::once_with(|| k::gc_read_word(self.first, &[], 0).unwrap()).chain(
+            self.own
+                .iter()
+                .map(|word| k::gc_read_word(self.first, std::slice::from_ref(word), 1).unwrap()),
+        )
     }
     pub fn contract(&mut self, own: usize, other: usize) {
         fn resize<T>(v: &mut Vec<T>, n: usize) {
-            let cap = k::gc_read_contract(narrow(v.capacity()), narrow(n)).unwrap() as usize;
+            let cap =
+                k::gc_read_contract(v.capacity() as u64, n as u64, usize::MAX as u64).unwrap();
+            if cap == u64::MAX {
+                panic!("attempt to multiply with overflow")
+            }
+            let cap = cap as usize;
             if cap < v.capacity() {
                 v.truncate(cap);
                 v.shrink_to(cap);
@@ -142,12 +161,15 @@ impl Dependencies {
         self.other.truncate(s.count as usize);
     }
     fn mark(&mut self, slot: usize) {
-        let slot = narrow(slot);
-        let used = narrow(self.own.len());
-        self.own
-            .resize(k::gc_read_words(used, slot).unwrap() as usize, 0);
-        let s = k::gc_read_mark(self.first, &mut self.own, used, slot).unwrap();
-        assert_eq!(s.words as usize, self.own.len());
+        let slot = slot as u64;
+        let len = k::gc_read_words(self.own.len() as u64, slot).unwrap();
+        self.own.resize(len as usize, 0);
+        let window = k::gc_read_window(slot).unwrap();
+        let offset = window.offset as usize;
+        let loan = self.own.get_mut(offset..=offset).unwrap_or_default();
+        let used = narrow(loan.len());
+        let s = k::gc_read_mark(self.first, loan, used, window.local).unwrap();
+        assert_eq!(s.words, used);
         self.first = s.first;
     }
 
@@ -351,16 +373,16 @@ impl<'w> Read<'w> {
         let value = self.world.store.get::<C>(e);
         let status =
             k::gc_read_required(value.is_some(), value.is_none() && self.world.alive(e)).unwrap();
-        let state = match status {
-            0 => {
-                note(2);
-                return value.unwrap();
-            }
-            1 => "has no",
-            2 => "is not alive, so it has no",
-            _ => unreachable!(),
-        };
-        panic!("entity {e} {state} `{}`", std::any::type_name::<C>())
+        if status == 0 {
+            note(2);
+            return value.unwrap();
+        }
+        // A missing get took no hold. Forward a recognized refusal to the
+        // typed provider so its panic hook site and Wasm E1202 stay intact.
+        let mut bytes = [0; 26];
+        let n = k::gc_read_absence(status, &mut bytes).unwrap();
+        assert_ne!(n, 0, "unknown required row status {status}");
+        self.world.store.require::<C>(e)
     }
     #[track_caller]
     pub fn query<Q: Reads>(&self) -> Query<'w, Q> {
@@ -396,7 +418,7 @@ impl<'w> Read<'w> {
     pub fn world_instance(&self) -> &'w WorldInstance {
         let cell = &self.world.instance;
         if k::gc_read_instance_needed(cell.get().is_some()).unwrap() {
-            cell.set(WorldInstance(Arc::new(()))).unwrap();
+            cell.set(WorldInstance::new()).unwrap();
         }
         cell.get().unwrap()
     }

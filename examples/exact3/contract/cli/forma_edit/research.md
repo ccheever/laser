@@ -54,15 +54,15 @@ mutants were rejected.
 
 ## Final differential coverage
 
-The committed replay contains 331 Rust vectors. The ten literal vectors
+The committed replay contains 349 Rust vectors. The ten literal vectors
 check every shorter capacity. There are 64 distinct design operation
-records from 339 calls including probes, 54 line, history and span
-records, 31 parameter records, 28 split records, 15 history comparisons,
-14 row and placement cases, 32 state edits, 33 request cases, 26 file
-selections and 24 comment checks. Seventeen additional tests cover misuse and
-internal boundaries, including the encoding refusal. All 348 cases passed on optimized native,
-ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 1,135 of
-1,756 production sites and 4,169 of 4,911 sites in the standalone Wasm
+records from 339 calls including probes, 62 line, history and span
+records, 35 parameter records, 28 split records, 15 history comparisons,
+14 row and placement cases, 38 state edits, 33 request cases, 26 file
+selections and 24 comment checks. Thirty additional tests cover misuse and
+internal boundaries, including the encoding refusal. All 379 cases passed on optimized native,
+ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 1,167 of
+1,800 production sites and 4,629 of 5,395 sites in the standalone Wasm
 test build. Residual checks remain active.
 
 The native line sweep uses seed 0x7949d05e for a million pairs and span
@@ -78,18 +78,22 @@ is what the other builds replay.
 
 ## Mutation findings
 
-The targeted faults and sampled mutations use different commands.
-The twenty hand-selected edits must each produce a failed Laser test.
-The audit samples four small changes per file with kmutate seed 1.
-Four of the 68 initial samples survived. The original run remains in
-evidence.json. The retained-file projection needed a malformed split,
-partial completion and a truncated path in the retained half. A malformed
-current path alone had also failed the split guard, hiding the missing
-length check. The spelling table needed a partial record and a valid
-zero-length string at the end of the buffer. The focused reruns rejected
-the changed guards. The retry checks the full four-sample set for each
-affected file and validates the other TSV entries against their source. The machine-readable list includes
-the changed source text. Sampling leaves untested branches possible.
+The 27 directed mutations must fail a named Laser test. The 12 seed-6
+samples per implementation file use a fresh join inside each kmutate copy,
+then run the WebAssembly replay under Node. The first pass over the 17
+pre-planner files found 40 survivors in 204 samples. New guards exercise
+partial writes, invalid tags and columns, hash collisions, empty paths,
+same-line placement order, competing headers and parameter attributes.
+The typed planner has its own sample and directed phase-order mutation.
+The exact reasons for equivalent changes are in mutation-survivors.tsv.
+The samples bound the evidence. They cannot establish exhaustive coverage.
+
+The audit identified five missing vectors. The independent state probe
+borrows test coordinates, so inline source forms do not establish a
+parser claim. The Rust preformat body supplies their answers. Compound
+border names now occur in the million-case sweep. The fixed comparison
+also proved a real difference on a synthetic key past the line end. K
+now applies the same clamp as the original Rust value_range.
 
 Several first attempts survived. The high-value misses were a stale
 digest of the right length, signed zero compared with a nonzero number,
@@ -123,9 +127,9 @@ the immutable declaration kind. These changes preserved the checks.
 ## Timing and memory
 
 In oracle/baseline.txt each of the nine pairs covers 80,000 literal calls.
-Median elapsed time was 11,816,625 ns for Rust and 6,709,083 ns for K.
+Median elapsed time was 10,661,417 ns for Rust and 6,185,334 ns for K.
 The largest Rust result capacity was 32 bytes. The K caller reserved
-80 bytes for the largest input. The paired process reached 2,441,216
+80 bytes for the largest input. The paired process reached 2,457,600
 bytes of resident memory on a separate run. This measurement cannot
 attribute resident pages to one implementation. The reserve policy is a
 space regression on this workload. These shared-machine timings do not
@@ -146,7 +150,7 @@ stock and adapted package failures.
 
 ## Compiler and dependency update
 
-On 91ed8193, the 17 production sources built without the Rust tree.
+On 335a4d45, the 18 production sources built without the Rust tree.
 The group has no f32 arithmetic, signed 64-bit slice, duplicate name or
 missing call. The earlier audit's CLI unchecked invariants were outside
 this group's implementation. Eight dynamic eq_at sites now share an
@@ -183,8 +187,161 @@ compares the linked answers and confirms which K symbols returned.
 It retries once per symbol with the binding skipped. Each skip must
 change a result or fail the Rust test. The initial depth probe used
 braces and did not distinguish zero. Nested parentheses fixed the
-probe. The control covers 31 group bindings plus the four design
+probe. The control covers 32 group bindings plus the four design
 bindings when the design provider is linked. The integration trace
 adds a receipt only after successful status conversion and runs each
 assigned case separately. An observed call establishes execution of
 that entry point only. It cannot establish complete K replacement.
+
+
+## Typed planning and limits
+
+The new plan.lsrk stores its ordered file, edit and restore descriptors
+in an arena of CliFePlanRow. The borrowed path bytes live only through
+the call. Keeping the missing-path refusal at the end preserves the first
+failure when an earlier edit fails. The adapter applies that stream to
+typed Rust payloads. It still owns the parsed tree and commits the
+approved changed texts. The tested private ABI has u32 lengths and
+cannot represent an arbitrarily large Rust string. Propagating checked
+writer errors removes the negative-to-usize panic in fallible paths.
+It cannot remove a host allocation limit or create a Rust error channel
+for an infallible API.
+
+## Shared records and compiler update 7
+
+On 3214567e the standalone check used 25 production files in
+sources.txt and 16 compiled modules. Lean approved 1,620 of 2,515
+production sites. The remaining 895 guards execute at runtime. The
+group's 393 tests and the design provider's 64 tests each ran in all
+four configurations. Each laser test invocation names one nonempty
+source. The harness checks the total returned by the native run and
+the generated Wasm driver count independently.
+
+The lead modules in oracle/shared.txt are imported as sibling files.
+The staging directory holds hard links to those modules. It never
+writes to them. Each group writer still owns its own implementation.
+The base text and digest providers now come from snapshot 007, as do
+the cursor and fields modules needed by lower. The unmodified copies in
+vendor/lower supply the declaration resolver, fold selector and shown
+index. oracle/vendor.py selects the required definitions for a separate
+dependency module, excluding their stand-alone ABI annotations.
+
+A frozen edit borrows interned fields and one ordered pair table.
+cli_contract_store admits the six layouts. cli_contract_declared and
+cli_contract_field determine the target, payload and order of work.
+The bridge keeps the returned field projection and pins its strings
+through the last edit or refusal. Each splice retains a typed selection
+arena until every stale and duplicate test finishes. Parameter insertion
+lends the offsets of the name, component, kind, default and attributes to
+the editor. An independent ABI call cannot borrow an arena that a previous
+call has dropped. Retaining the field projection is still necessary.
+
+The loader returns paths in encounter order. Graph storage joins those
+paths to their origins and pins package, owner, consulted and failure
+ranges while K tests eligibility. The app directory and candidate
+paths are OS byte strings. K tests directory boundaries, extension,
+hidden app output, installed package components, UTF-8 of the relative
+name and sort order. Rust reads directories, follows links and supplies
+manifest names. Owner and consulted records remain metadata. A loaded
+path is not proof that the path is writable.
+
+A diagnostic has one row for its pass, ID, message, span, file and related
+list. Contract planning consumes the primary location. The adapter lends
+the resolved path from the compiler for each primary span, including
+the empty path on a standalone diagnostic. K resolves that local loan,
+retains batch order and checks the component and parameter delimiters in
+one message. The full compiler source table and related locations remain
+outside this projection. A direct compile, retained check or supplied
+source snapshot uses the same session scope as an overlay compile.
+Cache identity is local to the host loan. File clearing, type checking
+and lowering still require the provider's Rust payloads.
+
+The application parameter table selects four load results and preserves
+the known roots on a failed package load. The borrowed token list owns
+the indexed spellings until the app load is dropped. Rust pins the
+backing arrays through OnceLock. The K lowerer builds the index, matches
+the longest spelling, resolves declaration names and reports ambiguous
+or missing names. The fold selector accepts only a matching, unpackaged
+design. The actual fold, range checks and package icon data are pending.
+
+The Rust library forbids unsafe code. A local dependency in the staged
+workspace contains the generated bindings. Only the disposable manifest
+and lockfile receive this path dependency and the stock stage restores
+both before each comparison. The program and its tests still build
+offline and locked. The runtime check verifies a skipped call for every
+binding and a post-call return replacement for the new shared bindings.
+Both controls must fail a test or change a stock answer.
+
+The Wasm backend rejects custom linker flags when an arena crosses
+modules. Removing the stack-size override allowed the unmodified replay
+to pass. The graph's first monolithic loop failed the Lean cutpoint
+check. Splitting ingestion and selection at the published graph ranges
+kept the same predicates and certified the build.
+
+## Shared selections, parameters and history
+
+A coordinate can appear twice in an invalid batch. Admission first
+checks every digest, so a stale third selection takes precedence over
+two identical coordinates. K hashes the file once and interns the
+matching digest as zero. The shared permutation returns original
+operation positions. The typed syntax loan keeps its original order.
+
+The original attribute table is ordered by syntax, while a JSON object
+arrives in map order. Invalid keys are diagnosed before any attribute
+value is examined. K inserts each key ordinal and the corresponding
+packet position, then serializes the sorted range. The result stays
+encoded until the edit or a Debug request. For removal the parsed
+declaration lends only a name and line. The lookup therefore uses
+absent IDs for fields outside that projection.
+
+History needs two identities. Numeric zero and negative zero compare
+equal, while the first source occurrence determines which spelling
+is returned. Literal IDs implement equality. Lookup by key supplies
+the source index. A later multiline occurrence can prevent a revert
+even if the first literal is single-line. A separate spread lookup
+preserves that case. The code outside the editable rows is interned
+per pair, and common-border order uses two order handles per block.
+Read and edit arenas live for the K call. Only the encoded result and
+source projections survive for serialization and revert.
+
+The initial linked history probe was built before the continuation
+binding was added. Its binding inventory check correctly failed. A
+fresh build exercised that binding and matched all 63 answers at that
+stage. The full run also includes parameter and split probes. The
+first parameter implementation failed Lean cutpoint checking inside
+cli_fe_param_line. Separating the attribute insertion loop into
+cli_fe_param_attrs preserved the checks and passed certification.
+
+The first parameter sample missed two internal Boolean returns. The
+caller also checks the writer status, so an end-to-end error vector
+alone could miss the wrong return. Focused tests now check both the
+Boolean and writer status, as well as a missing view and deletion
+without a final newline. History had a similar gap at a failed push.
+The audit keeps the original helper and its vectors, then instantiates
+the same trial's helper under a different name with a one-byte budget
+for the right-hand order. That budget cannot hold one u32. Success,
+a published edit or a partial write in that copy fails the audit.
+The production allocator and its limits are unchanged.
+
+The first 72-sample run after importing the four records also exposed
+an admission test which supplied a zero line but never varied the
+row, value and digest IDs separately. The freeze test now removes
+each required ID in isolation. A second mutation bypassed the check
+that the inserted index matched the lookup. The arena contains one
+entry and the lookup uses that entry's exact coordinates. Both
+indices are therefore zero. This equivalence would need review if
+the call ever accepted a batch.
+
+The updated standalone replay passed 401 group cases and 64 design
+cases on all four targets. Lean approved 1,655 group sites with 948
+residual guards. The operation, wire, line and design sweeps each
+processed a million inputs. Both adapters agreed on all 68 answers.
+All 82 assigned cases passed. The trace reached K in 81 but none of
+the assigned fixtures called the new history or selected-row bindings.
+Those bindings have direct differential evidence only. The three
+broader runs had identical named outcomes and six failed targets.
+The notes app instruction count rose from 34,301,479 in stock to
+35,438,706 with the group and 35,165,555 with the design provider.
+Both increases matter even though stock already exceeds its budget.
+The retry detected all seven non-equivalent survivors. The final
+ledger has 296 refused changes and four equivalent ones at seed 6.

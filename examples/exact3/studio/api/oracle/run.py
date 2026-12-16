@@ -13,8 +13,9 @@ work = target / ("kport-" + name)
 work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
-# Full checkouts use the published snapshot checker. Standalone copies
-# (including kmutate) carry the same byte hashes for snapshot 006.
+# Full checkouts use the published snapshot checker and record the newest
+# snapshot it matched. Standalone copies (including kmutate) carry the
+# byte hashes of snapshot 006, which 007 left unchanged for these files.
 def check_base():
     local = Path("vendor/base")
     expected = {line.split()[1]:line.split()[0] for line in Path("oracle/base.sha256").read_text().splitlines()}
@@ -23,7 +24,10 @@ def check_base():
         sys.exit("vendor/base differs from published snapshot 006")
     checker = next((p/"base/refresh.py" for p in Path.cwd().parents if p.name=="exact3"), None)
     if checker and checker.is_file():
-        subprocess.run([sys.executable,checker,local],check=True)
+        out=subprocess.run([sys.executable,checker,local],check=True,stdout=subprocess.PIPE,text=True).stdout
+        print(out,end="",flush=True)
+        # Record the newest published snapshot the checker matched.
+        return re.search(r"files match (\d+)",out)[1]
     else:
         for filename in sorted(actual):
             print("vendor/base/"+filename, "006", flush=True)
@@ -239,16 +243,18 @@ def integrate():
     with source.open("a") as lib:
         lib.write("\n"+run(work/"bounds"))
     install(Path("oracle/adapter/client.rs"),harness/"examples/studio_client.rs")
+    (harness/"examples/compare_studio.rs").unlink(missing_ok=True)
     rust_tests(package)
     rust_tests("exact-session-api")
-    run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
-    section["dependent_roundtrips"]=3
+    client=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client")
+    section["dependent_roundtrips"]=client.splitlines().count("roundtrip passed")
+    section["document_checks"]=client.splitlines().count("document passed")
+    assert section["dependent_roundtrips"] and section["document_checks"]
     # Rerun the full oracle over the public adapter.
     run("cargo","build",*cargo,"-p","exact-session-api","--example","vectors_studio")
     replay=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors_studio")
     assert sha(replay)==report["rung2"]["oracle_sha256"]
     section["identical_vectors"]=replay.count("pub fn test_")
-    section["document_checks"]=2
     # Deliberately return positional input instead of asking K for JSON.
     # Require a runtime assertion, not a build failure, to reject this.
     original_source=source.read_text()
@@ -258,7 +264,12 @@ def integrate():
     try:
         rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
         assert "panicked at" in rejected and "K document projection" in rejected
-        section["bypass_rejected"]=True
+        # Serialize without K's events: replay a null instead of asking K.
+        body=original_source.index("{",original_source.index("fn events("))+1
+        source.write_text(original_source[:body]+"\n    return Ok(vec![7]);\n"+original_source[body:])
+        rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
+        assert "panicked at" in rejected and "K document projection" in rejected
+        section["bypass_rejected"]=["document","events"]
     finally:
         source.write_text(original_source)
 

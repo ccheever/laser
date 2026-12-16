@@ -1,0 +1,143 @@
+from "gm_owners.lsrk" import gm_layer_raw
+from "gm_view.lsrk" import gm_surfaces_window
+from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmDeviceThread, GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
+from "gm_objects.lsrk" import gm_object_resolve, gm_object_write, gm_object_read
+from "gm_callbacks.lsrk" import GmSignal, gm_signal_open, gm_signal_finish
+from "gm_surface.lsrk" import gm_surface_drawable
+from "gm_surfaces.lsrk" import gm_surfaces_release, gm_surfaces_claim, gm_surfaces_evict, gm_surfaces_unseen
+from "arena_ops.lsrk" import gm_pending_append, gm_pending_get
+
+// The two map owners lend at most one candidate each. The descriptor
+// loan is invalid after a map edit. 0 missing, 1 staged, 2 live.
+@export_abi
+pub fn gm_surfaces_texture(kind, index: u32, staged: bool, live: GmObject) -> u32:
+	facets fuel
+	var keys: FixedArray[u64,2]=fixed_new()
+	var marks: FixedArray[u32,2]=fixed_new()
+	keys[0]=(as_u64(kind)<<32)|as_u64(index)
+	keys[1]=(as_u64(live.kind)<<32)|as_u64(live.index)
+	if staged: marks[0]=2
+	if live.native!=0: marks[1]=2
+	let chosen=gm_object_resolve(staged: keys.as_slice().take(1),staged_marks: marks.as_slice().take(1),live: keys.as_slice().tail(1),live_marks: marks.as_slice().tail(1),key: keys[0])
+	if chosen==0x100000000: return 1
+	if chosen!=0: return 0
+	var objects: Arena[GmObject]=arena_new(0)
+	if not gm_object_write(edit rows: objects,at: 0,object: live): return 3
+	var texture=GmObject(kind: 0,index: 0,native: 0,data: 0)
+	if not gm_object_read(rows: objects,at: 0,kind:,index:,edit result: texture): return 0
+	if texture.data!=index: return 0
+	return 2
+
+// The source and held update are distinct loans. A held update without
+// a drawable requests a fresh layer drawable. Release only the temporary
+// row here. The executor still owns its retain after this inspection.
+@export_abi
+pub fn gm_surfaces_pick(slot: GmExecutorSlot, update: GmPending, source: u32, supplied, free: bool) -> u32:
+	requires source<=2
+	var held: u32=0
+	if slot.pending!=0:
+		var rows: Arena[GmPending]=arena_new(0)
+		if not gm_pending_append(edit rows:,value: update): return 4
+		held=1
+		if gm_pending_get(rows:,at: 0).drawable!=0: held=2
+	return gm_surface_drawable(source:,held:,supplied:,free:)
+
+@export_abi
+pub fn gm_surfaces_stop_at(pacing: GmPaced) -> u32:
+	if pacing.kind==1: return 60
+	if pacing.kind==2: return 62
+	return 64
+
+@export_abi
+pub fn gm_surfaces_enable(edit sink: GmSnapshotSink, probe: bool) -> u32:
+	sink.offscreen_probe=0
+	if probe: sink.offscreen_probe=1
+	sink.enabled=1
+	return sink.offscreen_probe
+
+// One mutex-protected ticket per recorded drawable, including synchronous
+// failure when the SDK lacks a presented handler. Never call the consumer
+// with a live loan. The first-picture flag belongs to the native provider.
+@export_abi
+pub fn gm_surfaces_listen(edit signal: GmSignal, submission: u64, ticket, logging: bool) -> bool:
+	var mask: u64=0
+	if ticket: mask=1
+	if logging: mask=mask+2
+	if mask==0: return false
+	return gm_signal_open(edit signal:,tag: 1,destination: mask,ticket: submission)
+
+@export_abi
+pub fn gm_surfaces_deliver(edit signal: GmSignal, submission: u64, shown: bool) -> u32:
+	if signal.tag!=1 or signal.destination>3: return 0
+	let result=gm_signal_finish(edit signal:,ticket: submission,ok: shown,listening: true,status: 0,completed: 0)
+	if result==0: return 0
+	let actions=as_u32(signal.destination)
+	if result==3: return actions+4
+	return actions
+
+// The host deque lends its occupied count, always relative to the front.
+// Return how many entries to remove before moving in the new retain.
+@export_abi
+pub fn gm_surfaces_log(edit log: GmPresentationLog) -> u32:
+	requires log.count<=600 and log.head<600
+	if gm_surfaces_evict(count: as_u64(log.count)):
+		log.head=log.head+1
+		if log.head==600: log.head=0
+		return 1
+	log.count=log.count+1
+	return 0
+
+// The native weak handle names one request. A queued completion can move
+// only from pending to issued to success or failure. Loss of the weak
+// target cancels before the write, even for a zero-sized request.
+@export_abi
+pub fn gm_surfaces_issue(edit row: GmWindowSize, upgraded: bool) -> bool:
+	if row.state!=0: return false
+	row.state=4
+	if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
+	row.state=1
+	return true
+
+@export_abi
+pub fn gm_surfaces_complete(edit row: GmWindowSize, error: u32) -> bool:
+	if row.state!=1: return false
+	row.error=error
+	row.state=2
+	if error!=0: row.state=3
+	return true
+
+@export_abi
+pub fn gm_surfaces_failure(row: GmWindowSize) -> u32:
+	if gm_surfaces_window(upgraded: true,completed: row.state==3,failed: row.error!=0)==2: return row.error
+	return 0
+
+@export_abi
+pub fn gm_surfaces_session(session: GmSession) -> u32:
+	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
+
+// One TLS loan, addressed as 1 on the calling thread. Rc prevents moving
+// the reservation to another thread. Only publish the row after admission.
+@export_abi
+pub fn gm_surfaces_reserve(edit owner: GmDeviceThread, edit counts: Slice[u64], host, main, release: bool) -> u32:
+	requires counts.len==2
+	if release:
+		if owner.thread!=1 or counts[0]==0: return 3
+		let code=gm_surfaces_claim(edit state: counts,host: owner.host!=0,main:,release: true)
+		owner.thread=0
+		owner.host=0
+		return code
+	if owner.thread!=0: return 3
+	let result=gm_surfaces_claim(edit state: counts,host:,main:,release: false)
+	if result==0:
+		owner.thread=1
+		owner.host=0
+		if host: owner.host=1
+	return result
+
+// This call borrows the installed layer. The native owner releases the
+// actual retain on drop. A refused release returns the untouched handle.
+@export_abi
+pub fn gm_surfaces_release_view(layer: GmLayer, main: bool) -> bool:
+	if layer.hosted!=1: return false
+	return gm_surfaces_release(main:) and gm_layer_raw(layer:,main:)!=0

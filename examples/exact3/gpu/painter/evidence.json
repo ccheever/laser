@@ -1,7 +1,7 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "runs": [
     {
       "command": "rustc --version",
@@ -32,25 +32,28 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/replay.lsrk",
+      "command": "$LASER test $S/replay.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/seed0.lsrk",
+      "command": "$LASER test $S/seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/seed1.lsrk",
+      "command": "$LASER test $S/seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/portable.lsrk --lean --release --target=wasm32 -o $S/painter.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -65,278 +68,324 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/geometry.lsrk --pilot-fuel 200000000",
+      "command": "$LASER test $S/geometry.lsrk --pilot-fuel 200000000 --json --native-timeout-ms 3600000",
       "exit": 0,
-      "passed": 408,
-      "total": 408,
-      "mutation": false
+      "passed": 427,
+      "total": 427,
+      "mutation": false,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/geometry_wasm.lsrk --lean --release --target=wasm32 -o $S/geometry.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 408 geometry",
+      "command": "node oracle/engine_wasm.js 427 geometry",
       "exit": 0
     },
     {
-      "command": "$LASER test $S/geom_seed0.lsrk",
+      "command": "$LASER test $S/geom_seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed1.lsrk",
+      "command": "$LASER test $S/geom_seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed2.lsrk",
+      "command": "$LASER test $S/geom_seed2.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed3.lsrk",
+      "command": "$LASER test $S/geom_seed3.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed4.lsrk",
+      "command": "$LASER test $S/geom_seed4.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed5.lsrk",
+      "command": "$LASER test $S/geom_seed5.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed6.lsrk",
+      "command": "$LASER test $S/geom_seed6.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed7.lsrk",
+      "command": "$LASER test $S/geom_seed7.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed8.lsrk",
+      "command": "$LASER test $S/geom_seed8.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed9.lsrk",
+      "command": "$LASER test $S/geom_seed9.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed10.lsrk",
+      "command": "$LASER test $S/geom_seed10.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed11.lsrk",
+      "command": "$LASER test $S/geom_seed11.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed12.lsrk",
+      "command": "$LASER test $S/geom_seed12.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed13.lsrk",
+      "command": "$LASER test $S/geom_seed13.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed14.lsrk",
+      "command": "$LASER test $S/geom_seed14.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed15.lsrk",
+      "command": "$LASER test $S/geom_seed15.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed16.lsrk",
+      "command": "$LASER test $S/geom_seed16.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed17.lsrk",
+      "command": "$LASER test $S/geom_seed17.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed18.lsrk",
+      "command": "$LASER test $S/geom_seed18.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed19.lsrk",
+      "command": "$LASER test $S/geom_seed19.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed20.lsrk",
+      "command": "$LASER test $S/geom_seed20.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed21.lsrk",
+      "command": "$LASER test $S/geom_seed21.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed22.lsrk",
+      "command": "$LASER test $S/geom_seed22.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed23.lsrk",
+      "command": "$LASER test $S/geom_seed23.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed24.lsrk",
+      "command": "$LASER test $S/geom_seed24.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed25.lsrk",
+      "command": "$LASER test $S/geom_seed25.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed26.lsrk",
+      "command": "$LASER test $S/geom_seed26.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed27.lsrk",
+      "command": "$LASER test $S/geom_seed27.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed28.lsrk",
+      "command": "$LASER test $S/geom_seed28.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed29.lsrk",
+      "command": "$LASER test $S/geom_seed29.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed30.lsrk",
+      "command": "$LASER test $S/geom_seed30.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed31.lsrk",
+      "command": "$LASER test $S/geom_seed31.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed32.lsrk",
+      "command": "$LASER test $S/geom_seed32.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed33.lsrk",
+      "command": "$LASER test $S/geom_seed33.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed34.lsrk",
+      "command": "$LASER test $S/geom_seed34.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed35.lsrk",
+      "command": "$LASER test $S/geom_seed35.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/geom_seed36.lsrk",
+      "command": "$LASER test $S/geom_seed36.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/geom_seed37.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$S/stock-target/release/libexact_gpu_painter.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/exgl_oracle",
@@ -359,67 +408,76 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/test_exgl.lsrk",
+      "command": "$LASER test $S/test_exgl.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 318,
       "total": 318,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed0.lsrk",
+      "command": "$LASER test $S/exgl_seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 294,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed1.lsrk",
+      "command": "$LASER test $S/exgl_seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 316,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed2.lsrk",
+      "command": "$LASER test $S/exgl_seed2.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 222,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed3.lsrk",
+      "command": "$LASER test $S/exgl_seed3.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 316,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed4.lsrk",
+      "command": "$LASER test $S/exgl_seed4.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 55,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed5.lsrk",
+      "command": "$LASER test $S/exgl_seed5.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 225,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed6.lsrk",
+      "command": "$LASER test $S/exgl_seed6.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 267,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/exgl_seed7.lsrk",
+      "command": "$LASER test $S/exgl_seed7.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 267,
       "total": 318,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/exgl.lsrk --lean --release --target=wasm32 -o $S/exgl.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -450,340 +508,387 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/engine_test.lsrk",
+      "command": "$LASER test $S/engine_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
-      "passed": 511,
-      "total": 511,
-      "mutation": false
+      "passed": 583,
+      "total": 583,
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed0.lsrk",
+      "command": "$LASER test $S/engine_seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 160,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed1.lsrk",
+      "command": "$LASER test $S/engine_seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 160,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed2.lsrk",
+      "command": "$LASER test $S/engine_seed2.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 159,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed3.lsrk",
+      "command": "$LASER test $S/engine_seed3.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 129,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed4.lsrk",
+      "command": "$LASER test $S/engine_seed4.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 160,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed5.lsrk",
+      "command": "$LASER test $S/engine_seed5.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 160,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed6.lsrk",
+      "command": "$LASER test $S/engine_seed6.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 157,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed7.lsrk",
+      "command": "$LASER test $S/engine_seed7.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 157,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed8.lsrk",
+      "command": "$LASER test $S/engine_seed8.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed9.lsrk",
+      "command": "$LASER test $S/engine_seed9.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 158,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed10.lsrk",
+      "command": "$LASER test $S/engine_seed10.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 159,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed11.lsrk",
+      "command": "$LASER test $S/engine_seed11.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 158,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed12.lsrk",
+      "command": "$LASER test $S/engine_seed12.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 160,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed13.lsrk",
+      "command": "$LASER test $S/engine_seed13.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed14.lsrk",
+      "command": "$LASER test $S/engine_seed14.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 158,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed15.lsrk",
+      "command": "$LASER test $S/engine_seed15.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 159,
       "total": 161,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed16.lsrk",
+      "command": "$LASER test $S/engine_seed16.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 12,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed17.lsrk",
+      "command": "$LASER test $S/engine_seed17.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 12,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed18.lsrk",
+      "command": "$LASER test $S/engine_seed18.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 14,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed19.lsrk",
+      "command": "$LASER test $S/engine_seed19.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 12,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed20.lsrk",
+      "command": "$LASER test $S/engine_seed20.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 11,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed21.lsrk",
+      "command": "$LASER test $S/engine_seed21.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 7,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed22.lsrk",
+      "command": "$LASER test $S/engine_seed22.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 10,
       "total": 15,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed23.lsrk",
+      "command": "$LASER test $S/engine_seed23.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
-      "passed": 39,
-      "total": 60,
-      "mutation": true
+      "passed": 92,
+      "total": 132,
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed24.lsrk",
+      "command": "$LASER test $S/engine_seed24.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
-      "passed": 48,
-      "total": 60,
-      "mutation": true
+      "passed": 106,
+      "total": 132,
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed25.lsrk",
+      "command": "$LASER test $S/engine_seed25.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 180,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed26.lsrk",
+      "command": "$LASER test $S/engine_seed26.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 194,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed27.lsrk",
+      "command": "$LASER test $S/engine_seed27.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 197,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed28.lsrk",
+      "command": "$LASER test $S/engine_seed28.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 186,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed29.lsrk",
+      "command": "$LASER test $S/engine_seed29.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 197,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed30.lsrk",
+      "command": "$LASER test $S/engine_seed30.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 191,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed31.lsrk",
+      "command": "$LASER test $S/engine_seed31.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 196,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed32.lsrk",
+      "command": "$LASER test $S/engine_seed32.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 197,
       "total": 198,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed33.lsrk",
+      "command": "$LASER test $S/engine_seed33.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 67,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed34.lsrk",
+      "command": "$LASER test $S/engine_seed34.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 67,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed35.lsrk",
+      "command": "$LASER test $S/engine_seed35.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 67,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed36.lsrk",
+      "command": "$LASER test $S/engine_seed36.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 57,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed37.lsrk",
+      "command": "$LASER test $S/engine_seed37.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 68,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed38.lsrk",
+      "command": "$LASER test $S/engine_seed38.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 68,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed39.lsrk",
+      "command": "$LASER test $S/engine_seed39.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 67,
       "total": 69,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed40.lsrk",
+      "command": "$LASER test $S/engine_seed40.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed41.lsrk",
+      "command": "$LASER test $S/engine_seed41.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 4,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed42.lsrk",
+      "command": "$LASER test $S/engine_seed42.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed43.lsrk",
+      "command": "$LASER test $S/engine_seed43.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed44.lsrk",
+      "command": "$LASER test $S/engine_seed44.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 4,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/engine_seed45.lsrk",
+      "command": "$LASER test $S/engine_seed45.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 8,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/engine_test.lsrk --lean --release --target=wasm32 -o $S/engine.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 511",
+      "command": "node oracle/engine_wasm.js 583",
       "exit": 0
     },
     {
@@ -807,74 +912,84 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/copy_test.lsrk",
+      "command": "$LASER test $S/copy_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 30,
       "total": 30,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed0.lsrk",
+      "command": "$LASER test $S/copy_seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed1.lsrk",
+      "command": "$LASER test $S/copy_seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed2.lsrk",
+      "command": "$LASER test $S/copy_seed2.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed3.lsrk",
+      "command": "$LASER test $S/copy_seed3.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed4.lsrk",
+      "command": "$LASER test $S/copy_seed4.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed5.lsrk",
+      "command": "$LASER test $S/copy_seed5.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed6.lsrk",
+      "command": "$LASER test $S/copy_seed6.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed7.lsrk",
+      "command": "$LASER test $S/copy_seed7.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/copy_seed8.lsrk",
+      "command": "$LASER test $S/copy_seed8.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/copy_test.lsrk --lean --release --target=wasm32 -o $S/copies.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -905,193 +1020,220 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/driver_test.lsrk",
+      "command": "$LASER test $S/driver_test.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 156,
       "total": 156,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed0.lsrk",
+      "command": "$LASER test $S/driver_seed0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 155,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed1.lsrk",
+      "command": "$LASER test $S/driver_seed1.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed2.lsrk",
+      "command": "$LASER test $S/driver_seed2.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 153,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed3.lsrk",
+      "command": "$LASER test $S/driver_seed3.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed4.lsrk",
+      "command": "$LASER test $S/driver_seed4.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 151,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed5.lsrk",
+      "command": "$LASER test $S/driver_seed5.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 151,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed6.lsrk",
+      "command": "$LASER test $S/driver_seed6.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 146,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed7.lsrk",
+      "command": "$LASER test $S/driver_seed7.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 153,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed8.lsrk",
+      "command": "$LASER test $S/driver_seed8.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 155,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed9.lsrk",
+      "command": "$LASER test $S/driver_seed9.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 153,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed10.lsrk",
+      "command": "$LASER test $S/driver_seed10.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 155,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed11.lsrk",
+      "command": "$LASER test $S/driver_seed11.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 155,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed12.lsrk",
+      "command": "$LASER test $S/driver_seed12.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 146,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed13.lsrk",
+      "command": "$LASER test $S/driver_seed13.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed14.lsrk",
+      "command": "$LASER test $S/driver_seed14.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 153,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed15.lsrk",
+      "command": "$LASER test $S/driver_seed15.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed16.lsrk",
+      "command": "$LASER test $S/driver_seed16.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed17.lsrk",
+      "command": "$LASER test $S/driver_seed17.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed18.lsrk",
+      "command": "$LASER test $S/driver_seed18.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed19.lsrk",
+      "command": "$LASER test $S/driver_seed19.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed20.lsrk",
+      "command": "$LASER test $S/driver_seed20.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 154,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed21.lsrk",
+      "command": "$LASER test $S/driver_seed21.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 155,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed22.lsrk",
+      "command": "$LASER test $S/driver_seed22.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed23.lsrk",
+      "command": "$LASER test $S/driver_seed23.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed24.lsrk",
+      "command": "$LASER test $S/driver_seed24.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 152,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/driver_seed25.lsrk",
+      "command": "$LASER test $S/driver_seed25.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 146,
       "total": 156,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "$LASER build $S/driver_test.lsrk --lean --release --target=wasm32 -o $S/driver.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -1102,228 +1244,484 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/boundary_atlas.lsrk",
+      "command": "$LASER test $S/boundary_atlas.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_audit.lsrk",
+      "command": "$LASER test $S/boundary_audit.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 5,
       "total": 5,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_blur.lsrk",
+      "command": "$LASER test $S/boundary_blur.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 5,
       "total": 5,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_builders.lsrk",
+      "command": "$LASER test $S/boundary_builders.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_clip.lsrk",
+      "command": "$LASER test $S/boundary_cache.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 3,
+      "total": 3,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_clip.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_color.lsrk",
+      "command": "$LASER test $S/boundary_color.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "total": 2,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_copies.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_copies.lsrk",
-      "exit": 0,
-      "passed": 1,
-      "total": 1,
-      "mutation": false
-    },
-    {
-      "command": "$LASER test $S/boundary_driver.lsrk",
+      "command": "$LASER test $S/boundary_driver.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 8,
       "total": 8,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_encode.lsrk",
+      "command": "$LASER test $S/boundary_encode.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_glyph.lsrk",
+      "command": "$LASER test $S/boundary_glyph.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 3,
       "total": 3,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_gpu.lsrk",
+      "command": "$LASER test $S/boundary_gpu.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_gpu_blur.lsrk",
+      "command": "$LASER test $S/boundary_gpu_blur.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_list.lsrk",
+      "command": "$LASER test $S/boundary_inbox.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "total": 2,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_journal.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 4,
+      "total": 4,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_list.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 5,
       "total": 5,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_passes.lsrk",
+      "command": "$LASER test $S/boundary_passes.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_path.lsrk",
+      "command": "$LASER test $S/boundary_path.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 5,
       "total": 5,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_positions.lsrk",
+      "command": "$LASER test $S/boundary_positions.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_producer.lsrk",
+      "command": "$LASER test $S/boundary_producer.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_raster.lsrk",
+      "command": "$LASER test $S/boundary_raster.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
-      "passed": 5,
-      "total": 5,
-      "mutation": false
+      "passed": 8,
+      "total": 8,
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_resources.lsrk",
-      "exit": 0,
-      "passed": 1,
-      "total": 1,
-      "mutation": false
-    },
-    {
-      "command": "$LASER test $S/boundary_shaders.lsrk",
+      "command": "$LASER test $S/boundary_refusal.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_stroke.lsrk",
+      "command": "$LASER test $S/boundary_resources.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 1,
+      "total": 1,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_shaders.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 1,
+      "total": 1,
+      "mutation": false,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/boundary_stroke.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 3,
       "total": 3,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_turn.lsrk",
+      "command": "$LASER test $S/boundary_turn.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 1,
       "total": 1,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/boundary_uploads.lsrk",
+      "command": "$LASER test $S/boundary_uploads.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "passed": 2,
       "total": 2,
-      "mutation": false
+      "mutation": false,
+      "report_version": 2
     },
     {
-      "command": "$LASER test $S/audit_seed_driver_0.lsrk",
-      "exit": 1,
-      "passed": 7,
-      "total": 8,
-      "mutation": true
+      "command": "$LASER build $S/boundary_color.lsrk --release --lean --target=wasm32 -o $S/boundary_color.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_driver_1.lsrk",
-      "exit": 1,
-      "passed": 7,
-      "total": 8,
-      "mutation": true
+      "command": "node oracle/engine_wasm.js 2 boundary_color",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_driver_2.lsrk",
-      "exit": 1,
-      "passed": 7,
-      "total": 8,
-      "mutation": true
+      "command": "$LASER build $S/boundary_inbox.lsrk --release --lean --target=wasm32 -o $S/boundary_inbox.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_path_3.lsrk",
-      "exit": 1,
-      "passed": 4,
-      "total": 5,
-      "mutation": true
+      "command": "node oracle/engine_wasm.js 2 boundary_inbox",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_blur_4.lsrk",
-      "exit": 1,
-      "passed": 4,
-      "total": 5,
-      "mutation": true
+      "command": "$LASER build $S/boundary_cache.lsrk --release --lean --target=wasm32 -o $S/boundary_cache.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_blur_5.lsrk",
-      "exit": 1,
-      "passed": 4,
-      "total": 5,
-      "mutation": true
+      "command": "node oracle/engine_wasm.js 3 boundary_cache",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_blur_6.lsrk",
-      "exit": 1,
-      "passed": 4,
-      "total": 5,
-      "mutation": true
+      "command": "$LASER build $S/boundary_journal.lsrk --release --lean --target=wasm32 -o $S/boundary_journal.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_path_7.lsrk",
-      "exit": 1,
-      "passed": 4,
-      "total": 5,
-      "mutation": true
+      "command": "node oracle/engine_wasm.js 4 boundary_journal",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/audit_seed_resources_8.lsrk",
+      "command": "$LASER build $S/boundary_raster.lsrk --release --lean --target=wasm32 -o $S/boundary_raster.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/engine_wasm.js 8 boundary_raster",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/audit_seed_refusal_0.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "passed": 0,
       "total": 1,
-      "mutation": true
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_refusal_1.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_color_2.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 1,
+      "total": 2,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_journal_3.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 3,
+      "total": 4,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_journal_4.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 3,
+      "total": 4,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_journal_5.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 3,
+      "total": 4,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_journal_6.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 3,
+      "total": 4,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_cache_7.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 2,
+      "total": 3,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_cache_8.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 1,
+      "total": 3,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_inbox_9.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 1,
+      "total": 2,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_inbox_10.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 1,
+      "total": 2,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_driver_11.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_driver_12.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_driver_13.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_path_14.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_15.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_16.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_blur_17.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_path_18.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 4,
+      "total": 5,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_resources_19.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_raster_20.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_raster_21.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_raster_22.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_raster_23.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_raster_24.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 7,
+      "total": 8,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_cache_25.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 2,
+      "total": 3,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_inbox_26.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 1,
+      "total": 2,
+      "mutation": true,
+      "report_version": 2
+    },
+    {
+      "command": "$LASER test $S/audit_seed_journal_27.lsrk --json --native-timeout-ms 3600000",
+      "exit": 1,
+      "passed": 2,
+      "total": 4,
+      "mutation": true,
+      "report_version": 2
     },
     {
       "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_k $S/abi/painter.rs -L $S -lstatic=gp -o $S/libgp_k.rlib",
@@ -1359,6 +1757,70 @@
     },
     {
       "command": "rustc --edition=2021 --crate-type=rlib --crate-name=gp_driver $S/bypass/gp_driver.rs -L $S -lstatic=driver -o $S/bypass/libgp_driver.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -O --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -O --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib --check-cfg=cfg(painter_overflow_checks) --check-cfg=cfg(painter_wrapping) --cfg adapted_probe -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -O -C overflow-checks=on --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -O -C overflow-checks=on --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib --check-cfg=cfg(painter_overflow_checks) --check-cfg=cfg(painter_wrapping) --cfg painter_overflow_checks --cfg adapted_probe -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib --check-cfg=cfg(painter_overflow_checks) --check-cfg=cfg(painter_wrapping) --cfg adapted_probe -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -Coverflow-checks=off --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-name=exact_gpu_painter $S/bypass/lookup/lib.rs -Coverflow-checks=off --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern gp_k=$S/bypass/libgp_k.rlib --extern gp_engine=$S/bypass/libgp_engine.rlib --extern gp_exgl=$S/bypass/libgp_exgl.rlib --extern gp_copy=$S/bypass/libgp_copy.rlib --extern gp_driver=$S/bypass/libgp_driver.rlib --check-cfg=cfg(painter_overflow_checks) --check-cfg=cfg(painter_wrapping) --cfg painter_wrapping --cfg adapted_probe -o $S/bypass/lookup_probe",
+      "exit": 0
+    },
+    {
+      "command": "$S/bypass/lookup_probe",
       "exit": 0
     },
     {
@@ -1420,57 +1882,73 @@
     {
       "command": "$S/frames $S/ported",
       "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib oracle/record_cases.rs --extern exact_gpu_painter=$S/stock-target/release/libexact_gpu_painter.rlib -L $S -o $S/tmpyvp7shol/record_cases",
+      "exit": 0
+    },
+    {
+      "command": "$S/tmpyvp7shol/record_cases $S/tmpyvp7shol/original",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -L dependency=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern exact_gpu_device=$S/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib oracle/record_cases.rs --extern exact_gpu_painter=$S/libadapted.rlib -L $S -o $S/tmpyvp7shol/record_cases",
+      "exit": 0
+    },
+    {
+      "command": "$S/tmpyvp7shol/record_cases $S/tmpyvp7shol/ported",
+      "exit": 0
     }
   ],
   "base": {
-    "vendor/base/006/INDEX.md": "006",
-    "vendor/base/006/text.lsrk": "006",
-    "vendor/base/libm/cube.lsrk": "006",
-    "vendor/base/libm/elementary.lsrk": "006",
-    "vendor/base/libm/libm-LICENSE.txt": "006",
-    "vendor/base/libm/logarithm.lsrk": "006",
-    "vendor/base/libm/power.lsrk": "006",
-    "vendor/base/libm/roots.lsrk": "006",
-    "vendor/base/libm/single.lsrk": "006"
+    "vendor/base/007/INDEX.md": "007",
+    "vendor/base/007/text.lsrk": "007",
+    "vendor/base/libm/cube.lsrk": "007",
+    "vendor/base/libm/elementary.lsrk": "007",
+    "vendor/base/libm/libm-LICENSE.txt": "007",
+    "vendor/base/libm/logarithm.lsrk": "007",
+    "vendor/base/libm/power.lsrk": "007",
+    "vendor/base/libm/roots.lsrk": "007",
+    "vendor/base/libm/single.lsrk": "007"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_command": "K_PIN",
   "rung1": {
-    "approved": 828,
-    "residual": 382
+    "approved": 832,
+    "residual": 381
   },
   "rung2": {
     "vectors": 26,
-    "mutations": 39,
+    "mutations": 40,
     "arms": 3,
-    "geometry": 408,
-    "geometry_wasm": 408
+    "geometry": 427,
+    "geometry_wasm": 427
   },
-  "wasm": 434,
+  "wasm": 453,
   "exgl": {
-    "approved": 225,
-    "residual": 81,
+    "approved": 226,
+    "residual": 80,
     "vectors": 318,
     "mutations": 8,
     "wasm": 318
   },
   "engine": {
-    "approved": 494,
-    "residual": 352,
-    "vectors": 511,
+    "approved": 586,
+    "residual": 419,
+    "vectors": 583,
     "mutations": 46,
-    "wasm": 511
+    "wasm": 583
   },
   "copies": {
-    "approved": 94,
-    "residual": 117,
+    "approved": 116,
+    "residual": 121,
     "vectors": 30,
     "mutations": 9,
     "wasm": 30
   },
   "driver": {
-    "approved": 266,
-    "residual": 98,
+    "approved": 268,
+    "residual": 96,
     "vectors": 156,
     "mutations": 26,
     "wasm": 156
@@ -1480,25 +1958,36 @@
     "audit": 5,
     "blur": 5,
     "builders": 2,
+    "cache": 3,
     "clip": 1,
-    "color": 1,
+    "color": 2,
     "copies": 1,
     "driver": 8,
     "encode": 1,
     "glyph": 3,
     "gpu": 2,
     "gpu_blur": 2,
+    "inbox": 2,
+    "journal": 4,
     "list": 5,
     "passes": 2,
     "path": 5,
     "positions": 2,
     "producer": 1,
-    "raster": 5,
+    "raster": 8,
+    "refusal": 1,
     "resources": 1,
     "shaders": 1,
     "stroke": 3,
     "turn": 1,
     "uploads": 2
+  },
+  "boundary_wasm": {
+    "color": 2,
+    "inbox": 2,
+    "cache": 3,
+    "journal": 4,
+    "raster": 8
   },
   "math": {
     "sin": {
@@ -1529,20 +2018,20 @@
   "growth": [
     {
       "edges": 2000,
-      "rust_us": 4705,
-      "k_us": 16852,
+      "rust_us": 4894,
+      "k_us": 15879,
       "words": 103010
     },
     {
       "edges": 8000,
-      "rust_us": 19471,
-      "k_us": 60941,
+      "rust_us": 19295,
+      "k_us": 53834,
       "words": 103010
     },
     {
       "edges": 20000,
-      "rust_us": 59116,
-      "k_us": 167112,
+      "rust_us": 50649,
+      "k_us": 150486,
       "words": 103010
     }
   ],
@@ -1567,12 +2056,12 @@
         7
       ],
       "failed": [
-        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
-        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal"
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu"
       ],
       "diagnostics": [
         "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""
@@ -1599,46 +2088,86 @@
       "failed": []
     }
   },
+  "lookup": {
+    "release": {
+      "compared": 8199,
+      "panics": 0,
+      "perturbation": true
+    },
+    "checked": {
+      "compared": 8199,
+      "panics": 1247,
+      "perturbation": true
+    },
+    "debug": {
+      "compared": 8199,
+      "panics": 1247,
+      "perturbation": true
+    },
+    "wrapping": {
+      "compared": 8199,
+      "panics": 0,
+      "perturbation": true
+    }
+  },
+  "refusal_comparisons": 20,
+  "cache_comparisons": 512,
   "bypass": {
     "called": [
+      "gp_admit",
       "gp_append",
       "gp_bank_init",
+      "gp_bank_room",
       "gp_blur_group",
       "gp_blur_offset",
       "gp_blur_samples",
       "gp_box_pass",
       "gp_box_path",
+      "gp_cache_budget",
+      "gp_cache_count",
       "gp_cached",
       "gp_close_copies",
       "gp_copy_cut",
       "gp_copy_next",
       "gp_decode_exgl",
       "gp_default_style",
+      "gp_dequeue",
       "gp_device_points",
       "gp_dimension",
       "gp_encode_exgl_v3",
+      "gp_enqueue",
       "gp_entry",
       "gp_exgl_error",
+      "gp_features",
       "gp_find",
       "gp_fits",
+      "gp_forget",
       "gp_gaussian_weights",
       "gp_glyph_mask",
       "gp_ink",
       "gp_list_init",
       "gp_lookup_byte",
+      "gp_lookup_start",
       "gp_lookup_step",
       "gp_map_point",
       "gp_matrix",
+      "gp_observe",
+      "gp_pack_cache",
       "gp_pad",
       "gp_path",
       "gp_pending_clear",
+      "gp_pending_next",
       "gp_pending_push",
       "gp_place",
       "gp_push_clip",
       "gp_raster",
       "gp_raster_complete",
       "gp_raster_key",
+      "gp_read_cache",
       "gp_reads_destination",
+      "gp_refusal",
+      "gp_request",
+      "gp_reset",
       "gp_restore",
       "gp_row_at",
       "gp_sample",
@@ -1653,33 +2182,46 @@
     ],
     "required": [
       "gp_append",
+      "gp_bank_room",
       "gp_blur_group",
       "gp_blur_offset",
       "gp_blur_samples",
       "gp_box_pass",
+      "gp_cache_budget",
+      "gp_cache_count",
       "gp_cached",
       "gp_close_copies",
       "gp_decode_exgl",
       "gp_default_style",
+      "gp_dequeue",
       "gp_device_points",
       "gp_dimension",
       "gp_encode_exgl_v3",
+      "gp_enqueue",
       "gp_entry",
       "gp_exgl_error",
+      "gp_find",
       "gp_fits",
+      "gp_forget",
       "gp_gaussian_weights",
       "gp_glyph_mask",
       "gp_lookup_byte",
+      "gp_lookup_start",
       "gp_lookup_step",
       "gp_map_point",
       "gp_matrix",
+      "gp_pack_cache",
+      "gp_place",
       "gp_push_clip",
       "gp_raster",
+      "gp_read_cache",
       "gp_reads_destination",
+      "gp_refusal",
       "gp_restore",
       "gp_row_at",
       "gp_sample",
       "gp_save",
+      "gp_staging",
       "gp_stroke",
       "gp_take",
       "gp_unbounded",
@@ -1689,44 +2231,60 @@
     ],
     "single_reversion": {
       "called": [
+        "gp_admit",
         "gp_append",
         "gp_bank_init",
+        "gp_bank_room",
         "gp_blur_group",
         "gp_blur_offset",
         "gp_blur_samples",
         "gp_box_pass",
         "gp_box_path",
+        "gp_cache_budget",
+        "gp_cache_count",
         "gp_cached",
         "gp_close_copies",
         "gp_copy_cut",
         "gp_copy_next",
         "gp_decode_exgl",
         "gp_default_style",
+        "gp_dequeue",
         "gp_device_points",
         "gp_dimension",
         "gp_encode_exgl_v3",
+        "gp_enqueue",
         "gp_entry",
         "gp_exgl_error",
+        "gp_features",
         "gp_find",
         "gp_fits",
+        "gp_forget",
         "gp_gaussian_weights",
         "gp_glyph_mask",
         "gp_ink",
         "gp_list_init",
         "gp_lookup_byte",
+        "gp_lookup_start",
         "gp_lookup_step",
         "gp_map_point",
         "gp_matrix",
+        "gp_observe",
+        "gp_pack_cache",
         "gp_pad",
         "gp_path",
         "gp_pending_clear",
+        "gp_pending_next",
         "gp_pending_push",
         "gp_place",
         "gp_push_clip",
         "gp_raster",
         "gp_raster_complete",
         "gp_raster_key",
+        "gp_read_cache",
         "gp_reads_destination",
+        "gp_refusal",
+        "gp_request",
+        "gp_reset",
         "gp_restore",
         "gp_row_at",
         "gp_sample",
@@ -1748,10 +2306,11 @@
       "gp_box_pass blur.rs:108:17",
       "gp_gaussian_weights gpu_blur.rs:115:15",
       "gp_ink gpu_blur.rs:122:17",
-      "gp_lookup_byte raster.rs:41:50",
-      "gp_lookup_step raster.rs:38:22",
+      "gp_lookup_byte raster.rs:42:60",
+      "gp_lookup_start raster.rs:36:17",
+      "gp_lookup_step raster.rs:40:21",
       "gp_push_clip clip.rs:86:13",
-      "gp_raster raster.rs:98:48",
+      "gp_raster raster.rs:99:48",
       "gp_restore clip.rs:79:39",
       "gp_row_at raster.rs:22:1",
       "gp_save clip.rs:76:17",
@@ -1763,6 +2322,7 @@
       "gp_box_pass",
       "gp_gaussian_weights",
       "gp_lookup_byte",
+      "gp_lookup_start",
       "gp_lookup_step",
       "gp_push_clip",
       "gp_raster",
@@ -1780,17 +2340,20 @@
       "gp_atlas_base",
       "gp_bank_init",
       "gp_bank_rebind",
+      "gp_bank_room",
       "gp_begin",
       "gp_blur",
       "gp_blur_samples",
       "gp_box_pass",
       "gp_box_path",
       "gp_bytes",
+      "gp_cache_budget",
       "gp_can_encode",
       "gp_capacity",
       "gp_charged",
       "gp_clip",
       "gp_commit",
+      "gp_compile_steps",
       "gp_copy_cut",
       "gp_copy_next",
       "gp_coverage_run",
@@ -1800,19 +2363,22 @@
       "gp_destroy",
       "gp_diminish",
       "gp_encode_exgl_v3",
+      "gp_enqueue",
       "gp_exgl_error",
       "gp_extend",
       "gp_features",
-      "gp_find",
       "gp_finish",
+      "gp_forget",
       "gp_gaussian_weights",
       "gp_handle",
       "gp_ink",
       "gp_instance",
       "gp_list_init",
       "gp_lookup_byte",
+      "gp_lookup_start",
       "gp_lookup_step",
       "gp_observe",
+      "gp_pack_cache",
       "gp_pad",
       "gp_pair",
       "gp_passes",
@@ -1822,7 +2388,6 @@
       "gp_pending_push",
       "gp_pipeline",
       "gp_pipeline_desc",
-      "gp_place",
       "gp_placed",
       "gp_plan_tiles",
       "gp_position",
@@ -1833,20 +2398,24 @@
       "gp_raster_action",
       "gp_raster_complete",
       "gp_raster_key",
+      "gp_read_cache",
       "gp_rebind",
+      "gp_refusal",
+      "gp_region",
       "gp_request",
       "gp_reset",
       "gp_route",
       "gp_row_at",
       "gp_sample_ink",
       "gp_setup",
-      "gp_staging",
+      "gp_stage_tile",
       "gp_transparent",
       "gp_trim",
       "gp_turn",
       "gp_unbounded",
       "gp_uploads",
       "gp_vertex_layout",
+      "gp_view",
       "gp_visible_run",
       "gp_visit",
       "gp_work"
@@ -1854,14 +2423,15 @@
     "sites": [
       "gp_admit gpu.rs:263:24",
       "gp_admit gpu.rs:306:24",
-      "gp_append gpu.rs:1324:13",
+      "gp_append gpu.rs:1438:13",
       "gp_append gpu.rs:240:21",
       "gp_append_verb builders.rs:29:11",
       "gp_arc_points path.rs:230:48",
-      "gp_atlas_base encode.rs:374:22",
+      "gp_atlas_base encode.rs:377:22",
       "gp_bank_init glyph.rs:196:17",
       "gp_bank_rebind glyph.rs:199:17",
-      "gp_begin gpu.rs:816:24",
+      "gp_bank_room glyph.rs:257:25",
+      "gp_begin gpu.rs:772:24",
       "gp_blur blur.rs:126:47",
       "gp_blur_group resources.rs:111:9",
       "gp_blur_offset resources.rs:115:1",
@@ -1869,97 +2439,109 @@
       "gp_box_pass blur.rs:108:17",
       "gp_box_path builders.rs:38:13",
       "gp_bytes resources.rs:175:19",
-      "gp_cached glyph.rs:374:15",
-      "gp_can_encode gpu.rs:971:1",
+      "gp_cache_budget glyph.rs:345:15",
+      "gp_cache_count glyph.rs:336:1",
+      "gp_cached glyph.rs:367:15",
+      "gp_can_encode gpu.rs:927:1",
       "gp_capacity gpu.rs:112:1",
-      "gp_charged gpu.rs:713:1",
+      "gp_charged gpu.rs:705:1",
       "gp_clip adapter.rs:76:22",
       "gp_close_copies destination.rs:83:21",
-      "gp_commit gpu.rs:906:17",
+      "gp_commit gpu.rs:862:17",
+      "gp_compile_steps encode.rs:82:13",
       "gp_copy_cut destination.rs:96:17",
       "gp_copy_next destination.rs:158:20",
       "gp_coverage_run gpu.rs:127:19",
       "gp_create resources.rs:182:17",
       "gp_decode_exgl glyph.rs:69:15",
-      "gp_decorations glyph.rs:818:21",
+      "gp_decorations glyph.rs:811:21",
       "gp_default_style lib.rs:68:25",
+      "gp_dequeue gpu.rs:1202:15",
       "gp_destroy resources.rs:335:17",
       "gp_device_points path.rs:76:46",
-      "gp_dimension gpu.rs:703:23",
+      "gp_dimension gpu.rs:695:23",
       "gp_diminish gpu.rs:537:33",
       "gp_encode_exgl_v3 glyph.rs:87:15",
+      "gp_enqueue gpu.rs:1185:13",
       "gp_entry destination.rs:54:7",
       "gp_exgl_error glyph.rs:74:21",
-      "gp_extend encode.rs:309:13",
+      "gp_extend encode.rs:264:17",
       "gp_features gpu.rs:568:19",
       "gp_find glyph.rs:202:9",
-      "gp_finish gpu.rs:893:20",
+      "gp_finish gpu.rs:849:20",
       "gp_fits gpu.rs:107:1",
+      "gp_forget gpu.rs:1128:17",
       "gp_gaussian_weights gpu_blur.rs:115:15",
-      "gp_glyph_mask glyph.rs:841:9",
+      "gp_glyph_mask glyph.rs:834:9",
       "gp_handle resources.rs:132:11",
-      "gp_ink glyph.rs:394:17",
+      "gp_ink glyph.rs:387:17",
       "gp_ink gpu.rs:51:17",
       "gp_ink gpu_blur.rs:122:17",
-      "gp_instance encode.rs:436:21",
-      "gp_instance encode.rs:500:29",
-      "gp_list_init gpu.rs:1323:13",
+      "gp_instance encode.rs:440:21",
+      "gp_instance encode.rs:504:29",
+      "gp_list_init gpu.rs:1437:13",
       "gp_list_init gpu.rs:236:17",
-      "gp_lookup_byte raster.rs:41:50",
-      "gp_lookup_step raster.rs:38:22",
+      "gp_lookup_byte raster.rs:42:60",
+      "gp_lookup_start raster.rs:36:17",
+      "gp_lookup_step raster.rs:40:21",
       "gp_map_point path.rs:70:17",
       "gp_matrix builders.rs:6:13",
-      "gp_observe gpu.rs:1139:13",
-      "gp_pad glyph.rs:271:17",
-      "gp_pair encode.rs:541:17",
-      "gp_passes encode.rs:117:17",
+      "gp_observe gpu.rs:1095:13",
+      "gp_pack_cache glyph.rs:260:22",
+      "gp_pad glyph.rs:280:17",
+      "gp_pair encode.rs:534:25",
+      "gp_passes encode.rs:86:17",
       "gp_path adapter.rs:43:31",
-      "gp_pending_clear glyph.rs:879:17",
-      "gp_pending_next glyph.rs:901:15",
-      "gp_pending_push glyph.rs:885:13",
+      "gp_pending_clear glyph.rs:872:17",
+      "gp_pending_next glyph.rs:894:15",
+      "gp_pending_push glyph.rs:878:13",
       "gp_pipeline resources.rs:121:1",
       "gp_pipeline_desc resources.rs:271:17",
-      "gp_place glyph.rs:218:17",
-      "gp_place glyph.rs:244:17",
-      "gp_placed encode.rs:484:23",
+      "gp_place glyph.rs:219:17",
+      "gp_placed encode.rs:488:23",
       "gp_plan_tiles tile_adapter.rs:33:46",
-      "gp_position glyph.rs:798:25",
+      "gp_position glyph.rs:791:25",
       "gp_push_clip clip.rs:86:13",
-      "gp_push_step encode.rs:345:17",
+      "gp_push_step encode.rs:299:17",
       "gp_queue encode.rs:62:15",
       "gp_queue encode.rs:66:15",
-      "gp_raster raster.rs:98:48",
-      "gp_raster_action glyph.rs:789:23",
-      "gp_raster_complete glyph.rs:718:13",
-      "gp_raster_key glyph.rs:735:13",
-      "gp_raster_key glyph.rs:779:21",
+      "gp_raster raster.rs:99:48",
+      "gp_raster_action glyph.rs:782:23",
+      "gp_raster_complete glyph.rs:711:13",
+      "gp_raster_key glyph.rs:728:13",
+      "gp_raster_key glyph.rs:772:21",
+      "gp_read_cache glyph.rs:206:17",
       "gp_reads_destination destination.rs:49:1",
-      "gp_rebind gpu.rs:934:17",
+      "gp_rebind gpu.rs:890:17",
+      "gp_refusal destination.rs:207:13",
+      "gp_region encode.rs:362:17",
       "gp_request gpu.rs:259:21",
-      "gp_reset gpu.rs:962:17",
+      "gp_reset gpu.rs:918:17",
       "gp_restore clip.rs:79:39",
       "gp_route gpu.rs:484:23",
       "gp_row_at raster.rs:22:1",
-      "gp_sample glyph.rs:468:17",
+      "gp_sample glyph.rs:461:17",
       "gp_sample_ink gpu.rs:61:15",
       "gp_save clip.rs:76:17",
-      "gp_setup gpu.rs:798:19",
+      "gp_setup gpu.rs:754:19",
+      "gp_stage_tile encode.rs:349:13",
       "gp_staging glyph.rs:171:15",
       "gp_stroke stroke.rs:26:48",
       "gp_take path.rs:36:16",
       "gp_transparent gpu.rs:73:9",
-      "gp_trim gpu.rs:980:18",
-      "gp_turn gpu.rs:1175:26",
+      "gp_trim gpu.rs:936:18",
+      "gp_turn gpu.rs:1289:26",
       "gp_unbounded lib.rs:110:1",
       "gp_uniform gpu_blur.rs:486:17",
-      "gp_uploads encode.rs:263:13",
+      "gp_uploads encode.rs:219:13",
       "gp_vertex_layout shaders.rs:21:17",
-      "gp_visible_run glyph.rs:767:17",
-      "gp_visit gpu.rs:1326:16",
+      "gp_view encode.rs:122:17",
+      "gp_visible_run glyph.rs:760:17",
+      "gp_visit gpu.rs:1440:16",
       "gp_visit gpu.rs:245:22",
-      "gp_work encode.rs:412:15"
+      "gp_work encode.rs:416:15"
     ],
-    "distinct_bindings": 96
+    "distinct_bindings": 110
   },
   "frames": [
     {
@@ -2395,10 +2977,15 @@
       "sha256": "8608afdff33a642034eff034718358140bbb89301b113c744d5ec79433e062b3"
     }
   ],
+  "record_cases": {
+    "cases": 256,
+    "refused": 24,
+    "sha256": "40f6d26efa5458e9a23501967a2a7051254750ed1f559cb57149b6c0930107c2"
+  },
   "totals": {
-    "vectors": 1449,
-    "rejected_mutations": 137,
-    "wasm": 1449,
+    "vectors": 1540,
+    "rejected_mutations": 157,
+    "wasm": 1540,
     "frames": 72,
     "wire_bytes": 763664
   }

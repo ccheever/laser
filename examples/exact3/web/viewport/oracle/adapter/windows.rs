@@ -1,40 +1,25 @@
-// The window owner supplies admitted pitch. Its selection module decides
-// which enclosing lists count and whether virtualized sites remain.
-fn contained(plan:&Plan,id:usize)->bool {
-    use exact_kernel_style::NodeType;
-    let r=&plan.regions[id];
-    let (mut parent,mut arm)=(r.parent,r.arm);
-    let mut ancestors=Vec::new();
-    loop {
-        if let Some(site)=parent {
-            let node=plan.node(site);
-            let tag=match NodeType::from_wire(node.node_type){
-                Some(NodeType::List)=>4 | ((crate::list_window::pitch(plan,site).is_some() as u32)<<8),
-                Some(NodeType::ScrollView)=>3,
-                _=>0
-            };
-            ancestors.push(tag);
-            (parent,arm)=(node.parent,node.arm);
-        }else if let Some(a)=arm {
-            let owner=plan.region(plan.arm(a).region);
-            (parent,arm)=(owner.parent,owner.arm);
-        }else{break}
-    }
-    let answer=k::window::web_window_contains(&ancestors,2).unwrap();
+fn pitch_column(plan:&Plan)->Vec<u8>{
+    (0..plan.nodes.len()).map(|i|crate::list_window::pitch(plan,exact_plan::NodesId(i as u32)).is_some() as u8).collect()
+}
+
+fn list_selection(plan:&Plan,mode:u32)->bool{
+    use exact_kernel_style::{NodeType,PropId};
+    let tags=[NodeType::List as u32,NodeType::ScrollView as u32,PropId::Virtualized as u32,RegionKind::Each as u32];
+    let v=crate::vp::plan_view::view(plan);
+    let mut rows=vec![0;plan.regions.len()];
+    let rc=k::web_viewport_lists(&v.nodes,&v.regions,&v.arms,&tags,&pitch_column(plan),
+        crate::resource::sources::platforms(plan),mode,&mut vec![0;plan.nodes.len()],&mut rows).unwrap();
+    assert!(rc>=0);
     // CHECK_REGION
-    answer
+    rc!=0
 }
 
 fn containment(plan:&Plan)->bool {
-    let sites=plan.nodes.iter().enumerate().map(|(i,n)| {
-        let admitted=crate::list_window::pitch(plan,exact_plan::NodesId(i as u32)).is_some();
-        let prop=n.bindings.iter().any(|id|{
-            let b=plan.binding(id);
-            b.kind==exact_plan::BindingKind::Prop && b.id==exact_kernel_style::PropId::Virtualized as u16
-        });
-        admitted as u8 | ((prop as u8)<<1)
-    }).collect::<Vec<_>>();
-    let answer=k::window::web_window_summary(&sites).unwrap()&2!=0;
+    let v=crate::vp::plan_view::view(plan);
+    let rc=k::web_viewport_containment(&v.nodes,&v.bindings,exact_kernel_style::PropId::Virtualized as u32,
+        &pitch_column(plan),&mut vec![0;plan.nodes.len()]).unwrap();
+    assert!(rc>=0);
+    let answer=rc!=0;
     // CHECK_CONTAINMENT
     answer
 }

@@ -105,3 +105,66 @@ and resolution. Distribution uses base_round from base/libm, already
 in the production list. Do not include another copy. Native imports
 of shared.lsrk still work. Include the math source with distribution
 to retain certify no_alloc. A direct function import failed that proof.
+
+## Shared targets on compiler 335a4d45
+
+All group lanes were done when the inventory was made. Five rows
+previously marked complete were reopened after tracing the retained
+Rust state. Counts for the two layout files overlap. The complete
+solver comes from the frame integration. Earlier isolated groups
+continue to expose the compatibility view required by upstream Rust
+callers. Read [the contracts](EXPORTS.md) before using a live span.
+
+### core
+
+For `layout/flex/src/distribution.rs` (404 lines), import `FxTarget`
+from the frozen schema and `FxTargetTable` from `shared/targets.lsrk`.
+Lend a live line to `fx_run` with one credit. This moves the choice
+of a row or pass boundary and all row edits out of Rust. Keep the
+old `Target` view only for private test constructors in this link.
+
+### fast
+
+For `layout/flex/src/fast_path.rs` (353 lines), use `fx_targets_at`
+and `fx_targets_finish` from `shared/targets.lsrk` on the same line
+as distribution. Pass the reverse index from `fx_stack_index` and
+the size from `fx_stack_step`. The finish result ends the line.
+
+### layout
+
+For `layout/flex/src/layout.rs` (1,451 lines) and
+`layout/flex/src/layout/cold.rs` (613), import `shared/targets.lsrk`.
+Replace the vector of CSS copies with `fx_targets_new`, reserve via
+`fx_targets_need`, append line output via `fx_targets_append` and
+install late minima via `fx_targets_min`. Borrow `fx_targets_at` for
+styles and layout questions. Both files also depend on pending entries.
+
+## Pending entries on compiler 3214567e
+
+### layout
+
+Import `FxPending`, `fx_pending_new`, `fx_pending_need`,
+`fx_pending_push`, `fx_pending_at` and `fx_pending_pop` from
+`shared/pending.lsrk`. In `layout/flex/src/layout.rs` (1,451 lines)
+store the new queue with its word span in place of the Rust deque
+and free slots. Read the count for the two pending tests. In
+`layout/flex/src/layout/cold.rs` (613 lines) use push for exports
+and forwarded entries, and pop for the next positioned box. On a
+growth request lend the enlarged span again. The API owner supplies
+`LaOutOfFlow` and `la_session_store_flow` in `vendor/layout/api`.
+Keep the two optional fields, signed coordinates, writing and both
+alignment codes. The queue and shared targets together cover the
+last outstanding state in both files.
+
+## Child cursor on compiler 3214567e
+
+### frame
+
+For `layout/flex/src/lib.rs` (287 lines), remove the stored
+`fn(NodeKey) -> BoxChildren`. Keep the existing `FxFrame.measured`
+field from `fx_f_open`. Import `fx_children_open` from
+`shared/factory.lsrk` and lend five cursor words when initializing
+the layout or intrinsic request. K matches the stored choice and
+invokes the layout API's raw or measured constructor. Decode its
+answer at the trait boundary. Return refusal on failure. No new
+callback, borrowed walk or pointer survives pooling.

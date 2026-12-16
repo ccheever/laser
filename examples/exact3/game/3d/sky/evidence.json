@@ -1,0 +1,1575 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib cloud.rs -o cloud",
+      "exit": 0
+    },
+    {
+      "command": "./cloud",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib ibl.rs -o ibl",
+      "exit": 0
+    },
+    {
+      "command": "./ibl",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib lighting.rs -o lighting",
+      "exit": 0
+    },
+    {
+      "command": "./lighting",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sky_patches laser_test_g3_sky_bounce_text laser_test_g3_sky_bounce_state laser_test_g3_sky_cloud_pack laser_test_g3_sky_cloud_sources laser_test_g3_sky_cloud_list laser_test_g3_sky_images laser_test_g3_sky_ibl_shader laser_test_g3_sky_presets laser_test_g3_sky_publication",
+      "exit": 0
+    },
+    {
+      "command": "verify cached fault report faults_0.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_bounce_list",
+          "mutation": [
+            "gd_fnv1a(b\"exact-game-3d::exact_game_3d::bounce\")",
+            "gd_fnv1a(b\"exact-game-3d::exact_game_3d::bounces\")"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_bounce_list",
+          "mutation": [
+            "gd_fnv1a(b\"DiffuseBounce\")",
+            "gd_fnv1a(b\"DiffuseBouncy\")"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_bounce_name",
+          "mutation": [
+            "g3_values_name(name: b\"DiffuseBounce\"",
+            "g3_values_name(name: b\"diffuseBounce\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i]=p.x",
+            "words[i]=p.z"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+1]=p.y",
+            "words[i+1]=p.x"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+2]=p.z",
+            "words[i+2]=p.y"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+3]=p.half_x",
+            "words[i+3]=p.half_z"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+4]=p.red",
+            "words[i+4]=p.blue"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+5]=p.green",
+            "words[i+5]=p.red"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+6]=p.blue",
+            "words[i+6]=p.green"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "ea9752fa4ca4ba60b67e70df773d52ffca9cbe44c1c0e0b46ea5f8fecf7bdf85",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "d4f4f1a65e16a96b18f45c478293703b64a12bc0c42019a0be833aab25db9c96"
+    },
+    {
+      "command": "verify cached fault report faults_10.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "words[i+7]=p.half_z",
+            "words[i+7]=p.half_x"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "v>0x7f800000 and v!=0x80000000",
+            "v>=0x7f800000 and v!=0x80000000"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "v>0x7f800000 and v!=0x80000000",
+            "v>0x7f800000"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_bounce_patch",
+          "mutation": [
+            "not g3_values_finite(words[i+j])",
+            "g3_values_finite(words[i+j])"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "light.patch_first>patches.len/8-4",
+            "light.patch_first>=patches.len/8-4"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "(light.patch_first+j)*8",
+            "(light.patch_first+j)*7"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_bounce_encode",
+          "mutation": [
+            "let err=g3_bounce_patch(p:, i: j*8",
+            "let err=g3_bounce_patch(p:, i: j*7"
+          ],
+          "cases": [
+            "test_g3_sky_patches"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if view: return 0",
+            "if not view: return 0"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state",
+            "test_g3_sky_cloud_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if present: return 1",
+            "if present: return 2"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state",
+            "test_g3_sky_cloud_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_bounce_sync",
+          "mutation": [
+            "if same: return 2",
+            "if same: return 0"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state",
+            "test_g3_sky_cloud_list"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "9f429e0f17067023bbb88dc3cfe28632e81cf239039290251b42819ef53bd1a8",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "60b6e7001d377475ce3affcfd5c23b3024a50999a931ade405984d8ca585ca30"
+    },
+    {
+      "command": "verify cached fault report faults_20.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_bounce_register",
+          "mutation": [
+            "if light: first=0",
+            "if light: first=1"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state",
+            "test_g3_sky_cloud_list",
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_bounce_register",
+          "mutation": [
+            "generation: 1, op: 21",
+            "generation: 1, op: 20"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_state",
+            "test_g3_sky_cloud_list",
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "let anchor=b\"c += ambient * l[4].w\"",
+            "let anchor=b\"c += ambient * l[5].w\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "(1.0 - metallic) * (1.0 - ed) * base",
+            "(1.0 + metallic) * (1.0 - ed) * base"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "let width=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(slot))",
+            "let width=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(slot)+1)"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "at: end, src: b\"u))\"",
+            "at: end, src: b\"u)\""
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_bounce_text",
+          "mutation": [
+            "at: pos, src: shader)",
+            "at: pos, src: shader.take(0))"
+          ],
+          "cases": [
+            "test_g3_sky_bounce_text"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_cloud_list",
+          "mutation": [
+            "gd_fnv1a(b\"CloudShadow\")",
+            "gd_fnv1a(b\"CloudShadows\")"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_cloud_default",
+          "mutation": [
+            "scale: 0x3c03126f",
+            "scale: 0x3c03126e"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_cloud_default",
+          "mutation": [
+            "cloud_base_m: 0x42f00000",
+            "cloud_base_m: 0x42f00001"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "9ab10cd3a1d80a90528899a52d9f4a39881d1dc38ed578b1063ed74d539af1ff",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "e9bb683b5a075fe925a71dc8510f602d0b53d1ec0dad7234914b4b5729f33911"
+    },
+    {
+      "command": "verify cached fault report faults_30.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_cloud_default",
+          "mutation": [
+            "tick_hz: 0x42700000",
+            "tick_hz: 0x42700001"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_cloud_clamp",
+          "mutation": [
+            "if f32_from_bits(v)<0.0: return 0",
+            "if f32_from_bits(v)<0.0: return v"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_cloud_clamp",
+          "mutation": [
+            "if f32_from_bits(v)>1.0: return 0x3f800000",
+            "if f32_from_bits(v)>1.0: return v"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_cloud_floor",
+          "mutation": [
+            "if f32_from_bits(v)>=low: return v",
+            "if f32_from_bits(v)<=low: return v"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "f32_sqrt(x*x+z*z)",
+            "f32_sqrt(x*x+x*x)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "if size>0.00001:",
+            "if size>=0.00001:"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "row[2]=f32_to_bits(x/size)",
+            "row[2]=f32_to_bits(z/size)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "row[3]=f32_to_bits(z/size)",
+            "row[3]=f32_to_bits(x/size)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "g3_cloud_clamp(c.coverage)",
+            "g3_cloud_clamp(c.storm_split)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "g3_cloud_floor(v: c.scale, low: 0.00001)",
+            "g3_cloud_floor(v: c.scale, low: 0.0001)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "b31de3c9911a0c3e31d322a52a5e8ab0cf6b80c498280f407fdaa5da32e95de9",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "6fd43db465089821e38d10682463ac00083cacc640792eb9f41a64363bf29971"
+    },
+    {
+      "command": "verify cached fault report faults_40.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "row[6]=c.speed",
+            "row[6]=0"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "g3_cloud_clamp(c.min_transmittance)",
+            "g3_cloud_clamp(c.coverage)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "g3_cloud_floor(v: c.cloud_base_m, low: 10.0)",
+            "g3_cloud_floor(v: c.cloud_base_m, low: 1.0)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_cloud_shadow_packed",
+          "mutation": [
+            "g3_cloud_floor(v: c.tick_hz, low: 1.0)",
+            "g3_cloud_floor(v: c.tick_hz, low: 10.0)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_cloud_until",
+          "mutation": [
+            "if held and f32_from_bits(c.speed&0x7fffffff)>0.0001",
+            "if held and f32_from_bits(c.speed&0x7fffffff)>=0.0001"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_cloud_until",
+          "mutation": [
+            "f32_from_bits(c.coverage)>0.0001 or",
+            "f32_from_bits(c.coverage)>0.0001 and"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_pack"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_cloud_register",
+          "mutation": [
+            "q.op=17",
+            "q.op=18"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_cloud_register",
+          "mutation": [
+            "q.serial=3",
+            "q.serial=1"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_list"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_cloud_source",
+          "mutation": [
+            "if baked: return 0\n\treturn gd_copy(edit dst:, at: 0, src: G3_CLOUD_SHADOW_WGSL)",
+            "if not baked: return 0\n\treturn gd_copy(edit dst:, at: 0, src: G3_CLOUD_SHADOW_WGSL)"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_sources"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_cloud_text",
+          "mutation": [
+            "src: G3_CLOUD_HEADER)",
+            "src: G3_CLOUD_HEADER.tail(1))"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_sources"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "a9fc774407e065ca047313a66d378fc291e8ed7f7926cbca877cc75f98ccebc4",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "a30575b9af74b8e2888dacf15c0981d52becc8f3ac3502aaeefc0f85b873eddc"
+    },
+    {
+      "command": "verify cached fault report faults_50.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_cloud_text",
+          "mutation": [
+            "let sun = sun_in * lit_cloud_shadow",
+            "let sun = sun_in + lit_cloud_shadow"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_sources"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_cloud_text",
+          "mutation": [
+            "at: pos, src: G3_CLOUD_SHADOW_WGSL)",
+            "at: pos, src: G3_CLOUD_SHADOW_WGSL.tail(1))"
+          ],
+          "cases": [
+            "test_g3_sky_cloud_sources"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "if width<32 or width>16384",
+            "if width<=32 or width>16384"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "if width<32 or width>16384",
+            "if width<32 or width>=16384"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "width%32!=0 or height!=width/4*3",
+            "width%16!=0 or height!=width/4*3"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "height!=width/4*3",
+            "height!=width/4*2"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "if size!=width*height*4",
+            "if size!=width*height*3"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "peak==0 or peak>=0x7f800000",
+            "peak==0 or peak>0x7f800000"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_ibl_shape",
+          "mutation": [
+            "not g3_values_finite(yaw)",
+            "g3_values_finite(yaw)"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_ibl_validate",
+          "mutation": [
+            "if sh.len!=27: return 5",
+            "if sh.len==27: return 5"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "57331e97c72f7b3480c4430bd94106f49c64bc7efa8fed04c3e9598fa2c507d5",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "7f71f223203a4624523ca24d9190d702faf7f0db15717987ba2ef689a24c212b"
+    },
+    {
+      "command": "verify cached fault report faults_60.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_ibl_validate",
+          "mutation": [
+            "not g3_values_finite(sh[i])",
+            "not g3_values_finite(sh[0])"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "b.len<128 or not b.eq_at(0,b\"EIBL\")",
+            "b.len<128 or not b.eq_at(0,b\"EIBX\")"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "irradiance_first: 20, max_range: b.read_u32_le(12)",
+            "irradiance_first: 16, max_range: b.read_u32_le(12)"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "rgba_first: 128, rgba_count: b.len-128",
+            "rgba_first: 127, rgba_count: b.len-128"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "if fields.len<33: return 6",
+            "if fields.len<=33: return 6"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "fields[27]=m.width",
+            "fields[27]=m.height"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "fields[28]=m.height",
+            "fields[28]=m.width"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "fields[29]=m.max_range",
+            "fields[29]=m.yaw"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "fields[30]=m.yaw",
+            "fields[30]=0"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_environment_map_from_bytes",
+          "mutation": [
+            "fields[32]=m.rgba_count",
+            "fields[32]=m.rgba_count+1"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "16f109f968673e564dbba3cf7844ae8f4c63b27dcc76baf1aa134276aa4e1f3f",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "428c4767b9549935c8ad148c2da1245b17570ea93664309253149c0e25a468f3"
+    },
+    {
+      "command": "verify cached fault report faults_70.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_ibl_encode",
+          "mutation": [
+            "words[27]=m.max_range",
+            "words[27]=m.yaw"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_ibl_encode",
+          "mutation": [
+            "words[28]=f32_to_bits(f64_to_f32(u32_to_f64(m.width)))",
+            "words[28]=m.width"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_ibl_encode",
+          "mutation": [
+            "u32_to_f64(m.width/2)",
+            "u32_to_f64(m.width/4)"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_ibl_encode",
+          "mutation": [
+            "words[30]=m.yaw",
+            "words[30]=m.max_range"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_ibl_register",
+          "mutation": [
+            "q.op=13",
+            "q.op=12"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_ibl_register",
+          "mutation": [
+            "q.serial=15",
+            "q.serial=16"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_ibl_register",
+          "mutation": [
+            "if not available: q.op=0",
+            "if available: q.op=0"
+          ],
+          "cases": [
+            "test_g3_sky_images"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "const LIT_IBL_SH: u32",
+            "const LIT_IBL_SH: i32"
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"let glossy = lit_ibl_glossy(r, rough);\"",
+            "to: b\"let glossy = lit_ibl_glossy(r, 0.0);\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"lit_ibl_irradiance(n)\"",
+            "to: b\"lit_ibl_irradiance(-n)\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "ed142ceff7eec7be4aa774ee38bd78436e28834c6215bcc82ee58360ce437366",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "c56eed0414484d061b02b740ed83168b5dff7d354278667b82aa8863f0f9bb9e"
+    },
+    {
+      "command": "verify cached fault report faults_80.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"lit_ibl_irradiance(-n)\"",
+            "to: b\"lit_ibl_irradiance(n)\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"var c = lit_ibl_sky(d);\"",
+            "to: b\"var c = lit_ibl_sky(-d);\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"var c = lit_ibl_sky(d) +\"",
+            "to: b\"var c = lit_ibl_sky(d) -\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_ibl_text",
+          "mutation": [
+            "to: b\"lit_ibl_glossy(r, 0.08)\"",
+            "to: b\"lit_ibl_glossy(r, 0.80)\""
+          ],
+          "cases": [
+            "test_g3_sky_ibl_shader"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_sky_day",
+          "mutation": [
+            "w[0]=f32_to_bits(-0.48)",
+            "w[0]=f32_to_bits(-0.47)"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_sky_golden_hour",
+          "mutation": [
+            "w[6]=f32_to_bits(82000.0)",
+            "w[6]=f32_to_bits(82001.0)"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_sky_overcast",
+          "mutation": [
+            "w[6]=f32_to_bits(38000.0)",
+            "w[6]=f32_to_bits(38001.0)"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_sky_twilight",
+          "mutation": [
+            "w[14]=f32_to_bits(4200.0)",
+            "w[14]=f32_to_bits(4201.0)"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_sky_night",
+          "mutation": [
+            "w[49]=f32_to_bits(-10.3)",
+            "w[49]=f32_to_bits(-10.2)"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_sky_day",
+          "mutation": [
+            "w[25]=e.ambient",
+            "w[25]=e.sun_disc"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        }
+      ],
+      "passed": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "7bf15ec964384488d814e03ee606b79bfb1acec6ca03926fe4c8c2c515b285cb",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "6fc939f7d158cdfa135ca0e261e402829c99c9fc76e10511cc851be3bceff7a2"
+    },
+    {
+      "command": "verify cached fault report faults_90.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_lighting_preset",
+          "mutation": [
+            "if index>4 or w.len<50",
+            "if index>=4 or w.len<50"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_lighting_preset",
+          "mutation": [
+            "if index>4 or w.len<50",
+            "if index>4 or w.len<=50"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_lighting_preset",
+          "mutation": [
+            "G3Lighting(sun: 0, fill: 8",
+            "G3Lighting(sun: 0, fill: 7"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_lighting_preset",
+          "mutation": [
+            "w[40]=0x42700000",
+            "w[40]=0x42700001"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_lighting_shadows",
+          "mutation": [
+            "if enabled: return 1",
+            "if enabled: return 0"
+          ],
+          "cases": [
+            "test_g3_sky_presets"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_lighting_present",
+          "mutation": [
+            "if step==0: return g3_values_name(name: b\"sun\"",
+            "if step==0: return g3_values_name(name: b\"sky\""
+          ],
+          "cases": [
+            "test_g3_sky_publication"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_lighting_present",
+          "mutation": [
+            "if step==1: return g3_values_name(name: b\"fill\"",
+            "if step==1: return g3_values_name(name: b\"sun\""
+          ],
+          "cases": [
+            "test_g3_sky_publication"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_lighting_present",
+          "mutation": [
+            "if step==2: return g3_values_name(name: b\"sky\"",
+            "if step==2: return g3_values_name(name: b\"sun\""
+          ],
+          "cases": [
+            "test_g3_sky_publication"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_lighting_present",
+          "mutation": [
+            "if step==3 and atmosphere",
+            "if step==3 and not atmosphere"
+          ],
+          "cases": [
+            "test_g3_sky_publication"
+          ]
+        }
+      ],
+      "passed": 19,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20",
+        "batch": "7e270366f1a86c80832d1a6ef32d2dc200ed1d6ee4ee71ce3de6969e270f075e",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "e5ccc047b53f743c4112fd4441a85384ebe7f16c054b407dffeb5590171fa766"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 313,
+        "residual": 328
+      },
+      "wasm32": {
+        "approved": 313,
+        "residual": 328
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 10,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_sky_patches",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_bounce_text",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_bounce_state",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_cloud_pack",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_cloud_sources",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_cloud_list",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_images",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_ibl_shader",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_presets",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sky_publication",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 10
+      },
+      "mutations_refused": 99
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/007/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "sky"
+    ],
+    "sources": [
+      "sky/bounce.lsrk",
+      "sky/cloud.lsrk",
+      "sky/ibl.lsrk",
+      "sky/presets.lsrk"
+    ]
+  },
+  "vectors": {
+    "patches": 48,
+    "bounce": 8,
+    "lists": 2,
+    "cloud": 96,
+    "cloud_text": 3,
+    "cloud_source": 1,
+    "eibl": 42,
+    "ibl": 1,
+    "lighting": 5
+  }
+}

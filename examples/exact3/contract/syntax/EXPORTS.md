@@ -1,0 +1,584 @@
+# Contract syntax exports
+
+Import the following stable interfaces from the named file in
+[shared](shared/). Each parser entry owns a separate session. Do
+not share a live token loan or document IDs between files.
+
+## session.lsrk
+
+* CsParseSession holds nine u32 fields in order. The source_id
+  identifies the file. tokens is the original token count including
+  EOF. pos is a token index. phase identifies the request or result.
+  lexical counts lexer errors. file is a document handle or
+  0xffffffff. margins and edits count the requested rows. failed is
+  zero or one.
+* cs_session_open(mode, source_id, tokens, start, lexical) creates
+  the session. Modes 0 through 4 select initialization, normalized
+  file, raw file, canonical option collection and attribute value.
+* cs_session_request(s) reads the pending grammar tag, or zero when
+  there is no request. Supply only phases created by this module.
+* cs_session_resume(edit s, request, pos, file, margins, edits, failed)
+  accepts a child reply once. A false return leaves the session
+  unchanged. The last argument is a bool. The other arguments are
+  u32. An attribute reply gives the first unread token.
+* cs_session_write(s, edit dst) and cs_session_read(src) translate
+  the nine-word scratch loan. Lend at least nine words.
+
+Phase 6 merges lexical refusals and withholds the root, retaining
+applicable edits. Phase 7 applies nonempty canonical edits. Phase 8
+returns the file or partial result. Phase 9 preserves the source.
+Phase 10 returns the last attribute token and phase 11 reports an
+attribute failure. Completed sessions never issue a second request.
+Drop the session after consuming the answer. Cancel by discarding
+its unpublished handles.
+
+Run shared/check.sh with the same compiler and scratch variables
+as the root check. It tests a real sibling import, native parity
+and a freestanding WebAssembly export.
+
+## locations.lsrk
+
+CsSpanEntry holds six u32 fields in order. The first four are line,
+col, end_col and source_id. The final two are document-local key and
+value handles. Reserve 0xffffffff for absence. A coordinate match
+ignores any expression ID in the caller's key payload.
+
+* Start with an empty Arena[CsSpanEntry] in the calling K function.
+* cs_span_lower(edit rows, item) finds the first position whose
+  coordinates are at least those of item.
+* cs_span_find(edit rows, item) returns the selected value handle or
+  0xffffffff. The two lookup calls leave storage unchanged.
+* cs_span_set(edit rows, item) inserts in order or updates the value
+  while retaining the first key. It returns false on allocation failure.
+
+## edits.lsrk
+
+CsRepairRange holds lo, hi, start and end as u32 byte offsets in
+that order. The first pair selects an interval of the original file.
+The second pair selects a replacement from the separate text loan.
+Both intervals are half-open. The caller checks UTF-8 boundaries.
+
+* cs_repair_after(edit rows, item) gives the upper bound in an
+  Arena[CsRepairRange] ordered by lo and hi. It preserves the order
+  of repeated insertions at a single byte.
+* cs_repair_insert(edit rows, item) checks the two neighbors and
+  inserts, returning false on overlap or allocation failure. Adjacent
+  edits are valid. Start with an empty arena.
+
+Keep both arenas in K for the duration of a call. Pass them by edit
+to sibling functions. At the host boundary copy only the selected
+handles, byte offsets and output bytes. No arena crosses that boundary.
+
+## Live syntax document for contract/lower
+
+Vendor **shared/document.lsrk** unchanged. It is a standalone sibling.
+Its schema matches tree/schema.lsrk byte for byte after the constant
+prefix is changed. The test in shared/document-check.sh checks this.
+For an existing syntax tree no transfer codec is needed.
+
+* Allocate empty K arenas of CsAstEntry and CsAstEdge in the caller.
+  Call cs_ast_open with a nonzero generation, both arenas by edit,
+  then the initialized row, cell, range, range-kind, edge and UTF-8
+  text prefixes in cs_tree_load order. CsAstLease.generation is zero
+  on failure. Row IDs and range IDs start at zero. Absence or a
+  refused read returns 0xffffffff. Keep the two arenas and all six
+  input buffers alive for this generation. Never reuse IDs across
+  generations or mix buffers from different documents.
+* cs_ast_extend indexes new rows built by the parser or expander in
+  the same buffers. Supply the entire new initialized prefixes,
+  preserving every previously published byte. Drop the scratch
+  suffix with the lease after a failed append. cs_ast_empty and
+  cs_ast_release create and invalidate a lease. Retire all copies
+  and release the caller's backing storage together.
+* cs_expr_read returns CsExprView by node ID. The body is the
+  committed replacement. Tag follows CsExpr in shared.lsrk.
+  op identifies a unary or binary operator, ID carrier or outcome
+  variant. bits holds f64 bits or a boolean. name and second index
+  text ranges. cs_ast_text copies the exact literal or name bytes.
+  cs_ast_field reads a raw cell of the resolved body. The separate
+  cs_ast_span returns CsAstSpan at the original node, including
+  source_id and occurrence. cs_ast_spelling copies bytes from the
+  source with that identity, including exact numeric spelling.
+* cs_expr_children fills a loan with immediate expression IDs in
+  authored order. This includes template interpolations, outcome
+  gates and arm bodies. Discard scratch output on a refused read.
+* cs_ast_stage takes the current generation and revision, the
+  original ID and replacement ID. Both rows must have the same kind.
+  Stage the original ID itself to undo an earlier replacement.
+  cs_ast_commit checks all redirects and child edges for cycles
+  before publishing any change. Failure leaves the previous revision
+  readable. Restage or call cs_ast_cancel. cs_ast_resolve follows
+  committed replacements. Always retain the original ID when reading
+  a source site after expansion.
+
+The entry's first and count delimit its children in the edge arena.
+Each edge carries the zero-based field, element index and child ID.
+The immutable pools can therefore serve lower's existing member and
+walk readers while edits are staged. Consumers of committed edits
+must resolve through the same lease.
+
+## Ordered attributes for contract/lower
+
+Vendor **shared/document.lsrk** with the same lease as the expression
+reader. cs_attr_at returns the requested zero-based attribute ID on
+a parent, preserving duplicates and authored list order. It returns
+0xffffffff after the last row. cs_attr_read returns CsAttrView with
+the original node and span, resolved body, name text ID, value
+expression ID and written flag. Zero means implicit and one means
+written. Resolve name bytes with cs_ast_text. To edit one attribute,
+append a new type-55 row and stage its ID against the old attribute
+ID, then commit. To change only the value of an expression shared
+by several attributes, stage against its expression ID instead.
+cs_ast_child looks up a child at a particular field and list index.
+
+## File projections for contract/lower
+
+Vendor **shared/document.lsrk**. Call cs_file_publish on the lease
+with a type-20 root and the diagnostic IDs, or construct that root
+with cs_file_finish. cs_file_read returns CsFileView with root,
+function and component counts, optional members ID and error count.
+cs_file_declaration selects a record by field and zero-based ordinal.
+Use index zero for a single record. Fields follow CsFile in shared.lsrk.
+
+| Number | Fields in order |
+| --- | --- |
+| 0–4 | names, routes, uses, fonts, sounds |
+| 5–9 | shapes, enums, styles, decorations, decoration_scopes |
+| 10–14 | atoms, atom_scopes, keyframes, timelines, color_profiles |
+| 15–19 | theme, design, package_designs, library, library_packages |
+| 20–24 | fns, sources, modules, tests, properties |
+| 25–28 | launch, components, members, deferred |
+
+For non-record data such as library strings read the range with
+cs_ast_field. cs_function_body selects the expression of a type-24
+function. cs_component_view selects a view node of a type-39
+component. cs_ast_child and cs_ast_span keep the original mandatory
+site across committed replacements. cs_ast_field always returns the
+raw cell of the resolved body.
+
+Start cs_visit_begin at any row with a dedicated Arena[CsVisitStep].
+Drive the returned CsFileVisit with cs_visit_next. It yields the
+original ID in preorder once per use, including record wrappers and
+spans. Inspect entries.at(id).kind and resolve the body for its tag.
+At 0xffffffff, failed must be zero for normal exhaustion. A commit
+invalidates a pending walk. Restart with the new revision. The named
+operations cs_file_expressions, cs_file_attributes and cs_file_statements
+collect matching IDs into a caller loan. On 0xffffffff discard the
+output. Stage edits by ID and commit on the same lease.
+
+## Parsed File assembly for contract/cli
+
+Vendor **shared/document.lsrk**. This producer takes live grammar
+results. See source.lsrk below for parsing and normalization from
+text and the remaining production limits.
+
+* Open the initialized syntax prefixes with cs_ast_open. Use a K
+  Arena[CsDeclaration] and cs_file_add to append each field number
+  and ID in parser order. Supply the NameSpans row once at field 0.
+  Singletons 1, 15, 16 and 27 are optional. For the other 24 fields
+  append each item separately, including text IDs for 18 and 19 and
+  map entry rows for 9 and 11. The table above gives the field order.
+* Call cs_file_collect with the lease, entry and link arenas, the
+  same six backing buffers, the declaration arena and a slice of
+  type-145 diagnostic IDs. Lend room for four more row words, 29
+  cells, 48 range words, 24 range kinds and an edge per list item.
+  The lease publishes the used lengths. It rejects duplicate
+  singletons, malformed references and insufficient space. On
+  failure retain only the old prefixes and discard scratch storage
+  when retiring the lease.
+* If the parser already owns the 29 cells including list handles,
+  call cs_file_finish with exactly four extra row words and 29
+  extra cells. For an existing root use cs_file_publish. Supply
+  0xffffffff as the root with nonempty diagnostics when recovery
+  cannot keep a file. The parser chooses which errors to retain.
+  cs_file_error returns their IDs in stable line and column order.
+  cs_file_diagnostic projects code and message text IDs and the
+  span row. Keep the same source and text pools for the whole lease.
+* cs_statement_children returns immediate statements in authored
+  order, including both branches, call bodies and match arms.
+  It writes original IDs and returns a count or 0xffffffff. Use
+  cs_file_statements for the whole preorder, cs_attr_at to read
+  attributes and the File projections above to reach components
+  and views. Keep this lease for cs_ast_extend, stage and commit.
+  Expansion can append or redirect rows without renumbering an
+  earlier occurrence.
+
+## occurrences.lsrk
+
+Vendor **shared/occurrences.lsrk** for the parser's per-source ranges.
+CsOccurrenceTable holds count and mark in u32 words. Initialize it
+with cs_occurrences(count, mark) where the mark is at most count.
+CsExpressionExtent stores two spans by value in first and last order,
+each with line, column, end column, source and occurrence. Supply ten
+words per entry. cs_occurrence_write appends on prior zero or updates
+an existing one-based ID. It returns zero on failure. cs_occurrence_read
+takes a live nonzero ID. cs_occurrence_close returns the count after
+keeping or discarding rows appended after the mark. An interpolation
+must only append or update its own new rows until it closes.
+
+## Writing parser and lexer diagnostics
+
+Vendor **shared/diagnostics.lsrk** alongside **shared/document.lsrk**.
+Call cs_error_record before publishing a File. Supply the live lease,
+its entry and link arenas, the same six buffers, a CsAstSpan, a
+nonempty UTF-8 code and the UTF-8 message. The two strings must be
+valid UTF-8 from the grammar or lexer. The operation retains their
+bytes in the document. Reserve eight row words, eight cells, four
+range words, two range kinds and room for both strings.
+
+A successful call returns a type-145 row ID for cs_file_collect,
+cs_file_finish or cs_file_publish. Read it with cs_file_diagnostic
+after publication. On 0xffffffff the old prefixes stay published.
+A short buffer can grow and retry. As with cs_ast_extend, retire
+scratch storage after a failed arena append. The cursor chooses
+the retained error set, including the special treatment for
+retired spellings. The File interface orders that set stably.
+
+Run bash shared/diagnostics-check.sh to replay the storage checks
+and the 69 ordinary statement refusals from the Rust capture.
+
+## File or Partial on the parser session
+
+Vendor **shared/partial.lsrk**, **shared/document.lsrk** and
+**shared/session.lsrk**. The first module closes a raw or normalized
+session after its grammar has run. The parser chooses the retained
+error set, including lexical suppression and the refusal limit.
+Use shared/diagnostics.lsrk if the errors do not already have IDs.
+
+* Before File publication, use cs_hidden_add to store CsHiddenView.
+  The name, kind and optional component are text range IDs. The
+  first and last component lines form an inclusive interval. Use
+  0xffffffff for both when the scope is not restricted to lines.
+  cs_hidden_read returns these fields by hidden row ID. A bounded
+  component needs eight row words and six cells. Other declarations
+  use four row words and four cells.
+* Publish the retained File, or an error-only result when recovery
+  cannot keep a root. Call cs_parse_finish with the current session,
+  lease, entry and link arenas, ordered hidden IDs, final token
+  position and the counts of margins and edits. It consumes a
+  successful reply once. A zero generation refuses the operation
+  and leaves the session open. An accepted reply with errors is a
+  Partial. Lexical refusals withhold the File. Keep the edit stream.
+* CsParseReply is a K value containing generation, file, first_error,
+  errors, first_hidden and hidden, all u32. Error and hidden ranges
+  index the link arena of this lease. Use cs_partial_error and
+  cs_partial_hidden to retrieve their original IDs. The File can
+  still be read and edited on the same lease. Retire the reply with
+  that lease. The tree store does not allocate parser result type 146.
+
+Run bash shared/partial-check.sh for completion, recovery, short
+buffer and duplicate response probes.
+
+## equality.lsrk
+
+Vendor shared/equality.lsrk and shared/document.lsrk together. These
+operations borrow the same initialized pools as cs_ast_open. Use the
+matching live entries and pools, including committed replacements.
+
+* cs_file_cleared_equal(a, edit left, ac, ar, ae, at, b, edit right,
+  bc, br, be, bt) compares published File roots from two independent
+  leases. For each lease supply its entry arena, cells, ranges, edges
+  and text. This implements contract/cli/src/retained.rs cleared
+  equality. It skips File.design and File.package_designs, retaining
+  derived syntax, source coordinates, names and expression ranges.
+  Pass BTreeMap entries in key order. ExpressionRanges source order is
+  immaterial. Diagnostic rows outside File do not enter the comparison.
+* cs_expr_equal(lease, edit entries, cells, ranges, edges, text, left,
+  right) compares two Expr handles in that generation, including nested
+  operands and spans. Use this after matching the owner of a thunk.
+  Both operations compare strings by bytes, f64 by value, and spans by
+  four coordinates. They ignore storage IDs and private occurrence IDs.
+  Unpublished roots, expired leases, short loans and wrong kinds fail
+  closed. The traversal uses explicit K frames and makes no edits.
+* cs_ast_shape(row, field) in document.lsrk returns a field's schema
+  byte and flags in bits 8 and 9 for optional and list. Invalid fields
+  return 0xffffffff.
+
+## Compiled location loans for cli
+
+Vendor shared/document.lsrk. cs_ast_span(lease, edit entries, cells,
+node) returns CsAstSpan with line, col, end_col, source_id and private
+occurrence. Columns are 1-based byte positions. Use cs_ast_spelling with
+the matching source ID and source bytes. shared/locations.lsrk provides
+ordered span keys and replacement. SourceMap itself, including paths,
+app root, tools and translations, belongs to contract/cli/src/map.rs.
+
+## source.lsrk
+
+Run `python3 -B shared/source-vendor.py DEST` from this crate. Vendor
+the three siblings source.lsrk, document.lsrk and the generated
+grammar.lsrk in DEST. This joins production K functions, including
+the lexer, expression, declaration, steps and normalize groups with
+shared/source_calls.lsrk, shared/source_duplicates.lsrk,
+shared/source_functions.lsrk, shared/source_slate.lsrk,
+shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
+shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
+shared/source_writes.lsrk,
+shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
+shared/source_kernel.lsrk. No Rust
+adapter, fixture or host parsing callback enters the module.
+
+* cs_source_read accepts UTF-8 bytes, source_id and a fresh nonzero
+  generation. Lend an empty CsAstLease, empty entry and link arenas,
+  scratch raw, tokens, errors, stack, side, lines, prior, text and msg,
+  then the six document pools in cs_ast_open order. It reads through
+  EOF, copies declaration and expression locations into NameSpans,
+  and publishes the raw File or diagnostics through document.lsrk.
+* cs_source_normalize accepts a clean, unedited raw lease and its
+  rows, cells, ranges, edges and text. Supply a different generation,
+  empty destination lease and arenas, u64 scratch and six fresh
+  document pools. It runs normalize_merged once, rechecks the
+  replacement and withholds the root on a normalization error.
+  This entry also accepts complete merged documents from other builders.
+* CsSourceReply has u32 status, pos and production. Status 0 commits
+  a File, 1 commits diagnostics only, 2 asks for more storage and 3
+  rejects invalid input. Discard temporary storage on failure or trap.
+  Status 4 is an unfinished declaration at token pos, with production
+  from cursor/declarations.lsrk. It leaves the lease empty. The
+  current reader handles separators, disabled declarations, use
+  (including groups), routes, constant styles, keyframes, timeline, sound, font,
+  test, launch lines,
+  Slate record types, payload enums, typed functions, source declarations
+  with typed parameters, shape or remote profile and word lines, and components
+  with inline parameters, props, inject, provide,
+  state, derive, resource, mutation, action, task and view members.
+  Direct action writes populate both a command statement and the
+  ordered write pairs in field 1 of CollectionSyntax, accessed through
+  NameSpans field 5. The type 186 pair links the statement span to a
+  type 70 payload. Nested writes still require the statement child.
+  Component field 11 holds tasks. Type 52 stores a numeric schedule
+  kind, optional gate and key, a type 183 timer and type 184 options.
+  The duration is in milliseconds. Frame and change have a zero
+  placeholder with their own source site. Disabled timer lines with
+  expression children still return status 4.
+  File field 7 holds type 29 constant styles. Attribute rows in field
+  3 preserve order and spelling. A disabled line is parsed and removed
+  before checking duplicates across the style. Inheritance, parameters,
+  conditional sections, media, parts and states still need child replies.
+  File field 12 holds type 30 keyframes declarations. Each type 32
+  frame stores a list of type 179 percentage rows, a list of written
+  attributes and its selector span. Read a percentage as the full
+  f64 bits in field zero. Selector and attribute order is preserved.
+  Resource rows include source links, arguments, identity boundaries,
+  placeholder calls, keyed requests, pagination and gates. Multiline
+  ternary page expressions still need a child reply.
+  Routes include nested parent indices, typed paths, query defaults,
+  redirects, simple attribute lists and guards. Disabled rows within
+  a route table are pending.
+  Supported views include nested elements, component uses, positional
+  values interleaved with named attributes, platform properties, bare
+  autofocus, continued attributes, if and else branches and for loops
+  with explicit keys. NameSpans field 3 carries the original text
+  of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
+  method syntax against functions, types and actions after
+  discarding disabled members. Some types, members-file call deferral,
+  view matches, other declarations and multi-error recovery remain open.
+  A status 4 reply is never a successful partial parse.
+
+## expanded.lsrk and calls.lsrk
+
+Vendor shared/expanded.lsrk with shared/document.lsrk. Add
+shared/equality.lsrk for structural Expr equality. For pre-expansion
+ambiguity detection vendor shared/calls.lsrk with document.lsrk.
+
+* cs_expanded_begin creates a CsExpandedView on a parsed lease with
+  the first component as original and instance zero. Lend empty
+  Arena[CsInstanceView] and Arena[CsOwnedView]. The draft includes
+  root state and action owners. Modes 0 full, 1 verification, 2
+  selective and 3 typed control capture. Full and typed retain caller
+  sites. Verification omits them. Selective takes capture_callers.
+  The view carries generation, revision, file, original, root, mode,
+  callers, instances, thunks, owners, errors, unexpanded and sealed,
+  all u32. A zero generation signals failure, including no component.
+* cs_instance_add and cs_expanded_instance create and find instance
+  rows by index. Each has component ID, name range, parent index and
+  optional call span ID. Root has neither parent nor call span.
+  cs_owner(kind, tag, arm) uses 0 Root, 1 Instance or 2 Arm.
+  cs_owner_equal compares owner identities. cs_owner_add and
+  cs_expanded_owner append and find rows in declaration order by
+  Component field 5 state, 8 resource, 9 mutation or 10 action.
+* cs_thunk_put appends at view.thunks or replaces an earlier draft
+  index. cs_expanded_thunk reads a CsThunkView with name range, Expr
+  ID, CsOwnerView, declaring instance and span ID. Lower owns its
+  index. Compare the owner with cs_owner_equal and the expression with
+  cs_expr_equal. IDs stay local to the same document generation.
+* cs_expanded_refuse and cs_expanded_error store and read SyntaxError
+  IDs in encounter order in an empty Arena[u32]. cs_expanded_retain
+  and cs_expanded_call record selective Node.Use sites as node, name,
+  span and instance in Arena[CsRetainedCall]. The count is per site.
+* cs_expanded_publish seals an expanded Component row after checking
+  its ordered state and action owners. cs_expanded_live rejects
+  another generation, file or revision. Discard all auxiliary arenas
+  with the view. cs_expanded_visit and cs_expanded_next take the same
+  original flag through a walk. True traverses the authored root and
+  edges. False traverses the expanded root and committed bodies.
+  cs_visit_authored_next also works on any cs_visit_begin cursor.
+* cs_expanded_module reads the checked File's modules by ordinal as
+  CsModuleView(node, kind, handler). Kinds 0, 1 and 2 mean Source,
+  Send and Event. Handler is an optional text range. cs_scoped_operand
+  returns Expr ID, pattern ID, binding list and singleton in walk
+  order. cs_pattern_names reads a variant's bindings directly.
+  cs_operand_binding selects one text range. Missing IDs are 0xffffffff.
+* cs_ambiguous scans authored actions including nested arms into an
+  empty Arena[CsAmbiguous]. It returns the count, or 0xffffffff for
+  failure. Each row has statement node, span, name, what, owner name
+  and declaration span. What 0, 1 or 2 means action, action prop or
+  injected action, in that precedence order.
+
+## expand_views.lsrk
+
+Vendor shared/expand_views.lsrk with shared/expanded.lsrk,
+shared/calls.lsrk and shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
+draft, its unedited lease, entry, link, instance and owner arenas,
+an empty call arena, and the same six document pools with spare
+capacity. It appends a checked component, seals the draft and
+preserves the original document IDs.
+
+* Pass compiled component IDs and authored Node.Use IDs as two u32
+  slices. In selective mode, a use targeting a compiled component
+  stays in the output. When restrict_sites is true it must also occur
+  in the second slice. Other modes ignore both slices.
+* cs_expand_checked uses the same arguments with editable text
+  followed by an empty Arena[u32] for errors. It continues after
+  unknown components, recursion and depth refusals. Each refused
+  site contributes one SyntaxError ID in encounter order, even
+  when a repeated child reaches that site again. Check view.errors
+  and read cs_expanded_error before using the surviving siblings.
+* cs_expand_checked_regions takes the same arguments as
+  cs_expand_checked followed by an empty edit Arena[u32]. On success
+  When and Each tags begin at one, in preorder. Read regions.at(tag-1)
+  for the instance that declared a region. Retain the arena for this
+  generation and revision only. A refusal invalidates the draft.
+* A result of 0 publishes the view. A result of 2 requests more
+  capacity and 3 rejects invalid state. Retry from fresh storage.
+  A result of 4 leaves the view unpublished. It covers slot children,
+  unsupported control nodes and expansion requiring lifting,
+  injections or traversal under local binders. cs_expand_views
+  also returns 4 on the refusals that cs_expand_checked collects.
+* Both handle nested elements and explicit prop arguments without
+  child declarations beyond props. Substitution follows positional
+  expressions, attributes, conditional tests and forwarded arguments.
+  Both conditional arms expand in order. A keyed loop expands its body
+  when there is no substitution environment crossing the binder.
+  Files with a route table still need route expansion. Replacing a name
+  preserves its reference span. Replacing it with an expression
+  preserves the caller expression. Mode 3 wraps supplied values
+  with their declared types. Full and verification modes also wrap
+  direct none, empty lists and enum values. Nested untyped leaves
+  and substitution under local binders remain open. Use the draft operations
+  above when supplying expanded rows directly.
+
+### Local action calls and hygiene
+
+Use cs_expand_actions from shared/expand_views.lsrk on a sealed
+component view before indexing actions. Pass the same lease, entry,
+link and owner arenas and six writable pools. With hygienic false,
+expand direct local commands to Stmt.Call with fresh parameter lets
+and a renamed callee body. With hygienic true also rename caller
+parameters, let bindings and their reads. Choose the mode once on
+the original view. The operation retains the authored action IDs
+and publishes the updated root and matching action owners together.
+Use cs_call_host from shared/calls.lsrk to test a text range against
+the host commands reserved from local expansion.
+
+Status 0 commits, 2 requires more storage and 3 rejects invalid
+input. Status 4 covers branched actions, nested local calls, cycles,
+mismatched arity and previously expanded calls. Full call-graph
+expansion, lifted actions, captures and hygiene across branch
+binders remain open.
+
+### Expansion rows and collection writes
+
+For a syntax join including inline use cs_tree_put with 115 to 119
+and the additional tuple kinds 203 to 207 in [PLAN.md](PLAN.md).
+The public reader shared/document.lsrk accepts them in the same
+generation as their root Component. Traverse single fields with
+cs_ast_child at index zero and list fields at each ordered index.
+Read primitive cells with cs_ast_field. A published Expanded row
+is a separate result handle. cs_tree_publish still takes a File.
+
+Copy shared/writes.lsrk with document.lsrk and locations.lsrk.
+Use cs_writes_begin on a live lease and keep one empty
+Arena[CsSpanEntry] for that revision. cs_writes_read imports a
+(Span, CollectionWrite) pair. cs_writes_set takes the two row IDs
+directly. cs_writes_get returns the write row or 4294967295. Read
+the arena in coordinate order. Drop it before changing revisions.
+
+## Parser calls for independent K modules
+
+Run python3 -B shared/parser-vendor.py "$work" from the syntax
+directory. Copy parser.lsrk, children.lsrk and pending.lsrk together.
+The generated parser is the transitive closure of the published
+operations over the ordered production join. It has no host exports.
+Import CsLexResult, cs_lex, CsParser, cs_p_boot, CsResult and CsSpan
+from parser.lsrk. Keep the token words and matching lexer text live
+until pending calls are resolved. Loan exactly 11 words per token
+including EOF. The cursor owns the unpublished suffixes.
+
+* Use CsChildBlock and cs_child_block from children.lsrk in place of
+  a generic block callback. A nonzero initial pending value is the
+  open error. cs_child_next returns 0 to close, 1 for a live item,
+  2 for an isolated item or 4294967295 for a bad frame. Keep the saved
+  CsParser and use fresh side storage for an isolated child. Supply
+  the next unread position and one CsResult to cs_child_resume. A
+  refused child closes the frame to further requests. A disabled
+  child's parser counters roll back while token progress and completed
+  events survive. cs_child_close enforces the required item count
+  and emits the enclosing event once. Release child scratch on return.
+* Use cs_p_statement and cs_p_statement_close for a statement head and
+  its terminator. cs_p_action consumes supported nested actions over the
+  expression builder. See [the cursor guide](cursor/README.md) for action
+  state, terminator and collection child requests. cs_p_attr_value has
+  the cs_ex_parse state and loans without its mode argument. Start at
+  the first value token, with the EOF-inclusive count in word 1. It
+  returns a type 58 row and updates the existing occurrence when
+  folding the negation of a number. Only consume results on status 0.
+* Import CsPendingCall and cs_pending_receive from pending.lsrk.
+  Pass the live five-word pending records from cs_p_expr_effects,
+  the entry index and the half-open interval of proposed edits.
+  cs_pending_put appends at len or replaces an existing record.
+  cs_pending_find searches by token ID and method bit. The caller
+  keeps the argument list, token, lexer text and edits in one
+  generation. cs_pending_resolve needs five scratch words, one
+  output ID and one plan per record, plus the selected edit IDs.
+  Success publishes a stable free-call then method permutation
+  and an edit count. Discard all outputs on failure. The original
+  arena order is unchanged.
+* Use cs_p_source_text on a single source loan, with five state
+  words initially zero and two u32 words per source line. Word 0
+  caches the line count. Mode 0 places the numeric spelling's byte
+  bounds in words 1 and 2. Mode 1 copies the margin spelling and
+  gives its four coordinates in words 1 to 4. Start over on source
+  replacement. Check the returned status before reading the result.
+* Use cs_span_at, cs_span_point and cs_span_token for runtime spans.
+  cs_span_eq, cs_span_cmp and cs_span_hash use the four coordinates
+  in declaration order. The hash operation writes that word stream
+  for the caller's hasher. cs_span_fmt and cs_span_debug_fmt render
+  the location and compact Debug form. Rust still owns const contexts,
+  alternate formatting flags and the choice of caller hasher.
+
+Run bash shared/parser-check.sh for independent imports, three-arm
+tests and the native and Wasm builds. Only the test entry is exported.
+
+### Resuming declaration and view requests
+
+The generated parser.lsrk also exports cs_p_decl_loan, cs_decl_parse,
+cs_decl_step, cs_decl_query, cs_view_step, cs_view_packed_step,
+cs_view_capacity and cs_steps_parse. Use separate 32-word checkpoints
+per live declaration or view. All child IDs belong to one parse attempt.
+Private construction rows stay with their own producer.
+
+For example, start resource operation 42 with an empty reply slice.
+When it returns 402 and header word 4 is 3, send its value as the cursor
+for view operation 10. Supply cumulative alias byte ends in triples
+and the associated names. Initialize view word 10 to 4294967295. Word
+6 is the event count or 4294967295 to disable events. On success save
+the resolved target bytes in the document. Append four reply words
+in order, the operation, requested cursor, view word 2 and target ID.
+Resume the declaration with that prefix. Operation 2 asks for the
+argument list. Store the list and reply in the same format. Drop the
+frame on error. Keep any published diagnostic. A stale starting cursor
+is status 403. For short packed view loans, restore the saved checkpoint
+before retrying with the indicated capacity. See the [declaration
+contract](decl/README.md#calling-the-parser) and [view frame
+layout](view/README.md#runtime-contract) for other requests.

@@ -6,18 +6,22 @@ import os, re, shutil
 CASES = {
     'pages': ('tests/it/main.rs',
               'static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch',
-              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic']),
+              ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic','cli_report','cli_constant','cli_page_list','cli_page_lease']),
+    'cache': ('tests/it/main.rs',
+              'static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why',
+              ['cli_constant','cli_pages_step','cli_why_step']),
     'snapshot': ('unittests src/lib.rs',
                  'assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes',
-                 ['cli_scenario_begin','cli_scenario_read','cli_scenario_store','cli_scenario_resume']),
+                 ['cli_machine',
+                  'cli_payload_init','cli_payload_put','cli_payload_get','cli_payload_snapshot']),
     'turns': ('tests/vnext/main.rs','llp1223_002::llp1223_pure_component_state_asserts',
-              ['cli_turn_step','cli_turn_error','cli_turn_binding','cli_format_snapshot']),
+              ['cli_turn_step','cli_turn_error','cli_turn_binding','cli_format_snapshot','cli_report']),
     'assertions': ('tests/vnext/main.rs','llp1223_002::llp1223_canonical_core_eval_asserts',
-                   ['cli_assert_step']),
+                   ['cli_assert_step','cli_constant','cli_report']),
     'preview': ('tests/vnext/main.rs','compile_assert_holes_previews_capabilities',
                 ['cli_previews_json','cli_why_blast','cli_why_select','cli_why_refs']),
     'query': ('tests/vnext/main.rs','llp1223_003::llp1223_multifile_why_and_verified_previews',
-              ['cli_why_step']),
+              ['cli_why_step','cli_query_overlay','cli_query_sources','cli_link_index','cli_link_query','cli_component_links','cli_span_label']),
 }
 
 def link_source(work,bindings):
@@ -30,6 +34,45 @@ def link_source(work,bindings):
         # A skipped call cannot create a post-call record.
         assert 'unsafe { laser_'+name+'(' in body
         assert 'LaserError::from_status(st)?;' in body
+        # Corrupt only the public ID after a successful operation.
+        # Keep the original value addressable to avoid a bounds failure.
+        if name=='cli_report':
+            body+='''
+    if out_ret && kind<2 && std::env::var("CLI_CHANGE_ID").ok().as_deref()==Some(if kind==0 {"turns"}else{"assertions"}) {
+        let offset=if kind==0 {1}else{6*message as usize+1};
+        dst[offset]=if dst[offset]==1 {2}else{1};
+        eprintln!("changed diagnostic ID");
+    }'''
+        if name=='cli_pages_diagnostic':
+            body+='''
+    if out_ret>7 && std::env::var("CLI_CHANGE_ID").ok().as_deref()==Some("pages") {
+        dst[7]=b'X';
+        eprintln!("changed diagnostic ID");
+    }'''
+        if name=='cli_span_label':
+            body+='''
+    if out_ret && location[4]>0 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("file") {
+        dst[..location[4] as usize].fill(b'X');
+        eprintln!("changed query file");
+    }'''
+        if name=='cli_component_links':
+            body+='''
+    if out_ret && mode==0 && dst[0]>0 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("providers") {
+        dst[0]=0;
+        eprintln!("changed query providers");
+    }'''
+        if name=='cli_pages_step':
+            body+='''
+    if out_ret==10 && s[9]==17 && std::env::var("CLI_CHANGE_ROUTE").as_deref()==Ok("owner") {
+        h[3]=s[5];
+        eprintln!("changed route owner");
+    }'''
+        if name=='cli_page_list':
+            body+='''
+    if out_ret==2 && std::env::var("CLI_CHANGE_ROUTE").as_deref()==Ok("slug") {
+        ranges[1]=ranges[0];
+        eprintln!("changed route slug");
+    }'''
         return header+'''
     if std::env::var("CLI_OMIT_BINDING").as_deref()==Ok("NAME") {
         eprintln!("omitted NAME");
@@ -64,7 +107,25 @@ def controls(work,env,report,run,results):
     # Cargo printed the exact test binaries it ran. Reuse those same
     # binaries and the package's working directory, including on macOS.
     tested={}
-    for label,(target,case,required) in CASES.items():
+    altered=[]
+    cases=CASES.copy()
+    # Enumerate the unmodified file. Cases that never call this group
+    # are still run and reported, but never counted as K replays.
+    file=tree/'contract/cli/tests/it/static_data_pages.rs'
+    assigned=['static_data_pages::'+n for n in re.findall(r'#\[test\]\s+fn (\w+)\(',file.read_text())]
+    seen={case for _,case,_ in cases.values()}
+    reached=[]
+    for case in assigned:
+        if case in seen: continue
+        name=case.split('::')[-1]
+        required={
+            'seeded_static_data_root_state_init_never_uses_late_or_load_derive':['cli_constant','cli_payload_put'],
+            'seeded_static_data_multifile_use_source_graph_and_1000_record_sharing':['cli_pages_step'],
+            'seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':['cli_pages_step','cli_page_list','cli_page_lease'],
+            'check_refuses_overlapping_siblings':['cli_pages_step'],
+        }.get(name,[])
+        cases['assigned_'+name]=('tests/it/main.rs',case,required)
+    for label,(target,case,required) in cases.items():
         pattern=r'^\s*Running '+re.escape(target)+r' \((.*)\)$'
         paths=[tree/m[1] for line in lines if (m:=re.match(pattern,line)) and 'exact-agent-mcp' not in line and 'exact_agent_mcp' not in line]
         if len(paths)!=1 or not paths[0].is_file():
@@ -76,6 +137,7 @@ def controls(work,env,report,run,results):
         hit=observed(directory)
         entry=report['rungs']['3'][-1]
         entry['returned_from_k']=hit
+        if case in assigned and hit: reached.append(case)
         entry['required']=required
         if not (set(required)<=set(hit)<=set(actual)) or 'test result: ok. 1 passed' not in out:
             report['failed_steps'].append('missing K returns '+label)
@@ -84,6 +146,21 @@ def controls(work,env,report,run,results):
             report['failed_steps'].append('missing stock or adapted pass '+case)
         for name in hit:
             tested.setdefault(name,args)
+        if label=='pages' or label=='assigned_seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':
+            field='owner' if label=='pages' else 'slug'
+            directory=fresh(work,'change_route_'+field)
+            run(3,'change_route_'+field,args,tree/'contract/cli',
+                env=dict(env,CLI_CHANGE_ROUTE=field,CLI_RETURN_DIR=str(directory)))
+        if label=='query':
+            for field in ('file','providers'):
+                directory=fresh(work,'change_query_'+field)
+                run(3,'change_query_'+field,args,tree/'contract/cli',
+                    env=dict(env,CLI_CHANGE_QUERY=field,CLI_RETURN_DIR=str(directory)))
+        if label in ('assertions','turns','pages'):
+            directory=fresh(work,'change_id_'+label)
+            run(3,'change_id_'+label,args,tree/'contract/cli',
+                env=dict(env,CLI_CHANGE_ID=label,CLI_RETURN_DIR=str(directory)))
+            if report['rungs']['3'][-1]['refused']: altered.append(label)
     for name,args in sorted(tested.items()):
         directory=fresh(work,'omit_'+name)
         run(3,'omit_'+name,args,tree/'contract/cli',
@@ -92,5 +169,9 @@ def controls(work,env,report,run,results):
         entry['omitted']=name
         if name in observed(directory):
             report['failed_steps'].append('unexpected return '+name)
-    report['suite_control_counts']=dict(observed=len(actual),omissions=len(tested),
+    report['suite_control_counts']=dict(changed_ids=sorted(altered),assigned=len(assigned),assigned_with_k=len(reached),
+        assigned_without_k=sorted(set(assigned)-set(reached)),observed=len(actual),omissions=len(tested),
         outside_focused_tests=sorted(set(actual)-set(tested)))
+
+    if set(actual)-set(tested):
+        report['failed_steps'].append('missing suite omissions '+str(sorted(set(actual)-set(tested))))

@@ -32,3 +32,28 @@ pub fn test_eo_text_loans() -> bool:
 	if eo_run(edit dst: data.as_mut_slice(), at: 2, text: b"cde")!=5: return false
 	if eo_run(edit dst: data.as_mut_slice(), at: 5, text: b"")!=5: return false
 	return data.as_slice().eq_at(0,b"abcde")
+
+@export_abi
+pub fn test_eo_slot_bytes() -> bool:
+	var dst: FixedArray[u8, 6]=fixed_new()
+	var elems: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<4:
+		var slot: u32=0xffffff
+		if i==1: slot=0x1000000
+		if i==2: slot=0x89abcdef
+		if i==3: slot=0xffffffff
+		if eo_window(elems: elems.as_slice(), shape: 0, slot:, edit code: dst.as_mut_slice())!=0: return false
+		if dst.as_slice().read_u32_le(1)!=slot: return false
+	return true
+
+@export_abi
+pub fn test_eo_measure_payloads() -> bool:
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	sizes[0]=0x80000000
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 1)!=0x180000000: return false
+	sizes[0]=0x7fc01234
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0xff800000)!=0xff8000007fc01234: return false
+	sizes[0]=0x7f800000
+	if eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0x80000000)!=0x800000007f800000: return false
+	sizes[0]=1
+	return eo_measure(sizes: sizes.as_slice(), offer: 0, raw: 0x7fc01234)==0x7fc0123400000001

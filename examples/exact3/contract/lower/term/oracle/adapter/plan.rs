@@ -309,21 +309,61 @@ pub fn span_tables<const N: usize>(
     spans
 }
 #[cfg(oracle)]
-pub fn oracle_spans(s: Option<&contract_lower::Sites>) -> Vec<u32> {
-    let Some(s) = s else { return Vec::new() };
+// Sites keeps the timer and sequence spans crate-private; they are the
+// checked root's task and sequence spans (Sites::declared), read here.
+pub fn oracle_spans(
+    s: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+) -> Vec<u32> {
+    let Some((s, c)) = s else { return Vec::new() };
+    let root = &c.expanded.root;
     span_tables(
         [
             s.actions.iter().map(|x| x.span).collect(),
             s.derives.iter().map(|x| x.span).collect(),
             s.slots.iter().map(|x| x.span).collect(),
             vec![],
-            vec![],
-            vec![],
+            root.tasks.iter().map(|x| x.span).collect(),
+            root.sequences.iter().map(|x| x.span).collect(),
             s.resources.iter().map(|x| x.span).collect(),
             s.region_spans.iter().map(|x| x.0).collect(),
             s.nodes.iter().map(|x| x.span).collect(),
         ],
         true,
         Default::default(),
+    )
+}
+#[cfg(oracle)]
+// The compile path maps warnings through the checked root as well: nine
+// more tables after the source map, as the bridge builds them.
+pub fn oracle_checked_spans(
+    s: Option<&contract_lower::Sites>,
+    c: &contract_types::Checked,
+) -> Vec<u32> {
+    let r = &c.expanded.root;
+    let mapped = |f: &dyn Fn(&contract_lower::Sites) -> Vec<contract_syntax::Span>| s.map_or(vec![], f);
+    let mapped_root = |f: &dyn Fn() -> Vec<contract_syntax::Span>| if s.is_some() { f() } else { vec![] };
+    span_tables(
+        [
+            mapped(&|s| s.actions.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.derives.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.slots.iter().map(|x| x.span).collect()),
+            vec![],
+            mapped_root(&|| r.tasks.iter().map(|x| x.span).collect()),
+            mapped_root(&|| r.sequences.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.resources.iter().map(|x| x.span).collect()),
+            mapped(&|s| s.region_spans.iter().map(|x| x.0).collect()),
+            mapped(&|s| s.nodes.iter().map(|x| x.span).collect()),
+            r.actions.iter().map(|x| x.span).collect(),
+            r.derives.iter().map(|x| x.span).collect(),
+            r.states.iter().map(|x| x.span).collect(),
+            vec![],
+            r.tasks.iter().map(|x| x.span).collect(),
+            r.sequences.iter().map(|x| x.span).collect(),
+            r.resources.iter().map(|x| x.span).collect(),
+            vec![],
+            vec![],
+        ],
+        s.is_some(),
+        r.span,
     )
 }

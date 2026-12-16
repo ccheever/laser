@@ -76,20 +76,22 @@ The host session owns URL policy, scheduled reminders, routes, queued calls and 
 
 ## Implemented interface
 
-K manages indices, stream headers and request order. The host lends typed payloads and storage.
+K manages indices, stream headers, action bytes and request order. The host lends typed payloads and storage.
 
 | Entries | Implementation |
 |---|---|
 | schema and manifest | nt_schema |
 | channels, triggers, subscriptions and reminder checks | nt_check |
 | delivery, route selection, cancellation and destroy | nt_transition and nt_table |
-| map and queue storage, lossless push and drain | nt_rank, nt_table, nt_batch, door_stream and nt_fifo |
+| map and queue storage, lossless push and drain | DbBinding, db_lookup, db_bind, nt_table, nt_enqueue, nt_take, nt_batch, door_stream and nt_fifo |
 | action_stream_item and tap routing | nt_action and nt_validate_tap_url |
 | reducer | nt_operation, nt_payload, nt_layout and nt_reduce |
 | scoped_identifier | nt_scoped_identifier |
-| door admission, dispatch, cancellation and wake routing | nt_dispatch, nt_real, nt_door and nt_fifo |
+| door admission, dispatch, cancellation and wake routing | nt_dispatch, nt_real, nt_door and nt_wake_queue |
 
 Rust presents borrowed data, dispatches the external module door, converts public JSON and schema values and formats errors. Two ignored Swift cases fail on the pinned upstream sources.
+
+See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
 
 ## Reproduction details
 
@@ -101,15 +103,15 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/notifications/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 783 Rust oracle lines including the benchmark, 968 adapter lines, 415 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 903 Rust oracle lines including the benchmark, 1,088 adapter lines, 529 Python lines, 14 JavaScript lines and 15 shell lines. These counts exclude generated bindings and test data.
 
-The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
+The additional fault trials are in oracle/kmutate.tsv. See oracle/kmutate-pins.tsv for the compiler and hashes of each sweep. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/notifications"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
-  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
 done
 ```

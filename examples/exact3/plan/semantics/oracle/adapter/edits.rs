@@ -3,90 +3,22 @@ use plan_semantics_k::ffi as k;
 include!("projection.rs");
 include!("ranges.rs");
 
-fn text(p: &Plan) -> Vec<u8> {
-    let mut v = Vec::new();
+fn append_text(p: &Plan, v: &mut Vec<u8>) {
     for s in p.strings.iter() {
         v.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
         v.extend(s.as_bytes());
     }
+}
+fn text(p: &Plan) -> Vec<u8> {
+    let mut v = Vec::new();
+    append_text(p, &mut v);
     v
 }
-fn words(p: &Plan) -> (Vec<u8>, Vec<u64>) {
-    let mut bytes = Vec::new();
-    let mut spans = Vec::new();
-    for s in p.strings.iter() {
-        spans.push(
-            u64::from(u32::try_from(bytes.len()).unwrap())
-                | (u64::from(u32::try_from(s.len()).unwrap()) << 32),
-        );
-        bytes.extend(s.as_bytes());
-    }
-    (bytes, spans)
-}
-
-pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
-    let (structure, mask) = codec_k::image(p, true);
-    let values: Vec<_> = mask.into_iter().map(u8::from).collect();
-    let (old, left) = words(p);
-    let (new, right) = words(next);
-    let ids = |p: &Plan| {
-        p.theme
-            .iter()
-            .map(|r| r.value.0)
-            .chain(p.theme_slices.iter().map(|r| r.value.0))
-            .collect::<Vec<_>>()
-    };
-    let ids0 = ids(p);
-    let mut mapped = vec![0; ids0.len()];
-    let mut strings = vec![u64::MAX; left.len() + ids0.len()];
-    match k::plan_with_design(
-        &structure,
-        &codec_k::image(next, true).0,
-        &p.code,
-        &next.code,
-        &old,
-        &new,
-        &values,
-        &left,
-        &right,
-        &ids0,
-        &ids(next),
-        &mut strings,
-        &mut mapped,
-    )
-    .unwrap()
-    {
-        0 => None,
-        1 => Some(Cow::Borrowed(next)),
-        2 => {
-            let mut live = p.clone();
-            for (i, v) in strings
-                .into_iter()
-                .take_while(|v| *v != u64::MAX)
-                .enumerate()
-            {
-                if v >> 32 != 0 {
-                    let s = next.str(StrId(v as u32));
-                    if i < left.len() {
-                        live.strings.set(i, s)
-                    } else {
-                        live.strings.push(s)
-                    }
-                }
-            }
-            for (field, id) in live
-                .theme
-                .iter_mut()
-                .map(|r| &mut r.value)
-                .chain(live.theme_slices.iter_mut().map(|r| &mut r.value))
-                .zip(mapped)
-            {
-                *field = StrId(id);
-            }
-            Some(Cow::Owned(live))
-        }
-        status => panic!("design refusal {status}"),
-    }
+fn projected(p: &Plan) -> (Vec<u8>, u32) {
+    let mut v = sem_rows(p);
+    let split = u32::try_from(v.len()).unwrap();
+    append_text(p, &mut v);
+    (v, split)
 }
 pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
     let spans = byte_ranges(p);
@@ -119,7 +51,7 @@ pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
         return;
     }
     if n >> 32 == 36 {
-        dst.resize(spans.iter().map(|s| (s >> 32) as usize).sum(), 0);
+        dst.resize(n as u32 as usize, 0);
         n = run(&mut dst, &mut offsets);
     }
     assert_eq!(n >> 32, 0);
@@ -163,9 +95,15 @@ pub(super) fn named(p: &Plan, op: u32, name: &str) -> usize {
     lookup(p, op, name, &[], 0, 0, 0, &mut [], &mut []) as usize
 }
 
+pub(super) fn view(p: &Plan, tag: &str) -> usize {
+    let (data, split) = projected(p);
+    k::plan_semantics_catalog(&data, split, tag.as_bytes(), false, &mut []).unwrap() as usize
+}
+
 pub(super) fn packages(p: &Plan) -> BTreeMap<&str, &str> {
     let mut ids = vec![0; p.modules.len() + p.views.len() + p.module_events.len()];
-    let n = lookup(p, 10, "", &[], 0, 0, 0, &mut ids, &mut []);
+    let (data, split) = projected(p);
+    let n = k::plan_semantics_catalog(&data, split, &[], true, &mut ids).unwrap();
     ids[..n as usize]
         .iter()
         .map(|v| (p.str(StrId(*v as u32)), p.str(StrId((v >> 32) as u32))))
@@ -180,7 +118,7 @@ pub(super) fn edit(
     interface: (&str, &str),
     binds: &[&str],
     agent: &str,
-) -> [u32; 12] {
+) {
     let mut raw = Vec::new();
     let mut ends = Vec::new();
     for s in binds {
@@ -190,10 +128,11 @@ pub(super) fn edit(
     let mut scratch = vec![0; raw.len() + ends.len()];
     let mut output =
         vec![0; scratch.len() + name.len() + interface.0.len() + interface.1.len() + agent.len()];
-    let mut r = [0; 12];
-    let n = k::plan_semantics_edit(
-        &sem_rows(p),
-        &text(p),
+    let mut r = [0; 14];
+    let (data, split) = projected(p);
+    let n = k::plan_semantics_apply(
+        &data,
+        split,
         name.as_bytes(),
         interface.0.as_bytes(),
         interface.1.as_bytes(),
@@ -212,29 +151,50 @@ pub(super) fn edit(
         p.strings
             .push(core::str::from_utf8(&output[pair[0] as usize..pair[1] as usize]).unwrap());
     }
-    if op >= 3 {
-        assert_eq!(r[1], 0, "invalid edit index");
+    // Only the Rust representation is written here. The K result
+    // supplies the operation, index, row fields and suffix boundaries.
+    let at = r[13] as usize;
+    match r[12] {
+        0 => panic!("invalid edit index"),
+        1 => {
+            assert_eq!(p.hatches.len(), at);
+            p.hatches.push(HatchesRow {
+                word: StrId(r[0]),
+                platforms: u16::try_from(r[1]).unwrap(),
+            });
+        }
+        2 => {
+            assert_eq!(p.views.len(), at);
+            p.views.push(ViewsRow {
+                tag: StrId(r[0]),
+                extension: StrId(r[1]),
+                package: StrId(r[2]),
+                displayed: r[3] != 0,
+                binds: StrId(r[4]),
+                agent: StrId(r[5]),
+            });
+        }
+        3 => p.modules[at].substitute = StrId(r[0]),
+        4 => p.tools[at].face = StrId(r[0]),
+        _ => unreachable!(),
     }
-    r
 }
 pub(super) fn pages(p: &Plan, route: &RoutesRow) -> Option<Vec<String>> {
-    if !k::plan_semantics_static(p.str(route.pages).as_bytes()).unwrap() {
-        return None;
-    }
-    let bytes = p.bytes(route.pages_args);
-    let mut dst = vec![0; bytes.len()];
-    let mut spans = vec![0; bytes.len()];
+    let cap = p.data.len().min(route.pages_args.len as usize);
+    let mut dst = vec![0; cap];
+    let mut spans = vec![0; cap];
     let n = lookup(
         p,
-        9,
+        11,
         p.str(route.pages),
-        bytes,
-        0,
-        0,
+        &p.data,
+        route.pages_args.offset,
+        route.pages_args.len,
         0,
         &mut spans,
         &mut dst,
     );
+    assert_ne!(n, u32::MAX - 1, "invalid page range");
     if n == u32::MAX {
         return None;
     }

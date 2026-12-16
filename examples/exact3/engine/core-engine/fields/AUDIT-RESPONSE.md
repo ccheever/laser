@@ -1,5 +1,223 @@
 # Fields audit response
 
+## Third review at 549c1a092f
+
+I reopened carried.rs at rung 2 while fixing the four issues that
+affected it. The other source and replay rows retained their previous
+rungs. The current measurements are in REPORT.md. Earlier responses
+below describe older versions of the port and its inputs.
+
+### A. Keyframe refusal order
+
+I recorded the three node 7 cases before replacing the reader.
+With the old scene_stop, effects replay failed keyframe_39,
+keyframe_40 and keyframe_41 in all three arms. The offsets were 2,
+NaN and −0.5, each paired with a bad easing. The canonical scene
+encoder validates the offset and monotonic order before the stop
+easing. I copied motion.lsrk unchanged. The decoder retains its
+wire-error precedence.
+
+The original keyframe_anim_row ran in the stock native Rust harness.
+It returned the complete message below on all three cases.
+
+```
+node 7 keyframe animation wire encoding failed: invalid keyframe stop offset
+```
+
+The eleven new keyframe rows in oracle/vectors.tsv preserve raw f32
+bits. They include both valid endpoints, a valid cubic curve, invalid
+stop and animation curves, and errors at both levels. The K tests
+construct the motion document from columns and check the exact return
+code, flags and wire or diagnostic. The native overlay compares the
+same outputs with the stock rows. Snapshot verification now includes
+the other vendored directories as well as base.
+
+### B. Host-dependent zero ties
+
+The new range_max_positive_zero and grid_min_negative_zero tests
+failed on the previous K functions. Each now accepts two bits in
+unused tag positions, one per order of opposite signed zeros. K
+selects the actual bound or spacing. oracle/adapter/zero.rs measures
+the host's f64 maximum and f32 minimum on fixed zero operands. It
+receives no property values. The first version of this probe reused
+the same arguments with their order reversed and gave the wrong
+answer for one order in each operation here. Independent calls with
+opaque operands fixed the probe. Both signs are checked against the
+original Rust functions.
+
+The four mixed-zero rows encode the two answers in operand order
+described in README.md. The local probe selects one before the
+strict vector comparison. The K-only replay runs both choices for
+each mixed pair, and the same-sign rows still have a single answer.
+Both native and Wasm use the same source. The generator checks
+the actual Rust bounds including signed zero, the sanitized f64,
+the five projected form words and authored state. It checks all four
+ordered zero pairs for the grid. NaNs alone compare by class.
+Testing here used Linux x86-64. The arm64 results from the reviewer
+are covered by replay. I did not run a separate macOS build.
+
+### C. Ninth decimal in sanitize_range_value
+
+The Rust range fixture now includes 0 to 1 with step 1e-10 and
+value 0.123456789012. The original result has bits 0x3fbf9add3739635f.
+N7 changes both factors of 1e9 to 1e8. That edit fails range_17.
+The generated check now also supplies one fine-step value per round.
+
+### D. SHA padding and the four-byte window prefix
+
+The SHA vectors use the private Rust digest on lengths 55, 56, 57,
+119, 120 and 121. Replay checks the single final loan and the
+split after 64 bytes when available. With +71 in the paged block
+count, N4 fails site_69 and site_72. A preflight found that the
+short replacement string occurred in the shared digest too. I
+stopped the first full check while it was waiting on the Cargo
+lock and qualified the edit with the data length expression.
+The test now changes only the paged reader.
+
+The original window branch supplies answers for row, row/ and row/x.
+The middle case holds a present empty suffix at offset four. N11
+fails window_1. The three mutations N4, N7 and N11 are all required
+negative checks in oracle/check.py. The quick tests use the same
+committed inputs and need no Rust tree.
+
+### E. Provider freshness
+
+No fields path appeared in the stale-base ledger. I refreshed all
+eight files from snapshot 007 and updated the directory, join list
+and coverage note. They matched 006 byte for byte. The other 35
+files match their canonical copies, including scene/motion.lsrk.
+oracle/snapshots.py enforces the current snapshot and provider
+inventory. The lead's staged checkout may omit some upstream files.
+In that case the checker requires the committed digest and records
+which upstream comparisons could not run.
+
+### F. Verification scope
+
+The update 7 checker reads Laser's version 2 report and requires
+a complete entry for the requested file. A missing entry or a test
+that did not run cannot count as a refused mutation. I repeated
+the sweeps for controls, effects, projection and sites. The five
+other implementations retained their update 6 samples because
+their K, selected inputs and tests were unchanged. See the per-file
+pins and the controls in REPORT.md.
+
+The audit did not exercise a multi-gigabyte document. The capacity
+probe and the limitation for an indivisible Markdown block remain
+in BLOCKERS.md. No unlimited input claim or rung 3 claim is made.
+
+---
+
+## Review of 7ed7c602af on 15 December 2026
+
+The reviewer reproduced the four rung 2 rows, found no differing test
+input and rejected all 13 sampled mutations. Findings 2 and 3 concerned
+inferred limits. I checked the limits separately and kept the four
+confirmed coverage rows. See REPORT.md for the new measurements and
+the remaining limits. The sections below the six responses describe
+earlier versions of the adapter.
+
+### 1. Private copy of the Markdown reader
+
+I refreshed entry.lsrk and included stream.lsrk in the standalone
+assembly. All 21 private Markdown files compare byte for byte with
+their providers at b6a8643bd7. The fields path uses the pieces reader
+(op 7). The new op 3 branch has its dependency in both joins.
+The snapshot check matches base 006 on every file. The stale-base
+ledger named no fields files.
+
+### 2. Input lengths
+
+The minimal repro in BLOCKERS.md verifies both sides of the u32
+slice limit with the update 6 native binding. The following changes
+reduce the places where that limit is visible.
+
+* The XST reader passes SHA-256 state from page to page. K uses wide
+  offsets for record framing, slot selection and lookup. Each path
+  has a u32 length in the file. Header and suffix are separate loans.
+  The frame test accepts 4,294,967,332 bytes and fails one byte short
+  with a maximum-length path. It tests the length computation without
+  constructing that record. The generated comparison sends the same
+  inputs to Rust, the short reader and the paged reader.
+* K sorts bounded runs and merges pages with stable ties. The adapter
+  uses at most 1,048,576 rows per input loan. The generator also uses
+  tiny pages and compares the full sequence with the Rust result.
+* K classifies long literal and bold words and identifies independent
+  paragraphs. The comparison covers the five large documents, five
+  forced window cases and 39,304 triples of paragraph fragments.
+  A full block that cannot be split still has to fit the upstream
+  reader's u32 word storage. This part of finding 2 remains open.
+  The comparison does not establish equivalence for arbitrarily
+  large documents or failed allocations.
+
+### 3. Last merge in the partition fallback
+
+I removed the depth-based success return. The loop explicitly finishes
+when the last row has consumed all runs. The former return followed the
+merge for bit 31. A nonfinal row can only consume consecutive set bits
+starting at bit zero. Reaching bit 31 with that bit set would require
+index 0xffffffff, outside any u32-length slice. On the final row,
+subtracting the last set bit leaves split zero. I found no input on
+which the old guard cut a merge short.
+
+test_ce_fields_binary_partition checks key and rank partitions for
+each length from 1 to 33. The publication recheck denies the first
+temporary row to exercise the fallback and catches both seeded edits
+of its rank decision. No multi-billion-row run was allocated.
+
+### 4. Adapter output use and Keyed
+
+The navigation overlay now stores IDs and keys in flat columns.
+The K functions in publication_helpers.lsrk search and edit them.
+Rust maintains the external reference types at the slots selected
+by K. The navigation probe checks insertion, replacement, bucket
+counts, removal and external edits. The shared scene payload
+maps are separate and remain Rust-owned.
+
+The default and native checks perturb the actual K result after a
+successful call for editor flags, removal order, Markdown output and
+fault text. Each comparison must fail. A second control calls K and
+returns the stock answer. Traces and equality then pass but the
+required sensitivity to the perturbation disappears. See
+discard_rejected in both JSON files. This covers the four named
+outputs. A return trace alone still cannot establish output use
+elsewhere. The worker, library and native checks each require every
+observed binding name and reject removing each one separately.
+
+### 5. Sorting time
+
+K now detects ordered and strictly reversed inputs, then uses stable
+byte passes for mixed data. Temporary allocation failure selects the
+bounded-stack partition code. The 100,000-row mixed sample took
+6.91 ms in K and 27.13 ms in Rust on this shared host. The generator
+compares every pair, including tied unknown tables. See scaling in
+evidence.json and the space costs in research.md.
+
+### 6. Evidence
+
+I ran the complete check on compiler 335a4d45 and reran the affected
+groups after adding tests. The full engine command still fails for
+the stock fixture and the four separate oracle tests still need Lake.
+See REPORT.md for the successes, failures and negative controls.
+The three-arm and Wasm replays require the deliberately seeded faults
+to fail tests. The nine fresh kmutate sweeps and their retests are
+under oracle/mutations. The first pass rejected 346 of 360 changes.
+The 14 survivors produced 15 column replays. Ten failed, including
+the first comparison with 128 on Markdown line 70 and the alphabet
+guard on line 71. The second comparison with 128 on line 70 is
+redundant given that alphabet guard. The five equivalent positions
+are documented in mutation-survivors.tsv along with the older sides
+example. The recheck now matches each exception by column as well
+as by file and line.
+
+I checked the nine implementation files for the update 4 forms.
+There is no match-arm break, negation of an unsigned variable or
+direct byte-literal length read. The Markdown error test reads
+MD_ERR before calling md_flatten and has a test that checks the
+unchanged arena cursor on that path. The pinned compiler accepted
+the field accesses and call results on both targets.
+
+---
+
 ## Second review at 3b5476346
 
 ### A. Markdown workspace overflow
@@ -161,11 +379,9 @@ all three site mutations and all five projection mutations.
 The two remaining changes are equivalent for the reasons in
 mutation-survivors.tsv. The first keyboard loop cannot start a step
 at the end of the chord. Rendering a node ID always emits at least one
-digit or reports failure. The archived TSV files and column replays
-are in oracle/mutations. Under compiler 9d7587d8 the updated Markdown
-file rejected all 40 new trials. The eight unchanged implementations
-retain their original samples. I reran all 18 candidate positions
-under both 9d7587d8 and 91ed8193. Only the two equivalents remain.
+digit or reports failure. The earlier samples are available in the branch history. Under compiler 9d7587d8 the updated Markdown
+file rejected all 40 new trials. That run retained the original samples from the other eight files. I reran all 18 candidate positions
+under both 9d7587d8 and 91ed8193. Only those two equivalents remained in the earlier sweep.
 
 ## Ownership and scope
 

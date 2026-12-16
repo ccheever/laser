@@ -1,67 +1,85 @@
 file	line	class	was	became	result	seconds	source
-archive/parts.lsrk	5	1	==	!=	refused	4	if usage==3: return component==10 or component==4
-archive/parts.lsrk	6	1	==	!=	refused	4	if usage==4: return component==1 or component==2
-archive/parts.lsrk	7	1	==	!=	refused	4	if usage==5: return component==6
-archive/parts.lsrk	14	1	or	and	refused	5	if usage>6 or ids.len<2: return 255
-archive/parts.lsrk	33	1	and	or	refused	5	if name.len==8 and name.eq_at(0,b"web-bake"): return 0
-archive/parts.lsrk	39	1	observed	false	refused	5	if observed: return 3
-archive/layout.lsrk	19	1	not ((c>=48 and c<=57) or (c>=97 and c<=102))	true	refused	4	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
-archive/layout.lsrk	19	1	and	or	refused	4	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
-archive/layout.lsrk	37	1	s.len==2 and s.eq_at(0,b"..")	false	refused	4	if s.len==2 and s.eq_at(0,b".."): return false
-archive/layout.lsrk	61	1	xtc_target(target)==3	true	refused	4	if xtc_target(target)==3:
-archive/layout.lsrk	72	1	==	!=	refused	4	if component==8: return xtc_archive_literal(id: component,s: b"android/manifest.json",edit dst:)
-archive/layout.lsrk	75	1	component==11	false	refused	4	if component==11: return xtc_archive_literal(id: component,s: b"symbols/manifest.json",edit dst:)
-archive/size.lsrk	5	1	<=	<	refused	4	if pos+text.len<=dst.len:
-archive/size.lsrk	5	1	pos+text.len<=dst.len	false	refused	4	if pos+text.len<=dst.len:
-archive/size.lsrk	22	1	size<=limit	false	refused	4	if size<=limit:
-archive/size.lsrk	22	1	size<=limit	true	refused	4	if size<=limit:
-archive/size.lsrk	23	1	gzip	true	refused	3	if gzip: return 0
-archive/size.lsrk	26	1	gzip	false	refused	4	if gzip: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"gzip archive is ")
-archive/windows.lsrk	21	1	true	false	refused	3	if xtc_archive_reserved(data.tail(at).take(i)): return true
+archive/parts.lsrk	5	1	==	!=	refused	5	if usage==3: return component==10 or component==4
+archive/parts.lsrk	6	1	==	!=	refused	5	if usage==4: return component==1 or component==2
+archive/parts.lsrk	7	1	==	!=	refused	5	if usage==5: return component==6
+archive/parts.lsrk	14	1	or	and	refused	7	if usage>6 or ids.len<2: return 255
+archive/parts.lsrk	33	1	and	or	refused	7	if name.len==8 and name.eq_at(0,b"web-bake"): return 0
+archive/parts.lsrk	39	1	observed	false	refused	7	if observed: return 3
+archive/layout.lsrk	19	1	not ((c>=48 and c<=57) or (c>=97 and c<=102))	true	refused	5	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+archive/layout.lsrk	19	1	and	or	refused	5	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+archive/layout.lsrk	37	1	s.len==2 and s.eq_at(0,b"..")	false	refused	5	if s.len==2 and s.eq_at(0,b".."): return false
+archive/layout.lsrk	61	1	xtc_target(target)==3	true	refused	6	if xtc_target(target)==3:
+archive/layout.lsrk	72	1	==	!=	refused	6	if component==8: return xtc_archive_literal(id: component,s: b"android/manifest.json",edit dst:)
+archive/layout.lsrk	75	1	component==11	false	refused	6	if component==11: return xtc_archive_literal(id: component,s: b"symbols/manifest.json",edit dst:)
+archive/size.lsrk	5	1	<=	<	refused	6	if pos+text.len<=dst.len:
+archive/size.lsrk	5	1	pos+text.len<=dst.len	false	refused	6	if pos+text.len<=dst.len:
+archive/size.lsrk	22	1	size<=limit	false	refused	6	if size<=limit:
+archive/size.lsrk	22	1	size<=limit	true	refused	6	if size<=limit:
+archive/size.lsrk	23	1	gzip	true	refused	6	if gzip: return 0
+archive/size.lsrk	26	1	gzip	false	refused	6	if gzip: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"gzip archive is ")
+archive/windows.lsrk	21	1	true	false	refused	6	if xtc_archive_reserved(data.tail(at).take(i)): return true
 archive/windows.lsrk	37	1	<	<=	refused	0	for i in 0..<ends.len:
-archive/windows.lsrk	39	1	>	>=	refused	3	if end<first or end>names.len: return 255
-archive/windows.lsrk	39	1	end<first or end>names.len	false	refused	2	if end<first or end>names.len: return 255
-archive/windows.lsrk	60	1	xtc_archive_shadow(data: upper,at:,length: n,edit slots:)	false	refused	3	if xtc_archive_shadow(data: upper,at:,length: n,edit slots:):
-archive/windows.lsrk	61	1	not	(removed)	refused	3	if not clash or base_compare(a: upper.tail(at).take(n),b: upper.tail(result[0]).take(result[1]-result[0]))<0:
-archive/manifest.lsrk	11	1	check_host and h>=4	false	refused	4	if check_host and h>=4:
-archive/manifest.lsrk	17	1	<	<=	refused	3	if check_host and t<4 and t!=h:
-archive/manifest.lsrk	42	1	name.len==rlib.len and name.eq_at(0,rlib)	false	refused	3	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
-archive/manifest.lsrk	42	1	true	false	refused	3	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
-archive/manifest.lsrk	44	1	==	!=	refused	3	return found and plan and start==names.len
-archive/manifest.lsrk	50	1	and	or	refused	3	if component!=0 and sizes.len!=0: return false
-archive/participant.lsrk	12	1	tag==1	true	refused	3	if tag==1: n=xtc_archive_put(edit dst:,pos: 0,text: b"fetch only the parts required by this operation")
-archive/participant.lsrk	30	1	job.len<12 or usage>6 or dst.len<80	true	refused	3	if job.len<12 or usage>6 or dst.len<80: return 255
-archive/participant.lsrk	35	1	count!=n	false	refused	4	if count!=n: return xtc_parts_end(edit job:,tag: 1,name: b"",edit dst:)
-archive/participant.lsrk	50	1	==	!=	refused	3	if op==1:
-archive/participant.lsrk	65	1	count==0	false	refused	4	if count==0: return xtc_parts_next(edit job:,op: 4)
-archive/participant.lsrk	68	1	reply[2]==0	false	refused	4	if reply[2]==0: return xtc_parts_end(edit job:,tag: 3,name:,edit dst:)
-archive/bootstrap.lsrk	34	1	xtc_boot_is(args:,ends:,i:,s: b"--json")	false	refused	4	if xtc_boot_is(args:,ends:,i:,s: b"--json"): bit=4
-archive/bootstrap.lsrk	66	1	and	or	refused	4	if n==1 and xtc_boot_is(args:,ends:,i: 0,s: b"target"): return 1
-archive/bootstrap.lsrk	78	1	xtc_boot_is(args:,ends:,i: 0,s: b"--releases")	true	refused	0	if xtc_boot_is(args:,ends:,i: 0,s: b"--releases"):
-archive/bootstrap.lsrk	82	1	==	!=	refused	4	if n==3 and xtc_boot_is(args:,ends:,i: 0,s: b"trust-root"):
-archive/bootstrap.lsrk	96	1	xtc_boot_is(args:,ends:,i:,s: b"--airgapped-origin")	true	refused	4	if xtc_boot_is(args:,ends:,i:,s: b"--airgapped-origin"): bit=1
-archive/bootstrap.lsrk	98	1	or	and	refused	4	if bit==0 or (flags&bit)!=0:
-archive/pin.lsrk	8	1	false	true	refused	5	var valid=false
-archive/pin.lsrk	13	1	or	and	refused	4	if mid<pos or mid>end or end>data.len or strings[i]>1: return 255
-archive/pin.lsrk	13	1	mid<pos or mid>end or end>data.len or strings[i]>1	false	refused	1	if mid<pos or mid>end or end>data.len or strings[i]>1: return 255
-archive/pin.lsrk	16	1	==	!=	refused	4	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
-archive/pin.lsrk	16	1	strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:")	true	refused	5	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
-archive/pin.lsrk	21	1	not valid	true	refused	4	if not valid:
+archive/windows.lsrk	39	1	>	>=	refused	6	if end<first or end>names.len: return 255
+archive/windows.lsrk	39	1	end<first or end>names.len	false	refused	6	if end<first or end>names.len: return 255
+archive/windows.lsrk	60	1	xtc_archive_shadow(data: upper,at:,length: n,edit slots:)	false	refused	6	if xtc_archive_shadow(data: upper,at:,length: n,edit slots:):
+archive/windows.lsrk	61	1	not	(removed)	refused	7	if not clash or base_compare(a: upper.tail(at).take(n),b: upper.tail(result[0]).take(result[1]-result[0]))<0:
+archive/manifest.lsrk	11	1	check_host and h>=4	false	refused	6	if check_host and h>=4:
+archive/manifest.lsrk	17	1	<	<=	refused	6	if check_host and t<4 and t!=h:
+archive/manifest.lsrk	42	1	name.len==rlib.len and name.eq_at(0,rlib)	false	refused	6	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
+archive/manifest.lsrk	42	1	true	false	refused	6	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
+archive/manifest.lsrk	44	1	==	!=	refused	6	return found and plan and start==names.len
+archive/manifest.lsrk	50	1	and	or	refused	7	if component!=0 and sizes.len!=0: return false
+archive/participant.lsrk	12	1	tag==1	true	refused	6	if tag==1: n=xtc_archive_put(edit dst:,pos: 0,text: b"fetch only the parts required by this operation")
+archive/participant.lsrk	30	1	job.len<12 or usage>6 or dst.len<80	true	refused	5	if job.len<12 or usage>6 or dst.len<80: return 255
+archive/participant.lsrk	35	1	count!=n	false	refused	6	if count!=n: return xtc_parts_end(edit job:,tag: 1,name: b"",edit dst:)
+archive/participant.lsrk	50	1	==	!=	refused	6	if op==1:
+archive/participant.lsrk	65	1	count==0	false	refused	7	if count==0: return xtc_parts_next(edit job:,op: 4)
+archive/participant.lsrk	68	1	reply[2]==0	false	refused	7	if reply[2]==0: return xtc_parts_end(edit job:,tag: 3,name:,edit dst:)
+archive/bootstrap.lsrk	34	1	xtc_boot_is(args:,ends:,i:,s: b"--json")	false	refused	7	if xtc_boot_is(args:,ends:,i:,s: b"--json"): bit=4
+archive/bootstrap.lsrk	66	1	and	or	refused	7	if n==1 and xtc_boot_is(args:,ends:,i: 0,s: b"target"): return 1
+archive/bootstrap.lsrk	78	1	xtc_boot_is(args:,ends:,i: 0,s: b"--releases")	true	refused	7	if xtc_boot_is(args:,ends:,i: 0,s: b"--releases"):
+archive/bootstrap.lsrk	82	1	==	!=	refused	6	if n==3 and xtc_boot_is(args:,ends:,i: 0,s: b"trust-root"):
+archive/bootstrap.lsrk	96	1	xtc_boot_is(args:,ends:,i:,s: b"--airgapped-origin")	true	refused	6	if xtc_boot_is(args:,ends:,i:,s: b"--airgapped-origin"): bit=1
+archive/bootstrap.lsrk	98	1	or	and	refused	6	if bit==0 or (flags&bit)!=0:
+archive/pin.lsrk	8	1	false	true	refused	7	var valid=false
+archive/pin.lsrk	13	1	or	and	refused	7	if mid<pos or mid>end or end>data.len or strings[i]>1: return 255
+archive/pin.lsrk	13	1	mid<pos or mid>end or end>data.len or strings[i]>1	false	refused	6	if mid<pos or mid>end or end>data.len or strings[i]>1: return 255
+archive/pin.lsrk	16	1	==	!=	refused	7	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
+archive/pin.lsrk	16	1	strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:")	true	refused	7	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
+archive/pin.lsrk	21	1	not valid	true	refused	7	if not valid:
 archive/unpack.lsrk	48	1	op==0 or op>9	false	refused	6	if op==0 or op>9: return 255
-archive/unpack.lsrk	51	1	==	!=	refused	5	if reply[1]==0: return xtc_unpack_end(edit job:,tag: 9,edit reason:)
-archive/unpack.lsrk	53	1	data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024))	false	refused	4	if data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024)):
+archive/unpack.lsrk	51	1	==	!=	refused	6	if reply[1]==0: return xtc_unpack_end(edit job:,tag: 9,edit reason:)
+archive/unpack.lsrk	53	1	data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024))	false	refused	6	if data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024)):
 archive/unpack.lsrk	61	1	reply[2]!=420 and reply[2]!=493	true	refused	6	if reply[2]!=420 and reply[2]!=493: return xtc_unpack_end(edit job:,tag: 4,edit reason:)
 archive/unpack.lsrk	65	1	op==4	true	refused	6	if op==4:
-archive/unpack.lsrk	83	1	not	(removed)	refused	5	if reply[2]==0 or not xtc_archive_safe(name) or (name.len==14 and name.eq_at(0,b".complete.json")):
+archive/unpack.lsrk	83	1	not	(removed)	refused	6	if reply[2]==0 or not xtc_archive_safe(name) or (name.len==14 and name.eq_at(0,b".complete.json")):
 archive/ustar.lsrk	16	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 100,width: 8,value: mode): return false
 archive/ustar.lsrk	17	1	not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0)	false	refused	6	if not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0): return false
 archive/ustar.lsrk	19	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 124,width: 12,value: size): return false
-archive/ustar.lsrk	37	1	name.len<=100	false	refused	7	if name.len<=100: return 0
+archive/ustar.lsrk	37	1	name.len<=100	false	refused	6	if name.len<=100: return 0
 archive/ustar.lsrk	49	1	>=	>	SURVIVED	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
 archive/ustar.lsrk	49	1	==	!=	refused	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
 archive/wire.lsrk	27	1	>	>=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
 archive/wire.lsrk	27	1	<	<=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
 archive/wire.lsrk	28	1	i!=0	true	refused	6	if i!=0: p=xtc_put(edit dst:,at: p,s: b",")
 archive/wire.lsrk	51	1	or	and	refused	6	if component>=12 or items.len%4!=0 or parts.len%4!=0: return 0
-archive/wire.lsrk	63	1	p==0	true	refused	5	if p==0: return 0
+archive/wire.lsrk	63	1	p==0	true	refused	6	if p==0: return 0
 archive/wire.lsrk	67	1	or	and	SURVIVED	6	if n==0 or n>16: return 0
+archive/retention.lsrk	5	1	or	and	refused	6	if not integer or keep<1: return -1
+archive/retention.lsrk	5	1	not integer or keep<1	true	refused	6	if not integer or keep<1: return -1
+archive/retention.lsrk	6	1	keep<as_i64(rows)	true	refused	6	if keep<as_i64(rows): return keep
+archive/retention.lsrk	14	1	!=	==	refused	6	if hashes.len%64!=0: return 2
+archive/retention.lsrk	17	1	hashes.eq_at(i*64,name.take(64))	true	refused	6	if hashes.eq_at(i*64,name.take(64)): return 1
+archive/retention.lsrk	17	1	hashes.eq_at(i*64,name.take(64))	false	refused	6	if hashes.eq_at(i*64,name.take(64)): return 1
+archive/gzip.lsrk	9	1	<	<=	refused	6	if s.len<10: return 1
+archive/gzip.lsrk	22	1	<	<=	refused	6	while p<s.len and s[p]!=0:
+archive/gzip.lsrk	75	1	true	false	refused	6	while true:
+archive/gzip.lsrk	87	1	err==1	true	refused	6	if err==1: return 5
+archive/gzip.lsrk	102	1	job.len!=3 or bound==0 or bound>0xffffffff	false	refused	6	if job.len!=3 or bound==0 or bound>0xffffffff: return 255
+archive/gzip.lsrk	130	1	checksum!=src.read_u32_le(tail) or n!=src.read_u32_le(tail+4)	false	refused	6	if checksum!=src.read_u32_le(tail) or n!=src.read_u32_le(tail+4): return 4
+archive/part_index.lsrk	15	1	<	<=	refused	0	for i in 0..<ends.len:
+archive/part_index.lsrk	17	1	end<start or end>keys.len	true	refused	5	if end<start or end>keys.len: return 0xffffffff
+archive/part_index.lsrk	19	1	or	and	refused	6	if key_id==0 or key_id>=12: return 0xffffffff
+archive/part_index.lsrk	19	1	==	!=	refused	6	if key_id==0 or key_id>=12: return 0xffffffff
+archive/part_index.lsrk	24	1	wanted==0 or wanted>=12	true	refused	6	if wanted==0 or wanted>=12: return 0
+archive/part_index.lsrk	24	1	wanted==0 or wanted>=12	false	refused	6	if wanted==0 or wanted>=12: return 0

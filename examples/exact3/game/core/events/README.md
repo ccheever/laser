@@ -3,8 +3,12 @@
 The interface follows the [core plan](../PLAN.md). See [coverage](coverage.csv) for implemented scope. Use
 `RUST_TREE=... ./check.sh` with the Laser and Cargo environment from
 [PORTING](../../../PORTING.md). Use `./check.sh build` without Rust or
-`./check.sh bench` for paired timing. The full check includes the five
-default kmutate samples. Run just those with `./check.sh mutations`.
+`./check.sh bench` for paired timing. The full check reruns the default
+40-fault kmutate sample of all 13 K files (`./check.sh mutations` runs
+just those) and requires the committed tables of every possible fault
+in [oracle/mutations/full](oracle/mutations/full) to match the current
+sources, with survivors exactly [the ledger](mutation-survivors.tsv).
+See [the audit response](AUDIT-RESPONSE.md).
 
 | Rust | K | Owner |
 |---|---|---|
@@ -84,7 +88,8 @@ decoded arguments. An argument change receives its rank from K.
 The packed event store indexes the same immutable bytes with
 generation-checked handles. A batch reset invalidates all handles.
 The test adapter transfers whole frames and keeps the original Rust
-containers between calls. It does not expose a Rust Vec as K memory.
+containers between calls, except contact anchors: their two Vecs hold
+K's own row records and are lent to K as row slices.
 
 ## Ownership at the adapter
 
@@ -93,6 +98,14 @@ containers between calls. It does not expose a Rust Vec as K memory.
   It selects indices for queued arguments, content and typed commands.
   The adapter transports caller types, iterators, debug field formatting,
   source locations and Data diagnostics.
+* Contact anchors are rows of two K records, `GcEventsAnchorRow` and
+  `GcEventsHeldRow`. `Anchors` keeps a Vec of each between calls and
+  lends them. K reads them from a save's tail or a frame, writes them
+  back in either form, finds a primary anchor and (by binary search) a
+  slot's, admits a contact in place into one spare row, and writes each
+  row's Debug text. The adapter wraps each row in a transparent type
+  whose constructor and Debug match the Rust declarations, converts a
+  Pointer into a sample row and builds a DecodeError from K's status.
 * K accepts an explicit move edit against an immutable frame. It checks
   the event and index and writes a new frame into detached space. The
   adapter uses this operation to drop superseded moves. Rust still lets
@@ -123,8 +136,10 @@ is confined to InputKind tag operations. The adapter checks Rust test
 sources against the reference. See [the receipt](evidence.json) for pins,
 host, vector digests, test totals and mutation names.
 
-The oracle and benchmark drivers contain 1,939 lines including 331
-committed K vector lines. The adapter has 959 lines and check.sh has 69.
-These counts exclude tabular data and generated bindings. None contributes
-to ported coverage. The kmutate results are under [mutations](oracle/mutations).
-Each accepted change must match [the ledger](mutation-survivors.tsv).
+The oracle, generators and benchmark drivers contain 2,683 lines of
+Python, shell, Rust and JavaScript, and 1,430 lines of hand-written K
+tests and table drivers. The adapter has 1,102 lines and check.sh has 79.
+These counts exclude generated tables (`vectors`, `admissions`,
+`pending_cases` and the four `*corpus.lsrk` files) and bindings. None
+contributes to ported coverage. Each generated table is regenerated from
+the pinned Rust by the check and must equal the committed file.

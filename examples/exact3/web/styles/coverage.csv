@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,Lowering facts borrowed and motion grammar vendored
-web/src/option_color.rs,112,src,partial,1,option_color.lsrk escape.lsrk,Audit F5 pending for Return fallthrough coverage. Forward edges and restored slot proof using vendored plan decoder
-web/src/styles.rs,945,src,partial,1,escape.lsrk registry.lsrk styles.lsrk layout.lsrk projection.lsrk lengths.lsrk validation.lsrk requests.lsrk families.lsrk,Audit F1-F4 and F6 pending for CSS token boundaries and escape limit. K requests and completions for typed values and census projection. Runtime names and the css_sheet constant table both come from K. External mode and kernel CSS services provided by Rust in linked suites
+web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,K sorts borrowed name spans and selects rules in source order. Lowering facts borrowed and motion grammar vendored
+web/src/option_color.rs,112,src,complete,2,option_color.lsrk escape.lsrk,Vendored plan decoder. Forward edges and restored slot proof. Jump past Return and no fallthrough tested against Rust and targeted edit
+web/src/styles.rs,945,src,complete,2,escape.lsrk registry.lsrk styles.lsrk layout.lsrk projection.lsrk lengths.lsrk validation.lsrk requests.lsrk families.lsrk,K reads CSS tokens and formats stack diagnostics and issues projection requests. Runtime names and css_sheet constant table from K. Linked Rust host provides plan and asset lookup plus kernel CSS and mode and height-drag dependency calls
 web/src/styles_tests.rs,777,test,replayed,1,registry.lsrk styles.lsrk escape.lsrk,All eight including ignored. Browser fixture SHA matches stock. Anchor and seed text exercised separately
 web/tests/dimensions.rs,1494,test,replayed,1,lengths.lsrk layout.lsrk styles.lsrk,All 14 root cases through publisher. One fails with the same digest map as stock
 web/tests/dimensions/regressions.rs,183,test,replayed,1,lengths.lsrk layout.lsrk styles.lsrk,Six cases through publisher. One fails with the same digest map as stock

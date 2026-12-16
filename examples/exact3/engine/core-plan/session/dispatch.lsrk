@@ -1,5 +1,38 @@
-fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_send_registered(edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op>=123 and op<=125:
+		if not s.mounted: return 8
+		return cp_session_setting_step(edit saved: settings, op:, rows: args, edit msg:)
+	return cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+
+fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op>=120 and op<=122:
+		if not s.mounted: return 8
+		if not s.pooled and (rows.len!=s.modal_end or s.drain_end!=0): return 8
+		if op==120:
+			return cp_session_queue_values(edit s:, edit rows:, edit slots: value_slots, edit cells: value_cells, data: key, sizes: args, edit msg:)
+		if op==122:
+			if not cp_session_release_values(queue: walk, n: s.drain_end, edit slots: value_slots, cells: value_cells): return 8
+			let mark=walk.len
+			let dropped=cp_session_publish_drain(edit meta: s, edit drained: walk, mark:)
+			return 0
+		if msg.len<2 or msg[0]>2: return 8
+		if msg[0]==1:
+			return cp_session_command_view(rows: walk, first: 0, n: s.drain_end, names: false, slots: value_slots, cells: value_cells, edit msg:)
+		let names=msg[0]==2
+		return cp_session_command_view(rows:, first: s.modal_end, n: rows.len, names:, slots: value_slots, cells: value_cells, edit msg:)
+	if s.pooled and ((op>=11 and op<=14) or op==29 or op==47): return 8
+	if op==119:
+		if not s.mounted: return 8
+		return cp_session_get_payload(roots:, slots: value_slots, cells: value_cells, edit msg:)
+	if op==117:
+		if not s.mounted: return 8
+		return cp_session_prefix(roots:, edit msg:)
+	if op>=113 and op<=115: return cp_session_active(edit s:, edit roots:, op:, edit msg:)
+	if op>=103 and op<=108:
+		return cp_session_agenda(edit s:, edit items: walk, op:, ids: args, edit msg:)
+	if s.agenda!=0 and (op==3 or op==5 or op==61 or op==62 or op==69): return 8
 	if op==94:
 		if not s.mounted: return 8
 		return cp_session_overrides(roots:, edit msg:)
@@ -40,7 +73,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 		return cp_session_canonical_data(bytes: key, facts: args, edit msg:)
 	if op==61 or op==62 or op==69:
 		if not s.ready: return 8
-		return cp_session_scene(edit walk:, bottom: s.anchor_end, op:, text: key, children: args, edit msg:)
+		return cp_session_scene(edit walk:, bottom: cp_table_end(s:), op:, text: key, children: args, edit msg:)
 	if op==60:
 		if not s.ready or not s.mounted: return 8
 		return cp_session_canonical_routes(text: key, facts: args, edit msg:)
@@ -54,9 +87,11 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 		if msg.len==0 or not s.ready: return 8
 		return cp_session_journal_words(s:, rows:, edit msg:)
 	if op==48:
+		if s.pooled and s.drain_end!=0: return 8
 		if msg.len==0 or not s.ready: return 8
 		let mode=msg[0]
-		return cp_session_ordered_drain(edit rows:, edit drained:, first: s.modal_end, query: key, mode:, answers: args, order: true, edit msg:)
+		let first=s.modal_end
+		return cp_session_ordered_drain(edit meta: s, edit rows:, edit drained: walk, first:, query: key, mode:, answers: args, order: true, edit msg:)
 	if msg.len!=10: return 8
 	if op==0:
 		if s.ready: return 8
@@ -115,10 +150,12 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 			row.last_pc=0xffffffffffffffff
 			roots[i]=row
 		return 0
-	if (op>=30 and op<=32) or (op>=39 and op<=41):
+	if (op>=30 and op<=32) or (op>=39 and op<=41) or op==116 or op==118:
 		if not s.mounted:
 			msg[0]=0
 			return 0
+		if op==30 or op==32 or op==116 or op==118:
+			return cp_session_set_payload(edit roots:, edit slots: value_slots, edit cells: value_cells, op:, key:, edit msg:)
 		return cp_session_direct(edit roots:, op:, edit msg:)
 	if op>=20 and op<=25 and roots.len>0 and roots.at(0).sparse: return 8
 	if op==47:
@@ -128,7 +165,8 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 		if msg[0]==1: at=rows.len
 		return cp_session_enqueue(edit rows:, at:, names: key, batch: args)
 	if op==29:
-		return cp_session_drain_answers(edit rows:, edit drained:, first: s.modal_end, answers: args, edit msg:)
+		let first=s.modal_end
+		return cp_session_drain_answers(edit meta: s, edit rows:, edit drained: walk, first:, answers: args, edit msg:)
 	if op==27:
 		if not s.mounted: return 0
 		return cp_session_replace_frames(edit s:, edit rows:, keys: key, args:)
@@ -180,9 +218,10 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit drained: A
 		if msg[0]>2 or msg[1]>0xffffffff: return 8
 		let mode=as_u32(msg[0])
 		let arity=as_u32(msg[1])
-		return cp_session_drain(edit rows:, edit drained:, first: s.modal_end, key:, mode:, arity:, edit msg:)
+		let first=s.modal_end
+		return cp_session_drain(edit meta: s, edit rows:, edit drained: walk, first:, key:, mode:, arity:, edit msg:)
 	if op==13: return cp_session_read(rows: rows, first: s.modal_end, end: rows.len, edit msg:)
-	if op==14: return cp_session_read(rows: drained, first: 0, end: drained.len, edit msg:)
+	if op==14: return cp_session_read(rows: walk, first: 0, end: s.drain_end, edit msg:)
 	if op==15:
 		if msg[0]!=0 or msg[1]!=0 or (s.mounted and msg[2]!=0): msg[0]=1
 		else: msg[0]=0

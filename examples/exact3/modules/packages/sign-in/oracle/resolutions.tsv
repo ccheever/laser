@@ -1,0 +1,3 @@
+file	line	was	became	resolution
+lib.lsrk	20	<	<=	mutation-survivors.tsv
+wire.lsrk	81	false	true	mutation-survivors.tsv

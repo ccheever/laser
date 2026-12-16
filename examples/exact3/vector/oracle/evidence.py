@@ -20,7 +20,7 @@ evidence={'crate':crate,'exact3_pin':os.environ['EXACT3_PIN'],
  'host':platform.platform(),'command':'bash check.sh',
  'rungs':{
  '1':{'commands':['laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],'sites':sites},
- '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','cargo build --locked --offline --lib -p exact-vector -p contract -p serde_json (oracle/plans.sh)','rustc oracle/plans.rs and run plans','rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)'],
+ '2':{'commands':['cargo build --offline --locked --release -p exact-'+crate,'rustc oracle/vectors.rs and run harvest','cargo build --locked --offline --lib -p exact-vector -p contract -p serde_json -p exact-core-engine --features exact-core-engine/development (oracle/plans.sh)','rustc oracle/plans.rs and run plans','rustc oracle/boundaries.rs and run boundaries (cargo metadata --offline)','laser test --target=native64','node (Wasm test exports)','rustc oracle/check.rs and run check','laser test mutant.lsrk --target=native64 (original family, mutant, full suite on survival)'],
  'vectors':counts,'vectors_sha256':hashlib.sha256(ref).hexdigest(),'three_arm_tests':n,'wasm_tests':int((work/'wasm.log').read_text().split()[0]),'native_differential':(work/'diff.log').read_text().splitlines(),'mutations_refused':refused},
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
@@ -39,7 +39,7 @@ for line in (work/'math.log').read_text().splitlines():
 assert math
 evidence['platform_comparison']={'reference':'libm 0.2.16','platform':platform.platform(),'operations':math}
 evidence['rungs']['2']['commands'].insert(0,'python3 oracle/workspace.py reference '+crate)
-integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
+integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (ordered binding and region maps, geometry tables, limits, plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
  integration['commands'].append('cargo test --offline --locked --config profile.test.package.\"*\".opt-level=0 -p '+package+' (oracle/adapter/run.sh)')
@@ -51,8 +51,11 @@ assert 'port_probe::compare_line_coordinates ... ok' in (work/'exact-vector.inte
 integration['supplemental_in_passed']=['lower::port_probe::compare_original','lower::port_probe::compare_line_coordinates']
 integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
 integration['bypass_faults']=json.loads((work/'trace.json').read_text())
+tests=(work/('exact-'+crate+'.integration')).read_text()
+integration['contract_in_passed']=re.findall(r'^test (\S*port_contract::\S+) \.\.\. ok$',tests,re.M)
+assert integration['contract_in_passed']
 integration['original_passed']=dict(integration['passed'])
-integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])
+integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])+len(integration['contract_in_passed'])
 integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

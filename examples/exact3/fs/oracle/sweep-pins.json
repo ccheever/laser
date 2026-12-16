@@ -1,0 +1,62 @@
+{
+  "app_fs.lsrk": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "b6f2c96e91d138d30481f759583c6677a5bf99e05e1d0eaf9eb8fc30fcc5ec5b"
+  },
+  "app_fs_create.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "060cc6ddf71bf5cfc76fe5f09edb8e03d9a6b7304fe4cf137fa36b756fb73042"
+  },
+  "app_fs_publish.lsrk": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "47b47a1c4545cd97412de8e9ed5e3aa870889ae1d23bf4dddb5bb4cd07da9fc8"
+  },
+  "app_fs_unix.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "385fff32acb94761a4df84c2e9786ef8ffe3da2af1ff66e7349a96e2bea87c82"
+  },
+  "documents.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "16689464e1f53f2386195b7aa38461efad437f9f316f0c2483dab328f971d713"
+  },
+  "fs.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "1a57465f1a4e5a5215de5dcb1330757db32a5ea4982d8d2a3ce1b670ae6ed6ae"
+  },
+  "fs_more.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "28e1a24d6e17bfd2f49d8f902fffdc800ac2616931892f321b135957e3a7919d"
+  },
+  "fs_roots.lsrk": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "a145c2c0cfbb173ac8461293f93f5e94364e007eacf05a927e53fa8bd8f3efd6"
+  },
+  "lib.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "635c6ed968c96e7ac973795d5c154f4870e34bdcdccbc5bff195cfc4ed21e3f8"
+  },
+  "wide.lsrk": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "d0ea63f0b92dfcea4fb85543a845ac693028d79bc4dfba612288a6bdb414f354"
+  },
+  "windows_path.lsrk": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "sha256": "fb465fd6f637f291b8890b112d73fbc170b0c98f7b38d2ad8aa727d294a6bcec"
+  },
+  "windows/app_fs_windows.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "ca2cb1a3c0b9d90b234619358e0896cf8a13cc26a382b4b59d8a9ed3897baab2"
+  },
+  "windows/fs_known_windows.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "9c869a9fb2275775decb81ff705e82d17ef8362287eb80731e69705ebadcb00b"
+  },
+  "windows/windows_directory.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "fbf2e659db31ac09d0e05c49078bd1912107ab31473332ebe302f3bc56b24899"
+  },
+  "windows/windows_fs.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "b6993419238ee68bfd56c9026de91b042c680ae2805aef71118be08dc647ec58"
+  }
+}

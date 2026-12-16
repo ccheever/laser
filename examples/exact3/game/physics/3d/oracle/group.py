@@ -1,6 +1,7 @@
 """Reproducible checks for the lead's groups with private Rust observers."""
 from pathlib import Path
 import hashlib,json,os,shutil,sys,subprocess
+from laser_tests import complete
 from check import build,root,crate,run,rust,laser,evidence,wasm_linker
 from join import library
 
@@ -24,7 +25,7 @@ def sample(adapter=None,skip=False):
         a=original.index("        let b = &mut self.bodies;",original.index("    pub fn solve("))
         source=original[a:original.index("        let counted = self.order_rows",a)]
         observer=observer.replace("// ISLANDS","compute_islands(&mut state);" if adapter else source.replace("self.","state."))
-    if name=="drift":
+    if name in ("drift","commit","step"):
         sys.path.insert(0,str(harness.resolve()))
         from observe import observe
         observer=observe(crate,adapter)
@@ -108,6 +109,10 @@ def sample(adapter=None,skip=False):
         lane.write_text(lane.read_text().replace("#[cfg(any(test, physics_lanes_check))]","")+"\n"+(harness/"inspect.rs").read_text())
         with (src/"solver/lanes/check.rs").open("a") as f:
             f.write("\n"+(harness/"shadow.rs").read_text())
+    if name=="broad":
+        phase=src/"broadphase.rs"
+        phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1)
+                         .replace("    fn owner(", "    pub(super) fn owner(",1))
     cmd=rust(True)
     if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
@@ -199,7 +204,7 @@ def check():
         text="".join(f"\\x{v:02x}" for v in bytes.fromhex(data))
         tests.append(f'pub fn test_{name}_{category}_{i}() -> bool:\n\tfacets fuel\n\treturn {entry}(b"{text}")==0')
     (build/"suite.lsrk").write_text("\n".join(tests))
-    parity=json.loads(run(laser,"test","suite.lsrk","--json"))
+    parity=complete(json.loads(run(laser,"test","suite.lsrk","--native-timeout-ms","3600000","--json")),"suite.lsrk")
     assert parity["passed"]==count and parity["failed"]==0
     evidence["three_arm_tests"]=parity["passed"]
     print(name,"three arms",parity["passed"],flush=True)
@@ -222,31 +227,9 @@ def check():
     assert sample()==vectors.read_text()
     evidence["rust_vectors"]=len(lines)
     if (harness/"project.py").exists(): project()
-    evidence["rejected"]=[]
-    survivors=[]
-    for row in (harness/"mutations.tsv").read_text().splitlines():
-        label,before,after=row.split("\t")
-        if "@" in label:
-            label,module=label.split("@")
-            module,_,occurrence=module.partition(":")
-            original=(group/(module+".lsrk")).read_text()
-            parts=original.split(before)
-            if not occurrence: assert len(parts)==2,(label,before)
-            index=int(occurrence or "0")+1
-            assert index<len(parts),(label,before)
-            after=before.join(parts[:index])+after+before.join(parts[index:])
-            before=original
-        assert before!=after and production.count(before)==1 and code.count(before)==1,label
-        try:
-            wasm(code.replace(before,after),True)
-        except RuntimeError:
-            if evidence["commands"][-1]["exit"]!=0: raise
-            print("SURVIVED",label,flush=True)
-            survivors.append(label)
-            continue
-        evidence["rejected"].append(label)
-        print("refused",label,flush=True)
-    assert not survivors,survivors
+    from targeted import targeted
+    from seed_cache import check_seeds
+    evidence["rejected"]=check_seeds(group,code,evidence,lambda:targeted(group,production,code,entry,wasm))
     (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": start()

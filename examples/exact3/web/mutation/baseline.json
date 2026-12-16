@@ -1,76 +1,97 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     "rustc --version",
     "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
     "$TMPDIR/harvest",
-    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmutation.a",
-    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmutation.wasm",
+    "rustc --edition=2021 -O $TMPDIR/frames.rs -o $TMPDIR/frames",
+    "$TMPDIR/frames",
+    "rustc --edition=2021 -O $TMPDIR/mount.rs -o $TMPDIR/mount",
+    "$TMPDIR/mount",
+    "$LASER build $TMPDIR/release/webmutation.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmutation.a",
+    "$LASER build $TMPDIR/release/webmutation.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmutation.wasm",
     "rustc --edition=2021 -O $TMPDIR/compare.rs -L $TMPDIR -lstatic=webmutation -o $TMPDIR/compare",
+    "$TMPDIR/compare rust",
+    "$TMPDIR/compare k",
     "$TMPDIR/compare"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "oracle_rows": 12,
+  "frame_rows": 76,
+  "mount": {
+    "test": "seeded_mount_admission_requires_one_template_point",
+    "seeds": 4,
+    "rows": 12
+  },
   "native64": {
-    "approved": 729,
-    "residual": 548
+    "approved": 1886,
+    "residual": 1022
   },
   "wasm32": {
-    "approved": 729,
-    "residual": 548
+    "approved": 1886,
+    "residual": 1022
   },
+  "peak_rss": {
+    "rust": 2670592,
+    "k": 2555904
+  },
+  "workload": "100000 resource and keyed gate strings",
   "pairs": [
     [
-      3293917,
-      3403125,
-      3360625,
+      3811083,
+      4061209,
+      3167458,
       5066512,
       13466660
     ],
     [
-      4493917,
-      6054583,
-      10927875,
+      4437500,
+      3861666,
+      2842500,
       5066512,
       13466660
     ],
     [
-      3864000,
-      4207709,
-      6798625,
+      2834417,
+      45228250,
+      2866958,
       5066512,
       13466660
     ],
     [
-      3210292,
-      12282417,
-      3915000,
+      3625292,
+      7003041,
+      5046834,
       5066512,
       13466660
     ],
     [
-      3156292,
-      4237917,
-      3165792,
+      19240750,
+      3894416,
+      13023583,
       5066512,
       13466660
     ],
     [
-      3309916,
-      4248042,
-      2725583,
+      2884750,
+      3052583,
+      5574542,
       5066512,
       13466660
     ],
     [
-      2723208,
-      4275875,
-      3211084,
+      10513292,
+      31268333,
+      9134167,
       5066512,
       13466660
     ]
   ],
-  "children_maxrss": 120061952
+  "k_over_rust": {
+    "median": 1.0656312129649237,
+    "minimum": 0.20240458402089315,
+    "maximum": 15.956808754675123
+  }
 }

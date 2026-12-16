@@ -75,7 +75,7 @@ loaded and unloaded paths. Cancellation is an additional protocol test.
 ## Reproduction
 
 Use a Unix host with the pinned Rust toolchain, Node, Clang, Laser,
-Lean and kmutate on the lane environment. The check uses the lead's
+Lean and kmutate on PATH. The check uses the lead's
 scratch-tree builder and compiler wrapper. It compares harvested vectors
 byte for byte, then checks the native, sanitizer, Pilot and Wasm results.
 The final stages run stock and adapted Cargo suites including
@@ -91,11 +91,54 @@ generates constants or implementation code. Only whole declarations
 needed from the vendored snapshots enter the join. The paths group
 already defines cli_path_join and cli_policy_copy in the full compiler.
 
+## Test fixtures
+
+The original Rust tests stay intact. Each test also supplies inputs to K.
+The control and wakelock fixture functions live under oracle and are
+excluded from the production join. They cover the grammar, boot state,
+control combinations and color spellings exercised by the assigned tests.
+They do not implement a general runner, product parser or lowering pass.
+
+* The control replay compares the complete ordered warning IDs and messages
+  for all 28 app constructions. It reads syntax and line tables, host names
+  and the original design text. K resolves class branches, inheritance and
+  overrides, groups the unsupported controls and computes label contrast.
+  The ratio and power functions come from Forma and base/libm.
+* The wakelock replay checks each prop at boot against the original runner
+  assertions and compares full IDs and messages for rejected values and
+  scripts. It reads the valid holder steps and their lines. A separate K
+  replay writes the full JSON from the stock parser's projection.
+* The orientation replay supplies all four cases to the manifest check.
+  A separate private test checks two distinct locks sharing one span.
+  The driver trace oracle captures callback order and injects one failure
+  at a time into the original watch compilation functions.
+
+The check compares committed vectors before the mutation stage. The audit
+uses one worker with the default kmutate sample on each production file.
+A SHA-256 digest covers the staged dependencies, production file and
+replay tests with their separate lengths. An identical input retains the
+recorded mutation result and its original compiler pin. New guard cases
+run with the vectors. For edits found before a new guard
+was added, confirm.py replays the changed functions and callers alongside
+the unmodified version. A witness requires the control to pass and all
+three arms to report false or the same bounds trap on the mutant.
+Equivalent changes are listed in mutation-survivors.tsv.
+
 ## Accounting
 
-The eight implementation files contain 899 lines of K. Excluded from
-that count are all unchanged dependencies, the 585 lines of Rust under
-oracle/adapter and the oracle Rust, Python, JavaScript and K test sources. The 812-line projection packer and its K dependencies are also vendored
-and excluded. The profile tab-separated inputs store hex payloads with a
-dash for a zero-length answer. An empty field within a row is an empty
-input. Only the implementation is counted as port work.
+The eight production files contain 899 lines of K. The following counts
+are excluded from port work.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter | 585 |
+| Rust oracle | 1,052 |
+| Python harness | 1,310 |
+| K fixtures and tests | 576 |
+| JavaScript Wasm replay | 61 |
+| Vendored Rust projection packer | 1,162 |
+| Vendored K test dependencies | 2,794 |
+| Vendored K production dependencies | 4,730 |
+
+The profile tab-separated inputs store hex payloads with a dash for a
+zero-length answer. An empty field within a row is an empty input.

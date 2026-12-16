@@ -28,11 +28,15 @@ def report(path, pattern, replacement):
         path.write_text(new)
 
 
+shared_tests = sum(lines(path) for path in (core/'shared').glob('*_test.lsrk'))
+shared_support = lines(core/'shared/check.sh') + lines(core/'shared/wasm.mjs')
+report(core/'README.md', r'The shared tests contain [\d,]+ K lines and [\d,]+ lines of test drivers\.',
+       f"The shared tests contain {shared_tests:,} K lines and {shared_support:,} lines of test drivers.")
 base = lines(here/'base')
 adapter = lines(here/'adapter')
 tests = lines(here/'adapter/bypass.rs')
 bridge = sum(lines(p) for p in (here/'adapter').glob('*.rs')) - tests
-support = sum(lines(p) for p in here.iterdir()
+support = lines(here/'record_graph') + sum(lines(p) for p in here.iterdir()
               if p.is_file() and p.suffix in extensions and p.name != 'ledger.py')
 report(core/'README.md', r'The [\d,]+ lines of oracle/base code.*?new aggregate CSV\.',
        f"""The {base:,} lines of oracle/base code and {adapter:,} lines of oracle/adapter

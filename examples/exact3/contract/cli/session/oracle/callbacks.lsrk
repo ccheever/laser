@@ -1,0 +1,158 @@
+fn cli_test_request() -> CliRequest:
+	return CliRequest(session: 9, generation: 5, sequence: 0, op: 0, handle: 0, flags: 0, start: 0, length: 0, offset: 0)
+
+fn cli_test_reply(seq, status: u32) -> CliCompletion:
+	return CliCompletion(session: 9, generation: 5, sequence: seq, result: 31, errno: status, mode: 0, size: 0, device: 0, inode: 0)
+
+pub fn test_cli_session_graph_completion() -> bool:
+	var req=cli_test_request()
+	if cli_compile_session_source_graph(edit req:, args: 13)!=4: return false
+	if req.op!=27 or req.sequence!=1 or req.handle!=13 or req.flags!=1: return false
+	if cli_compile_session_source_graph_base(edit req:, args: 22)!=1: return false
+	var reply=cli_test_reply(seq: 1, status: 0)
+	reply.session=8
+	var result=cli_graph_finish(edit req:, reply:)
+	if result.status!=6 or result.progress!=0 or req.op!=27: return false
+	reply.session=9
+	reply.generation=6
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=6: return false
+	reply.generation=5
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=4 or result.progress!=1 or req.handle!=31 or req.sequence!=2 or req.op!=28: return false
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=6 or req.sequence!=2: return false
+	reply.sequence=2
+	reply.result=56
+	result=cli_session_resume(edit req:, reply:)
+	if req.op!=0 or result.status!=0 or result.value!=56 or result.progress!=1: return false
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=6: return false
+	if cli_compile_session_source_graph(edit req:, args: 14)!=4: return false
+	result=cli_session_resume(edit req:, reply: cli_test_reply(seq: 3, status: 1))
+	if result.status!=1 or result.value!=31 or req.op!=0: return false
+	if cli_compile_session_source_graph_base(edit req:, args: 14)!=4: return false
+	result=cli_session_resume(edit req:, reply: cli_test_reply(seq: 4, status: 0))
+	if result.status!=0 or result.value!=31 or req.op!=0: return false
+	req.sequence=4294967295
+	if cli_compile_session_compile_path(edit req:, args: 14)!=7: return false
+	return req.sequence==4294967295 and req.op==0
+
+pub fn test_cli_session_overlay_callback() -> bool:
+	var a: FixedArray[u32, 2]=fixed_new()
+	a[0]=1
+	a[1]=2
+	var b: FixedArray[u32, 4]=fixed_new()
+	var triples: FixedArray[u32, 3]=fixed_new()
+	triples[0]=1
+	triples[1]=3
+	triples[2]=4
+	var req=cli_test_request()
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 7, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=4: return false
+	if req.length!=2 or req.flags!=1 or b[0]!=1 or b[1]!=4 or b[2]!=3 or b[3]!=4: return false
+	var reply=cli_test_reply(seq: 1, status: 2)
+	var result=cli_graph_finish(edit req:, reply:)
+	if result.status!=6: return false
+	reply.errno=0
+	reply.result=-1
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=6: return false
+	reply.result=4294967295
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=6: return false
+	reply.errno=5
+	result=cli_session_resume(edit req:, reply:)
+	if result.status!=5 or result.value!=CLI_SESSION_NONE or req.handle!=CLI_SESSION_NONE: return false
+	if a[0]!=1 or a[1]!=2: return false
+	triples[0]=5
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 7, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=2: return false
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 7, entries: a.as_slice(), count: 1, triples: triples.as_slice().take(1), edit staged: b.as_mut_slice())!=1: return false
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 7, entries: a.as_slice(), count: 1, triples: triples.as_slice().take(0), edit staged: b.as_mut_slice())!=4: return false
+	return req.flags==0 and req.op==34 and req.sequence==2
+
+pub fn test_cli_session_cache_optional() -> bool:
+	var s: FixedArray[u64, 7]=fixed_new()
+	var t: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u64, 9]=fixed_new()
+	var d: FixedArray[u64, 9]=fixed_new()
+	let empty=cli_cx_empty()
+	if cli_cx_try_parse_cached(cx: empty, edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), path: 0, src: b"x")!=CLI_CX_UNCACHED: return false
+	if cli_cx_intern_cached_data_bytes(cx: empty, edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), path: 3, src: b"\xff")!=CLI_CACHE_INVALID: return false
+	if cli_cx_intern_cached_data_bytes(cx: empty, edit stats: s.as_mut_slice(), edit table: t.as_mut_slice(), path: 3, src: b"")!=CLI_CX_UNCACHED: return false
+	t[0]=1
+	b[0]=2
+	d[0]=3
+	if not cli_compile_session_clear_cache(edit files: t.as_mut_slice(), edit designs: b.as_mut_slice(), edit data: d.as_mut_slice()): return false
+	return t[0]==0 and b[0]==0 and d[0]==0 and s[6]==0
+
+pub fn test_cli_session_operation_flags() -> bool:
+	var req=cli_test_request()
+	if cli_compile_session_check_target(edit req:, args: 1, target: b"\xff")!=3 or req.op!=0: return false
+	if cli_compile_session_check_path_reusing(edit req:, args: 1, stop: 2)!=1 or req.op!=0: return false
+	if cli_compile_session_compile_path(edit req:, args: CLI_SESSION_NONE)!=1: return false
+	if cli_compile_session_compile_path(edit req:, args: 1)!=4 or req.op!=21 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_compile_path_all(edit req:, args: 1, mapped: false)!=4 or req.op!=22 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_compile_path_all(edit req:, args: 1, mapped: true)!=4 or req.op!=22 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_compile_path_mapped(edit req:, args: 1)!=4 or req.op!=23 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_compile_path_mapped_with_omissions(edit req:, args: 1, development: false)!=4 or req.op!=24 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_compile_path_mapped_with_omissions(edit req:, args: 1, development: true)!=4 or req.op!=24 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_compile_path_mapped_with_omissions_and_warnings(edit req:, args: 1, development: false)!=4 or req.op!=24 or req.flags!=2: return false
+	req.op=0
+	if cli_compile_session_compile_path_mapped_with_omissions_and_warnings(edit req:, args: 1, development: true)!=4 or req.op!=24 or req.flags!=3: return false
+	req.op=0
+	if cli_compile_session_check_target(edit req:, args: 1, target: b"android")!=4 or req.op!=25 or req.flags!=3: return false
+	req.op=0
+	if cli_compile_session_check_target(edit req:, args: 1, target: b"androidx")!=4 or req.op!=25 or req.flags!=7: return false
+	req.op=0
+	if cli_compile_session_check_target(edit req:, args: 1, target: b"Android")!=4 or req.op!=25 or req.flags!=7: return false
+	req.op=0
+	if cli_compile_session_compile_path_ported_for_target(edit req:, args: 1)!=4 or req.op!=25 or req.flags!=9: return false
+	req.op=0
+	if cli_compile_session_compile_path_ported(edit req:, args: 1)!=4 or req.op!=25 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_compile_path_for_build(edit req:, args: 1)!=4 or req.op!=26 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_params_of(edit req:, args: 1)!=4 or req.op!=29 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_edit_design_token(edit req:, args: 1)!=4 or req.op!=30 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_retention_build(edit req:, args: 1)!=4 or req.op!=31 or req.flags!=2: return false
+	req.op=0
+	if cli_compile_session_check_path_reusing(edit req:, args: 1, stop: 0)!=4 or req.op!=31 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_check_path_reusing(edit req:, args: 1, stop: 1)!=4 or req.op!=31 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_symbols_json(edit req:, args: 1)!=4 or req.op!=32 or req.flags!=0: return false
+	req.op=0
+	if cli_compile_session_editor_symbols_json(edit req:, args: 1)!=4 or req.op!=32 or req.flags!=1: return false
+	req.op=0
+	if cli_compile_session_excerpt(edit req:, args: 1)!=4 or req.op!=33 or req.flags!=0: return false
+	req.op=0
+	return req.sequence==22
+
+pub fn test_cli_session_overlay_edges() -> bool:
+	var req=cli_test_request()
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var triples: FixedArray[u32, 3]=fixed_new()
+	triples[2]=5
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=4: return false
+	if req.length!=1 or b[1]!=5: return false
+	var reply=cli_test_reply(seq: 1, status: 0)
+	reply.result=0
+	let result=cli_session_resume(edit req:, reply:)
+	if result.status!=0 or result.value!=0: return false
+	for i in 0..<3:
+		triples[i]=CLI_SESSION_NONE
+		if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=1: return false
+		triples[i]=0
+	req.sequence=CLI_SESSION_NONE
+	req.length=0
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=7: return false
+	return req.length==0 and req.op==0 and req.sequence==CLI_SESSION_NONE

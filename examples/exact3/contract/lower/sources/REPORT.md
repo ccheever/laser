@@ -1,38 +1,90 @@
-# Contract lowering sources
+# Contract lowering sources · third audit
 
-All 8 assigned source files reached rung 3, covering 1,826 Rust
-lines. Rungs 0, 1, 2 and 4 have zero rows at their highest attained rung.
-No Rust test file is assigned here. No group blocker remains.
+All eight assigned files are complete at rung 3. Their 1,826 Rust
+lines each count once across the Exact3 ledgers. No partial or
+untouched files remain. No group blocker remains.
 
-## Independent audit preparation
+| Highest rung | Files | Rust lines |
+| --- | ---: | ---: |
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
+| 2 | 0 | 0 |
+| 3 | 8 | 1,826 |
+| 4 | 0 | 0 |
 
-1. Compiler `2f0700f0` and `rustc 1.100.1 (20ddd0171 2026-11-25)` passed the full run. Lean approved 1,776 of 2,935 sites. The remaining 1,159 retain runtime checks. No silent wrong-result finding applied here.
-2. On Linux x86-64, both commands passed in a clean `git archive` of `1c0c346a2`. The manifests of 30,221 files matched before and after, including contents, sizes and modification times. macOS arm64 was unavailable.
-3. `./check.sh k` built native and Wasm from committed K with `RUST_TREE` unset.
-4. The unchanged default suites passed 205 contract-lower and 177 exact-engine-origin tests. The 13 additional probes passed against both libraries. All 33 host entries ran. Seeded early returns failed 23 test invocations directly and the other 10 missed mandatory post-call traces.
-5. The group table has 8 unique source rows counted with `wc -l`. Evidence uses the compiler environment pin, actual binary hash and `rustc --version`. The lead owns the duplicate parent rows.
-6. All 771 Rust vectors matched in 97 tests on optimized native, sanitizer and Pilot. All 97 Wasm tests passed. The native generator compared 8,000,000 cases across eight entries. Request checks covered 38 reasons and 20 distinct multiple-error orders. Six supplemental refusal probes matched IDs, text and spans.
-7. All 12 CLI mutations failed a test. Across 12 implementation files kmutate seeded 480 changes, rejected 474 and left 6 equivalent changes documented in mutation-survivors.tsv. No timeout or unexplained survivor remains.
+## F1
 
-## Integration and limits
+All four non-equivalent changes survived the previous vectors and
+failed with the new ones. I added eleven Rust selection cases for
+owner presence, served arity and the exact schema prefix, plus twelve
+header cases covering the ASCII boundaries. The native generator
+also caught R3 with the previous fixed vectors. I left the production
+implementation unchanged. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+maps the findings to the failing tests.
 
-The default suites ignored 3 and 2 tests. I ran all five separately
-using the test executables from the first archive with the same K library
-and adapter. All passed, including the origin replay with seed 1162 and
-the 200-session model. The two test trees matched the reference byte for
-byte across 20 and 42 files respectively before adding the extra target.
+## Verification
 
-The group owns admission, lookup, JSON edits, expression graph checks,
-schedule and resource operations, tool checks and diagnostics. The
-adapter borrows the other groups' Rust expression, type, scope, origin,
-extension and Plan services. This report covers only the assigned group.
-See NOTES.md and BLOCKERS.md for the aggregate dependency and coverage
-issues, and research.md for failure history. Repository checks passed.
+I ran the K-only and full checks in a fresh git archive of 3acbc4a5c0
+on Linux x86-64 with compiler 3214567e, Exact3 fa6a2bcc and rustc
+1.100.1. The checks use the lane's external build caches. The reviewer
+ran the previous group revision on macOS arm64 with compiler 91ed8193. The
+full hashes, commands and measured counts are in [evidence.json](evidence.json).
 
-## Measurement
+* With RUST_TREE unset, the native and WebAssembly builds passed.
+  Lean approved 1,791 of 2,958 sites. The remaining 1,167 keep runtime
+  checks. All nine base files match snapshot 007 byte for byte.
+* The 825 Rust vectors matched in 103 tests on optimized native,
+  ASan/UBSan and Pilot. All 103 Wasm exports passed under Node. The
+  Rust differential checked one million generated inputs per entry
+  for eight entries, 65,536 paging pairs, all 38 request reasons and
+  20 multiple-error orders.
+* All 20 deliberate mutations failed tests, including the four new
+  controls. The other seven mutations from this review also failed
+  under Pilot in a separate run.
+* The default Cargo suites passed 205 contract-lower and 177
+  exact-engine-origin tests. The 19 supplemental probes passed against
+  both implementations. Eight refusal IDs, messages and spans matched.
+  Each of 34 host entries ran and each bypass caused a named Rust test
+  to fail.
+* I ran all five ignored tests separately from the same binaries.
+  The three operand-limit tests, the 200-session model and the single
+  origin session with seed 1162 passed. All 20 lower and 42 origin
+  test files match the reference bytes.
+* The three changed replay suites triggered fresh samples for request,
+  request_messages and module_sources. On 3214567e, 118 of 120
+  mutations failed tests, two were equivalent and none timed out.
+  The nine unchanged suites retain their 91ed8193 results, with 357
+  rejected and three equivalent. Of 480 total mutations, 475 failed
+  tests. [The survivor ledger](mutation-survivors.tsv) explains each
+  equivalent change.
+* The 60,626-file archive manifests matched before and after the
+  checks, including SHA-256 digests, sizes and modification times.
+  The repository checks passed.
 
-The pointer baseline accepted 150,000 of 250,000 in each of nine
-pairs. Median Rust time was 1.39 ms and K time was 20.59 ms. The
-process peak was 10,752 KiB under the Python launcher. The first
-time-based measurement was 1,536 KiB. These process totals include
-both implementations. Keep shipping Rust.
+## Limits and lead integration
+
+The bridge borrows expression, checked type, scope, origin, view
+extension and Plan services from the surrounding lowerer. The caller
+provides checked type display and Debug strings. K owns the group
+decisions and diagnostics. The generated bindings use u32 lengths.
+Inputs over 4 GiB are outside this comparison and could trap in the
+adapter. Separate module insertion and package conflict checks can
+still take quadratic time in the number of declarations.
+
+At e8e8008207, the parent join stops on an unreviewed color dependency
+and then a duplicate design helper. In scratch only, adding six matching
+alias records and qualifying the private helper allowed the 515-file
+assembly to verify 30,392 of 47,514 sites. [NOTES.md](NOTES.md)
+describes the edits for the lead. [BLOCKERS.md](BLOCKERS.md) records
+the errors and past compiler friction. The parent assembly remains
+outside the eight-file result.
+
+## Measurements
+
+The pointer benchmark accepted 150,000 of 250,000 inputs per batch.
+[Nine paired samples](oracle/bench.txt) gave median times of 2.06 ms
+for Rust and 14.25 ms for K, with 10,752 KiB process peak RSS across
+both implementations. The 16,000-key rewrite took 9.39 ms ascending
+and 64.49 ms descending in K, against 5.03 ms and 3.53 ms in Rust.
+The shared-host measurements support retaining the shipping Rust
+implementation.

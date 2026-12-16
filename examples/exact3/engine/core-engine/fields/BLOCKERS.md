@@ -72,8 +72,8 @@ The contract error is reproduced by the unmodified Cargo command
 above, before any test can call K. A minimal K program cannot exhibit
 either the missing Rust field or the absent Lake executable.
 
-The earlier combined assembly and coverage problems cleared by
-aa1a78cb3. No shared declaration edit is required.
+The earlier assembly and coverage problems cleared by aa1a78cb3.
+A new assembly conflict is described below.
 
 ## Friction continued
 
@@ -109,3 +109,52 @@ and PATH. Neither has lake here. The lane forbids installation. The
 pinned Laser Lean checker is present and passed both targets. See
 evidence.json for the four names and original panic output. The
 remaining nine targets were run separately and passed.
+
+## Slice length and structured Markdown
+
+On Laser 3214567e a native Slice still represents the element count
+with a u32. The compiler generates this check even for a function
+that returns only the length.
+
+```rust
+let _len_s = u32::try_from(s.len()).map_err(|_| LaserError::OverflowTrap)?;
+```
+
+To reproduce on 64-bit Linux from the group directory, use a private
+read-only mapping backed by zero pages. This reads neither the bytes
+nor an uninitialized slice.
+
+```bash
+out=$(mktemp -d "$TMPDIR/length.XXXXXXXX")
+"$LASER" build repro/length.lsrk --lean --target=native64 --release --emit-abi "$out" --static-lib "$out/liblength.a"
+OUT_DIR="$out" rustc --edition 2021 repro/length.rs -L "$out" -l static=length -o "$out/run"
+"$out/run"
+```
+
+The observed result was `Ok(4294967295), Err(OverflowTrap)`.
+A native slice with a target-sized length and index would allow
+larger inputs. The XST and removal adapters now pass pages. Markdown
+uses pages for literal words, bold words and complete independent
+paragraphs. A single unresolved structure can still exceed one loan.
+In particular md_init needs at least 4,096 + 51n words before line
+storage and pieces. A single unresolved 85,000,000-byte block can
+exceed u32 words even though its source fits a byte slice. Neither
+the limit probe nor the comparison allocates such a document.
+Full coverage of those sizes also needs a paged pieces reader or
+wider indexes in the shared Markdown implementation. No fallback
+to the Rust reader is used.
+
+
+## Combined engine assembly on 03cc742837
+
+The lead assembly of all groups stopped with
+`ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk`.
+The public record and snapshot owner have the same name. This lane
+cannot rename either one. I recorded the conflict in NOTES.md for the
+lead. The 95-part fields subset verified and passed its tests. The
+error happens in the assembler before invoking Laser. To reproduce
+from the core-engine directory, run the following command.
+
+```bash
+PYTHONPATH=oracle python3 -B -c 'import combined; combined.assemble(combined.manifest(), [])'
+```

@@ -1,3 +1,12 @@
+import {checkNormalize} from './normalize.mjs'
+import {checkController} from './controller.mjs'
+import {checkProjection} from './projection.mjs'
+import {checkWritten} from './written.mjs'
+import {checkReason} from './reason.mjs'
+import {checkOutcome} from './outcome.mjs'
+import {checkItem} from './item.mjs'
+import {checkAsked} from './asked.mjs'
+import {checkNames} from './file_name.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
@@ -432,6 +441,28 @@ schedule('[{"fixes":{}}]',-2)
 schedule('[{"fixes":[{"action":{"kind":"edit","files":[]}}]}]',-2)
 grouping(word32(1),6,-2)
 
+// An undersized pool takes precedence even if the first byte is
+// malformed. The value parser itself never allocates in this case.
+assert.equal(k.laser_xcli_fix_decode(loan(0,Buffer.from('?')),20,
+    slice(1,15),slice(2,16),slice(7,0),base+80),0)
+assert.equal(Number(memory.readBigInt64LE(base+80)),-1)
+calls++
+for(const [code,data,answer] of JSON.parse(fs.readFileSync('typed.json'))){
+    function decode(kind,t,b,cap,expected){
+        memory.fill(0xcd,address(7),address(7)+cap+1)
+        const rc=k.laser_xcli_fix_decode(loan(0,data),kind,slice(1,t),slice(2,b),slice(7,cap),base+80)
+        assert.equal(rc,0)
+        assert.equal(Number(memory.readBigInt64LE(base+80)),expected)
+        assert.equal(memory[address(7)+cap],0xcd)
+        if(expected>0&&cap>=expected)assert.deepEqual(memory.subarray(address(7),address(7)+expected),Buffer.from(answer))
+        calls++
+    }
+    decode(code,15,4096,4096,-1)
+    decode(code,16,4096,4096,-1)
+    decode(30,4096,4096,4096,0)
+    if(answer.length)decode(code,4096,4096,answer.length-1,answer.length)
+    decode(code,4096,4096,answer.length,answer.length)
+}
 const inputLines=fs.readFileSync(new URL('record-cases.jsonl',import.meta.url),'utf8').trim().split('\n')
 // Closing a subsequent unrelated array must not extend the findings span.
 inputLines.push(JSON.stringify([Array.from(Buffer.from('{"findings":[],"after":[3]}')),[0,12,14,0,0,0,0,0]]))
@@ -507,4 +538,4 @@ for(const path of ['','-','--','x','-input']){
         assert.equal(read(path,0,0),-2)
     }
 }
-console.log(calls)
+console.log(calls+checkNormalize(k)+checkController(k)+checkProjection(k)+checkNames(k)+checkAsked(k)+checkItem(k)+checkOutcome(k)+checkReason(k)+checkWritten(k))

@@ -1,5 +1,7 @@
 // Numeric root slots. Pending host facts survive refusal. Candidate
 // values are private to this writer until the entire batch validates.
+// Dense rows keep the committed number in value. A sparse row uses
+// value for the pending kind and candidate for its submission index.
 record CpSessionNumber:
 	value: u64
 	pending: u64
@@ -130,8 +132,13 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		msg[0]=0
 		if pos<n and roots.at(pos).has_pending:
 			msg[0]=1
-			msg[1]=roots.at(pos).pending
-			msg[2]=roots.at(pos).candidate
+			let found=roots.at(pos)
+			msg[1]=found.pending
+			msg[2]=found.candidate
+			msg[3]=found.value
+			if cp_session_owned(found):
+				msg[1]=0
+				msg[3]=5
 		return 0
 	if op==40:
 		msg[0]=0
@@ -146,7 +153,13 @@ fn cp_session_direct(edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slic
 		next.has_pc=true
 		next.last_pc=(msg[1]<<32)|msg[2]
 	else:
-		if op!=30: return 8
+		if op!=30 and op!=116: return 8
+		next.value=0
+		if op==116:
+			let kind=msg[2]
+			if kind>4 or (kind==2 and msg[1]>1): return 8
+			if (kind==0 or kind>=3) and msg[1]!=0: return 8
+			next.value=kind
 		if not next.has_pending:
 			var index: u64=0
 			for i in 0..<n:
@@ -210,22 +223,6 @@ pub fn cp_session_spend(failed, landed: bool, verdict: u32) -> u32:
 	if failed and not landed: return 2
 	return 1
 
-// A setting row carries its slot id in the low word. In the high
-// word bit 0 means persistent and bit 1 means component owned.
-// Select the loads at boot and the saves after publication in their
-// original order. Never ask the store to load a component value.
-pub fn cp_session_settings(attached: bool, size: u32, edit slots: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if size>slots.len: return 0xffffffff
-	if not attached: return 0
-	var count: u32=0
-	for i in 0..<size:
-		let row=slots[i]
-		if (row>>32)==1:
-			slots[count]=row&0xffffffff
-			count+=1
-	return count
-
 // Enumerate pending roots for a marked hook or scalar action. The
 // cursor indexes the sparse arena. A loan position remains stable
 // across disappearance of earlier write-site-only entries.
@@ -249,4 +246,83 @@ fn cp_session_overrides(roots: Arena[CpSessionNumber], edit msg: Slice[u64]) -> 
 	msg[0]=as_u64(at)
 	if at==roots.len: msg[0]=0xffffffffffffffff
 	msg[1]=as_u64(n)
+	return 0
+
+// Candidate keys are sorted. Stop before the graph's private cells.
+// A count of u64::MAX denotes a non-list. Unequal lengths decide a
+// write without borrowing list contents. Equal lengths request a
+// sequence of bounded comparisons. Non-numeric cells use ce_equal.
+pub fn cp_session_authored(slot, slots: u64) -> bool:
+	return slot<slots
+
+pub fn cp_session_written(prior, next: u64) -> u32:
+	if prior!=next: return 1
+	if prior==0xffffffffffffffff: return 2
+	if prior==0: return 0
+	return 3
+
+pub fn cp_session_delta(before, after: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if before.len!=after.len or before.len>256: return 8
+	for i in 0..<before.len:
+		if f64_from_bits(before[i])!=f64_from_bits(after[i]): return 1
+	return 0
+
+// Attribute generic scope stores and fast-path stores to the same
+// invocation. A completed or refused evaluation retains its sites
+// until the next admitted action. Zero means no action is running.
+fn cp_session_active(edit s: CpSessionMeta, edit roots: Arena[CpSessionNumber], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not s.mounted or msg.len<3: return 8
+	if op==113:
+		if s.active!=0 or msg[0]>0xffffffff: return 8
+		let status=cp_session_direct(edit roots:, op: 41, edit msg:)
+		if status!=0: return status
+		s.active=msg[0]+1
+		return 0
+	if op==115:
+		if s.active==0: return 8
+		s.active=0
+		return 0
+	if s.active==0:
+		msg[0]=0
+		return 0
+	let pc=msg[1]
+	let id=s.active-1
+	// A hook receives a usize pc. Preserve the high bits in the
+	// same bitwise union as the native image, even for synthetic sites.
+	msg[1]=id|(pc>>32)
+	msg[2]=pc&0xffffffff
+	let status=cp_session_direct(edit roots:, op: 39, edit msg:)
+	if status!=0: return status
+	msg[0]=1
+	msg[1]=(id<<32)|pc
+	return 0
+
+// Present direct writes before action intents. A pre-existing PC row
+// can put the arena in a different order from first direct submission.
+// Publication alone clears this prefix. Errors leave the source intact.
+fn cp_session_prefix(roots: Arena[CpSessionNumber], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0: return 8
+	let limit=as_u64((msg.len-1)/2)
+	var count: u64=0
+	let n=roots.len
+	for i in 0..<n:
+		let row=roots.at(i)
+		if not row.sparse: return 8
+		if not row.has_pending: continue
+		if row.candidate>=limit: return 8
+		count+=1
+	for i in 0..<n:
+		let row=roots.at(i)
+		if not row.has_pending: continue
+		let at=1+2*as_u32(row.candidate)
+		if cp_session_owned(row):
+			msg[at]=0x500000000|as_u64(row.id)
+			msg[at+1]=0
+			continue
+		msg[at]=(row.value<<32)|as_u64(row.id)
+		msg[at+1]=row.pending
+	msg[0]=count
 	return 0

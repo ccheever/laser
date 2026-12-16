@@ -5,18 +5,28 @@ import re,shutil
 def exercise(run,work,src,flags):
     here=Path(__file__).resolve().parent
     bindings=(work/'abi/g3.rs').read_text()
-    # Other writers own their fault suites. Limit this verifier to lead APIs.
+    # Inspect the compiled binding independently of the implementation list.
+    # A new group or a newly exported helper must not escape the fault sweep.
+    bound=set(re.findall(r'(?m)^pub fn (g3_\w+)\(',bindings))
     names=set()
-    for sub in ('values','sun','clusters','effects','geometry','visibility','models','animation','sockets'):
+    for sub in ('values','sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
+    import seams
+    exports={n for p in seams.modules() for n in re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text())}
+    assert exports==set(seams.seeds)|{'g3_motion_new','g3_animation_lower'}
+    names.update(exports)
+    assert bound==names,(bound-names,names-bound)
     local='pub fn g3_lamp_illuminance(' in bindings
     seen=set()
     def early(m):
         name=m[1]
         if name not in names: return m[0]
         seen.add(name)
-        default={'g3_model_look_default':'G3ModelFx {flags:1,..Default::default()}',
+        default={'g3_playing_new':'G3PlayingSlots {active:1,..Default::default()}',
+                 'g3_motion_new':'G3MotionBook {hosts:1,..Default::default()}',
+                 'g3_model_work_new':'G3ModelWork {batches:1,visits:0}',
+                 'g3_model_look_default':'G3ModelFx {flags:1,..Default::default()}',
                  'g3_override_default':'G3Override {mask:1,..Default::default()}',
                  'g3_shadow_quality_default':'1',
                  'g3_shape_empty':'G3Shape {vertex_count:1,..Default::default()}',
@@ -34,6 +44,8 @@ def exercise(run,work,src,flags):
     bridge=re.sub(r'(?ms)^pub\(crate\) (?:const )?fn from_\w+\(.*?^\}', '',bridge)
     (work/'bridge.rs').write_text(re.sub(r'(?ms)^impl Default for \w+ \{.*?^\}', '',bridge))
     probe=(here/'bypass.rs').read_text()
+    probe=probe.replace('fn main() {','fn main() {\n    check_shared();')
+    probe+='\n'+(here.parent/'shared/bypass.rs').read_text()
     if local:
         for name in ('projection','grid','nearest'):
             (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'clusters/oracle'/(name+'.hex')).read_text()))
@@ -60,6 +72,18 @@ def exercise(run,work,src,flags):
     if 'g3_at_joint_new' in bindings:
         probe=probe.replace('fn main() {','fn main() {\n    check_sockets();')
         probe+='\n'+(here.parent/'sockets/oracle/bypass.rs').read_text()
+    if 'g3_model_draw_text' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_maps();')
+        probe+='\n'+(here.parent/'maps/oracle/bypass.rs').read_text()
+    if 'g3_bounce_encode' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_sky();')
+        probe+='\n'+(here.parent/'sky/oracle/bypass.rs').read_text()
+    if 'g3_atlas_config' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_atlas();')
+        probe+='\n'+(here.parent/'atlas/oracle/bypass.rs').read_text()
+    if 'g3_solids_fault' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_producer();')
+        probe+='\n'+(here.parent/'producer/oracle/bypass.rs').read_text()
     (work/'bypass.rs').write_text(probe)
     shutil.copy(src/'encode.rs',work)
     for name in ['fits','plans','strings']:

@@ -181,3 +181,99 @@ passed with RUST_TREE unset. A before-and-after comparison of 20,129
 files under examples/exact3 found no changes to names, modification
 times or SHA-256 hashes. The evidence snapshot was copied explicitly
 from the completed run. Linux x86-64 has not been exercised here.
+
+## After the independent review at 513a16a27
+
+The review exposed two different errors in the checks. The oversize
+probe expected a panic that the release reference never gave, while
+byte-for-byte driver equality accepted Rust implementations that skipped
+K. [The response](AUDIT-RESPONSE-1.md) lists the corrective tests and the
+scope of the shared u32 slice limit.
+
+The first failing reproduction produced a TryFromIntError at the Rust
+boundary for argument number 2^32. After widening the ordinal and
+matching release addition at u64::MAX, K and the release driver agreed
+on all 15 new cases. The independent generated comparison also samples
+arbitrary 64-bit values. It uses a common input per iteration, comparing
+each text operation before moving to the next, so a first difference
+has a reproducible input and seed.
+
+The successful-call observation lives in the scratch bindings. The
+unmodified and adapted drivers have the same observation interface.
+Restoring the three Rust bodies from the audit made the route check
+fail with exactly those three missing names. Removing each of the 160
+required observations individually also failed while the driver answer
+files remained byte-identical. These checks distinguish complete
+bypasses. They do not establish that every individual call took the
+same path, or that an adapter cannot call K and discard its answer.
+Inspection of the adapter and the direct differential are separate
+evidence for those questions.
+
+The joined base files match snapshot 006. Substituting text.lsrk from
+snapshot 003 in scratch failed the base check. Both production joins
+in the lead's Rust-free build used 105 sources, with 7,005 of 11,054
+Lean sites approved. The members join used 23 sources, with 972 of
+1,543 approved and 571 remaining checks. Its 585 tests passed on all
+four engines, and the 72 negative checks include 42 targeted faults.
+
+[The new paired run](oracle/review-bench.csv) recorded nine more
+matching checksums. Median batch times on this shared host were
+13,801,250 ns for Rust and 4,863,584 ns for K. The cumulative output
+capacities remained 2,100,000 and 1,550,000 bytes respectively.
+
+## Second audit and compiler 3214567e
+
+A successful call and an identical answer can coexist with a Rust
+fallback. The reviewer demonstrated this for argument, attr and text.
+[The second response](AUDIT-RESPONSE-2.md) describes the result probes,
+three actual fallback reproductions and the separate 160 controls.
+The new probes execute only in the test driver. They alter the result
+after the generated status check, leaving K and the ordinary reference
+comparison intact. The string case reserves at least one byte of output
+space in the test adapter.
+
+The generated comparison agreed on one million cases per text entry
+and rejected 128 malformed single bytes. The 23-source join approved
+973 of 1,543 sites under compiler 3214567e, up one from 91ed8193.
+The remaining 570 sites keep their runtime checks. Each laser test
+invocation names one file. All 587 replay cases passed on all four
+engines. The 74 negative cases include 42 targeted mutations.
+The earlier [seed 73 sample](oracle/review.tsv) remains historical
+evidence under 91ed8193.
+
+The [Tool::derive samples](oracle/round2-bench.csv) cover nine pairs
+of 100,000 results after warmup on a shared macOS arm64 host. The median
+was 4,919,417 ns in Rust and 4,368,875 ns through the K library. Both
+produced a checksum of 162,250,000 on every batch. Cumulative output
+capacity was 2,100,000 bytes for Rust and 1,550,000 bytes for K.
+These measurements cover the caller's result buffers. They give no
+estimate of peak resident memory.
+
+## Third independent review at 03cc742837
+
+The reviewer reproduced the previous evidence counts and answer hashes
+on Linux x86-64. That resolves the earlier uncertainty about that run
+on Linux. The new round of changes was exercised here on macOS arm64.
+[The response](AUDIT-RESPONSE.md) describes the additional tests.
+
+All four previously thin mutations failed their old test and an
+independent new test when applied separately to the joined K.
+The final replay has 596 cases and the negative suite has 92 cases.
+The group join approved 976 of 1,548 sites with 572 checks remaining.
+The lead's Rust-free build joined 152 sources. Lean approved 11,921
+of 17,122 sites in the standalone join and 11,727 of 16,674 in the
+graph before its five imports. Both native64 and wasm32 built.
+
+The checked profile raises the Rust overflow panic for a free function
+at the largest argument index. The release profile wraps. A later
+bad splice cut leaves the earlier host lists edited, so the adapter
+now publishes the K prefix up to the bad cut before raising the panic.
+The stream test compares every page of 2^32+37 bytes with the release
+Rust string writer. It bounds the input and result storage independently
+of that logical length.
+
+[The paired benchmark](oracle/round3-bench.csv) linked against the
+clean run's release artifacts. The median for 100,000 Tool::derive
+results was 7,951,916 ns in Rust and 4,504,125 ns through K. All nine
+pairs had equal checksums. Cumulative result capacities were 2,100,000
+and 1,550,000 bytes respectively, excluding internal scratch.

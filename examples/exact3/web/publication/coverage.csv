@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_entry.rs,402,src,untouched,0,,Entry and receipts
-web/src/embed_build.rs,378,src,partial,1,tag.lsrk,Custom element validation only. Private Rust vectors replayed
-web/src/lib.rs,1463,src,untouched,0,,Preparation
-web/src/tests.rs,182,test,untouched,0,,Build fixtures
-web/tests/caltrain-home.rs,1469,test,untouched,0,,Publication and runner
-web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,Plan fixtures
-web/tests/caltrain-home/home_parity.rs,310,test,untouched,0,,Runner parity
-web/tests/caltrain-home/home_tick_work.rs,94,test,untouched,0,,Board visits
+web/src/build_entry.rs,402,src,partial,2,entry.lsrk diagnostics.lsrk effects.lsrk,K requests clock and path effects and sorts and counts findings. Rust runs effects and owns compiler caches and envelopes
+web/src/embed_build.rs,378,src,partial,2,tag.lsrk script.lsrk fragment.lsrk bundle.lsrk admission.lsrk entry.lsrk,K starts the embed census and writes module and fragment bytes. Rust retains typed dispatch and publication
+web/src/lib.rs,1463,src,partial,2,preparation.lsrk entry.lsrk identity.lsrk effects.lsrk refusal.lsrk sheet.lsrk files.lsrk,K owns publication map edits and sets and snapshot and provenance JSON plus sheets and region and retry policy and digests and refusal order. Rust still compiles and settles plans and supplies projected pages and sibling transforms and holds Prepared for emission
+web/src/tests.rs,182,test,untouched,0,,Six mixed library cases passed. Full app and provenance inputs still require Rust
+web/tests/caltrain-home.rs,1469,test,untouched,0,,Mixed suite only. Trace requires exact-web-bake and site. Browser cases ignored
+web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,Contract snapshot and RustBakeEntry folding unavailable in the K path
+web/tests/caltrain-home/home_parity.rs,310,test,untouched,0,,Native and fixture plans and runner needed for board parity
+web/tests/caltrain-home/home_tick_work.rs,94,test,untouched,0,,Board visits require the actual interpreter and plan

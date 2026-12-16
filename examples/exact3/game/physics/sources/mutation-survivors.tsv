@@ -1,6 +1,12 @@
 file	line	mutation	equivalence
-windows.lsrk	39	!= to ==	Inverting one corner bit permutes all eight corners. Reductions take extrema of finite placements. The internal enumeration is unobservable.
-windows.lsrk	41	!= to ==	Inverting the depth bit permutes the same complete corner set.
-windows.lsrk	91	m.tag==0 to false	Fixed inputs carry identity endpoints, so the fallthrough emits the identical flattened box exactly once.
-slots.lsrk	49	< to <=	Slot indices start at 3 and advance by 5. Complete rows have length 5n. The cursor can never equal the length.
-slots.lsrk	68	< to <=	The occupied-slot scan also visits exactly 3 mod 5 over a multiple-of-five length.
+windows.lsrk	101	m.tag==0 to false	Fixed motions encode identity endpoints. Falling through places the same flattened box once.
+index.lsrk	6	< to <=	Equal numeric IDs are rejected by ps_counts after sorting. During interning the cursor only reads their identical numbers.
+index.lsrk	9	< to <=	The enclosing test already proves the two words differ.
+index.lsrk	10	< to <=	The enclosing test already proves the two second words differ.
+index.lsrk	11	< to <=	The enclosing test already proves the two third words differ.
+index.lsrk	12	< to <=	The heap compares distinct row indices. During sifting the held index is absent from both child subtrees.
+index.lsrk	38	> to >=	The extra iteration exchanges index zero with itself and sifts an empty heap from that same valid cell.
+slots.lsrk	261	state[5]!=cap to true	The live slice is immutable and appended rows never change. Rebuilding with identical insertion order reproduces the directory exactly. Extra work is observable in scaling only.
+terrain.lsrk	75	> to >=	The preceding i!=j already excludes equality.
+prepare.lsrk	6	> to >=	The extra assignment is executed only when the two indices are equal, leaving the same maximum.
+owners.lsrk	95	> to >=	The extra swap executes only when owner equals other. Exchanging equal u64 values preserves both keys and the original owner.

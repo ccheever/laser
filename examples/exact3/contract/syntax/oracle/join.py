@@ -40,6 +40,7 @@ files = [src/"vendor/base"/name for name in ("fields.lsrk","text.lsrk","radix.ls
 files.append(src/"shared.lsrk")
 seen = set()
 landed = []
+modules = []
 for row in groups:
     name = row["group"]
     assert re.fullmatch(r"[a-z0-9_]+",name) and name not in seen
@@ -50,6 +51,9 @@ for row in groups:
     group = src/name
     if not group.is_dir():
         continue
+    if name=="cursor":
+        modules=[src/"shared"/line for line in (src/"shared/sources.txt").read_text().splitlines() if line]
+        files.extend(modules)
     manifest = group/"sources.txt"
     if manifest.is_file():
         paths = [group/s.strip() for s in manifest.read_text().splitlines()
@@ -82,11 +86,25 @@ for row in groups:
         lex_count = len(files)
 if len(sys.argv)==2 and {"tree","cursor","expr","decl","view"}<=set(landed):
     files.append(src/"cursor/assembly.lsrk")
+    modules.append(src/"shared/document.lsrk")
+    files.extend([modules[-1],src/"cursor/inspection.lsrk"])
 assert len(files)==len(set(files))
 def join(paths):
     parts = []
     for path in paths:
         source = path.read_text()
+        if path==src/"tree/schema.lsrk" and "inline" in landed:
+            # Standalone tree checks retain the tree owner's original tables.
+            sys.path.insert(0, str(src/"shared"))
+            try:
+                from expansion_schema import extend
+                source = extend(source)
+            finally:
+                sys.path.pop(0)
+        # A K arena can cross a module call, never a Wasm host call.
+        # In a flattened test entry those helpers must remain private.
+        if path in modules:
+            source=source.replace("pub fn ", "fn ")
         if path==src/"vendor/base/fields.lsrk":
             source = source.replace("pub record ", "record ")
         if path==src/"vendor/base/number.lsrk":
@@ -125,16 +143,16 @@ print(len(definitions),"unique declarations,",len(calls),"resolved cs_ names")
 (out/"joined.json").write_text(json.dumps([str(p.relative_to(src)) for p in files]))
 print("Joined",len(files),"sources in",", ".join(landed))
 
-# Compiler 2f0700f0 supports an imported record on both targets. Keep
+# Compiler 335a4d45 supports an imported record on both targets. Keep
 # the single-file form for mutation and standalone tests, which cut out
 # individual declarations and need local access to the full schema.
 def graph(code):
     fields = {}
+    types = {}
     def move(match):
         name,body=match.groups()
-        types=re.findall(r'^  \w+: (\w+)',body,re.M)
-        if not types or set(types)-{"u8","u32","u64","i32","i64"}:
-            return match[0]
+        types[name]=set(re.findall(r'^  \w+: (\w+)',body,re.M))
+        assert types[name],name
         fields[name]="pub "+match[0]
         return ""
     # Only the lead's numbered schema can be split this way. Preserve
@@ -144,10 +162,32 @@ def graph(code):
     assert code.count(schema)==1 and fields
     body=code.replace(schema,local)
     tokens=set(re.findall(r'\b\w+\b',re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',body)))
-    used=[name for name in fields if name in tokens]
+    # A nested type must be imported from its own defining module too.
+    needed=tokens & fields.keys()
+    while True:
+        extra={t for name in needed for t in types[name] if t in fields}-needed
+        if not extra: break
+        needed.update(extra)
+    used=[name for name in fields if name in needed]
     assert used
     (out/"syntax_fields.lsrk").write_text("\n".join(fields.values()))
     header='from "syntax_fields.lsrk" import '+', '.join(used)+'\n'
+    for module in modules:
+        source=module.read_text()
+        inline=join([module])
+        assert body.count(inline)==1
+        body=body.replace(inline,"")
+        (out/module.name).write_text(source)
+        exports=re.findall(r"^pub record (\w+)",source,re.M)
+        if module.name=="document.lsrk":
+            exports=[name for name in exports if name in {
+                "CsAstLease","CsAstEntry","CsAstEdge","CsAstSpan","CsAttrView","CsVisitStep","CsFileVisit"}]
+        # Import operations called by the entry. Sibling-only helpers
+        # stay public to independent consumers and module tests.
+        names=re.findall(r"^pub fn (\w+)",source,re.M)
+        exports.extend(name for name in names if re.search(r"\b"+name+r"\(",body))
+        assert exports and module.parent==src/"shared"
+        header+=f'from "{module.name}" import '+', '.join(exports)+'\n'
     (out/"graph.lsrk").write_text(header+body)
     print(f"Imported {len(used)} of {len(fields)} public syntax records")
 graph(joined)

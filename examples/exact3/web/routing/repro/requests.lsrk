@@ -1,8 +1,11 @@
-from "routingproviders.lsrk" import web_mutation_request
-
-// First formatter for one selected fetch. The mutation group owns the name
-// and behavior. This is a proposed packet shape pending that implementation.
-@export_abi
-pub fn web_routing_probe_request(fetch: u32, edit dst: Slice[u8]) -> i64:
+// This covers the plain fetch provider. The carried path takes a
+// separate operation from the source owner before this call.
+pub fn test_web_routing_fetch_provider() -> bool:
 	facets no_gc, fuel
-	return web_mutation_request(fetch: fetch, edit dst: dst)
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	let n=web_mutation_request(method: b"GET", url: b"/{x}", names: b"x", ends: ends.as_slice(), body: 0, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let expected=b"args=>({method:\"GET\",url:\"/{x}\".replaceAll(\"{x}\",encode(args[0])),body:'',headers:[['Accept','application/json']]})"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

@@ -1,0 +1,15 @@
+from "text.lsrk" import pa_scans
+
+// Columns 6, 7, 16 and 17 have the plan-analysis row layout. The
+// tool ordinal belongs at offset 92 of the borrowed directory.
+@export_abi
+pub fn cli_sends(index: u32, edit scan: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if scan.len<96: return -2
+	for i in 0..<4:
+		scan[92+i]=as_u8((index>>(i*8))&255)
+	var d: FixedArray[u8, 1]=fixed_new()
+	var w: FixedArray[u32, 1]=fixed_new()
+	let n=pa_scans(op: 1, s: scan, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
+	if n!=1: return -2
+	return as_i64(d[0])

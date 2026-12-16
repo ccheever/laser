@@ -19,7 +19,30 @@ lib=root/'bindings'
 lib.mkdir(exist_ok=True)
 adapter=Path(__file__).parent
 bindings=(d/'abi/seam.rs').read_text()
-bindings,n=re.subn(r'(?m)^(    let st = unsafe \{ laser_.*? \};)$',r'\1\n    if st==0 { crate::returned(); }',bindings)
+returns=dict(re.findall(r"(?m)^pub fn (\w+)\(.*?\) -> Result<(\w+), LaserError>",bindings))
+def instrument(m):
+    symbol=m[1]
+    code=m[0]+'\n    if st==0 { crate::returned("'+symbol+'"); }'
+    # Control runs perturb one ABI result. A Rust fallback returning the
+    # original answer despite the perturbation must fail the check.
+    poison={'seam_encoding_str':'u32::MAX','seam_grants_redacted':'0',
+            'seam_failure_parse':'0','seam_grants_list':'0'}
+    if symbol in poison:
+        code+='\n    if std::env::var("SEAM_POISON").as_deref()==Ok("'+symbol+'") { out_ret='+poison[symbol]+'; }'
+    # Perturb a scalar or a published field only after K succeeds.
+    ty=returns.get(symbol)
+    if symbol=='seam_request_new':
+        # The method, stream bit and payload are written through loans.
+        edit='fields[5]^=8;'
+    elif ty=='bool':
+        edit='out_ret=!out_ret;'
+    elif ty in ('u8','u32','u64','i32','i64'):
+        edit=f'out_ret=match mode {{1=>0,2=>1,3=>{ty}::MAX,4=>out_ret^1,_=>!out_ret}};'
+    else:
+        return code
+    code+=f'\n    if st==0 {{let mode=crate::fault("{symbol}");if mode!=0 {{{edit}}}}}'
+    return code
+bindings,n=re.subn(r'(?m)^    let st = unsafe \{ laser_(\w+)\(.*? \};$',instrument,bindings)
 assert n>0
 (lib/'lib.rs').write_text(bindings+'\n'+(adapter/'trace.rs').read_text())
 (lib/'Cargo.toml').write_text('[package]\nname="seam-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
@@ -49,7 +72,18 @@ def replace(file,name,body,scope=''):
     begin=text.index('{',start+sig.end())+1
     end=text.index('\n'+sig[1]+'}',begin)
     assert '#[test]' not in text[begin:end] and '#[test]' not in text[:begin]
-    body=f"let _trace=seam_k::watch({len(changed)}); "+body
+    watch=f"let _trace=seam_k::watch({len(changed)}); "
+    delayed={'query_pairs':'move ||{','hosted_call':'move |body:&[u8]|{','presence':'filter_map(|line|','launch_names':'filter_map(|line|','secrets':'filter_map(|line|'}
+    if name in delayed and file in ('auth','source','grants'):
+        marker=delayed[name]
+        assert marker in body
+        if marker.endswith('|'):
+            body=body.replace(marker,marker+'{'+watch,1)
+            body=body[:-1]+'})'
+        else:
+            body=body.replace(marker,marker+watch,1)
+    else:
+        body=watch+body
     path.write_text(text[:begin]+'\n'+sig[1]+'    '+body+text[end:])
     changed.append(f'{file}/{scope}/{name}')
 
@@ -115,6 +149,8 @@ assert template.read_text().count(exports)==1
 lookup=watched((adapter/'lookup.rs').read_text(),[("pointer<'a>",len(changed)),("graphql_error",len(changed)+1)])
 template.write_text(template.read_text().replace(exports,lookup))
 changed.extend(['fetch_template//pointer','fetch_template//graphql_error'])
+import probes
+probes.install(src)
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):
     candidate=root/f.relative_to(rust)

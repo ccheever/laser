@@ -1,0 +1,70 @@
+// A log line can be discarded (3) without advancing the absolute
+// deadline. Tag 4 carries the application or timeout diagnostic.
+@export_abi
+pub fn at_events_next(s, waiting: Slice[u8], received: bool, edit pid: Slice[i32], edit d: Slice[u8]) -> u64:
+	facets fuel
+	if pid.len==0 or base_validate(waiting)!=as_u64(waiting.len): return 0xffffffffffffffff
+	if not received:
+		var p=at_devices_put(edit d:, p: 0, s: b"no ")
+		p=at_devices_put(edit d:, p:, s: waiting)
+		p=at_devices_put(edit d:, p:, s: b" was logged before the timeout")
+		return at_devices_result(code: 4, n: p)
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return 0xffffffffffffffff
+	var cursor: u32=0
+	let code=at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)
+	if code==36: return 0xffffffffffffffff
+	if code!=0: return at_devices_result(code: 3, n: 0)
+	let b=text.as_slice()
+	let row=t.at(at_devices_member(b:, t:, parent: 1, key: b"eventMessage"))
+	let message=b.take(row.hi).tail(row.lo)
+	let sub=t.at(at_devices_member(b:, t:, parent: 1, key: b"subsystem"))
+	if at_devices_eq(b:, token: sub, key: b"org.exact.skeleton") or at_devices_eq(b:, token: sub, key: b"org.exact.launch"):
+		let process=t.at(at_devices_member(b:, t:, parent: 1, key: b"processID"))
+		var st: FixedArray[u32,135]=fixed_new()
+		// Slot 7 holds a sticky error. Never ask pull to advance past it.
+		while st[7]==0:
+			let tag=base_pull(s: message, edit state: st.as_mut_slice())
+			if tag==0: break
+			if tag>=16:
+				var p=at_devices_put(edit d:, p: 0, s: b"app event is not JSON (")
+				p=at_devices_error(s: message, code: tag, cursor: st[0], start: p, edit d:)
+				p=at_devices_put(edit d:, p:, s: b"): ")
+				p=at_devices_put(edit d:, p:, s: message)
+				return at_devices_result(code: 4, n: p)
+		let size=at_devices_put(edit d:, p: 0, s: message)
+		if size==at_devices_bad: return 0xffffffffffffffff
+		pid[0]=0
+		if process.tag==10 or (process.tag==9 and process.bits<=0x7fffffffffffffff): pid[0]=as_i32(process.bits)
+		return at_devices_result(code: 0, n: size)
+	if at_devices_prefix(a: message, b: b"Exact refused"): return at_devices_result(code: 1, n: at_devices_put(edit d:, p: 0, s: message))
+	if base_find(s: message, needle: b"alertItem", start: 0)>=0: return at_devices_result(code: 2, n: at_devices_put(edit d:, p: 0, s: message))
+	return at_devices_result(code: 3, n: 0)
+
+@export_abi
+pub fn at_events_remaining(until, now: u64) -> u64:
+	if now>=until: return 0
+	return until-now
+
+@export_abi
+pub fn at_events_close(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<17: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	if job[2]==0: return at_devices_request(edit job:, phase: 1, op: 23, count: 0)
+	if job[2]==1: return at_devices_request(edit job:, phase: 2, op: 22, count: 0)
+	job[8]=1
+	return 0
+
+// A failed receive is distinct from an unrelated line. The host can
+// still return a queued message with a zero remaining interval.
+@export_abi
+pub fn at_events_filter(message: Slice[u8], received: bool) -> u32:
+	if not received: return 2
+	if at_devices_prefix(a: message, b: b"Filtering the log data"): return 0
+	return 1
+
+@export_abi
+pub fn at_events_filter_wait(elapsed: u64) -> u64:
+	return at_events_remaining(until: 15000000000, now: elapsed)

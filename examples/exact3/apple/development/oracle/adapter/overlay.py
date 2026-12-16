@@ -7,6 +7,21 @@ def install(src,here):
         a=s.index(start)
         b=s.index(end,a)
         s=s[:a]+new+s[b:]
+    section('    cancelled: Vec<Ticket>,','    output: String,','    ended: Tickets,\n')
+    section('        self.work.extend(', '        let cancelled =', '''        for w in s.engine()?.take_work() {
+            assert!(self.ended.0.get_mut().issue(0,&dev_info(&w.capability.info())).unwrap());
+            self.work.push(w);
+        }
+''')
+    section('        self.ended.extend(', '        let record = self.record.take()', '        assert!(self.ended.0.get_mut().cancellations(0, &cancelled).unwrap());\n')
+    for old,new in [
+        ('!self.ended.contains(&w.capability.info().ticket)', 'self.ended.0.get_mut().outstanding(0, w.capability.info().ticket).unwrap()'),
+        ('std::mem::take(&mut self.cancelled)', 'self.ended.drain()'),
+        ('self.ended.push(capability.ticket);', 'assert!(self.ended.0.get_mut().retire(0, capability.ticket).unwrap());'),
+    ]:
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    s+='\n'+(here/'history.rs').read_text()
     section('pub fn plan_flags(', 'fn code_names_role(', (here/'flags.rs').read_text())
     s=s.replace('role: &str) -> bool','role: u32) -> bool')
     section('                if text\n','                    return true;', '                if ffi::dev_role(text.as_bytes(),role).unwrap() {\n')

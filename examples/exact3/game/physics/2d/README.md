@@ -38,32 +38,51 @@ Indices are u32, counters and byte charges u64.
 
 ## Implemented boundaries
 
-K exports 74 planar operations. [The ledger](coverage.csv) identifies
-which part of each Rust file they cover. The port is partial.
+K exports 80 planar operations. [The ledger](coverage.csv) identifies
+which part of each Rust file they cover. The scalar row remains partial
+pending a native macOS arm64 rerun. K computes capture and the scalar
+row transitions. Rust owns the enclosing solver vectors and supplies
+the target architecture flag. The whole engine remains partial.
 
 | Runtime data | K work | Retained by Rust |
 |---|---|---|
 | Saved rigid columns | Admission in body/admit.lsrk, normalized poses, targets, integration | World lookup, membership and saved column storage |
 | Shape tables | Validation, ordered compound mass, hierarchy path status, support, clipped points, terrain names, cast refusal and the binary64 vertex cursor | Sharing, codecs, source receipts, hierarchy and vertex allocation |
 | Candidate pairs | Layer filter, swept bounds, pair activation, anchor and impulse selection | Proxy grid, edit marks, walks and collection |
-| Contacts and joints | Island compression, stable row order, batch grouping, scalar row state and transitions, packed lane arithmetic | Live row storage, pack gather and scatter, iteration and substeps |
+| Contacts and joints | Island compression and sleep, stable order, batch grouping, scalar and packed iterations, packed warm starts, gather and scatter | Storage across substeps, first relaxation after refresh, pack preparation, capture, bounce and writeback |
 | CCD | Carrier rate and movement, brackets, clearance and advance decisions | Pose sampling, flights, event queue, fallback and redirection |
 | Publication | Admission counts, contact transitions, scratch charges | Transaction, saved pairs, invalidation, retry and tool report |
 
 The scheduler and the scalar solver use the same twelve-word P2RowKey.
 P2Constraint adds the map locator, geometry, optional coefficients and
-impulse history. Operations 0 through 4 refresh the axes, capture closing
-speeds, warm start, solve and bounce. K derives both the joint and second
-point flags. The host copies two endpoint values in and writes returned
-values back into the current step. Outside those operations the Rust
-solver still stores the live row array and drives its phase order.
+impulse history. Operations 0 through 5 refresh the axes, capture closing
+speeds, warm start, solve, bounce and apply explicit impulses. K derives
+the joint and second point flags. p2_targets returns the body indices
+and whether a read is required. p2_window maps these two cells into row
+order, applies the operation and returns the writes in body-array order.
+A repeated body index has a single live cell. The Rust solver stores
+the enclosing vectors and drives phase order.
 
-The K scheduler writes a permutation and groups into exclusive scratch
-slices supplied by its caller. Row IDs, generation numbers, offsets and
+[Shared rows](solver/fields.lsrk) define the scheduler key, input bodies,
+pass rows, groups and sleep edges. The library imports those types from
+one module. The vector runner inlines the same declarations because K
+requires local numeric rows in its fixed arrays.
+
+p2_arrange owns the sort and coloring storage. Its small path uses the
+slice scheduler on stack arrays. Its larger path uses typed arenas.
+The caller supplies output slices for roots, a permutation and groups. Row IDs, generation numbers, offsets and
 lengths are u32. A group's first two words give its size and pack index.
 The scalar sentinel is u32::MAX. Only the next size slots are live. A
-nonzero status discards all output. The host allocates transport buffers
+nonzero scheduling status discards all output. The host allocates transport buffers
 and still stores accepted engine state. The adapter is experimental.
+
+p2_pass and p2_batch retain current velocities and impulses across
+iterations. Packed groups read all live inputs before scattering.
+Warm starts mask padded impulses as well. The checked shadow and
+profiling builds still call K one group or iteration at a time to
+preserve observation points. p2_sleep propagates quiet counts and
+prescribed motion across islands and identifies the first invalid
+velocity. The caller validates poses in body order.
 
 ## Reproduction
 
@@ -82,25 +101,38 @@ of a report.
 | `./check.sh differential` | Verify both targets with Lean, build the ABI, regenerate and compare the committed Rust answers, run three test builds, wasm and seeded faults. Also compare the generated row matrix on native. Writes only to scratch. |
 | `./check.sh build` | Verify both targets and build the generated library and bindings using the checked-in K without RUST_TREE |
 | `./check.sh replay` | Three builds from committed vectors, independent of Rust sources |
-| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the test dependencies. Run `./check.sh bench` then combine with `./check.sh report`. |
-| `./check.sh isolated` | Build the three intermediate adapters and the per-case trace after the stock Cargo test build |
+| `./check.sh reference` and `./check.sh adapted` | Run the two halves separately using the same P2_SCRATCH. Run reference first for the comparison logs. Run `./check.sh bench` then combine with `./check.sh report`. |
+| `./check.sh isolated` | Build the three intermediate adapters and the per-case trace |
 | `./check.sh extra` | Exercise the ignored, sweep, release, profiling and drawn suites on the latest integrated build |
 | `./check.sh audit` | Fast native comparison through the generated C ABI used by `./oracle/sample.sh` |
 | `./check.sh latest` | Rebuild and run unmodified physics-2d and Wharf tests against the combined adapter |
-| `./check.sh trace` | Observe successful planar calls per test in a separate native build after the Cargo test build. The two reference failures produce a nonzero result. |
+| `./check.sh trace` | Build a separate Cargo test workspace from scratch. Check direct and nested planar calls. The two reference failures produce a nonzero result after writing calls.json. |
 | `./check.sh bench` | Optimized paired topology run, with timing and the process high water mark in oracle/bench.txt |
 
 The check identifies the published base snapshot for each vendored file.
-The three math sources and the accompanying license match snapshot 006.
-Vendored game sources must match the sibling game crates byte for byte.
+The three math sources and the accompanying license match snapshot 007.
+[Game source hashes](oracle/game-source.json) pin the 324 vendored game
+files to publication 03cc742837. Sibling edits cannot invalidate a rerun.
 For a relocated mutation copy, oracle/sample.sh passes P2_SNAPSHOTS from
 the checkout. Each entry must fail at least one comparison if the harness
 skips the ABI call and returns an empty result. The oracle compares NaN
 outputs by class. Otherwise it compares every bit, including signed zeros.
 
+The differential regenerates the Rust vectors locally. Linux x86-64
+selects the second operand of a zero tie in the pinned Rust minimum.
+macOS arm64 keeps either negative sign. The probe checks both operand
+orders before comparing. [Six alternate answers](oracle/minimum.jsonl)
+are keyed by input against [the x86-64 corpus](oracle/vectors.jsonl).
+K takes the target convention as an argument. Both policies run on
+every host, including wasm replay. The 2,586 native vectors are
+supplemented with 15 opposite-policy cases. Only native Rust supplies
+answers for the additional 64,718 generated rows.
+
 The adapter modifies a scratch copy of the production modules. It
 byte-compares all test files with the originals. The smaller contacts,
-schedule-tests and body-tests runs use Cargo's prebuilt test dependencies.
+schedule-tests and body-tests runs obtain the exact artifacts from
+Cargo's JSON output. The trace has its own target directory and does
+not require a previous build.
 Their case counts overlap the full run. The staged integration commands
 isolate new bodies for comparison. Some tests only exercise host code.
 A test gets replay credit here only with evidence that every case reached
@@ -108,13 +140,25 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
 the sorted K operations seen in that case, including successful nested
 calls in generated code. It covers a subset of the Cargo run.
-The trace reached all 74 operations. It observed 65 through direct Rust
-bindings and another nine through K calls inside those operations. A nonempty list does not imply that K owns the whole step.
+The report checks every export. [Direct calls](oracle/direct.json)
+must reach the Rust binding even where other K functions also call
+the operation. The packed boundary test specifically has to call
+capture, lane and window through their bindings. Of the 80 operations observed across
+249 cases, 69 had direct Rust calls and 11 ran only inside K. Scheduling
+ran in 219 cases, the scalar pass in 171, the packed pass in 139, sleep
+in 215 and the body window in 146. A nonempty list does not
+imply that K owns the whole step.
 
-The oracle and test drivers have 2,484 source lines. The adapter has
-551 lines, excluding the generated bindings. Neither is counted as a
+The oracle and test drivers have 3,339 source lines including check.sh.
+The adapter has 759 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for
 the observed assertions. Run `python3 repro/run.py` to inspect the shared
-World, retained resource and terrain interfaces and the two earlier
-compiler diagnostics.
+World, fixed-width columns, retained resources, terrain, named callbacks
+and three compiler diagnostics. The fixed-column probe uses the unchanged
+store types at the same game revision under repro/vendor/.
+
+To resample edited files only, run `./oracle/sample.sh` followed by the
+relative K paths. Preserve the earlier TSVs and their .pin files in the
+same scratch directory. The report records each sample's compiler.
+A fresh run of `./check.sh` samples the entire implementation.

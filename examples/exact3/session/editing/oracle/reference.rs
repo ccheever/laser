@@ -1,6 +1,6 @@
 #![allow(unexpected_cfgs)]
 #![allow(dead_code)]
-use exact_session::edit::Edit;
+use exact_session::{api,authored,edit::Edit};
 use exact_session_host::lease::{Holder, Registry};
 use serde_json::json;
 use std::{fs, os::unix::fs::PermissionsExt};
@@ -109,15 +109,51 @@ fn trace(case: &str, before: &str, after: &str) {
     drop(lease);
 }
 
+#[cfg(adapted)]
+mod generate;
+mod choice;
 mod component;
+mod compiler;
+#[path = "../src/authored.rs"]
+mod site_sources;
+include!("site_digest.rs");
+mod notice_cases;
 mod ranges;
+mod proofs;
+mod publication;
 fn main() {
     #[cfg(adapted)]
     if std::env::args().nth(1).as_deref() == Some("generate") {
         return ranges::generated();
     }
+    // Observe the implicit holder as well as the explicit-holder traces.
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("auto.contract");
+        fs::write(&path, "old").unwrap();
+        let stage = writer::stage_text(&path, "old", "new").unwrap();
+        let registry = Registry::machine().unwrap();
+        let lease = registry.list().unwrap().pop().unwrap();
+        assert_eq!(
+            lease.holder.session,
+            format!("writer-{}", std::process::id())
+        );
+        assert_eq!(
+            lease.resource,
+            format!("edit:{}", path.canonicalize().unwrap().display())
+        );
+        assert_eq!(fs::read(path.with_added_extension("edit")).unwrap(), b"new");
+        drop(stage);
+        assert!(registry.list().unwrap().is_empty());
+        assert!(!path.with_added_extension("edit").exists());
+    }
     component::cases();
+    choice::cases();
+    compiler::cases();
+    notice_cases::cases();
     ranges::cases();
+    proofs::cases();
+    publication::cases();
     let tests = include_str!("../src/edit_tests.rs");
     assert!(tests.contains("stage_text(&path, \"before\", \"second candidate\")"));
     for case in [

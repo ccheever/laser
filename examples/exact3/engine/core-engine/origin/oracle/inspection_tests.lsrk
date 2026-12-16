@@ -1,0 +1,258 @@
+fn ce_origin_example(key,parent:u64,has_parent,scrolls,observed,horizontal:u8,offset:f64) -> CeOriginBox:
+	return CeOriginBox(key:,parent:,has_parent:,scrolls:,observed:,horizontal:,offset:,x:2.0,y:8.0,width:4.0,height:5.0)
+
+@export_abi
+pub fn test_ce_origin_frames() -> bool:
+	if ce_origin_geometry(opened:false,needed:true,shown:true,development:true)!=0: return false
+	if ce_origin_geometry(opened:true,needed:false,shown:true,development:true)!=0: return false
+	if ce_origin_geometry(opened:true,needed:true,shown:true,development:true)!=1: return false
+	if ce_origin_geometry(opened:true,needed:true,shown:false,development:true)!=2: return false
+	if ce_origin_geometry(opened:true,needed:true,shown:false,development:false)!=0: return false
+	var rows:FixedArray[CeOriginBox,7]=fixed_new()
+	rows[0]=ce_origin_example(key:0,parent:0,has_parent:0,scrolls:1,observed:0,horizontal:1,offset:1.0)
+	rows[1]=ce_origin_example(key:7,parent:0,has_parent:1,scrolls:1,observed:1,horizontal:1,offset:3.0)
+	rows[2]=ce_origin_example(key:4294967296,parent:7,has_parent:1,scrolls:1,observed:0,horizontal:0,offset:4.0)
+	rows[3]=ce_origin_example(key:2,parent:4294967296,has_parent:1,scrolls:0,observed:0,horizontal:1,offset:4.0)
+	rows[4]=ce_origin_example(key:3,parent:0,has_parent:1,scrolls:0,observed:0,horizontal:1,offset:2.0)
+	rows[5]=ce_origin_example(key:4,parent:9,has_parent:1,scrolls:0,observed:0,horizontal:0,offset:0.0)
+	rows[6]=ce_origin_example(key:5,parent:2,has_parent:0,scrolls:0,observed:0,horizontal:0,offset:0.0)
+	if ce_sync_geometry_frames(edit rows:rows.as_mut_slice())!=0: return false
+	if rows[0].x!=2.0 or rows[0].y!=8.0: return false
+	if rows[1].x!=3.0 or rows[1].y!=16.0: return false
+	if rows[2].x!=5.0 or rows[2].y!=21.0: return false
+	if rows[3].x!=7.0 or rows[3].y!=25.0: return false
+	if rows[4].x!=3.0 or rows[4].y!=16.0: return false
+	return rows[5].x==2.0 and rows[6].y==8.0 and rows[6].height==5.0
+
+@export_abi
+pub fn test_ce_origin_stack() -> bool:
+	var a:FixedArray[u64,2]=fixed_new()
+	a[0]=20
+	a[1]=30
+	var b:FixedArray[u64,3]=fixed_new()
+	b[0]=10
+	if ce_origin_children(children:a.as_slice(),top:2,edit stack:b.as_mut_slice())!=4294967296: return false
+	if ce_origin_children(children:a.as_slice(),top:4,edit stack:b.as_mut_slice())!=4294967296: return false
+	if ce_origin_children(children:a.as_slice(),top:1,edit stack:b.as_mut_slice())!=3: return false
+	if b[0]!=10 or b[1]!=30 or b[2]!=20: return false
+	for i in 0..<6:
+		if ce_scrollable(declared:false,kind:i) or ce_image_nodes(declared:false,kind:i): return false
+		if ce_scrollable(declared:true,kind:i)!=(i==3 or i==4): return false
+		if ce_image_nodes(declared:true,kind:i)!=(i==2): return false
+	if ce_take_posted_events(base:19,index:1,fences:a.as_slice()): return false
+	if ce_take_posted_events(base:18446744073709551615,index:31,fences:a.as_slice()): return false
+	if not ce_take_posted_events(base:20,index:1,fences:a.as_slice()): return false
+	return ce_restore_posted_events(index:0,count:1) and not ce_restore_posted_events(index:1,count:1)
+
+@export_abi
+pub fn test_ce_origin_generations() -> bool:
+	if ce_test_identifiers(opened:false,since:false,session:0,epoch:0,old_session:0,old_epoch:0): return false
+	if ce_test_identifiers(opened:true,since:true,session:0,epoch:0,old_session:0,old_epoch:0): return false
+	if not ce_test_identifiers(opened:true,since:false,session:0,epoch:0,old_session:0,old_epoch:0): return false
+	if not ce_test_identifiers(opened:true,since:true,session:1,epoch:0,old_session:0,old_epoch:0): return false
+	if not ce_test_identifiers(opened:true,since:true,session:0,epoch:1,old_session:0,old_epoch:0): return false
+	var generation:u32=14
+	if ce_restore_scene_generation(edit generation:,requested:0,native:true)!=0 or generation!=14: return false
+	if ce_restore_scene_generation(edit generation:,requested:1,native:false)!=1 or generation!=1: return false
+	if ce_restore_scene_generation(edit generation:,requested:17,native:true)!=2 or generation!=17: return false
+	for i in 0..<8:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let pair=ce_replay_journal_event(native:a,observed:b,admitted:c,original:2,current:5)
+		if (pair>>32)!=2 or (as_u32(pair)==5)!=(i==7): return false
+		let done=ce_finish_journal_replay(native:a,discarded:b,fresh:c)
+		if (done!=0)!=(i==3 or i==7) or (done==2)!=(i==7): return false
+	if ce_development_sites(read:false,development:true)!=0 or ce_development_sites(read:true,development:false)!=1: return false
+	return ce_development_sites(read:true,development:true)==2 and ce_scene_generation(31)==31
+
+@export_abi
+pub fn test_ce_origin_queued() -> bool:
+	for i in 0..<6:
+		if ce_post_observation(observed:false,kind:i): return false
+		if ce_post_observation(observed:true,kind:i)!=(i==1 or i==4): return false
+		for tag in 0..<4:
+			let ok=tag==1 or tag==2 or (tag==3 and (i==1 or i==4))
+			if ce_field_edit_queued(tag:,node:3,generation:2,kind:i,target:3,wanted:2,resolved:true)!=ok: return false
+			if ce_field_edit_queued(tag:,node:4,generation:2,kind:i,target:3,wanted:2,resolved:true): return false
+			if ce_field_edit_queued(tag:,node:3,generation:3,kind:i,target:3,wanted:2,resolved:true): return false
+			if ce_field_edit_queued(tag:,node:3,generation:3,kind:i,target:3,wanted:2,resolved:false)!=(tag==2): return false
+	return true
+
+@export_abi
+pub fn test_ce_origin_lookup() -> bool:
+	if ce_own_app_sources(name:b"exactAccount",fetch:false,module:false): return false
+	if ce_has_app_sources(name:b"exactSurface",fetch:false,module:false): return false
+	if ce_has_app_sources(name:b"x",fetch:true,module:false) or ce_has_app_sources(name:b"x",fetch:false,module:true): return false
+	if ce_has_app_sources(name:b"\xff",fetch:false,module:false) or not ce_has_app_sources(name:b"x",fetch:false,module:false): return false
+	if ce_act_by_name(opened:false,present:true,sought:b"x",candidate:b"x")!=0: return false
+	if ce_act_by_name(opened:true,present:false,sought:b"",candidate:b"")!=3: return false
+	if ce_act_by_name(opened:true,present:true,sought:b"\xff",candidate:b"\xff")!=3: return false
+	if ce_act_by_name(opened:true,present:true,sought:b"x",candidate:b"y")!=1: return false
+	if ce_act_by_name(opened:true,present:true,sought:b"x",candidate:b"xx")!=1: return false
+	if ce_act_by_name(opened:true,present:true,sought:b"bump",candidate:b"bump")!=2: return false
+	if ce_slot_by_name(false)!=0 or ce_slot_by_name(true)!=1: return false
+	if ce_derive_by_name(false)!=0 or ce_derive_by_name(true)!=2: return false
+	if ce_resource_by_name(false)!=0 or ce_resource_by_name(true)!=3: return false
+	if ce_failed_resources(false)!=0 or ce_failed_resources(true)!=4: return false
+	return ce_push_log(false)==0 and ce_push_log(true)==5
+
+@export_abi
+pub fn test_ce_origin_log() -> bool:
+	var store=ce_origin_store()
+	var handles:FixedArray[u32,4]=fixed_new()
+	let z=ce_latest_turn(store:,handles:handles.as_slice())
+	if z.count!=0 or z.first!=0: return false
+	var log=store.log
+	log.forgotten=5
+	store.log=log
+	for i in 0..<4:
+		if ce_origin_append(edit store:,edit handles:handles.as_mut_slice(),index:5+as_u64(i))!=as_u64(i)+1: return false
+	let a=ce_call_turn_heads(store:,handles:handles.as_slice(),start:1)
+	let b=ce_call_turns(store:,handles:handles.as_slice(),start:8)
+	let c=ce_call_turns(store:,handles:handles.as_slice(),start:18446744073709551615)
+	if a.first!=0 or a.count!=4 or b.first!=3 or b.count!=1 or c.first!=4 or c.count!=0: return false
+	let y=ce_latest_turn(store:,handles:handles.as_slice())
+	if y.count!=1 or y.first!=3: return false
+	if ce_call_refusal(found:false,handle:2)!=0 or ce_call_refusal(found:true,handle:2)!=2: return false
+	var visits:u64=4294967298
+	var keep=false
+	if ce_take_ticket_visits(edit visits:,edit keep:,seed:true)!=4294967298 or visits!=0 or not keep: return false
+	if ce_take_ticket_visits(edit visits:,edit keep:,seed:false)!=0 or keep: return false
+	if ce_record_external_delivery(appended:false,verdict:15)!=4294967311: return false
+	return ce_record_external_delivery(appended:true,verdict:15)==15
+
+@export_abi
+pub fn test_ce_origin_shell() -> bool:
+	var engine=ce_shell_new(id:4294967297,plan:2,links:3,admitted:4,queue:5,fences:6,receiver:7,epoch:8,window:9,host:10,log:11,timing:12,view:13,calls:14,modules:15,inspection:16)
+	if ce_is_open(engine) or ce_session(engine)!=4294967297 or ce_plan(engine)!=2: return false
+	if ce_shell_open(edit shell:engine,session:13,url:32)!=0: return false
+	return ce_is_open(engine) and ce_session(engine)==4294967297
+
+fn ce_origin_inspect_case(opened:u32,id:u64,state,present,listed:u32) -> bool:
+	let visited=ce_test_identifiers(opened:opened!=0,since:false,session:id,epoch:1,old_session:0,old_epoch:0)
+	return visited==(state==1) and visited==(listed==1) and ce_slot_by_name(opened!=0)==present
+
+fn ce_origin_log_case(n:u32,start:u64,turns,heads:u32) -> bool:
+	var store=ce_origin_store()
+	var handles:FixedArray[u32,64]=fixed_new()
+	for i in 0..<n:
+		if ce_origin_append(edit store:,edit handles:handles.as_mut_slice(),index:as_u64(i))!=as_u64(i)+1: return false
+	let t=ce_call_turns(store:,handles:handles.as_slice(),start:)
+	let h=ce_call_turn_heads(store:,handles:handles.as_slice(),start:)
+	return t.count==turns and h.count==heads and t.first==n-turns and h.first==n-heads
+
+fn ce_origin_generation_case(old,requested,expected:u32) -> bool:
+	var generation=old
+	let op=ce_restore_scene_generation(edit generation:,requested:,native:false)
+	return op<2 and ce_scene_generation(generation)==expected
+
+fn ce_origin_queue_case(size,drained,left:u32) -> bool:
+	var empty:FixedArray[u64,1]=fixed_new()
+	var q:FixedArray[u32,2]=fixed_new()
+	q[0]=0
+	q[1]=0
+	for i in 0..<size:
+		if not ce_restore_posted_events(index:i,count:size): return false
+		let slot=ce_queue_push(edit q:q.as_mut_slice())
+		if slot==4294967295: return false
+	var n:u32=0
+	for i in 0..<size:
+		let slot=ce_queue_pop(edit q:q.as_mut_slice())
+		if slot==0: break
+		if ce_take_posted_events(base:0,index:i,fences:empty.as_slice().take(0)): n+=1
+	return n==drained and ce_queue_len(q.as_slice())==left
+
+@export_abi
+pub fn test_ce_origin_preorder() -> bool:
+	var rows:FixedArray[CeOriginMount,5]=fixed_new()
+	// Slot order and display order disagree. Visit root 7 first.
+	rows[0]=CeOriginMount(key:0,first:2,count:1,kind:3,number:1)
+	rows[1]=CeOriginMount(key:4294967297,first:0,count:0,kind:2,number:70000)
+	rows[2]=CeOriginMount(key:2,first:0,count:0,kind:4,number:3)
+	rows[3]=CeOriginMount(key:7,first:0,count:2,kind:2,number:8)
+	rows[4]=CeOriginMount(key:10,first:3,count:0,kind:4,number:11)
+	if ce_origin_find(rows:rows.as_slice(),key:18446744073709551615)!=5: return false
+	var roots:FixedArray[u64,2]=fixed_new()
+	roots[0]=7
+	roots[1]=10
+	var edges:FixedArray[u64,3]=fixed_new()
+	edges[0]=0
+	edges[1]=2
+	edges[2]=4294967297
+	var pending:Arena[u64]=arena_new(0)
+	if ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:1): return false
+	if pending.len!=1 or pending.at(0)!=10: return false
+	if ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:0): return false
+	if not ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:3): return false
+	if pending.len!=3 or pending.at(2)!=7: return false
+	var ids:FixedArray[u32,3]=fixed_new()
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:false,edit dst:ids.as_mut_slice())!=3: return false
+	if ids[0]!=1 or ids[1]!=3 or ids[2]!=11: return false
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=2: return false
+	if ids[0]!=8 or ids[1]!=70000: return false
+	var short:FixedArray[u32,1]=fixed_new()
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:short.as_mut_slice())!=4294967296: return false
+	edges[2]=1
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=1: return false
+	edges[2]=7
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=8589934592: return false
+	rows[0]=CeOriginMount(key:0,first:3,count:1,kind:3,number:1)
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=8589934592: return false
+	rows[0]=CeOriginMount(key:0,first:4,count:0,kind:3,number:1)
+	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())!=8589934592: return false
+	rows[0]=rows[1]
+	return ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:true,edit dst:ids.as_mut_slice())==8589934592
+
+@export_abi
+pub fn test_ce_origin_pending() -> bool:
+	var q:FixedArray[CeOriginEvent,4]=fixed_new()
+	q[0]=CeOriginEvent(tag:0,node:4,generation:5,kind:1)
+	q[1]=CeOriginEvent(tag:1,node:3,generation:5,kind:1)
+	q[2]=CeOriginEvent(tag:2,node:4,generation:0,kind:0)
+	q[3]=CeOriginEvent(tag:3,node:5,generation:7,kind:4)
+	if ce_origin_pending(rows:q.as_slice(),target:0,wanted:0,resolved:false,live:0): return false
+	if ce_origin_pending(rows:q.as_slice(),target:4,wanted:5,resolved:true,live:6): return false
+	if not ce_origin_pending(rows:q.as_slice(),target:4,wanted:6,resolved:true,live:6): return false
+	if not ce_origin_pending(rows:q.as_slice(),target:4,wanted:5,resolved:false,live:6): return false
+	if not ce_origin_pending(rows:q.as_slice(),target:3,wanted:5,resolved:true,live:6): return false
+	if ce_origin_pending(rows:q.as_slice(),target:5,wanted:6,resolved:true,live:6): return false
+	return ce_origin_pending(rows:q.as_slice(),target:5,wanted:7,resolved:true,live:6)
+
+@export_abi
+pub fn test_ce_origin_turn_owner() -> bool:
+	var store=ce_origin_store()
+	var h:FixedArray[u32,3]=fixed_new()
+	var r:FixedArray[u32,2]=fixed_new()
+	var narrow:FixedArray[u32,1]=fixed_new()
+	if store.log.turns!=1 or store.log.refused!=1 or store.count!=0: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:1)!=0: return false
+	for i in 0..<3:
+		if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:as_u64(i))!=as_u64(i)+1: return false
+		if i==0 and ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:9,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:3)!=4294967296: return false
+	h[2]=0
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:0,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:2,edit released:r.as_mut_slice())!=4294967295: return false
+	let absent=ce_latest_turn(store:,handles:h.as_slice())
+	let missing=ce_call_turns(store:,handles:h.as_slice(),start:2)
+	if absent.count!=0 or missing.count!=0: return false
+	h[2]=3
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:3,edit released:narrow.as_mut_slice())!=2: return false
+	if narrow[0]!=0 or store.count!=3 or h[0]!=1 or h[1]!=2 or h[2]!=3: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=1: return false
+	if r[0]!=1 or h[0]!=1 or h[1]!=2 or h[2]!=0 or store.count!=2 or store.log.forgotten!=1: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:1,edit released:r.as_mut_slice())!=0: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:3)!=3: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=2: return false
+	if store.log.forgotten!=3 or r[0]!=1 or r[1]!=2 or h[0]!=1 or h[1]!=0 or h[2]!=0: return false
+	var log=store.log
+	log.forgotten=18446744073709551613
+	store.log=log
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551614)!=2: return false
+	let last=ce_latest_turn(store:,handles:h.as_slice())
+	if last.first!=1 or last.count!=1: return false
+	if ce_origin_append(edit store:,edit handles:h.as_mut_slice(),index:18446744073709551615)!=8589934592 or store.count!=2: return false
+	if ce_origin_discard(edit store:,edit handles:h.as_mut_slice(),before:18446744073709551615,edit released:r.as_mut_slice())!=1: return false
+	return store.count==1 and h[0]==1 and store.log.forgotten==18446744073709551614

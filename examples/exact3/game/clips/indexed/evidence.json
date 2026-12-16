@@ -1,16 +1,16 @@
 {
   "package": "exact-game-clips-indexed",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 736,
-        "residual": 494
+        "approved": 780,
+        "residual": 515
       },
       "wasm32": {
-        "approved": 736,
-        "residual": 494
+        "approved": 780,
+        "residual": 515
       }
     },
     "2": {
@@ -208,11 +208,11 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/1c00765b81bebbd0/out/indexed-1c00765b81bebbd0 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/54dc35ff78a819d0/out/indexed-54dc35ff78a819d0 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/aa9e41dc181761d4/out/alloc-aa9e41dc181761d4 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/f22785aab5e0906b/out/alloc-f22785aab5e0906b --test-threads=1",
       "code": 101
     },
     {
@@ -220,10 +220,25 @@
       "code": 0
     }
   ],
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "67a8f215d066f8ea0af6c8a6a895a1a221cf48a6b607d2ce9b34949c10a223f9",
+  "providers": {
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/math/definitions.lsrk": "game/math/shaders/definitions.lsrk",
+    "vendor/math/mix.lsrk": "game/math/mix.lsrk",
+    "vendor/math/power.lsrk": "game/math/power.lsrk",
+    "vendor/math/scalar.lsrk": "game/math/scalar.lsrk",
+    "vendor/math/shader_fns.lsrk": "game/math/shader_fns.lsrk",
+    "vendor/math/turn.lsrk": "game/math/turn.lsrk",
+    "vendor/math/types.lsrk": "game/math/types.lsrk",
+    "vendor/math/vector.lsrk": "game/math/vector.lsrk"
+  },
+  "source_sha256": "cddbcc753e7cbeacf74e1870a718f6c9e7318030e2dd6b83e3e9b3445dc85ed4",
   "generated": {
     "paired": 1000002,
     "sample_nodes": 1000002,

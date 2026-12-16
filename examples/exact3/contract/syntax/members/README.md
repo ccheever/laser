@@ -45,17 +45,25 @@ the pinned checkout for the differential and integrated checks, and
 `./check.sh bench` for paired release samples. Use LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR from the port environment.
 
+Three supporting exports are used by the adapter. cs_mem_window
+plans a bounded loan from a u64 total, offset and expansion factor.
+cs_argument_overflows selects the checked profile's panic before
+writing. cs_failure_fragment escapes one scalar-aligned text page.
+The public operation and data row mapping above is unchanged.
+
 ## Joining and checking
 
 [Call conventions](NOTES.md) cover the row cursor, mark projection, list
-cuts and writers. The lead's join uses the unchanged base snapshot 004
+cuts and writers. The lead's join uses the four base files matching snapshot 007
 and shared declarations. Never retain a handle across a document reset.
 This group implements the operations on member payloads. Grammar parsing,
 scope, general AST equality, traversal outside mark extraction and final
 tree publication remain with their respective groups.
 
-The portable entry points accept u32 lengths and indexes. Text inputs
-come from the validated document or cross an explicit UTF-8 check.
+The shared ABI uses u32 for slice lengths and document indices.
+cs_argument takes a u64 diagnostic ordinal. It never indexes a loan.
+The check compares all vendored base files against the newest snapshot.
+Text inputs come from the validated document or cross an explicit UTF-8 check.
 Vocabulary queries only match exact UTF-8 entries. Mark extraction
 stages a retention mask alongside its marks. Only the editor commits
 them. The document retains the original attribute and node spans.
@@ -70,7 +78,7 @@ builds and tests run offline and locked. The production build uses no
 Rust source. The Rust toolchain is selected by RUSTUP_TOOLCHAIN. Supply
 K_PIN and EXACT3_PIN for evidence when running outside the port environment.
 The first output line gives the run directory under CARGO_TARGET_DIR.
-The check writes evidence.json, mutations.tsv, the candidate vector archive
+The check writes evidence.json, mutations.tsv, sweep.json, the candidate vector archive
 and logs there. Committed evidence is a snapshot of a successful run.
 Cargo supplies the actual library paths through its JSON build messages.
 
@@ -89,29 +97,49 @@ interning the returned bytes in that vocabulary. Both drivers construct
 all 91 payload shapes. The adapter round-trips each through K and checks
 equality. Both call Step::kind on each of the 47 concrete steps.
 
-Lengths and counts cross the adapter through checked conversions. A
-splice cut past the list end returns false in K. The adapter panics before
-publishing the result. A child-process check observes the Rust and adapter
-panics for the same bad cut and the adapter refusal for a method argument
-index one larger than u32::MAX. The largest in-range index is in replay.
+Lengths and counts cross the adapter through checked conversions.
+A bad splice cut returns false in K. The Rust adapter publishes the
+completed lists before panicking to match Rust after a caught panic.
+The checked arithmetic profile and release wrapping are compared
+separately at the largest argument ordinal. The public text tests
+cover 64 KiB page boundaries and 1 MiB fields. The stream check compares
+each page of a logical field larger than 4 GiB. Single-document IDs
+and structural slice lengths remain u32. See the [third audit
+response](AUDIT-RESPONSE.md) for the distinction and tests.
+
+The check compares the release driver with a second build using the
+adapter. Both collect successful K calls through an instrumented copy
+of the generated Rust bindings. The stock Rust control must omit every
+required call. The adapted run must exercise each entry, each failure
+family, every concrete step kind and every payload shape. A second
+call per probe changes a successful K result in the test binding and
+requires a changed public answer or rejection of a corrupt handle or
+row. A successful call followed by the ordinary Rust answer fails the
+probe. See [the result checks](AUDIT-RESPONSE.md) for the controls.
+
+oracle/generated.rs runs a seeded differential against the original
+release library for each text input operation. It reports the first
+mismatch with the input and generator state.
 
 No floating-point operation here produces a NaN result to compare.
 ParamValue::text compares the displayed NaN spelling. Row storage preserves
 opaque input bits, including NaN payloads and both zero signs. Only the
 number writer folds negative zero, matching Rust's integer formatting.
 
-The default check also runs 38 targeted mutations and a focused kmutate
-sweep. Run ./check.sh sweep to repeat just the sweep from committed
-vectors. The sweep includes each module's own cases and reachable
-definitions, with the first batch of 24 views for the editor. The full
+The default check runs 51 targeted mutations. It verifies the recorded
+kmutate results and resamples modules when the compiler, joined K, vendor,
+cases, vectors, sweep inputs or recorded results differ. Run
+`./check.sh sweep` for a fresh sweep ignoring all records.
+The sweep includes each module's own cases and reachable
+definitions, including every view batch for the editor. The full
 replay includes all views. See [evidence](evidence.json) for actual counts.
 
 ## Scaffolding
 
-The seven production K files total 545 lines. The private tests occupy
-428 lines. The oracle directory contains 1,414 lines of harness source
+The seven production K files total 573 lines. The private tests occupy
+593 lines. The oracle directory contains 2,467 lines of harness source
 outside adapter/, including the benchmark, replay and audit scripts.
-The adapter is 515 source lines including the projection generator and
-its runner. check.sh has 52 lines. These counts exclude Cargo.lock,
+The adapter is 808 source lines including the projection generator and
+its runner. check.sh has 59 lines. These counts exclude Cargo.lock,
 generated bindings, scratch output, vectors and logs. None of the
 scaffolding contributes to port coverage.

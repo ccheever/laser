@@ -1,5 +1,73 @@
 # Block port findings
 
+## Alignment ownership on 3214567e
+
+The previous ledger counted both src/lib.rs and src/flow.rs as complete,
+yet the adapter installed a Rust Alignment table. It used a pointer
+for block, positioned and offset callbacks on each measured frame. The
+two files share 2,434 lines of existing coverage. The separate partial
+test in products still needs a GNU linker.
+
+The [K registration](shared/alignment.lsrk) selects all three operations
+from a factory and edits a registration in place. The frame carries
+only the numeric tag. The [flow entry](flow/align.lsrk) matches the
+stored mode, checks the request and invokes a named K operation. A
+missing table yields no alignment or an unchanged starting offset.
+An unknown tag or slot returns 0xffffffff. Rust continues to provide
+the borrowed styles and fragment graph, convert public results and
+link the requested solver, text and lookahead services. The stock
+recorder retains the Rust table.
+
+Two independent controls in [flow](flow/oracle/integrate.py) suppress
+the K call or replace its reply. Each changes a registered child from
+aligned to unaligned. The same child remains aligned on both runs
+of the unmodified reference. A native three-arm sibling test and
+two Wasm builds check registrations, edits and lookup. On Wasm the
+constructor and edit calls reject factory 7 and u32::MAX with status
+4 and preserve the sentinel in the caller's output slot.
+
+The first shared sweep left three surviving edits. One changed a
+write overwritten before use, two relaxed the public preconditions.
+I removed the redundant write and passed the factory from the Wasm
+caller. On compiler 335a4d45 the [final sweep](shared/mutations-335a4d45.tsv)
+refused 36/36 shared, 40/40 frame and 38/40 flow edits. The two
+[equivalences](flow/mutation-survivors.tsv) involve a safe flag with
+no edge and an offset with zero spare width. The implementation,
+vectors and test cases were unchanged across the next compiler switch.
+
+The position-only replay originally omitted shared/alignment.lsrk
+and failed to resolve lb_alignment_slot. Adding the declaration to
+its own source list fixed the standalone replay. A subsequent run
+straddled the update from 335a4d45 to 3214567e and failed the pin
+assertion. Each Laser test invocation now requests a single file
+and checks the version 2 entry, path, completion, status of each case,
+counts, exit status and ok flag. Negative runs must contain a failed
+case. A timeout or rejected file cannot count as a detected mutation.
+
+The combined source hash stayed fixed across the two empty-tree builds.
+Lean approvals rose from 11,979 to 11,991 of 21,135. The nine base
+dependencies are byte-identical across snapshots 006 and 007. The
+API dependency remains pinned to b6a8643bd as recorded in its vendor
+directory. No foreign type is pending in [NEEDS.md](NEEDS.md).
+
+The [band samples](oracle/baseline-3214567e.csv) measure the index,
+which is separate from the alignment change. Across nine pairs, K took
+median 37.282 ms and 3,260,416 bytes peak RSS. Rust took 23.005 ms
+and 2,998,272 bytes. The paired changes varied from −8.1% to +614.7%
+with median +146.1% on the shared machine. The earlier
+[335a4d45 samples](oracle/baseline-335a4d45.csv) gave +77.3% median.
+All 24 measurements on each pin agreed on checksum 3911494085880835045.
+
+At 25a52a3618 all twelve group checks passed. The 11 focused flow
+tests made 1,754 native dispatch calls. The combined check passed 192
+block, 17 columns, 66 flex and 161 parity cases with 67 ignored. It
+passed 8,202 checks per K mode and detected 582 named mutations, 14
+root and 50 group bypasses and six disabled product registrations.
+[Root evidence](evidence.json) records 9,144 residual sites and 9,141
+emitted checks. The separate instruction suite passed 14 of 17 in
+both builds and the full corpus had the same two assertion failures.
+The measurements and earlier failures below retain their original pins.
+
 ## Results at compiler 91ed8193
 
 The ledger covers 66 files and 26,519 lines in 12 groups. All 20 source
@@ -10,6 +78,28 @@ are separate. See [products](products/README.md),
 [reuse](reuse/README.md), [bounds](bounds/observed-failures.txt) and
 [corpus output](oracle/corpus-failure.txt). The section history below
 includes failures and workarounds from earlier compiler pins.
+
+The assignment labels src/overflow_seed.rs and src/place_seed.rs as
+source. Both module declarations in src/lib.rs require
+`cfg(all(test, debug_assertions))`. I counted these two files as
+replayed tests. All 66 paths and line counts match the assignment.
+
+The [whole check](evidence.json) passed 436 enabled tests, with 67
+ignored. All 8,201 checks passed on each of native O3, native ASan
+and UBSan, and Pilot. The check caught 578 named mutations, 62
+adapter bypasses and six disabled example registrations. The combined
+library had 11,802 of 20,987 sites approved by Lean, 9,185 residual
+sites and 9,093 emitted checks. A separate build with an empty Rust
+source directory passed on native and Wasm.
+
+The additional corpus comparison returned failure on both builds
+with 320 passes, 130 ignored and the same two paragraph-edge failures.
+The assertion output agreed byte for byte. The saved earlier transcript
+also includes a Rust backtrace hint. The ignored insertion test stopped
+at uncached seed 1 on both builds, leaving 127 seeds untested. The
+million-line test passed on both with 132,090 clamped polls and raw
+height 3,075. The three instruction failures on each build are recorded
+in the bounds section. The GNU map test remains the sole partial row.
 
 The [paired sweep](oracle/baseline-91ed8193.csv) covers only the band
 index. Each process ran 64 iterations of the 11 sessions. All 24

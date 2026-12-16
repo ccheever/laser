@@ -1,0 +1,48 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh build",
+  "imports": {
+    "sha256": {
+      "shared.lsrk": "04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885",
+      "shared/targets.lsrk": "f08d988cc10925c45fbb3fe9eea3d085fd15128b0d12284cad5bb331d92e1473",
+      "shared/test_targets.lsrk": "a383967b40f053c917c4b92294c3b0743ae8d857cade1587e6a14df3704dec8d"
+    },
+    "wasm32": {
+      "approved": 18,
+      "total": 26,
+      "exports": [
+        "fx_targets_borrow",
+        "fx_targets_read",
+        "fx_targets_contract",
+        "fx_targets_lookup"
+      ]
+    },
+    "tests": 2,
+    "native64": {
+      "approved": 18,
+      "total": 26,
+      "exports": [
+        "fx_targets_borrow",
+        "fx_targets_read",
+        "fx_targets_contract",
+        "fx_targets_lookup"
+      ]
+    }
+  },
+  "targets": {
+    "native64": {
+      "symbols": 3434,
+      "sha256": "3537df5214687f531b3b8f6fb6bf8cb25e09ff3f42c8d30fcacd7bf7a707c80c",
+      "total": 21831,
+      "approved": 12568,
+      "residual": 9263
+    },
+    "wasm32": {
+      "symbols": 3403,
+      "sha256": "3fbddba7514e6f14a4870d1d23b0233b5ca15c97895d1efc93c19c3ed8bb9a28",
+      "total": 21664,
+      "approved": 12437,
+      "residual": 9227
+    }
+  }
+}

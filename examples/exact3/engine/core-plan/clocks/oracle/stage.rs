@@ -11,7 +11,9 @@ fn cp_clock_stage_vectors() {
     names.show(id, false).unwrap();
     let mut live = LiveTimes::default();
     let mut ctx = TimeContext::default();
-    for (at, tag, dt, fmt, offset) in [
+    let n1 = f64::from_bits(0x7ff8000000000001);
+    let n2 = f64::from_bits(0x7ff8000000000002);
+    let original = [
         (0., "time", Some(0.), "timer", 0.),
         (999., "-", None, "-", 0.),
         (1000., "-", None, "-", 0.),
@@ -27,7 +29,60 @@ fn cp_clock_stage_vectors() {
         (3660004., "-", None, "date-long", 60.),
         (3660005., "div", None, "-", 60.),
         (3660006., "time", Some(-1.), "-", 0.),
+    ];
+    let mut cases: Vec<_> = original
+        .into_iter()
+        .map(|r| (false, r, 0., "UTC"))
+        .collect();
+    cases.splice(0..0, [
+        (true, (0., "-", Some(0.), "-", 0.), 0., "UTC"),
+        (true, (0., "span", Some(0.), "-", 0.), 0., "UTC"),
+    ]);
+    for (fmt, zone, next_zone, at, next, offset, off2, epoch, epoch2) in [
+        ("timer", "UTC", "UTC", 5000., f64::NAN, 0., 0., 0., 0.),
+        ("timer", "UTC", "UTC", f64::NAN, 5000., 0., 0., 0., 0.),
+        ("timer", "UTC", "UTC", 3600000., 0., n1, n2, 0., 0.),
+        ("timer", "UTC", "UTC", 3600000., 0., 0., 0., n1, n2),
+        ("time-short", "UTC", "UTC", 5000., 6000., 0., 120., 0., 0.),
+        ("timer", "UTC", "UTC", 5000., 0., 0., 0., 0., 7200000.),
+        ("timer", "UTC", "UTC", 5000., 0., -0., 0., 0., 0.),
+        ("timer", "UTC", "UTC", 5000., 0., 0., 0., -0., 0.),
+        ("timer", "UTC/0/0", "UTC", 36000000., 0., 0., 0., 0., 0.),
+        (
+            "timer",
+            "UTC/2.5/-1",
+            "UTC",
+            36000000.,
+            0.,
+            0.,
+            2.5,
+            0.,
+            -1.,
+        ),
+        (
+            "timer",
+            "UTC/2.50/-1",
+            "UTC",
+            36000000.,
+            0.,
+            0.,
+            2.5,
+            0.,
+            -1.,
+        ),
     ] {
+        cases.push((true, (at, "time", Some(0.), fmt, offset), epoch, zone));
+        cases.push((false, (next, "-", None, "-", off2), epoch2, next_zone));
+        if zone != next_zone {
+            cases.push((false, (3600001., "-", None, "-", off2), epoch2, next_zone));
+        }
+    }
+    for (fresh, (at, tag, dt, fmt, offset), epoch, zone) in cases {
+        if fresh {
+            live = LiveTimes::default();
+        }
+        ctx.epoch_at_zero = epoch;
+        ctx.time_zone = zone.into();
         ctx.utc_offset = offset;
         let (next, changed) = core
             .turn(|turn| {
@@ -63,13 +118,18 @@ fn cp_clock_stage_vectors() {
             })
         };
         println!(
-            "CLOCK stage {} {tag} {} {fmt} {} {} {} {} {} {} {}",
+            "CLOCK stage {} {} {zone} {} {} {tag} {} {fmt} {} {} {} {} {} {} {}",
+            u8::from(fresh),
+            epoch.to_bits(),
+            node.map_or(0, |n| n.duration_shape),
             at.to_bits(),
             dt.map_or("-".into(), |x| x.to_bits().to_string()),
             offset.to_bits(),
             u8::from(changed),
             live.nodes.len(),
-            live.due().map_or("-".into(), |x| x.to_bits().to_string()),
+            live.due()
+                .map(|x| if x.is_nan() { f64::NAN } else { x })
+                .map_or("-".into(), |x| x.to_bits().to_string()),
             hex(node.and_then(|n| n.text.as_ref())),
             hex(node.and_then(|n| n.reserve.as_ref())),
             u8::from(live.has_text(id))

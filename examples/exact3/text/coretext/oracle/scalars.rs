@@ -8,6 +8,8 @@ mod typesetter;
 use fonts::Fonts;
 use std::fs;
 fn main() {
+    typesetter::float_edges();
+    foreign_strings();
     fonts::record_fonts();
     typesetter::record_styles();
     shaper::cache_trace();
@@ -98,4 +100,43 @@ fn main() {
     }
     fs::write("pens.bin", pen).unwrap();
     println!("runs {count}");
+}
+
+// Exercise valid, invalid and truncated UTF-8 at both CF buffer boundaries.
+fn foreign_strings() {
+    let mut buf = [0u8; 5];
+    let mut dst = [0; 15];
+    let mut n = 0;
+    for x in 0..=65535u32 {
+        buf[0] = (x >> 8) as u8;
+        buf[1] = x as u8;
+        for tail in [
+            [0, 0, 0], [0x80, 0x80, 0], [0xff, 0x80, b'a'], [0x80, 0, 0],
+            [0x80, 0xbf, 0], [0xbf, 0xbf, 0], [0xbf, 0, 1], [0xc2, 0x80, 0],
+            [0xdf, 0xbf, 0], [0xe0, 0xa0, 0x80], [0xed, 0xa0, 0x80], [0xf0, 0x90, 0x80],
+            [0x80, 0x80, 1], [0x80, 0x7f, 0], [0x7f, 0x80, 0], [0xf4, 0x90, 0],
+        ] {
+            buf[2..].copy_from_slice(&tail);
+            for path in [false, true] {
+                let end =
+                    buf.iter()
+                        .position(|&b| b == 0)
+                        .unwrap_or(if path { buf.len() } else { 0 });
+                let expected = if path {
+                    std::str::from_utf8(&buf[..end])
+                        .ok()
+                        .map(std::borrow::Cow::Borrowed)
+                } else {
+                    Some(String::from_utf8_lossy(&buf[..end]))
+                };
+                let len = ct_c_string(&buf, path, &mut dst).unwrap();
+                assert_eq!(
+                    expected.as_deref().map(str::as_bytes),
+                    (len != u32::MAX).then(|| &dst[..len as usize]), "path={path} buffer={buf:?}"
+                );
+                n += 1;
+            }
+        }
+    }
+    println!("cf_buffers {n}");
 }

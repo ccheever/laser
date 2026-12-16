@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, failures, finish, laser, oracle, repo,
-                          run, rust, rustc, target, work)
+                          run, rust, rustc, target, wasm_replay, work)
 
 
 def check_root():
@@ -218,7 +218,7 @@ def check_resolution():
         assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
     schema=build_schema()
     rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',
-          '-l','static=missing',*schema,deps=deps)
+          '-l','static=missing','-l','static=overlay_lookup',*schema,deps=deps)
     run(2,'control_resolver',['./resolution_cases','control'])
     for name in (work/'resolve_entries.txt').read_text().splitlines():
         text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
@@ -228,7 +228,7 @@ def check_resolution():
     match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
     assert match and 0<int(match[2])<int(match[1])
     evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
-    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing',deps=deps)
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing','-l','static=overlay_lookup',deps=deps)
     text = run(2,'generated_resolution',['./resolver_sweep'])
     match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
@@ -257,9 +257,19 @@ def main():
     for path in [repo.parent/'shared.lsrk',*repo.glob('*.lsrk'),
                  *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
         shutil.copyfile(path, work/path.name)
+    sys.path.insert(0,str(repo.parent/'shared/oracle'))
+    for module in ('context','overlays','resolve_inputs','active_policy','policy_config'):
+        path=repo.parent/'shared'/(module+'.lsrk')
+        shutil.copyfile(path,work/path.name)
+    from stage_session import stage_session
+    stage_session(repo.parent,work)
+    shutil.copyfile(repo.parent/'shared/missing_key.lsrk',work/'missing.lsrk')
+    evidence['missing_key']=['shared/missing_key.lsrk','session/cx_keys.lsrk']
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
+    modules = ('root','workspace_policy','read','walk','exports','glob','manifest',
+               'resolve','package','missing','overlay_lookup')
+    for module in modules:
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
@@ -270,8 +280,15 @@ def main():
     check_manifest('glob')
     check_manifest('manifest')
     check_missing()
+    run(2,'replay_overlay_lookup',[laser,'test','overlay_lookup_test.lsrk'])
     check_resolution()
-    for module in ('root','workspace_policy','read','walk','exports','glob','manifest','resolve','package','missing'):
+    for module in modules:
+        wasm_replay(module+'_wasm',(module,))
+    checks = evidence['rungs']['2']
+    native = sum(r['passed'] for r in checks if r['name'].startswith('replay_'))
+    wasm = sum(r['passed'] for r in checks if r.get('target')=='wasm32')
+    assert native == wasm > 0, (native, wasm)
+    for module in modules:
         audit(module)
     if not sys.argv[1:]:
         integrate()

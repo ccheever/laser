@@ -42,9 +42,17 @@ faults += [
 
 # These must run independently. A bounds trap in M9 must not mask M10.
 audit_faults = [
+    ('s.len>dst.len-w.at','s.len>=dst.len-w.at','diagnostic_capacity'),
     ('file.tail(begin).take(limit-begin)', 'file.tail(begin)', 'compiler_edge'),
     ('found=read_ok and dg_utf(bytes)', 'found=read_ok', 'compiler_edge'),
     ('s[i]==46 and (i+1==s.len or s[i+1]==47)', 's[i]==46 and s[i+1]==47', 'path'),
     ('as_u64(p)+as_u64(web_records_zero_based(col))', 'as_u64(p+web_records_zero_based(col))', 'compiler_edge'),
     ('ae-a!=pe-p', 'ae-a<pe-p', 'path'),
+]
+
+# kmutate offers no sites in writer.lsrk. Corrupt each forwarded operand.
+wasm_faults = faults + [
+    ('let added=host_write(edit w:, edit dst:, s:)', 'let added=host_write(edit w:, edit dst:, s: b"")', 'diagnostic'),
+    ('let added=host_quote(edit w:, edit dst:, s:)', 'let added=host_quote(edit w:, edit dst:, s: b"")', 'diagnostic'),
+    ('let added=host_dec(edit w:, edit dst:, x:)', 'let added=host_dec(edit w:, edit dst:, x: 0)', 'compiler'),
 ]

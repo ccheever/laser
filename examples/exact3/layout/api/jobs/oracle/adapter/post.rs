@@ -7,21 +7,27 @@ impl<T: LayoutTree> LayoutJob<T> {
             .tables_mut();
         let p = w.posting.as_mut().unwrap().posting();
         let frame = w.stack.last_mut().unwrap();
-        let mut state = [0, crate::job::job_count(w.received), w.next_run, 0, 0];
+        let mut state = [
+            0,
+            crate::job::job_count(w.received),
+            u64::from(w.next_run),
+            0,
+            0,
+        ];
         let mut input = None;
         let mut node = NodeKey::default();
         let mut cached = None;
         let mut hit = None;
         let mut action = 0;
         let mut reply = (
-            u32::from(p.held.is_some() || p.inputs.len() != 0),
+            u64::from(p.held.is_some() || p.inputs.len() != 0),
             false,
             false,
         );
         loop {
             action = k::la_jobs_post(&mut state, action, reply.0, reply.1, reply.2).unwrap();
             w.received = state[1] as usize;
-            w.next_run = state[2];
+            w.next_run = u32::try_from(state[2]).unwrap();
             reply = match action {
                 1 => match p.held.take() {
                     Some((n, i, c, offset)) => {
@@ -36,8 +42,7 @@ impl<T: LayoutTree> LayoutJob<T> {
                             .shared_text
                             .as_ref()
                             .is_some_and(|(s, _)| s.ptr_eq(&i.paragraph));
-                        let valid =
-                            k::la_jobs_request_valid(&key(&i), i.paragraph.as_bytes()).unwrap();
+                        let valid = valid_request(&i);
                         node = n;
                         input = Some(i);
                         (valid.into(), reuse, false)
@@ -61,7 +66,19 @@ impl<T: LayoutTree> LayoutJob<T> {
                     let text = &input.as_ref().unwrap().paragraph;
                     let stands = tables.standing(text.hash());
                     (
-                        k::la_jobs_compare(text.as_bytes(), c.as_bytes(), state[3]).unwrap(),
+                        {
+                            let start = state[3] as usize;
+                            let end =
+                                k::la_jobs_window(state[3], text.len() as u64).unwrap() as usize;
+                            k::la_jobs_compare(
+                                &text.as_bytes()[start..end],
+                                c.as_bytes().get(start..end).unwrap_or_default(),
+                                state[3],
+                                text.len() as u64,
+                                c.len() as u64,
+                            )
+                            .unwrap()
+                        },
                         stands.is_some_and(|s| s.ptr_eq(text)),
                         stands.is_some_and(|s| !s.ptr_eq(c)),
                     )
@@ -97,12 +114,12 @@ impl<T: LayoutTree> LayoutJob<T> {
                         p.shared_text = Some((i.paragraph, key.paragraph.clone()));
                     }
                     frame.shaping.push(Ok(run));
-                    (u32::from(p.inputs.len() != 0), false, false)
+                    (u64::from(p.inputs.len() != 0), false, false)
                 }
                 10 => {
                     frame.shaping.push(Err(ShapeFailure::InvalidReply));
                     frame.provisional = Some(EstimateRevision(self.state.serial));
-                    (u32::from(p.inputs.len() != 0), false, false)
+                    (u64::from(p.inputs.len() != 0), false, false)
                 }
                 11 => {
                     let ticket = ShapeTicket {
@@ -111,13 +128,13 @@ impl<T: LayoutTree> LayoutJob<T> {
                         job_id: self.state.serial,
                         node,
                         epoch: self.tree.epoch(node),
-                        run_index: state[4],
+                        run_index: u32::try_from(state[4]).unwrap(),
                     };
                     let i = input.take().unwrap();
-                    p.tickets.push((ticket, (frame.shaping.len(), i.clone())));
+                    p.tickets.push(frame.shaping.len());
                     p.batch.requests.push((ticket, i));
                     frame.shaping.push(Err(ShapeFailure::Unavailable));
-                    (u32::from(p.inputs.len() != 0), false, false)
+                    (u64::from(p.inputs.len() != 0), false, false)
                 }
                 12 => return Some(w.posting.take().unwrap().finish(self.state.serial, tables)),
                 13 => return None,

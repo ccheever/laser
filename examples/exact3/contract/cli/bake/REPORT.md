@@ -1,74 +1,106 @@
 # Contract CLI bake group
 
-Work is blocked short of rung 3. The group has 19 K writers in 16
-implementation files. The Rust pin is fa6a2bcc and the compiler is
-9d7587d8. The full commits and commands are in evidence.json.
+**No rows were raised.** The three new K helpers and all five
+previously adopted paths are in use in the adapted checkout. The three
+affected sources remain partial at rung 2. The check uses Exact3 fa6a2bcc, compiler 3214567e and
+Rust 1.100.1. [Evidence](evidence.json) records the commands, checks,
+remaining failures and comparison of both complete test runs.
 
 | Highest rung | Rust files | Scoped lines | Status |
 |---|---:|---:|---|
-| 0 | 3 | 795 | Test files with incomplete replay |
+| 0 | 3 | 795 | Test files awaiting end-to-end K replay |
 | 1 | 0 | 0 | |
 | 2 | 7 | 3,121 | Four complete files (650 lines) and three partial files (2,471 lines) |
 | 3 | 0 | 0 | |
 | 4 | 0 | 0 | |
 
-Each row counts whole Rust files. The partial lines include the code
-that still runs in Rust. See coverage.csv for details.
+[Coverage](coverage.csv) counts each of the ten files at its full
+length, including Rust retained in a partial file.
 
-## Checks
+## What moved to K
 
-* 1,116 Rust vectors and 73 guards passed all three arms of laser
-  test, 1,189 in total. WebAssembly passed the same 1,116 answers and
-  additional invalid input and storage checks. Each build recorded
-  846 Lean approvals and 656 residual checks.
-* The generated run compared 21,000,000 native results in 1,000,000
-  seeded rounds. All 19 adapter bypasses and 22 named K faults failed
-  the required comparisons. Counts cover individual calls including
-  repeated inputs.
-* The mutation audit rejected 627 of 640 changes immediately and
-  five more after adding boundary tests. All eight equivalent
-  changes are explained in mutation-survivors.tsv.
-* The MIDI shape baseline on 100,000 calls had medians of 5.07 ms
-  Rust and 52.92 ms K. The Rust allocator recorded zero bytes during
-  both timed loops. K borrowed 441 input and 256 output bytes. The
-  hot path uses no dynamic K storage. The baseline excludes packing.
-  The new nine-pair run measured 12.16 ms Rust and 149.94 ms K.
-* The repository check passed all four stages, including 22 caps tests.
+The library has 32 entry points across 30 local implementation files.
+The lead's records and operations are imported unchanged.
+
+* **mod.rs** uses BakedSession, BakeEval, BakeFrame and BakeScope
+  for settings, ordered fact refresh, resource and derive tables,
+  cache invalidation, slot resolution, component dispatch and the
+  live frame prefix. The shared memo pair stores IDs for the K
+  value pool. The shared catalog replaces four Rust flag columns. K also selects whether to publish a projection.
+  Rust still supplies VM execution, typed payloads, DataSource and
+  Store calls, the full viewport and the typed style tree.
+* **layout.rs** uses the shared Frame and per-view table. K computes
+  child offsets, merges fragments and supplies frame reads. Rust
+  resolves inherited style and submits the layout job.
+* **tree.rs** uses TreeBuilder, its sites and the shared frames. K
+  allocates view IDs, records sites, edits the stack, applies the
+  style graph and supplies accepted roots. The K operation arena
+  replaces the Rust builder vector. Rust still evaluates bindings,
+  binds themes and supplies typed property and patch values.
+
+The style batch uses the kernel's tree export. I retained typed Rust
+materialization because layout needs StyleTree and its fields are
+private. The Rust constructor receives K's graph, ordered roots and
+payload destinations. Session frames stay in the K table. The public
+testing API copies K's result into the caller's Rust map.
+
+## Verification
+
+* All 2,756 fixed vectors and 76 guards passed all three arms of
+  `laser test` (2,832 tests). Optimized WebAssembly passed the same
+  2,756 vectors and additional boundary checks. Both optimized
+  builds recorded 1,713 Lean approvals and 1,079 residual checks.
+  The [native size test](oracle/limits.json) caught the overflow fault.
+* The generator compared 52,001,408 answers in 1,000,000 seeded rounds
+  plus boundary cases. Counts include repeated inputs. Generated
+  floating-point comparisons accept NaNs by class on the numeric
+  paths in [README.md](README.md). Every entry rejected both an
+  omitted call and a corrupted result. All 43 named K faults
+  produced failing parity tests.
+* [The three edited K files](oracle/revision-seeds.tsv) had 119
+  refusals in 120 mutations after rechecks, including the separate
+  [stale catalog probe](oracle/catalog-refusal.tsv). The remaining
+  [equivalent change](mutation-survivors.tsv) affects an unreachable
+  byte count. [Per-file results](oracle/mutation-files.tsv) retain
+  earlier evidence for the 27 unchanged files. Overall 1,188 of
+  1,200 mutations were refused and 12 were equivalent.
 
 ## Integration
 
-The full check exited 1. Stock contract passed 2,276 and failed 115.
-The adapter passed 2,275 and failed 116. Both ignored four tests.
-Both runs passed 19/19 exact-agent-mcp tests. All stock failures
-remained. The extra failure was the 10 ms Forma CPU budget at
-tests/it/forma_rows_check.rs:478, which measured 12.514296 ms.
-The previous stock run failed that test as well. Ten isolated
-repeats per binary produced eight stock and ten adapted failures.
-The difference remains unexplained. See research.md for commands.
+`./check.sh` exited 1. Stock and adapted contract runs had identical
+sets of 116 failing tests. All 19 dependent tests passed in both runs.
 
-The scoped failure lists and all six panic messages match after
-normalizing thread IDs and test ordering. All three assigned test
-files, core_runner.rs and the inline bake test module match the pin.
+| Suite | Stock passed | Stock failed | Adapter passed | Adapter failed | Ignored per run |
+|---|---:|---:|---:|---:|---:|
+| contract | 2,275 | 116 | 2,275 | 116 | 4 |
+| exact-agent-mcp | 19 | 0 | 19 | 0 | 0 |
+| Inline bake tests | 4 | 0 | 4 | 0 | 0 |
+| MIDI | 5 | 0 | 5 | 0 | 0 |
+| Baked release | 2 | 1 | 2 | 1 | 0 |
+| Refreshes | 2 | 5 | 2 | 5 | 0 |
 
-| Scoped tests | Passes per run | Failures per run |
-|---|---:|---:|
-| bake module | 4 | 0 |
-| MIDI | 5 | 0 |
-| Baked release | 2 | 1 |
-| Refreshes | 2 | 5 |
+The last four rows are subsets of contract. All six scoped panic
+messages matched after normalizing thread IDs and ordering. I verified
+the assigned Rust tests, core_runner.rs and inline tests against the pin.
 
-The stock release test at line 134 retains the replaced record.
-In refreshes.rs the overlay shows 0 instead of 1 at line 194, the
-request repeats at 215, forced replacement fails at 242 and 310,
-and line 291 reports ReplyRefused. See BLOCKERS.md for missing
-providers and unreplayed paths.
+The 10 ms Forma budget failed in both runs. The breaking write took
+11.990540 ms stock and 12.154238 ms adapted. These tests run on a
+shared host.
 
-## Remaining ownership
+[The MIDI benchmark](oracle/revision-bench.csv) measured medians of
+7.84 ms Rust and 124.79 ms K for 100,000 shape checks over nine pairs.
+Packing is excluded. Both loops allocated zero bytes through the Rust
+allocator. K borrowed 441 input bytes and 256 output bytes. The sample
+covers one diagnostic path and does not measure session throughput.
 
-Rust still executes the session and its callbacks, materializes
-component frames and style operations, shapes text and drives layout.
-The missing theme, style tree and text measurement providers block the
-remaining three source files. CLI command compilation, grants, test JSON and
-live runner dependencies prevent full K replay of the three test
-files. The scoped methods, state owners and check recipes are in
-README.md. No shared schema change is requested.
+## Remaining work
+
+[Blockers](BLOCKERS.md) includes minimal callers and retained line
+counts. The session needs typed value and executable storage, VM and
+provider callbacks and root font installation in the kernel. Layout
+needs inherited direction and font size. Recursive tree emission needs
+theme binding and restoration. The three test paths need driver
+compilation. MIDI also needs path warnings and step parsing. Refreshes
+and baked release depend on the runtime group's live runner.
+[Notes for the lead](NOTES.md) describe the storage required to link
+the typed evaluator, style and layout producers.

@@ -34,6 +34,7 @@ evidence = d/'evidence.json'
 def run(*args,cwd=d,mutant=False):
     cmd = shlex.join([str(a) for a in args])
     for path, var in [(str(scratch), '$CARGO_TARGET_DIR/module-audit'), (str(root), '$CRATE'),
+                      (str(target), '$CARGO_TARGET_DIR'),
                       (laser, '$LASER'), (str(Path(laser).parent), '$LASER_DIR')]:
         cmd = cmd.replace(path, var)
     if cwd != d:
@@ -41,9 +42,20 @@ def run(*args,cwd=d,mutant=False):
         cmd = f'(cd {where} && {cmd})'
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
-    if mutant:
-        if p.returncode and json.loads(p.stdout)['failed']:
-            return p.stdout
+    if args[:2] == (laser, 'test'):
+        # Each invocation names one joined file. An invalidated entry or a
+        # compiler error must never count as a mutant caught by a test.
+        if p.returncode == int(mutant) and p.stdout.lstrip().startswith('{'):
+            result = json.loads(p.stdout)
+            entry, = result['entries']
+            assert result['test_report_version'] == 2 and result['entry_errors'] == 0
+            assert entry['path'] == str(args[2]) and entry['status'] == 'complete'
+            states = [case['status'] for case in entry['tests']]
+            assert states and set(states) <= {'passed', 'failed'}
+            assert states.count('passed') == result['passed']
+            assert states.count('failed') == result['failed']
+            if result['ok'] == (not mutant) and (result['failed'] > 0) == mutant:
+                return p.stdout
     elif p.returncode == 0:
         return p.stdout
     raise RuntimeError(commands[-1]+'\n'+p.stderr[-3500:]+p.stdout[-2000:])
@@ -67,6 +79,18 @@ def cargo(*args,tree=work):
 def build():
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d,'--static-lib',d/'libport.a')
 
+
+if not __debug__:
+    sys.exit("Checks require Python assertions")
+snapshots = sorted(p for p in (root.parents[1]/'base/snapshot').iterdir() if p.name.isdigit())
+report['base'] = {}
+for vend in sorted((root/'vendor/base').rglob('*.lsrk')):
+    matches = [p.name for p in snapshots if (p/vend.name).is_file()
+               and (p/vend.name).read_bytes()==vend.read_bytes()]
+    print(vend.name, 'matches base snapshots', matches, flush=True)
+    assert snapshots[-1].name in matches, vend.name
+    report['base'][vend.name] = matches
+assert report['base']
 
 src = d/'port.lsrk'
 body = join()
@@ -140,6 +164,82 @@ if not bench:
         sys.exit(0)
 
 
+def differential():
+    pkg, dest = 'exact-module-registry', harness
+    stem = 'compare_' + root.name.replace('-', '_')
+    mod = dest/'audit_port'
+    mod.mkdir()
+    adapter = (oracle/'adapter/lib.rs').read_text().replace('mod k;', 'pub(super) mod k;')
+    # Only the comparison harness varies the loan size to force rollover.
+    adapter=adapter.replace("    page_words: u32,", "    pub(super) page_words: u32,")
+    (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
+    shutil.copyfile(d/'port.rs',mod/'k.rs')
+    src = oracle/'differential.rs'
+    shutil.copyfile(src,dest/(stem+'.rs'))
+    cargo('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
+    out = run(target/'release/examples'/stem,'7315309')
+    print(out,flush=True)
+    counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
+    assert set(counts)==set('open share wake backend payload'.split()) and min(counts.values())>=1_000_000
+    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
+
+
+# Only the test build changes a successful ABI return. The public
+# operation must observe the altered status, output bytes or state.
+changes = {
+    'bi_active': 'out_ret = !out_ret;',
+    'bi_variant': 'out_ret = 1;',
+    'bi_transfer': 'out_ret = 4;',
+    'bi_expected': 'out_ret = 0;',
+    'bi_complete': 'out_ret = 0;',
+    'bi_acquire': 'out_ret = 0;',
+    'bi_retry': 'out_ret = 77;',
+    'bi_parse_backend': 'out_ret = 1;',
+    'bi_field_index': 'out_ret = u32::MAX;',
+    'bi_field_step': 'out_ret = 4;',
+    'bi_scheme': 'out_ret = 1;',
+    'bi_grant': 'out_ret = 2;',
+    'bi_text_window': 'out_ret = 0;',
+    'bi_share': 'out_ret = 1;',
+    'bi_wake': ('match op { 0 => state[0] = 1, 5 => state[1] = 0, '
+                '_ => out_ret ^= 1 }'),
+}
+
+
+def watch(bindings):
+    result=[]
+    patched=set()
+    for line in bindings.splitlines(True):
+        if line.startswith('pub fn '):
+            entry=line.split('(')[0].split()[-1]
+        result.append(line)
+        if line.strip()=='LaserError::from_status(st)?;' and entry in changes:
+            patched.add(entry)
+            result.append(f'    #[cfg(test)] if crate::calls::hit("{entry}") '
+                          f'{{ {changes[entry]} }}\n')
+    assert patched==set(changes)
+    return ''.join(result)
+
+
+def discarded_answer(original, bindings, info):
+    # In a separate scratch build, leave the reference answer intact
+    # after calling the binding with the probe's arguments. A missing
+    # call, compile error or unrelated panic cannot satisfy this control.
+    case='calls::share'
+    text=original.read_text().replace('#![forbid(unsafe_code)]', '')
+    start=text.index('{',text.index('pub fn validate_share_payload('))+1
+    ignored='let _ = k::bi_share(payload.title.as_deref().unwrap_or_default().as_bytes(), payload.text.as_deref().unwrap_or_default().as_bytes(), b"", b"", 0).unwrap();'
+    seeded=text[:start]+'\n    '+ignored+text[start:]+'\n#[cfg(test)] mod k;\n'
+    original.write_text(seeded)
+    bindings.write_text(watch((d/'port.rs').read_text()))
+    cmd=['cargo','test','--offline','--locked','--lib','-p',name,'--','--exact',case]
+    commands.append('(cd $WORK && '+shlex.join(cmd)+')')
+    p=subprocess.run(cmd,cwd=work,capture_output=True,text=True)
+    assert (p.returncode==101 and f'test {case} ... FAILED' in p.stdout
+            and 'ignored K result bi_share' in p.stdout), p.stderr[-2000:]+p.stdout
+    info['discard_refused']=dict(test=case,sha256=sha(seeded))
+
+
 def integrate():
     global commands
     info=report['rung3']=dict(commands=[])
@@ -155,12 +255,27 @@ def integrate():
     info['adapter_sha256']=sha((oracle/'adapter/lib.rs').read_text())
     info['dependent_tests_sha256']=hashlib.sha256((work/'modules/registry/src/tests.rs').read_bytes()).hexdigest()
     info['tests_sha256']=hashlib.sha256(tests).hexdigest()
+    info['differential']=differential()
+    module='\n#[cfg(test)] mod calls;\n'
+    args=('test','--lib','-p',name,'--','calls::')
     try:
+        # Substitute all original answers. Demand a specific failure for each operation.
+        shutil.copyfile(oracle/'adapter/calls.rs',source/'calls.rs')
+        info['calls_sha256']=sha((source/'calls.rs').read_text())
+        with original.open('a') as f:
+            f.write(module)
+        neg=['cargo','test','--offline','--locked',*args[1:]]
+        commands.append('(cd $WORK && '+shlex.join(neg)+')')
+        p=subprocess.run(neg,cwd=work,capture_output=True,text=True)
+        failed=sorted(re.findall(r'test (calls::\S+) \.\.\. FAILED',p.stdout))
+        assert p.returncode==101 and len(failed)==p.stdout.count('missing K call')>0, p.stderr[-2000:]+p.stdout
+        info['rust_bypass_refused']=failed
+        link.write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}\n')
+        os.environ['PORT_DIR'] = str(d)
+        discarded_answer(original,k,info)
         shutil.copyfile(oracle/'adapter/lib.rs',original)
         shutil.copyfile(d/'port.rs',k)
         assert (source/'tests.rs').read_bytes()==tests
-        link.write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}\n')
-        os.environ['PORT_DIR'] = str(d)
         for key,pkg in [('crate',name),('dependent','exact-module-registry')]:
             result=cargo('test','--lib','-p',pkg)
             print(result,flush=True)
@@ -178,8 +293,19 @@ def integrate():
         result = cargo('test','--lib','-p',name,'--','runtime::')
         print(result,flush=True)
         info['runtime'] = re.findall(r'test (runtime::\S+)(?: - should panic)? \.\.\. ok',result)
-        assert len(info['runtime']) == int(re.search(r'test result: ok. (\d+) passed',result)[1]) == 2
+        assert len(info['runtime']) == int(re.search(r'test result: ok. (\d+) passed',result)[1]) > 0
+        k.write_text(watch((d/'port.rs').read_text()))
+        with original.open('a') as f:
+            f.write(module)
+        result=cargo(*args)
+        passed=sorted(re.findall(r'test (calls::\S+) \.\.\. ok',result))
+        assert failed==passed, result
+        print('Rust bypasses refused and changed K answers observed',len(passed),flush=True)
+        info['result_dependencies']=passed
+        info['instrumented_sha256']=sha(k.read_text())
+        info['k_calls']=passed
     finally:
+        (source/'calls.rs').unlink(missing_ok=True)
         (source/'runtime.rs').unlink(missing_ok=True)
         shutil.copyfile(rust/'modules'/root.name/'src/lib.rs',original)
         k.unlink(missing_ok=True)

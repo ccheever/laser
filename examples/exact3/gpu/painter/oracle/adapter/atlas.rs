@@ -27,17 +27,18 @@ impl ShelfAtlas {
     fn contains(&self, k: GlyphKey) -> bool {
         gp_engine::gp_find(&self.words, packed_key(k), k.size_bits as u64).unwrap() != 0
     }
-    fn unpack(&self, index: u32) -> CachedGlyph {
-        let d = &self.words[index as usize..];
+    fn unpack(alpha: &[u64], color: &[u64], format: GlyphFormat, index: u32) -> CachedGlyph {
+        let mut d = gp_engine::gp_Cached::default();
+        assert!(gp_engine::gp_read_cache(alpha, color, format as u32, index, &mut d).unwrap());
         CachedGlyph {
-            format: self.format,
-            atlas_x: d[4] as u16,
-            atlas_y: (d[4] >> 32) as u16,
-            width: d[2] as u16,
-            height: (d[2] >> 32) as u16,
-            bearing_x: d[3] as i16,
-            bearing_y: (d[3] >> 16) as i16,
-            shelf: d[5] as usize,
+            format,
+            atlas_x: d.x as u16,
+            atlas_y: d.y as u16,
+            width: d.w as u16,
+            height: d.h as u16,
+            bearing_x: d.bx as i16,
+            bearing_y: d.by as i16,
+            shelf: d.shelf as usize,
         }
     }
     fn get(&mut self, k: GlyphKey, submission: u64) -> Option<CachedGlyph> {
@@ -52,60 +53,70 @@ impl ShelfAtlas {
             true,
         )
         .unwrap();
-        (p != 0).then(|| self.unpack(p))
+        (p != 0).then(|| Self::unpack(&self.words, &self.words, self.format, p))
     }
-    fn insert(
+}
+
+// The bitmap belongs to the rasterizer. K chooses its bank, shelf,
+// placement, padding dimensions and staging charge.
+fn glyph_input(k: GlyphKey, b: &GlyphBitmap) -> gp_engine::gp_GlyphInput {
+    gp_engine::gp_GlyphInput {
+        key: packed_key(k),
+        size: k.size_bits.into(),
+        w: b.width,
+        h: b.height,
+        format: b.format as u32,
+        bearing: b.bearing_x as u16 as u64 | ((b.bearing_y as u16 as u64) << 16),
+    }
+}
+impl GlyphAtlasCache {
+    fn insert_k(
         &mut self,
-        k: GlyphKey,
-        b: &GlyphBitmap,
+        key: GlyphKey,
+        bitmap: &GlyphBitmap,
         submission: u64,
-        flight: &[u64],
-        uploads: &mut Vec<GlyphUpload>,
+        in_flight: &[u64],
     ) -> CacheOutcome {
-        let resident = self.contains(k);
-        let len = 16 + 5 * self.words[3] as usize + 6 * self.words[4] as usize;
-        if self.words.len() < len {
-            self.words.resize(len, 0);
+        let g = glyph_input(key, bitmap);
+        let mut r = gp_engine::gp_Packing::default();
+        for bank in [&mut self.alpha, &mut self.color] {
+            let count = gp_engine::gp_bank_room(&bank.words).unwrap();
+            bank.words.resize(count as usize, 0);
         }
-        let p = gp_engine::gp_place(
-            &mut self.words,
-            packed_key(k),
-            k.size_bits as u64,
-            b.width as u64 | ((b.height as u64) << 32),
-            b.bearing_x as u16 as u64 | ((b.bearing_y as u16 as u64) << 16),
+        let status = gp_engine::gp_pack_cache(
+            &mut self.alpha.words,
+            &mut self.color.words,
+            &g,
             submission,
-            flight,
-            false,
+            in_flight,
+            &mut r,
         )
         .unwrap();
-        match p {
+        match status {
+            0 => {}
             1 => return CacheOutcome::Busy,
             2 => return CacheOutcome::TooLarge,
-            0 | 3 | 4 => panic!("invalid atlas loan"),
-            _ => {}
+            _ => panic!("invalid atlas loan"),
         }
-        let cached = self.unpack(p);
-        if resident {
-            return CacheOutcome::Hit {
-                cached,
-                upload_bytes: 0,
-            };
+        let cached =
+            ShelfAtlas::unpack(&self.alpha.words, &self.color.words, bitmap.format, r.entry);
+        if r.bytes != 0 {
+            let mut bytes = vec![0; usize::try_from(r.bytes).unwrap()];
+            assert!(
+                gp_engine::gp_pad(g.w, g.h, g.format == 1, &bitmap.pixels, &mut bytes).unwrap()
+            );
+            self.pending_uploads.push(GlyphUpload {
+                format: bitmap.format,
+                x: r.x,
+                y: r.y,
+                width: r.w,
+                height: r.h,
+                bytes,
+            });
         }
-        let rgba = self.format == GlyphFormat::Rgba8;
-        let (width, height) = (b.width + 1, b.height + 1);
-        let mut bytes = vec![0; width as usize * height as usize * if rgba { 4 } else { 1 }];
-        assert!(gp_engine::gp_pad(b.width, b.height, rgba, &b.pixels, &mut bytes).unwrap());
-        uploads.push(GlyphUpload {
-            format: self.format,
-            x: self.words[p as usize + 4] as u32,
-            y: (self.words[p as usize + 4] >> 32) as u32,
-            width,
-            height,
-            bytes,
-        });
         CacheOutcome::Hit {
             cached,
-            upload_bytes: glyph_upload_staging_bytes(b),
+            upload_bytes: u32::try_from(r.charge).unwrap(),
         }
     }
 }

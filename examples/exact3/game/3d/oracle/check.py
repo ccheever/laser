@@ -8,11 +8,19 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','animation','sockets') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
-    if focus=='sockets':
+    if focus=='producer':
+        from producer.oracle import driver
+    elif focus=='atlas':
+        from atlas.oracle import driver
+    elif focus=='sky':
+        from sky.oracle import driver
+    elif focus=='maps':
+        from maps.oracle import driver
+    elif focus=='sockets':
         from sockets.oracle import driver
     elif focus=='animation':
         from animation.oracle import driver
@@ -28,7 +36,7 @@ if focus:
         from effects.oracle import driver
     else:
         from clusters.oracle import driver
-import groups
+import groups, seams
 tree = Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE','rust')).resolve()
 src = tree/'game/3d/src'
 info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
@@ -50,6 +58,9 @@ def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     info['commands'].append(dict(command=short, exit=p.returncode))
     if bool(p.returncode) != refuse:
         sys.exit(short[:260]+'\n'+log.read_text(errors='replace')[-2400:])
+    if cmd[:2] == [laser, 'test']:
+        from test_result import require_complete
+        require_complete(p.stdout, [a for a in cmd[2:] if a.endswith('.lsrk')], refuse=refuse)
     return p.stdout if binary else p.stdout.decode()
 
 def harvest():
@@ -62,7 +73,7 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters','effects','geometry','visibility','models','animation','sockets'):
+    if focus in (None,'clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
@@ -120,7 +131,7 @@ def literal(name,data):
     return 'const '+name+': Slice[u8]=b"'+''.join('\\x%02x'%b for b in data)+'"\n'
 
 def join():
-    util=Path('vendor/base/006/text.lsrk').read_text()
+    util=Path('vendor/base/007/text.lsrk').read_text()
     # Lift only the two UTF-8 functions, with their original bodies.
     util=util[util.index('pub fn base_scalar'):util.index('// Case data')].replace('@export_abi\n','')
     digest=Path('vendor/game/data/digest.lsrk').read_text()
@@ -140,10 +151,17 @@ def join():
     code=util+'\n'+Path('types.lsrk').read_text()
     for path in Path('values/sources.order').read_text().split():
         code+='\n'+re.sub('(?m)^from .*\n','',(Path('values')/path).read_text())
+    if not focus: code+='\n'+seams.joined()
     code=groups.compose(code,info,{focus} if focus else None)
+    if not focus: info['joined']['shared']=[str(p.relative_to(root)) for p in seams.modules()]
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code)
     assert len(names)==len(set(names)), 'duplicate joined declaration'
+    if not focus:
+        expected=[row['group'] for row in groups.rows()]
+        if info['joined']['groups'] != expected:
+            sys.exit(f"missing groups in joined build: {set(expected)-set(info['joined']['groups'])}")
     (work/'g3.lsrk').write_text(code)
+    if mode=='build': return code,None
     if focus:
         tests=driver.cases(info,literal)
         (work/'suite.lsrk').write_text(code+'\n'+tests)
@@ -157,7 +175,7 @@ def join():
     info['vectors']={'text':n}
     tests=literal('G3_TEXT_CASES',data)+(oracle/'text.lsrk').read_text()
     from replay import generate
-    tests+='\n'+generate(oracle,info['vectors'],literal)
+    tests+='\n'+generate(oracle,info['vectors'],literal)+'\n'+seams.joined(tests=True)
     (work/'suite.lsrk').write_text(code+'\n'+tests)
     return code,tests
 
@@ -179,6 +197,9 @@ def wasm(tests):
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm',
         '--wasm-ld-arg','-zstack-size=1048576')
     run('node',oracle/'wasm.mjs',*['laser_'+n for n in names])
+    if focus=='animation':
+        run('node',driver.base/'workload.mjs')
+        info['crowd_wasm']=dict(owners=64,matrices_per_owner=128,commands=65,bytes=200704,short_loans=6)
     return len(names)
 
 def replay(code,tests):
@@ -210,6 +231,7 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
+    else: edits+=seams.mutations
     if os.environ.get('G3_BATCHED_FAULTS','1')=='1':
         from faults import exercise as faults
         faults(run,info,work,laser,code,tests,edits,r)
@@ -222,8 +244,12 @@ def replay(code,tests):
             assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
-if mode not in ('build','replay','check','harvest','integrate','bench'):
-    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
+if mode in ('shared-replay','shared-check'):
+    print(seams.verify(work,run,laser,replay=mode=='shared-replay'))
+    shutil.rmtree(work)
+    sys.exit()
+if mode not in ('build','replay','check','harvest','integrate','bench','development'):
+    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench|development]')
 if mode=='check' and not focus:
     receipts=groups.checks(run,info)
 if mode in ('harvest','check'):
@@ -236,9 +262,22 @@ if mode=='replay':
     shutil.rmtree(work)
     sys.exit()
 verify()
+if mode=='build':
+    for name in ('libg3.a','g3.wasm'):
+        if not (work/name).stat().st_size: sys.exit(f'empty build output: {name}')
+    print(json.dumps(dict(groups=info['joined']['groups'], lean=info['rungs'][1],
+                          commands=info['commands'])))
+    sys.exit()
 from modules import modules
-if not focus: info['module_graph']=modules(work,run,laser,code)
-if mode=='build': sys.exit()
+if not focus:
+    info['module_graph']=modules(work,run,laser,code)
+    info['seams']=seams.audit()
+    info['shared']=seams.verify(work,run,laser)
+if mode=='development':
+    sys.path.insert(0,str(root))
+    from development import compare
+    compare(run,work,tree,info)
+    sys.exit()
 if mode=='bench':
     from bench import measure
     if focus=='sun':

@@ -1,0 +1,2222 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib register.rs -o register",
+      "exit": 0
+    },
+    {
+      "command": "./register",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes draw.rs -o draw",
+      "exit": 0
+    },
+    {
+      "command": "./draw",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib boxes.rs -o boxes",
+      "exit": 0
+    },
+    {
+      "command": "./boxes",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds laser_test_g3_draw_registration laser_test_g3_draw_placeholders laser_test_g3_draw_pools laser_test_g3_draw_begin laser_test_g3_map_draws laser_test_g3_map_draw_refusals laser_test_g3_map_views laser_test_g3_map_reports laser_test_g3_map_baked laser_test_g3_map_page laser_test_g3_map_draw_limits laser_test_g3_map_vertex_space laser_test_g3_map_surface_space",
+      "exit": 0
+    },
+    {
+      "command": "verify cached fault report faults_0.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "if first==GD_NONE or end==GD_NONE or end<first",
+            "if first!=GD_NONE or end==GD_NONE or end<first"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "let body=src.take(end).tail(first)",
+            "let body=src.take(end).tail(first+1)"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "pat: b\"lit_vertex\", to: b\"model_vertex\"",
+            "pat: b\"lit_vertex\", to: b\"lit_vertex\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "@location(3) uv: vec2f",
+            "@location(2) uv: vec2f"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "0x80000000u) != 0u);\\n    out.uv",
+            "0x40000000u) != 0u);\\n    out.uv"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "out.uv = uv;",
+            "out.uv = xy;"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"model_missing_vertex\"",
+            "to: b\"model_missing_vertEx\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"out.material = 1u;\"",
+            "to: b\"out.material = 0u;\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"out.over = 0u;\"",
+            "to: b\"out.over = 1u;\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space",
+            "test_g3_map_vertex_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "@location(5) @interpolate(flat) over: u32",
+            "@location(6) @interpolate(flat) over: u32"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "2abcac47d93f5d768be4ccba7a595577c94ed279b55be02a7437743f375fc4e3",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "27c5f057d3816e7ecdd6de885dd3b7c550df83aa47369f27a04aecdad348a82f"
+    },
+    {
+      "command": "verify cached fault report faults_10.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "let m = model_surface(in);",
+            "let m = model_surface(xx);"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_picture(in).rgb",
+            "model_picture(in).bgr"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_normal(in, front, m[5].x, m[6].x)",
+            "model_normal(in, front, m[6].x, m[5].x)"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "l[4].w * m[5].w;",
+            "l[4].w * m[6].w;"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_picture(in).a",
+            "model_picture(in).x"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "at: n, src: model)",
+            "at: n, src: model.take(0))"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "at: n, src: sampling)",
+            "at: n, src: sampling.take(0))"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds",
+            "test_g3_map_surface_space"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_model_draw_begin",
+          "mutation": [
+            "if registered: return GD_NONE",
+            "if not registered: return GD_NONE"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_model_draw_begin",
+          "mutation": [
+            "not moving or not selection",
+            "not moving and not selection"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_model_draw_begin",
+          "mutation": [
+            "if sockets: return 2",
+            "if sockets: return 1"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "1b77537f3f05518793ab93f5bdf2a09198379d513ffc19c41f3e997ca1eff94b",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "4ce1e68193ef6e8c188f7904a496cda513eb00da8691d3e83736a451bf7100e2"
+    },
+    {
+      "command": "verify cached fault report faults_20.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_model_draw_capacity",
+          "mutation": [
+            "if indices>0x7fffffff",
+            "if indices>=0x7fffffff"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_model_draw_capacity",
+          "mutation": [
+            "target: parts, offset: 0",
+            "target: parts+1, offset: 0"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_model_draw_capacity",
+          "mutation": [
+            "count: 2*indices",
+            "count: indices"
+          ],
+          "cases": [
+            "test_g3_draw_begin"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "i>=8: return g3_map_end()",
+            "i>8: return g3_map_end()"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "generation: anisotropy, op: 3",
+            "generation: anisotropy+1, op: 3"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "target: i-6",
+            "target: i-5"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "q.serial=as_u64(i)+2",
+            "q.serial=as_u64(i)+3"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "q.generation=9+i%3",
+            "q.generation=8+i%3"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_model_draw_pool",
+          "mutation": [
+            "q.generation=1",
+            "q.generation=2"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_pools",
+            "test_g3_map_draw_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "let half: u32=0x3f000000",
+            "let half: u32=0x3f800000"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "dd3f8b3902c7abb71ee73d53ec20fbad6565f1facf59e34778f1a70d12480c28",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "9cdb83b07fea435db80cbba873da12dd403596e3d40aefc2b980f12dee6ebc91"
+    },
+    {
+      "command": "verify cached fault report faults_30.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "vertices[9*i+j]=v[7*i+j]",
+            "vertices[9*i+j]=v[7*i]"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "vertices[9*i+7]=0",
+            "vertices[9*i+7]=1"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "vertices[9*i+8]=0",
+            "vertices[9*i+8]=1"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "indices[37+3*i]=ix[3*i+2]",
+            "indices[37+3*i]=ix[3*i+1]"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_model_draw_cube",
+          "mutation": [
+            "indices[38+3*i]=ix[3*i+1]",
+            "indices[38+3*i]=ix[3*i]"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_placeholders"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_model_draw_table",
+          "mutation": [
+            "at[2]=16",
+            "at[2]=12"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_model_draw_table",
+          "mutation": [
+            "at[4]=12",
+            "at[4]=8"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_model_draw_table",
+          "mutation": [
+            "at[5]=18",
+            "at[5]=16"
+          ],
+          "cases": [
+            "test_g3_draw_begin",
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "if shadows: modes=2",
+            "if shadows: modes=1"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "depth=step%8>=4",
+            "depth=step%8>4"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "f34bd8579148f24b6cd56f89a444fe088db182626fd7389226ee1535af84edb2",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "598ba2da8ba99b1ca933c24b54d3c5f5498981ad03f99907afb2e3b802fb4b94"
+    },
+    {
+      "command": "verify cached fault report faults_40.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "kind=step%4",
+            "kind=step%3"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "sun=(step-8*modes)/2",
+            "sun=(step-8*modes)/3"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "kind=4+step%2",
+            "kind=3+step%2"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "sun=(step-10*modes)/2",
+            "sun=(step-10*modes)/3"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "depth=step%2==1",
+            "depth=step%2!=1"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "not sockets or step>=24*modes",
+            "not sockets or step>24*modes"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "sun=(step-12*modes)/12",
+            "sun=(step-12*modes)/13"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "depth=step%12>=6",
+            "depth=step%12>6"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "if depth and kind>3: kind=3",
+            "if depth and kind>3: kind=2"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "if sun==1: flags=2",
+            "if sun==1: flags=1"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "8c31f6a4303460cb0b12e11fe37163f70fae0e5afccd4bdab9197e5f5df0f034",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "23df845de6de216fd68d9bcb64bf4d827c1c9660ea6c6e4b99100b79ff58c56a"
+    },
+    {
+      "command": "verify cached fault report faults_50.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "entry=1+kind/2+3*sun",
+            "entry=1+kind/2+2*sun"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "if sun==1: flags=1",
+            "if sun==1: flags=0"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_model_draw_register",
+          "mutation": [
+            "if kind>=4: flags+=28",
+            "if kind>=4: flags+=24"
+          ],
+          "cases": [
+            "test_g3_draw_registration"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_map_batch",
+          "mutation": [
+            "dst[i+5]=key",
+            "dst[i+5]=key+1"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_map_shadow",
+          "mutation": [
+            "h[2]==1 or (h[4]==1 and h[5]==1)",
+            "h[2]==1 or h[5]==1"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_map_shadow",
+          "mutation": [
+            "h[4]==1 and h[5]==1",
+            "h[4]==1 and h[5]==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_map_stands",
+          "mutation": [
+            "h[0]==1 and (flags&2)==0",
+            "h[0]==1 and (flags&2)!=0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_map_stands",
+          "mutation": [
+            "key=0x80000000|(h[9]<<8)",
+            "key=0x80000000|(h[9]<<7)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_map_stands",
+          "mutation": [
+            "h[4]==0 or h[6]==0",
+            "h[4]==0 and h[6]==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_map_stands",
+          "mutation": [
+            "offset=2+2*h[7]+12*h[3]",
+            "offset=2+2*h[7]+11*h[3]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "d8ff7c38370afcbc571add7edb6d4701eff7d827c20b8d056526e50942a2f824",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "649f2c51216f894874629632d4edb96c2c015a0f62c7ef1113c79132f6fba82d"
+    },
+    {
+      "command": "verify cached fault report faults_60.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_map_stands",
+          "mutation": [
+            "offset=2+2*h[7]+12*h[2]+6",
+            "offset=2+2*h[7]+12*h[2]+5"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_map_stands",
+          "mutation": [
+            "let blended=(cls&16)!=0",
+            "let blended=(cls&16)==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_map_stands",
+          "mutation": [
+            "let declined=(cls&8)!=0",
+            "let declined=(cls&8)==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_map_stands",
+          "mutation": [
+            "blended or (g3_map_shadow(h) and declined)",
+            "blended or declined"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_map_stands",
+          "mutation": [
+            "if blended: kind=4|(cls&1)",
+            "if blended: kind=4"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_map_stands",
+          "mutation": [
+            "if (cls&4)!=0: start=stands[i+3]",
+            "if (cls&4)==0: start=stands[i+3]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_map_stands",
+          "mutation": [
+            "key: key|(cls<<24)|stands[i+1]",
+            "key: key|(cls<<24)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_map_part",
+          "mutation": [
+            "ready and (flags&4)==0",
+            "ready and (flags&4)!=0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_map_part",
+          "mutation": [
+            "or (flags&8)!=0",
+            "or (flags&8)==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_map_part",
+          "mutation": [
+            "var slot=h[3]*2",
+            "var slot=h[3]+1"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "943aec87b93c3981b1b046794c5f61bfbd34ddcf901c0769177d9bf0dfee8f7e",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "ac71affb0abf3d8a73262386f3317dd5f7cee680525f722e6a37925a524122d9"
+    },
+    {
+      "command": "verify cached fault report faults_70.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_map_part",
+          "mutation": [
+            "if not colour: slot=h[2]*2+1",
+            "if not colour: slot=h[2]*2"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_map_part",
+          "mutation": [
+            "if kind>=4: return n",
+            "if kind>4: return n"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_map_part",
+          "mutation": [
+            "slot=h[21+3*h[2]]+kind",
+            "slot=h[21]+kind"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_map_part",
+          "mutation": [
+            "slot=h[22+3*h[3]]+kind-4",
+            "slot=h[22+3*h[3]]+kind-3"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_map_part",
+          "mutation": [
+            "slot=h[20+3*h[3]]+kind",
+            "slot=h[20+3*h[3]]+kind+1"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_map_part",
+          "mutation": [
+            "else if part!=0: return n",
+            "else if part>1: return n"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_map_part",
+          "mutation": [
+            "var start=w*36",
+            "var start=w*35"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_map_part",
+          "mutation": [
+            "var count: u32=36",
+            "var count: u32=35"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_map_part",
+          "mutation": [
+            "start=parts[i+1]+w*h[11]",
+            "start=parts[i+1]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_map_part",
+          "mutation": [
+            "count=parts[i+2]",
+            "count=parts[i+3]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "99d20f13c471ef1aeef94e15fdb3305a38571caad153182ea6b46c849328cb99",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "547c5d61ae87c88f18be134b2b8657a1d848126e89e01775ef09d67e0cbae2ad"
+    },
+    {
+      "command": "verify cached fault report faults_80.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_map_part",
+          "mutation": [
+            "base=parts[i+3]",
+            "base=parts[i+2]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_map_part",
+          "mutation": [
+            "c>=2 and (flags&16)==0",
+            "c>2 and (flags&16)==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_map_part",
+          "mutation": [
+            "c>=2 and (flags&16)==0",
+            "c>=2 and (flags&16)!=0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_map_part",
+          "mutation": [
+            "(flags&1)==0 and (h[12+2*c+w]==0",
+            "(flags&1)!=0 and (h[12+2*c+w]==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_map_part",
+          "mutation": [
+            "or (c%2==1 and not stood)",
+            "or (c%2==0 and not stood)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_map_part",
+          "mutation": [
+            "let cls=64+8*c+4*w",
+            "let cls=64+4*c+8*w"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_map_part",
+          "mutation": [
+            "let key=(cls<<24)|(h[10]+part)",
+            "let key=(cls<<24)|h[10]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_model_draw",
+          "mutation": [
+            "let need=6+as_u64(stands.len)+48*as_u64(rows)",
+            "let need=7+as_u64(stands.len)+48*as_u64(rows)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_model_draw",
+          "mutation": [
+            "h[9]>65535",
+            "h[9]>65536"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_model_draw",
+          "mutation": [
+            "h[20+j]>0xffff",
+            "h[20+j]>0x10000"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "6fb227bf5fa0bac8d57dcc7dffed3bb93d16953b0881374128f17c4bfc4c2909",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "9f427908efce3018d2cd6314e94211c49309d5de6a1390df1ed912289bebe18b"
+    },
+    {
+      "command": "verify cached fault report faults_90.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_model_draw",
+          "mutation": [
+            "parts[i*4]>5",
+            "parts[i*4]>6"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_model_draw",
+          "mutation": [
+            "parts[i*4+1]>0xffffffff-h[11]",
+            "parts[i*4+1]>0xffffffff"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_draw_refusals",
+            "test_g3_map_draws"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "let shape=second&0xffffff",
+            "let shape=second&0xffff"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "if (cls&128)!=0",
+            "if (cls&128)==0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "detail: (high>>8)&65535",
+            "detail: (high>>8)&255"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "if (cls&227)!=64",
+            "if (cls&231)!=64"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "completed: as_u64(high&0xffffff)",
+            "completed: as_u64(high&0xffff)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_model_draw_owner",
+          "mutation": [
+            "remaining: as_u64(cls&8)",
+            "remaining: as_u64(cls&4)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "let shown=(not ready or kept)",
+            "let shown=(not ready and kept)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "or kept) and not unreported",
+            "or kept) and unreported"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "4df212ad35d8299a7a8fc47ab9b46fb65a708e0231ae158fd652895ad492728c",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "ab748a11d6fc27aa9f0570ab1658de2c77a1844d2a4abc67b45b7dfff278097e"
+    },
+    {
+      "command": "verify cached fault report faults_100.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "if not shown: return g3_model_refuse(0)",
+            "if shown: return g3_model_refuse(0)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_101",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "if shown: return g3_model_refuse(1)",
+            "if shown: return g3_model_refuse(3)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_102",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "owner.completed<as_u64(first)",
+            "owner.completed<=as_u64(first)"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_103",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "var op: u32=16",
+            "var op: u32=32"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_104",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "if moving: op+=4",
+            "if moving: op+=2"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_105",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "part!=0 or owner.remaining!=0",
+            "part!=0 and owner.remaining!=0"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_106",
+          "target": "g3_model_draw_report",
+          "mutation": [
+            "if moving: op+=8",
+            "if moving: op+=4"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_reports"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_107",
+          "target": "g3_map_corner",
+          "mutation": [
+            "var low: f32= -0.5",
+            "var low: f32= -0.4"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_108",
+          "target": "g3_map_corner",
+          "mutation": [
+            "var high: f32=0.5",
+            "var high: f32=0.6"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_map_corner",
+          "mutation": [
+            "if i==8: return (low+high)*0.5",
+            "if i==8: return (low+high)*0.6"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "631ac52d9fc586bb5658b2f89b36da6687b9bc0a7a9baf000d7da117a188c246",
+        "args": [
+          "test",
+          "faults_100.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "5a29467e81145229095194020d6fb09c07f68d751413794deb5ef3e007a89cd2"
+    },
+    {
+      "command": "verify cached fault report faults_110.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_110",
+          "target": "g3_map_corner",
+          "mutation": [
+            "if ((i>>j)&1)==1",
+            "if ((i>>0)&1)==1"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_111",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "matrix and transform.len<12",
+            "matrix and transform.len<=12"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_112",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "view.len<26 or rect.len<5",
+            "view.len<25 or rect.len<5"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_113",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[0]",
+            "gm_transform(p: g3_joint_pose(transform), point: GMV3(x: v[1]"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_114",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "if x<rect[j]: rect[j]=x",
+            "if x>rect[j]: rect[j]=x"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_115",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "if x>rect[2+j]: rect[2+j]=x",
+            "if x<rect[2+j]: rect[2+j]=x"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_116",
+          "target": "g3_model_draw_box",
+          "mutation": [
+            "rect[4]=f32_from_bits(pixel[2])",
+            "rect[4]=f32_from_bits(pixel[1])"
+          ],
+          "cases": [
+            "test_g3_map_draw_limits",
+            "test_g3_map_views"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_117",
+          "target": "g3_map_placeholder",
+          "mutation": [
+            "let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0x3f800000)",
+            "let magenta=g3_material_new(r: 0x3f800000, g: 0, b: 0)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_118",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if material: return g3_model_refuse(3)",
+            "if material: return g3_model_refuse(2)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_119",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if seed>255: return g3_model_refuse(0)",
+            "if seed>=255: return g3_model_refuse(0)"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "c8d020929a33fd29d0c88329bec8f337359dbea191acbba3e71d098c501b8af6",
+        "args": [
+          "test",
+          "faults_110.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "f5086a2c9b498e85abdc7c33dc5fd74fe24988040de27726f6fba9cffcaedb68"
+    },
+    {
+      "command": "verify cached fault report faults_120.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_120",
+          "target": "g3_map_scene",
+          "mutation": [
+            "if seed<3: return G3Progress",
+            "if seed<=3: return G3Progress"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_121",
+          "target": "g3_map_scene",
+          "mutation": [
+            "status: 2, detail: seed-3",
+            "status: 2, detail: seed-2"
+          ],
+          "cases": [
+            "test_g3_map_baked"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_122",
+          "target": "g3_map_record",
+          "mutation": [
+            "catalogue or (at!=0 and row.completed==digest)",
+            "catalogue or (row.completed==digest)"
+          ],
+          "cases": [
+            "test_g3_map_baked",
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_123",
+          "target": "g3_map_record",
+          "mutation": [
+            "catalogue or (at!=0 and row.completed==digest)",
+            "catalogue or (at!=0 and row.completed!=digest)"
+          ],
+          "cases": [
+            "test_g3_map_baked",
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_124",
+          "target": "g3_map_record",
+          "mutation": [
+            "detail: row.detail-as_u32(row.remaining)",
+            "detail: row.detail"
+          ],
+          "cases": [
+            "test_g3_map_baked",
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_125",
+          "target": "g3_map_frame",
+          "mutation": [
+            "if arena[commands]==0: return g3_model_refuse(9)",
+            "if arena[commands]<=1: return g3_model_refuse(9)"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_126",
+          "target": "g3_map_frame",
+          "mutation": [
+            "arena[commands]-=1",
+            "arena[commands]-=0"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_127",
+          "target": "g3_map_frame",
+          "mutation": [
+            "let size=as_u64(n)+4",
+            "let size=as_u64(n)+5"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_128",
+          "target": "g3_map_frame",
+          "mutation": [
+            "let start=ga_put(edit b: dst, p: 0, v: n)",
+            "let start=ga_put(edit b: dst, p: 0, v: n+1)"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_129",
+          "target": "g3_map_frame",
+          "mutation": [
+            "src: buf.take(n))",
+            "src: buf.take(n-1))"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        }
+      ],
+      "passed": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "c1c61c43d991d30a4afaa15ae8ebfa99d943d37262623c14bd39cf447449da7d",
+        "args": [
+          "test",
+          "faults_120.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "085fe20648dedbe91b880673ec82102af1d20231ddbd7381d82f8b8756d6ab15"
+    },
+    {
+      "command": "verify cached fault report faults_130.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_130",
+          "target": "g3_map_frame",
+          "mutation": [
+            "completed: as_u64(arena[commands])",
+            "completed: as_u64(arena[commands])+1"
+          ],
+          "cases": [
+            "test_g3_map_page"
+          ]
+        }
+      ],
+      "passed": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb",
+        "batch": "4a7a83df71864dd31ab1ded0b9cf00f445b11e6bb34611c300555d593ec67a09",
+        "args": [
+          "test",
+          "faults_130.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "76b4d8e61beb8222e893b76f5323247bace23e9b24d6fee1d62a2168b215ed20"
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 608,
+        "residual": 409
+      },
+      "wasm32": {
+        "approved": 608,
+        "residual": 409
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 15,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_draw_shader",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_bounds",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_draw_registration",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_draw_placeholders",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_draw_pools",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_draw_begin",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_draws",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_draw_refusals",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_views",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_reports",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_baked",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_page",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_draw_limits",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_vertex_space",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_map_surface_space",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 15
+      },
+      "mutations_refused": 131
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/007/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "maps"
+    ],
+    "sources": [
+      "maps/material.lsrk",
+      "maps/register.lsrk",
+      "maps/draws.lsrk",
+      "maps/report.lsrk",
+      "maps/browser.lsrk"
+    ]
+  },
+  "vectors": {
+    "material": 1,
+    "register": 4,
+    "cube": 1,
+    "pools": 8,
+    "draw": 96,
+    "boxes": 48,
+    "page": 2,
+    "native": 1
+  }
+}

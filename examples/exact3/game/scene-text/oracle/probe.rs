@@ -3,13 +3,16 @@ include!(env!("ST_PRIVATE"));
 mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
+mod lex_limits;
 mod cycles;
 mod colors;
+mod keyed;
 mod bounds;
 mod reports;
 mod controls;
 mod projection;
 mod panel;
+mod edit_generated;
 mod edit_cases;
 mod exact;
 mod grammar;
@@ -128,6 +131,9 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode == "lex-limits" {
+        return lex_limits::run(&env::args().nth(2).unwrap(), 0);
+    }
     if mode == "exact" || mode == "genexact" {
         return exact::run(mode == "exact");
     }
@@ -135,6 +141,7 @@ fn main() {
     if mode=="controls" || mode=="gencontrols" {return controls::run(mode=="controls")}
     if mode=="reports" {return reports::record()}
     if mode=="colors" || mode=="gencolors" {return colors::run(mode=="colors")}
+    if mode=="keyed" || mode=="genkeyed" {return keyed::run(mode=="keyed")}
     if mode=="bounds" || mode=="genbounds" {return bounds::run(mode=="bounds")}
     if mode == "cycles" {
         return cycles::record();
@@ -145,6 +152,7 @@ fn main() {
     if mode=="projection" || mode=="genprojection" {return projection::run(mode=="projection")}
     if mode=="panel" || mode=="genpanel" {return panel::run(mode=="panel")}
     if mode == "reasons" {return edit_cases::record()}
+    if mode == "genedits" { return edit_generated::generate(); }
     if mode == "edits" {
         return grammar::edits();
     }

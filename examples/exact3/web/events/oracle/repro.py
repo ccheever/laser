@@ -1,6 +1,8 @@
+from peers import tested
 """Run the provider examples and turn measured integration traces into replay counts."""
 import json,re,os,hashlib
 from pathlib import Path as P
+from census import join_sources
 
 def examples(work,body,run):
     log=(work/'assigned.log').read_text()
@@ -24,12 +26,11 @@ def examples(work,body,run):
     readers=P('../regions/bytes.lsrk').read_text()
     provider+='\n'+re.search(r'(?m)^fn web_regions_at\(.*(?:\n\t[^\n]*)+',readers)[0]
     windows='\n'.join((P('../windows')/f).read_text() for f in ('bytes.lsrk','reach.lsrk','reach_runtime.lsrk'))
-    joined=(windows+'\n'+body+'\n'+provider).splitlines()
-    code='\n'.join(sorted(joined,key=lambda line:not line.startswith('from "')))+'\n'+'\n'.join(p.read_text() for p in sorted(P('repro').glob('*.lsrk')))+extra
+    code=join_sources(windows,body,provider)+'\n'+'\n'.join(p.read_text() for p in sorted(P('repro').glob('*.lsrk')))+extra
     src=work/'provider_examples.lsrk'
     src.write_text(code)
     laser=os.environ['LASER']
-    tests=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000'))
+    tests=tested(json.loads(run(laser,'test',src,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000')),src)
     assert tests['ok'] and tests['passed']==code.count('pub fn test_web_')
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',work/'provider_examples.wasm')
     n=int(run('node','oracle/wasm.mjs',work/'provider_examples.wasm'))

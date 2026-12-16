@@ -37,18 +37,23 @@ the committed vectors and private tests in the temporary copy. The full
 check also regenerates the vectors and runs three native arms.
 
 ```sh
-kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
+kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --max MAX --seed 2 --out "$TMPDIR/FILE.tsv"
 ```
 
-Original samples are kept under oracle/kmutate. To reapply the sampled
-survivors and timeouts with the expanded tests, run
-`python3 oracle/recheck.py oracle/kmutate/*.tsv`. The script requires the
-same kmutate seed and tool. A Node time limit bounds a nonterminating
-mutant separately from compilation. Read mutation-survivors.tsv where
-present for equivalent changes.
+MAX is every condition and arithmetic fault kmutate can seed in the file
+plus 30 constants. The resulting samples, one per implementation file,
+are kept under oracle/kmutate. They were taken before the tests that now
+refuse their survivors. To reapply every survivor and timeout to the
+current source, run `python3 oracle/recheck.py oracle/kmutate/*.tsv`.
+It finds each fault again by class, line and text, so it does not depend
+on the seed. It exits nonzero when a fault still passes and
+mutation-survivors.tsv gives no reason the changed program is the same
+program. Its last output is oracle/rechecked.tsv. A Node time limit
+refuses a nonterminating mutant. The vendored base, libm and Markdown
+files are shared copies and are not mutated here.
 
-For the partial library files blocks, lib, reader, wire, the samples use
-`--max 6`. The complete source files use the default limit of 40.
+All six samples and the recheck in oracle/rechecked.tsv ran under
+compiler 335a4d45.
 
 ## Archived checkout
 

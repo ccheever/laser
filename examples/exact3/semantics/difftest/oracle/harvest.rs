@@ -1,6 +1,23 @@
 #[test]
 fn dt_harvest() {
     dt_bypass::check();
+    let mut random = crate::rng::Rng::new(0x651e);
+    let mut strings = 0usize;
+    for sample in ["", "a\u{0}\nβ😀\"💙\t", "abcdefghi", "😀🧪😀"] {
+        for limit in 4..=12 {
+            assert_eq!(crate::dt_lean_string::quote_in_chunks(sample,limit),contract::lean::string(sample));
+        }
+    }
+    for _ in 0..1_000_000 {
+        let mut s = String::new();
+        for _ in 0..random.below(24) {
+            let code = if random.chance(1, 2) { random.below(128) } else { random.below(0x110000) };
+            s.push(char::from_u32(code as u32).unwrap_or('\u{fffd}'));
+        }
+        assert_eq!(crate::dt_lean_string::string(&s), contract::lean::string(&s), "{s:?}");
+        strings += 1;
+    }
+    println!("DT_COUNT lean_strings {strings}");
     dt_property_fixtures();
     dt_corpus_fixtures();
     let output = std::path::PathBuf::from(std::env::var_os("DT_OUTPUT").unwrap());

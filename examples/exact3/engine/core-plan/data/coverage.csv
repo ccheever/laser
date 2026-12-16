@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/state/data.rs,869,src,partial,2,data/data.lsrk,Graph addresses and stage masks and loan order. Book payloads and graph writes in Rust
+engine/core-plan/src/state/delivered.rs,466,src,partial,2,data/delivered.lsrk,Retained regions and landing decisions. Rust owns decoded Values and link callbacks
+engine/core-plan/src/state/guards.rs,396,src,partial,2,data/guards.lsrk;data/guard_cursor.lsrk,Cursor and redirect bytes in K. Rust lends router and executes provider calls
+engine/core-plan/src/state/scheduled.rs,118,src,partial,2,data/scheduled.lsrk;data/journal.lsrk;data/owner.lsrk,Dispatch and retry and K journal. Session payload loans and callback driver in Rust
+engine/core-plan/src/state/terminal_reload.rs,346,src,partial,2,data/terminal_reload.lsrk,Type comparison and carry selection. Snapshot backing and mount still Rust

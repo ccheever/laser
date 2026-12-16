@@ -154,13 +154,191 @@ fn ss_problem_fix(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],at: u32) 
 	if status==42: return ss_msg_put(edit b:,at:,s: b"append {\"op\":\"done\"} as the final line")
 	return ss_msg_put(edit b:,at:,s: hint)
 
+// For preview failures, hint carries the little-endian (node, WireError)
+// pair from the rejected result. No textual repair is suggested.
+fn ss_preview_reason(status: u32,hint: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if hint.len!=8: return 4294967295
+	let reason=hint.read_u32_le(4)
+	var p=at
+	if status==45:
+		p=ss_msg_put(edit b:,at: p,s: b"WidgetCellGraph validation failed: ")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"node #")
+		p=ss_line_number(edit b:,at: p,line: as_u64(hint.read_u32_le(0)))
+		if status==43:
+			p=ss_msg_put(edit b:,at: p,s: b" visibility expression failed: ")
+		else:
+			p=ss_msg_put(edit b:,at: p,s: b" text expression failed: ")
+	let words=b"ProfileMismatch|BadVersion|Truncated|InvalidTag|BudgetExceeded|CyclicParent|DepthExceeded|CyclicFormula|DuplicateAssignTarget|NonTextStringSink|NestedTableScan|OpLimitExceeded|InvalidUtf8|TrailingBytes|InvalidStyleIr|UnsupportedNodeKind|"
+	var start: u32=0
+	var tag: u32=1
+	for j in 0..<words.len:
+		if words[j]!=124: continue
+		if tag==reason: return ss_msg_put(edit b:,at: p,s: words.tail(start).take(j-start))
+		tag+=1
+		start=j+1
+	return 4294967295
+
+// Status groups are in cells, calcs, nodes order. The nested
+// unknown-field case prefixes the hint with a sized node identifier.
+fn ss_patch_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	var p: u32=0
+	if status==69:
+		p=ss_msg_put(edit b:,at: p,s: b"UNKNOWN_FIELD")
+	else if status>=63 and status<=65:
+		p=ss_msg_put(edit b:,at: p,s: b"UNKNOWN_REF")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"KIND_MISMATCH")
+	ends[0]=p
+	let group=(status-60)%3
+	if status==69 or group==2:
+		p=ss_msg_put(edit b:,at: p,s: b"nodes")
+	else if group==1:
+		p=ss_msg_put(edit b:,at: p,s: b"calcs")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"cells")
+	var start: u32=0
+	if status==69:
+		if hint.len<4: return false
+		let n=hint.read_u32_le(0)
+		if n>hint.len-4: return false
+		p=ss_msg_put(edit b:,at: p,s: b".")
+		p=ss_msg_put(edit b:,at: p,s: hint.tail(4).take(n))
+		start=4+n
+	if status>=63:
+		p=ss_msg_put(edit b:,at: p,s: b".")
+		p=ss_msg_put(edit b:,at: p,s: key)
+	ends[1]=p
+	if status==60: p=ss_msg_put(edit b:,at: p,s: b"'cells' in patch must be an object mapping cell id -> new initial scalar")
+	if status==61: p=ss_msg_put(edit b:,at: p,s: b"'calcs' in patch must be an object mapping calc id -> formula expression")
+	if status==62: p=ss_msg_put(edit b:,at: p,s: b"'nodes' in patch must be an object mapping node id -> node patch object")
+	if status>=63:
+		if status==63: p=ss_msg_put(edit b:,at: p,s: b"unknown cell '")
+		if status==64: p=ss_msg_put(edit b:,at: p,s: b"unknown calc '")
+		if status==65: p=ss_msg_put(edit b:,at: p,s: b"unknown node '")
+		if status==66: p=ss_msg_put(edit b:,at: p,s: b"patch cannot change scalar kind of cell '")
+		if status==67: p=ss_msg_put(edit b:,at: p,s: b"calc patch for '")
+		if status==68: p=ss_msg_put(edit b:,at: p,s: b"node patch for '")
+		if status==69: p=ss_msg_put(edit b:,at: p,s: b"unknown node patch field '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b"'")
+		if status<=65: p=ss_msg_put(edit b:,at: p,s: b" in patch")
+		if status==67: p=ss_msg_put(edit b:,at: p,s: b" must be a formula string")
+		if status==68: p=ss_msg_put(edit b:,at: p,s: b" must be an object")
+	ends[2]=p
+	if status==66: p=ss_msg_put(edit b:,at: p,s: b"preserve the original number/bool/string cell kind")
+	p=ss_msg_put(edit b:,at: p,s: hint.tail(start))
+	ends[3]=p
+	return p<=b.len and p!=4294967295
+
+fn ss_style_word(status: u32,key: Slice[u8],edit b: Slice[u8],at: u32) -> u32:
+	if status<=71: return ss_msg_put(edit b:,at:,s: key)
+	if status==72: return ss_msg_put(edit b:,at:,s: b"surface")
+	if status==73: return ss_msg_put(edit b:,at:,s: b"tone")
+	if status==74: return ss_msg_put(edit b:,at:,s: b"emphasis")
+	if status==75: return ss_msg_put(edit b:,at:,s: b"padding")
+	if status==76: return ss_msg_put(edit b:,at:,s: b"gap")
+	return ss_msg_put(edit b:,at:,s: b"align")
+
+fn ss_style_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	if status==78:
+		ends[0]=ss_msg_put(edit b:,at: 0,s: b"BUDGET_EXCEEDED")
+		ends[1]=ss_msg_put(edit b:,at: ends[0],s: b"style")
+		ends[2]=ss_msg_put(edit b:,at: ends[1],s: b"exceeded 64 distinct SPT1 style presets")
+		ends[3]=ss_msg_put(edit b:,at: ends[2],s: b"reuse existing style presets across nodes")
+		return ends[3]!=4294967295
+	ends[0]=ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_STYLE")
+	let prefix=ss_msg_put(edit b:,at: ends[0],s: b"style.")
+	ends[1]=ss_style_word(status:,key:,edit b:,at: prefix)
+	var p=ends[1]
+	if status==71:
+		p=ss_msg_put(edit b:,at: p,s: b"style.")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b" must be a closed Forma token string")
+	else:
+		if status==70:
+			p=ss_msg_put(edit b:,at: p,s: b"unknown style key '")
+		else:
+			p=ss_msg_put(edit b:,at: p,s: b"unknown style.")
+			p=ss_style_word(status:,key:,edit b:,at: p)
+			p=ss_msg_put(edit b:,at: p,s: b" '")
+		p=ss_msg_put(edit b:,at: p,s: key)
+		p=ss_msg_put(edit b:,at: p,s: b"'")
+	ends[2]=p
+	ends[3]=ss_msg_put(edit b:,at: p,s: hint)
+	return ends[3]!=4294967295
+
+fn ss_expression_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	if hint.len<4: return false
+	let split=hint.read_u32_le(0)
+	if split<4 or split>hint.len: return false
+	var p=ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_REF")
+	ends[0]=p
+	if status==81: p=ss_msg_put(edit b:,at: p,s: b"calcs.")
+	p=ss_msg_put(edit b:,at: p,s: key)
+	ends[1]=p
+	if status==81:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid formula for calc '")
+	else if status==82:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid interpolation in '")
+	else if status==83:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid visibility formula in '")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid formula in '")
+	p=ss_msg_put(edit b:,at: p,s: key)
+	p=ss_msg_put(edit b:,at: p,s: b"': ")
+	p=ss_msg_put(edit b:,at: p,s: hint.tail(4).take(split-4))
+	ends[2]=p
+	ends[3]=ss_msg_put(edit b:,at: p,s: hint.tail(split))
+	return ends[3]!=4294967295
+
+fn ss_series_field(field: u32,edit b: Slice[u8],at: u32) -> u32:
+	if field==0: return ss_msg_put(edit b:,at:,s: b"from")
+	if field==1: return ss_msg_put(edit b:,at:,s: b"to")
+	if field==2: return ss_msg_put(edit b:,at:,s: b"x")
+	return ss_msg_put(edit b:,at:,s: b"y")
+
+fn ss_series_report(index: u32,edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	var p=ss_code_name(status: 50,edit b:)
+	if index>=4: p=ss_code_name(status: 56,edit b:)
+	ends[0]=p
+	p=ss_series_field(field: index%4,edit b:,at: p)
+	ends[1]=p
+	if index<4:
+		p=ss_msg_put(edit b:,at: p,s: b"missing required expression field '")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"field '")
+	p=ss_series_field(field: index%4,edit b:,at: p)
+	if index<4:
+		p=ss_msg_put(edit b:,at: p,s: b"'")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"' must be a number, bool, or formula string")
+	ends[2]=p
+	ends[3]=p
+	return p!=4294967295
+
 @export_abi
 pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
 	if ends.len<4: return false
+	if status==11 and ss_http_eq(a: op,b: b"series"): return ss_series_report(index: 0,edit b:,edit ends:)
+	if status>=85 and status<=91: return ss_series_report(index: status-84,edit b:,edit ends:)
+	if status>=80 and status<=83: return ss_expression_report(status:,key:,hint:,edit b:,edit ends:)
+	if status>=70 and status<=78: return ss_style_report(status:,key:,hint:,edit b:,edit ends:)
+	if status>=60 and status<=69: return ss_patch_report(status:,key:,hint:,edit b:,edit ends:)
 	let code=ss_code_name(status:,edit b:)
 	let field=ss_problem_field(status:,op:,key:,edit b:,at: code)
-	let msg=ss_problem_message(status:,op:,key:,edit b:,at: field,code:)
-	let end=ss_problem_fix(status:,op:,key:,hint:,edit b:,at: msg)
+	var msg=ss_problem_message(status:,op:,key:,edit b:,at: field,code:)
+	if status==1 and hint.len>0: msg=ss_msg_put(edit b:,at: field,s: hint)
+	var end=msg
+	if status>=43 and status<=45:
+		msg=ss_preview_reason(status:,hint:,edit b:,at: field)
+		end=msg
+	else:
+		end=ss_problem_fix(status:,op:,key:,hint:,edit b:,at: msg)
 	if end>=4294967295 or end>b.len: return false
 	ends[0]=code
 	ends[1]=field

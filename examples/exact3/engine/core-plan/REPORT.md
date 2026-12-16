@@ -1,29 +1,31 @@
 # exact-core-plan lead
 
 The port remains partial. The pin is Exact3 fa6a2bcc with Rust 1.100.1
-and compiler 91ed8193. The frozen interface has 90 records, 473 public
+and the current compiler is 3214567e. The frozen interface has 90 records, 473 public
 integer fields and 910 inventory entries. Native and wasm32 each
 certified 181/181 sites in the import graph. The native three-arm
-test passed 1/1 and Node passed the same exchange. Native owners
-and mutable arena loans still require a join. See BLOCKERS.md.
+test passed 1/1 and Node passed the same exchange. Both native
+owners import shared types. Executable owner helpers still need a
+join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 
 ## Coverage
 
-All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,388 production K lines respectively. All twenty
-other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through 513a16a27. The
+All 115 paths remain in their original groups. The lead keeps session
+with 4,451 production K lines. The index handoff preserves 1,770
+production K lines in place. All 21 other groups are open and every
+group is ready. Shared modules contain 2,578 production lines.
+Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
-440 vendored K files match upstream. The lead uses base 006. Six
-group dependency files still match older snapshots. See LEAD-NOTES.md.
+515 vendored K files and three bridge files match upstream. All
+53 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 74 | 38,739 | All untouched including 42 tests |
-| 1 | 0 | 0 | No files stop at compilation |
-| 2 | 41 | 18,659 | 29 complete, 11 partial, one replayed test file |
+| 0 | 52 | 27,483 | Untouched including 36 tests |
+| 1 | 7 | 3,930 | Seven partial |
+| 2 | 56 | 25,985 | 32 complete, 22 partial and two replayed test files |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 29 complete files |
+| Total | 115 | 57,398 | 32 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -34,30 +36,32 @@ read-only tree. Native handles now support those same loans. Some
 refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
-writes, evaluate numeric and Boolean actions and check one candidate derive.
+writes, evaluate numeric, Boolean and bounded value actions and check one candidate derive.
 K serializes the canonical clock and slot prefix, router and visit map, resource and mutation cells, modal names, timer deadlines and the scene in preorder.
 A commit selects the first occurrence of each UTF-8 journal line.
-The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
+The full evaluator, arbitrary values, hooks, inspection, mounted graph, resource and
 layout turns still use Rust. See the two group READMEs.
 
 ## Checks
-Index, session, mounted viewport and joined replay are on 91ed8193. The clock
-comparison and clock faults ran before the pin change.
+The earlier index and session checks through op 137 used 335a4d45.
+The region join and 412-case replay used 3214567e.
+The schema exchange also passed on 335a4d45. The clock comparison
+and clock faults ran before both compiler changes.
 
 | Check | Result | Scope |
 |---|---|---|
 | Lists group evidence | 823/823 on native and wasm32 | 16,190 replies over 815 plans, 173/176 mutations caught and three reported equivalent |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
+| Index owner | 40/40 native and wasm32 | 2,490 operations in 35 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 289/289 native and wasm32 | 6,275 operations in 237 traces plus 52 private tests |
-| Session portable subset | Node passed | 226 launch and modal cases |
-| Native session adapter | 6,073/6,073 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 91 on base 006 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
+| Session owner | 412/412 native and wasm32 | 11,240 operations in 329 traces, 82 private tests and one provider test |
+| Session portable subset | Node passed | 293 portable cases before the timer store split |
+| Native session adapter | 11,240/11,240 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 39/39 | Eleven groups through op 141 on base 007 with the upstream static site archive |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 2,973/4,352 on the
-session trace and 5,954/11,675 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 672/1,344 sites on the index trace, 7,180/9,806 on the
+session trace through region handles and 9,271/16,042 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -242,7 +246,7 @@ before the passing replay.
 
 The completed index stage at the 006 transition caught 146/146
 mutations and matched 2,764/2,764 operations. The two census
-failures keep the stage red. This is the current evidence.json.
+failures keep the stage red. The latest index evidence supersedes this snapshot.
 
 The op 69 overlay passed the original design update and page
 failure tests one each, as well as routes 5/5, state 2/2 and
@@ -319,7 +323,7 @@ and 12 router positions. Both targets passed 227/227. The separate
 native comparison matched all 1,000,004 ordered batches and detected
 all five targeted mutations. The expanded lists graph joined in ten
 stages. The new repository gate passed, including 22/22 tests and
-2,028 references in 299 LLP documents.
+2,233 references in 328 LLP documents.
 The mounted checks passed routes 5/5, state 2/2, regions 34/34
 and five targeted cases. The cost phases passed four and ignored
 one, retaining 153,880 and 81,681,964 bytes. The new ticket
@@ -482,7 +486,7 @@ state/list/work_tests.rs:356 in drawn_turn_work_counts_index_entries_and_allocat
     1000000 prepend: [1, 0, 1, 517, 67176240] exceeds [1, 0, 1, 1024, 98304]
 
 The parameter and write adapters both construct whole-list byte
-vectors. This failure remains open pending bounded loans and retest.
+vectors. The bounded loans passed the full op 93 retest below.
 
 The op 86 overlay cost run passed 25 cases and ignored six. Its
 retained readings were 153,788 and 81,681,964 bytes. The local
@@ -528,3 +532,1459 @@ Through op 94 the session replay passed 291/291 on each target.
 The 238 traces covered 6,293 operations alongside 53 private tests.
 Lean certified 3,017 of 4,397 sites. The marked action fixture
 checked ten pending slots and a duplicate through refusal and retry.
+
+Recompiling mounted regions against the current archive restored
+AppKit. All 6,275 op 93 operations matched the mounted adapter.
+All ten viewport mutations failed their unchanged replay.
+
+Through op 95, both targets passed 294/294 tests with 6,319
+operations and 54 private checks. Lean certified 3,115 of 4,526
+sites. Framed action resolution matched a million comparisons,
+including 24,210 bindings and 105,255 depth or lookup errors.
+The full suite running concurrently is the op 93 adapter.
+
+At 18:40 UTC the integrated head and compiler notes were unchanged.
+The op 95 join passed ten steps with 6,070 of 11,849 sites certified.
+The op 93 mounted plan matched every stock test by name and outcome.
+Both passed 457 and failed one. The only failure was the original
+census at tests/census.rs:344. The two output files were identical
+with SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The million-row test passed with 47,140 and 67,392 bytes on the
+two end edits. This resolves the extra full-suite failure at op 86.
+
+The op 93 dependent run matched all exact-core-cost outcomes,
+25 passed and six ignored. The retained first revision measured
+153,880 bytes for one row and 81,681,964 for ten thousand. The
+root npm gate passed in 32.01 seconds with 22/22 budget tests,
+issue format and 2,169 references in 328 documents over 47,024 files.
+
+The first op 96 replay raised "pinned session vectors changed"
+because the new journal trace went to stderr and the stock replay
+combines that stream with stdout. The trace now requires the mounted
+CP_TRACE_NUMBERS flag. The expected rows are unchanged. During an
+overlapping AppKit build a scratch-only URL probe using saved direct
+rustc flags hit E0460 for exact_core and contract_syntax. It passed
+after Cargo restored the portable dependency set. The normal check
+asks Cargo for dependencies separately before each rustc invocation.
+
+The op 96 retry passed 296/296 on both targets with the unchanged
+stock rows. All million generated comparisons matched. In 568,736
+cases the graph cell was private and the test asserted that the old
+value was never read. K reported 207,508 changes and 223,756 equal
+pairs. The full set included 15,625 lists with 255 to 519 entries.
+
+The 18:53 UTC synchronization was unchanged. All 6,319 operations
+matched the op 95 mounted session. The marked action made five K
+snapshot reads, including the empty post-commit read. The two
+component invocations selected argument ranges (4,0) and (5,1).
+Both tests of exact-core-link --test components passed unchanged
+through this adapter. This is a focused dependent run.
+
+The first op 96 mounted trace failed its harness assertion
+"missing zero-sign change or private cell". The first turn gave
+[(0,0), (1,0), (2,1), (5,4)]. The harness had assumed slot 3 for
+the derive, missing the two reserved delivery cells. The corrected
+check requires the private stop at 5 on turns zero, one, three and
+five. The adapter and stock output are unchanged.
+
+The op 96 mounted retry matched 6,338/6,338 operations. The
+component tests passed 2/2 and the million-row work test passed
+1/1 with the same 47,140 and 67,392 bytes. The eleven-group link
+passed all ten steps with 6,072 of 11,851 sites certified.
+
+The first op 98 replay stopped at "missing session replay results"
+after 301/301 native tests passed. Its count included 244 traces
+and 56 private tests but omitted the imported test_loc_policy. The
+checker now enumerates provider tests separately on both targets.
+No test or expected answer was removed.
+
+## Window commands and latest index evidence
+
+The corrected replay passed 301/301 native and wasm32. All million
+selectors and million URLs matched the pinned Rust implementation.
+The initial adapter install probe raised "substring not found"
+because the new filter replaced a guard install marker. Installing
+the guard projection first preserved both edits.
+
+The frozen op 86 index stage has finished on 91ed8193. It caught
+160/160 mutations and matched 4,623/4,623 mounted operations. The
+new evidence.json preserves its failing result, "2 integration runs
+failed or diverged. See rung 3." Stock passed 457 and failed the
+census. The overlay passed 456 and failed the census and the end
+edit allocation test. The full op 93 retest above confirms the fix
+for the latter. Both op 86 cost runs passed 25 and ignored six.
+
+The 19:09 UTC fetch found 513a16a27 unchanged. All 461 vendor K
+files and the three adapter inputs matched upstream. The op 98
+mounted replay matched all 6,485 operations including 31 URL
+calls. Both dependent component tests and the million-row test
+passed. The joined check passed all ten steps. Lean certified
+7,484 of 14,657 joined sites.
+
+## Resource and member callbacks
+
+Op 99 passed 304/304 native and wasm32 and matched the original
+ordering on one million generated batches. The mounted comparison
+initially reported "unexpected K name lookups 589" because I reused
+the name expectation variable for the answer sequence. The adapter
+TSV matched byte for byte. After separating the variables I reran
+all the assertions on the saved trace. All 7,509 operations, 589
+names, three live ordinary answers and three page answers matched.
+The separate recheck script first needed its missing Counter import.
+The component and allocation tests were skipped by that early exit.
+
+The op 99 join passed 10/10 with 7,508 of 14,688 sites certified.
+The next index probe failed two cases, test_cp_exhausted and
+test_cp_last_generation, both returning 697. K had reported
+generation exhaustion before validating duplicate keys. The fix
+preserves the error order, anchor and work count. The rerun passed
+38/38 on native and wasm32 over 2,368 operations. All four seeded
+faults were caught.
+
+The op 102 replay passed 307/307 on both targets and matched a
+million preparations including the saved pane query count. Mounted
+execution matched all 7,613 operations. It consulted K 271 times
+before settlement and 269 times each for saved styles and effects.
+The unchanged component tests passed 2/2 and the million-row test
+passed 1/1 with end edits still at 47,140 and 67,392 bytes.
+
+The op 102 join passed 10/10 with 7,509 of 14,689 sites certified
+on the index before the generation edits. The new mixed index test
+reported "assertion left == right failed" on a fingerprint. Checking
+every fingerprint localized the first difference from batch 49,
+step 79 to step 73. A negative zero gap was kept in the row after
+resize. After that fix the second failure was batch 768, step 83.
+A refused splice restored the old tree head while Rust refilled the
+previous leaves at the centre of the tree. K now reuses the candidate
+nodes for that refill and preserves the exact rollback preimage.
+
+The scratch vector append check initially raised AssertionError
+because it still excluded the preceding two trace names. Excluding
+only zero_gap and refill verified that all earlier answers stayed
+unchanged. The retry passed 40/40 native and wasm32 and matched
+all one million calls, including 156,977 refusals and 45,786 rollback
+requests. The existing splice_reject_undo mutation now removes the
+actual refill instead of the deleted estimate of its work.
+
+The 19:24 UTC fetch merged 7ed7c602af. Bytecode now reports
+code.rs at rung 1 pending its audit of optional arm equality,
+Call decoding, guards and callback depth. The reduction of 1,000
+lines at rung 2 is reflected above. The eleven-group verifier
+passed. The lead session source is byte-identical to the op 102
+replay. All 463 vendor files and three adapter inputs agree with
+their providers. Three collaborator files still need base 006.
+All five refill and signed-gap mutations were caught.
+
+All ten joined checks passed at 7ed7c602af with the new index
+and session op 102. Lean certified 7,525 of 14,756 joined sites.
+The next slice moves the pending binding order and deferral queue
+across the route guard boundary.
+
+Ops 103 to 108 order ready bindings and retain deferrals in the
+session arena. The native three-arm run passed 309/309. The
+additional 99 operations include closing a pending set before
+drain, reopening, and waking the same id again. The 19:39 UTC
+fetch found no newer group or compiler changes.
+
+The op 108 replay passed 309/309 on native and wasm32 and
+the portable test passed in Node. The 8,192 generated batches
+matched across 3,179,046 calls. They included 2,393,019 pops,
+552,358 duplicate offers and 215,079 deferrals. The first run
+recorded the boot and queue counts under one deferred key, so
+the boot count overwrote the queue count in JSON. The checker
+now separates them. A second run of the same seed with op 111
+reported the queue counts above.
+
+Op 108 matched 7,712/7,712 mounted operations. There were 273
+opens and closes, 83 wake batches, 373 next requests, two deferrals
+and five pass transitions. Both unchanged component tests and the
+million-row allocation test passed. Append allocated 47,140 bytes
+and prepend 67,392 bytes.
+
+Ops 109 to 111 passed 313/313 native tests. A first isolated Rust
+generator build reported "expected expression, found keyword fn"
+at region_reference.rs:2. Moving the include to module scope fixed
+the harness. All one million region trials matched. The wasm32
+and mounted results in the table still refer to op 108.
+
+All 68 targeted mutations covering mount through the changed-slot
+journal and all 27 covering window commands through effects failed
+replay as intended. The op 108 mounted plan suite matched all
+457 passes and the same census failure with identical census bytes.
+
+Op 112 passed 334/334 native tests and one million generated bodies
+against exact_core_eval::run. The first owner build reported a Lean
+cutpoint error. See BLOCKERS.md for the two-loop workaround. The
+first synthetic action failed analyze-read-after-assign. Reading the
+original slot before assigning it made the program valid. The first
+generator plan had no slots and failed with "Malformed { pc: 3 }".
+It now compiles a two-slot plan. An initial private test used the
+reserved name out and failed LSR0002. The first native replay then
+passed 315/316 with test_cp_session_value_actions returning 488.
+The fourth operation tried to reopen a mounted session. Giving each
+independent Rust launch its own K trace fixed the harness.
+
+## Compiler 335a4d45
+
+The 19:55 UTC sync merged b6a8643bd7. There were no new core-plan
+group changes or requests. All 463 vendored K files and three adapter
+files still match. The compiler switched at 19:45 UTC. I stopped
+the earlier combined coordinator after its index stage to avoid
+mixing pins. The op 108 overlay used the 91ed8193 archives. Its
+cost suite passed 25 with six ignored, matching stock. Held bytes
+for one and 10,000 rows were 149,600 and 81,677,684 on stock and
+153,880 and 81,681,964 on the overlay. I removed retired standalone
+test executables and the old combined index's disposable Cargo
+profiles to recover space. Logs and compiler caches remain intact.
+
+The first 335a4d45 schema experiment failed LSR0202 for unused
+names. Selecting only used imports built CpSizeIndex and CpSession.
+The separate exchange exercised 90/90 types and 473/473 fields,
+181/181 verified sites on each target. The mutable nested record and
+arena probe passed 1/1 three-arm and in Node. The first op 112
+trace verification failed in cp_session_abi_trace. Splitting the
+two new replay loops into helpers certified 4,838/7,777 sites.
+See BLOCKERS.md for both reproductions and the owner import limit.
+
+All 13 joined steps passed at b6a8643bd7 with both owners importing
+23 shared records each. Lean certified 7,581/14,895 helper sites.
+The index passed 40/40 native and wasm32 on 335a4d45 including
+all 2,490 operations. The million-step sequence still matched with
+156,977 refusals and 45,786 rollback requests. All ten queue faults
+were caught. Value action root reads now use the same K pending
+slot lookup as the original callback adapter.
+
+The new full run on 335a4d45 froze 7a1f147452 with all eleven
+landed groups through op 112. Ops 113 to 115 subsequently moved
+the active action id into the K session. The standalone owner
+built, the native test passed 335/335 and one million generated
+history calls matched. The frozen full run excludes these last
+three operations.
+
+The 20:12 UTC merge was current at b6a8643bd7. The focused
+session run on 335a4d45 passed 334/334 on both targets. The
+subsequent op 115 join passed all 13 checks. The first isolated
+launch could not locate ../../base. Supplying CP_BASE_DIR to the
+scratch copy resolved the path. I also recovered 971,137,192
+bytes by removing retired probe executables when shared free
+space dropped under 3 GB.
+
+Ops 116 and 117 moved direct primitive storage and submission
+order into K. Public references still need a native value view.
+The 8,231-operation suite passed 337/337 in three-arm tests and
+337/337 on wasm32, which certified 4,902/7,854 sites. A separate
+million-call run compared 2,217,522 pending values. The previous
+marked_site fault matched three lines after the change. Extending
+its context restored a single target. The mounted check for this
+latest change is pending. The 335a4d45 full run reached the same
+stock failure in app_and_declared_fixture_plans at tests/census.rs,
+"census differs at line 1".
+
+The repository gate initially failed cap:lines on session.rs at
+1,772 lines against the 1,500 limit. Splitting the action and
+publication adapters left 1,220 lines. The rerun passed, including
+22/22 caps tests, issue formatting and 2,169 references in 328
+LLP documents, with zero unchecked references.
+
+The op 112 constructor extension passed 343/343 native and wasm32
+with 8,266 operations. The wasm build certified 4,920/7,880 sites.
+An initial nested-record fixture failed analyze-read-after-assign
+on model. It now copies the original field before assigning model.
+The two million generated actions agreed, including 1,500,000
+record constructors. The mounted adapter has yet to exercise
+these additions. The current stock cost run held 149,396 bytes
+at one row and 81,677,684 at 10,000 rows. The stock plan census
+still hashes to 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+I released this run's finished stock Cargo profile once the
+overlay build started. Shared free space was then below 2 GB.
+
+The 20:27 UTC merge was current at b6a8643bd7. Ops 118 and 119
+use the plan value pool. The 8,286 operations passed 345/345
+native and wasm32 with 5,101/8,238 certified sites on wasm32.
+All 13 joined steps passed and the five new record faults were
+caught. The first joined source duplicated PlanBytes and PlanRange.
+The first pool build also truncated two functions, causing LSR0105.
+Both projection issues are fixed. The million-case value pool run
+matched the Rust decoder and slot model, including 51,663 refusals.
+I reclaimed another 2,198,413,048 bytes from obsolete harvest programs.
+
+The frozen full overlay through op 112 reached 456 passes and
+two failures. Its census is byte-identical to stock. The other
+failure is state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place
+at state/list/work_tests.rs:577. The exact assertion was
+"after.keys_compared - before.keys_compared <= 8". The value
+action adapter decoded a directly stored parameter, losing its
+row sharing. I am testing a repair with K reporting the source
+of each unchanged loan.
+
+K now reports the original request position when an action stores
+a loan unchanged. On the repaired adapter, the unmodified
+a_replacement_in_the_kept_order_changes_its_rows_in_place passed
+1/1 for both 100 and 10,000 rows. The new session replay passed
+346/346 in native three-arm testing and wasm32. The latter certified
+5,118/8,265 sites. Both million-body comparisons checked the
+source of each unchanged loan. The private test reverses distinct
+inputs with identical bytes. Reusing an old scratch Rust target
+first gave E0463 for exact_core_regions. Rebuilding the regions
+crate with its current ABI exposed E0592 and E0034 for a duplicate
+payload method. The pending value reader is now pending_payload.
+
+Stock and overlay through op 112 both passed 25 cost tests with six
+ignored. Overlay held 153,880 and 81,681,964 bytes. The first
+mounted run matched all 8,209 operations. The isolated stock and
+overlay Cargo profiles in this run disabled incremental compilation
+and debug symbols for disk space. Debug assertions remained on.
+
+The full index stage at 7a1f147452 refused 168/168 seeded faults
+including the unit faults. Its evidence retains "2 integration runs
+failed or diverged. See rung 3." The combined run continued into
+catalogue. The newer mounted adapter through op 119 matched all
+8,286 operations. It recorded 210 action starts, 477 attributed
+stores, 24 value actions with 38 stores, eight pending batches and
+three reads from the K value pool. The exact-core-link components
+suite passed 2/2. The million-row allocation test passed 1/1.
+These focused reruns do not replace the earlier full failure.
+
+
+## Command execution and delivery
+
+The queue-only run passed 349/349 on native and wasm32 with
+5,201/8,411 sites certified on the wasm32 trace. One million
+queue operations matched a reference vector including 107,035
+exceptional loans. With command execution the replay passed
+355/355 on both targets. One million generated action bodies
+matched the Exact3 evaluator across two million commands and
+26,465,565 bytes. All 13 joined checks passed at b6a8643bd7.
+The focused replay refreshed both evidence files at bb54ed476d.
+
+At bb54ed476d the adapter matched all 8,353 stock operations with
+45 commands, one exceptional loan, 29 bounded value actions, 41
+stores and six command instructions in those actions. The original
+kept-order regression passed 1/1, the allocation case passed 1/1
+and the components suite passed 2/2.
+
+The full plan rerun in that overlay passed 457 cases and failed only
+tests/census.rs:344. All outcomes and the census bytes matched the
+stock run at 7a1f147452. The cost suite passed 24, failed one and
+ignored six. The failure was the_first_revision_holds_what_its_rows_use
+at engine/core-cost/tests/phases.rs:158. Output was "HELD first
+revision: one row 156056 bytes, 10,000 rows 81684140, 8153 a row"
+and "156056 bytes at one row". The one-row budget is 155,000.
+This measurement includes the two new arenas for pending values
+and the command cache. The six-arena owner failed the budget.
+
+The 335a4d45 full run at 7a1f147452 finished catalogue. It passed
+112/112 on native and wasm32 across 5,403 vectors, caught 74
+sampled changes, both audit faults and 46 entry bypasses. Both
+stock and adapted passed 457 plan tests and failed the census
+with identical output. Each passed 25 cost tests and ignored six.
+The group reports "Rust integration failed, see evidence.json".
+
+
+## Combined command and dialog publication
+
+K stages modal order and queued commands in one operation. Restoring
+a command does not replay a modal effect. The traversal arena also
+owns the delivered command prefix. A new private test suspends both
+a document walk and a pending agenda across a drain. Both native and
+wasm32 passed 358/358 and the 13 joined checks passed. The updated
+one-million-step queue comparison checked modal counts and positions,
+including 86,926 exceptional loans. Mounted calls matched 8,409/8,409
+through 61 queued commands. Components passed 2/2. The kept-order
+and million-row allocation tests each passed 1/1. The full overlay
+suite passed 457 plan tests and failed the census with the same
+case outcomes and candidate bytes as stock.
+
+At 1d196be1f4 the full adapted cost suite matched stock with 25
+passes and six ignored. The same allocator reported 154,968 bytes
+for one row and 81,683,052 for 10,000 rows, 8,153 per added row.
+That leaves 32 bytes below the one-row limit. The reduced owner
+and on-demand caches saved 1,088 bytes. All four seeded delivery
+faults were refused by the three-arm tests. The repository gate
+passed 22/22 budget tests, issue checks and 2,169 references
+across 328 LLP documents and 49,140 scanned files. The full
+combined run resumed with bytecode. The plan census remains red.
+
+## Pending values on first borrow
+
+The session has 3,254 production K lines. Native and wasm32 passed
+358/358 across 286 traces, 71 private tests and one provider test.
+The wasm32 build certified 5,320/8,604 sites. Two million mixed
+pending operations matched, including lookups after each operation.
+Mounted replay matched 8,423/8,423, including nine pooled first
+borrows and three pooled settlement reads. Components passed 2/2,
+the kept-order regression 1/1 and the allocation test 1/1. This is
+a focused result. The combined run still uses the earlier snapshot.
+
+## Source size integration hold
+
+The session adapter is now split by responsibility. In
+`session/oracle/adapter/`, `session.rs` retains the session interface
+and includes `action_bridge.rs` for action evaluation and pending
+values, `publication.rs` for publication, `command_bridge.rs` for the
+command queue and `journal_bridge.rs` for the journal projection.
+The files are 1,039, 361, 275, 131 and 126 lines respectively.
+The installer copies all four included files to the Rust overlay.
+
+The other file above 1,300 lines was `session/oracle/generate.rs`.
+It now has 1,056 lines. The 316 lines in `action_generate.rs` check
+value execution, action attribution and pending writes. The harness
+copies both it and `command_generate.rs` before invoking rustc.
+Expanding the two new includes reproduced both previous Rust sources
+byte for byte. Across the six requested extensions, the largest
+file is now `session/oracle/adapter/overlay.py` at 1,218 lines.
+All 282 tracked files in scope are within 1,300 lines. The repository
+gate passed in 15.26 seconds. This includes all 22 budget tests,
+issue formatting and 2,169 references in 328 documents across 49,142
+files. The mounted adapter matched 8,423/8,423, including six journal
+batches and 21 journal views. Components passed 2/2, the kept-order
+and allocation checks 1/1 each.
+
+The interruption ended the full 7a1f147452 run during bytecode.
+A direct check of all 29 native seed locations found one missing
+target, reproducing `AssertionError: op==38 and args[0]>=` for the
+third row. The correction belongs to bytecode. See LEAD-NOTES.md.
+
+The split at 0e414392be passed the full session replay on compiler
+335a4d45. Native three-arm and wasm32 each passed 358/358 across
+8,423 operations. The portable check passed 263 vectors. The
+extracted action generator matched a million cases in each of
+value execution, record construction, attribution, pending prefixes
+and pooled writes. See `session/replay-evidence.json` for the
+commands and counts.
+
+The rebuilt adapter passed 457 plan tests and failed only
+`app_and_declared_fixture_plans` with "census differs at line 1".
+All outcomes and the census bytes matched the stock run. The
+cost suite passed 25 and ignored six. Held bytes were unchanged
+at 154,968 for one row and 81,683,052 for 10,000 rows.
+
+## Calls in bounded actions
+
+K handles length, isEmpty, includes, startsWith, endsWith,
+indexOf, floor, ceil and round in the value action path. Includes
+and indexOf currently accept text. Rounding accepts finite inputs.
+The generic evaluator still handles unsupported cases. A million
+calls matched, including UTF-16 indices, 100,000 list operations
+and 95,383 negative zero results. Native and wasm32 each passed
+387/387. The eleven-group build passed 13/13. Mounted replay
+matched 8,554/8,554 with 57 value actions, 92 stores and six
+commands. The two component checks and both the kept-order and
+allocation checks passed. The full package results immediately
+above apply to the source split before these calls.
+
+## Shared interfaces on 335a4d45
+
+At b6a8643bd7 the 34 entries in SEAMS.tsv cover 12 partial source
+files and 8,726 distinct lines. The first entry, RootSettings, is
+published and adopted by session. It removes the callback-order
+dependency from five files containing 4,818 lines. Zero entire rows
+freed so far. Admission, PlanRef, host objects, graph, evaluation
+and other hooks still account for work in those rows. See EXPORTS,
+NEEDS and LEAD-NOTES for the K calls and remaining provider loans.
+
+The first installed version dropped registration and the stock
+settings fixture failed with 12 instead of 13. After fixing the
+installation order the mounted check matched 8,563 operations.
+The focused control passed. All four adapter faults failed in the
+original settings test, covering registration, load, replacement
+of the K answer and save. Seven of seven targeted session mutations
+were refused by the 388-case replay. Native and wasm32 passed the
+same 388 cases before two further protocol checks were added.
+The shared module refused 90 of 91 faults with zero timeouts. Its
+only survivor is equivalent under the caller's checked preconditions.
+
+The dependent component suite passed 2/2. Kept order and allocation
+work passed 1/1 each. The adapted package matched all stock outcomes,
+457 passing and one failing at tests/census.rs:344. The diagnostic
+was `census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger`.
+The two outputs both hash to
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+Cost passed 25/25 with six ignored. Held memory was 154,892 bytes
+at one row and 81,683,068 at 10,000 rows, 8,153 per added row.
+The complete combined check remains red. At this revision the stock census and the
+bytecode group's stale seed were open. No rung 3 credit.
+
+The joined build passed all 17 steps, including the two owners,
+whole archive link, four shared tests per target and the wasm32
+contract checks for invalid phases and bounds. All 463 vendor
+modules and three bridge files matched upstream at 21:45 UTC.
+
+## Admission closes the first waiting row
+
+`state/boot.rs` advances from partial to complete at rung 2. This
+frees one file and 169 lines of the 4,818 waiting on RootSettings.
+The shared admission pairing also serves `state/mount.rs` (1,222
+combined lines before the promotion). The original weights in
+SEAMS.tsv retain the overlap. The outstanding partial population
+is now eleven files and 8,557 lines, including the rung 1 audit.
+
+`shared/admission_types.lsrk` and `shared/admission.lsrk` use the
+unchanged CpAdmitted record. The adapter resolves K-selected loans
+to provider objects. PlanRef conversion, inspection of a linked
+plan, the support checker and the actual mount remain separate
+provider work. The cursor requests these operations, handles
+refusals and publishes the selected plan, links, counts and store.
+It selects the optional arguments on every subsequent launch.
+
+The joined build passed all 20 steps. Session replay passed 393/393
+on native and wasm32 with 316 traces, 9,117 operations and 292
+portable vectors. All 554 original boot comparisons passed. Seven
+live mounted option selections matched the unmodified module. Both
+control runs passed. Seven of seven adapter faults failed in the
+original settings test. The admission module refused 129/129
+mutations and its session conversion refused 108/108. The settings
+protocol refused 137/147. All ten remaining changes are equivalent,
+with reasons in mutation-survivors.tsv. Mounted replay matched
+9,117/9,117. The dependent components passed 2/2 and kept order
+and allocation each passed 1/1. The updated package again matched
+stock at 457 passes and the same census failure and hash above.
+Cost passed 25/25, six ignored. Held memory was 154,892 bytes for
+one row and 81,683,068 for 10,000 rows. The last merge at 22:00
+UTC was already current. The compiler and vendor pins were unchanged.
+
+## Dependency refresh at 549c1a092f
+
+Eight more targeted admission and settings mutations failed in the
+393-case replay. After the merge all 29 bytecode seed targets matched
+exactly once. The group now claims code.rs complete. The clocks audit
+returned both rows to partial. The 35 seam entries cover all 8,630
+distinct partial lines. Boot remains complete.
+
+The first refresh failed with LSR0105 for the u32 arguments to
+cd_cell and LSR0102 for base_display. I stopped the obsolete combined
+run during index, passed the checked u64 counts to the provider and
+included base fields and number in the standalone owner. The new
+joined build passed 20/20. The corrected combined run started at
+22:14 UTC. No integrated credit is claimed.
+
+## Image source selection and ordered reads
+
+The session overlay adopts CpImageSlot and CpImageReads. Six waiting
+files cover 5,282 lines. This removes one source of partial coverage
+and advances no whole row. The heterogeneous graph, callback values
+and external evaluator read loans remain separate work. The original
+Scope::reads interface can replace the whole mutable set.
+
+The 256 new Rust vectors carry all source choices and ordered keys.
+The session passed 395/395 on native and wasm32, including 317
+traces, 77 private tests and a provider test. The joined check passed
+23/23. Both direct shared tests passed on both targets. The native
+overlay matched 9,373/9,373 operations with 392 committed and 108
+staged reads. All three live controls passed. The ten adapter faults
+were caught, including all three in the guard-switch fixture. The
+first all-reads skip caused an earlier out-of-bounds panic. The
+narrower key-1 skip fails on [0] instead of [0, 1]. Both wrong source
+and dropped candidate fail on [0, 1] instead of [0, 2].
+
+The shared image sweep against the reference keys refused 65/72
+mutations with five timeouts and two equivalent changes. The session
+image sweep refused 50/53 with three equivalent changes. See
+mutation-survivors.tsv and research.md. The 22 targeted read mutations
+were all caught. The component suite passed 2/2, kept order and
+allocation 1/1 each. The plan suite matched all original outcomes,
+including the same single census failure and candidate hash. The
+repository check passed 22/22, issue format and 2,233 references
+in 328 LLP documents across 54,203 files. The 22:22 UTC merge was
+already current. No compiler file changed.
+
+Cost passed 25/25 with six ignored. The measured first revision held
+154,984 bytes at one row and 81,683,068 at 10,000 rows, 8,153 per
+added row. That leaves only 16 bytes below the one-row limit.
+The combined snapshot through admission has a matching stock census
+failure. I paused its index coordinator while the mounted checks and
+the updated group sweeps use the four slots.
+
+## RunLink and marked actions
+
+The session overlay adopts CpRunLink and CpRunCall for six files
+covering 5,282 lines. No additional whole row advanced. K decides
+whether to call the scalar, value, linked or marked evaluator and
+whether to publish the hook extras. Rust resolves the callback and
+lends the plan, scope, steps and payloads. The first adapter build
+failed E0277 because the default state required a default provider.
+The absent provider now derives Default.
+
+Session replay passed 398/398 on native and wasm32. The 11 new
+operations include all three marked calls and eight linked and
+absent outcomes. The joined check passed 27/27, including all
+three RunLink tests per target and the wasm32 contract probe. The
+mounted overlay matched 9,384/9,384 operations. It completed 39
+scalar, 142 value and 150 linked evaluations. One marked action
+trapped and two committed. All four live control runs passed and
+all 13 skipped or replaced responses failed the original tests.
+Components passed 2/2, kept order and allocation 1/1 each.
+
+Nine targeted mutations failed. The session run module caught
+38/38 and the shared cursor initially caught 100/103. Two weaker
+preconditions were then caught by the new contract probe. The one
+equivalent change is listed in mutation-survivors.tsv. The earlier
+intent sweep refused 122/128 with one timeout and the mount sweep
+216/229. The new buffer and parent probes refused another three
+and five respectively. The two remaining intent and eight remaining
+mount mutations are equivalent, with reasons in the ledger. I split
+the K transaction tests out of session/oracle/private.lsrk into
+transaction_private.lsrk to leave room for these checks.
+
+Plan results again matched stock at 457 passes, one census failure
+and the same candidate bytes. Cost passed 25, ignored six and held
+154,984 bytes and 81,683,068 bytes for one and 10,000 rows. The
+22:31 UTC merge was current. No rung 3 credit.
+
+The repository check on this dispatch passed 22/22, issue format
+and 2,233 references in 328 LLP files across 54,213 files. The
+standalone regeneration with all boundary probes passed 398/398
+for each target and all 292 portable cases. Its wasm32 build has
+6,956 approved sites and 2,548 residual sites. The combined run
+remains pinned to the earlier admission snapshot.
+
+## Timer table publication
+
+The new shared CpTimerWords and CpTimerEdit leave the existing
+CpTimerSlot and CpTimerUpdate layouts intact. The timer storage
+seam covers 5,164 lines in five files. It frees no additional
+whole file yet. The session arena holds the live and pending
+images and packed text. Rust lends the evaluator code and keeps
+a projection of armed and next_ms for existing readers. The
+session tests use 508 new calls including the launch and compare
+every slot around all 32 subsets of five timers.
+
+The first standalone wasm32 build tried to export a helper with
+an Arena argument and failed. See BLOCKERS.md. After limiting
+visibility in the join, the first 399 tests passed on both targets.
+The joined build passed all 30 steps after adding reset and the
+private protocol checks. The direct shared tests passed 3/3 on
+each target. The ten targeted changes were all detected. The
+first mounted kept-order test passed. The full standalone replay,
+broader mutation sweep and the remaining mounted checks are pending.
+
+The 22:57 UTC merge was current. The combined admission snapshot's
+stock cost run passed 25, ignored six and failed zero. The index
+coordinator remains paused during these timer checks to fit the
+four-process budget. Earlier in the lane a scheduling overlap
+briefly exceeded that budget. I corrected the scheduling.
+
+### Timer adoption
+
+The mounted run matched 9,892/9,892 calls byte for byte with hash
+fc70933f6aa2db972125705b9c2c5156286b7fa6b2d08be6b2622fc2d17ff4ea.
+K published 21 timer batches with 15 changes. Components passed
+2/2, kept order and allocation 1/1 each. Five original control
+runs passed. All 15 faults failed as expected, including both
+timer faults at the original state.timers[1].armed assertion.
+The adapter held back publication for one and replaced the K armed
+field with zero for the other. The storage seam is adopted.
+
+The first focused protocol sweep caught 121/131. The ten remaining
+changes were all caught on rerun after testing maximum widths,
+malformed headers and discarded batches. The owner dispatch check
+also exercises the mounted gate and the neighboring opcode. The
+shared table sweep is running separately. The repository check
+passed 22/22, issue format and 2,233 references in 328 LLP files
+across 54,221 files.
+
+The dispatch sweep caught 9/10. Changing the first table opcode
+from 129 to 128 had no effect on that version. This dispatch was replaced by the two-owner gate.
+The plan run passed 457 tests and failed only the original census.
+Every outcome and the candidate bytes matched stock. The 23:08 UTC
+merge was current. Additional typed turn, instance and template
+loans needed by the next callbacks are in NEEDS.md.
+
+### Computed style interface
+
+Published CpStyleCall and the binder, reply, application and design
+edit operations. Four rows with 4,649 lines use this callback. No
+new complete file. Both direct shared tests passed on native and
+wasm32. The session prototype adds 768 differential calls through
+the stock Scan::literal, mount condition and StyleUnit::prepare.
+It passed 402/402 on both targets and the join passed 33/33. The
+first wasm32 trace failed to prove cp_session_replay. Factoring
+the loan dispatch into its own helper restored verification with
+7,095/9,720 approved sites. All ten targeted mutations failed.
+Mounted adoption and the remaining sweep are pending.
+
+### New timer cost failure
+
+The first timer overlay at ed9663e21f failed the original
+exact-core-cost test the_first_revision_holds_what_its_rows_use
+at engine/core-cost/tests/phases.rs:158. Output was
+`HELD first revision: one row 155844 bytes, 10,000 rows 81684132, 8153 a row`
+and `155844 bytes at one row`. Stock passed 25 and ignored six.
+The adapter passed 24, ignored six and failed this one. The limit
+is 155,000 bytes. A new persistent arena charges an inline block
+even when the session has no timers. Both the session and a new
+separate CpTimerStore compile. The revised overlay is under test.
+
+The CpTimerStore variant passed the unchanged phases suite 4/4
+with one ignored. The first revision held 154,892 bytes for one
+row and 81,683,068 for 10,000 rows, 8,153 per added row. CpSession
+now checks whether the session is mounted and requests the private
+store with reply 137. The native session never allocates a timer
+store for a plan without timers. Release follows the last session
+loan. The mounted and full cost reruns are in progress.
+
+### Timer cost recovery and dependency refresh
+
+The two-owner path passed all 25 cost tests with six ignored,
+the two component tests, kept order and the allocation test. It
+matched 9,892/9,892 mounted calls. All five original control runs
+passed and 15/15 injected faults failed in their intended tests.
+The adapted plan suite and stock had the same 457 passes and the
+same census failure, with identical candidate bytes. The two-owner
+joined build passed 31/31 steps. The new session/timer_gate.lsrk
+sweep caught 16/16 including both endpoints. The old dispatch and
+its equivalent mutation are gone.
+
+Native passed 400/400. The first wasm32 run stopped at the
+cp_session_replay cutpoint with 6,743 of 9,706 sites certified.
+I moved admission, image and evaluator probes into a small loan
+dispatcher and ran both targets again. Both passed 400/400 and
+wasm32 certified 7,080 of 9,706 sites. The checked-in replay
+evidence at this step records the earlier single-owner full
+harvest. The two-owner counts here are from the direct replay.
+The initial shared table sweep caught 342/406 with three timeouts
+and 61 survivors. Follow-up tests are in progress.
+
+The 23:23 UTC merge brought no new group changes. Compiler update
+6 remains current. All 488 provider modules and three bridge files
+match their owners, including the new core style and plan table
+interfaces. The live loan requirements remain in NEEDS.md.
+
+### Style application on the two-owner session
+
+Both native and wasm32 passed 402/402 with the optional timer
+store. The join passed 35/35 including the contract that rejects
+kind 3. I verified the joined source and owner definitions match
+the refreshed checkout byte for byte. The session sweep caught
+41/42. The shared sweep caught 85/87, with another caught by
+the added contract. The two equivalent changes are listed in
+mutation-survivors.tsv. The ten hand-picked faults also failed.
+
+The first mounted run stopped at ModuleNotFoundError for style_inputs
+in the package import. I corrected the standalone and package imports.
+The live plan registered two ordinary declarations and one paint
+declaration. It applied each three times, at mount and on both
+toggles. The four waiting files cover 4,649 lines and stay partial.
+
+The style overlay matched all 10,660 calls. Its trace hash was
+7adada64193ac3adb31abd9ff6c4396b70e81a84d29a250eadd08fe084124796.
+Components passed 2/2, kept order and the allocation test 1/1
+each. Six controls passed. All 17 injected faults failed in the
+original tests. Both style faults failed at tests.rs:893, one
+with "skipped style binding" and the other with
+"core boot refused: Refused(Fault(InvalidPlan))". BoundStyle
+application is adopted. The package checks are still running.
+
+### Mounted region handles
+
+Published shared/mounted.lsrk over the original CpMountedRegion
+and CpRegionChange layouts. Both direct tests passed on native
+and wasm32, including whole replacement, patch refusal, duplicate
+registration and window selection. The wasm32 contract checks
+passed. The first session prototype passed 410/410 on each target
+with 580 new operations. The 4,649 waiting lines overlap the style
+rows. No additional completion is claimed.
+
+The expanded session replay passed 412/412 on both targets after
+adding gate and protocol checks. The joined check passed 39/39
+steps. Its generated source and all owner bodies match the refreshed
+tree. The style plan suite finished with 457 passes and the same
+sole census failure as stock, including identical output bytes.
+The new region adapter is pending mounted and fault checks.
+
+### Compiler change during the run
+
+At 23:26:35 UTC the compiler pin moved to 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The 23:38 UTC merge brought that commit via e8e8008207. COMPILER.md
+still ends at update 6. The 515 vendored K files and three bridge
+files matched upstream. No new group changes. The style join began
+before the change and finished after it. The timer allocation
+sweep also spans the transition. The subsequent 39-step join and
+412-case trace started after the change. The previous full combined
+run was stopped during index with exit 143 because the compiler
+had changed during the pause. It cannot certify the current sources.
+
+### Style destination footprint
+
+The full style run failed the original cost assertion at
+engine/core-cost/tests/phases.rs:158. Output was
+`HELD first revision: one row 155016 bytes, 10,000 rows 81683100, 8153 a row`
+and `155016 bytes at one row`. Stock passed 25, six ignored.
+The style adapter passed 24, failed one and ignored six. The token
+had increased the inline size of Destination even for unrelated
+bindings. The next run allocates the style loan and its token
+together only when a binder succeeds. This adds an allocation for
+each computed style. The pinned threshold stays 155,000 bytes.
+
+The first shared mounted-region sweep caught 115/122. Six initial
+fields and one inactive program selection survived. I added
+explicit initial field checks and queried the inactive outer
+program with windows disabled. All seven then failed on rerun.
+The unmutated shared tests passed 2/2 on both targets and the
+contract check passed again.
+
+### Update 7 and mounted probe results
+
+COMPILER.md now includes update 7. The lead scripts each selected
+a single root. Their native runs now request report version 2 with
+a one-hour native timeout. They verify the path, every test name,
+completion, totals, success flag and exit code. The verifier
+accepted a 12/12 native report and rejected eight bad reports,
+including a missing case, invalidation and an entry error. No
+private test had to be dropped or renamed.
+
+The mounted session sweep caught 150/155. The widened tag and
+wrong nested-offer input checks now fail. Three equivalent cases
+were replayed individually and are in mutation-survivors.tsv.
+The first overlay stored only a numeric row id. Its cost phases
+passed, but the original state_work_tests.rs:941 and :942 failed
+to compile with E0609, "no field fns on type &u64". The restored
+row loan includes its typed callback table. K selects the loan.
+The corrected version passed the unchanged kept-order test and
+4/4 cost phases, one ignored. It measured 154,892 bytes for one
+row and 81,683,068 for 10,000, 8,153 per added row. The earlier
+154,285-byte result belongs to the rejected numeric-only version.
+
+### Live-time publication
+
+Published CpLiveImage and the keep, lend, size and deadline
+operations. Five callers span 4,641 lines. Both shared tests
+passed on native and wasm32. The 24 contract calls exercised
+exact and minimum lengths. The separate CpLiveStore and session
+owners compiled. The new stock reference produced 768 queries
+over five slots, including distinct generations of the same
+slot. Mounted adoption and full differential checks are pending.
+No additional complete row.
+
+The revised timer allocation checks passed all six direct cases
+on native and wasm32, plus the count and buffer contracts. Bounded
+arenas exercise grow rollback, reset without enough capacity,
+key copy failure on carry and the empty candidate. Separate width
+helpers check the largest representable count without trying to
+allocate billions of slots. The 406-fault sweep was restarted
+against this source and the stock timer traces.
+
+### Mounted region adoption
+
+All 11,240 mounted operations matched the stock trace with hash
+a3e648d19af3d687f8c76ba5ec79f13f5bbe4d42f38144b25b3eb9238346e05d.
+The dependent components passed 2/2 and the allocation and retained
+order tests passed 1/1 each. Seven controls passed. All 19 injected
+faults failed at the intended original assertions. Skipping region
+registration and replacing its result separately both caused
+`core boot refused: Refused(Fault(InvalidPlan))` in the original
+state/list/work_tests.rs:554 boot assertion. The seam is adopted
+across 4,649 overlapping lines. All four callers still have other
+work. The wider package run is pending.
+
+### Mounted packages and timer refusal checks
+
+The full mounted-region overlay matched all stock outcomes. Core-plan
+passed 457 with the sole census failure, exit 101. Its census bytes
+match stock (SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904).
+Core-cost passed 25, ignored 6 and failed 0. First revision held
+154,379 bytes for one row, 81,683,068 for 10,000 and 8,153 per added row.
+
+The timer table sweep rejected 376/406 initially. Three timeouts
+and three survivors failed on focused retries. A bounded two-slot
+table exposed rollback and carry offsets before malformed data
+could stall replay. A 14-byte key catches rounding for each of the
+three divisors, and resetting an existing table catches the
+zero-count contract. A private overflow loan catches a false success.
+The other 24 changes are explained in mutation-survivors.tsv,
+including the difference in work if the early capacity guard is
+removed. The final direct suite passed 7/7 native and wasm32 and
+all eight wasm contract calls.
+
+### Live-time owner
+
+Native parity and wasm32 passed 414/414 session cases, including
+the updated timer checks, 768 live clock observations and malformed
+owner requests. The wasm build approved 7,284 of 9,942 sites.
+The joined live version passed 45/45 checks, including all four
+owners and the native link, before the extra timer tests. The
+focused phases passed four with one ignored. Retained order passed
+1/1. The clock integration and mutation checks are still running.
+
+### PlanRef and IntoPlan
+
+Published CpPlanAllocation and the shared lifetime operations
+for five paths spanning 4,346 lines. Five direct tests passed
+on native and wasm32. Six wasm calls checked nonzero payloads
+and the last-drop output buffer. The 229-fault sweep started.
+The external Arc and Rc holders still bypass the table and
+exact-plan owns payload copies. No new complete row.
+
+### Live-time integration
+
+The rebuilt native owner matched 12,008/12,008 stock operations
+(SHA-256 e270e34ae99b1e0dbee088f4895a7128ff7a37329f3450f314f9f4fae77cf66c).
+Dependent components passed 2/2 and the allocation test passed 1/1.
+All seven original controls passed and 19 faults failed their
+intended unmodified assertions. The separate public countdown
+control passed. Skipping the query returned None and substituting
+17 returned the wrong deadline. Both failed against the expected
+1,000 ms. This adopts LiveTimes publication across five files
+spanning 4,641 lines. Turn, Names and host context still cross
+the Rust boundary. No additional complete file.
+
+The PlanRef sweep refused 229/229 mutations, no timeouts.
+
+### ActionIntents
+
+Published CpIntentBatch and CpIntentRow over the frozen
+CpActionIntents. This is a private arena with ordered lists,
+a singleton queue head and a reset bit. Two direct tests passed
+on both targets, with ten more contract calls on wasm32. The
+five overlapping paths span 4,317 lines. Consumer adoption,
+the sweep and joined verification are pending.
+
+### Joined build after PlanRef and ActionIntents
+
+All 53 checks passed on compiler 3214567e. There were 32 direct
+shared tests on each target, including seven timer cases, two
+live-image cases, five PlanRef cases and two action batches.
+The four native owners and the final link passed. Lean approved
+9,311 sites with 6,783 residual checks in the joined source.
+An independent combined run started from a9a390fdb9. It includes
+PlanRef and the new live-time adapter. The action batches and the
+additional live-image refusal tests were written after that freeze.
+The combined run has passed the 40 native and 40 wasm32 index
+cases so far. Overall success remains unconfirmed.
+
+### Live-image mutations
+
+The initial shared sweep refused 137/170, with 29 survivors
+and four timeouts. Additional focused runs rejected 27 survivors
+and all four timeouts. Four direct cases passed native and wasm32,
+including empty context keys, partially allocated images and loans
+of independently wrong sizes. Two changes that try additional
+copies before the same rollback are documented.
+
+The store sweep rejected 113/118. Four equivalent changes are
+listed in mutation-survivors.tsv. Removing +1 from the lower
+bound update timed out. A separate control passed all 768
+observations and the three private cases. The mutated wasm still
+failed to terminate in five seconds (exit 124). In a one-element
+interval with a greater query, lo equals mid and the changed
+assignment makes no progress. This timeout is separate from the
+113 explicit refusals.
+
+### Settlement writes
+
+Published the callback over the action batch. Three direct tests
+passed native and wasm32, plus seven wasm contract calls. The
+first wasm verification failed on the inline journal loop.
+BLOCKERS.md gives the original loop and the successful split.
+The updated session replay passed 416/416 on each target, with
+7,354 of 10,059 wasm sites approved. Of the 12,533 operations,
+525 come from the pinned write, refresh and queue callbacks.
+The stock harness reproduced 12,443 default rows and 90 AppKit
+rows. The first AppKit relink failed with rustc E0460 because the
+generic top-level contract and link artifacts pointed at the
+default configuration. Selecting the matching AppKit artifacts
+from the same locked build reproduced all 90 rows. The mounted
+checks for these writers and the mutation sweeps are pending.
+
+The action batch sweep refused 132/134 mutations. The other
+two omit or repeat reversal of the singleton queue head. The
+first insertion records a null next link and every subsequent
+insertion into this list fails. Both changes preserve every link.
+The combined stock rerun reproduced the census failure, 457 other
+passes and 25 cost passes with six ignored.
+
+The writer sweep rejected 152/160 changes. A new check for
+the reset flag rejected a further mutation. Seven equivalent
+changes are in mutation-survivors.tsv. The three direct tests
+passed again on native and wasm32. The interrupted combined
+run had reached the overlay package tests after stock. It did
+not produce a final combined result.
+
+### CLI loans, mounted state and rows at 03cc742837
+
+The exact-plan CLI request and the corresponding AdmissionSite
+request share 1,999 downstream lines. The provider loan passed
+1/1 on both targets. The first refusal suite passed 3/3 on each
+plus 30 constructor contract calls. Its initial mutation sweep
+rejected 168/179, with no timeout. The CLI has the interface and
+its consumer still needs to adopt it. The bridge preserves the
+existing plan and core-plan layouts. No CLI files changed.
+
+The rows writer contributes 2,697 lines at rung 2, including 95
+complete lines. The five partial paths still need provider loans.
+The aggregate has 11,232 lines in partial files. All 499 upstream
+K files and three bridge files matched at this merge. The ledger
+checked all 115 paths.
+
+Mounted state passed 2/2 on both targets plus 12 wasm contract
+calls and rejected 124/124 mutations. The stock probe preserved
+12,493 default and 90 AppKit records including 50 new state cases.
+The session replay passed 417/417 on native and wasm32. Lean
+approved 7,378/10,093 wasm sites. State selection remains partial
+until mounted adoption and complete nested provider ownership.
+
+### CLI callback comparison
+
+The first Rust probe stopped at `assertion failed: callbacks > 0`.
+The original image and iframe examples had keys without callback
+rows. Keeping them and adding the pinned scroll overflow refusal
+gave 3 encoded plans, 8 nodes, 2 handlers and 12 host results.
+Across 11 refused keys the oracle observed four callback rows.
+Both native and wasm32 passed all 15 cases. The new session
+oracle runs this comparison with the same locked dependencies
+and the vendored plan decoder. It leaves the CLI unchanged.
+
+A second pass ran all eleven surviving changes against stronger
+capacity, ascending insertion and range tests. Four comparisons
+or pivots still preserve the result. The combined result is 175
+refused out of 179. See mutation-survivors.tsv. The extended
+shared tests passed 4/4 on native and wasm32 with 36 wasm
+contract calls.
+
+The 12-group join passed all 69 checks including 43 shared cases
+on each target before the fourth refusal test. Lean approved
+9,705/16,893 joined sites. The new rows owner and the other four
+owners compiled and linked. This check covers neither stock
+package outcomes nor interactions through the complete adapter.
+
+The focused session writer sweep refused 84/88 initially. An empty
+deferred action must be rejected before local dispatch. This case
+rejected both changed producer guards. Both remaining changes
+substitute a different nonzero private loan id. The original and
+changed ids have the same lifetime and no callback consumes them.
+
+### Step tables and exceptional values
+
+The dense and sparse step tables passed 3/3 tests on both targets.
+The first evaluator client returned false on all three native arms
+because the fixture declared one slot and loaded slot seven. With
+eight declared slots the lowered program suspended at slot seven
+and returned the reply on both targets, 1/1. The value loan suite
+passed 2/2 on both targets with the upstream compound store. Both
+tables are published. Rust still retains linked function pointers,
+the host graph and the borrowed views returned by public slot reads.
+These publications do not promote whole files.
+
+The immutable step table rejected 145/148 mutations, with zero
+timeouts. Replacing the direct action lookup with an ordered
+search preserves the result for dense action rows. The other
+two survivors change the pivot or include the equality case
+after the equality branch has returned. See mutation-survivors.tsv.
+The current stock package rerun passed 457 cases and failed only
+app_and_declared_fixture_plans with the same census checksum.
+
+## Index handoff and session callbacks on 3214567e
+
+Commit 9c3f6d223f releases index and changes GROUPS.tsv alone.
+The root checks retain the index oracle and accept a separate
+writer ledger after all three rows arrive. A scratch replacement
+gave identical totals. Dropping work.rs correctly failed validation.
+The index loans and capacity tests passed 3/3 on native and wasm32,
+destination payloads 2/2 and guard banks and scanning 3/3. These
+are published modules. They add no complete file claims.
+
+The session replay now covers 12,496 default and 90 AppKit records
+including three independent settlement notices from the same
+ActionHook. Native parity and wasm32 passed 418/418 each. The wasm
+build certified 7,405/10,124 sites. Stock rerun in a previously
+shared target failed before tests at build.rs:117 with
+`called Result::unwrap() on an Err value: NotPresent`. This was a
+cached build script from the adapter. The isolated stock retry
+reached the original census failure. Stock exact-core-cost passed
+25 cases with six ignored. The native adapter run is in progress.
+The next session change preserves the full resource id in the
+action demand map.
+
+## Full-width resource demand and shared read loans
+
+The isolated stock retry passed 457 cases and failed only the
+pinned census. It generated SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The first native overlay failed to compile both packages with
+`couldn't find file engine/core-plan/src/state_bridge.rs`. Commit
+3b47be2a68 fixes the include location. All 12 bridge includes resolve.
+The following build found `error[E0425]: cannot find function unpack
+in this scope` at state/port.rs:80. Modal reads now use cp_view_copy.
+The package rerun remains pending. No new rung 3 credit.
+
+The 8c9ede7859 snapshot passed 96/96 combined checks covering 12
+groups, five native owners, final link and 65 shared tests on each
+target. The joined source certified 9,727/16,930 sites. See
+joined-evidence.json. The demand map passed two tests per target
+and the native session owner matched one million generated batches
+per resource width including 2,795,084 narrow duplicates. All 25 tag
+pairs also ran on the wide-boundary fixture. The session replay
+reached 12,521 default and 90 AppKit records and passed 419/419 on
+native and wasm32. After the snapshot, saved pane, queue cursor and
+kept payload tests each passed 2/2 on both targets. Session replay
+with the queue views passed 419/419 each, with 7,465/10,220 wasm
+sites certified. The provider still owns typed host projections,
+lazy calls and the actual rendered instances. The next session
+work is pre-settlement dispatch and prepared candidate storage.
+
+## Before settlement, preparation and live context
+
+The stock harness adds 90 callback and dialog replies for 12,701
+session vectors including AppKit. At ac91bb8efc the native three-arm
+and wasm32 replays each passed 420/420. The original core-plan tests
+against that overlay passed 457 cases and failed only the census.
+Both census files have SHA256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The pinned ledger was left unchanged.
+
+At 78527cbbdc the replay exercised all 256 install masks. The context
+change retains 421/421 passes on each target with wasm32 LEAN
+7,509/10,285. Both adapters passed separate rustc metadata checks.
+Direct before, prepared, changes and context tests each passed 2/2 on
+each target. These later changes still need package execution.
+No coverage claim changes.
+
+## Action send checks
+
+The context sweep initially refused 80/94. Adding distinct number
+fields, a delimiter at the end and asymmetric invalid views raised
+it to 94/94 with no timeout. The expanded file passed 3/3 tests on
+native and wasm32. The ac91bb8efc dependent overlay passed 25 cases
+with six ignored, matching stock.
+
+The send stage adds 180 Rust cases. Its 12,881 vectors include the 90
+AppKit cases. Native three-arm and wasm32 each passed 423/423 tests.
+Wasm32 LEAN certified 7,580/10,369 sites. The first metadata check
+mixed different Cargo builds of exact_plan and failed with E0053.
+Using the same dependency set as the clock check passed. The action
+row retains partial status for the scope, fallback and callbacks.
+
+The ac91bb8efc overlay matched all 12,701 vectors byte for byte,
+including AppKit. All 29 fault variants were refused, including
+the two pre-settlement faults. The integration gate exited with
+`RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+Both nonzero entries are the census reported above. The send probe
+now takes its DATA branch explicitly from the pin even when invoked
+from an overlay. A fixture comparison verified identical Rust source.
+
+## Action invocation
+
+All six seeded send changes were rejected by native session replay.
+The invocation stage passed 425/425 tests on native three-arm and
+wasm32. Wasm32 LEAN certified 7,634/10,425 sites. The generated owner
+also passed the metadata check with the typed action adapter. An
+initial test used the reserved word fail as the index and produced
+`LSR0002 expected loop index variable`. Renaming the index fixed it.
+
+## Joined check at a32f3a05c1
+
+The twelve-group build passed all 117 commands. Shared tests passed
+80/80 on native three-arm and wasm32. The library, regions and five
+native owners linked together. The joined verifier certified 9,823
+of 17,055 sites. The remaining 7,232 sites retain checks. See
+joined-evidence.json. This run includes the action send reader and
+precedes the new invocation cursor.
+
+## Clock effects and value failures
+
+The core boundary stage passed 427/427 tests on both native three-arm
+and wasm32, including 32 new Rust cases for 12,913 vectors. Wasm32
+LEAN certified 7,717/10,523 sites. The adapter passed rustc metadata
+checking. The separate presentation tests passed 3/3 on both targets
+with all 48 sites certified on wasm32. The first build reported
+`K line 9: index a named slice` on a byte literal. Naming each slice
+fixed it. The initial mutation pass refused 211/244. Expanded tests
+exercise short cursors, invalid replies and terminal states.
+
+## Regions and repeated fields
+
+Direct tests passed 3/3 per target including every u16 table id and
+128 combinations of callback flags. Session passed 428/428 on native
+three-arm and wasm32. Wasm32 LEAN certified 7,730/10,539 sites.
+The disposable adapter passed metadata checking. The second presentation
+sweep refused 243/244 with no timeout. The remaining edit zeros the
+turn word immediately before its unconditional assignment. See
+mutation-survivors.tsv. Repository checks passed 22/22 and validated
+2,308 references in 337 LLP documents across 60,960 files.
+
+## Timer startup
+
+The 112 diagnostic cases bring the pinned replay to 13,025 vectors.
+Native three-arm and wasm32 passed 429/429, with 7,827/10,669 LEAN
+sites on wasm32. The complete timer adapter type-checked with rustc.
+This publishes the last outstanding SEAMS.tsv row. Group coverage
+remains with each directory's writer. The session still owns the
+only lead group and six of its seven rows are partial.
+
+## Action output
+
+Native three-arm and wasm32 passed 430/430 cases on the 13,806-vector
+suite. The 781 new cases use the pinned ActionIntents initializer.
+Wasm32 LEAN certified 7,848/10,722 sites. The updated adapter passed
+the separate metadata check. All seven writer mutations failed their
+native tests. The original package results follow below.
+
+## Integration at 12d59dd924 and join at 176a9e0db2
+
+The invocation overlay matched 12,881 vectors byte for byte and
+rejected all 30 fault variants, including skipping installation.
+Both configurations passed 457 plan tests and failed only the
+pinned census with the same hash and diagnostic reported above.
+The cost suite passed 25 and ignored six on each side. The one-row
+and 10,000-row measurements were 149,038 and 81,677,684 bytes on
+stock Rust, 154,984 and 81,683,068 bytes with the adapter. The
+integration command still reports
+`RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+
+The twelve-group check passed 123/123 commands including all 86
+shared cases per target. The five owners, regions and joined
+library linked. LEAN certified 10,025/17,316 sites.
+See joined-evidence.json. This includes the action output writer
+and precedes the separate marked output loans.
+
+## Marked action output
+
+The stock harness returned 13,862 vectors including 90 AppKit
+cases and 56 new observations. The new cases cover 40 calls over
+one to eight roots. Native three-arm and wasm32 passed 431/431
+tests. Wasm32 LEAN certified 7,863/10,754 sites. The adapter
+type-checked with rustc. All six seeded mutations failed their
+native tests. Full mounted verification is pending. The typed scope and general linked
+evaluator still use Rust. The action row remains partial.
+
+## Reply preflight
+
+Native three-arm and wasm32 passed 433/433 on 14,834 vectors.
+Wasm32 LEAN certified 7,920/10,824 sites. The disposable adapter
+type-checked with rustc. The first fixture build missed the new
+door.rs copy and failed with `couldn't find file`. Adding the file
+to the fixture list fixed the build. The new 972 traces use the
+pin's control flow with recording providers. The data book, turn
+and settlement staging remain partial. All seven new mutations failed
+their native tests. Integration is pending.
+
+## Integration at 176a9e0db2
+
+The overlay matched all 13,806 vectors byte for byte and caught
+32/32 fault variants. Dropping the full writer response and removing
+its final entry both failed the original settings assertions. Both
+configurations passed 457 plan tests and failed only the census with
+the same hash. Each passed 25 cost tests and ignored six. One row
+and 10,000 rows held 154,313 and 81,683,068 bytes in the overlay.
+The pinned baseline was 149,038 and 81,677,684 bytes. Integration
+still reports `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+
+## Turn conclusion
+
+All 4,096 flag combinations were replayed in the session suite.
+Native three-arm and wasm32 passed 442/442 on 18,930 vectors.
+Wasm32 LEAN certified 7,959/10,869 sites. The updated adapter
+type-checked with rustc. All seven new mutations were refused.
+Full integration is running. No coverage promotion.
+
+## Scope callbacks
+
+The 224 new observations cover 32 marked calls. Stock Rust
+preserves the full usize pc in the packed site. The previous
+adapter attempted a u32 conversion and could panic. The corrected
+adapter passed the metadata check. Native three-arm and wasm32
+passed 444/444 on 19,154 vectors. Wasm32 LEAN certified
+7,990/10,925 sites. The initial build found a duplicate
+`cp_session_argument` declaration (LSR0102) and the first test
+used the reserved binding `out` (LSR0002). Distinct names fixed
+both errors. All five new mutations were refused. The mounted
+comparison is pending.
+
+## Group intake at aa4e82d684
+
+The 29 partial rows represent 18,970 lines, including five test
+files. The 32 completed source files total 10,350 lines and two
+fully replayed test files total 595. The first ledger pass rejected
+`clocks/session/live_store.lsrk` and the next rejected the window
+probe's `../lists/oracle/traces.lsrk`. Resolution now accepts
+provider paths from the crate root and relative references from the
+writer. Every resolved file stays under core-plan. All 115 paths
+validate. The initial joined check reported `K line 24840: mixed
+indentation` at admission/direct.lsrk. The join now converts
+two-space levels to tabs in the generated source only. The new
+combined check is pending.
+
+## Image data callbacks
+
+The four pinned methods added 3,328 observations for 22,482 in all.
+Before the intake, native three-arm and wasm32 passed 458/458 each.
+Wasm32 LEAN certified 8,053/10,995 sites. The new intake passes
+the full adapter metadata check and portable verification of
+28,928 joined lines. The merged replay, mutation checks and
+integrated run are pending. The book, graph, typed values and
+external evaluator still come from Rust. No rung change.
+
+## Integrated turn conclusion at a4cc938c40
+
+The native overlay matched all 18,930 stock observations and
+refused 38/38 injected faults. The stock and overlay package runs
+each passed 457 plan tests and failed only the pinned census.
+Both dependent runs passed 25 with six ignored. The integration
+driver returned `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+The driver reused the two unchanged stock logs. The next comparison
+includes the wide hook sites and data callbacks. No rung 3 credit.
+
+## Clock key storage
+
+All six seeded data query mutations were refused in the merged
+session. The new clock page tests passed 3/3 in native three-arm
+parity and 3/3 in wasm32 with 126/164 LEAN sites. The standalone
+CpLiveStore library built. The combined overlay probe and full
+replay are pending.
+
+The isolated clock comparison passed 3/3 tests in both builds,
+matching 29/29 observations including two-page UTF-8 and changes
+after replacing the public context. The combined Rust metadata
+check passed with 12 warnings. The new integration harness
+repeats the comparison using Cargo's dependency manifest.
+
+## Component callers
+
+The clock pages build passed 461/461 on native three-arm and
+wasm32, with 8,146/11,105 sites LEAN certified. Six focused
+mutations of the page code were refused. The new curried call
+probe adds 1,053 cases to 22,482. Stock Rust supplied 23,445
+ordinary and 90 AppKit observations. Both focused native tests
+passed and six seeded changes failed as intended. The adapter
+type-checked with 12 warnings before adding fault injection.
+Full replay and integrated probes are pending.
+
+## Joined check through the data callbacks
+
+The frozen 20-group source at c28e4556cf passed 126/126 commands,
+including 86 shared tests and the whole-archive link of all eight
+owners. LEAN certified 10,569/18,181 sites. The evidence in
+joined-evidence.json predates the clock bank and curried calls.
+The repeatable live probe also matched 29/29 observations with
+the stock dependency paths. The curried calls suite passed
+465/465 native three-arm checks.
+
+## Settled guard resources
+
+Curried calls passed 465/465 on wasm32, with 8,208/11,201
+sites LEAN certified. The standalone clocks adapter builds and
+type-checks with the new session helpers. Its first scratch
+metadata build lacked the sibling modules directory required by
+clipboard_identity. Providing the same pinned modules fixed it.
+The repository gate passed 22/22 tests, issue formatting and
+2,371 references in 337 LLP documents across 66,380 files.
+
+The guard set adds 1,576 reference operations across sixteen
+three-turn traces. Stock Rust supplied 25,021 default observations
+and 90 AppKit observations. A persistent nested CpGuardSet
+failed native owner compilation. BLOCKERS.md records the reduced
+case. Persisting two flags and two arenas in K passes the native
+owner build and adapter metadata check. The first focused check
+passed 4/5 and native parity 481/482. test_cp_guard_arena_refusal
+provided counts of elements to a byte capacity. Its first u64
+could not fit. The corrected capacities are 16 and 8 bytes.
+The diagnostic and five focused checks then passed. The full
+rerun is pending. No row promoted.
+
+The corrected guard run passed 482/482 native three-arm checks.
+All six seeded guard mutations were caught. The wasm32 compiler
+reported a Lean cutpoint failure in cp_session_replay. Splitting
+the two input loops and the result comparison into bounded helpers
+passed 482/482 on wasm32 with 8,302/11,312 LEAN sites. The initial
+focused mutation harness also emitted an invalid empty operand
+for a zero-input message. It now emits no assignments for that case.
+
+## Mounted derive table
+
+The K owner now stores the optional derive rows, classifies aliases
+and supplies graph retention order. A cfg(test) projection remains
+for two private field readers. Stock Rust supplied 25,293 default
+and 90 AppKit observations, including 272 new table operations.
+Three focused checks passed and all six seeded changes failed their
+tests. The native owner and Rust metadata build passed with 15
+warnings. Native three-arm and wasm32 each passed 491/491 checks.
+LEAN certified 8,342/11,362 sites on wasm32. No rung change.
+
+## Integrated data callbacks through c28e4556cf
+
+Reusing unchanged stock logs at the pin, overlay exact-core-plan
+matched all 457 passes and the same census failure at census.rs:344.
+The repeated integration ended with "RuntimeError: 2 integration runs
+failed or diverged. See rung 3." Both failures were the pinned
+app_and_declared_fixture_plans mismatch. Both exact-core-cost runs
+passed 25 with six ignored. The overlay measured 154,357 bytes for
+one row and 81,683,068 for ten thousand, 8,153 per added row.
+The mounted adapter matched 22,482/22,482 operations byte for byte
+and refused all 38 injected faults. This run predates the new live
+pages, argument ordering, guard sets and derived rows.
+
+## Binding publication
+
+K now selects the deriving scope, resource question, evaluator
+refusal, read site and property or style operation. The three
+original paths still loan typed fields, values and providers.
+The first adapter build reported "unexpected closing delimiter"
+in the generated mount. Matching a complete line fixed the edit.
+The first stock probe failed E0507 on its non-Copy theme loan.
+Deriving Copy on the fixture matches the original callback.
+The corrected owner and metadata build passed with 15 warnings.
+Stock supplied 25,963 ordinary observations and 90 AppKit rows,
+including 670 binding observations. Native three-arm and wasm32
+each passed 494/494 tests. LEAN certified 8,353/11,384 on wasm32.
+A subsequent private protocol test and all three binding traces
+passed 4/4 in the focused native run. All seven seeded faults
+were caught. No row promoted. The 03:38 UTC local merge check
+found no changes to the integration branch or compiler notes.
+
+## Joined check through the derive table
+
+The frozen 20-group join at 5b90e7a268 passed 126/126 commands,
+including 86 shared tests and the whole-archive link of all eight
+owners. LEAN certified 10,705/18,357 sites. The updated
+joined-evidence.json predates the binding publication work.
+
+## Action write declarations
+
+The K owner now holds the action ranges and writes table. The
+adapter dropped its per-invocation declaration vector. The first
+stock fixture had no actions. Using the scalar swap fixture gives
+two real ranges alongside the deliberately overlapping cases.
+The new stock harvest contains 27,405 default observations and 90
+AppKit observations, 1,442 more than before. Four focused checks
+passed and all eight seeded table changes failed their tests.
+The native owner and Rust metadata build passed with 15 warnings.
+Native three-arm and wasm32 each passed 499/499 checks. LEAN
+certified 8,429/11,481 wasm32 sites. No rung change.
+
+## Derived rows under the original cost check
+
+The mounted run through 5b90e7a268 matched 25,383/25,383 operations
+and 29 live observations. It rejected 40/40 injected faults. The
+pinned and adapted core-plan suites each passed 457 with the same
+census failure at census.rs:344. Stock core-cost passed 25 with six
+ignored. The adapter passed 24, failed one and ignored six. At
+phases.rs:158 the failure read "158064 bytes at one row" against
+155,000 allowed. Ten thousand rows held 81,686,148 bytes, 8,153
+per added row. Integration reported "3 integration runs failed or
+diverged." The later binding mutation sweep caught 91/91 generated
+faults without a timeout.
+
+## Additional action calls and compact session storage
+
+The upstream text and list functions now handle 111 more successful
+action calls. A generator build failed E0382 on a moved join string.
+After the clone fix, 1,050,000 further comparisons with the original
+evaluator produced 1,024,308 values comprising 18,758,849 bytes and
+25,692 invalid path rejections. Native and wasm32 passed 610/610
+before packing the tables. The harvest now contains 28,028 default
+and 90 AppKit observations. The live and candidate guard banks,
+derive rows and action declarations now share the traversal arena.
+The first owner build reported LSR1003 on a loan of s.guard_live.
+Reading lengths before the edit fixed it. The metadata build passed
+with 15 warnings. The original phases suite passed four and ignored
+one. One row held 154,848 bytes and ten thousand held 81,682,932
+bytes, 8,153 per added row.
+
+A scratch selector dropped part of a helper and reported LSR0105.
+Keeping the whole helper fixed the selector. The focused run passed
+31/31. It caught 24/25 table faults. Reading declarations while an
+attachment is present caught the remaining bank_derive_base change
+and the revised test still passed 31/31. The leaf test passed and
+caught six seeded changes. After this addition native three-arm
+and wasm32 each passed 611/611. LEAN certified 8,985/12,405 wasm32
+sites. No row promoted. A fresh combined run is pending.

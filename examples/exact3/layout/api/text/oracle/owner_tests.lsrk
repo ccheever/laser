@@ -1,0 +1,176 @@
+	// These methods are appended only to the private test owner.
+	fn bound_arena() -> u64:
+		return identity
+	fn stale() -> bool:
+		store[2]=LA_LINE_READING
+		return true
+	fn first_size() -> u32:
+		return store[1]
+	fn high() -> u32:
+		return store[0]
+	fn words() -> u32:
+		return store.len
+	fn nodes() -> u32:
+		return tree.len
+	fn synthetic_offsets(high, next: u32) -> bool:
+		if not store.push(high): return false
+		for i in 0..<4:
+			if not tree.push(0): return false
+		return tree.push(next)
+
+pub fn test_la_text_owned_paragraph() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let first=a.load(text: b"abc\xc3\xa9", limit: 4)
+	if first!=3: return false
+	let bad=a.load(text: b"\xff", limit: 4)
+	if bad!=0: return false
+	let n=a.append(scalar: 233, edit dst: dst.as_mut_slice())
+	if n!=2 or dst[0]!=195 or dst[1]!=169: return false
+	let h=a.hash()
+	let other=b.hash()
+	if h!=la_text_digest(b"abc\xc3\xa9").hash or other!=0: return false
+	let len=a.copy(start: 1, edit dst: dst.as_mut_slice())
+	if len!=5 or dst[0]!=98 or dst[1]!=99 or dst[2]!=195 or dst[3]!=169: return false
+	let miss=a.copy(start: 2, edit dst: dst.as_mut_slice())
+	let past=a.copy(start: 6, edit dst: dst.as_mut_slice())
+	if miss!=0 or past!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let small=a.append(scalar: 233, edit dst: short.as_mut_slice())
+	let same=a.hash()
+	return small==0 and same==h
+
+pub fn test_la_text_owned_table() -> bool:
+	facets fuel
+	if la_text_room(offset: 0xfffffff0, count: 15)!=0xffffffff: return false
+	if la_text_room(offset: 0xfffffff0, count: 16)!=0: return false
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=table.records(id: 0)
+	if absent!=0: return false
+	let invalid=table.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if invalid: return false
+	for i in 0..<6:
+		data[0]=i
+		let added=table.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		if not added or s[0]!=1+i*26: return false
+		s[19]=1
+		let status=table.poll(edit s: s.as_mut_slice(), arena: 11)
+		if status!=1 or s[21]!=i or s[19]!=0: return false
+		let slot=table.records(id: i)
+		if i==0 and slot!=1: return false
+		if i!=0 and slot!=2+3*(i-1): return false
+	for i in 0..<6:
+		let freed=table.line_op(op: 3, id: i, edit s: s.as_mut_slice())
+		let slot=table.records(id: i)
+		if slot!=0 or freed!=0: return false
+	return true
+
+pub fn test_la_text_owned_limits() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let invalid=a.offer(data: data.as_slice(), count: 2, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let empty=a.words()
+	if invalid or empty!=0: return false
+	var short: FixedArray[u8, 1]=fixed_new()
+	let count=a.load(text: b"x", limit: 4)
+	let length=a.copy(start: 1, edit dst: short.as_mut_slice().tail_mut(1))
+	if count!=1 or length!=1: return false
+	var tail: LaTextStorage=LaTextStorage()
+	let initial=tail.synthetic_offsets(high: 0xfffffff8, next: 5)
+	let over=tail.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if not initial or over: return false
+	var huge: LaTextStorage=LaTextStorage()
+	let init=huge.synthetic_offsets(high: 0xfffffff9, next: 0xffffffee)
+	if not init: return false
+	let failed=huge.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let n=huge.words()
+	if failed or n!=1: return false
+	let overflow=huge.poll(edit s: s.as_mut_slice(), arena: 1)
+	return overflow==5
+
+pub fn test_la_text_owned_reuse() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	for i in 0..<2:
+		data[0]=i
+		let ok=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		let size=a.words()
+		if not ok or size!=27+26*i: return false
+		s[19]=1
+		let done=a.poll(edit s: s.as_mut_slice(), arena: 5)
+		let nodes=a.nodes()
+		if done!=1 or nodes!=23+6*i: return false
+	let p=a.line_op(op: 3, id: 0, edit s: s.as_mut_slice())
+	if p!=0: return false
+	let reused=a.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let size=a.words()
+	return reused and s[0]==1 and size==53
+
+pub fn test_la_text_owned_finish() -> bool:
+	facets fuel
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 171]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=table.finish(op: 3, id: 0, refs: 1, edit s: s.as_mut_slice())
+	if absent!=LA_LINE_NONE: return false
+	for i in 0..<3:
+		let added=table.offer(data: data.as_slice(), count: 9, hash: 0, supplied: false, edit s: s.as_mut_slice())
+		if not added or s[0]!=1: return false
+		s[19]=99
+		if i==2: s[19]=0
+		let status=table.poll(edit s: s.as_mut_slice(), arena: 11)
+		if i==2:
+			if status!=0: return false
+			let cancelled=table.finish(op: 5, id: 0, refs: 0, edit s: s.as_mut_slice())
+			if cancelled!=1 or s[0]!=0: return false
+			let high=table.high()
+			return high==1
+		if status!=1: return false
+		let id=s[21]
+		let taken=table.finish(op: 5, id: 0, refs: 0, edit s: s.as_mut_slice())
+		let size=table.first_size()
+		if taken!=1 or size!=178: return false
+		let held=table.line_op(op: 2, id:, edit s: s.as_mut_slice())
+		let keep=table.finish(op: 3, id:, refs: 2, edit s: s.as_mut_slice())
+		if held!=1 or keep!=0: return false
+		let last=table.finish(op: 3, id:, refs: as_u64(i+1), edit s: s.as_mut_slice())
+		let slot=table.records(id:)
+		if last!=i+1 or slot!=0: return false
+	return false
+
+pub fn test_la_text_owned_cache() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	let empty=a.cache(op: 0, actual: 0, wanted: 0)
+	let install=a.cache(op: 1, actual: 7, wanted: 0)
+	let present=a.cache(op: 0, actual: 0, wanted: 0)
+	let other=b.cache(op: 0, actual: 0, wanted: 0)
+	if empty or not install or not present or other: return false
+	let wrong=a.cache(op: 2, actual: 0x100000001, wanted: 1)
+	let ok=a.cache(op: 2, actual: 1, wanted: 1)
+	let close=a.cache(op: 3, actual: 0, wanted: 0)
+	let twice=a.cache(op: 3, actual: 0, wanted: 0)
+	return not wrong and ok and close and not twice
+
+pub fn test_la_text_owned_current() -> bool:
+	facets fuel
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let ok=table.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let wait=table.poll(edit s: s.as_mut_slice(), arena: 19)
+	let unbound=table.bound_arena()
+	if not ok or wait!=0 or unbound!=0: return false
+	s[19]=1
+	let done=table.poll(edit s: s.as_mut_slice(), arena: 19)
+	let bound=table.bound_arena()
+	if done!=1 or bound!=19: return false
+	let slot=table.records(id: 0)
+	let changed=table.stale()
+	let invalid=table.records(id: 0)
+	return slot!=0 and changed and invalid==0

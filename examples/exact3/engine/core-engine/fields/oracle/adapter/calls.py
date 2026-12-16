@@ -8,6 +8,7 @@ def body(code, name, replacement):
 
 
 def publication(code):
+    from pathlib import Path
     code=keyed(accounting(code))
     code=body(code,'header_flags', '''
     let declaration=site.declaration;
@@ -23,10 +24,11 @@ def publication(code):
     let mut order=Order(Vec::new());
     exact_scene::each_side(&mut order);
     let (mut tables,mut keys):(Vec<_>,Vec<_>)=removals.iter().map(|r|(r.table,r.key)).unzip();
-    assert_eq!(fields_bindings::ce_sort_removals(&order.0,&mut tables,&mut keys).unwrap(),0);
+    fields_sort(&order.0,&mut tables,&mut keys,1048576);
     for ((r,t),k) in removals.iter_mut().zip(tables).zip(keys) {
         *r=exact_scene::Removal::new(k,t);
     }''')
+    code+='\n'+Path('oracle/adapter/sort.rs').read_text()
     split='''
     use exact_core::scene_delta::columns::Value;
     let held=row.properties.carried();
@@ -84,7 +86,7 @@ def carried(code):
     };
     let n=fields_bindings::ce_progress_valued_state(value.is_some(),value.as_deref().unwrap_or("").as_bytes(),max.as_bytes()).unwrap();
     Ok(u32::try_from(n).ok())''')
-    return code
+    return code+'\n#[cfg(exact_native)]\n'+Path('oracle/adapter/zero.rs').read_text()
 
 
 def columns(code):
@@ -147,7 +149,7 @@ def columns(code):
     let mut out=[0;3];
     let [a,b,c]=bits;
     assert_eq!(fields_bindings::ce_range_bounds_from_props(texts[0].as_bytes(),
-        texts[1].as_bytes(),texts[2].as_bytes(),kinds,a,b,c,&mut out).unwrap(),0);
+        texts[1].as_bytes(),texts[2].as_bytes(),kinds|fields_zero::range(),a,b,c,&mut out).unwrap(),0);
     let [lo,hi,step]=out.map(f64::from_bits);
     (lo,hi,(step!=0.0).then_some(step))''')
     code=body(code,'sanitize_range_value(','''
@@ -213,6 +215,11 @@ def accounting(code):
 
 def keyed(code):
     from pathlib import Path
+    start=code.index("    pub backs:",code.index("struct Keyed {"))
+    code=code[:start]+"""    pub backs: fields_index::Ids,
+    pub nodes: fields_index::Nodes,
+    pub by_key: fields_index::Buckets,"""+code[code.index("\n}",start):]
+    code+="\n"+Path("oracle/adapter/index.rs").read_text()
     code=body(code,'repeated_site(','''
         let mut cache=[0;2];
         #[cfg(exact_host_appkit)]
@@ -236,8 +243,8 @@ def keyed(code):
         if cache[0]!=0 {self.repeated.borrow_mut().insert(declared.0,value);}
         value''')
     code=body(code,'holds(','''
-        let (keyed,back)=self.fields_candidates(node);
-        fields_bindings::ce_fields_keyed_present(node,keyed.is_some(),back).unwrap()''')
+        let keyed=fields_bindings::ce_keyed_holds(&self.nodes.words,node).unwrap();
+        fields_bindings::ce_fields_keyed_present(node,keyed,self.backs.contains(&node)).unwrap()''')
     code=body(code,'walked_with_key(','''
         self.fields_apply(host.node,true,host.row.properties.string(
             StringProperty::NavigationBack).is_some(),key,host.outlet);''')

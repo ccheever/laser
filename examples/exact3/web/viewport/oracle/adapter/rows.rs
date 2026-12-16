@@ -57,10 +57,31 @@ pub(crate) fn platform_row(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<St
         let local=isolated.as_ref().unwrap_or(&all);
         m[1]=vp::mask(&all);
         m[2]=vp::mask(local);
-        let whole=vp::facts(local,false,&mut m,&mut s);
+        let whole=vp::facts(local,false,&mut m,&mut s,&mut Vec::new());
         m[3]=whole;
-        let gate=row.gate.iter().map(|a|crate::resource::expr(plan,plan.arg(a).expr)).collect::<Checked<Vec<_>>>()?;
-        if let Some(g)=gate.first() {extra.push_str(g)}
+        let code=crate::vp::plan_view::code(plan);
+        let mut gates=vec![0;row.gate.len as usize];
+        let count=k::web_viewport_gate_codes(row.gate.start,row.gate.len,&code.args,&mut gates).unwrap();
+        assert_eq!(count,gates.len() as i64);
+        let mut completed=0;
+        let mut failure=None;
+        loop {
+            let request=k::web_viewport_gate(row.gate.len as u32,completed,failure.is_some()).unwrap();
+            match request {
+                0=>break,
+                3=>return Err(failure.unwrap()),
+                1|2=>{
+                    let arg=gates[completed as usize];
+                    match crate::resource::expr(plan,exact_plan::Code{offset:(arg>>32) as u32,len:arg as u32}){
+                        Ok(g) if request==1=>extra=g,
+                        Ok(_)=>{},
+                        Err(e)=>failure=Some(e),
+                    }
+                    completed+=1;
+                }
+                _=>unreachable!(),
+            }
+        }
         m[4]=extra.len() as u32;
         let mut disabled=false;
         if let Some((baked,enabled))=plan.facts.viewport_bake.get(&row.name.0) {

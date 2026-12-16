@@ -68,3 +68,13 @@ pub fn co_seed(bits,index: u32,add: bool) -> u32:
 	let mask: u32=1<<index
 	if add: return bits|mask
 	return bits&mask
+
+// Debug accounting is shared by refresh and the query iterators. The
+// host lends the six Work fields in declaration order. Refuse an overflow
+// before publishing the new value, as a checked Rust addition would.
+@export_abi
+pub fn co_work(edit work: MutSlice[u64],field: u32,delta: u64) -> bool:
+	if work.len!=6 or field>=6: return false
+	if delta>0xffffffffffffffff-work[field]: return false
+	work[field]+=delta
+	return true

@@ -13,7 +13,8 @@ import sys
 import tempfile
 
 from pins import pins
-from schema import schema_files
+import parity_report
+from schema import imported_owner, loan_files, schema_files
 from trace import join
 
 ROOT = Path.cwd()
@@ -156,10 +157,17 @@ def joined(landed):
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
     if "session" in landed:
-        from session.oracle.source import region_declarations, data_declarations
+        from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
-        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
+        from session.oracle.source import fault_declarations
+        fragments.extend(fault_declarations())
+        from session.oracle.source import value_declarations, shared_declarations
+        fragments.extend(shared_declarations())
+        fragments.extend(value_declarations())
+        fragments.extend(frame_declarations())
+        fragments.extend(location_declarations())
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32 base_less64 base_sift64 base_sort64"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -168,6 +176,10 @@ def joined(landed):
     imports = []
 
     def inline(path, text):
+        # K admits either indentation convention per file. A generated
+        # unit must use the same one as the leading index declarations.
+        if not re.search(r"^\t", text, re.M):
+            text = re.sub(r"^(?:  )+", lambda m: "\t" * (len(m[0]) // 2), text, flags=re.M)
         lines = []
         for line in text.splitlines():
             match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -186,7 +198,10 @@ def joined(landed):
             fragments.append((str(source), inline(source, source.read_text())))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
-    if {"native", "links", "display"}.intersection(landed):
+    if "session" in landed:
+        fragments.append(provider("base/text", "BASE_PAIRS BASE_CONTEXT base_word24 base_row "
+                                  "base_kind base_follow base_emit base_case"))
+    if {"native", "links", "display", "session"}.intersection(landed):
         fragments.append(provider("base/text", "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     for group in landed:
@@ -202,6 +217,12 @@ def joined(landed):
                 continue
             if group in {"sites", "native"} and path.parts[1] == "vendor":
                 text = schema_projection(path, text)
+            if "session" in landed and path == Path("bytecode/vendor/selected.lsrk"):
+                # The frame and page readers supply the original declaration.
+                code = provider("plan/types", "PlanCode")[1].rstrip()
+                if text.count(code) != 1:
+                    raise ValueError(f"{path}: different PlanCode projection")
+                text = text.replace(code, "")
             text = inline(path, text)
             owner = re.findall(r"^owner (\w+):", text, re.M)
             if owner:
@@ -296,6 +317,9 @@ def execute(log, label, command, cwd, **details):
         env["CARGO_TARGET_DIR"] = str(target)
         proof.unlink(missing_ok=True)
         print("Running", label, flush=True)
+    parity = command[:2] == [LASER, "test"]
+    if parity:
+        command = parity_report.command(LASER, command[2])
     with logfile.open("wb") as stream:
         proc = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
     output = logfile.read_text(errors="replace")
@@ -350,7 +374,10 @@ def execute(log, label, command, cwd, **details):
         good, total = [int(x) for x in match.groups() if x]
         item.update(lean_approved=good, lean_residual=total-good)
     result = re.search(r"(\d+)/(\d+) passed", output)
-    if result:
+    if parity:
+        passed, total = parity_report.counts(output, proc.returncode, cwd, command[2])
+        item.update(passed=passed, tests=total, test_report_version=2)
+    elif result:
         item.update(passed=int(result[1]), tests=int(result[2]))
     if proc.returncode:
         print(output[:1900], output[-1000:] if len(output) > 1900 else "", flush=True)
@@ -368,7 +395,37 @@ def build(records, work, landed):
             "--target=wasm32", "-o", "schema.wasm"], probe, **counts)
     shutil.copyfile("oracle/wasm.js", probe / "wasm.js")
     execute(records, "imports_wasm", ["node", "wasm.js", "schema.wasm", "test_cp_imports"], probe, **counts)
+    loan_files(probe)
+    execute(records, "loans", [LASER, "test", "loan.lsrk"], probe)
+    execute(records, "loans_wasm", [LASER, "build", "loan.lsrk", "--release", "--lean",
+            "--target=wasm32", "-o", "loan.wasm"], probe)
+    execute(records, "loans_node", ["node", "wasm.js", "loan.wasm", "test_cp_loans"], probe)
+    shared = work / "shared"
+    shutil.copytree("shared", shared)
+    shutil.copyfile("types.lsrk", shared / "types.lsrk")
+    shutil.copyfile("links/links.lsrk", shared / "links.lsrk")
+    shutil.copyfile("vendor/base/text.lsrk", shared / "text.lsrk")
+    for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk"):
+        shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
+    for name in ("eval_types.lsrk", "eval.lsrk"):
+        shutil.copyfile(Path("vendor/engine/core-eval/shared", name), shared / name)
+    shutil.copyfile("vendor/base/order.lsrk", shared / "order.lsrk")
+    for path in sorted(shared.glob("*_tests.lsrk")):
+        name = path.stem
+        total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))
+        execute(records, name, [LASER, "test", path.name], shared)
+        if not total or records[-1].get("passed") != total:
+            records[-1].update(exit=1, failure="incomplete shared native tests")
+        execute(records, name + "_wasm", [LASER, "build", path.name, "--release", "--lean",
+                "--target=wasm32", "-o", name + ".wasm"], shared)
+        execute(records, name + "_node", ["node", str(probe / "wasm.js"), name + ".wasm",
+                "--suite", path.name, str(total)], shared)
+        contract = name.removesuffix("_tests") + "_contract.js"
+        if (shared / contract).exists():
+            execute(records, name + "_contract", ["node", contract, name + ".wasm"], shared)
     body, owners, spans = joined(landed)
+    shutil.copyfile("types.lsrk", work / "types.lsrk")
+    helpers = imported_owner(body)
     (work / "joined.lsrk").write_text(body)
     (work / "sources.json").write_text(json.dumps(spans, indent=2))
     execute(records, "joined", [LASER, "verify", "joined.lsrk", "--lean"], work,
@@ -384,10 +441,10 @@ def build(records, work, landed):
             "regions_abi/libregions.a"], work)
     for i, (path, name, text) in enumerate(owners):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
-        (work / src).write_text(body + "\n" + text)
+        (work / src).write_text(helpers + "\n" + text)
         execute(records, name, [LASER, "build", src, "--release", "--lean",
                 "--owner", name, "--symbol-prefix", f"cp_{name}_", "--emit-abi", abi, "--static-lib", f"{abi}/lib{name}.a"],
-                work, source=path)
+                work, source=path, imported_records=helpers.count('from "types.lsrk" import '))
     # Force every object into a single link. Archive builds alone cannot
     # detect duplicate symbols between two standalone native owners.
     if all(r["exit"] == 0 for r in records if "source" in r or r["step"] in ("library", "regions")):
@@ -429,7 +486,9 @@ def main():
             for group in landed:
                 if group == "index":
                     execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], replica)
-                elif (replica / group / "check.sh").is_file():
+                    if not (replica / group / "check.sh").is_file():
+                        continue
+                if (replica / group / "check.sh").is_file():
                     execute(checks, group + "/check.sh", ["bash", "./check.sh"], replica / group)
                 elif list(sources(group)):
                     checks.append(dict(step=group + "/check.sh", exit=1, failure="missing group check.sh"))

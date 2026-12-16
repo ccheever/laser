@@ -46,6 +46,8 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
+run(laser,"check",here/"space.lsrk")
+run(laser,"check",here/"walk.lsrk")
 source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
@@ -114,6 +116,20 @@ os.environ["SEGMENT_HELPERS"]=str(out/"segment.rs")
 macro=(game/crate/"src/interpolation.rs").read_text()
 (out/"interpolation.rs").write_text(macro[macro.index("macro_rules!"):])
 os.environ["INTERPOLATION"]=str(out/"interpolation.rs")
+exec((here/"oracle/measure.py").read_text())
+rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
+total,springs,comparisons,drafts,valid,dirs,spaces=map(int,run(out/"generated").stdout.split())
+assert total>=1_000_000 and comparisons>0
+evidence["resident"]=dict(seed="faced123",drafts=drafts,accepted=valid,directories=dirs,spaces=spaces)
+evidence["float_edges"]=dict(seed="f17e5eed",comparisons=comparisons)
+evidence["spring_wire"]=dict(seed="6d2b79f5",inputs=total,accepted=springs)
+motion=(game/crate/"src/motion.rs").read_text()
+parts=[]
+for function in ("series","turned","fract"):
+    start=motion.index("fn "+function+"(")
+    parts.append(motion[start:motion.index("\n}",start)+2])
+(out/"motion_helpers.rs").write_text("\n".join(parts))
+os.environ["MOTION_HELPERS"]=str(out/"motion_helpers.rs")
 rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 os.environ["FULL_STREAM"]=str(out/"full.bin")
 vectors = run(out/"record",cwd=game).stdout

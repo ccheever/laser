@@ -18,6 +18,12 @@ impl Random {
     }
 }
 fn main() {
+    store_checks();
+    border_checks(&mut Random(0x36981));
+    easing_checks(&mut Random(0xaa3328));
+    padding_checks(&mut Random(0x47113));
+    fetch_checks(&mut Random(0x16826));
+    let mut challenged = 0;
     let mut p = contract::compile("component App:\n  view:\n    text \"hi\"\n").unwrap();
     let strings = [
         "",
@@ -142,6 +148,19 @@ fn main() {
                     p.code
                 );
                 assert!(cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+                if matches!(
+                    $label,
+                    "plan_needs_tier2_text" | "plan_tier2_text_promotions" | "promotions_skipping"
+                ) {
+                    cl_abi::arm($label);
+                    let changed = $right;
+                    assert!(
+                        cl_abi::finish() && changed != want,
+                        "unused K reply {} case={i}",
+                        $label
+                    );
+                    challenged += 1;
+                }
                 checks += 1;
             }};
         }
@@ -158,13 +177,13 @@ fn main() {
             plan_needs_tier2_text
         );
         pair!(
-            "promotions",
+            "plan_tier2_text_promotions",
             r::plan_tier2_text_promotions(&p),
             k::plan_tier2_text_promotions(&p)
         );
         let excluded = if i % 2 == 0 { &empty } else { &skipped };
         pair!(
-            "skipping",
+            "promotions_skipping",
             r::tier2::promotions_skipping(&p, Some(excluded)),
             k::tier2::promotions_skipping(&p, Some(excluded))
         );
@@ -191,5 +210,186 @@ fn main() {
         active += usize::from(r::plan_uses_press_feedback(&p));
         plans += 1;
     }
-    println!("plans={plans} comparisons={checks} press_hits={active}");
+    assert_eq!(challenged, 3 * plans);
+    println!("tier_challenges={challenged} plans={plans} comparisons={checks} press_hits={active}");
 }
+
+fn fetch_checks(random: &mut Random) {
+    let mut runs = 0;
+    for i in 0..100_000 {
+        let ids = (0..random.n(22))
+            .map(|_| {
+                if i % 2 == 0 {
+                    random.n(16) as u32
+                } else {
+                    random.n(u32::MAX as usize) as u32
+                }
+            })
+            .collect::<Vec<_>>();
+        let a = (i % 9 == 0, i & 1 != 0, i & 2 != 0);
+        assert_eq!(
+            probes::fetch_test(a.0, a.1, a.2, &ids),
+            k::fetch_test(a.0, a.1, a.2, &ids),
+            "{ids:?}"
+        );
+        runs += 1;
+    }
+    println!("fetch_links={runs}");
+}
+
+fn padding_checks(random: &mut Random) {
+    let mut runs = 0;
+    for i in 0..1_000_000 {
+        let mut code = Vec::new();
+        for _ in 0..random.n(9) {
+            match random.n(9) {
+                0..=3 => code.extend([2, random.n(4) as u8, 0, 0, 0]),
+                4 => code.extend([29, random.n(32) as u8, 0, 0, 0]),
+                5 => code.push(3),
+                6 => code.push(39),
+                _ => code.push(40),
+            }
+        }
+        if i % 11 == 0 {
+            code.push(255);
+        }
+        if i % 7 == 0 {
+            code.pop();
+        }
+        let id = 5 + random.n(6) as u16;
+        let refuse = i % 3 == 0;
+        assert_eq!(
+            probes::padding_test(id, &code, refuse),
+            k::padding_test(id, &code, refuse),
+            "{id} {code:?}"
+        );
+        runs += 1;
+    }
+    println!("padding_programs={runs}");
+}
+
+fn easing_checks(random: &mut Random) {
+    let mut runs = 0;
+    let special = [
+        0.,
+        -0.,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f32::from_bits(1) as f64,
+        -(f32::from_bits(1) as f64),
+        1.,
+        1.00000001,
+        1.0000001,
+        -1.,
+        f64::MAX,
+    ];
+    for i in 0..1_000_000 {
+        let mut points = [0.5f64.to_bits(); 4];
+        if i < special.len() * 4 {
+            points[i % 4] = special[i / 4].to_bits();
+        } else {
+            for p in &mut points {
+                *p = if random.n(3) == 0 {
+                    special[random.n(special.len())].to_bits()
+                } else {
+                    random.n(usize::MAX) as u64
+                };
+            }
+        }
+        assert_eq!(
+            probes::ease_test(5, points),
+            k::ease_test(5, points),
+            "{points:x?}"
+        );
+        runs += 1;
+    }
+    println!("easings={runs}");
+}
+
+fn border_checks(random: &mut Random) {
+    let mut runs = 0;
+    for _ in 0..1_000_000 {
+        let edits = (0..random.n(33))
+            .map(|_| random.n(256) as u32)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            probes::border_test(&edits),
+            k::border_test(&edits),
+            "{edits:?}"
+        );
+        runs += 1;
+    }
+    println!("border_sequences={runs}");
+}
+
+fn store_checks() {
+    use dimension_rows::dimension_row;
+    use exact_kernel_style::style::{
+        Dimension as D, Edge, IntrinsicSize as I, Region, SegmentVar, ViewportUnit,
+    };
+    let mut dims = vec![
+        D::Auto,
+        D::Intrinsic(I::MinContent),
+        D::Intrinsic(I::MaxContent),
+        D::Intrinsic(I::FitContent),
+    ];
+    let values = [
+        0.,
+        -0.,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NAN,
+        f32::from_bits(1),
+        1.25,
+    ];
+    for x in values {
+        dims.extend([D::Points(x), D::Percent(x)]);
+        for y in values {
+            dims.push(D::Calc(x, y));
+        }
+        for edge in Edge::ALL {
+            dims.push(D::Env(edge, x));
+            for r in Region::ALL {
+                dims.push(D::Region(r, edge, x));
+            }
+        }
+        for v in SegmentVar::ALL {
+            dims.push(D::Segment(v, 1, 255, x));
+        }
+        for u in ViewportUnit::ALL {
+            dims.push(D::Viewport(u, x));
+        }
+    }
+    let mut patch = exact_kernel_style::StyleProps::default();
+    for s in ["min(10px, 50%)", "max(10px, 50%)"] {
+        let id = exact_kernel_style::StyleId::Width;
+        patch
+            .set_dynamic(id, &exact_kernel_style::StyleValue::Text(s.into()))
+            .unwrap();
+        let exact_kernel_style::RowValue::Dimension(d) = patch.get(id) else {
+            panic!()
+        };
+        assert!(matches!(d, D::Compare(_)));
+        dims.push(d);
+    }
+    let mut n = 0;
+    for d in dims.iter().chain(dims.iter().rev()) {
+        let i = probes::intern_dimension(d.clone());
+        assert_eq!(i, k::intern_dimension(d.clone()));
+        let a = probes::math_dimension(i).unwrap();
+        let b = k::math_dimension(i).unwrap();
+        assert_eq!(dimension_row(&a), dimension_row(&b));
+        if matches!(a, D::Compare(_)) {
+            assert!(a == b);
+        }
+        n += 1;
+    }
+    for id in [0, u32::MAX] {
+        assert!(probes::math_dimension(id).is_none() && k::math_dimension(id).is_none());
+    }
+    println!("stored_dimensions={n}");
+}
+
+mod dimension_rows;

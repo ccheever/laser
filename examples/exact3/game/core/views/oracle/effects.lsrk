@@ -1,0 +1,86 @@
+fn gc_views_new_advice() -> GcViewsAdvice:
+	return GcViewsAdvice(next: 0, index: 0, pending: false, projected: 0, copied: 0, amplification: 0, occupancy: 0, live: 0, allocated: 0, width: 0)
+
+fn gc_views_no_advice() -> GcViewsColumn:
+	return GcViewsColumn(rows: 512, live: 0, allocated: 0, width: 8, pages: 0, copied: 0, writes: 0, subpages: 0)
+
+fn gc_views_replay_advice(data: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[GcViewsColumn, 2]=fixed_new()
+	rows[0]=gc_views_no_advice()
+	for i in 0..<data.len/84:
+		let at=i*84
+		let c=GcViewsColumn(rows: data.read_u64_le(at), live: data.read_u64_le(at+8), allocated: data.read_u64_le(at+16), width: data.read_u64_le(at+24), pages: data.read_u64_le(at+32), copied: data.read_u64_le(at+40), writes: data.read_u64_le(at+48), subpages: data.read_u64_le(at+56))
+		rows[1]=c
+		let mask=data.read_u32_le(at+80)
+		var cursor=gc_views_new_advice()
+		if (mask&1)!=0:
+			if gc_views_advice(edit cursor:, columns: rows.as_slice())!=1: return false
+			if cursor.index!=1 or cursor.next!=2 or cursor.copied!=c.copied: return false
+			if cursor.projected!=data.read_u64_le(at+64) or cursor.amplification!=data.read_u32_le(at+72): return false
+			if cursor.pending!=(mask==3): return false
+		if (mask&2)!=0:
+			if gc_views_advice(edit cursor:, columns: rows.as_slice())!=2: return false
+			if cursor.index!=1 or cursor.next!=2 or cursor.pending: return false
+			if cursor.live!=c.live or cursor.width!=c.width or cursor.allocated!=c.allocated: return false
+			if cursor.occupancy!=data.read_u32_le(at+76): return false
+		if gc_views_advice(edit cursor:, columns: rows.as_slice())!=0 or cursor.next!=2: return false
+	return true
+
+pub fn test_gc_views_advice_limit() -> bool:
+	var rows: FixedArray[GcViewsColumn, 2]=fixed_new()
+	var cursor=gc_views_new_advice()
+	rows[0]=gc_views_no_advice()
+	rows[1]=gc_views_no_advice()
+	cursor.next=2
+	if gc_views_advice(edit cursor:, columns: rows.as_slice())!=0: return false
+	cursor.next=0
+	var c=gc_views_no_advice()
+	c.live=1
+	c.rows=4294967296
+	c.allocated=4294967296
+	rows[0]=c
+	if gc_views_advice(edit cursor:, columns: rows.as_slice())!=8 or cursor.next!=0: return false
+	c.live=0
+	rows[0]=c
+	rows[1]=GcViewsColumn(rows: 512, live: 1, allocated: 4, width: 16, pages: 1, copied: 2048, writes: 16, subpages: 1)
+	if gc_views_advice(edit cursor:, columns: rows.as_slice())!=1 or not cursor.pending: return false
+	if gc_views_advice(edit cursor:, columns: rows.as_slice())!=2 or cursor.pending: return false
+	return gc_views_advice(edit cursor:, columns: rows.as_slice())==0
+
+fn gc_views_proof_sequence(dev, explicit, request, check: bool, faults: u64, mismatch: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var run=GcViewsProof(phase: 0, prove: false, repack: false, check_storage: false)
+	for i in 0..<expected.len:
+		let next=gc_views_present_next(edit run:, development: dev, explicit:, request:, verify_storage: check, different: mismatch, faults:, repack_bit: 63)
+		if next!=as_u32(expected[i]) or run.phase!=next: return false
+	return true
+
+pub fn test_gc_views_live_proof_sequence() -> bool:
+	if not gc_views_proof_sequence(dev: false, explicit: false, request: true, check: true, faults: 0, mismatch: false, expected: b"\x02\x06"): return false
+	if not gc_views_proof_sequence(dev: true, explicit: false, request: false, check: false, faults: 0, mismatch: true, expected: b"\x02\x03\x06"): return false
+	if not gc_views_proof_sequence(dev: false, explicit: true, request: false, check: true, faults: 0, mismatch: false, expected: b"\x01\x0c\x02\x04\x05\x06"): return false
+	if not gc_views_proof_sequence(dev: true, explicit: true, request: false, check: false, faults: 9223372036854775808, mismatch: true, expected: b"\x01\x0c\x02\x03\x04\x05\x07"): return false
+	if not gc_views_proof_sequence(dev: true, explicit: false, request: true, check: true, faults: 9223372036854775807, mismatch: false, expected: b"\x01\x0b\x0c\x02\x03\x04\x05\x06"): return false
+	return gc_views_proof_sequence(dev: true, explicit: true, request: true, check: true, faults: 9223372036854775808, mismatch: true, expected: b"\x01\x0a\x0b\x0c\x02\x03\x04\x05\x07")
+
+pub fn test_gc_views_visit_step() -> bool:
+	facets fuel
+	for i in 0..<4:
+		let prepare=(i&1)!=0
+		let attached=(i&2)!=0
+		var run=GcViewsVisit(phase: 0, step: prepare)
+		for j in 0..<7:
+			let action=gc_views_visit_next(edit run:, prepare:, attached:)
+			if action!=run.phase: return false
+			if j==0 and action!=1: return false
+			if j==1 and action!=2: return false
+			if j==2:
+				if prepare and not attached:
+					if action!=8: return false
+					break
+				if prepare and action!=3: return false
+				if not prepare and action!=4: return false
+			if j>=2 and run.step==prepare: return false
+			if j>=3 and action!=j+2: return false
+	return true

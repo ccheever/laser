@@ -18,6 +18,7 @@ with (src/'lib.rs').open('a') as f:
     f.write("""
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod content_k {
+    #[cfg(not(target_arch="wasm32"))]
     #[link(name = "content",kind="static")]
     extern "C" {}
     include!(env!("CONTENT_ABI"));
@@ -30,7 +31,14 @@ def replace(file,start,end,body):
     j=s.index(end,i+len(start))
     p.write_text(s[:i]+body+s[j:])
 
-replace('authoring.rs','        /// The numeric leaf','        /// Lists a game','')
+# Reuse History's unchanged checkpoint adapter in the detached workspace.
+# The sim module imports its locals into checkpoints.rs via use super::*.
+apply=(group.parent/'history/oracle/adapter/apply.rs').read_text()
+replace('checkpoints.rs','    fn apply(&mut self, state: &State, pages: bool)',
+        '    #[cfg(debug_assertions)]\n    pub(crate) fn order_copy',apply)
+with (src/'checkpoints.rs').open('a') as f:
+    f.write('\nuse crate::content_k as k;\n')
+replace('authoring.rs','        /// The numeric leaf' ,'        /// Lists a game','')
 replace('content.rs','    let mut h = Hasher::new();','\n}', '    crate::content_k::gc_content_hash(bytes).unwrap()')
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
@@ -55,10 +63,45 @@ def sub(file,a,b,expected=1):
 
 sub('look_rows.rs',", Option<Fragment>);",");")
 sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
+sub('look_rows.rs','struct Part {',"""#[cfg(not(all(test,debug_assertions)))]
+type Part = Transport;
+#[cfg(all(test,debug_assertions))]
+struct Part {""")
+sub('look_rows.rs','struct LookBytes {','#[cfg(all(test,debug_assertions))]\nstruct LookBytes {')
 sub('look_rows.rs','    #[data(owned)]\n','',3)
 sub('look_rows.rs','self, fnv1a, refusal::Fragment','self, refusal::Fragment')
 sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
 sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
+replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
+replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
+replace('content.rs','fn content_limit() -> Fragment {','\n}', """
+fn content_limit() -> Fragment {
+    let what = "at most 256 MiB of distinct active and pending content bytes; split content or reduce pending edits";
+    fragment(121, "E0121", 0, what, 0, 0)""")
+# Hand the sealed four-byte field to the game decoder before the
+# registered maker can observe it. Other layouts keep their own codec.
+sub('sim.rs','let args = data::decode::<G::Args>(&data::encode(&args)).map_err(|_| SimError::Shape {',"""
+        let encoded=data::encode(&args);
+        let mut sealed=[0u8;4];
+        let wire=if schema.registration.content_ops.is_some() && encoded.len()==4 {
+            assert!(crate::content_k::gc_content_setup_word(&encoded,&mut sealed).unwrap());
+            sealed.as_slice()
+        } else { encoded.as_slice() };
+        let args = data::decode::<G::Args>(wire).map_err(|_| SimError::Shape {""")
+# The load bridge lends the two canonical words before the stock game
+# decoders run. Keep both game callbacks, their order and the seeded fault.
+replace('save.rs','        let args = (calls.args)(p.args, &wire)?;', '        #[cfg(debug_assertions)]\n        let content_args =',"""
+        let mut words = [0u8; 8];
+        let (sealed, current) = if p.content_args.len()==4 && p.args.len()==4 {
+            assert!(crate::content_k::gc_content_argument_words(p.content_args,p.args,&mut words).unwrap());
+            words.split_at(4)
+        } else {
+            (p.content_args, p.args)
+        };
+        let args = (calls.args)(current, &wire)?;
+        let content_args = (calls.args)(sealed, &wire)?;
+""")
+sub('content.rs','    hash(bytes.as_bytes())','    k::gc_content_owned_digest(R::ID,bytes.as_bytes()).unwrap()')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
 sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')
@@ -91,24 +134,16 @@ sub('authoring.rs','mod command_value;', 'mod command_value;\n#[cfg(not(all(targ
 replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
-# Project the source listing without inspecting a game value or calling
-# a parameter probe. The diagnostic renderer uses the K witness index.
-replace('authoring.rs','        for (role, shape, _, path, _) in &listed[2..]', '\n    }\n\n    pub(super) fn describe', """
-        let mut words=Vec::new();
-        let mut text=Vec::new();
-        for (role,shape,_,path,_) in &listed[2..] {
-            let span=u64::from(u32::try_from(text.len()).unwrap()) | (u64::from(u32::try_from(path.len()).unwrap())<<32);
-            text.extend_from_slice(path.as_bytes());
-            words.extend([*role as u64,matches!(shape(),Shape::Record(_)) as u64,span,words.len() as u64]);
-        }
-        let status=crate::content_k::gc_authoring_describe(&words,&text).unwrap();
-        if status.code==0 {return Ok(());}
-        let (role,_,_,path,_)=listed[2+status.first as usize];
-        if status.code==1 {
-            Err(format!("`{path}` is listed as {} and is not a record; fix: list a record (a struct), or remove it from the game's `authoring::Authored`",what(role)))
-        } else {
-            Err(format!("`{path}` is listed twice as {}; fix: list it once in the game's `authoring::Authored`",what(role)))
-        }""")
+replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','        let reg = G::registration();',"""
+        build::<G,A>(check, G::registration(), None)
+    }
+""" + (here/'registered.rs').read_text() + """
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+sub('authoring.rs','            let node = d.node(&shape(), about());',"""
+            let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
+            let node = d.node(&shape, about());""")
 sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
     'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
@@ -134,55 +169,54 @@ replace('authoring.rs','            let path = path.into();','\n        }\n     
                 d.tools.push(Tool{role:roles[record[0] as usize],node:u32::try_from(record[1]).unwrap(),path:paths[record[2] as usize].into()});
             }""")
 sub('authoring.rs','[reg.content.contains(&r.id) as usize]',
-    '[(crate::content_k::gc_content_sort(3,false,reg.content.contains(&r.id)).unwrap()-5) as usize]')
+    '[(crate::content_k::gc_content_resource_sort(&reg.content,r.id).unwrap()-5) as usize]')
 
-# Typed resources live in the host Rc table. The flattened handles let K
-# order edits and choose which payload can be reused across a restored log.
-replace('content.rs','        let position = self.queued.partition_point','\n        self.queued.insert',"""
-        let mut table=Vec::with_capacity((self.queued.len()+1)*5);
-        for (t,v) in &self.queued { table.extend([t.0,v.slot as u64,v.digest,v.slot as u64,0]); }
-        table.resize(table.len()+5,0);
-        let position=k::gc_content_enqueue(&mut table,0,u32::try_from(self.queued.len()).unwrap(),at.0,value.slot as u64,value.digest,u32::try_from(value.slot).unwrap(),0).unwrap() as usize;""")
-replace('content.rs','            let mut values = OrderedMap::new();','            Ok(Rc::new(session))',"""
+# Keep the persistent window and queue records in the generated layout.
+sub('content.rs','collections::VecDeque, ','')
+sub('content.rs','queued: VecDeque<(Tick, Resolved)>,','''window: k::GcContentWindow,
+    rows: Vec<k::GcContentQueued>,
+    roots: Vec<Option<Rc<dyn AnyResource>>>,''')
+replace('content.rs','impl Session {','fn supplied_ops()', (here/'session.rs').read_text())
+replace('content.rs','                queued: VecDeque::new(),','            Ok(Rc::new(session))',"""
+                window:Default::default(),rows:Vec::new(),roots:Vec::new(),
+            };
             let plan=hook_plan(schema);
-            let mut handles=vec![];
-            let mut values=vec![];
-            for v in initial {
+            let mut seeds=Vec::new();
+            for (i,v) in initial.iter().enumerate() {
                 let id=schema.resources[v.slot].id;
                 if k::gc_content_lookup_hook(&plan,id,true).unwrap()!=u32::MAX {
-                    handles.extend([0,id,v.digest,v.slot as u64,0]);
-                    values.push(v.clone());
+                    seeds.push(k::GcContentQueued{tick:0,id,digest:v.digest,slot:v.slot.try_into().unwrap(),root:i.try_into().unwrap()});
                 }
             }
+            #[cfg(debug_assertions)]
+            let duplicate=session.source.2;
+            #[cfg(not(debug_assertions))]
+            let duplicate=false;
             for (tick,id,digest) in pending.content() {
-                #[cfg(debug_assertions)]
-                let duplicate=session.source.2;
-                #[cfg(not(debug_assertions))]
-                let duplicate=false;
-                let index=k::gc_content_reuse(&handles,id,digest,duplicate).unwrap();
-                let value=if index==u32::MAX {
-                    let v=resolve_edit(schema,work,Some(&session.source),id,digest)?;
-                    handles.extend([tick.0,id,v.digest,v.slot as u64,0]);
-                    values.push(v.clone());
-                    v
-                } else {values[index as usize].clone()};
-                session.queued.push_back((tick,value));
+                let value=match session.reuse(id,digest,&seeds,initial,duplicate) {
+                    Some(v)=>v,
+                    None=>resolve_edit(schema,work,Some(&session.source),id,digest)?,
+                };
+                session.queue(tick,id,value);
             }
 """)
 sub('content.rs','Fragment, OrderedMap, Reader','Fragment, Reader')
-replace('content.rs','            if session(&**value.as_ref().unwrap())','                let (_, value) = session.queued.pop_front()',"""
-            let ticks=session(&**value.as_ref().unwrap()).queued.iter().map(|(t,_)|t.0).collect::<Vec<_>>();
-            let due=k::gc_content_position(&ticks,world.tick).unwrap();
-            if due==0 {return;}
-            let session=session_mut(value);
-            for _ in 0..due {
+sub('content.rs','session_mut(&mut sim.content).queue(at, resolved);',
+    'session_mut(&mut sim.content).queue(at,sim.world.schema.resources[resolved.slot].id,resolved);')
+replace('content.rs','            if session(&**value.as_ref().unwrap())','                #[cfg(debug_assertions)]',"""
+            loop {
+                let current=session(&**value.as_ref().unwrap());
+                let mut next=current.window;
+                let r=k::gc_content_take_due(&mut next,&current.rows,world.tick).unwrap();
+                if r.kind==0 {return;}
+                let session=session_mut(value);
+                session.window=next;
+                let value=Resolved{slot:r.slot as usize,digest:r.digest,value:session.roots[r.root as usize].take().unwrap()};
 """)
-replace('content.rs','            session(&**s)\n                .queued','        }) {',"""
-            let queue=&session(&**s).queued;
-            let mut handles=Vec::with_capacity(queue.len()*5);
-            for (t,v) in queue {handles.extend([t.0,schema.resources[v.slot].id,v.digest,v.slot as u64,0]);}
-            let i=k::gc_content_reuse(&handles,id,digest,false).unwrap();
-            queue.get(i as usize)
+replace('content.rs','        if let Some(value) = self.content.as_ref().and_then','        resolve_edit(\n            schema,',"""
+        if let Some(value)=self.content.as_ref().and_then(|s|session(&**s).reuse(id,digest,&[],&[],false)) {
+            return Ok(value);
+        }
 """)
 replace('content.rs','    let init = schema\n        .registration','    (init.make)(&(),',"""
     let hook=k::gc_content_lookup_hook(&hook_plan(schema),id,false).unwrap();
@@ -228,49 +262,6 @@ sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
         if state.supplied {''')
 sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
 
-# Record each distinct entry reached by each test thread, including calls from the
-# saved-world tests. Record only this group's production bindings. The
-# trace is separate from the byte comparison against the native oracle.
-import re
-abi=Path(os.environ['CONTENT_ABI'])
-functions=set()
-for name in (group/'join').read_text().splitlines():
-    functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
-assert len(functions)<=128
-bits={name:i for i,name in enumerate(sorted(functions))}
-def observe(match):
-    if match[2] not in functions:
-        return match[1]
-    skip='\n    if super::skip_content_call("'+match[2]+'") { return Ok(Default::default()); }'
-    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'",'+str(bits[match[2]])+');'
-bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
-assert 'observe_content_call("gc_content_hash",' in bindings
-(src.parent/"traced.rs").write_text(bindings+r'''
-fn skip_content_call(name: &'static str) -> bool {
-    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    let skip=SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default());
-    if skip!="*" && skip!=name {return false;}
-    static MARK:std::sync::Once=std::sync::Once::new();
-    MARK.call_once(||eprintln!("skipped {name}"));
-    true
-}
-fn observe_content_call(name: &'static str, bit: u32) {
-    use std::io::Write;
-    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
-    let mask=1u128<<bit;
-    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
-    if let Some(test) = std::thread::current().name() {
-        let mut f=std::fs::OpenOptions::new().append(true).create(true)
-            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
-        let mut line=[0u8;1024];
-        let mut cursor=std::io::Cursor::new(&mut line[..]);
-        writeln!(cursor,"{test} {name}").unwrap();
-        let n=cursor.position() as usize;
-        f.write_all(&line[..n]).unwrap();
-    }
-}
-''')
-
 # K writes the initializer descriptor. In a dynamic Rust registration the
 # hook index is the position in the typed closure table, and the world
 # slot is still unknown. A closed K game supplies its actual codec instead.
@@ -310,6 +301,73 @@ replace('content.rs','                let source = source.ok_or_else','         
                 let bytes=bytes.unwrap();
 """)
 
+
+# Record each distinct entry reached by each test thread, including calls from the
+# saved-world tests. Record only this group's production bindings. The
+# trace is separate from the byte comparison against the native oracle.
+import re
+abi=Path(os.environ['CONTENT_ABI'])
+# Derive the inventory from the installed Rust code, including the
+# closed fixture and the Game Data binding. Check every named wrapper.
+functions=set()
+for file in [*src.rglob("*.rs"),group/"oracle/content.rs"]:
+    functions.update(re.findall(r"\b(?:k|content_k|closed_game)::((?:gc|gd)_\w+)\(",file.read_text()))
+assert 0<len(functions)<=128
+bits={name:i for i,name in enumerate(sorted(functions))}
+Path("adapter.entries").write_text("".join(name+"\n" for name in bits))
+# For a successful zero status, inject the corresponding refusal.
+faults=dict(gc_content_canonical="493",gc_content_check_bytes="1",
+            gc_content_check_source="1",gc_content_pending="496",
+            gc_content_part_header="752",gc_content_gate="490",
+            gc_content_readers="1",gc_content_lookup_hook="u32::MAX",
+            gc_content_sort="1",gc_content_find="u32::MAX")
+seen=set()
+def observe(match):
+    name=match[2]
+    if name not in functions:
+        return match[0]
+    seen.add(name)
+    answer=faults.get(name,'Default::default()')
+    skip=f'\n    if super::fault_content_call("{name}",false) {{ return Ok({answer}); }}'
+    mark=f'\n    super::observe_content_call("{name}",{bits[name]});'
+    replace=f'\n    if super::fault_content_call("{name}",true) {{ return Ok({answer}); }}'
+    assert match[3].count("LaserError::from_status(st)?;")==1, name
+    body=match[3].replace("LaserError::from_status(st)?;", "LaserError::from_status(st)?;"+mark+replace)
+    return match[1]+skip+body
+bindings=re.sub(r'^(pub fn ((?:gc|gd)_\w+)\(.*\{)(\n(?:    .*\n)+})', observe, abi.read_text(), flags=re.M)
+assert seen==functions, functions-seen
+assert 'observe_content_call("gc_content_hash",' in bindings
+(src.parent/"traced.rs").write_text(bindings+r'''
+fn fault_content_call(name: &'static str, replace: bool) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    static REPLACE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    let skip = if replace {
+        REPLACE.get_or_init(||std::env::var("GC_CONTENT_REPLACE").unwrap_or_default())
+    } else {
+        SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default())
+    };
+    if skip!="*" && skip!=name {return false;}
+    static MARK:std::sync::Once=std::sync::Once::new();
+    MARK.call_once(||eprintln!("{} {name}",if replace {"replaced"} else {"skipped"}));
+    true
+}
+fn observe_content_call(name: &'static str, bit: u32) {
+    use std::io::Write;
+    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
+    let mask=1u128<<bit;
+    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
+    if std::env::var_os("GC_CONTENT_NEGATIVE").is_some() {return;}
+    if let Some(test) = std::thread::current().name() {
+        let mut f=std::fs::OpenOptions::new().append(true).create(true)
+            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
+        let mut line=[0u8;1024];
+        let mut cursor=std::io::Cursor::new(&mut line[..]);
+        writeln!(cursor,"{test} {name}").unwrap();
+        let n=cursor.position() as usize;
+        f.write_all(&line[..n]).unwrap();
+    }
+}
+''')
 
 def publish(file, out):
     if not out.is_file() or file.read_bytes()!=out.read_bytes():

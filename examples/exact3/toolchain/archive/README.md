@@ -36,7 +36,7 @@ targeted change to fail an assertion. The independent sample uses
   of 0 publishes them. A larger value is the required diagnostic
   length. The Rust adapter still compresses with the reference
   backend. The K replay checks both byte loans, refusal text and
-  when compression is skipped. Gzip and tar algorithms remain open.
+  when compression is skipped.
 
 The fixed inputs include the tar and tiny raw file from
 src/payload_tests.rs, the uses in tests/archive.rs, all components
@@ -183,7 +183,7 @@ member name. Cancellation returns 99.
 
 The native oracle compares the original unpack function with this
 driver, including every output byte, mode and exact error. The K
-replay checks the complete request and completion sequence. Gzip,
+replay checks the complete request and completion sequence. Input
 tar header decoding, the physical map and JSON decoding remain in
 Rust. The 4,095 through 4,097 entry archives run in the native
 comparison. The replay has a separate boundary check on the counter.
@@ -225,3 +225,42 @@ orders and commits no additional whitespace. Rust still decodes
 manifest bytes during extraction. The oracle compares typed values
 serialized by the pinned serde_json crate with the exact output
 bytes, including integer limits, separators and control characters.
+
+## Local pack retention
+
+The Rust archive test starts the unchanged Python test suite. Its
+scratch copy of pack.py retains the original record loader and sorting.
+The driver asks K to reject invalid limits before loading records.
+After validation K selects the prefix to retain. For each archive name
+K compares all retained core and part digests before the driver unlinks
+an unreferenced file. The driver removes records before listing blobs.
+The 64-byte digest loan preserves duplicates, so a shared part is kept
+if any retained record references it. A malformed loan stops deletion.
+
+The native helper links the same instrumented K archive and bindings as
+the Rust tests. The audit checks for eight limit and seven membership
+calls from the hourly test. The original pack.py is also the standalone
+reference on freshly populated directories. Its observations include
+noninteger and nonpositive limits, a shared runtime, orphaned cores,
+a limit above the record count, empty origins and malformed filenames.
+
+## Reading gzip members
+
+The extraction driver passes the compressed bytes and the K-selected
+raw limit plus one to `xtc_archive_gzip`. Start with an empty destination
+and three zeroed u64 words. They hold the next member offset, the
+verified output prefix and the requested capacity. Tag 8 requests
+storage. Grow the loan without losing its prefix and resubmit the same
+source and job. Tag 0 publishes the prefix. Discard all output on
+tags 1 through 7, including a failure after a good member. Tag 255
+rejects an invalid job or bound.
+
+K checks the fixed header, optional extra bytes, filename, comment
+and header checksum. It counts the output of each DEFLATE stream
+before reserving memory, then writes into a distinct suffix, checks
+CRC32 and the uncompressed length and starts a fresh history for the
+next member. The bit reader, Huffman tables, lengths, distances and
+stored blocks come from asset-bake. The streaming copy loop starts
+with zero history to match the pinned Rust decoder. K decides which
+failure occurred. The adapter renders the message and manages
+the physical allocation. The writer still uses Rust compression.

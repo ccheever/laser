@@ -1,0 +1,79 @@
+@export_abi
+pub fn and_slop(s:f64) -> f64:
+	if s>0.0 and (f64_to_bits(s)&0x7fffffffffffffff)<0x7ff0000000000000: return s
+	return 8.0
+
+@export_abi
+pub fn and_scroll(simultaneous,failure,block:bool) -> u32:
+	var bits:u32=0
+	if simultaneous: bits=1
+	if failure: bits=bits|2
+	if block: bits=bits|4
+	return bits
+
+@export_abi
+pub fn and_haptic(kind:u32) -> i32:
+	if kind==0: return 0
+	if kind==1: return 1
+	if kind==2: return 2
+	return 3
+
+@export_abi
+pub fn and_observe(t,now:f64,zeros:u32) -> f64:
+	if now!=now: return t
+	if t==0.0 and now==0.0 and f64_to_bits(t)!=f64_to_bits(now):
+		let side=as_u32(f64_to_bits(t)>>63)
+		return f64_from_bits(as_u64((zeros>>side)&1)<<63)
+	if t>now: return t
+	return now
+
+@export_abi
+pub fn and_idle(height,program,held,same:bool) -> bool:
+	return (not height or program) and not held and not same
+
+@export_abi
+pub fn and_sample(values:Slice[u64],mask:u32,program,settling,held:bool,edit dst:Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		var v:u64=0
+		if i==2 or i==4: v=0x3ff0000000000000
+		if (mask&(1<<i))!=0: v=values[i]
+		if i==5 and (not program or (mask&32)==0): v=0x7ff8000000000000
+		dst[i]=v
+	return settling or held
+
+// The session keeps opaque motion payloads behind ordered K slot ids.
+// Event 1 enqueues a haptic, 2 a commit. A detach compacts before
+// consuming the new events. A drain transfers the entire prefix.
+@export_abi
+pub fn and_events(edit nodes:Slice[u64],edit slots:Slice[u32],count,op:u32,node:u64,slot:u32) -> u32:
+	facets no_gc, fuel
+	if op==0: return 0
+	if op==1:
+		if count>=nodes.len or count>=slots.len: return 4294967295
+		nodes[count]=node
+		slots[count]=slot
+		return count+1
+	var n:u32=0
+	for i in 0..<count:
+		if nodes[i]==node: continue
+		nodes[n]=nodes[i]
+		slots[n]=slots[i]
+		n+=1
+	return n
+
+// Visit transform properties in Android seed order. Skip observations
+// already held by the engine. The last request installs the spring.
+@export_abi
+pub fn and_seed(start,observed:u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	while p<4:
+		if (observed&(1<<p))==0: return p
+		p+=1
+	return 4
+
+@export_abi
+pub fn and_seed_value(slot:u32) -> f64:
+	if slot==1 or slot==3: return 1.0
+	return 0.0

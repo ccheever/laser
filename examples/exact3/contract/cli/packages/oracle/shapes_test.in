@@ -1,0 +1,26 @@
+from "shapes.lsrk" import cli_declaration_shapes
+
+fn cli_shape_at(d: Slice[u64], id, i: u32) -> u32:
+	return as_u32(d[as_u32(d[d.len-5*(id+1)+2])+i])
+
+fn cli_shape_row(d: Slice[u64], id, kind, tag, len: u32) -> bool:
+	if as_u64(id)>=d[1]: return false
+	let slot=d.len-5*(id+1)
+	return d[slot]==as_u64(kind) and d[slot+1]==as_u64(tag) and d[slot+3]==as_u64(len)
+
+fn cli_shape_key(d: Slice[u64], b: Slice[u8], id: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if not cli_shape_row(d:, id:, kind: 0, tag: 0, len: text.len): return false
+	return b.eq_at(as_u32(d[d.len-5*(id+1)+2]),text)
+
+pub fn test_cli_shapes_capacity() -> bool:
+	facets fuel
+	var d: FixedArray[u64,256]=fixed_new()
+	var b: FixedArray[u8,100]=fixed_new()
+	let rows=d.as_mut_slice()
+	let buf=b.as_mut_slice()
+	if cli_declaration_shapes(src: b"0", span: 0, edit d: rows.take_mut(7), edit b: buf)!= -1: return false
+	if cli_declaration_shapes(src: b"{", span: 0, edit d: rows, edit b: buf)!= -2: return false
+	if cli_declaration_shapes(src: b"{}", span: 0, edit d: rows.take_mut(8), edit b: buf)!= -1: return false
+	if cli_declaration_shapes(src: b"{\"shapes\":0}", span: 0, edit d: rows, edit b: buf.take_mut(8))!= -1: return false
+	return cli_declaration_shapes(src: b"{\"shapes\":0}", span: 0, edit d: rows, edit b: buf)==1

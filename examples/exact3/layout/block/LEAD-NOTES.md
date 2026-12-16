@@ -139,3 +139,57 @@ Each group keeps its own ledger. The parent ledger remains exclusively
 geometry. A group taken by another writer in a subsequent merge stays
 with that writer. The group overlay is loaded only into scratch native
 workspaces after installation of the geometry adapters.
+
+## Update 6 inventory
+
+I checked all twelve group ledgers and the lane blockers at e851c1e5d.
+All groups are assigned to the lead and marked done. No group has a
+separate NOTES.md or BLOCKERS.md. The only existing partial entry is
+products' 278-line tests/paid_by_use.rs. Its GNU LLD option fails on
+Apple ld before a K call can run. There is no shared type to change
+that outcome.
+
+The ownership check exposed a gap in the previous complete claims for
+flow.rs and lib.rs. The K functions compute alignment, but the integrated
+Rust overlay still defines the Alignment callback table, holds a pointer
+in MeasuredBlockFrame and dispatches the block and positioned callbacks.
+I listed those two rows together in SEAMS.tsv for revalidation. Their
+2,434 lines are already counted in aggregate.csv. Clearing this seam
+must not add those lines again. The Rust reference and the recorder
+must retain the original table.
+
+### Frame
+
+For layout/block/src/lib.rs import LbAlignmentDispatch and
+lb_alignment_for from shared/alignment.lsrk. Factory reply word 3 carries
+the resulting tag. Install it directly, copy the tag returned in recycle
+word 1, and use factory 5 for with_block_alignment. Replace the two
+positioned table calls with flow::positioned passing that tag. Leave the
+reference workspace untouched.
+
+### Flow
+
+For layout/block/src/flow.rs import LbAlignmentDispatch and
+lb_alignment_slot from shared/alignment.lsrk. Replace the Alignment
+function-pointer table and the Option lookup in Child::new with a call
+to lb_flow_dispatch carrying the frame tag and the alignment row.
+Requests 1, 2 and 3 select block, positioned and offset. The K child
+turn already computes the offset directly. The new sibling is staged
+beside test.lsrk for import tests and joined before both groups for
+the native owner.
+
+### Adoption on 3214567e
+
+Both groups use [the published module](shared/alignment.lsrk). Position
+also includes it in its standalone replay because that replay imports
+flow alignment. The earlier recipe that required joining all edits was
+specific to older compilers. The owner still joins executable sources
+and the new sibling test imports the registration directly.
+
+The combined check at 25a52a3618 passed all twelve groups. The eleven
+focused flow tests made 1,754 dispatch calls. Five flow controls
+detected skipped or overwritten answers. [Flow evidence](flow/evidence.json)
+includes both new controls. The shared record passed all three K modes
+and both Wasm modes. The only ledger row still marked partial is the
+unrelated GNU link-map test. No row changed its formal status. Frame
+and flow together account for 2,434 existing lines.

@@ -1,4 +1,8 @@
+mod round5;
+mod round4;
+mod wrappers;
 mod generated;
+mod regressions;
 mod passes;
 mod audit;
 mod extra;
@@ -41,8 +45,23 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
     }
     println!("{op}:{}:{}", hex(&d.data), hex(&out));
 }
+// The vector suite exercises properties in a whole expanded file. Also
+// harvest the narrower public argument list for the adapter controls.
+fn property_doc(f: &contract_syntax::File, e: &contract_syntax::Expanded,
+                ps: &[contract_syntax::PropertyDecl]) -> Doc {
+    if std::env::args().nth(1).as_deref() == Some("--entry-docs") {
+        return Doc::properties(&e.root, &f.fns, ps);
+    }
+    let mut d = Doc::expanded(f, e);
+    d.add_properties(ps);
+    d
+}
 fn main() {
     match std::env::args().nth(1).as_deref(){
+        Some("--write-urls")=>return generated::urls(false),
+        Some("--compare-urls")=>return generated::urls(true),
+        Some("--scale")=>return round4::scale(),
+        Some("--spans")=>return generated::spans(),
         Some("--write-chords")=>return generated::run(false),
         Some("--compare-chords")=>return generated::run(true),
         _=>{},
@@ -271,8 +290,7 @@ fn main() {
                     },
                 ],
             };
-            let mut d = Doc::expanded(&f, &e);
-            d.add_properties(std::slice::from_ref(&p));
+            let d = property_doc(&f, &e, std::slice::from_ref(&p));
             emit(11, &d, ca::check_properties(&e.root, &f.fns, &[p]));
         }
     }
@@ -302,18 +320,7 @@ fn main() {
     .map(String::from)
     .chain((32u8..=126).flat_map(|c| [format!("{}", c as char), format!("Shift+{}", c as char)]))
     {
-        let (mods, codes) = ca::chord_codes(&chord);
-        let mut bytes = u32::try_from(mods.len()).unwrap().to_le_bytes().to_vec();
-        for m in mods {
-            let a = u32::try_from(m.as_ptr() as usize - chord.as_ptr() as usize).unwrap();
-            bytes.extend(a.to_le_bytes());
-            bytes.extend((a.checked_add(u32::try_from(m.len()).unwrap()).unwrap()).to_le_bytes())
-        }
-        for code in codes {
-            bytes.extend(code.as_bytes());
-            bytes.push(0)
-        }
-        println!("13:{}:{}", hex(&Doc::chord(&chord).data), hex(&bytes))
+        chord_case(&chord);
     }
     for src in [
         "component App\n  state flag = true\n  view\n    button \"go\" aria-keyshortcuts=(flag ? \"Meta+j\" : \"Alt+Tab\")\n",
@@ -365,6 +372,15 @@ fn main() {
             ca::check_all(&checked).err().unwrap_or_default(),
         )
     }
+    regressions::cases();
+    wrappers::members();
+    wrappers::scenarios();
+    round4::shown();
+    round4::sets();
+    round4::scope();
+    round5::cases();
+    suggestions::module_commands();
+    round5::cycles();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";
@@ -385,4 +401,19 @@ fn feeds() -> Vec<String> {
   view:
     text \"ok\"
 ")).into()
+}
+
+fn chord_case(chord:&str) {
+    let (mods, codes) = ca::chord_codes(chord);
+    let mut bytes = u32::try_from(mods.len()).unwrap().to_le_bytes().to_vec();
+    for m in mods {
+        let a = u32::try_from(m.as_ptr() as usize - chord.as_ptr() as usize).unwrap();
+        bytes.extend(a.to_le_bytes());
+        bytes.extend((a.checked_add(u32::try_from(m.len()).unwrap()).unwrap()).to_le_bytes())
+    }
+    for code in codes {
+        bytes.extend(code.as_bytes());
+        bytes.push(0)
+    }
+    println!("13:{}:{}", hex(&Doc::chord(chord).data), hex(&bytes))
 }

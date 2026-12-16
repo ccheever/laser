@@ -8,7 +8,6 @@ use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState,
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
-use std::collections::BTreeMap;
 
 pub const PACKAGE_ID: &str = "@exact/notifications";
 
@@ -115,7 +114,7 @@ pub const COOPERATIVE_HOOKS: &[CooperativeDelegateHook] = &[
 pub struct NotificationsReducer;
 mod k;
 mod store;
-use store::{bytes, Indexed, Stream};
+use store::{bytes, Stream, Table};
 fn json_bytes(x: &impl Serialize) -> Vec<u8> {
     serde_json::to_vec(x).unwrap()
 }
@@ -146,9 +145,10 @@ fn check(
 }
 pub struct NotificationCenterCore {
     destroyed: bool,
-    channels: Indexed<ChannelConfig>,
-    delivered: Indexed<LocalNotification>,
-    subscription: Indexed<PushSubscription>,
+    channels: Table,
+    channel_view: Option<ChannelConfig>,
+    delivered: Table,
+    subscription: Table,
     actions: Stream,
     wakes: Stream,
 }
@@ -157,6 +157,7 @@ impl Default for NotificationCenterCore {
         let mut c = Self {
             destroyed: false,
             channels: Default::default(),
+            channel_view: None,
             delivered: Default::default(),
             subscription: Default::default(),
             actions: Default::default(),
@@ -184,7 +185,8 @@ impl NotificationCenterCore {
             sound,
             custom_hatches_applied: apply_hatch,
         };
-        Ok(self.channels.put(id.as_bytes(), c))
+        self.channels.edit(0, id.as_bytes(), &[]);
+        Ok(self.channel_view.insert(c))
     }
     pub fn schedule_local(&mut self, n: LocalNotification) -> Result<(), NotificationError> {
         let (kind, x, y) = match n.trigger {
@@ -201,9 +203,11 @@ impl NotificationCenterCore {
             &n.channel_id,
             x,
             y,
-            self.channels.get(n.channel_id.as_bytes()).is_some(),
+            self.channels
+                .call(2, n.channel_id.as_bytes(), &[])
+                .is_some(),
         )?;
-        self.delivered.put(n.id.clone().as_bytes(), n);
+        self.delivered.edit(0, n.id.as_bytes(), &[]);
         Ok(())
     }
     pub fn delivered_ids(&self) -> Vec<String> {
@@ -214,7 +218,7 @@ impl NotificationCenterCore {
             .collect()
     }
     pub fn clear_delivered(&mut self, id: &str) -> bool {
-        self.delivered.remove(id.as_bytes()).is_some()
+        self.delivered.edit(1, id.as_bytes(), &[])
     }
     pub fn subscribe_push(
         &mut self,
@@ -236,7 +240,8 @@ impl NotificationCenterCore {
             apns_environment,
             vapid_public_key,
         };
-        Ok(self.subscription.put(&[], sub).clone())
+        self.subscription.edit(0, &[], &[]);
+        Ok(sub)
     }
     pub fn unsubscribe_push(&mut self) -> Result<(), NotificationError> {
         check(
@@ -246,7 +251,7 @@ impl NotificationCenterCore {
             "",
             0,
             0,
-            self.subscription.remove(&[]).is_some(),
+            self.subscription.edit(1, &[], &[]),
         )
     }
     pub fn handle_tap_or_action(
@@ -254,60 +259,48 @@ impl NotificationCenterCore {
         event: NotificationActionEvent,
     ) -> Result<(), NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
-        self.actions.push(action_stream_item(&event));
+        self.actions.push(
+            false,
+            &event.notification_id,
+            &event.action_id,
+            event.foreground,
+            event.navigate.as_deref(),
+            &json_bytes(&event.data),
+        );
         Ok(())
     }
     pub fn receive_remote_push(&mut self, p: RemotePushPayload) -> Result<bool, NotificationError> {
         check(0, self.destroyed, "", "", 0, 0, false)?;
         let route = k::nt_transition(1, p.content_available, false).unwrap();
         if route == 1 {
-            let keys = bytes(|d| k::nt_layout(1, d).unwrap());
-            let data = [
-                Json::from(p.id),
-                Json::from(p.content_available),
-                Json::from(p.title),
-                Json::from(p.navigate),
-                p.data,
-            ];
-            self.wakes.push(Json::Object(
-                store::fields(&keys)
-                    .map(|s| std::str::from_utf8(s).unwrap().to_string())
-                    .zip(data)
-                    .collect(),
-            ));
+            self.wakes.push_wake(p);
         } else {
-            let local = LocalNotification {
-                id: p.id,
-                channel_id: "default".into(),
-                title: p.title.unwrap_or_default(),
-                body: String::new(),
-                trigger: LocalTrigger::Immediate,
-                attachment_uri: None,
-                data: p.data,
-            };
-            self.delivered.put(local.id.clone().as_bytes(), local);
+            self.delivered.edit(0, p.id.as_bytes(), &[]);
         }
         Ok(route == 1)
     }
     pub fn drain_actions(&mut self) -> Vec<Json> {
-        self.actions.drain()
+        self.actions.drain_actions()
     }
     pub fn drain_silent_wakes(&mut self) -> Vec<Json> {
-        self.wakes.drain()
+        self.wakes.drain_wakes()
     }
     pub fn destroy(&mut self) {
         let mask = k::nt_transition(3, false, false).unwrap();
         self.destroyed = mask & 16 != 0;
         if mask & 32 != 0 {
-            self.subscription.clear();
+            self.subscription.edit(8, &[], &[]);
             self.actions.close();
             self.wakes.close();
         }
     }
 }
 pub fn action_stream_item(e: &NotificationActionEvent) -> Json {
+    Json::String(String::from_utf8(action_bytes(e)).unwrap())
+}
+fn action_bytes(e: &NotificationActionEvent) -> Vec<u8> {
     let data = json_bytes(&e.data);
-    let result = bytes(|d| {
+    bytes(|d| {
         k::nt_action(
             e.notification_id.as_bytes(),
             e.action_id.as_bytes(),
@@ -318,8 +311,7 @@ pub fn action_stream_item(e: &NotificationActionEvent) -> Json {
             d,
         )
         .unwrap()
-    });
-    Json::String(String::from_utf8(result).unwrap())
+    })
 }
 pub fn schema() -> ModuleSchema {
     serde_json::from_slice(&bytes(|d| k::nt_schema(d).unwrap())).unwrap()

@@ -16,17 +16,19 @@ def link_contracts(source):
     return source.replace(old,old+"\n\trequires b!=0 and (p==52 or p==23)")
 
 
-def assemble():
+def assemble(*, windows=True):
     tables = here / "vendor/tables"
     units = ("gen_lb", "gen_bidi", "gen_grapheme", "gen_script",
              "trie", "lb", "bidi", "grapheme", "script")
-    paths = [here / "vendor/base/003/text.lsrk",
-             here / "vendor/base/005/libm/integral.lsrk",
-             here / "vendor/base/005/libm/remainder.lsrk",
+    paths = [here / "vendor/base/007/text.lsrk",
+             here / "vendor/base/007/libm/integral.lsrk",
+             here / "vendor/base/007/libm/remainder.lsrk",
              here / "vendor/layout/unit/types.lsrk", here / "vendor/layout/unit/lib.lsrk",
              *(tables / (name+".lsrk") for name in units),
              here / "shared.lsrk", here / "core/work.lsrk", here / "core/pages.lsrk",
              here / "core/grapheme.lsrk", here / "core/linebreak.lsrk"]
+    if windows:
+        paths.append(here / "core/windows.lsrk")
     source = "\n".join(re.sub('^from "shared.lsrk" import .*$', '', p.read_text(), flags=re.M)
                        for p in paths)
     source = link_contracts(source)
@@ -44,7 +46,7 @@ if __name__ == "__main__":
 def integrated():
     """Use the same portable flow functions at the Rust ABI and in the joint build."""
     from groups import fragment, members, sections
-    source = assemble()
+    source = assemble() + "\n" + fragment(here / "shared/flow.lsrk") + "\n"
     source += "\n".join(fragment(p) for g in ["flow", *sections()] for p in members(g))
     (scratch / "engine.lsrk").write_text(source)
     return source

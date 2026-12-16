@@ -1,0 +1,356 @@
+// The graph remains the owner of publication. Offer the K writer a
+// synchronous snapshot of root and parameter scalars. Other entries carry tag 2.
+#[cfg(not(exact_core_no_std))]
+pub(super) fn scalar_action(
+    plan: &super::Plan,
+    state: &super::State,
+    id: super::ActionsId,
+    params: &[super::Value],
+    writes: &mut Vec<(super::SlotsId, super::Value)>,
+) -> bool {
+    use super::{SlotsId, Value};
+    let action = &plan.actions[id.0 as usize];
+    fn project(value: &Value) -> (u8,u64) {
+        match value {
+            Value::Number(n) => (0,n.to_bits()),
+            Value::Bool(v) => (1,u64::from(*v)),
+            _ => (2,0),
+        }
+    }
+    let mut tags = [0u8;768];
+    let mut initial = [0u64; 256];
+    let mut args = [0u64; 512];
+    let n = plan.slots.len();
+    if n == 0 || n > initial.len() || params.len() + action.writes.len as usize > args.len() {
+        return false;
+    }
+    for (i, bits) in initial[..n].iter_mut().enumerate() {
+        let slot = &state.graph.slots[i];
+        (tags[i], *bits) = if slot.cell.is_none() { (2,0) } else { project(&slot.value) };
+    }
+    if !state.pending_direct_slots.is_empty() {
+        let port = state.session_port.as_ref().unwrap();
+        if !port.overrides(state, n, true, |i, value| {
+            if state.graph.slots[i].cell.is_none() { return false; }
+            (tags[i], initial[i]) = project(value);
+            true
+        }) { return false; }
+    }
+    for (i, value) in params.iter().enumerate() {
+        (tags[n+i], args[i]) = project(value);
+    }
+    let used = params.len() + action.writes.len as usize;
+    state.session_port.as_ref().unwrap().declaration_page(id, &mut args[params.len()..used]);
+    let mut msg = [
+        id.0.into(),
+        plan.actions.len() as u64,
+        action.params.len.into(),
+        params.len() as u64,
+    ];
+    let mut stores = [0u64; 768];
+    let tags = &tags[..n+params.len()];
+    let mixed = tags.iter().any(|&tag| tag != 0);
+    let status = if mixed {
+        native::ffi::cp_session_scalars(plan.code(action.body), tags, &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    } else {
+        native::ffi::cp_session_intents(plan.code(action.body), &initial[..n],
+                                       &args[..used], &mut msg, &mut stores)
+    }.unwrap();
+    if status != 0 {
+        return false;
+    }
+    let port = state.session_port.as_ref().unwrap();
+    for row in stores[..msg[0] as usize * 3].chunks_exact(3) {
+        let slot = SlotsId(row[0] as u32);
+        let value = match row[0] >> 32 {
+            0 => Value::Number(f64::from_bits(row[1])),
+            1 => Value::Bool(row[1] != 0),
+            t => panic!("scalar tag {t}"),
+        };
+        writes.push((slot, value));
+        port.store_pc(slot, row[2]);
+    }
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        if mixed {
+            std::eprintln!("K scalar {} stores {:?}", id.0, &stores[..msg[0] as usize * 3]);
+        } else {
+            std::eprintln!("K action {} stores {}", id.0, msg[0]);
+        }
+    }
+    true
+}
+
+// K retains primitives and bounded plan values. It controls the position and lifetime
+// of each loan in the public view.
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value)
+        -> (usize, core::cell::OnceCell<super::Value>) {
+        use super::Value;
+        let (kind, bits) = match value {
+            Value::Number(x) => (1, x.to_bits()),
+            Value::Bool(v) => (2, u64::from(*v)),
+            Value::Unit => (3, 0),
+            Value::Option(None) => (4, 0),
+            _ => (0, 0),
+        };
+        let mut msg = [0; 10];
+        msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
+        let mut bytes=65536;
+        let mut pooled=false;
+        if kind==0 && fits_loan(value, &mut bytes, 32) {
+            let code=self.0.borrow_mut().send(0,118,&value.to_bytes(),&[],&mut msg).unwrap();
+            match code {
+                0=>pooled=true,
+                12=>(), // The persisted plan format refuses nonfinite children.
+                _=>panic!("pending payload status {code}"),
+            }
+        }
+        if !pooled {
+            msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
+            assert_eq!(self.call(116, &mut msg), 0);
+        }
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
+        }
+        let view = core::cell::OnceCell::new();
+        if kind==0 && !pooled { let _ = view.set(value.clone()); }
+        (msg[0] as usize, view)
+    }
+
+    fn pending_payload(&self, id: u32, borrow: bool) -> super::Value {
+        let mut words=vec![0u64;10];
+        loop {
+            words[0]=id.into();
+            assert_eq!(self.0.borrow_mut().send(0,119,&[],&[],&mut words).unwrap(),0);
+            let len=words[0] as usize;
+            assert!(len>0 && len<=65536);
+            if len>(words.len()-1)*8 {
+                words.resize(1+len.div_ceil(8),0);
+                continue;
+            }
+            let bytes=words[1..].iter().flat_map(|x|x.to_le_bytes()).take(len).collect::<Vec<_>>();
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                let purpose=if borrow {"borrowed"} else {"payload"};
+                std::eprintln!("K {purpose} {id} {bytes:?}");
+            }
+            return super::Value::from_bytes(&bytes).unwrap();
+        }
+    }
+
+    // Only exceptional loans use the borrowed view here. K
+    // returns primitives with their exact bits, including signed zero.
+    pub(super) fn prepend_direct(
+        &self, view: &[core::cell::OnceCell<super::Value>], writes: &mut Vec<(super::SlotsId, super::Value)>,
+    ) {
+        use super::{SlotsId, Value};
+        if view.is_empty() { return; }
+        let mut words = vec![0; 1 + view.len()*2];
+        assert_eq!(self.0.borrow_mut().send(0, 117, &[], &[], &mut words).unwrap(), 0);
+        assert_eq!(words[0], view.len() as u64);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K prefix {words:?}");
+        }
+        let mut merged = Vec::with_capacity(view.len() + writes.len());
+        for (i, row) in words[1..].chunks_exact(2).enumerate() {
+            let v = match row[0]>>32 {
+                0 => view[i].get().unwrap().clone(),
+                1 => Value::Number(f64::from_bits(row[1])),
+                2 => Value::Bool(row[1] != 0),
+                3 => Value::Unit,
+                4 => Value::Option(None),
+                5 => self.pending_payload(row[0] as u32, false),
+                _ => unreachable!(),
+            };
+            merged.push((SlotsId(row[0] as u32), v));
+        }
+        merged.append(writes);
+        *writes = merged;
+    }
+
+    pub(super) fn direct<'a>(
+        &self,
+        id: super::SlotsId,
+        values: &'a [core::cell::OnceCell<super::Value>],
+    ) -> Option<&'a super::Value> {
+        let mut msg = [0; 10];
+        msg[0] = id.0.into();
+        assert_eq!(self.call(31, &mut msg), 0);
+        if msg[0] == 0 {
+            return None;
+        }
+        use super::Value;
+        let view=&values[msg[2] as usize];
+        Some(view.get_or_init(|| match msg[3] {
+            1 => Value::Number(f64::from_bits(msg[1])),
+            2 => Value::Bool(msg[1] != 0),
+            3 => Value::Unit,
+            4 => Value::Option(None),
+            5 => self.pending_payload(id.0, true),
+            _ => unreachable!("missing exceptional loan"),
+        }))
+    }
+}
+
+impl Port {
+    fn overrides(
+        &self, state: &super::State, size: usize, strict: bool,
+        mut load: impl FnMut(usize, &super::Value) -> bool,
+    ) -> bool {
+        let mut next = 0;
+        loop {
+            let mut msg = [0; 10];
+            msg[..3].copy_from_slice(&[next, size as u64, strict as u64]);
+            if self.call(94, &mut msg) != 0 { return false; }
+            let rows = &msg[2..2 + msg[1] as usize];
+            if !strict && std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K snapshot {} {} {:?}", next, msg[0], rows);
+            }
+            for &row in rows {
+                let id = (row >> 32) as u32;
+                let value = self.direct(super::SlotsId(id), &state.pending_direct_slots).unwrap();
+                assert!(core::ptr::eq(value, state.pending_direct_slots[row as u32 as usize].get().unwrap()));
+                if !load(id as usize, value) { return false; }
+            }
+            if msg[0] == u64::MAX { return true; }
+            assert!(msg[0] > next);
+            next = msg[0];
+        }
+    }
+
+    pub(super) fn marked_snapshot(&self, state: &super::State, values: &mut [super::Value]) {
+        assert!(self.overrides(state, values.len(), false, |i, value| {
+            values[i] = value.clone();
+            true
+        }));
+    }
+}
+
+// Limit the loan before materializing any canonical bytes. Large
+// collections and deep payloads stay on the generic evaluator path.
+fn fits_loan(v:&super::Value, left:&mut usize, depth:u32) -> bool {
+    use super::Value;
+    let n=match v {
+        Value::Unit|Value::Option(_)=>1,
+        Value::Bool(_)=>2,
+        Value::Number(_)=>9,
+        Value::List(_)|Value::Record(_)=>5,
+        _=>5+v.text_len(),
+    };
+    if depth==0 || n>*left {return false;}
+    *left-=n;
+    match v {
+        Value::Option(Some(inner))=>fits_loan(inner,left,depth-1),
+        Value::List(items)|Value::Record(items)=>items.len()<=*left && items.iter().all(|v|fits_loan(v,left,depth-1)),
+        _=>true,
+    }
+}
+
+pub(super) fn value_action(
+    plan:&super::Plan, state:&super::State, id:super::ActionsId,
+    params:&[super::Value], writes:&mut Vec<(super::SlotsId,super::Value)>,
+    commands:&mut Vec<(String, Vec<super::Value>)>,
+) -> bool {
+    use super::{SlotsId,Value};
+    let row=&plan.actions[id.0 as usize];
+    let code=plan.code(row.body);
+    let mut keys=[0u64;320];
+    let mut used=row.writes.len as usize;
+    if used>256 {return false;}
+    state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
+    let mut input=Vec::new();
+    let mut stores=[0;768];
+    let mut output=[0;2310];
+    let mut left=2304;
+    let mut sources:[Option<&Value>;32]=[None;32];
+    for attempt in 0..=32 {
+        let mut msg=[0;262];
+        msg[..6].copy_from_slice(&[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
+                     params.len() as u64,plan.slots.len() as u64,row.writes.len as u64]);
+        let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut output).unwrap();
+        if status==15 && attempt<32 {
+            let key=msg[0];
+            let index=key as u32;
+            let literal;
+            if key>>32==35 {
+                keys[used]=key;
+                keys[used+1]=plan.strings.len() as u64;
+                used+=2;
+                continue;
+            }
+            if key>>32==13 {
+                let Some(ty)=plan.types.get(index as usize) else {return false};
+                keys[used]=key;
+                keys[used+1]=ty.fields.len.into();
+                used+=2;
+                continue;
+            }
+            let v=match key>>32 {
+                2=>{
+                    let Some(text)=plan.strings.get(index as usize) else {return false};
+                    if text.len()>left {return false;}
+                    literal=Value::str(text);
+                    &literal
+                }
+                6=>{
+                    let Some(slot)=state.graph.slots.get(index as usize) else {return false};
+                    if slot.cell.is_none() {return false;}
+                    let v=state.session_port.as_ref().unwrap()
+                        .direct(SlotsId(index),&state.pending_direct_slots).unwrap_or(&slot.value);
+                    sources[attempt]=Some(v);
+                    v
+                }
+                9=>{
+                    let Some(param)=params.get(index as usize) else {return false};
+                    sources[attempt]=Some(param);
+                    param
+                }
+                _=>return false,
+            };
+            if !fits_loan(v,&mut left,32) {return false;}
+            input.extend(v.to_bytes());
+            keys[used]=key;
+            keys[used+1]=input.len() as u64;
+            used+=2;
+            continue;
+        }
+        if status!=0 {return false;}
+        let port=state.session_port.as_ref().unwrap();
+        let mut begin=0;
+        let mut staged=Vec::new();
+        let mut emitted=Vec::new();
+        for (i,entry) in stores[..3*msg[0] as usize].chunks_exact(3).enumerate() {
+            let end=entry[1] as usize;
+            let origin=msg[6+i];
+            let original=origin.checked_sub(1).and_then(|i|sources[i as usize]);
+            let value=if let Some(source)=original {
+                // Keep the original Rc children and their row identities.
+                source.clone()
+            } else {
+                let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
+                value
+            };
+            if entry[0]>>63!=0 {
+                let name=(entry[0]>>16) as u32;
+                let Value::List(items)=value else {return false;};
+                assert_eq!(items.len(),entry[0] as u16 as usize);
+                emitted.push((plan.strings[name as usize].to_string(),items.iter().cloned().collect()));
+            } else {
+                staged.push((SlotsId(entry[0] as u32),value,entry[2]));
+            }
+            begin=end;
+        }
+        assert_eq!(begin,msg[1] as usize);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K value {} {attempt} {} {:?}",id.0,msg[0],&output[..begin]);
+        }
+        commands.extend(emitted);
+        for (slot,value,pc) in staged {
+            writes.push((slot,value));
+            port.store_pc(slot,pc);
+        }
+        return true;
+    }
+    false
+}

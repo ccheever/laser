@@ -1,0 +1,114 @@
+from "proxy.lsrk" import P3ProxyRow, p3_proxy_create, p3_proxy_store, p3_proxy_find, p3_proxy_bound, p3_proxy_material, p3_proxy_rolling
+
+fn proxy(key, root: u64) -> P3ProxyRow:
+	return P3ProxyRow(key:, root:, present: 1, on: 8, touches: 16, friction: 0.25, restitution: 0.75, rolling: 0.5, core_reach: 4.0, lo_x: -1.0, lo_y: -2.0, lo_z: -3.0, hi_x: 1.0, hi_y: 2.0, hi_z: 3.0)
+
+pub fn test_proxy_slots() -> bool:
+	facets fuel
+	var rows: Arena[P3ProxyRow]=arena_new(0)
+	var a=proxy(key: 3, root: 9)
+	var b=proxy(key: 4294967299, root: 9)
+	if not p3_proxy_store(edit rows:, loan: a): return false
+	if not p3_proxy_store(edit rows:, loan: b): return false
+	if rows.len!=2 or p3_proxy_find(rows:, key: 3)!=0: return false
+	if p3_proxy_find(rows:, key: b.key)!=1 or p3_proxy_find(rows:, key: 9)!=2: return false
+	let first=rows.at(0)
+	if first.on!=8 or first.touches!=16 or first.present!=1: return false
+	b.present=0
+	if not p3_proxy_store(edit rows:, loan: b): return false
+	let second=rows.at(1)
+	if second.on!=0 or second.touches!=0 or second.present!=0 or second.key!=b.key: return false
+	return rows.len==2 and first.key==3 and second.root==9
+
+pub fn test_proxy_rebind() -> bool:
+	facets fuel
+	var rows: Arena[P3ProxyRow]=arena_new(0)
+	let old=proxy(key: 5, root: 8)
+	if not p3_proxy_store(edit rows:, loan: old): return false
+	var next=proxy(key: 4294967301, root: 8)
+	next.lo_x= -4.0
+	if p3_proxy_bound(edit rows:, slot: 0, prediction: next): return false
+	next.key=5
+	next.root=4294967304
+	if p3_proxy_bound(edit rows:, slot: 0, prediction: next): return false
+	let kept=rows.at(0)
+	if kept.lo_x!= -1.0: return false
+	next.root=8
+	next.friction=1.0
+	next.restitution=0.0
+	next.rolling=0.0
+	next.core_reach=2.0
+	next.on=7
+	next.touches=3
+	next.lo_y= -5.0
+	next.lo_z= -6.0
+	next.hi_x=7.0
+	next.hi_y=8.0
+	next.hi_z=9.0
+	if not p3_proxy_bound(edit rows:, slot: 0, prediction: next): return false
+	let row=rows.at(0)
+	if row.lo_x!= -4.0 or row.lo_y!= -5.0 or row.lo_z!= -6.0: return false
+	if row.hi_x!=7.0 or row.hi_y!=8.0 or row.hi_z!=9.0: return false
+	if row.friction!=0.25 or row.restitution!=0.75 or row.rolling!=0.5 or row.core_reach!=4.0: return false
+	return row.key==5 and row.root==8 and row.on==8 and row.touches==16
+
+pub fn test_proxy_validation() -> bool:
+	let inf=f32_from_bits(0x7f800000)
+	let tiny=f32_from_bits(1)
+	let nan=f32_from_bits(0x7fc00001)
+	let minus=f32_from_bits(0x80000000)
+	if p3_proxy_material(friction: minus, restitution: minus)!=0: return false
+	if p3_proxy_material(friction: 0.0, restitution: 1.0)!=0: return false
+	if p3_proxy_material(friction: f32_from_bits(0x7f7fffff), restitution: tiny)!=0: return false
+	if p3_proxy_material(friction: -tiny, restitution: 0.0)!=2: return false
+	if p3_proxy_material(friction: inf, restitution: nan)!=1: return false
+	if p3_proxy_material(friction: -inf, restitution: 0.0)!=1: return false
+	if p3_proxy_material(friction: nan, restitution: 1.0)!=1: return false
+	if p3_proxy_material(friction: tiny, restitution: nan)!=2: return false
+	if p3_proxy_material(friction: 0.0, restitution: -tiny)!=2: return false
+	if p3_proxy_material(friction: tiny, restitution: f32_from_bits(0x3f800001))!=2: return false
+	if p3_proxy_rolling(present: false, arm: minus)!=0: return false
+	if p3_proxy_rolling(present: false, arm: tiny)!=3: return false
+	if p3_proxy_rolling(present: false, arm: nan)!=3: return false
+	if p3_proxy_rolling(present: true, arm: inf)!=1: return false
+	if p3_proxy_rolling(present: true, arm: -tiny)!=4: return false
+	if p3_proxy_rolling(present: true, arm: tiny)!=0: return false
+	return p3_proxy_rolling(present: true, arm: 0.0)==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_proxy_slots(): return 1
+	if not test_proxy_rebind(): return 2
+	if not test_proxy_validation(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_presence(code: u32) -> u32:
+	var loan=proxy(key: 3, root: 5)
+	loan.present=code
+	return p3_proxy_create(loan:).on
+
+@export_abi
+pub fn p3_guard_insert(code: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ProxyRow]=arena_new(0)
+	var loan=proxy(key: 3, root: 5)
+	loan.present=code
+	if p3_proxy_store(edit rows:, loan:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_bound(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ProxyRow]=arena_new(0)
+	let loan=proxy(key: 3, root: 5)
+	if not p3_proxy_store(edit rows:, loan:): return 0
+	if p3_proxy_bound(edit rows:, slot:, prediction: loan): return 1
+	return 2
+
+// Preserve the payload bit at the ABI boundary. A constant NaN can be
+// canonicalized while compiling the direct K tests.
+@export_abi
+pub fn p3_material_bits(bits: u32) -> u32:
+	return p3_proxy_material(friction: f32_from_bits(bits), restitution: 1.0)

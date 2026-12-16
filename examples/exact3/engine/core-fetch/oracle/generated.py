@@ -31,7 +31,14 @@ def trace_bindings(work, root):
         dst=root/rel
         dst.parent.mkdir(exist_ok=True)
         def record(match):
-            return match[0]+'\n    eprintln!("returned '+match[1]+'");'
+            # While the driver checks the entry named by CORRUPT_ENTRY, flip
+            # every output word and byte K wrote and negate a boolean result.
+            # An adapter that does not use K's answer cannot see the change.
+            params,ret=re.match(r'pub fn fetch_\w+\((.*)\) -> Result<(\w+), LaserError>',match[0]).groups()
+            outs=re.findall(r'(\w+): &mut \[(?:u8|u32|u64)\]',params)
+            flips=''.join(f' for x in {o}.iter_mut() {{ *x ^= 1; }}' for o in outs)
+            if ret=='bool': flips+=' out_ret = !out_ret;'
+            return match[0]+'\n    eprintln!("returned '+match[1]+'");\n    if crate::corrupting() {'+flips+' }'
         code=re.sub(r'(?ms)^pub fn (fetch_\w+)\([^\n]*\n[^}]*?let st = unsafe .*?LaserError::from_status\(st\)\?;',record,src)
         assert code!=src,rel
         dst.write_text(code)
@@ -63,9 +70,9 @@ def traced_calls(exe, count):
     return {name:sorted(items) for name,items in calls.items()}
 
 
-def driver(libs, work, tree, faults):
-    src=Path('oracle/generated.rs').resolve()
-    exe=work/('bypass' if faults else 'generated')
+def driver(libs, work, tree, faults, program="generated"):
+    src=Path('oracle/'+program+'.rs').resolve()
+    exe=work/('bypass' if faults else program)
     if faults:
         root=work/'bypass-src'
         root.mkdir(exist_ok=True)
@@ -111,4 +118,43 @@ def compare(libs,work,tree):
         p=subprocess.run([bad,'32'],env=dict(os.environ,SKIP_ENTRY=name),capture_output=True,text=True)
         assert p.returncode==2 and 'DIFFERENCE' in p.stderr,(name,p.stderr)
     print(len(skips),'adapter bypasses rejected')
-    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls)
+    # K's answer is used: corrupting what K returned while one entry is
+    # checked must change that entry's answer or stop the driver.
+    used={}
+    for name in calls:
+        p=subprocess.run([bad,'32'],env=dict(os.environ,CORRUPT_ENTRY=name),capture_output=True,text=True,timeout=900)
+        assert p.returncode!=0,(name,'K output corrupted and the answer did not change')
+        lines=[x for x in p.stderr.splitlines() if x.startswith('DIFFERENCE')]
+        if lines: assert lines[0].split()[1]==name,(name,lines[0][:200])
+        used[name]='difference' if lines else 'stopped'
+    print(len(used),'entries changed when their K output was corrupted')
+    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls,corrupted_k_output=used)
+
+
+def audited(libs,work,tree):
+    """Replay the audit inputs, then a million grammar inputs per entry."""
+    exe=driver(libs,work,tree,False,'regressions')
+    p=subprocess.run([exe],capture_output=True,text=True)
+    if p.returncode:
+        print(p.stdout,p.stderr[-4000:])
+        p.check_returncode()
+    replayed=int(p.stdout)
+    print(replayed,'audit inputs matched Rust')
+    exe=driver(libs,work,tree,False,'grammar')
+    n=1_000_000
+    p=subprocess.run([exe,str(n)],capture_output=True,text=True)
+    if p.returncode:
+        print(p.stdout,p.stderr[-4000:])
+        p.check_returncode()
+    assert int(p.stdout)==n
+    classes={}
+    for line in p.stderr.splitlines():
+        count,name=line.split(None,1)
+        classes[name]=int(count)
+    entries=sorted({k.split()[0] for k in classes})
+    assert entries==['graphql','link','normalize','request'],entries
+    for entry in entries:
+        assert sum(v for k,v in classes.items() if k.split()[0]==entry)==n,entry
+    print(n,'grammar inputs per entry matched Rust for',', '.join(entries))
+    return dict(command='oracle/generated.py audited via ./check.sh',regressions=replayed,
+        grammar=dict(seed='0x2545f4914f6cdd1d',per_entry=n,entries=entries,outcomes=classes))

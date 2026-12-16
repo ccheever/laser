@@ -1,0 +1,32 @@
+from "inspect.lsrk" import Inspection, inspect_begin, inspect_next
+@export_abi
+pub fn test_fh_inspect() -> bool:
+	var s=inspect_begin(tag: 0)
+	if s.op!=1 or s.tag!=0 or s.error!=0 or s.seen!=0: return false
+	if inspect_next(edit s:,error: 3,row: false,more: false)!=0 or s.error!=3: return false
+	s=inspect_begin(tag: 0)
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=2 or inspect_next(edit s:,error: 3,row: true,more: true)!=5: return false
+	if inspect_next(edit s:,error: 7,row: false,more: false)!=0 or s.error!=7: return false
+	s=inspect_begin(tag: 1)
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=3: return false
+	s=inspect_begin(tag: 2)
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=4 or inspect_next(edit s:,error: 0,row: true,more: true)!=4: return false
+	if inspect_next(edit s:,error: 0,row: true,more: false)!=5 or s.seen!=2: return false
+	if inspect_next(edit s:,error: 0,row: true,more: true)!=0 or s.op!=0: return false
+	return inspect_next(edit s:,error: 2,row: true,more: true)==0 and s.error==0
+
+@export_abi
+pub fn refuse_fh_inspect(i: u32) -> bool:
+	let v=inspect_begin(tag: 3+i)
+	return v.op==1
+
+@export_abi
+pub fn test_fh_inspect_settlement() -> bool:
+	var s=inspect_begin(tag: 2)
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=4: return false
+	if inspect_next(edit s:,error: 0,row: false,more: true)!=5 or s.seen!=0: return false
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=0: return false
+	s=inspect_begin(tag: 2)
+	if inspect_next(edit s:,error: 0,row: false,more: false)!=4: return false
+	if inspect_next(edit s:,error: 9,row: true,more: true)!=5 or s.seen!=0: return false
+	return inspect_next(edit s:,error: 0,row: false,more: false)==0 and s.error==9

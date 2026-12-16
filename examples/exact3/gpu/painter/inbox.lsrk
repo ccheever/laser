@@ -1,0 +1,39 @@
+from "payload.lsrk" import gp_Inbox, gp_Message
+
+@export_abi
+pub fn gp_forget(edit q: gp_Inbox) -> bool:
+	q=gp_Inbox(head: 0,count: 0,size: 0)
+	return true
+
+// K selects and publishes the row. Return the destination slot only once
+// the payload is complete. A short loan leaves the live queue untouched.
+@export_abi
+pub fn gp_enqueue(edit q: gp_Inbox,edit rows: Slice[gp_Message],input: gp_Message,edit bytes: Slice[u8],data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if q.count>=rows.len or q.head>q.count: return 4294967295
+	let at=q.size
+	if at>bytes.len or data.len>bytes.len-at: return 4294967295
+	let index=q.count
+	var row=input
+	row.start=at
+	row.size=data.len
+	for i in 0..<data.len:
+		bytes[at+i]=data[i]
+	rows[index]=row
+	q.size=at+data.len
+	q.count=index+1
+	return index
+
+// Hand the caller one owned range at a time. The last delivery makes
+// both slabs reusable. No storage moves during iteration.
+@export_abi
+pub fn gp_dequeue(edit q: gp_Inbox,rows: Slice[gp_Message],edit row: gp_Message) -> bool:
+	let head=q.head
+	let total=q.size
+	if head>=q.count or q.count>rows.len: return false
+	let next=rows[head]
+	if next.start>total or next.size>total-next.start: return false
+	row=next
+	q.head=head+1
+	if q.head==q.count: return gp_forget(edit q:)
+	return true

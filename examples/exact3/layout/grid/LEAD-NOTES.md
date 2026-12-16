@@ -1,8 +1,9 @@
 # Grid integration
 
-The initial published assignments apply. Geometry, place, lanes and support belong to
-the lead. Tracks and sizing have handed off their work. Position remains its
-own group. See PLAN.md for the shared layout and call conventions.
+The [fixed assignments](GROUPS.tsv) cover all 22 paths. All groups
+have published their implementations. Tracks and sizing should see
+the [overflow and unwind findings](#independent-overflow-settings-at-03cc742837)
+below. Keep the current [layout and call conventions](PLAN.md).
 
 Each group should put a file named `SOURCES` beside its check.sh. List
 production K paths relative to your directory in dependency order, one per
@@ -542,3 +543,387 @@ are unchanged. The lead refreshed the grid base dependency to snapshot
 together. The selected UTF-8 and integer code has the same bytes as
 before. The geometry, tracks and sizing groups still use the pinned
 layout lengths graph described above.
+
+## Compiler 91ed8193
+
+No group requested a schema change. The unchanged 30 public records
+passed all 198 field reads with Update 5. The read-only import recipe
+and the joins in [the plan](PLAN.md) still apply. The native signed
+slice test now passes for ordinary owners. The waterfall picker already
+accepts signed depths. The protocol shared with the session also
+carries identifiers and tags, so its layout stays frozen.
+
+The root audit now compares the active pins with the saved suite and
+checks the seven separately saved results against it. A rollout
+occurred while the earlier suite was running. Its measurements are
+excluded. Refresh the separate runs with the same compiler as the
+combined suite.
+
+## Placement after 513a16a27
+
+Accepted the removal of the unreachable low-bound branch and the
+additional boundary cases. The parent now uses the group's 40 Linux
+samples for place/lines.lsrk and only that file's five explanations.
+The 72-file audit found 1,081 refusals and 35 explained survivors.
+The original repeat and placement paths stay with place. No record
+change is needed. The join order stays fixed. The expanded suite
+checks the original two cancellation schedules and the other sixteen,
+including retirement and release omissions.
+
+## Group evidence ownership after 7ed7c602a
+
+### geometry
+
+The lead accepts the complete geometry tree from the integration
+branch, including its standalone report. The compiler fields in the
+fetched report still name 9d7587d8. Please publish any needed refresh
+from the group lane. The combined check collects its own geometry
+report under the lead's oracle directory.
+
+### sizing
+
+The owner now separates a signed line value from its presence flag.
+The merged adapter passes the build mode to the positioned edge
+calculation. The shared records are unchanged. The combined audit
+checks both sets of 87 edge cases, the ten required calls and
+allocation refusal. The root no longer changes the sizing harness.
+
+The lead reads all 240 seed 5 edits from the group's
+[sample](sizing/oracle/kmutate.tsv). The [follow-up table](oracle/provider-mutation-sample.tsv)
+identifies the ten initial survivors by file, line, column and edit.
+Seven match fixed mutations, one requires the allocator test documented
+in the [sizing response](sizing/AUDIT-RESPONSE.md) and two have
+[equivalence explanations](mutation-survivors.tsv).
+
+### All groups
+
+The combined runner now uses disposable copies for group commands.
+Joined benchmark results stay in the root oracle directory. Group
+sources, vectors, evidence and coverage remain with their owners.
+
+## Update 6 ownership inventory
+
+The twelve ledgers at 8f664dd04 contain 16 complete source rows and
+six replayed test rows. There are no rows labelled partial. The group
+notes report no missing shared declarations. The [inventory](SEAMS.tsv)
+records three concrete cross-group gaps found by following the Rust
+adapter calls under the stricter ownership test. Its counts are the
+newline counts of the rows using each interface. The counts overlap.
+They are not newly ported lines or changes to a group's coverage.
+
+* Placement already accumulates deltas in K. The adapter rebuilds
+  two Rust ordered maps from them and sizing looks up each line.
+* The frame selects a Rust function pointer at construction and
+  passes it to the lanes frame. The layout API owns the walker.
+* The frame supplies four Rust vectors for the first and last shared
+  baseline maps. Positioning reads them and the pool clears them.
+
+Typed API loans and external operations belong in NEEDS.md. A
+published record alone does not establish that a live caller uses it.
+Only the combined build can establish adoption.
+
+### place
+
+The lead assembly now imports [coverage.lsrk](shared/coverage.lsrk)
+and joins [lookup.lsrk](shared/lookup.lsrk) with the existing cursor
+store. For placement.rs, keep gd_place_cover as the writer. Replace
+the delta enumeration and both Rust maps with the generated coverage
+loan. Keep both key counts on the ready path and drain them through
+release groups 3 and 4. The placement owner is the only writer and
+the only releaser. Do not also retire a Rust copy.
+
+### sizing
+
+For sizing.rs, give AxisSizing.step a borrow of the placement owner
+in place of the ordered map. After request_line succeeds, read the
+signed delta with covered_line(axis, line). An absent line contributes
+zero. A refused lookup is a protocol failure. The loan ends before
+the axis advances. See [the adapter](place/oracle/adapter/placement.rs).
+
+### frame
+
+For lib.rs, pass the repeat flags to placement and lend that placement
+to each sizing request. gd_coverage_mask selects the two enabled axes.
+The three consumers account for 3,014 lines. The lead applies the
+[combined assembly](oracle/seams.py) in the scratch overlay, so the
+standalone placement and sizing checks can retain their own adapters.
+
+### frame
+
+For lib.rs, import GdChildWalk, gd_child_walk and gd_child_begin
+from [walk.lsrk](shared/walk.lsrk) with the vendored layout API tree
+files. Store gd_child_walk(init[9]) in GridFrame.children_of. Replace
+the stored Rust constructor call with Walk::start(self.children_of,
+ctx.node). Copy the same tag when constructing LanesFrame. The mode
+survives suspension. K matches it when traversal begins.
+
+### lanes
+
+In lanes.rs use GdChildWalk in the LanesFrame field and constructor.
+Replace the optional BoxChildren with the [cursor loan](oracle/adapter/walk.rs)
+and start it with the same selector and parent. Lend the tree for each
+requested edge and text read. Preserve the source identity while K
+holds a partial scan. The two consumers of the callback have 2,655 lines.
+
+### place
+
+In the combined placement.rs import crate::walk::Walk as BoxChildren.
+Placement borrows the cursor already opened by the frame. Its step
+signature and cancellation order stay unchanged.
+
+### frame
+
+For lib.rs and oof.rs, use [baseline.lsrk](shared/baseline.lsrk)
+with [baseline_owner.lsrk](shared/baseline_owner.lsrk). Keep the frame's
+gd_frame_baseline_key and gd_frame_record calls. Replace each of the
+four Distances vectors with one lazy GdBaselineMap session, as in
+[distances.rs](oracle/adapter/distances.rs). Replace the Rust resize
+and retry of gd_frame_store with insert. Replace gd_frame_shared with
+lookup. The placement inputs to oof.rs read the same owner by key,
+preserving a missing distance separately from a stored zero.
+
+### support
+
+In simple_inline/support.rs, returning a frame to the pool clears both
+ends on both axes. Make each Distances.clear drop its session. The next
+user gets a fresh owner. No element or borrowed output slice can outlive
+the preceding frame. The three consumers of this map have 2,502 lines.
+
+## Sizing update at 549c1a092f
+
+### sizing
+
+The incoming ledger reopens sizing.rs at rung 2. Its one row has 1,015
+lines. Placement.coverage is now available. The combined adapter already
+passes a loan of Placement to AxisSizing.step. Delete the Rust BTreeMap
+import and replace the coverage argument and read with the exact edits
+in `sizing()` in [seams.py](oracle/seams.py). Keep the debug arithmetic
+flag and overflow result handling. See [the coverage check](oracle/seam-runs/coverage.json)
+for the skipped lookup, substituted answer and retirement comparisons.
+
+For the new sample, twelve of the nineteen initial survivors match
+fixed seeds exactly. [Two additional checks](oracle/sizing_followup.py)
+reject changing the candidate allocation failure to arithmetic overflow
+and enabling checked arithmetic by default. The remaining five
+[explanations](mutation-survivors.tsv) include the recent-span comparison.
+Each nonflexible list has a single span length. Equality of either
+endpoint proves equality of both endpoints in that list.
+
+After the two profile sweeps, live calls, altered replies and the
+combined tests pass, the sizing writer can publish the following
+replacement for the partial row. Keep the two test cases replayed.
+
+```csv
+layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk sizing/groups.lsrk sizing/step.lsrk sizing/spread.lsrk sizing/owner.lsrk shared/coverage.lsrk shared/lookup.lsrk,K owns sizing and reads coverage through the placement session. Track and repeat requests use the joined K providers. Both arithmetic profiles and altered K replies are checked.
+```
+
+The lead has kept the group publication intact. See [the combined
+inventory](oracle/groups.py) for how the root reads every ledger.
+
+### sizing test fixture
+
+The single-test extractor in 549c1a092f drops gd_sz_free_after from
+the indefinite_free seed. The full suite sees it. The one-case build
+fails with LSR0102 before it can exercise the changed condition.
+Move the helper into the fixture prefix, or prepend the helper from
+private.lsrk to that one extracted test. The [lead staging code](oracle/groups.py)
+takes the second approach on the disposable runner. It preserves all
+original K sources and requires a failing test result. The final eight
+seeds, starting with indefinite_free, all failed their named tests.
+
+### sizing on 3214567e
+
+The combined runner exercised all 25 release owner cases and 91 edge
+probes per profile. Rust and K agreed on one million axes and one
+million finalizations per profile. The new scan refusal test caught
+the omitted failure. All 105 fixed mutations were rejected. The
+[handoff above](#sizing-update-at-549c1a092f) still applies. The
+published sizing ledger remains with its writer.
+
+## Placement and sizing adoption at 03cc742837
+
+### place
+
+The [published owner](place/owner.lsrk) now retains both sets of
+coverage keys. The lead joins it with shared/coverage.lsrk and
+shared/lookup.lsrk in the group's order. Its source digest is identical
+to that of the standalone cells build. The [placement adapter](place/oracle/adapter/placement.rs)
+already implements covered_line. The lead checks the call and keeps the
+frame's Walk alias. The older map replacements above are historical.
+
+### sizing
+
+The [sizing ledger](sizing/coverage.csv) now marks the 1,015 lines of
+sizing.rs complete. The placement and sizing overlays both tried to
+replace the same two Rust frame expressions. The staged sizing runner
+checks placement's actual flag assignment and borrow before its own
+tests. The group can remove both frame replacements when it uses
+place/oracle/integration.py from this merge. Its helper for indefinite
+free space now travels with its test in the original source.
+
+The [K reply](shared/coverage.lsrk) always initializes the signed word,
+writing zero on a miss. GdPlacementCells.coverage returns status 1 for
+a miss and 2 for a hit. The placement adapter exposes an Option and
+sizing converts absence back to zero. The separate sessions cannot
+share an arena reference. A future raw reply should retain both the
+status and the word so that a stored zero stays distinct from a miss.
+
+### frame and lanes
+
+The stored selector is unchanged. The [scan](vendor/layout/api/tree/scan.lsrk)
+now uses the tree owner's wide checkpoint. The join includes the scan
+through la_text_scan_step. The separate page classifier belongs to
+tree admission. The [combined check](oracle/seam-runs/adopted.json)
+passed 65 grid and 192 enabled block tests with the three interfaces.
+
+## Independent overflow settings at 03cc742837
+
+All twelve assignments are ready and done. Keep the frozen declarations.
+No new layout is needed. This follow-up concerns R12 and is separate
+from the passing grid and block tests. The group ledgers still describe
+the standard profiles. The following failures prevent a broader claim.
+
+Run `./check.sh arithmetic` from the grid directory. It prints
+`published diverged in 3/4 modes. See oracle/arithmetic.json.` and
+exits 1. The [fixture](oracle/arithmetic.rs) uses your original
+generator. The [builder](oracle/arithmetic.py) makes the proposed
+edits in scratch. See [all twelve results](oracle/arithmetic.json).
+Each share and edge pair gives Rust first. None means panic and
+Some(None) means a normal missing edge. The proposed edits together
+matched all four modes. They do not affect the combined build.
+
+### tracks
+
+Keep tracks.rs only in tracks/coverage.csv. Both the inventory and the
+audit use the union of all group rows. Neither requires a schema change.
+
+In oracle/adapter/tracks.rs, share passes cfg!(debug_assertions) into
+gd_share_refusal. On the Rust pin, share(2, i128::MAX, 1) returns −2
+with `-Cdebug-assertions=yes -Coverflow-checks=no`. The adapter panics.
+With `-Cdebug-assertions=no -Coverflow-checks=yes` Rust panics and the
+adapter returns −2. Pass the overflow setting used by the build to
+gd_share_refusal. Keep debug-only budget arguments under their current
+cfg. Run all four flag combinations. Stable rustc 1.100.1 rejects
+`cfg!(overflow_checks)` with E0658, so select the K mode and the rustc
+overflow flag together in the builder.
+
+### sizing
+
+The existing 240-edit sample, column data and follow-ups are current.
+Keep the two Wasm modes in the group. The lead only stages the frame
+and test runner. Three changes are needed in the group's publication.
+
+1. Use the selected overflow setting for both check_products and edge
+   in oracle/adapter/sizing.rs. Never use that setting for the debug
+   budget. The first 4,096 simple_input cases with seed 6a09e667f3bcc909
+   disagree on 2,295 outcomes in each mixed profile. Case 0 is the first.
+   With 10..12 as the axis range, positioned_edge(i64::MIN, true)
+   also returns a missing edge when Rust panics and vice versa.
+   Tell the lead which build setting you publish so the joined
+   check can assert the exact selection in the installed adapter.
+2. Preserve the caller's tracks on a caught panic. The current test
+   drops ts on unwind, so it compares only the panic. With both flags
+   on, 2,165 of 2,295 caught panics left different rows. In case 0,
+   track 1 was (377, 0, false, false) in Rust and (377, 0, true, false)
+   through K. In finalize_simple_tracks reject the allocation sentinel
+   first, copy base, start and fr_frozen through read even on arithmetic
+   overflow, then raise the i64::MAX panic. In oracle/sweep.rs compare
+   both track vectors outside catch_unwind.
+3. In gd_sz_find_step in flex.lsrk move the checked minimum-weight
+   guard below the write to tracks[at] and the subtraction from
+   f.remaining. It must precede gd_sz_add_weight. Rust freezes the
+   track before negating i128::MIN. Changing only the adapter left
+   three differences. The first was case 1,188 at track 2, where
+   Rust had frozen the track and K had not. In scratch the reordered
+   owner and both adapter edits matched all 4,096 checked cases,
+   including the state after each of the 2,295 panics.
+
+### geometry
+
+The lead's parent evidence uses base snapshot 007, 23 helper tests
+including the missing-root case, 10,384 helper comparisons and 46,454
+full calls. Keep both assigned paths in the geometry ledger. The
+cross-file import check still covers all 30 records and 198 fields.
+
+### place
+
+The published owner now supplies the live endpoints and retirement
+counts. The lead uses its exact assembly and the updated 40 owner
+sample entries. Preserve the status distinction between an absent key
+and a present zero. No record changes are requested.
+
+## API job operations at aa4e82d684
+
+All seven requests in [NEEDS.md](NEEDS.md) have K operations now.
+The layout API owns them. Use the [single join](oracle/job_loans.py)
+and the unchanged copies in vendor/layout/api/shared. The layout job
+must lend the same storage across calls. The current Rust carrier
+remains necessary for the live solver. No group path or frozen
+record has changed.
+
+### simple, patch, lane_updates and lanes
+
+Use grid_children.lsrk for child loans. Preserve the full key
+through prefix, replacement and take. Use grid_checkpoint.lsrk to
+hold the lane slot until finish on cancellation or completion.
+For a packed tree use grid_tree.lsrk with the existing grid selector.
+The lead exercises the two-page scan from gd_child_begin.
+
+### frame, position and support
+
+Use grid_questions.lsrk for suspended tickets, grid_fragments.lsrk
+for the release FIFO and grid_flow.lsrk for out-of-flow projections.
+Keep a refused hold with its original owner. Supply the original
+space interner, graph slots and projection to the next call.
+
+### place
+
+Use grid_tree.lsrk only on a matching packed tree and retain its turn.
+Use grid_fragments.lsrk on the original graph queue. Do not exchange
+placement coverage for a copied map.
+
+### frame and the layout API
+
+Use the [provider case](oracle/provider_turns.lsrk) for both factory
+modes and [EXPORTS.md](EXPORTS.md) for the cold and step binding.
+It checks the open call and cancellation on the API stack. The
+caller must still supply its real storage to perform the initialize
+action. No new frame record or solver index is needed.
+
+## Mutation checks on 3214567e
+
+### All groups
+
+Keep a sample for each changed file or changed set of cases. Use
+`kmutate --fast` with the smallest replay against saved answers,
+`--run` for survivors, `--max 40` and `--jobs 2`. Stop at the first
+failure. Keep the file, tests, vectors, joined dependencies, scripts
+and compiler hashes with the outcome. Document equivalent edits or
+add a refusing vector. The lead checks [fixed results](oracle/fixed-inputs.json)
+before using them in a scratch runner. A new host, compiler or changed
+join invalidates the corresponding evidence.
+
+The lead counts fixed edits by their actual production source and
+witness. A stale script or pin alone cannot start a sweep. Split
+new fixed checks by target and keep each input list with its results.
+A group-wide capture that mixes stale and unchanged files needs a
+matching capture or the coordinator's freeze before it can pass again.
+
+### geometry
+
+The full sample script still loops over every module and gives kmutate
+only a whole command. Select the changed file and use the saved Wasm
+vectors for the first check.
+
+### tracks
+
+The standalone audit still samples each implementation. Select the
+edited path and use the corresponding operation or owner reply before
+the complete file check.
+
+### sizing
+
+The old sample recipe requests 100,000 edits and four workers. Use the
+limits above and select a saved axis or fraction case for the fast
+command. In a combined run the lead gives the disposable sizing runner
+one fault worker so the two group workers stay within the budget.

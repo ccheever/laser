@@ -13,9 +13,13 @@ Cargo, Node and Python tools. Set RUST_TREE to the pinned Exact3 root
 containing game/audio. Set RUSTUP_TOOLCHAIN=1.100.1 and K_PIN to the
 revision of the LASER executable. If set, LASER_PIN must agree with
 K_PIN. The report records the executable hash and rustc version.
-If the reference is an
-unversioned copy, set EXACT3_PIN to the original revision. No K
-source is generated from the Rust tree at build time.
+If the reference is an unversioned copy, set EXACT3_PIN to the
+original revision. No K source is generated from Rust at build time.
+The check disables release LTO so the standalone rustc clients can
+link the Cargo output. It checks the three base files against the
+latest published snapshot in the repository. An isolated crate export
+uses the committed snapshot 007 hashes. Set EXACT3_BASE_SNAPSHOTS to
+the published snapshot directory to compare an export byte for byte.
 
 * `./check.sh build` builds the K library for native64 and wasm32 with
   Lean. This mode needs no Exact3 checkout. Rustc locates the Wasm linker.
@@ -24,11 +28,17 @@ source is generated from the Rust tree at build time.
   exports, compares the native example and tests the disposable Cargo
   overlay. Separate clients compare public outputs in debug and release,
   exercise all seven byte readers on one million generated inputs each
-  and check that bypassing K changes results. The overlay and logs stay
+  and require two individual bypass failures for every adapter entry:
+  one when the entry returns early and one when its answer is perturbed.
+  `oracle/large.sh` compares stock and overlay on inputs of up to
+  4 GiB. Each client peaks at 8.4 GB resident. The overlay and logs stay
   in CARGO_TARGET_DIR/game-audio.
   A successful run writes `$CARGO_TARGET_DIR/game-audio/evidence.json`.
   The committed copy records a prior run. No tracked file is updated
   by the check.
+* `bash oracle/full.sh` runs both complete example digests after
+  either build. It gives Pilot 200 million steps and records the
+  three-arm results in the build directory's full.json.
 * `./check.sh bench` prints nine alternating pairs for the reverse stereo
   window. The workload checks output equality between timed samples.
 
@@ -98,11 +108,11 @@ and reverse and root reexports use the same entries.
 | VoiceState, AudioCommand::at, AudioKind (Play, Start, Change, Stop, Rebuild, BusGain, Listener, Silence, History), Batch | command_at, declare, wire tags 0 through 8, five-word batch header | Batch owns ordered command rows and header |
 | Commands::from_delivery, from_looks, from_poses, seeded | delivery, changes, query_next, look, scan_row, mark, query_listener, query_place, declare | Core lends the read set, producer emits a new batch and inspection counts |
 | Stream::begin, batch, retry, placed, seeded | stream_begin, stream_room, batch_finish, retry, placed prefix, seed_stream | Stream owns numbering, sorted places and last undo log, retry unwinds in reverse |
-| encode, decode, decode_into, decode_seeded | wire_room, wire, wire_reason, writing and seed flags | Writer publishes prefix on success. Reader clears commands on failure and preserves header |
+| encode, decode, decode_into, decode_seeded | wire_begin, wire_read, wire_write, wire_reason, writing and seed flags | K requests windows with u64 offsets. Writer publishes prefix on success. Reader clears commands on failure and preserves header |
 | LEDGER, Ledger::new, seeded, push, clear, keys, beyond, words | LEDGER, ledger_init, ledger_apply, ledger_clear, ledger_snapshot, ledger_equal, ledger_beyond | Ledger retains first 4096 sorted keys, overflow and five-word projection |
-| PcmReverseRing::new, capacity_frames, len_frames, push_interleaved, read_reversed, clear | ring_request, ring_bind, ring_capacity, ring_len, ring_push, ring_output, ring_read, ring_clear | Ring owns stereo slots, head and retained length. Reads publish complete frames |
-| Audio::new, bus, sound, filter, distance, buses, sounds, sound_name | bank_new, bank_room, register operations 0 through 3, bank_entry, lookup | Bank owns ordered names, clips and heard prefixes. Reject before insertion |
-| Audio::encode, decode, decode_plain, decode_seeded | bank_bytes, bank_encode, bank_capacity, bank_decode with plain and seed arguments | Decode into detached bank, release on first error |
+| PcmReverseRing::new, capacity_frames, len_frames, push_interleaved, read_reversed, clear | ring_request, ring_bind, ring_capacity, ring_len, ring_loan, ring_push, ring_output, ring_read, ring_clear | Ring owns stereo slots, head and retained length. Reads publish complete frames |
+| Audio::new, bus, sound, filter, distance, buses, sounds, sound_name | bank_new, bank_room, register operations 0 through 3, bank_text, bank_samples, bank_span, lookup | Bank owns ordered names, clips and heard prefixes. Reject before insertion, copy names and samples in parts |
+| Audio::encode, decode, decode_plain, decode_seeded | bank_write_begin, bank_write, bank_begin, bank_step with plain and seed arguments | K requests windows with u64 offsets. Decode into detached bank, release on first error |
 | Source::Samples, Oscillator, Noise, refusal, Wave::Sine, Square, Saw, Triangle | GaSource, source_refusal, sound_reason, source tags 0 through 5 | Bank retains PCM payload and waveform parameters |
 | Samples::mono, stereo, frames, Envelope, Oscillator, Noise | source_defaults, frames, GaSource fields | Sample words belong to clip, length is in frames |
 | Filter::low_pass, high_pass, refusal | source_defaults, filter_refusal | Bank owns cutoffs, mixer prepares coefficients |
@@ -114,8 +124,25 @@ and reverse and root reexports use the same entries.
 | Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, queue_room, profile, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
 | Mixer::push, shift, render, render_unclamped | push, shift, reserve, render_finish, render with clamp flag | Validate before clock commit, reserve before rendering, exchange output on success |
 | AudioFacts::from_rendered, check, AudioExpect::clean_audible | master_index, facts, check, findings, clean_audible | Snapshot owns aggregates, check publishes ordered failures |
-| batch_refused, Refused::code, data, Display, Error, Receipt::write, RECEIPT | offset, refused, refused_same, arity, argument, display, receipt, RECEIPT | Refusal owns outer and inner leaves. Receipt reuses 256 bytes and replaces overflow with E0002 |
+| batch_refused, Refused::code, data, Display, Debug, Error, Receipt::write, RECEIPT | offset, refused, refused_same, arity, argument, display, debug, receipt, RECEIPT | Refusal owns outer and inner leaves. Receipt reuses 256 bytes and replaces overflow with E0002 |
 | audio_digest main, audio_digest_wasm audio_digest and audio_heard_digest | audio_digest, audio_heard_digest, replay | Example host prints or exports two u64 results |
+
+## Inputs in parts
+
+No length of a wire or bank input passes through a u32. The encoders
+and decoders are resumable K state machines (`ga_wire_begin`,
+`ga_wire_read`, `ga_wire_write`, `ga_bank_begin`, `ga_bank_step`,
+`ga_bank_write_begin`, `ga_bank_write`). Each step names the next window
+by u64 start and length and the rows it needs. The host lends exactly
+that range. K decodes an item only when the window holds all of it or
+reaches the end of the input, so answers and offsets equal a decode of
+the whole input. Windows are at least the longest command (100 bytes)
+or a sound's fixed fields (64 bytes). A bank row holds the offset and
+length of its samples, which the host copies after the decode. Names
+and instance keys are hashed in parts. A batch of more than 2^32−1
+commands, or a bank section longer than 32 bits, is reported as a
+stage the adapter turns into Rust's panic. `Audio::render` still lends
+the whole bank data to K (the `mixer.rs` row is partial).
 
 ## Ownership and limits
 
@@ -133,11 +160,24 @@ spare buffer only after K publishes its header. K uses indices for names,
 clips and queue entries. The standalone examples use fixed arrays. No
 growable Arena or borrowed field crosses the native or Wasm ABI.
 
+The reverse ring uses u64 frame counts and positions. K requests
+contiguous stereo loans of at most 2^31−1 frames. For a larger ring,
+K splits the transfer at the physical wrap or the maximum loan size.
+The host allocates one zeroed buffer and lends the indicated ranges.
+A request of zero signals an unrepresentable Vec layout. The u64
+maximum signals overflow in the stereo sample count. Neither value
+can be a valid sample count because the ring holds at least one pair.
+The public tests reserve up to 32 GiB of virtual address space for
+the largest ring. They touch only the first few frames. K tests
+exercise the far end and wrap using small buffers.
+
 The host supplies the debug-assertions flag when it creates a mixer.
 K suppresses work counters in release builds. The crossing estimator
 uses -1 Hz as a reserved failure result for a nonempty input with an
 empty analysis window after the initial guards. The adapter raises the
-same slice panic as Rust. The derived Debug view of Audio shows K rows.
+same slice panic as Rust. K formats Refused Debug, including the
+address of the adapter's Display function. Process-specific addresses
+are normalized for comparison. The derived Debug view of Audio shows K rows.
 Floating-point observations compare NaNs by class and signed zeros by
 bits. The math dependency uses libm 0.2.16 and hardware square root.
 The distance falloff uses a local binary64 series.
@@ -163,11 +203,11 @@ calls still require a single compilation unit.
 
 ## Size and evidence
 
-By newline count there are 3,150 lines of audio K, including the math
+By newline count there are 3,284 lines of audio K, including the math
 expansion. The examples, replay and fixture literals add 47 lines. The
-differential harness contains 3,493 K, 1,694 Rust, 496 Python, 172 shell
-and 22 JavaScript lines. The adapter contains 1,647 Rust, 134 Python and
-21 shell lines. The top-level check adds 62 lines and the Clang wrapper
+differential harness contains 3,672 K, 1,893 Rust, 631 Python, 187 shell
+and 22 JavaScript lines. The adapter contains 1,699 Rust, 134 Python and
+21 shell lines. The top-level check adds 66 lines and the Clang wrapper
 six. Generated ABI files, vendor copies, tests and scaffolding are
 excluded from ported source totals.
 
@@ -175,7 +215,8 @@ All 12 sources and both examples are complete under the caller-lent
 storage convention. Ten test files are replayed. All 24 rows have
 rung 3 evidence across 10,199 Rust lines by wc -l. The unchanged Cargo
 tests and the detailed traces run natively. Three-arm and Wasm checks use
-bounded vectors. The 96,000-frame streams run on native and Wasm. Pilot cannot replay
-each full stream in one test. The verifier reports one precondition
+bounded vectors. The 96,000-frame streams run on native and Wasm.
+The regular Pilot suite uses the shorter replays. Both complete
+streams also pass the supplementary three-arm run. The verifier reports one precondition
 violation on a direct call to a private core helper. See research.md
 for the input and the production-path regression.

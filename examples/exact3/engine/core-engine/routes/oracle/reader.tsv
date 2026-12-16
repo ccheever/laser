@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	9	1	<	<=	refused	0	for i in 0..<rows.len:
+reader.lsrk	14	1	<	<=	refused	1	for step in 0..<i:
+reader.lsrk	15	1	ce_routes_slot_key(rows[j-1])<=key	true	refused	4	if ce_routes_slot_key(rows[j-1])<=key: break
+reader.lsrk	15	1	ce_routes_slot_key(rows[j-1])<=key	false	refused	4	if ce_routes_slot_key(rows[j-1])<=key: break
+reader.lsrk	15	1	<=	<	refused	3	if ce_routes_slot_key(rows[j-1])<=key: break
+reader.lsrk	15	2	-	+	refused	4	if ce_routes_slot_key(rows[j-1])<=key: break
+reader.lsrk	16	2	-	+	refused	4	rows[j]=rows[j-1]
+reader.lsrk	26	1	<	<=	refused	1	for probe in 0..<rows.len:
+reader.lsrk	27	1	lo>=hi	true	refused	4	if lo>=hi: break
+reader.lsrk	27	1	lo>=hi	false	refused	4	if lo>=hi: break
+reader.lsrk	27	1	>=	>	refused	3	if lo>=hi: break
+reader.lsrk	28	2	-	+	refused	4	let mid=lo+(hi-lo)/2
+reader.lsrk	28	2	+	-	refused	4	let mid=lo+(hi-lo)/2
+reader.lsrk	29	1	<=	<	refused	4	if ce_routes_slot_key(rows[mid])<=key: lo=mid+1
+reader.lsrk	29	1	ce_routes_slot_key(rows[mid])<=key	true	refused	3	if ce_routes_slot_key(rows[mid])<=key: lo=mid+1
+reader.lsrk	29	1	ce_routes_slot_key(rows[mid])<=key	false	refused	3	if ce_routes_slot_key(rows[mid])<=key: lo=mid+1
+reader.lsrk	29	2	+	-	refused	4	if ce_routes_slot_key(rows[mid])<=key: lo=mid+1
+reader.lsrk	31	1	lo==0 or ce_routes_slot_key(rows[lo-1])!=key	false	refused	5	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	31	1	==	!=	refused	3	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	31	1	or	and	refused	4	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	31	1	lo==0 or ce_routes_slot_key(rows[lo-1])!=key	true	refused	4	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	31	1	!=	==	refused	5	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	31	2	-	+	refused	3	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+reader.lsrk	32	2	-	+	refused	3	return rows[lo-1].position
+reader.lsrk	38	1	text.len==0 or (text.len>1 and text[0]==48)	false	refused	4	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	false	true	refused	3	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	==	!=	refused	3	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	or	and	refused	3	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	>	>=	refused	3	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	and	or	refused	3	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	==	!=	refused	2	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	38	1	text.len==0 or (text.len>1 and text[0]==48)	true	refused	2	if text.len==0 or (text.len>1 and text[0]==48): return false
+reader.lsrk	40	1	<	<=	refused	1	for i in 0..<text.len:
+reader.lsrk	41	1	!=	==	refused	3	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	41	1	text[text.len-1-i]!=48+as_u8(value%10)	false	refused	2	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	41	1	text[text.len-1-i]!=48+as_u8(value%10)	true	refused	3	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	41	1	false	true	refused	2	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	41	2	+	-	refused	3	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	41	2	-	+	refused	3	if text[text.len-1-i]!=48+as_u8(value%10): return false
+reader.lsrk	43	1	==	!=	refused	2	return value==0

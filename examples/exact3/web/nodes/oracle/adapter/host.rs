@@ -1,3 +1,4 @@
+mod plan_view;
 extern crate webnodes_k;
 mod nodes_adapter {
     use super::webnodes_k::ffi;
@@ -9,6 +10,9 @@ mod nodes_adapter {
             let mut file = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
             file.write_all(format!("{name}\n").as_bytes()).unwrap();
         }
+    }
+    pub fn detail(name:&str){
+        if std::env::var_os("NODES_DETAIL").is_some(){called(name)}
     }
     pub fn bytes(size: usize, f: impl FnOnce(&mut [u8])->Result<i64,ffi::LaserError>) -> String {
         let mut buf=vec![0;size];

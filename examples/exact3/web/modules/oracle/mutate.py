@@ -17,19 +17,10 @@ def trial():
         src=d/'replay.lsrk'
         src.write_text(code)
         wasm=d/'replay.wasm'
-        subprocess.run([os.environ['LASER'],'build',src,'--lean','--release','--target=wasm32','-o',wasm],check=True)
+        # The dev profile keeps every run-time check and halves the build time of a trial.
+        subprocess.run([os.environ['LASER'],'build',src,'--lean','--dev','--target=wasm32','-o',wasm],check=True)
         subprocess.run(['node','oracle/wasm.mjs',wasm,str(tests.count('pub fn test_'))],check=True,timeout=15)
 
 if __name__=='__main__':
-    if '--trial' in sys.argv: trial()
-    else:
-        os.environ['MODULES_ROOT']=str(P.cwd())
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py --trial'
-        failed=False
-        for source in sorted(P.cwd().glob('*.lsrk')):
-            print(source.name,flush=True)
-            status=subprocess.run(['kmutate',source.name,'--root','.', '--run',command,'--jobs','1','--seed','1241',
-                            '--max',sys.argv[1] if len(sys.argv)>1 else '40',
-                            '--out',P(os.environ['TMPDIR'])/(source.stem+'.tsv')]).returncode
-            failed |= status!=0
-        sys.exit(int(failed))
+    assert '--trial' in sys.argv, 'use oracle/sweep.py for sweeps'
+    trial()

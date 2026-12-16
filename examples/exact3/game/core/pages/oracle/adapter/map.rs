@@ -122,8 +122,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     fn at<'a>(&'a self, key: &'a K, slot: u32) -> (&'a K, &'a V) {
         if gc_pages_uses_rows(self.state).unwrap() {
-            let row = self.rows().get(slot).unwrap();
-            (&row.key, &row.value)
+            self.rows().fields(slot).unwrap()
         } else {
             (key, self.unit.as_ref().unwrap())
         }
@@ -184,12 +183,15 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
         mut update: Option<&mut dyn FnMut(&mut V)>,
         mut accept: Option<&mut dyn FnMut(&K) -> bool>,
     ) -> (bool, Option<(K, V)>) {
-        let mut t =
-            gc_pages_begin(self.state, op, self.rows.as_ref().map_or(0, Blocks::len)).unwrap();
+        let mut t = gc_pages_open_turn(
+            &mut self.state,
+            op,
+            self.rows.as_ref().map_or(0, Blocks::len),
+        )
+        .unwrap();
         let mut old = None;
         let mut moved = None;
         loop {
-            self.state.poison = t.poison;
             let mut slot = 0;
             let mut present = false;
             match t.command {
@@ -224,7 +226,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 6 => present = self.index.first_key().is_some_and(accept.take().unwrap()),
                 7 => update.take().unwrap()(self.unit.as_mut().unwrap()),
-                8 => update.take().unwrap()(&mut self.rows_mut().get_mut(t.slot).unwrap().value),
+                8 => update.take().unwrap()(self.rows_mut().get_mut(t.slot).unwrap()),
                 9 => self.index.update_slot(&moved.take().unwrap(), t.slot),
                 11 => old = Some((key.unwrap(), self.unit.unwrap())),
                 12 => panic!("seeded allocation failure"),
@@ -243,10 +245,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 16 => {
                     old = Some((
                         key.unwrap(),
-                        std::mem::replace(
-                            &mut self.rows_mut().get_mut(t.slot).unwrap().value,
-                            value.unwrap(),
-                        ),
+                        self.rows_mut().replace(t.slot, value.unwrap()),
                     ))
                 }
                 17 => self.unit = value,
@@ -259,7 +258,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                 }
                 _ => unreachable!(),
             }
-            t = gc_pages_resume(self.state, &t, present, slot).unwrap();
+            t = gc_pages_next_turn(&mut self.state, &t, present, slot).unwrap();
         }
     }
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
@@ -326,7 +325,7 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
     }
     pub fn retain(&mut self, mut pred: impl FnMut(&K, &V) -> bool) {
         let mut s = gc_pages_select(self.len() as u32).unwrap();
-        let mut keys = Vec::new();
+        let mut keys: Option<Blocks<Entry<K, u32>>> = None;
         let mut key = None;
         {
             let mut iter = self.iter();
@@ -338,14 +337,18 @@ impl<K: Data + Copy + Ord + 'static, V: Data + Copy + 'static> PagedMap<K, V> {
                         key = Some(*k);
                         keep = pred(k, v);
                     }
-                    2 => keys.push(key.take().unwrap()),
+                    2 => keys.get_or_insert_with(Blocks::keyed).push(Entry {
+                        key: key.take().unwrap(),
+                        value: s.rejected,
+                    }),
                     _ => unreachable!(),
                 }
                 s = gc_pages_selected(s, keep).unwrap();
             }
         }
         while s.command == 3 {
-            self.remove(&keys[s.next as usize]);
+            let rejected = keys.as_ref().unwrap().get(s.next).unwrap();
+            self.remove(&rejected.key);
             s = gc_pages_selected(s, false).unwrap();
         }
     }
@@ -595,6 +598,16 @@ include!(env!("PAGES_CONSTANTS"));
 struct Entry<K, V> {
     key: K,
     value: V,
+}
+impl<K: Data + Copy + 'static, V: Data + Copy + 'static> blocks::Payload for Entry<K, V> {
+    type Key = K;
+    type Value = V;
+    fn split(self) -> (K, V) {
+        (self.key, self.value)
+    }
+    fn pair(key: K, value: V) -> Self {
+        Self { key, value }
+    }
 }
 impl<K: Data, V: Data> Data for Entry<K, V> {
     fn encode(&self, w: &mut Writer) {

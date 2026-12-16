@@ -1,0 +1,155 @@
+"""Check the same shared files through real sibling imports and through the flat consumer."""
+import json
+from pathlib import Path
+
+def imports(work,run,laser,arms,execute):
+    probes={}
+    for test in sorted(Path('shared').glob('*_tests.lsrk')):
+        wasm=work/(test.stem+'.wasm')
+        proof=json.loads(run(laser,'build',test,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+        assert proof['ok'] and proof['verification_mode']=='lean4'
+        item=probes[test.stem]=dict(approved=proof['checks_elided'],residual=proof['checks_emitted'])
+        if execute:
+            native=json.loads(run(laser,'test',test,'--json'))
+            tests=json.loads(run('node','oracle/wasm.mjs',wasm))
+            assert native['ok'] and native['arms']==arms and native['passed']==len(tests)>0
+            item.update(passed=native['passed'],arms=arms,wasm=tests)
+    assert probes
+    for test in sorted(Path('shared').glob('*_contracts.lsrk')):
+        wasm=work/(test.stem+'.wasm')
+        proof=json.loads(run(laser,'build',test,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+        assert proof['ok'] and proof['verification_mode']=='lean4'
+        item=probes[test.stem]=dict(approved=proof['checks_elided'],residual=proof['checks_emitted'])
+        if execute:
+            raw=json.loads(run(laser,'test',test,'--json',rejected=True))
+            names=contract_errors(raw,arms)
+            wasm_names=json.loads(run('node','shared/oracle/contracts.mjs',wasm))
+            assert sorted('laser_'+n for n in names)==sorted(wasm_names)
+            item.update(rejected=names,arms=arms,wasm=wasm_names)
+    return probes
+
+
+def waiting():
+    """Recompute waiting sizes from the group ledgers without counting a file twice."""
+    import csv
+    sizes={}
+    with open("GROUPS.tsv") as stream:
+        for group in csv.DictReader(stream,delimiter="\t"):
+            owner=Path('.') if group['group']=='storage' else Path(group['group'])
+            with (owner/'coverage.csv').open() as table:
+                for row in csv.DictReader(table):
+                    if row['status']=='partial':
+                        path=row['rust_path']
+                        assert path not in sizes,path
+                        sizes[path]=int(row['rust_lines'])
+    local=set(sizes)
+    requested={}
+    with open('shared/consumers.tsv') as stream:
+        for row in csv.DictReader(stream,delimiter='\t'):
+            path=row['rust_path']
+            key=row['seam'],path
+            assert path.startswith('contract/') and path not in local and key not in requested
+            requested[key]=row['kind']
+            assert sizes.setdefault(path,int(row['rust_lines']))==int(row['rust_lines'])
+    pending=set()
+    names=set()
+    states={}
+    last=sum(sizes.values())
+    with open('SEAMS.tsv') as stream:
+        for item in csv.DictReader(stream,delimiter='\t'):
+            name=item['seam']
+            assert name and name not in names,name
+            names.add(name)
+            assert item['kind'] in ('storage','payload','map','object','callback')
+            state=item['state']
+            assert state in ('open','published','adopted')
+            paths=item['rows waiting'].split(',') if item['rows waiting'] else []
+            assert len(set(paths))==len(paths) and (paths or state=='adopted'),name
+            for p in paths:
+                if p not in local:
+                    assert requested.pop((name,p))==item['kind']
+            total=sum(sizes[p] for p in paths)
+            assert total==int(item['lines waiting']) and total<=last,name
+            last=total
+            pending.update(paths)
+            states[state]=states.get(state,0)+1
+    assert pending==set(sizes),set(sizes)-pending
+    assert not requested
+    return dict(states=states,partial=len(local),lines=sum(sizes[p] for p in local),
+                consumer_files=len(sizes)-len(local),consumer_lines=sum(sizes[p] for p in sizes.keys()-local))
+
+
+def contract_errors(raw,arms):
+    # A false result, build failure, bounds trap or timeout is not a contract violation.
+    names=[]
+    assert raw['arms']==arms and not raw['ok'] and raw['passed']==raw['fuel_exhausted']==0
+    for failure in raw['failures']:
+        name=failure['test']
+        assert name.startswith('test_ks_invalid_') and name not in names
+        assert 'ContractViolation' in failure['pilot'] and 'precondition failed' in failure['pilot']
+        for arm in ['native-o3','native-asan-ubsan']:
+            assert failure[arm]==name+' 4 0',failure
+        names.append(name)
+    assert len(names)==raw['failed']>0
+    return names
+
+
+def linked(work,run,laser,arms,body):
+    """Use only published names through a genuine K module boundary."""
+    import csv,runpy,shutil
+    with open('shared/oracle/linked_mutations.tsv') as stream:
+        faults={name:(case,a,b) for name,case,a,b in csv.reader(stream,delimiter='\t')}
+    linker=runpy.run_path('shared/vendor.py')
+    out={}
+    for path in linker['files']():
+        key=path.stem
+        folder=work/('consumer_'+key)
+        folder.mkdir(exist_ok=True)
+        (folder/'api.lsrk').write_text(linker['module'](body,[key]))
+        test=folder/'client.lsrk'
+        shutil.copy('shared/oracle/'+key+'_tests.lsrk',test)
+        wasm=folder/'client.wasm'
+        raw=json.loads(run(laser,'test',test,'--json'))
+        assert raw['ok'] and raw['arms']==arms and raw['passed']>0
+        proof=json.loads(run(laser,'build',test,'--release','--lean','--target=wasm32','-o',wasm,'--json'))
+        assert proof['ok'] and proof['verification_mode']=='lean4'
+        cases=json.loads(run('node','oracle/wasm.mjs',wasm))
+        assert len(cases)==raw['passed']
+        module=folder/'api.lsrk'
+        original=module.read_text()
+        case,a,b=faults.pop(key)
+        assert original.count(a)==1 and a!=b,(key,case)
+        try:
+            module.write_text(original.replace(a,b))
+            result=json.loads(run(laser,'test',test,'--json',rejected=True))
+            assert result['arms']==arms and result['failed']>0 and not result['ok'],case
+            assert result['fuel_exhausted']==0 and result['passed']+result['failed']==raw['passed']
+        finally:
+            module.write_text(original)
+        out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,refused=[case],
+                      approved=proof['checks_elided'],residual=proof['checks_emitted'])
+    assert not faults
+    return out
+
+
+def generated(cargo,stock,stage,env):
+    """Compare each published operation with public stock methods."""
+    import shutil
+    jobs = [
+        ('client', 'linked', '517a30e5', ['columns', 'box', 'text', 'property']),
+        ('retained', 'retained', '5e1ec7ed', ['nonempty', 'equal', 'changed', 'text_pixels']),
+        ('scope', 'scoped', '1e7a53c1', ['theme_color', 'role_named', 'font_from_ancestor']),
+    ]
+    for source, key, seed, names in jobs:
+        example = stock / 'kernel/style/examples' / (key + '_style.rs')
+        shutil.copy(Path('shared/oracle') / (source + '.rs'), example)
+        try:
+            data = cargo('stock', 'run', '-p', 'exact-kernel-style', '--example', example.stem, env=env)
+        finally:
+            example.unlink(missing_ok=True)
+        count, counts = data.split(' ', 1)
+        n = int(count)
+        accepted = json.loads(counts)
+        assert n >= 1000000 and len(accepted) == len(names) and all(0 < x < n for x in accepted)
+        stage[key + '_generated'] = dict(per_entry=n, seed=seed, accepted=dict(zip(names, accepted)))
+        print(key, 'style', n, accepted, flush=True)

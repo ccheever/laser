@@ -28,15 +28,12 @@ impl Census {
     }
 
     pub fn handler_count(&self, plan: &Plan, count: usize) -> Result<(), String> {
-        let mut data = Vec::new();
-        let records = &self.document_handlers;
         #[cfg(test)]
-        let records = if self.publication_work.count_publication_handlers { &self.emitted } else { records };
-        for (key, classes) in records {
-            for class in classes {
-                census_event(&mut data, 1, key, class);
-            }
-        }
+        let data = if self.publication_work.count_publication_handlers {
+            self.emitted.events()
+        } else { self.document_handlers.events() };
+        #[cfg(not(test))]
+        let data = self.document_handlers.events();
         let routed = plan.facts.route_arms.is_some() || !plan.baked_arms().is_empty();
         let selected = if routed { crate::regions::handler_count(plan) } else { 0 };
         let mut dead = Vec::new();
@@ -50,9 +47,16 @@ impl Census {
             }
         }
         let mut dst = [0; 96];
-        let n = k::web_census_handler_count(&data, &dead, count.try_into().unwrap(),
+        let mut run=|checked| k::web_census_handler_count(&data, &dead, count.try_into().unwrap(),
             plan.handlers.len().try_into().unwrap(), selected.try_into().unwrap(),
-            routed, plan.facts.cold_region.is_some(), &mut dst).unwrap();
+            routed, plan.facts.cold_region.is_some(), checked, &mut dst).unwrap();
+        let mut n=run(true);
+        if n== -3 {
+            // Valid records and mask bits leave only planned - dead.
+            // Use this crate's arithmetic setting, independent of debug_assertions.
+            let _wrapped=std::hint::black_box(0usize)-std::hint::black_box(1usize);
+            n=run(false);
+        }
         census_error(n, &dst)
     }
 
@@ -64,10 +68,10 @@ impl Census {
         let targets = k::web_census_record(key.as_bytes()).unwrap();
         assert_ne!(targets, 0);
         if targets & 2 != 0 {
-            self.document_handlers.entry(key.clone()).or_default().insert(class);
+            self.document_handlers.append(&key,class);
         }
         if targets & 1 != 0 {
-            self.emitted.entry(key).or_default().insert(class);
+            self.emitted.append(&key,class);
         }
     }
 
@@ -111,11 +115,7 @@ impl Census {
         for key in &self.expected {
             census_event(&mut data, 0, key, "");
         }
-        for (key, classes) in &self.emitted {
-            for class in classes {
-                census_event(&mut data, 1, key, class);
-            }
-        }
+        data.extend(self.emitted.events());
         let mut bindings = Vec::new();
         for node in plan.nodes.iter() {
             for id in node.bindings.iter() {
@@ -133,7 +133,7 @@ impl Census {
             if mark == 1 { self.record(key,"build"); }
         }
         census_error(n, &dst).map_err(|msg| {
-            refusal(STATIC,msg,"Emit or settle every named item, or refuse its unsupported feature before publication").into()
+            crate::census_issue::decode(&crate::census_issue::issue(1,&msg,"")).into()
         })
     }
 }

@@ -1,0 +1,195 @@
+fn cl_vocab_test_colors(prop, value, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var spans: FixedArray[u32,4]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let status=cl_part_colors_check_part_colors(property: prop, name: prop, literal: true, value:, edit spans: spans.as_mut_slice(), edit message: message.as_mut_slice())
+  if expected.len>0 and expected[0]==33:
+    return as_u32(status)==3 and as_u32(status>>32)==expected.len-1 and message.as_slice().eq_at(0,expected.tail(1))
+  if as_u32(status)>2: return false
+  if status!=0 and (status>>32)!=75: return false
+  var p: u32=0
+  let n=as_u32(status)
+  for i in 0..<n:
+    let a=spans[i*2]
+    let b=spans[i*2+1]
+    if a>b or b>value.len or b-a>=expected.len-p: return false
+    if not expected.eq_at(p,value.tail(a).take(b-a)): return false
+    p+=b-a
+    if expected[p]!=0: return false
+    p+=1
+  return p==expected.len
+
+fn cl_vocab_test_write(kind, row, slot: u32, input, expected: Slice[u8], missing: bool) -> bool:
+  facets no_gc, fuel
+  var buffer: FixedArray[u8,32768]=fixed_new()
+  let dst=buffer.as_mut_slice()
+  var n: u32=0
+  if kind==0: n=cl_vocab_tags(edit dst:)
+  if kind==1: n=cl_vocab_attrs(edit dst:)
+  if kind==2: n=cl_vocab_renamed(edit dst:)
+  if kind==3: n=cl_vocab_html_tags(edit dst:)
+  if kind==4: n=cl_editor_grammar_generate_textmate_grammar(edit dst:)
+  if kind==5: n=cl_editor_grammar_generate_treesitter_grammar(edit dst:)
+  if kind==6: n=cl_vocab_default(row:, edit dst:)
+  if kind==7: n=cl_vocab_codec(row:, edit dst:)
+  if kind==8: n=cl_vocab_authored_names(row:, edit dst:)
+  if kind==9: n=cl_vocab_style_hosts(row:, index: slot, edit dst:)
+  if kind==10: n=cl_vocab_color_roles(css: row==1, edit dst:)
+  if kind==11: n=cl_vocab_compile_field(index: row, field: slot, edit dst:)
+  if kind==12: n=cl_vocab_tag_note(name: input, edit dst:)
+  if kind==13: n=cl_vocab_collection_edge_refusal(event: input, edit dst:)
+  if kind==14: n=cl_vocab_screen_lock_note(name: input, edit dst:)
+  if kind==15: n=cl_vocab_accepts(prop: row, edit dst:)
+  if kind==16: n=cl_vocab_transition_properties(edit dst:)
+  if missing: return n==CL_NONE
+  return n==expected.len and dst.eq_at(0,expected)
+
+pub fn test_cl_vocabulary_private() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  var spans: FixedArray[u32,4]=fixed_new()
+  let res=cl_part_colors_check_part_colors(property: b"color", name: b"x", literal: false, value: b"", edit spans: spans.as_mut_slice(), edit message: buf.as_mut_slice())
+  if as_u32(res)!=3 or as_u32(res>>32)!=44: return false
+  if not buf.as_slice().eq_at(0,b"x takes a literal color or Forma color token"): return false
+  if cl_part_colors_components(property: b"color", value: b"\xff", edit spans: spans.as_mut_slice())!=CL_NONE: return false
+  if cl_part_colors_components(property: b"color", value: b"", edit spans: spans.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_vocab_compile_field(index: 3, field: 0, edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_vocab_compile_field(index: 0, field: 4, edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  if cl_vocab_collection_edge_refusal(event: b"x", edit dst: buf.as_mut_slice())!=CL_NONE: return false
+  return cl_editor_grammar_generate_textmate_grammar(edit dst: buf.as_mut_slice())==CL_NONE
+
+pub fn test_cl_vocabulary_scan() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let sample=b"fn tag(key:&str) { /* match key { */ match key { \x22a\x22|\x22b\x22=>nested(\x22no\x22, []), \x22c\x22=>{x()} _=>None } }"
+  let n=cl_vocab_build_scan(src: sample, name: b"tag", edit dst: dst.as_mut_slice())
+  if n!=6 or not dst.as_slice().eq_at(0,b"a\x00b\x00c\x00"): return false
+  if cl_vocab_build_scan(src: sample, name: b"absent", edit dst: dst.as_mut_slice())!=0x100000005: return false
+  if cl_vocab_build_scan(src: sample, name: b"tag", edit dst: dst.as_mut_slice().take_mut(5))!=0x100000002: return false
+  let bad=b"fn x(n) {\x0amatch n { \x22x\x22 if ok=>1 }}"
+  if cl_vocab_build_scan(src: bad, name: b"x", edit dst: dst.as_mut_slice())!=0x200000001: return false
+  let escape=b"fn x(n){match n { \x22a\\n\x22=>0 }}"
+  return cl_vocab_build_scan(src: escape, name: b"x", edit dst: dst.as_mut_slice())==0x100000001
+
+pub fn test_cl_vocabulary_bindings() -> bool:
+  facets no_gc, fuel
+  let text=b"data-zdata-a"
+  var attrs: FixedArray[u32,21]=fixed_new()
+  attrs[1]=6
+  attrs[5]=1
+  attrs[7]=6
+  attrs[8]=12
+  attrs[15]=6
+  var words: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var errors: FixedArray[u32,8]=fixed_new()
+  let status=cl_dataset_data_row(tag: b"view", text:, module_tag: false, attrs: attrs.as_slice(), edit words: words.as_mut_slice(), edit errors: errors.as_mut_slice(), edit meta: meta.as_mut_slice())
+  if status!=0 or meta[0]!=3 or meta[1]!=0 or meta[2]!=1: return false
+  var keys: FixedArray[u8,3]=fixed_new()
+  var order: FixedArray[u32,9]=fixed_new()
+  var replies: FixedArray[u32,3]=fixed_new()
+  let need=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: words.as_slice(), replies: replies.as_slice(), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+  if need!=3 or meta[0]!=2 or meta[1]!=1 or meta[2]!=1 or meta[3]!=0: return false
+  if order[2]!=1 or order[5]!=2 or keys[order[0]]!=97 or keys[order[3]]!=122: return false
+  replies[1]=6
+  replies[2]=11
+  let bad=cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: words.as_slice(), replies: replies.as_slice(), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())
+  if bad!=1 or meta[2]!=2 or meta[3]!=11: return false
+  replies[2]=1
+  return cl_dataset_bindings(text:, attrs: attrs.as_slice(), words: words.as_slice(), replies: replies.as_slice(), edit keys: keys.as_mut_slice(), edit order: order.as_mut_slice(), edit meta: meta.as_mut_slice())==0
+
+pub fn test_cl_vocabulary_hosts() -> bool:
+  facets no_gc, fuel
+  let text=b"tvosiosviewmix-blend-modemultiply"
+  var targets: FixedArray[u32,8]=fixed_new()
+  targets[1]=4
+  targets[3]=4
+  targets[4]=4
+  targets[5]=7
+  targets[6]=4
+  targets[7]=7
+  var nodes: FixedArray[u32,5]=fixed_new()
+  nodes[0]=CL_NONE
+  nodes[1]=7
+  nodes[2]=11
+  nodes[4]=1
+  var attrs: FixedArray[u32,7]=fixed_new()
+  attrs[0]=11
+  attrs[1]=25
+  attrs[3]=3
+  attrs[4]=7
+  attrs[5]=12
+  attrs[6]=1
+  var exprs: FixedArray[u32,3]=fixed_new()
+  exprs[0]=1
+  exprs[1]=25
+  exprs[2]=33
+  var scopes: FixedArray[u8,1]=fixed_new()
+  var found: FixedArray[u32,11]=fixed_new()
+  var warnings: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), spans: attrs.as_slice().take(0), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=1 or warnings[0]!=7 or warnings[1]!=0: return false
+  let expected=b"\x60mix-blend-mode\x60 is not drawn on tvos: UIKit has no public blend on a layer, so the element draws unblended (LLP 1055.000). The node draws there as if it were unset (set at line 12; LLP 1159.000). \x60contract vocab mix-blend-mode\x60 says what each host does"
+  return warnings[2]==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cl_vocabulary_requests() -> bool:
+  facets no_gc, fuel
+  for i in 0..<4:
+    if cl_editor_grammar_check_source(stage: i, errors: 0)!=i+1: return false
+    if cl_editor_grammar_check_source(stage: i, errors: 1)!=5: return false
+  if cl_editor_grammar_check_source(stage: 4, errors: 0)!=CL_NONE: return false
+  if not cl_dataset_motion(count: 1, box_shadow: true, easing: true): return false
+  if cl_dataset_motion(count: 2, box_shadow: true, easing: true): return false
+  if cl_dataset_motion(count: 1, box_shadow: false, easing: true): return false
+  if cl_dataset_motion(count: 1, box_shadow: true, easing: false): return false
+  let text=b"gesturebad"
+  var attrs: FixedArray[u32,7]=fixed_new()
+  attrs[1]=7
+  attrs[2]=7
+  attrs[3]=10
+  attrs[4]=1
+  attrs[6]=2
+  var selected: FixedArray[u32,1]=fixed_new()
+  var errors: FixedArray[u32,4]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  for i in 0..<4:
+    if i==1: attrs[6]=0
+    if i==2: attrs[6]=1
+    if i==3: attrs[3]=11
+    let result=cl_dataset_data_row(tag: b"view", text:, module_tag: false, attrs: attrs.as_slice(), edit words: selected.as_mut_slice(), edit errors: errors.as_mut_slice(), edit meta: meta.as_mut_slice())
+    if i==0 and (result!=3 or meta[2]!=0): return false
+    if i==1 and (result!=0 or meta[0]!=0 or meta[1]!=1 or errors[0]!=5): return false
+    if i==2 and (result!=0 or meta[0]!=1 or meta[1]!=0 or meta[2]!=1): return false
+    if i==3 and result!=5: return false
+  var dst: FixedArray[u8,128]=fixed_new()
+  let message=b"lower-gesture-spec\x00\x60gesture\x60 declaration refused: bad"
+  let n=cl_dataset_message(code: 5, tag: b"view", name: b"gesture", literal: b"bad", reason: b"bad", edit dst: dst.as_mut_slice())
+  if n!=message.len or not dst.as_slice().eq_at(0,message): return false
+  return cl_dataset_message(code: 5, tag: b"view", name: b"gesture", literal: b"bad", reason: b"bad", edit dst: dst.as_mut_slice().take_mut(n-1))==CL_NONE
+
+fn cl_vocab_test_motion(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var scratch: FixedArray[f64,512]=fixed_new()
+  let parsed=cl_dataset_transition(text:, edit scratch: scratch.as_mut_slice())
+  return cl_dataset_part_value(property: b"transition", value: text, shadow_ok: false, transition_ok: parsed)
+
+fn cl_vocab_test_gesture(text, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var clauses: FixedArray[f64,1024]=fixed_new()
+  var relations: FixedArray[f64,64]=fixed_new()
+  var message: FixedArray[u8,1024]=fixed_new()
+  let n=cl_dataset_gesture(text:, edit clauses: clauses.as_mut_slice(), edit relations: relations.as_mut_slice(), edit dst: message.as_mut_slice())
+  return n==expected.len and message.as_slice().eq_at(0,expected)
+
+fn cl_vocab_test_shadow(text: Slice[u8]) -> bool:
+  facets fuel
+  var answers: FixedArray[u8,8]=fixed_new()
+  var request: FixedArray[u32,2]=fixed_new()
+  for i in 0..<9:
+    let result=cl_dataset_shadow(text:, answers: answers.as_slice().take(i), edit request: request.as_mut_slice())
+    if result==0: return cl_dataset_part_value(property: b"box-shadow", value: text, shadow_ok: true, transition_ok: false)
+    if result!=3 or i==8: return false
+    let word=text.take(request[1]).tail(request[0])
+    if cl_same(a: word, b: b"red") or cl_same(a: word, b: b"blue"): answers[i]=1
+  return false

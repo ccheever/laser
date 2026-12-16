@@ -106,6 +106,26 @@ fn main() {
         );
     }
     boundaries(&mut rows);
+    for names in [
+        vec![],
+        vec![""],
+        vec!["id", "name", "id"],
+        vec!["x", "y", "z", "x", "y", "x"],
+        vec!["", "λ", "\0", "a", "aa", "λ"],
+        vec!["a", "ab", "b", "bc", "c", "cd", "d", "de", "e", "ef"],
+    ] {
+        let mut pool = String::new();
+        let mut ids = std::collections::HashMap::new();
+        let mut ends = Vec::new();
+        let mut output = Vec::new();
+        for s in names {
+            pool.push_str(s);
+            ends.push(pool.len() as u32);
+            let next = ids.len() as u32;
+            output.push(*ids.entry(s).or_insert(next));
+        }
+        rows.insert(json!(["names", pool, ends, output]).to_string());
+    }
     flow_vectors(&mut rows);
     for row in rows {
         println!("{row}");
@@ -129,7 +149,7 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
         .collect();
     let (events, spans) = actions::project(&checked.expanded.root);
     let at = actions::spans(&spans);
-    let words = actions::writes(&writes);
+    let words = actions::writes(file.names.collection_writes());
     match lower_with_collection_port(&checked, &analysis, None) {
         Err(errs) => {
             if let Some(e) = errs.iter().find(|e| e.id == "lower-collection-write-limit") {
@@ -155,7 +175,7 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
                 rows.insert(
                     json!([
                         "held",
-                        actions::type_tag(ty),
+                        type_tag(ty),
                         served,
                         t.kind as u32,
                         t.elem.map_or(u32::MAX, |id| p.type_(id).kind as u32),
@@ -391,7 +411,26 @@ fn flow_vectors(rows: &mut BTreeSet<String>) {
             errors.iter().all(|e| e.id == "lower-reach-margin"),
             "{errors:?}"
         );
+        if let Some(e) = errors.first() {
+            rows.insert(json!(["notice", 19, "reach-margin", false, e.message]).to_string());
+        }
         rows.insert(json!(["reach", value, if errors.is_empty() { 0 } else { 3 }]).to_string());
+    }
+    for (name, horizontal, attrs) in [
+        (
+            "estimated-item-height",
+            true,
+            r#"height=384 display="flex" estimated-item-height=48"#,
+        ),
+        (
+            "estimated-item-width",
+            false,
+            "height=384 estimated-item-width=48",
+        ),
+    ] {
+        let errors = run(attrs);
+        assert_eq!(errors[0].id, "lower-collection-estimate");
+        rows.insert(json!(["notice", 4, name, horizontal, errors[0].message]).to_string());
     }
     for (name, value, horizontal) in [
         ("display", "grid", false),
@@ -430,6 +469,39 @@ fn flow_vectors(rows: &mut BTreeSet<String>) {
             matches!(id, "" | "lower-collection-flow" | "lower-attr-value"),
             "{name} {errors:?}"
         );
+        if let Some(e) = errors.first() {
+            let code = match name {
+                "display" => 1,
+                "flex-direction" if horizontal => 3,
+                "flex-direction" => 2,
+                "scroll-restoration" => 5,
+                "scroll-start" => 6,
+                "flex-wrap" => 11,
+                "justify-content" => 12,
+                "direction" => 13,
+                "position" if value == "sticky" => 15,
+                "position" => 16,
+                _ => 0,
+            };
+            if code != 0 {
+                rows.insert(json!(["notice", code, name, horizontal, e.message]).to_string());
+            }
+        }
         rows.insert(json!(["axis", name, value, horizontal, id]).to_string());
+    }
+}
+
+fn type_tag(ty: &contract_types::Ty) -> u32 {
+    use contract_syntax::IdCarrier;
+    use contract_types::Ty;
+    match ty {
+        Ty::String => 1,
+        Ty::Number => 2,
+        Ty::Bool => 3,
+        Ty::Enum(_) => 4,
+        Ty::Id(_, IdCarrier::String) => 5,
+        Ty::Id(_, IdCarrier::Number) => 6,
+        Ty::Option(inner) => 8 + type_tag(inner),
+        _ => 0,
     }
 }

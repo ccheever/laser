@@ -40,7 +40,9 @@ def main(args):
         snapshot = fingerprint(root)
         file = root / 'evidence.json'
         file.unlink(missing_ok=True)
-        env = os.environ.copy()
+        env = dict(os.environ, CE_SNAPSHOT_SHA256=snapshot)
+        # A partial report always belongs to this invocation.
+        (scratch / 'seams-evidence.json').unlink(missing_ok=True)
         references = None
         if not args:
             # Snapshot upstream reference files once, before a long group
@@ -51,7 +53,12 @@ def main(args):
             env['CE_BASE_SNAPSHOTS'] = str(snapshots)
         run = subprocess.run([sys.executable, '-B', 'oracle/check.py', *args], cwd=root, env=env)
         if file.exists():
-            result = json.loads(file.read_text())
+            try:
+                result = json.loads(file.read_text())
+            except (OSError, ValueError) as error:
+                print(f'Incomplete check evidence ({error}). See the preceding check output.',
+                      file=sys.stderr)
+                return run.returncode or 1
             result['snapshot_sha256'] = snapshot
             if references is not None:
                 result['references_sha256'] = references
@@ -61,7 +68,8 @@ def main(args):
                 print(f'Source changed during check. Results retained in {scratch}/evidence.json.',
                       file=sys.stderr)
                 return run.returncode or 1
-            (checkout / 'evidence.json').write_text(raw)
+            destination = checkout / 'shared' if args == ['seams'] else checkout
+            (destination / 'evidence.json').write_text(raw)
         elif not run.returncode and args != ['bench']:
             raise RuntimeError('No fresh check evidence')
         return run.returncode

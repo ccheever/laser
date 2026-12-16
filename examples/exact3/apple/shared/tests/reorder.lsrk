@@ -1,0 +1,33 @@
+from "types.lsrk" import AppleReorderRow, AppleSpan
+from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect, apple_shared_reorder_id, apple_shared_reorder_find, apple_shared_reorder_clear
+
+@export_abi
+pub fn test_apple_reorder() -> bool:
+	facets fuel
+	var rows: Arena[AppleVisited]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var row=AppleReorderRow(node: 0, role: 0, parent_list: 0, row_node: 4294967295, flags: 6, index: 8, id_len: 2, row_y: 10, row_height: 20)
+	if not apple_shared_reorder_collect(edit rows:, edit data:, row:, text: b"abgroup"): return false
+	row.node=4294967295
+	row.role=1
+	row.id_len=1
+	if not apple_shared_reorder_collect(edit rows:, edit data:, row:, text: b"\xc3\xa9x"): return false
+	if rows.len!=2 or data.len!=10 or data.at(9)!=120 or data.at(0)!=97: return false
+	if apple_shared_reorder_find(rows:, node: 0, role: 0)!=0 or apple_shared_reorder_find(rows:, node: 4294967295, role: 1)!=1: return false
+	if apple_shared_reorder_find(rows:, node: 0, role: 1)!=2 or apple_shared_reorder_find(rows:, node: 2, role: 0)!=2: return false
+	let id=apple_shared_reorder_id(item: rows.at(0), data:)
+	if id.len!=2 or id.start!=0: return false
+	var item=rows.at(1)
+	let fallback=apple_shared_reorder_id(item:, data:)
+	if fallback.len!=3 or fallback.start!=7: return false
+	item.row.id_len=0
+	if apple_shared_reorder_id(item:, data:).len!=0: return false
+	item.row.id_len=3
+	if apple_shared_reorder_id(item:, data:).len!=3: return false
+	item.row.id_len=20
+	if apple_shared_reorder_id(item:, data:).len!=3: return false
+	var tiny: Arena[AppleVisited]=arena_new(1)
+	var short: Arena[u8]=arena_new(2)
+	if apple_shared_reorder_collect(edit rows: tiny, edit data:, row:, text: b"x") or data.len!=10: return false
+	if apple_shared_reorder_collect(edit rows:, edit data: short, row:, text: b"xyz") or short.len!=0 or rows.len!=2: return false
+	return apple_shared_reorder_clear(edit rows:, edit data:) and rows.len==0 and data.len==0

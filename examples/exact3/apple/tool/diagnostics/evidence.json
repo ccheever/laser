@@ -3,23 +3,28 @@
     "Windows build host enforcement (cfg windows)",
     "ignored simulator qualification (requires a live simulator)"
   ],
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
-  "archive_sha256": "4cdf765907015d74f4d0f86901817de640b691cd0d9fb377f07e249c5e7481a4",
-  "bindings_sha256": "3e44cf916036a3578fd4c0fc99c73e9b11791291f2fe69617d5170785b5c11b4",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host_workaround": {
+    "reason": "the ASan runtime of the clang on PATH hangs at start",
+    "sanitizer_cc": "/usr/bin/clang",
+    "other_cc": "/opt/homebrew/opt/llvm@21/bin/clang"
+  },
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "archive_sha256": "73010df8ab99a8e1d5d45749e5f4d10aad957496987d03ccc2b154beb324e642",
+  "bindings_sha256": "5b9b023ca2d1715d9c6f1aeae281d9765566c7ef2d5f206deb30ec8f07f6d061",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 1837,
-    "residual": 951
+    "approved": 1835,
+    "residual": 945
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 653,
-    "passed": 893,
+    "vectors": 675,
+    "passed": 950,
     "records": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
     "labels": {
       "command": "laser test label_cases.lsrk",
@@ -47,6 +52,10 @@
     "generated": {
       "command": "./check.sh generated",
       "matched": {
+        "pieces": 1000000,
+        "trim": 1000000,
+        "gone": 1000000,
+        "run": 1000000,
         "artifact_path": 1000000,
         "root": 1000000,
         "cache": 1000000,
@@ -63,68 +72,132 @@
     },
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "approved": 4080,
-      "residual": 1388,
-      "replay": "node oracle/wasm.js portable.wasm 893",
-      "passed": 893
+      "approved": 4405,
+      "residual": 1442,
+      "replay": "node oracle/wasm.js portable.wasm 950",
+      "passed": 950
     },
     "mutations": {
       "classification": 3,
-      "finding": 8,
+      "finding": 9,
       "repair": 13,
       "admission": 2,
       "compile": 1,
-      "receipt": 5,
-      "case": 1,
-      "suite": 3,
+      "receipt": 7,
+      "case": 2,
+      "suite": 4,
       "unknown": 2,
       "app": 1,
       "flags": 10,
       "child": 1,
       "sdk": 3,
-      "signal": 1,
-      "limit": 3,
-      "cleanup": 2,
-      "artifact": 8,
+      "gone": 2,
+      "cut": 2,
+      "signal": 3,
+      "limit": 4,
+      "cleanup": 3,
+      "artifact": 10,
       "publication": 1,
-      "compiler_debug": 2,
+      "compiler_debug": 3,
       "compiler_warning": 1,
-      "catalog_title": 4,
+      "catalog_title": 5,
       "list_column": 4,
       "clock_op": 1,
-      "artifact_size": 8,
+      "message_span": 1,
+      "artifact_wrap": 1,
+      "artifact_size": 10,
       "variable_root": 7,
       "argv": 1,
-      "terminal": 1,
+      "terminal": 2,
       "order": 1,
-      "output": 1
+      "output": 2
     },
     "kmutate": {
       "command": "python3 -B oracle/mutate.py",
       "seed": 1,
       "refused": {
-        "cli.lsrk": 12,
-        "effects.lsrk": 12,
-        "payload.lsrk": 12,
-        "compile.lsrk": 12,
-        "api.lsrk": 12,
-        "host.lsrk": 12,
-        "requests.lsrk": 12,
-        "process.lsrk": 12,
-        "command.lsrk": 12,
-        "outcome.lsrk": 12,
-        "failure.lsrk": 12,
-        "class.lsrk": 12,
-        "decode.lsrk": 12,
-        "schema.lsrk": 12,
-        "wire.lsrk": 12
+        "cli.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "effects.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "payload.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "compile.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "api.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "host.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "requests.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "process.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "command.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "outcome.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "failure.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "class.lsrk": {
+          "tried": 36,
+          "refused": 36,
+          "explained": 0
+        },
+        "decode.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "schema.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        },
+        "wire.lsrk": {
+          "tried": 40,
+          "refused": 40,
+          "explained": 0
+        }
       }
     }
   },
   "decoder_control": {
     "command": "cargo run --offline --locked -p exact-apple-tool --example qualification_control",
-    "vectors": 382,
-    "refused": 364
+    "vectors": 390,
+    "refused": 372
   },
   "rung3": {
     "claimed": false,
@@ -144,7 +217,7 @@
     },
     "streams": {
       "command": "cargo build --offline --locked -p exact-apple-tool --bin exact-apple-tool --message-format=json",
-      "passed": 33,
+      "passed": 34,
       "normalized": [
         "argv[0]",
         "receipt.elapsed_ms"
@@ -198,7 +271,7 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ],
-        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 253.78s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 228.59s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
       }
     ],
@@ -229,7 +302,13 @@
         "at_lossy",
         "at_root",
         "at_swift_module_cache",
+        "at_lossy_cut",
+        "at_trim_count",
+        "at_gone_step",
+        "at_gone",
         "at_artifact",
+        "at_artifact_credit",
+        "at_decode_credit",
         "at_qualification_step",
         "at_failure_new",
         "at_diagnostics",
@@ -243,6 +322,60 @@
         "at_diagnostics_encode",
         "at_diagnostics_unpack"
       ]
+    },
+    "trace": {
+      "expected": 12,
+      "seeds": {
+        "rust_main": {
+          "tests::a_core_build_refuses_the_options_it_cannot_combine": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::a_phone_command_without_its_arguments_is_usage": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::a_wrong_command_is_usage": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::app_flag_refuses_missing_duplicate_and_incompatible_combinations": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30",
+            "at_diagnostics:35"
+          ]
+        },
+        "rust_parse_app_target": {
+          "tests::app_flag_refuses_missing_duplicate_and_incompatible_combinations": [
+            "at_diagnostics:35"
+          ]
+        }
+      }
+    },
+    "limits": {
+      "command": "cargo build --release --offline --locked -p exact-apple-tool --example diagnostic_edges --message-format=json",
+      "cases": [
+        "capture 268435440 out ok matched",
+        "capture 268435457 out ok matched",
+        "capture 268435457 err fail matched",
+        "capture 268435457 out fail matched",
+        "capture 1500000000 out ok matched",
+        "artifact 65536 matched",
+        "artifact 4294967295 matched",
+        "artifact 4294967296 refused",
+        "artifact 4294967297 refused"
+      ]
+    },
+    "gate": {
+      "rule": "each failure also fails on the unmodified Rust with the same refusal",
+      "control_failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+      ],
+      "differences": []
     },
     "signal": "Checked TERM arguments then used signal zero for refusal tests"
   }

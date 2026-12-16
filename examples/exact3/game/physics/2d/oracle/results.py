@@ -50,15 +50,18 @@ def samples(folder):
     import csv
     files=sorted([*Path('.').glob('*.lsrk'),*Path('body').rglob('*.lsrk'),*Path('ccd').rglob('*.lsrk'),*Path('solver').rglob('*.lsrk')])
     trials=[]
+    pins={}
     for f in files:
-        if f.name=='types.lsrk':continue
+        if f.name in ('types.lsrk','fields.lsrk'):continue
         data=folder/(str(f).replace('/','_')+'.tsv')
+        pins[str(f)]=Path(str(data)+'.pin').read_text().strip()
+        assert re.fullmatch(r'[0-9a-f]{40}',pins[str(f)])
         with data.open() as stream:
             for item in csv.DictReader(stream,delimiter='\t'):
                 assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
                 trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
     survivors=[t[:4] for t in trials if t[4]!='refused']
-    return dict(command='./oracle/sample.sh',files=len(files)-1,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40},
+    return dict(command='./oracle/sample.sh',files=len(pins),compiler_by_file=pins,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40,'solver/window.lsrk':22,'solver/pass.lsrk':12,'solver/sleep.lsrk':12,'solver/batch.lsrk':12,'solver/plan/arrange.lsrk':16},
         rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
 
 def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None,selected=None,release=None):
@@ -72,6 +75,7 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     assert (admitted/'p2.lsrk').read_text()==join(plan=True,admit=True)
     assert hashlib.sha256(join(plan=True,admit=True).encode()).hexdigest()==e['source_sha256']
     assert hashlib.sha256(Path('oracle/vectors.jsonl').read_bytes()).hexdigest()==e['vectors_sha256']
+    assert hashlib.sha256(Path('oracle/minimum.jsonl').read_bytes()).hexdigest()==e['minimum']['fixture_sha256']
     e['kmutate']=samples(sample_folder)
     baseline=stock_logs(stock.read_text())
     commands=['cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d -p exact-game-wharf -- --test-threads=2',
@@ -118,6 +122,8 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     if trace is not None:
         observed=json.loads((trace/'calls.json').read_text())
         assert observed['source_sha256']==e['source_sha256']
+        from calls import check_direct
+        check_direct(observed['bindings'])
         commands.append(observed['command'])
         rows=[]
         direct=set()
@@ -133,7 +139,7 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         calls.write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
         traced=set(op for *_,ops in rows for op in ops)
         assert direct and traced==set(e['operations']),sorted(set(e['operations'])-traced)
-        e['trace']=dict(direct_abi=sorted(direct),only_via_k=sorted(traced-direct),
+        e['trace']=dict(direct_checks=json.loads(Path('oracle/direct.json').read_text()),direct_abi=sorted(direct),only_via_k=sorted(traced-direct),
             command=observed['command'],cases=len(rows),
             reached=sum(bool(row[-1]) for row in rows),operations=len(traced),
             unseen=sorted(set(e['operations'])-traced),

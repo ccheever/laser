@@ -1,0 +1,68 @@
+pub fn test_gp_cache() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u64,32]=fixed_new()
+	var flight: FixedArray[u64,1]=fixed_new()
+	if gp_bank_room(a.as_slice().take(4))!=0: return false
+	if not gp_bank_init(edit b: a.as_mut_slice(),dim: 16): return false
+	if not gp_bank_init(edit b: b.as_mut_slice(),dim: 16): return false
+	if gp_bank_room(a.as_slice())!=16: return false
+	var g=gp_GlyphInput(key: 50,size: 0x80000000,w: 2,h: 1,format: 1,bearing: 0xffff)
+	var r=gp_Packing(entry: 0,w: 0,h: 0,bytes: 0,charge: 0,x: 0,y: 0)
+	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=512: return false
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 4,flight: flight.as_slice(),edit result: r)!=0: return false
+	if gp_cache_count(alpha: a.as_slice(),color: b.as_slice())!=1: return false
+	if r.w!=3 or r.h!=2 or r.bytes!=24 or r.charge!=512 or r.entry!=10 or r.x!=1 or r.y!=1: return false
+	if gp_bank_room(b.as_slice())!=27: return false
+	g.h=14
+	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=0: return false
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 5,flight: flight.as_slice(),edit result: r)!=0: return false
+	if r.w!=0 or r.h!=0 or r.bytes!=0 or r.charge!=0 or r.entry!=10: return false
+	g.format=0
+	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=3840: return false
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 6,flight: flight.as_slice(),edit result: r)!=0: return false
+	if r.w!=3 or r.h!=15 or r.bytes!=45 or r.charge!=3840: return false
+	if gp_cache_count(alpha: a.as_slice(),color: b.as_slice())!=2: return false
+	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=0: return false
+	g.key=51
+	g.w=15
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 7,flight: flight.as_slice(),edit result: r)!=2: return false
+	g.w=14
+	flight[0]=6
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 7,flight: flight.as_slice(),edit result: r)!=1: return false
+	g.format=2
+	return gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 7,flight: flight.as_slice(),edit result: r)==3
+
+pub fn test_gp_cache_stride() -> bool:
+	facets no_gc, fuel
+	if gp_room_for_entry(4294967284)!=4294967295 or gp_room_for_entry(4294967285)!=0: return false
+	var a: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u64,16]=fixed_new()
+	var flight: FixedArray[u64,1]=fixed_new()
+	if not gp_bank_init(edit b: a.as_mut_slice(),dim: 128): return false
+	if not gp_bank_init(edit b: b.as_mut_slice(),dim: 128): return false
+	if gp_cache_count(alpha: a.as_slice().take(5),color: b.as_slice().take(5))!=0: return false
+	var g=gp_GlyphInput(key: 0,size: 1,w: 64,h: 1,format: 1,bearing: 4)
+	var r=gp_Packing(entry: 0,w: 0,h: 0,bytes: 0,charge: 0,x: 0,y: 0)
+	if gp_cache_budget(alpha: a.as_slice(),color: b.as_slice(),g:)!=1024: return false
+	if gp_pack_cache(edit alpha: a.as_mut_slice(),edit color: b.as_mut_slice(),g:,submission: 4,flight: flight.as_slice(),edit result: r)!=0: return false
+	return r.charge==1024 and r.bytes==520
+
+pub fn test_gp_cached_fields() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u64,16]=fixed_new()
+	var r=gp_Cached(x: 0,y: 0,w: 0,h: 0,bx: 0,by: 0,shelf: 0)
+	a[12]=0x9000000810000007
+	a[13]=0xffee8001
+	a[14]=0x7555aabc60009876
+	a[15]=19
+	b[12]=1
+	if not gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 10,edit cached: r): return false
+	if r.w!=7 or r.h!=8 or r.bx!=0x8001 or r.by!=0xffee or r.x!=0x9876 or r.y!=0xaabc or r.shelf!=19: return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 2,pos: 10,edit cached: r): return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 11,edit cached: r): return false
+	if gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 0,pos: 17,edit cached: r): return false
+	if r.shelf!=19: return false
+	if not gp_read_cache(alpha: a.as_slice(),color: b.as_slice(),format: 1,pos: 10,edit cached: r): return false
+	return r.w==1 and r.h==0 and r.bx==0 and r.by==0 and r.shelf==0

@@ -1,7 +1,9 @@
 use exact_game_core::*;
-#[derive(Clone, Debug, PartialEq)]
-struct Token(u32);
-components! {looks:[Token],}
+#[cfg(reference)]
+#[path = "token.rs"]
+mod views_word;
+use views_word::{Token, list};
+include!("turns.rs");
 struct Scene;
 #[derive(Clone)]
 struct Counter(u32);
@@ -122,7 +124,9 @@ fn pages() {
 }
 
 thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
+mod resize;
 fn probe() {
+    resize::run();
     pages();
     let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
     let mut v = View::new(
@@ -162,11 +166,15 @@ fn probe() {
         .instances::<Token>()
         .map(|(_, x)| x.0)
         .collect::<Vec<_>>();
+    for (owner, token) in v.looks().instances::<Token>() {
+        assert_eq!(owner.ordered_ordinal("post"),Some(token.0-1));
+        assert_eq!(owner.ordered_ordinal("past"),None);
+    }
     tokens.sort_unstable();
     assert_eq!(tokens, [1, 2]);
     #[cfg(not(reference))]
     assert_ne!(kv::presented(&sim), 0);
-    sim.view(&mut v, &settings);
+    assert_eq!(sim.view(&mut v, &settings).kept, 2);
     let n = REFRAMES.get();
     sim.view(&mut v, &settings);
     assert_eq!(REFRAMES.get(), n);
@@ -212,7 +220,12 @@ fn probe() {
         Some("history mismatch: transfer a keep from the source simulation")
     );
     saved.transfer(&sim, &peer).unwrap();
+    v.cut_rig();
+    assert!(v.camera().is_none());
     assert!(!sim.copy_audit().columns.is_empty());
+    sim.present(&settings);
+    assert_eq!(sim.looks().instances::<Token>().next().unwrap().1.0,9);
+    assert!(sim.present_all(&settings).is_ok());
     let error = sim
         .present_all(&Settings {
             dark: true,
@@ -239,36 +252,31 @@ mod retry {
 #[cfg(reference)]
 fn main() {
     probe();
+    generated_turns();
 }
 
 #[cfg(not(reference))]
 fn decisions() {
     // Exercise nonempty advisories even on hosts where the small Scene
     // above has no sparse or copy-amplified column.
-    let mut rows = [0u64; 8];
-    let count = kv::gc_views_findings(&[512, 1, 4, 16, 1, 2048, 16, 1], &mut rows).unwrap();
-    assert_eq!(count, 2);
-    assert_eq!(
-        rows,
-        [
-            0,
-            1,
-            1024,
-            8f32.to_bits() as u64,
-            0,
-            2,
-            0,
-            (1f32 / 2048.).to_bits() as u64
-        ]
-    );
+    let mut a = kv::GcViewsAdvice::default();
+    let rows = [kv::GcViewsColumn {
+        rows:512, live:1, allocated:4, width:16, pages:1, copied:2048, writes:16, subpages:1
+    }];
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),1);
+    assert_eq!((a.index,a.projected,a.copied,a.amplification),(0,1024,2048,8f32.to_bits()));
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),2);
+    assert_eq!((a.index,a.live,a.allocated,a.width,a.occupancy),(0,1,4,16,(1f32 / 2048.).to_bits()));
+    assert_eq!(kv::gc_views_advice(&mut a,&rows).unwrap(),0);
     assert!(kv::gc_views_recover(true, false).unwrap());
     assert_eq!(kv::gc_tree_tick(0, 0, 4, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
-    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, 0, 0).unwrap().op, 1);
+    assert_eq!(kv::gc_tree_report(0, 0, 0, 0, 0, false, 0).unwrap().op, 1);
 }
 
 #[cfg(not(reference))]
 fn main() {
     let sites = include_str!(concat!(env!("TMPDIR"), "/call-sites"));
+    if std::env::args().nth(1).as_deref()==Some("turns") { return generated_turns(); }
     let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
     let result = std::panic::catch_unwind(|| {
@@ -284,7 +292,7 @@ fn main() {
                 println!("{label}");
             }
         }
-        decisions();
+        if mask == 0 { decisions(); }
     });
     if result.is_err() {
         println!("behavior failed");

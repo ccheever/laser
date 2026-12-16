@@ -1,0 +1,115 @@
+from "../types.lsrk" import SesRequest, SesCompletion, SesTestResult, SesHit
+from "../shared/hits.lsrk" import ses_hit_append, ses_hit_next
+from "vendor/base/text.lsrk" import base_validate, base_find, base_scalar, base_compare, base_whitespace
+from "vendor/base/number.lsrk" import base_float, base_display
+
+// Operation 0 finishes. 1 creates a directory, 2 starts, 3 connects,
+// 4 drives and reads, 5 closes, 6 joins, 7 releases the directory.
+// The serial is local to a fresh invocation. The resource identifies
+// the invocation's directory, payload is the retained primary error.
+fn ses_driver_issue(session, epoch, serial: u64, op, resource, payload: u32) -> SesRequest:
+	return SesRequest(session:, epoch:, serial:, op:, resource:, payload:, capacity: 0)
+
+pub fn ses_test_run(session, epoch: u64, hosts: bool) -> SesRequest:
+	if hosts: return ses_driver_issue(session:,epoch:,serial: 1,op: 0,resource: 0,payload: 1)
+	return ses_driver_issue(session:,epoch:,serial: 1,op: 1,resource: 0,payload: 0)
+
+pub fn ses_driver_resume(req: SesRequest, done: SesCompletion) -> SesRequest:
+	if req.session!=done.session or req.epoch!=done.epoch or req.serial!=done.serial: return req
+	if req.op==0 or req.op>7 or done.count>req.capacity or req.serial==0xffffffffffffffff: return req
+	var next: u32=0
+	var dir=req.resource
+	var err=req.payload
+	if req.op==1:
+		if done.status==0:
+			if done.resource==0: return req
+			dir=done.resource
+			next=2
+		else:
+			err=2
+	else:
+		if done.resource!=dir: return req
+		if req.op==2:
+			next=3
+			if done.status!=0:
+				next=7
+				err=3
+				if done.status==2: err=4
+		if req.op==3:
+			next=4
+			if done.status!=0:
+				next=5
+				err=5
+		if req.op==4:
+			next=5
+			if done.status!=0: err=6
+		if req.op==5:
+			next=6
+			if done.status!=0:
+				next=7
+				if err==0: err=7
+		if req.op==6: next=7
+		if req.op==7: dir=0
+	return ses_driver_issue(session: req.session, epoch: req.epoch, serial: req.serial+1, op: next, resource: dir, payload: err)
+
+// Compilation selector followed by engine constructor selector.
+pub fn ses_driver_mode(mode: u32) -> u32:
+	if mode==0: return 0
+	if mode==1: return 1
+	if mode==2: return 2
+	return 3
+
+pub fn ses_driver_start(mode: u32, replay, suite: bool) -> u32:
+	if mode>2: return 0xffffffff
+	if replay: return mode
+	if suite: return mode+12
+	return mode+4
+
+pub fn ses_driver_entry(file: bool, edit leaf: Slice[u8]) -> u32:
+	if file: return 0
+	let name=b"app.contract"
+	if leaf.len<name.len: return 0xffffffff
+	for i in 0..<name.len: leaf[i]=name[i]
+	return name.len
+
+// A name is the random hash supplied by the OS host. Attempt 100
+// is refused without a further filesystem request.
+pub fn ses_driver_dir(attempt: u32, hash: u64, edit dst: Slice[u8]) -> u32:
+	if attempt>=100: return 0
+	if dst.len<27: return 1
+	let prefix=b"exact-test-"
+	let digits=b"0123456789abcdef"
+	for i in 0..<11: dst[i]=prefix[i]
+	var value=hash
+	for i in 0..<16:
+		dst[26-i]=digits[as_u32(value&15)]
+		value=value>>4
+	return 27
+
+// Offsets in a TestDecl or a table are zero based. Optional results
+// are one based so the first offending name is representable.
+pub fn ses_test_parse(tags: Slice[u32], mode: u32) -> u32:
+	if mode>2: return 2
+	for i in 0..<tags.len:
+		if tags[i]==11: return 1
+	return 0
+
+pub fn ses_driver_declared(name, names: Slice[u8], ends: Slice[u32]) -> bool:
+	if base_validate(s: name)!=as_u64(name.len): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return false
+		if end-start==name.len and names.eq_at(start,name): return true
+		start=end
+	return false
+
+pub fn ses_driver_publish(assertions, unmet, errors, hits: u32, refused: bool, asks: u64) -> SesTestResult:
+	var failures=unmet+errors
+	if refused: failures+=1
+	return SesTestResult(assertions:, failures:, hits:, carrier_asks: asks)
+
+pub fn ses_driver_failure(index, unmet, errors: u32) -> u32:
+	if index<unmet: return 0
+	if index-unmet<errors: return 1
+	return 2

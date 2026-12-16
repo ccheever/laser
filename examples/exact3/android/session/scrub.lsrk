@@ -1,0 +1,46 @@
+// The caller can edit the public Vec after decoding. Borrow one point per
+// probe and keep the full host index width, even beyond a K slice.
+@export_abi
+pub fn and_finite(x: f32) -> bool:
+	return (f32_to_bits(x)&0x7fffffff)<0x7f800000
+
+@export_abi
+pub fn and_mid(lo, hi: u64) -> u64:
+	return lo+(hi-lo)/2
+
+@export_abi
+pub fn and_step(edit bounds:Slice[u64], x, pointer:f32) -> bool:
+	if bounds.len<2 or bounds[0]>=bounds[1]: return false
+	let m=and_mid(lo:bounds[0],hi:bounds[1])
+	if x<pointer: bounds[0]=m+1
+	else: bounds[1]=m
+	return true
+
+@export_abi
+pub fn and_nearer(i, n: u64, left, right, pointer: f32) -> u64:
+	if i==0: return 0
+	if i>=n: return n-1
+	let a=f32_from_bits(f32_to_bits(pointer-left)&0x7fffffff)
+	let b=f32_from_bits(f32_to_bits(right-pointer)&0x7fffffff)
+	if a<=b: return i-1
+	return i
+
+@export_abi
+pub fn and_scrub(xs: Slice[u32], pointer: f32) -> u32:
+	facets no_gc, fuel
+	if xs.len==0 or not and_finite(pointer): return 4294967295
+	var bounds:FixedArray[u64,2]=fixed_new()
+	bounds[1]=as_u64(xs.len)
+	for j in 0..<32:
+		if bounds[0]==bounds[1]: break
+		let m=and_mid(lo:bounds[0],hi:bounds[1])
+		if m>=as_u64(xs.len): return 4294967295
+		let x=f32_from_bits(xs[as_u32(m)])
+		if not and_step(edit bounds:bounds.as_mut_slice(),x:,pointer:): return 4294967295
+	if bounds[0]>as_u64(xs.len): return 4294967295
+	let lo=as_u32(bounds[0])
+	var left:f32=0.0
+	var right:f32=0.0
+	if lo>0: left=f32_from_bits(xs[lo-1])
+	if lo<xs.len: right=f32_from_bits(xs[lo])
+	return as_u32(and_nearer(i:bounds[0],n:as_u64(xs.len),left:,right:,pointer:))

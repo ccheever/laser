@@ -1,5 +1,177 @@
 # Canvas painter audit response
 
+## Ownership follow-up on compiler 3214567e
+
+The latest instruction calls for completing each remaining source row
+after demonstrating K ownership and agreement with Rust. This supersedes
+the earlier request to leave gradient.rs partial for the freeze. The
+earlier reviews below describe the code and evidence at those revisions.
+An independent freeze check remains external to the lane.
+
+The previous Rust adapter compared the current snapshot address with a
+stored address, held a second copy of the gradient kind and used two
+hash maps to deduplicate snapshots and paths while reversing a draw list.
+The standalone K definition now emits the normalized key on insertion,
+and its paint result specifies a new stop range or reuse of the current
+handle. K also supplies the gradient kind. For the public API cp_publish
+orders the commands and assigns path and stop handles, including aliases
+that are separated by other commands. The Rust adapter constructs the
+required Arc and PaintList values. K clears the temporary forwarding
+words before the next collection.
+
+The [revision probe](oracle/revisions.rs) compares the unmodified Rust
+gradient definition with K on one million paint attempts. Checks include
+900,000 samples, 100,000 refusals, 400,000 additions, 100,000 removal
+attempts and 300,000 reuses. The [bypass tests](oracle/skip.rs) require
+completed K calls even where a Rust answer would agree, including the
+head of a one-command list and a transparent empty gradient. The new
+private checks compare the returned handles and confirm the next
+collection drops every dead block.
+
+Seed 7 initially rejected 38 of 40 gradient edits and 16 of 16 store
+edits. The [remaining two edits](oracle/update7-faults.tsv) now fail.
+For a concentric radius shrinking from one to zero and a point at
+distance two, the later root 3 implies a negative radius. Only the
+earlier root −1 is valid. The other test samples a line at parameter
+zero with a first stop at 0.75. Skipping the first-stop case made
+the mutant access a nonexistent preceding stop. Both tests still
+pass in the unmodified suite. The twelve unchanged files retain
+their third review results under 335a4d45.
+
+The first post-change check stopped at the boundary probe because its
+instrumentation still looked for a read-only publication call. Commit
+0554bc7c5e updates that call site in the probe. The final clean run of
+that commit, including both expanded edge tests, completed all 128
+commands with the expected status. All 184 files in the archive kept
+their original hashes. The [evidence](evidence.json) records 465 passing
+three-arm cases, 47 rejected K mutations, 12 rejected adapter bypasses,
+51 painter and 32 dependent tests on both implementations, and 44 Wasm
+vectors. The 76,747-callback trace and 1,293 boundary attempts retained
+the original reference hashes.
+
+## Third review on 2026-12-15
+
+The coordinator keeps gradient.rs partial at rung 2 pending the freeze
+review. Translation is at native rung 3. Commit c2e28d51ff lowered both
+rows while the signed-zero and compaction findings were open. The
+previous responses below describe earlier implementations and runs.
+
+### 1. Missing gradient colors and negative zero
+
+Commit 52ac848b4d recorded Rust answers before the implementation change.
+The uncorrected K replay passed four of seven new cases. Three failed
+on optimized native, ASan/UBSan and Pilot. Sessions extra50 through
+extra52 exercise the empty linear gradient on a 4 by 2 canvas, a
+zero-length line with a stop, and a radial gradient with no valid
+root. All have GlobalAlpha(-0.0). The populated line in extra53
+distinguishes a valid color that still needs multiplication by alpha.
+
+Rust returns four positive zeros before multiplying when there is no
+parameter or no stop. Commit f462569c69 makes cp_sample_gradient write
+those four words explicitly. The caller can reuse a nonzero destination.
+The empty_color and no_parameter mutations exercise each condition.
+
+### Comparing float results directly
+
+[float.rs](oracle/float.rs) and [float_inputs.rs](oracle/float_inputs.rs)
+compare two consecutive callbacks on each of one million new contexts.
+Both implementations receive the same decoded image. The test compares
+Debug and Display for errors and the order, variants, operators, rules,
+every path coordinate, clip transform, blur sigma and ink of each
+successful list. For each shaded draw it compares four channels at every
+pixel of the 7 by 9 canvas, plus four distant points including u32::MAX
+and neighboring integers at the binary32 precision boundary. The test
+reports the input bytes and the first differing result. NaNs compare
+by class. All other values compare by bits, including signed zeros.
+
+The generator enumerates all opcodes with operands. It sweeps each of
+151 positions, including representative variable payloads, through
+both zeros, both infinities, NaN, and the smallest subnormal and largest
+finite number of each sign. A mask per position checks the sweep.
+Additional scenes mix random f32 and f64 bit patterns, large lines,
+degenerate gradients, shadows, images, paths, transforms and clipping.
+
+[parameters.rs](oracle/parameters.rs) compares a separate million
+gradient inputs before output stages can hide differences. It uses the
+Rust gradient module from the libm reference. The raw tests exercise
+each coordinate, matrix entry, stop position and channel, global alpha
+and both angle arguments at the same extremes in the appropriate
+precision. They compare offset presence and value, angle, dither and
+premultiplied color. The final sample comparison uses valid stop and
+color ranges because the Rust clamp requires a valid alpha bound.
+The public test compares the refusals for invalid operands.
+
+This method exposed two more errors. Float case 24 returned alpha
+0x80000000 in Rust and 0x00000000 in K for a destination-out solid.
+The same loss was reproducible for the copy operator's eight-bit
+gradient layer. Commit 4cf8d48415 recorded both and the positive-zero
+control before correction. Only the control passed. Commit c12bcd31e1
+preserves the sign when rounding a normalized zero, without changing
+the integer byte representation. All ten recordings then passed on
+three arms. The solid_sign and layer_sign faults exercise these paths.
+
+### 2. Clear rectangle overflow and the image crop boundary
+
+The reviewer withdrew Finding 2 because the full callback trace already
+caught mutation G. Session extra55 now exercises y + height overflow
+with finite y + width in the native driver too. Session extra56 places
+a pixel center exactly at the left source boundary, covering mutation D.
+The clear_height and strict_crop faults replay the auditor's edits.
+
+### 3. Huge-line translation
+
+Session extra54 uses the auditor's exact 7 by 9 canvas, linear endpoints
+and two stops. The huge_translation fault changes the evaluation order of
+the binary64 translation when the squared length overflowed binary32.
+The original expression follows Rust. The new recordings and generator
+exercise the difference that passed the previous full check.
+
+### 4. Collection after publication and rollback
+
+The [bypass probe](oracle/skip.rs) compares batches of 32 rectangles
+against stock Rust. It alternates success with a malformed second list,
+then checks the K allocation cursor and command head after each callback.
+The cursor returns to 300 words, the command chain is empty and the
+loan stays at 2,048 words after warmup. These are separate measurements
+of live storage and retained capacity.
+
+In a disposable copy [audit.py](oracle/audit.py) counts completed calls
+at the generated Rust binding, after the foreign status check. The
+observer saw 128 collections for 128 callbacks. Skipping cp_collect
+must fail. The size bypass returns the correct dimensions directly
+from the header, so that rejecting it requires observing the K call.
+The integrated Cargo suites use the ordinary uninstrumented binding.
+
+### Verification and independent mutations
+
+The [evidence](evidence.json) comes from an archive of 7720b66113
+with compiler 335a4d45 and base snapshot 006. All 181 files in the
+archived crate retained identical hashes. The 118 recorded commands
+had the expected exits, including 43 failing K mutations and ten
+rejected adapter bypasses. The positive tests passed 463 cases on
+three arms, 51 painter and 32 dependent tests each on stock and on K,
+and 34 solid and ten engine vectors on Wasm. This was Linux x86_64.
+The lane had no macOS arm64 host.
+
+I ran kmutate with seed 6 and a 600-second timeout, selecting 16 edits
+per implementation file and 40 for gradient.lsrk. Nine unchanged files
+started with the previous 452-case driver. The other five used 462
+cases, including a fresh run on solid.lsrk after correcting the rounding.
+The preliminary solid run is excluded. The first pass rejected 233 of
+248 edits with no timeouts. I replayed the 15 survivors against the
+corrected implementation and expanded tests. The [third review ledger](oracle/third-audit-faults.tsv)
+identifies the seven edits now rejected and the eight equivalent edits
+explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The extra assertions in [edges.lsrk](oracle/edges.lsrk) check removal
+of shadowed definitions while retaining a neighboring ID, error code
+90 versus an unknown code, raw color before dithering, a stop allocation
+one word short, the top crop edge, dash offset across ShadowColor and
+each rectangle operand overflowing binary32 before addition. These
+extend existing tests. After the archive run I reran the affected
+68-test suite on all three arms against the identical engine, verified
+that its evidence entry matched, and reran the 462-case native driver.
+
 ## Second audit on 2026-12-15
 
 Commit 0d7a29d1f lowered the rows under investigation and refreshed
@@ -186,7 +358,7 @@ distances whose squares underflow, and zero radii.
 ### 3. Shared math and independent references
 
 The private turn implementation was removed. The four K files in
-[vendor/base/006/libm](vendor/base/006/libm) match the shared port
+[vendor/base/007/libm](vendor/base/007/libm) match the shared port
 byte for byte. The implementation calls the shared sincosf, hypot,
 square roots, fused multiply-add and Euclidean remainder.
 [The math probe](oracle/math/main.rs) links Rust libm 0.2.16 and the

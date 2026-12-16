@@ -1,0 +1,31 @@
+pub record TeLoanByte:
+	value: u8
+
+pub record TeScanLoan:
+	epoch: u64
+	length: u32
+	live: u32
+
+pub fn te_loan_copy(edit rows: Arena[TeLoanByte], edit loan: TeScanLoan, epoch: u64, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len!=0 or loan.live!=0: return false
+	for i in 0..<bytes.len:
+		if not rows.push(TeLoanByte(value: bytes[i])):
+			while rows.len>0:
+				rows.pop()
+			return false
+	loan=TeScanLoan(epoch:, length: bytes.len, live: 1)
+	return true
+
+pub fn te_loan_same(rows: Arena[TeLoanByte], loan: TeScanLoan, epoch: u64, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if loan.live!=1 or epoch!=loan.epoch: return false
+	if bytes.len!=loan.length or rows.len!=loan.length: return false
+	for i in 0..<bytes.len:
+		if rows.at(i).value!=bytes[i]: return false
+	return true
+
+pub fn te_loan_byte(rows: Arena[TeLoanByte], loan: TeScanLoan, epoch, index: u64) -> u32:
+	if loan.live!=1 or epoch!=loan.epoch or rows.len!=loan.length: return 256
+	if index>=as_u64(rows.len): return 256
+	return as_u32(rows.at(as_u32(index)).value)

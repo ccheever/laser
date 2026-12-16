@@ -1,4 +1,6 @@
 file	line	change	reason
-table.lsrk	19	> to >=	At equality the key occupies all remaining bytes. The next guard sees zero bytes for the value header and returns the same -2.
 lib.lsrk	88	> to >=	At equality there is no room even for a single decimal digit. base_digits fails and the following guard returns the same -1.
-table.lsrk	59	> to >=	The preceding equality branch has already returned a positive rank, so cmp cannot be zero.
+stream.lsrk	13	> to >=	At the exact end there is no room for the four-byte record header. Either route returns -1.
+stream.lsrk	16	> to >=	An empty suffix cannot hold the wake flags or even the action prefix. Both return -1.
+stream.lsrk	19	< to <=	Two free bytes fit only flags. The mandatory ID length still needs four. Failure leaves the committed prefix untouched.
+stream.lsrk	29	< to <=	Successful action encoding emits a nonempty object. Zero cannot occur.

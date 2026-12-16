@@ -3,6 +3,7 @@ import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from test_report import test_arguments, complete
 import os
 import platform
 import re
@@ -17,6 +18,7 @@ from base.harvest import prepare
 from extra import vectors
 from dependencies import verify_snapshots
 from owners import check_owner
+from shared import exercise_shared, check_place
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
@@ -35,6 +37,7 @@ phase = 'setup'
 
 
 def run(*args, reject=False, cwd=None, bucket=None):
+    args = test_arguments(args)
     cmd = shlex.join(list(map(str, args))).replace(laser, '$LASER').replace(str(lane), '$LANE_ROOT')
     if cwd:
         cmd = 'cd ' + str(cwd).replace(str(lane), '$LANE_ROOT') + ' && ' + cmd
@@ -42,6 +45,7 @@ def run(*args, reject=False, cwd=None, bucket=None):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
     if (p.returncode == 0) == reject:
         raise RuntimeError(cmd + '\n' + p.stdout)
+    complete(args, p.stdout, p.returncode, reject=reject)
     return p.stdout
 
 
@@ -182,6 +186,9 @@ def check(bench):
         report['groups'] = writers
         phase = 'imports'
         report['imports'] = exercise(work, run)
+        phase = 'shared'
+        report['place'] = check_place(work, run, digest)
+        report['shared'] = exercise_shared(work, run, verify, digest)
         phase = 'groups'
         sources(writers)
         failed = group_checks(writers, work, run)
@@ -248,7 +255,7 @@ def check(bench):
     report['totals'] = dict(portable_rows=sum(counts.values()),
                             three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
                             bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
-                            wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
+                            wasm_tests=report['wasm_tests'] + sum(g['wasm_tests'] + g['bounded']['wasm_tests'] for g in groups),
                             rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
     active = os.environ.get('K_PIN') or os.environ['LASER_PIN']
     if 'KPORT' in os.environ:

@@ -76,7 +76,58 @@ fn hex(b: &[u8]) -> String {
     s
 }
 
-fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render: bool) {
+fn encode(list: &[contract_lower::LowerError], w: &mut Vec<u8>) {
+    w.extend((projection::width(list.len())).to_le_bytes());
+    for err in list {
+        for n in [
+            err.span.line,
+            err.span.col,
+            err.span.end_col,
+            err.span.source_id,
+            projection::width(err.id.len()),
+            projection::width(err.message.len()),
+        ] {
+            w.extend(n.to_le_bytes());
+        }
+        w.extend(err.id.as_bytes());
+        w.extend(err.message.as_bytes());
+    }
+}
+// Lower with the compile path's diagnostics and keep its termination
+// warnings, which the compiler maps through the checked root.
+fn lower_warned(
+    checked: &contract_types::Checked,
+    a: &contract_analyze::Analysis,
+    capture: bool,
+) -> Result<(Plan, Option<contract_lower::Sites>, Vec<contract_lower::LowerError>), Vec<contract_lower::LowerError>> {
+    let mut warned = Vec::new();
+    let (plan, sites) = contract_lower::lower_all(
+        checked,
+        a,
+        None,
+        capture,
+        contract_lower::Profile::Web,
+        Some(&mut warned),
+    )?;
+    warned.retain(|w| w.id == "lower-termination-bound" || w.id == "unbounded-render-rows");
+    Ok((plan, sites, warned))
+}
+fn record(
+    name: &str,
+    plan: &Plan,
+    mapped: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+    render: bool,
+) {
+    record_compiled(name, plan, mapped, render, None)
+}
+fn record_compiled(
+    name: &str,
+    plan: &Plan,
+    mapped: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+    render: bool,
+    compiled: Option<(&contract_types::Checked, &[contract_lower::LowerError])>,
+) {
+    let sites = mapped.map(|m| m.0);
     let (p, text) = projection::project(plan);
     let c = Check::with_render_bindings(plan, render);
     let mut d = vec![
@@ -105,25 +156,26 @@ fn record(name: &str, plan: &Plan, sites: Option<&contract_lower::Sites>, render
         warnings = plain.clone()
     }
     for list in [&plain, &warnings] {
-        w.extend((projection::width(list.len())).to_le_bytes());
-        for err in list {
-            for n in [
-                err.span.line,
-                err.span.col,
-                err.span.end_col,
-                err.span.source_id,
-                projection::width(err.id.len()),
-                projection::width(err.message.len()),
-            ] {
-                w.extend(n.to_le_bytes());
-            }
-            w.extend(err.id.as_bytes());
-            w.extend(err.message.as_bytes());
-        }
+        encode(list, &mut w);
     }
-    let spans = projection::oracle_spans(sites);
+    let spans = projection::oracle_spans(mapped);
+    // A compiled contract adds the checked spans and the compile path's
+    // termination warnings.
+    let extra = match compiled {
+        Some((c, list)) => {
+            let mut w = vec![];
+            encode(list, &mut w);
+            let spans = projection::oracle_checked_spans(sites, c);
+            format!(
+                " {} {}",
+                hex(&spans.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
+                hex(&w)
+            )
+        }
+        None => String::new(),
+    };
     println!(
-        "{name} {} {} {} {} {} {} {}",
+        "{name} {} {} {} {} {} {} {}{extra}",
         if render { 1 } else { 2 },
         hex(&p.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
         hex(&text),
@@ -140,10 +192,73 @@ fn mapped(name: &str, src: &str) {
     let f = contract_syntax::parse(src).unwrap();
     let checked = contract_types::check(&f, contract_lower::tags::style).unwrap();
     let a = contract_analyze::check(&checked).unwrap();
-    let (plan, sites) =
-        contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
-            .unwrap();
-    record(name, &plan, sites.as_ref(), true);
+    let (plan, sites, warned) = lower_warned(&checked, &a, true).unwrap();
+    record_compiled(name, &plan, sites.as_ref().map(|s| (s, &checked)), true, Some((&checked, &warned)));
+    // Without a source map the compiler maps through the checked root
+    // alone and reports every finding.
+    let (plan, sites, warned) = lower_warned(&checked, &a, false).unwrap();
+    assert!(sites.is_none());
+    record_compiled(&format!("{name}_unmapped"), &plan, None, true, Some((&checked, &warned)));
+}
+// Every contract source in the tree that lowers on its own, with its
+// source map: the applications first, then the corpora and test fixtures.
+// Contracts that need imports or fail to check are skipped on both sides.
+fn contracts(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
+    entries.sort();
+    for path in entries {
+        let name = path.file_name().unwrap().to_str().unwrap();
+        if path.is_dir() {
+            if !name.starts_with('.') && name != "target" && name != "node_modules" {
+                contracts(&path, out);
+            }
+        } else if name.ends_with(".contract") {
+            out.push(path);
+        }
+    }
+}
+fn lowered(prefix: &str, root: &str, path: &std::path::Path) {
+    let src = std::fs::read_to_string(path).unwrap();
+    let rel = path.strip_prefix(root).unwrap().to_str().unwrap();
+    let name: String = rel
+        .trim_end_matches(".contract")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let Ok(f) = contract_syntax::parse(&src) else { return };
+    let Ok(checked) = contract_types::check(&f, contract_lower::tags::style) else { return };
+    let Ok(a) = contract_analyze::check(&checked) else { return };
+    let Ok((plan, sites, warned)) = lower_warned(&checked, &a, true) else {
+        return;
+    };
+    record_compiled(
+        &format!("{prefix}{name}"),
+        &plan,
+        sites.as_ref().map(|s| (s, &checked)),
+        true,
+        Some((&checked, &warned)),
+    );
+}
+fn apps() {
+    let mut paths: Vec<_> = std::fs::read_dir("apps")
+        .unwrap()
+        .filter_map(|e| Some(e.ok()?.path().join("app.contract")))
+        .filter(|p| p.is_file())
+        .collect();
+    paths.sort();
+    for path in paths {
+        lowered("app_", "apps", &path);
+    }
+}
+fn corpus() {
+    let mut paths = Vec::new();
+    contracts(std::path::Path::new("."), &mut paths);
+    for path in paths {
+        if path.starts_with("./apps") {
+            continue;
+        }
+        lowered("src_", ".", &path);
+    }
 }
 fn branch(n: usize) -> Plan {
     use exact_plan::{Opcode, Stdlib, asm::Asm, builder::PlanBuilder};
@@ -223,8 +338,17 @@ fn repeated_target() -> Plan {
     builder.action("nested", &[], &[], body);
     builder.finish().unwrap()
 }
+mod cases;
+mod generated;
 mod vectors;
+mod contracts;
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("--generated") => return generated::run(),
+        Some("--sample") => return generated::sample(args[2].parse().unwrap()),
+        _ => {}
+    }
     let limit = u32::MAX as usize;
     assert_eq!(projection::checked_width(limit), Some(u32::MAX));
     assert_eq!(projection::checked_width(limit + 1), None);
@@ -232,6 +356,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--limits") {
         return vectors::limits();
     }
+    cases::cases(|name, plan| record(name, &plan, None, true));
     record("target", &repeated_target(), None, true);
     record("strings", &strings(), None, true);
     for (i, path) in [
@@ -261,10 +386,20 @@ fn main() {
         record(&format!("branch{n}"), &branch(n), None, true);
     }
     record("random", &random_ranges(1254), None, true);
-    for n in [1, 64, 65] {
+    for n in [1, 63, 64, 65] {
         record(&format!("depth{n}"), &callback(n), None, true);
     }
     for (n, uses) in [(8, 1), (384, 1), (5632, 1), (2048, 1), (512, 128)] {
         record(&format!("work{n}"), &work_size(n, uses).0, None, true);
     }
+    for (name, src) in contracts::CONTRACTS {
+        mapped(name, src);
+    }
+    apps();
+    corpus();
+    // Generated plans past the committed 20,000 that refuse a mutant:
+    // 21839 Text form of a library read (calls.lsrk f==18), 31895 the
+    // Unknown result forms of four calls, 91396 Add of two nonnegative
+    // numbers.
+    generated::picks(&[21839, 31895, 91396]);
 }

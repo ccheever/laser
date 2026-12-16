@@ -1,0 +1,28 @@
+
+pub fn test_ses_selection_refusal() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	var short: FixedArray[u8,8]=fixed_new()
+	if ses_studio_quote(tag: 0,edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"\x22unknown\x22"): return false
+	if ses_studio_quote(tag: 1,edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"\x22declared\x22"): return false
+	if ses_studio_quote(tag: 2,edit dst: dst.as_mut_slice())!=9: return false
+	if not dst.as_slice().eq_at(0,b"\x22no-host\x22"): return false
+	if ses_studio_quote(tag: 3,edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"\x22live-bound\x22"): return false
+	if ses_studio_quote(tag: 4,edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"\x22not-reproduced\x22"): return false
+	if ses_studio_quote(tag: 5,edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"\x22edit\x22"): return false
+	if ses_studio_quote(tag: 6,edit dst: dst.as_mut_slice())!=0: return false
+	if ses_studio_quote(tag: 0,edit dst: short.as_mut_slice())!=0: return false
+	if ses_studio_refusal(action: 20)!=8: return false
+	if ses_studio_refusal(action: 21)!=2: return false
+	if ses_studio_refusal(action: 22)!=6: return false
+	if ses_studio_refusal(action: 23)!=8: return false
+	if ses_studio_refusal(action: 24)!=2: return false
+	if ses_studio_refusal(action: 25)!=4: return false
+	if ses_studio_refusal(action: 26)!=4: return false
+	if ses_studio_refusal(action: 27)!=2: return false
+	if ses_studio_refusal(action: 28)!=2: return false
+	return true

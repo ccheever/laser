@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/seed_patches.rs,189,src,partial,1,hooks.lsrk,Release Swift appenders verified
-apple/tool/src/build/seed_patches_tests.rs,81,test,untouched,0,,Pending registry replay
-apple/tool/tests/wave1_host_fixes.rs,1428,test,untouched,0,,Independent Swift probes
-apple/tool/tests/wave2_host_fixes.rs,1242,test,untouched,0,,Independent Swift probes
+apple/tool/src/build/seed_patches.rs,189,src,complete,2,table.lsrk hooks.lsrk registry.lsrk patch.lsrk stage.lsrk paged.lsrk wide.lsrk,K owns table and editable registries plus staged I/O decisions and wide edits. Host lends storage and performs K requests. Paths follow the u32 interface. Swift ceiling blocks rung 3
+apple/tool/src/build/seed_patches_tests.rs,81,test,replayed,2,registry.lsrk patch.lsrk,Both unmodified Rust tests pass through the adapter including all 240 seeds
+apple/tool/tests/wave1_host_fixes.rs,1428,test,replayed,2,registry.lsrk patch.lsrk,9 simulator cases. K replays the independent Rust test edits and unchanged Swift inputs. 58 observations and 14 hunks. Live requires macOS
+apple/tool/tests/wave2_host_fixes.rs,1242,test,replayed,2,registry.lsrk patch.lsrk,7 simulator cases. K replays the independent Rust test edits and unchanged Swift inputs. 152 observations and 36 hunks. Live requires macOS

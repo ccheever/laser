@@ -97,3 +97,77 @@ child RSS was 43,008 KiB. Timings are noisy on this host. The median
 K batch remains slower. The memory measurement now uses getrusage
 for the test process and the executable comes from Cargo JSON.
 The macOS path is untested here.
+
+## Update 5 and both reviews
+
+The stock display fixture acquires a visible frame when it becomes
+clean. The new private test supplies clean and invisible directly to
+the state machine, then checks the other three combinations. The
+additional signed-pointer Rust harvest records all eight Down and
+Cancel events, including x = -1. The original signed conversion passes.
+Reinterpreting that argument as unsigned yields a different f32.
+
+The runtime check now records the successful generated binding returns
+in each test and startup process. The stock run gets the same public
+answers while producing no markers. Both original negative controls
+also ran. All four tests failed on early return and the expected five
+startup messages changed. Each of the 16 explicit K edits was refused,
+as were the 80 kmutate samples. All 74 tests passed on native optimized,
+sanitized, Pilot and Wasm builds. Lean approved 12 of 19 sites. No
+residual guard was removed. The separate development Wasm probe
+observed all seven implementation functions.
+
+The eight paired batches took 3.85–8.45 ms in K and 1.04–4.32 ms in
+Rust. Peak child RSS was 43,776 KiB on Linux. See oracle/bench.txt for
+the raw samples. Host contention makes timing variable. The native
+Windows API and macOS execution remain untested.
+
+## Compiler Update 7 and the Windows platform file
+
+The unchanged baseline on 3214567e passed 74 tests per arm including
+Wasm with 12 of 19 Lean sites approved. Both portable K files and their
+original vectors and test bodies are unchanged. The two 40-edit samples
+remain pinned to 91ed8193.
+
+The native procedure address in repro/window_callback.lsrk still produces
+LSR0102 at line 8. The Windows ABI requires a system procedure that
+remains callable across threads of execution and nested native calls.
+An explicit callback stack loan removes that requirement from K. Each
+native operation returns observations to the K transition that requested
+it. The pinned Windows source and the adapter link to the same scripted
+imports in one example. The example uses native threads, real channels,
+the original plan decoder and display. Its test hooks only expose the
+private entry points. The clock hooks use the arithmetic expressions
+from the pinned source with the observed seconds and timestamps as
+arguments. This permits NaNs and infinities without constructing invalid
+Durations. The shared key name literal has static storage on the Rust
+side because Input::Stroke requires a static reference. K chooses its
+byte range for each event.
+
+The first paint probe reused the previous run's injected GetDC failure.
+Resetting the fake before each independent run removed that interference.
+The bit comparison then found a real mismatch. At (-0.0, +0.0) Rust
+returned bits 0 for the delay and K returned 9223372036854775808.
+Clamping all nonpositive and unordered delays fixes this. The case now
+runs in every replay and changing the guard back fails the check.
+
+At the same compiler pin the extended implementation passed 157 tests
+per arm on optimized native, sanitizer, Pilot and Wasm. Lean approved
+83 of 98 sites, with 15 checks retained. A development Wasm trace
+entered all 20 implementation functions. The added cases comprise
+78 callback vectors and five tests of lifecycle, presentation, engine,
+channel and diagnostic contracts. A million seeded messages compared
+input payloads, native call order and return values. Clock and wait
+results matched by raw bits on the nine-by-nine boundary grid and the
+million generated pairs. All 14 fixed presentation and lifecycle
+scenarios agreed. Running the stock procedure, pump and presenter twice
+produced the right answers and was rejected for missing K returns.
+The final tests observed all nine new bindings. The 28 explicit faults
+and 160 sampled win32.lsrk edits were rejected without timeouts.
+
+All four original integration tests passed through K and the seven
+startup transcripts matched. No Cargo dependent exists for rung 3.
+No live Windows or macOS run was available. Eight 200,000-call Tick
+batches took 3.23–3.41 ms in K including bindings and 0.91–1.10 ms
+in Rust. Peak child RSS was 43,008 KiB. These timings measure clean
+dispatch on shared Linux hardware and exclude the Win32 calls.

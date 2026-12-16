@@ -269,3 +269,381 @@ is now an ancestor of origin/port/exact3 and its crates tree agrees
 with the merge. No incoming group directories or schema requests.
 Started the nine-group root check from that merge and claimed only
 components. The published dependencies patterns and calls are done.
+
+## 10:44 Pacific
+
+Closed selection and derive dependency checkpoints are committed as
+0539a48a4 and 1db08d243. The component group is still claimed by this
+lane. Its use-site adapters detected every individual suppression.
+The eight-group root run passed algebra, events and routes, then
+started collections. The nine-group run passed algebra and started
+events. No incoming implementation has replaced this claim.
+
+## 11:15 Pacific
+
+All four components rows have direct Wasm comparisons. Committed
+the scheduling and handler portion as b5c73c25f. Local origin at
+7ed7c602a merged as c0b9790e6. Git reported a pack index unavailable
+during the merge. The merge succeeded, the resulting compiler tree
+matches 91ed8193 and there were no changes to contract/types. No
+new group lane appeared. Snapshot 006 is still current. The two
+root replays are running calls and routes respectively.
+
+## 11:29 Pacific
+
+The eight-group run passed each group and the joined Wasm replay.
+Cargo reported a release archive whose existence check then failed.
+Rerunning the original build selected one archive as expected. The
+runner now serializes that build through taking private copies.
+Started the eight-group integrated comparison again in scratch from
+the archived sources with only that change. The nine-group run
+passed routes and entered collections.
+
+All 31 component suppressions failed, and the million generated
+iterations reached all exports. The full group check is running
+with 8,153 vectors after a bounded-list case was added. The ten-group
+benchmark used 8,135 component observations before that addition.
+Both runs use the same production K and adapter bytes.
+
+## 11:41 Pacific
+
+Checkpoint 5f7594c48 includes the private Cargo archive fix. The
+eight-group integrated rerun now passes with the original lower
+ignores. Four repository checks passed separately after exceeding
+the shared 60-second limit. The ten-group build with RUST_TREE
+pointing to a nonexistent directory passed both targets and all
+8,153 component observations. No schema requests. The nine-group
+archive passed collections and started static data.
+
+## 11:42 Pacific
+
+Components passed the complete group check. The four files advanced
+to rung 3. There are now 59 files and 19,837 lines at rung 3.
+The remaining eight files belong to facts, holes and driver. Two
+concurrent runs confirmed the private Cargo archive copies agree
+across all six libraries. No stale archives were used.
+
+## 11:43 Pacific
+
+Committed the component gate at a8384ce8a. Merging local origin at
+7ed7c602a required no changes. The ten-group root check runs from
+a clean archive of a8384ce8a on 91ed8193 with snapshot 006. No
+incoming facts directory. Its dependencies algebra and components
+are both done. Claim only facts.
+
+## 11:50 Pacific
+
+Update 6 interrupted the nine-group archive during data. Merged
+b6a8643bd at fccff79f0, checked COMPILER.md and snapshot 006,
+and started the ten-group archive on 335a4d45. Keep the old
+ten-group archive separate. Facts remains the only current claim.
+
+## 12:25 Pacific
+
+The first ten-group archive crossed update 6 in algebra. The new
+one passed algebra and moved on to events. Facts is the only lead
+claim. Direct Wasm matched the three reference modules. The new
+store publishes complete snapshots and the generator observes
+all twelve exports per iteration. Use the later integrated timing
+after the store change for the adoption comparison.
+
+## 12:46 Pacific
+
+Read STEER.md again. The facts group has the only lead claim.
+Twelve implementation files now expose thirteen entries. The
+initial traversal build passed the type and analyzer suites.
+Retesting after moving declaration ordering, replacement and local
+name membership into the same K store. The full joined benchmark
+includes the checker with refinements. Use `./check.sh bench-joined facts`
+to repeat the action control and the affected workload with
+all groups linked, including direct Wasm and the CLI comparison.
+
+## 12:49 Pacific
+
+Fetched the local origin and ran the merge again at 4e2758fe8.
+It was current at b6a8643bd. Read COMPILER.md. The compiler is
+still 335a4d45 and the newest published base is 006. No additional
+group directory arrived.
+
+## 12:59 Pacific
+
+Facts reached rung 3 at 631bb77b0. The local merge was current at
+b6a8643bd. Rechecked COMPILER.md and found the same compiler and
+base snapshot. Started the full root check from 631bb77b0.
+No group lane arrived. Components, facts and events are done, so
+the lead takes holes. Driver stays open until holes is done.
+
+## 13:51 Pacific
+
+Merged the local origin at b32c27e98. It was current at b6a8643bd.
+Read COMPILER.md again. Pin 335a4d45 and base 006 are unchanged.
+The lead still owns holes and the driver directory has not arrived.
+The twelve-group joined Wasm replay passed 49,604 observations.
+
+## 13:54 Pacific
+
+Holes reached rung 3 at 8fbe11457. The merge was current at
+b6a8643bd. Read COMPILER.md again. Pin 335a4d45 and base 006
+remain current. Started the full root run from that commit.
+No driver directory arrived. All dependencies are done. The lead
+takes the final group, driver, including both unchanged test files.
+
+## 14:02 Pacific, shared storage review
+
+At fcaa915f5 the local merge was current at b6a8643bd. Read Update
+6 at 335a4d45. The twelve group directories and the lead have 67
+distinct Rust paths. The crate has one BLOCKERS.md and there are no
+group NOTES.md files. The only preexisting partial row was lib.rs.
+scope_tests.rs and tests/pages.rs are awaiting replay. Neither test
+declares a shared owner.
+
+[observed] The previous lead checks proved ordered operations over
+loans. Three Rust fields still hold live state between operations.
+Frame.names contains the values that callers read and retype.
+SurfaceArguments.payloads retains the original arguments separately
+from the K index. Sink.errors and Sink.holes carry state across
+passes. I am reopening those three ownership claims while retaining
+their recorded integration results. The previous checks did not
+establish sole K ownership of those stores. Other groups only borrow
+those stores. Replacing the stores belongs here.
+
+[SEAMS.tsv](SEAMS.tsv) counts pinned Rust lines once per waiting
+file within a seam. Counts overlap across seams. A type handle in
+a borrowed argument alone does not add another waiting file.
+Shapes includes the declaration sets, route metadata, shadow map,
+depths and observation handles. Its separate map rows have ordered
+field, variant and signature payloads. The driver also needs the
+component slot store, source signatures, expression memo, checker
+state and success publication. Syntax owns the input and expansion.
+
+## Update 6 type payloads
+
+### lead
+
+Stage [type_rows.lsrk](shared/type_rows.lsrk) beside
+[the surface module](lead/surface_arguments.lsrk). Replace
+`SurfaceArguments.payloads` with `ct_surface_types`, which selects
+the only accepted encoding and calls `ct_type_decode`. A borrowed
+Rust result may be materialized from those rows after lookup. Never
+save an input vector. This addresses `surface_arguments.rs` (30).
+For `frame.rs` (50), replace the payload index into `Frame.names`
+with the K byte range and decode it for readers. Send retyping
+through the same store and invalidate the returned view on edit.
+The frame also needs the original reference kind and slot preserved
+through the first-name index.
+
+### driver
+
+Import `CtTypeRow`, `ct_type_create`, `ct_type_find`, `ct_type_edit`
+and `ct_type_decode` from [type_rows.lsrk](shared/type_rows.lsrk).
+Use offsets into the K projection for the payloads of scope bindings,
+source signatures, component slots and the inference memo. The API
+returns a forest, including enum members in declaration order, so
+no Rust-side type traversal is needed for lookups. This removes one
+dependency of `lib.rs` (1,497). It does not complete that file.
+See [NEEDS.md](NEEDS.md) for the remaining foreign inputs.
+
+### contract/lower
+
+Vendor `shared/inferred.lsrk`. Use `ct_ty_intern` and `ct_ty_find`
+in place of retaining inferred `Ty` values for atoms, collection,
+decorations, expr, origin, shorthands, states and type_tokens. Use
+`ct_ty_coercion` at the ID conversion boundary. The eight rows have
+5,790 lines together. They also need the checked lexical scope.
+[EXPORTS.md](EXPORTS.md) fixes the meaning of all statuses.
+
+### contract/lower scope
+
+Vendor `shared/lexical.lsrk` beside `inferred.lsrk`. Create the
+component frame, then use `ct_scope_child` and `ct_scope_edit` for
+locals, regions and calls. Replace Rust `Scope::lookup` and its
+rebasing loop with `ct_scope_resolve`. This covers the same eight
+rows listed under contract/lower above. The two totals overlap.
+
+### contract/cli
+
+Vendor `shared/checked.lsrk`. Borrow the sealed file with
+`ct_checked_find` and use `ct_checked_lookup` and
+`ct_checked_expression` for occurrence, purity, external tag and
+typed expansion. Report `ct_checked_refusal` in slot order. The
+waiting rows are assert_scenarios, lean, route_pages and vnext
+(4,342 lines). The checker must supply the facts on that lease
+before the consumer can remove its Rust path.
+
+### contract/lower checked file
+
+Vendor `shared/checked.lsrk` and `shared/checked_shapes.lsrk` together.
+Use `ct_checked_find` to recover the authored file and expansion
+without retaining a Rust Checked. Resolve expressions by occurrence
+and scope, then read their kind and index. Use `ct_shape_find`,
+`ct_shape_field` and `ct_shape_lookup` for the checked shape map.
+The waiting rows are expr, origin and var_tokens (3,146 lines).
+
+### contract/lower ternaries
+
+Vendor `shared/ternaries.lsrk` for `expr.rs` (1,352 lines). In
+`compile_ternary` replace the address-keyed `ternary_types` with
+a slot from the outer walk. Pass the syntax occurrence and active
+scope when recording. Read `ct_ternary_at`, then `ct_ty_find` and
+`ct_ty_coercion` for the arm boundary. Keep failures in the memo
+until the outer call ends. A failed visit must never trigger a new
+outer inference.
+
+### driver shared reads
+
+The lexical, checked and ternary modules expose the storage and
+publication operations needed by `lib.rs`. The existing driver
+still needs to populate them from inference. The checked-file lease
+must be closed before releasing the syntax and type generations.
+Publication alone changes no coverage status.
+
+### lead surface read
+
+The K payload store now supplies `surface_arguments.rs` (30 lines).
+The native and Wasm diagnostic replay, joined lookup, one million
+generated comparisons and both suppression and substitution checks
+passed. The type payload still affects `frame.rs` and `lib.rs`.
+The three published joined results are in
+[shared-results.json](oracle/shared-results.json).
+
+### lead frame edit
+
+Use `ct_frame_retype` to change the selected entry after copying a
+branch. `ct_frame_binding` reads metadata and the current type from
+the same K frame. The stock and component group adapters both route
+their one direct assignment through that edit in the disposable
+application. Test the original and the changed branch. An unchanged
+copy still has the old type. The waiting row is `frame.rs` (50).
+
+### Driver replay
+
+The standalone check passed on 335a4d45. Both live K exports were
+detected when suppressed independently. All tests in scope_tests
+and tests/pages passed unmodified. The driver stays open because
+its coverage refers only to the two installed operations.
+
+### Downstream verification
+
+All five shared publications now have joined results. Read
+[EXPORTS.md](EXPORTS.md) for the files and
+[shared-results.json](oracle/shared-results.json) for the tested
+revisions. The shared consumer test uses only these K modules and
+one generation. Its 13 waiting consumer paths still belong to
+contract/lower and contract/cli.
+
+### lead sink
+
+Use `ct_refusal_edit`, `ct_refusal_cut` and `ct_refusal_retain`
+from shared/refusals.lsrk for the mutable error prefix. Use
+`ct_hole_find` and `ct_hole_edit` from shared/hole_store.lsrk
+for the typed hole directory. Both serve `sink.rs` (59). The
+private Rust API borrows projections and translates final results.
+
+### driver diagnostics
+
+Keep both loans and their backing pools alive until `lib.rs`
+publishes ordered refusals and holes. A typed-hole fallback uses
+the first live entry. Direct route refusals retain duplicates.
+The driver still owes its inference walk, source signatures and
+published types for `lib.rs` (1,497).
+
+### Driver catalog
+
+Stage shared/catalog.lsrk beside the original shared.lsrk. Install
+`ct_types_create`, `ct_types_edit_shapes` and `ct_types_edit` at
+file setup and component publication. Use `ct_types_find`,
+`ct_types_shapes` and `ct_types_component` for the reader. The
+shape map handle refers to the ordered shape rows already available
+to lower. Use `ct_style_attr` for the resolved style target. These
+all affect the same `lib.rs` row (1,497). Rust still constructs
+the checker objects in the current driver.
+
+### Driver source and declaration maps
+
+Use `ct_signature_find` and `ct_signature_edit` from
+shared/signatures.lsrk for `ComponentTypes.sources` and `Shapes.fns`.
+Use `ct_variant_fields` to read `Shapes.tagged_enums` in declaration
+order. `lib.rs` (1,497 lines) is common to all three requests.
+The store receives unified type IDs. The driver still needs to
+supply the unification results and the runner-owned classification.
+
+### Lead sink verification
+
+The [joined sink result](oracle/sink-joined.json) includes the new
+ordered error and hole directories. All 49 individual skips and
+two wrong type projections affected the end answer. This closes
+`sink.rs` (59 lines) while the separate driver remains open.
+
+### Published interfaces on compiler update 7
+
+[EXPORTS.md](EXPORTS.md) lists the five downstream requests and
+their vendor files. Their published names stayed fixed. The joined
+[signature run](oracle/signatures-joined.json) includes the full
+catalog, source and declaration maps, syntax file lease and both
+original and expanded occurrence IDs. All five modules compile
+together in [test_handoff.lsrk](shared/test_handoff.lsrk).
+These are producer results. Lower and CLI still own conversion of
+their waiting rows. The [driver](driver/coverage.csv) remains
+partial pending the inputs in [NEEDS.md](NEEDS.md).
+
+## Producer requests at 16:29 Pacific
+
+The local merge at `f64d5ec050` brought in `03cc742837`. Update 7
+is current. CLI can vendor `shared/publish.lsrk` with the existing
+checked and inferred modules for the eight rows (5,542 lines) in
+[SEAMS.tsv](SEAMS.tsv). Call `ct_publish_expression` before sealing.
+See the [live bridge](oracle/producer/bridge.rs) for the checker
+inputs. File and component expansion still use the existing driver.
+
+The five remaining lower requests (4,242 lines) can now use
+[component_lookup.lsrk](shared/component_lookup.lsrk). The fixture
+checks an identifier and a computation under the same two lexical
+frames. Shadowing changes the identifier from number to string and
+turns the computation into a failed inference. A missing computation
+stays distinct. These rows still belong to lower.
+
+The analyzer's `lib.rs` row (721 lines) can vendor
+[advice.lsrk](shared/advice.lsrk) and the four scope files listed
+in [EXPORTS.md](EXPORTS.md). A real expanded loop checks the item
+both as the key and inside a constructed receiver passed to an
+action. Its member and receiver keep separate inferred types.
+All three new requests are now published. The 10,505 downstream
+lines count the rows waiting on these requests only. They do not
+change this crate's coverage or any consumer's status.
+
+The joined installer now replaces `Types::component_scope` for
+the checker and both tested dependents. The projection reuses
+the same [directory](oracle/producer/scopes.rs) and K declarations
+as the public lease. Its extra suppression test changes a successful
+slot row to a derive before the Rust frame reads it.
+
+## Group handoff at 17:08 Pacific
+
+Commit `8e9a05b564` changed only GROUPS.tsv. The group called
+`lead` had ten complete rung 3 rows but still said `lead` after
+the storage work. All twelve complete groups say `done`. The
+driver alone still has unfinished source and remains assigned here.
+All groups are ready. There are no unclaimed unfinished groups.
+The previous local merge at 17:07 found `03cc742837` current.
+Compiler updates 6 and 7 support the shared loans and row arrays
+used here. The driver still needs the upstream operations in NEEDS.md.
+
+[checker.lsrk](shared/checker.lsrk) owns the order of checker
+requests, scope of site capture, expansion choice and terminal
+decisions. K calls use a separate three-word continuation per file.
+The joined adapter supplies declarations and syntax operations.
+
+At 17:50 Pacific the local merge still reported `03cc742837`
+current. The three missing operations in NEEDS.md remain open.
+The driver now calls Plan's published `plan_runner_owned_source`
+on each source use. That predicate does not expose the standard
+library signature table. The syntax template tokenizer also
+cannot supply caller links for an expanded component file.
+
+The 18:37 merge of aa4e82d684 supplied the Plan and route inputs.
+The separate joined experiment stages them from vendor and keeps
+the earlier comparison reproducible. The syntax snapshot uses
+the upstream source-vendor.py output for source, grammar and
+document, plus the published calls, expanded, expand_views and
+occurrences modules. Its expansion is still partial. No group
+is waiting for a new interface from contract-types.

@@ -1,6 +1,19 @@
 const CD_TICKET_LIMIT: u32=4294967295
 
+fn cd_terminal_same(data: Arena[u8], start: u32, text: Slice[u8]) -> bool:
+	for i in 0..<text.len:
+		if data.at(start+i)!=text[i]: return false
+	return true
+
 owner CdBook:
+	terminal_rows: Arena[u64]=arena_new(0)
+	terminal_bytes: Arena[u8]=arena_new(0)
+	terminal_ready: bool=false
+	mode_len: u32=0
+	images_len: u32=0
+	terminal_colors: u32=0
+	terminal_log: u64=0
+	terminal_seq: u64=0
 	keys: Arena[CdCharge]=arena_new(0)
 	tickets: Arena[CdTicket]=arena_new(0)
 	refused: Arena[CdRefused]=arena_new(0)
@@ -10,7 +23,7 @@ owner CdBook:
 	fn open(rows: u32) -> bool:
 		return cd_deadlines(edit tree: deadlines, rows:)
 
-	fn set(index: u32, at: u64, tag, id: u32) -> bool:
+	fn set(index: u32, at: u64, tag: u32, id: u64) -> bool:
 		return cd_set_due(edit tree: deadlines, index:, key: CdDue(at:, tag:, id:))
 
 	fn first_at() -> u64:
@@ -19,7 +32,11 @@ owner CdBook:
 
 	fn first_kind() -> u64:
 		let best=cd_first(deadlines)
-		return (as_u64(best.tag)<<32)|as_u64(best.id)
+		return as_u64(best.tag)
+
+	fn first_id() -> u64:
+		let best=cd_first(deadlines)
+		return best.id
 
 	fn issue(record_id, target, work, sequence: u64, http: bool) -> u64:
 		return cd_stage(edit tickets:, record_id:, target:, work:, sequence:, limit: CD_TICKET_LIMIT, http:)
@@ -82,3 +99,92 @@ owner CdBook:
 	fn bytes(index: u32) -> u64:
 		let key=keys.at(index)
 		return key.bytes
+
+	// Lowering visits resources in index order. Rows are immutable after link.
+	fn link_terminal(id: u64) -> bool:
+		if terminal_rows.len>=2147483647: return false
+		if terminal_rows.len>0 and terminal_rows.at(terminal_rows.len-1)>=id: return false
+		return terminal_rows.push(id)
+
+	fn terminal_count() -> u32:
+		return terminal_rows.len
+
+	fn terminal_rows_copy(edit dst: Slice[u64]) -> bool:
+		if dst.len<terminal_rows.len: return false
+		for i in 0..<terminal_rows.len: dst[i]=terminal_rows.at(i)
+		return true
+
+	fn terminal_contains(id: u64) -> bool:
+		var lo: u32=0
+		var hi=terminal_rows.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let row=terminal_rows.at(mid)
+			if row==id: return true
+			if row<id: lo=mid+1
+			else: hi=mid
+		return false
+
+	fn sample_len() -> u32:
+		return terminal_bytes.len
+
+	fn read_terminal(edit dst: Slice[u8], edit words: Slice[u64]) -> bool:
+		if not terminal_ready or dst.len<terminal_bytes.len or words.len<5: return false
+		words[0]=as_u64(mode_len)
+		words[1]=as_u64(images_len)
+		words[2]=as_u64(terminal_colors)
+		words[3]=terminal_log
+		words[4]=terminal_seq
+		for i in 0..<terminal_bytes.len: dst[i]=terminal_bytes.at(i)
+		return true
+
+	// 0 unchanged, 1 installed, 2 refused. Reserve before overwriting any byte.
+	fn replace_terminal(mode, images, printed: Slice[u8], colors: u32, log, seq: u64) -> u32:
+		let size=as_u64(mode.len)+as_u64(images.len)+as_u64(printed.len)
+		// The generated host binding lends at most i32::MAX bytes per call.
+		if size>2147483647 or colors>255: return 2
+		if not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 2
+		let n=as_u32(size)
+		let start=mode.len+images.len
+		if terminal_ready and terminal_colors==colors and terminal_log==log and terminal_seq==seq:
+			if mode_len==mode.len and images_len==images.len and terminal_bytes.len==n:
+				if cd_terminal_same(data: terminal_bytes, start: 0, text: mode) and cd_terminal_same(data: terminal_bytes, start: mode.len, text: images) and cd_terminal_same(data: terminal_bytes, start:, text: printed): return 0
+		let old=terminal_bytes.len
+		while terminal_bytes.len<n:
+			if not terminal_bytes.push(0):
+				while terminal_bytes.len>old: terminal_bytes.pop()
+				return 2
+		while terminal_bytes.len>n: terminal_bytes.pop()
+		for i in 0..<mode.len: terminal_bytes[i]=mode[i]
+		for i in 0..<images.len: terminal_bytes[mode.len+i]=images[i]
+		for i in 0..<printed.len: terminal_bytes[start+i]=printed[i]
+		mode_len=mode.len
+		images_len=images.len
+		terminal_colors=colors
+		terminal_log=log
+		terminal_seq=seq
+		terminal_ready=true
+		return 1
+
+	// A single row tracks both staged opens and the newest-mode assignment
+	// bit. Action 0 observes, 1 opens, 2 cancels outstanding opens, 3 marks
+	// assignment and 4 reads the assignment. Rows die with MutationChanges.
+	fn staged(index, action: u32) -> u64:
+		let id=cd_charge_get(keys:, region: index)
+		var word: u64=0
+		if id!=4294967295:
+			let item=keys.at(id)
+			word=item.bytes
+		let count=word>>1
+		if action==0: return count
+		if action==4: return word&1
+		if action==1:
+			if count==9223372036854775807: return 18446744073709551615
+			word+=2
+		else if action==2:
+			if count==0: return 0
+			word=word&1
+		else if action==3: word=word|1
+		else: return 18446744073709551615
+		if not cd_charge_record(edit keys:, region: index, bytes: word): return 18446744073709551615
+		return count

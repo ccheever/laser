@@ -3,6 +3,10 @@
 // private buffer and check the whole shape in the shared evaluator.
 fn cp_session_retag(edit value: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	return cp_session_tags(edit value:, output: false)
+
+fn cp_session_tags(edit value: Slice[u8], output: bool) -> u32:
+	facets no_gc, fuel
 	var pos: u32=0
 	while pos<value.len:
 		let tag=value[pos]
@@ -17,13 +21,18 @@ fn cp_session_retag(edit value: Slice[u8]) -> u32:
 		else if tag==3: value[at]=4
 		else if tag==4: value[at]=3
 		else if tag!=5:
-			if tag!=2 and tag!=6 and tag!=7: return 1
+			if tag!=2:
+				if output:
+					if tag!=13 and tag!=14: return 1
+				else if tag!=6 and tag!=7: return 1
 			if value.len-pos<4: return 1
 			let count=value.read_u32_le(pos)
 			pos+=4
 			if tag==2:
 				if count>value.len-pos: return 1
 				pos+=count
+			else if tag==13: value[at]=7
+			else if tag==14: value[at]=6
 			else if tag==6: value[at]=14
 			else: value[at]=13
 	return 0
@@ -100,3 +109,17 @@ pub fn cp_session_number_page(use_case, ty, total: u32, name: Slice[u8], rows: S
 		else if not capture and (bits[i]&CE_ABS)>=CE_INF: cursor[1]=2
 	cursor[0]=start+bits.len
 	return cp_session_verdict(use_case:, status: cursor[1])
+
+// The evaluator returns 1..3 for type, nonfinite and string length.
+// The core provider owns the variant and copies only its required
+// names. A typed region slot failure means a nonfinite value.
+pub fn cp_session_fault(status: u32, argument: bool, action, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if status==0 or status>3: return 3
+	return core_action_export(error: status-1, argument:, action:, name:, edit dst:)
+
+pub fn cp_session_slot_fault(typed: bool, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var status: u32=1
+	if typed: status=2
+	return cp_session_fault(status:, argument: false, action: b"", name:, edit dst:)

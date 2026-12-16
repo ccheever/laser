@@ -26,8 +26,9 @@ printed `lib.lsrk: K line 1: expected fn or pub fn`. With just
 `from "types.lsrk" import TuiStatus` the diagnostic ends in
 `lib.lsrk: K: expected a declaration or function`. A public import
 in a declarations-only module would express the reexport. Use direct
-sibling imports today. The Rust feature facade stays in place. The
-worker and driver exports still require Rust host types.
+sibling imports today. Update 7 resolves the facade by selecting a
+constant manifest in K. The renderer emits Rust declarations. An
+independent rustc projection checks all eight feature combinations.
 
 ### VM and lifetime boundary
 
@@ -53,7 +54,10 @@ A VM provider with checked, generational root slots and synchronous
 request completions is needed. No K Ibex VM or heap is present in the
 checkout. K can detach indices and issue decisions. Rust still holds
 the actual callback roots, invokes the VM and builds its heap objects.
-Borrow arguments only until the next effect. Keep reload.rs partial.
+Borrow arguments only until the next effect. The update 7 port now
+uses explicit K continuations for all reload operations. The adapter
+performs GC and VM calls and supplies opaque handle storage. The
+session does not borrow a Rust context across a user callback.
 
 ### Nonterminating mutant
 
@@ -184,16 +188,11 @@ No change to the decoder or its depth limit was needed for Lean.
 
 ## Remaining integration
 
-The adapted package still depends on Rust implementations of Ibex VM,
-heap, value and platform APIs. There is no K owner in this checkout
-that can pin, trace and retire Ibex heap objects across reentrant calls.
-A request controller can order detachment, admission, timer disposition
-and publication but cannot implement the GC, native binding, promise
-machinery, exception handling and host channels. The adapter still owns
-some dispatch decisions, allocation and resource tables. Source-level
-replacement of the whole module needs that VM boundary and the live
-worker thread. No K stand-in for those effects is credited.
-
+The adapted package uses the original Ibex VM, heap, value and platform
+APIs. Reload can request VM operations through a synchronous controller
+that uses root slots and detached local frames. It never needs a K
+pointer into the moving heap. The live worker and service still need
+their own asynchronous completion and ownership protocols.
 
 The same boundary applies to surface_js.rs and wire.rs. The scratch
 adapter still invokes VM coercions, dispatches methods, extracts typed
@@ -222,7 +221,9 @@ extern fn tui_listener_poll(slot: u32) -> u32
 The parser reports `listener.lsrk: K line 1: expected fn or pub fn`.
 A listener provider and a reentrant JS owner would have to implement
 the outstanding completions. The restricted tests and those host
-effects keep the three sources partial and the test file untouched.
+effects keep serve_js.rs and net_rt.rs partial and the test file
+untouched. The helper module now passes its linked comparison through
+a request controller without a live TCP exchange.
 
 ## Kernel group
 
@@ -256,8 +257,10 @@ The original IPC decoder uses serde_json::from_slice into WireHeader
 before dispatching the compiled plan and bytecode. To see the remaining
 Rust work, feed decode_frame the four bytes 00 00 00 00. Framing succeeds
 in K, then the original JSON decoder rejects the empty document. There
-is no K WireHeader codec on this path. Frame validation alone cannot
-replace that protocol, the compiler, or process supervision.
+is no K WireHeader codec on this path. The shared WireHeader and
+WireDiag rows hold decoded values. K now validates and owns the plan
+and bytecode after header decoding. The original serde calls,
+compiler and process supervision still keep their files partial.
 
 ## Worker group
 
@@ -298,3 +301,46 @@ Run cargo metadata --locked --offline --no-deps --format-version 1 at
 the Rust pin. Select every package whose dependencies contain a name
 equal to exact-tui-stub. The result is empty. The root check stores
 that list in evidence.json under rung3.dependents.
+
+## Friction on compiler update 6
+
+A borrowed record arena with arena_new(1) refused the first 12-byte
+TuiText row. The three-arm test printed `FAIL test_tui_text_refusal`.
+The corresponding bounded test now uses arena_new(12). A row-count
+constructor would express the intended one-row bound. The first
+combined test also printed `[LSR1003] aliasing conflict on ends`.
+A separate fixed array for the initial loan avoids mutating it
+while its view is live. Reuse after the last read would simplify it.
+
+The VM declarations above are historical probes for direct binding.
+The helpers now return operation tags and accept completions. No
+direct K callback into Ibex is required to implement those helpers.
+The live VM remains the host provider. Only the two TCP integration
+tests require a network-permitted run.
+
+## Shared state after update 6
+
+SEAMS.tsv records the initial partial consumers and keeps their line
+counts fixed. At that stage 60 published owners supplied storage, identity checks
+and callback selection for the group implementations. A worker ticket
+row alone cannot resolve a Promise. The caller still needs the provider
+to trace the object, deliver the completion and wake the event loop.
+NEEDS.md identifies each provider, operation and affected source.
+The remaining local work includes wiring these owners into the live
+groups, implementing the complete IPC codecs and moving host decisions
+out of the remaining adapters. The inability to import an edited arena
+across a sibling call no longer blocks this work.
+
+
+## Compiler update 7
+
+The current sibling calls import TuiReloadDiagnosticRow with its nested
+TuiDiagnostic. The seven-word descriptor plus a byte loan avoids
+passing heap-owned strings in a public record. The registration test
+needed explicit parentheses around the shifted result before comparing
+it. Without them the compiler returned LSR0010. A diagnostic that names
+the two operators would make this easier to correct.
+
+The unextended update 7 run raised seven recorded Lean approval counts
+and left 67 unchanged. None fell. The check rejects an invalidated
+entry, an incomplete entry list, a zero-test entry or a fuel failure.

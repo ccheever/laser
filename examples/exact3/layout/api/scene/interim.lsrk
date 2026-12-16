@@ -136,7 +136,9 @@ fn la_interim_next(state: Slice[u64], plan: Slice[u64], edit request: Slice[u64]
 	request[0]=as_u64(index)
 	request[1]=plan[at]
 	var end=state[10]
-	if at+5<plan.len: end=plan[at+5]
+	// Every non-root row has exactly one parent, so there are n-1
+	// edges. Unused capacity after the last row is not a run boundary.
+	if as_u64(index)<state[10]: end=plan[at+5]
 	request[2]=end
 	request[3]=plan[at+2]
 	request[4]=la_graph_bit(index==0)

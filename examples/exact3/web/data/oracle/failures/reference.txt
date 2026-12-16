@@ -1,6 +1,34 @@
+    Finished `test` profile [unoptimized] target(s) in 48.12s
+     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9)
+
+running 21 tests
+test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+test app_data::tests::a_fixed_get_cannot_be_both_a_page_chain_and_an_event_stream ... ok
+test app_data::tests::app_data_bake_and_launch_work ... ok
+test app_data::tests::baked_guard_browser_publications ... ignored, exports routed browser publications with an omitted first site
+test app_data::tests::opposite_baked_guards_resolve_in_cold_route_evaluation ... ok
+test app_data::tests::publication::app_data_browser_publications ... ignored, exports the actual development and release documents for the browser check
+test app_data::tests::publication::app_data_projects_settled_status_and_leaves_authored_text_alone ... ok
+test app_data::tests::publication::app_data_publication_specializes_equal_arguments ... ok
+test app_data::tests::publication::app_data_refuses_ineligible_functions_and_carried_calls_by_name ... ok
+test app_data::tests::publication::app_data_trial_control ... ignored, exports the source-free control for the main-thread trial
+test app_data::tests::publication::rust_app_data_exports_browser_publications ... ignored, exports actual Rust publications for the browser check
+test app_data::tests::publication::rust_app_data_publishes_the_typescript_content_in_both_modes ... ignored, requires the optional exact-web-bake executable
+test app_data::tests::publication::rust_app_data_second_export_matches_the_same_typescript_form ... ignored, requires the optional exact-web-bake executable
+test app_data::tests::publication::seeded_app_data_bakes_the_module_answer_and_keeps_a_previous_publication ... ok
+test app_data::tests::publication::seeded_literal_bake_matches_the_runner_plan_bytes ... ok
+test app_data::tests::publication::seeded_rust_app_data_refuses_requests_snapshots_history_and_type_mismatch ... ignored, requires the optional exact-web-bake executable
+test app_data::tests::publication::seeded_source_free_publication_has_no_app_source_refusal ... ok
+test app_data::tests::rust_bake_keeps_the_event_reader_off_the_adjacent_page_chain ... ok
+test app_data::tests::rust_bake_preserves_nested_record_answers_when_folding_resources ... ok
+test app_data::tests::rust_bake_retains_the_runtime_page_chain_after_a_fixed_answer ... ok
+test app_data::tests::seeded_app_data_utf16_visits_and_argument_refusal ... ok
+
+failures:
+
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (1521035) panicked at web/src/app_data_esm.rs:1271:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (2660040) panicked at web/src/app_data_esm.rs:1271:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -8,6 +36,8 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
 
-test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 2.92s
+test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 10.54s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
+error: 1 target failed:
+    `-p exact-static-web --lib`

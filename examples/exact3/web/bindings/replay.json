@@ -1,0 +1,69 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebbindings.a",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm"
+    ],
+    "inventory": {
+      "base": {
+        "vendor/base/007/fields.lsrk": "007",
+        "vendor/base/007/json.lsrk": "007",
+        "vendor/base/007/libm/binary.lsrk": "007",
+        "vendor/base/007/libm/cube.lsrk": "007",
+        "vendor/base/007/libm/elementary.lsrk": "007",
+        "vendor/base/007/libm/fused.lsrk": "007",
+        "vendor/base/007/libm/integral.lsrk": "007",
+        "vendor/base/007/libm/logarithm.lsrk": "007",
+        "vendor/base/007/libm/power.lsrk": "007",
+        "vendor/base/007/libm/remainder.lsrk": "007",
+        "vendor/base/007/libm/roots.lsrk": "007",
+        "vendor/base/007/libm/selection.lsrk": "007",
+        "vendor/base/007/libm/single.lsrk": "007",
+        "vendor/base/007/libm/trig.lsrk": "007",
+        "vendor/base/007/number.lsrk": "007",
+        "vendor/base/007/pull.lsrk": "007",
+        "vendor/base/007/radix.lsrk": "007",
+        "vendor/base/007/text.lsrk": "007"
+      },
+      "declarations": 988,
+      "duplicates": [],
+      "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+    },
+    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+    "native64": {
+      "approved": 4089,
+      "residual": 2274
+    },
+    "wasm32": {
+      "approved": 4089,
+      "residual": 2274
+    }
+  },
+  "replay": {
+    "commands": [
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm"
+    ],
+    "entry": {
+      "version": 2,
+      "source": "replay.lsrk",
+      "status": "complete",
+      "selected": 1568,
+      "entry_errors": 0
+    },
+    "passed": 1568,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 244,
+    "sha256": "212c44edb662209c327c483a0a781edab7ee9316e6f4643217505e26980ba5dd",
+    "wasm_calls": 6574
+  }
+}

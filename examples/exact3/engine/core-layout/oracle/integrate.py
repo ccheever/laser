@@ -40,15 +40,25 @@ tracks=substitute(tracks,"pub fn k_tracks(","fn decode_tracks(","")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",tracks.replace("pub fn ","fn "))
 save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
+t=substitute(t,"        Some(match kind {","\n    }\n}", """
+        match cl_abi::cl_table_part(kind as u32).unwrap() {
+            0 => None,
+            1 => Some(Self::Table),
+            2 => Some(Self::Caption),
+            3 => Some(Self::Group),
+            4 => Some(Self::Row),
+            5 => Some(Self::Cell),
+            _ => unreachable!(),
+        }""")
+t=substitute(t,"    fn table_context(", "    fn table_of(", (adapter/"context.rs").read_text())
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
+t=substitute(t,"        for &c in children.iter().filter(|&&c| of(c, Part::Caption))", "let mut input = vec![rows.len() as u32];", (adapter/"section.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
 save("table.rs",t)
 save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
 save("modal.rs",substitute(source("modal.rs"),"fn box_interior(","/// A solver's refusal",(adapter/"interior.rs").read_text()+(adapter/"scroll.rs").read_text()))
-save("inline.rs",substitute(source("inline.rs"),"    let italic = face.slant","/// Convert a core", """
-    FontId(cl_abi::cl_face_font_id(face.family as u32,face.slant as u32).unwrap()).at_size(size)
-}
-"""))
+from adapter.inline import install as install_inline
+install_inline(source,save,substitute,adapter)
 leaf=substitute(source("leaf.rs"),"    pub(crate) fn is_measured_leaf","    pub(crate) fn make_leaf","""
     pub(crate) fn is_measured_leaf(kind: LayoutKind) -> bool {
         cl_abi::cl_measured(kind as u32).unwrap()
@@ -61,6 +71,8 @@ save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure("
         cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()
     }
 """))
+from adapter.sizes import install as install_sizes
+install_sizes(src,save,substitute,adapter)
 save("math.rs",substitute(source("math.rs"),"pub fn eval_font_ops(","impl MathTable", (adapter/"font.rs").read_text().replace("pub fn","fn")+"\n"+(adapter/"eval.rs").read_text()))
 text=substitute(source("text_edit.rs"),"struct TextCopy {","impl TextEdit {",(adapter/"text.rs").read_text())
 text=text.replace("use alloc::collections::BTreeMap;","").replace("use exact_core::layout_seam::Collapsed;","")
@@ -80,6 +92,9 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
 (work/"linked").mkdir(exist_ok=True)
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
 if not tracing:
+    # Path copies can have the same Cargo workspace identity. Never load
+    # the instrumented reference, even when its mtime is newer than stock.
+    os.environ["CARGO_TARGET_DIR"]=str(work/"package-target")
     (work/"stock.json").unlink(missing_ok=True)
     subprocess.run([sys.executable,"oracle/stock.py"],check=True)
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")

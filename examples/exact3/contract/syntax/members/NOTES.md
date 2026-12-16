@@ -1,11 +1,12 @@
 ## For the lead
 
-Please remove the nine members rows from the root coverage.csv per R6.
-They duplicate members/coverage.csv, report untouched declarations and
-count one extra line each. Keep the root table for lead-owned files.
-Change oracle/join.py to check the union of root and group tables against
-GROUPS.tsv, retaining its uniqueness check across all 93 paths. Today it
-requires all 93 in the root table. No shared record changes are needed.
+The lead's R6 cleanup is present. All nine rows now occur only in
+members/coverage.csv. No shared record changes are needed. Callers of
+cs_argument must pass the argument number as a u64. The byte and row
+indices used to access document storage remain u32. CS_NONE reserves
+the last length, so a text result per loan may use at most 2^32−2 bytes.
+All four vendor files already match snapshot 007. The label also
+matches. The group checks the actual bytes.
 
 ## Calls for parser and expansion
 
@@ -43,8 +44,20 @@ from one document. Release all scratch after the synchronous call.
   presence, count and destination. Presence is separate even at u32::MAX.
   cs_step_kind takes the step ordinal and destination.
 * cs_method_form takes name, argument count, first-is-identifier flag,
-  its name and destination. cs_argument takes a zero-based index.
+  its name and destination. cs_argument takes a zero-based u64.
   cs_method_fix and cs_refusal take name and destination. Supply at
   least 640 bytes for a fixed refusal to distinguish an absent match
   from a short buffer. The fallback method message needs room for two
   copies of the name. Writers return the byte length or CS_NONE.
+
+## Large fields and arithmetic
+
+Use cs_mem_window(total, offset, stride) for a u64 byte total. Its
+result bounds the input length so the widened output still has a
+non-sentinel u32 length. It returns CS_NONE on invalid offset or stride.
+End text loans at UTF-8 boundaries. cs_failure_fragment appends escaped
+text at a supplied byte offset. It emits no prefix or suffix.
+cs_argument keeps release wrapping. In checked builds first query
+cs_argument_overflows(name, i, true). K callers that stage a splice
+still publish only on success. The Rust compatibility probe observes
+completed list ends before an out-of-range panic.

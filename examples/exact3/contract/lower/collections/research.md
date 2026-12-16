@@ -1,5 +1,186 @@
 # Collection lowering experiment
 
+## Code admission and style evaluation
+
+The live Rust builder can resume an existing code pool with an empty
+body index. Searching that byte prefix for a match would produce
+incorrect offsets. The projection lends the actual interned spans,
+and the shared Plan builder rehashes them on each synchronous call.
+The adapter installs K's result, appending bytes only at the old end.
+The cost of copying and rehashing the full index grows with the plan.
+The long-lived lowering job should retain its arenas and links across
+calls. The private binding builder likewise belongs in the shared
+job when the enclosing node can attach a PlanRange directly.
+
+The origin writer must keep the original insertion positions for
+branch targets. The provider passes its unfinished byte prefix, each
+label's offset plus one (zero if unplaced), and patch pairs. Shared
+Plan appends Record, patches the labels and emits one Return. The
+differential uses a forward jump over each kind of instruction and
+compares the entire result with Asm::finish, both with and without
+an index entry for an identical body.
+
+The style differential found two traps. At seed c077ec7116c, case 2,
+a depth-limited theme left space.xl in a substituted calc. A second
+lookup in the kernel evaluator returned 92.2px where Rust returned
+None. K now detects residual whole names before folding. Across all
+five hosts the initial lookup also returned 0px for terminal radius.sm,
+radius.md, radius.lg and radius.full. The Rust scale table gives 0ch.
+K selects cells for all successful terminal lookups. The unchanged
+kernel bundle was generated with the value, resolve, scale and shadows
+entries together. Status 9 requests the codec for the original value.
+The provider still handles mixed and relative lengths, hairlines,
+recursive theme callbacks and diagnostic rendering.
+
+## Attribute selection after the standalone audit
+
+The two Rust paths disagree on purpose when a spelling occurs twice.
+Collection lookup uses the first match. Origin pitch searches from the
+end and only then asks for a numeric literal. Filtering for numbers
+before selecting the attribute would incorrectly retain an earlier
+estimate. The K selector works on symbols assigned by cl_col_symbols.
+Its last input is the query. A hit returns its one-based ordinal and a
+miss returns the query's ordinal. This also distinguishes a query with
+no attributes from a malformed call without a query.
+
+The comparison generates one million sequences with zero to 31
+attributes. It compares both directions to Rust position and rposition
+on each sequence. The K replay covers missing queries, empty lists,
+missing names, adjacent and separated duplicates, and a final hit.
+All 18 mutations offered by kmutate for selection.lsrk were refused.
+The earlier sixteen modules retain their original samples and pins.
+The two Rust adapters also use the existing shared document reader for
+numeric literals in margin checks, points and origin pitch. The compiler
+and storage model are unchanged. The earlier performance samples cover
+only the port diagnostic.
+
+## Checked syntax, types and lowering on 3214567e
+
+The syntax lease distinguishes the node, its place in the use index
+and each visit under a scope. In the repeated-attribute test, two
+attributes share a unary expression. The index visits it twice.
+The literal reader follows each unary minus and flips the sign bit.
+Logical negation leaves the value nonnumeric. A single-function
+lookup selects the expression returned by cs_function_body. The Rust
+bridge converts the resulting node ID back into a borrowed declaration.
+It generates the argument converters from the K syntax schema and
+lends either the file's functions or an ordered list under a style.
+The slice projection has no original parent, authored expansion map
+or private expression extent.
+
+Lexical names are interned together with the query. A frame's first matching
+declaration wins and only a region increases the item distance. A
+collection member can use its checked field directly when the owner
+is the current item and the site has no write result. The bridge
+uses the general inference engine for other expressions. Type loans
+carry one row per constructor and place nested types before the parent.
+The field and write paths keep spelling identity across both arguments
+to the conversion. The destination carrier alone cannot decide whether
+to emit ToString. One million generated cases each cover lexical lookup,
+key types, fields and directional conversion.
+
+One lowerer allocates a generation. Each complete body borrows a private
+job region under that generation. K emits a pending body, the Plan
+builder interns the bytes, and K checks its completion against the
+receipt. The synchronous bridge reconstructs a one-body job to admit
+the code ID. The private arenas end at the call boundary. This does
+not supply a persistent job with an active assembler, type inference,
+site storage, paging or final publication. Those requests are in
+[NOTES.md](NOTES.md). The earlier diagnostic measurements do not
+measure the cost of serializing these loans.
+
+The standalone join stages the parent's checked modules and services.
+Where two files import one record, the join combines their import lists
+in source order. The focused mutation join also needs ClJob and ClTyping
+via ClCheckedJob. CtCheckedExpr is needed only when used by the selected
+test. In the inherited-style module, only the partition entry needs
+external linkage. Keeping its helpers private avoids duplicate native
+base functions.
+
+### Sampled faults in this revision
+
+The sweeps used seed 13 and 40 samples per edited production file.
+The stored samples retain the probe outcomes before targeted replays.
+
+| File | Rejected by probe | Rejected by extra test | Equivalent |
+|---|---:|---:|---:|
+| session | 40 | 0 | 0 |
+| bodies | 36 | 0 | 4 |
+| arguments | 37 | 1 | 2 |
+| loans | 40 | 0 | 0 |
+| document_view | 35 | 4 | 1 |
+| field_facts | 37 | 1 | 2 |
+| Total | 225 | 6 | 9 |
+
+The additional checks in oracle/refused.py cover generation zero in
+both a field table and a coercion, logical negation of a number, a
+file with attributes and no function, repeated style references and
+allocation failure during a function visit. The same script retains
+the forced failures for the margin and write parent guards. The write
+parent guard was in the previous sample. See mutation-survivors.tsv
+for the equivalent outcomes. In particular, the leave operation changes
+private state after successful admission. Only the cleared pending word
+and type ID escape, so a client cannot distinguish a skipped leave.
+A persistent entry job must preserve that operation.
+
+Across the sixteen current production file samples there are 640
+attempts, 618 initial refusals, 21 initial survivors and one historical
+timeout. Seven of the 21 have a separate refusing test. The equivalence
+table also retains findings from older samples of unchanged files.
+
+## Earlier shared services on 335a4d45
+
+Two commits, aa63bb5e89 and fabb3d5d29, adopt the implementations
+in lower/shared. session.lsrk and margin.lsrk borrow syntax ordinals,
+UTF-8 and spans. The class store receives raw, kept and omitted ranges
+for each declaration. The name lookup picks the last bound class,
+then skips kept attributes overridden inline. Function lookup uses
+the paired prefix of declarations and shared expressions. A missing
+pair leaves the margin template intact. The mode width comes from
+the K store. A short tuple uses its default. The former private Rust
+cache of mode tables is gone. Rebuilding the projection per host may
+cost more than retaining one generation.
+
+bodies.lsrk and arguments.lsrk distinguish a complete checked body
+from a fragment. A complete body includes Return. The builder interns
+its bytes before K accepts the resulting offset. A fragment goes
+straight into the current Asm and retains the caller's labels, local
+state and carrier check. Field identity comes from the write's visit. The diagnostic uses the span
+of the expression at the returned ordinal. Each call uses scoped
+handles within fresh private arenas. Sharing a persistent generation
+requires the entry job and the missing checked projector in NOTES.md.
+
+The standalone checks use the lead's staging functions for bindings
+and expression code. The emitter closure excludes unrelated duplicate
+base definitions. The class store comes from styles, with its byte
+helpers and the tags sentinel. No shared record is redefined. The
+ordinary, account and paged Plan writers exist. All need a typed Plan
+from the same job. The hosted overlay adds a byte append method to
+Asm and exposes the builder's existing intern operation for completed
+K bodies. Neither edit touches the reference checkout. The timings
+below predate this change and measure only the port diagnostic.
+
+### Faults with the shared services
+
+The new production files each have 40 samples on compiler 3214567e.
+The initial sweep rejected 151 and left nine. Line 13 in margin.lsrk
+and line 16 in arguments.lsrk both check the first allocation. With
+no identifiers or no arguments, a failed parent allocation would
+otherwise go unobserved. oracle/refused.py changes the occurrence
+provider in scratch to reject that first insertion. The unchanged
+callers pass 2/2 on all arms. Bypassing either guard reduces the
+result to 1/2 with the corresponding named failure. This tests the
+callers under refusal and does not simulate system memory pressure.
+The other seven changes are documented in mutation-survivors.tsv.
+The 261-second session sample includes a scheduling pause after its
+child exited while Cargo occupied two workers.
+
+The historical raw results remain in oracle/mutations.tsv. Across
+520 attempts there are 506 initial refusals, 13 initial survivors
+including the two now caught by the forced failure and one earlier
+timeout. Tests targeting individual mutations from previous runs
+remain in the suite. The input pins stay with the sampled files.
+
 ## Target without a collection port
 
 The first projection uses the foundation byte and diagnostic layout.
@@ -53,33 +234,46 @@ the current plan snapshot. The hosted adapter still constructs the
 syntax projections and typed Plan values. The Plan encoder remains a
 dependency. Do not infer standalone lowering from ABI parity.
 
-## Expanded run on 2f0700f0
+## Update 6 at 335a4d45
 
-The final harvest has 12 origin lowering tests, one row-kind test,
-six set tests and 32 served tests. The original source strings come
-from parse and format calls. Duplicate projections share a test. The
-389 distinct oracle answers include 24 axis decisions, 17 reach inputs,
-nine held-carrier combinations and 70 work-bound samples. The latter
-use the original two bound functions on normal and perturbed counters.
-Ten more samples capture overflow decisions. Thirty-two private tests
-exercise stale completions, late cancellation, retries, malformed
-events, output capacity and cache hits.
-All 421 passed on all three arms and on Wasm. Lean approved 1,051 of
-1,659 library sites and 2,409 of 3,132 Wasm suite sites. Runtime checks
-remain at the other sites. The library counts include the shared prefix.
+Before any edits the complete reference, parity, Wasm, integration
+and mutation gate passed at 87720b5b18. This reproduced 389 vectors,
+421 tests, 50 explicit faults, 56 binding bypasses and ten million
+generated comparisons on the new compiler. The native library had
+1,052 of 1,659 sites certified. Wasm had 2,410 of 3,132.
 
-The hosted test driver leaves the Cargo tests intact, replacing the
-collection checks and origin module in a scratch source copy. A rustc
-wrapper makes the static K bindings available to contract-lower. The
-driver records which operations actual lower and engine calls reach.
-The per-case audit found the following results.
+The expanded run kept all 389 reference answers and added 13 exact
+diagnostics and six name batches. The 408 vectors and 35 private tests
+include invalid UTF-8, descending name offsets, unnamed arguments,
+repeated names, zero declared bindings, absent inverse rows and short
+destinations. Native, sanitizer and Pilot passed 443 cases each. The
+native library has 1,294 of 2,005 sites certified. The other 711 keep
+runtime checks. All 443 Wasm tests passed, with 2,760 of 3,597 sites
+certified. The lower suite passed 205 original and 12 extra tests.
+The dependent passed 177 including the doctest. The gate rejected
+all 65 binding bypasses and all 53 explicit mutations.
 
-| File | Reached a traced K stage | Total | Misses |
-|---|---:|---:|---|
-| origin_lowering.rs | 10 | 12 | recursive action and action-loop refusals |
-| origin_row_kinds.rs | 1 | 1 | none |
-| origin_set.rs | 5 | 6 | formatter |
-| served_lowering.rs | 24 | 32 | formatter and seven earlier refusals |
+The original 51 cases still make 169 parse and format calls on 139
+distinct inputs. The instrumented overlay includes four entries from
+contract-types in addition to the 61 lower entries. The trace table
+counts an upstream-only hit separately, even when it precedes the
+actual rejection. The test that reaches the recursive write checker
+is an example. The contract-types check runs first and action
+expansion still produces the final error in Rust.
+
+| File | Reached lower K | Only upstream K | No K | Total |
+|---|---:|---:|---:|---:|
+| origin_lowering.rs | 10 | 1 | 1 | 12 |
+| origin_row_kinds.rs | 1 | 0 | 0 | 1 |
+| origin_set.rs | 5 | 0 | 1 | 6 |
+| served_lowering.rs | 24 | 7 | 1 | 32 |
+
+The missing cases call the action parser and the contract printer.
+Of the seven upstream-only served cases, the shape, field, write and
+mutation checks can produce five of the asserted errors. The refresh
+statement and second-read errors remain in Rust. Replacing the whole
+action parser or printer would require the other crates' document
+and syntax payloads.
 
 The row-kind case also has a differential for all six carriers, including
 the two ID representations. K computes the held kind from the checked
@@ -96,8 +290,12 @@ earlier locales group's CSS grammar and ASCII whitespace helper.
 No duplicate schema or vendored base copy is needed in this group.
 The native library imports ClDiagnostic and ClOperand from the
 staged shared records. The group ABI uses fixed-width scalars and
-slices. Its join preserves the lead's order. No other K crate is
-copied into this group.
+slices. Its join preserves the lead's order. The standalone checker uses
+12 unchanged contract-types files in vendor/, including Rust input
+projections and K helpers for write and mutation validation. It reuses
+the sibling expressions group's existing shape and algebra code and
+the parent's syntax and Plan schema helpers. The production parent
+does not link the standalone frontend overlay.
 
 Local K equivalents cover contract-types collection count selection,
 the collection-specific carrier projection, exact-plan row_field,
@@ -106,14 +304,35 @@ The ordinary writer landed in plan/collection/write.lsrk by 3b5476346.
 It accepts a PlanHeader and the generation's tables, cells, spans,
 code, declaration, sites and work arenas. The entry job cannot produce
 these K values yet. The account and paged constructors in the Plan
-item map are also absent. The adapter resolves the order field in
-the typed Rust schema and calls the external builder and all three
-Rust CollectionPlan admission paths. It
-also supplies inferred types, row expansion, syntax traversal, symbols,
-diagnostic formatting, style resolution and the physical ownership of
-returned Rust collections. The theme path still needs kernel style
+item map are also absent. The adapter projects checked names as
+UTF-8 and cumulative ends. K interns them, selects the order field
+and maps named status pairs in both directions. The original Rust
+HashMap and its persistent vector of cloned writes are gone. The
+adapter keeps the subject names and typed declaration, reads syntax,
+supplies inferred types and prints type names. It calls the expression
+builder, account callback and all three Rust CollectionPlan admission
+paths. It still owns the returned Plan and uses the kernel for styles. The theme path still needs kernel style
 math_with, scale substitution and folding, and dynamic Dimension
 resolution. No unchecked candidate is published by the K library.
+
+### Interner and diagnostic text
+
+ClColSymbol records byte bounds and a ticket in an Arena local to the
+call. The zero ticket is empty. Duplicate spelling reuses an existing
+ticket even after a hash collision. Linear probing wraps at the end.
+The arena has 2n+1 slots for n possible insertions. The first spelling
+gets public ID zero. A missing argument uses CL_NONE and consumes no
+bytes. One million generated batches compare with a Rust HashMap and
+a first-match search. This tests the projection. The hosted suites
+exercise the real schema and expression paths.
+
+K appends the pieces of 33 errors with cl_put. A failed append leaves
+a poisoned cursor until return. The reference now retains the message
+from the original private reach_margin function. A million malformed
+values exercise both the active and inactive branches. Axis cases also
+compare all bytes of the applicable original lowering error. The
+bridge still prints type names and remaining margin, reveal and
+origin diagnostics. Code 17 is supplied by the vocabulary owner.
 
 ### Work and the adapter
 
@@ -176,7 +395,9 @@ direct alias lookups against the unmodified private measure_length_in.
 Both sides call the kernel for math, substitution and folding. The K
 side selects names, kinds, shadowing, depth and alias operations. A
 million random bit patterns also check cl_col_normalize against
-calc::narrow. Sixteen committed boundary vectors include NaN, signed
+calc::narrow. Fourteen additional generated comparisons force both input positions
+through positive and negative zero, infinities, NaN and signed subnormal
+values. Sixteen committed boundary vectors include NaN, signed
 zero, both infinities and the clamp endpoints. The reference returns
 positive zero for NaN and for a small negative value rounded to zero.
 Both require an exact zero result. No test pins NaN payload bits.
@@ -203,12 +424,16 @@ and per-insertion assertions. The rate depends on machine load.
 
 ### Fault detection and limitations
 
-All 50 explicit mutations must produce a named failure. Five of these
+All 53 explicit mutations must produce a named failure. Five of these
 reproduce the independent reviewer's examples. The replay now checks
 the exact 127-token boundary, both end-column comparisons, infinity
 and the first word of colliding draft keys. See AUDIT-RESPONSE.md.
 The separate kmutate run uses seed 13 to sample 40 changes in each
-file. The focused command can also reject invalid programs before
+file. The seven unchanged modules retain their samples at 9d7587d8.
+The two new ones use 335a4d45. All 40 diagnostic samples and 38 of
+40 symbol samples were rejected. The two equivalent symbol changes
+involve the unreachable full-table case and the empty pair boundary.
+See [the per-file pins](oracle/mutation-pins.tsv). The focused command can also reject invalid programs before
 executing tests. See [the receipts](oracle/mutations.tsv) and
 [the equivalence arguments](mutation-survivors.tsv).
 
@@ -231,8 +456,8 @@ alone cannot establish whole-plan identity.
 
 ### Authoring friction
 
-An inline draft equality loop and append loop in one function still
-fail the Lean cutpoint check. The separate helper compiles on both
+The former Lean failure in a combined draft equality and append loop
+now passes with 8 of 25 sites certified. The separate helper compiles on both
 targets. The lane BLOCKERS.md has the standalone reproducer and output.
 An empty slice bound to a local kept its source borrowed through a
 later edit, so the stack test now borrows its empty input from the
@@ -242,8 +467,8 @@ the entire joined grammar for every changed comparison.
 
 Wasm certification also failed when the short-buffer sweep followed
 several earlier checks in the same function. The reduced example in
-the lane BLOCKERS.md compiles with eight preceding calls and fails
-with nine. A separate helper runs all 72 short-buffer cases and
+the lane BLOCKERS.md formerly failed with nine preceding calls.
+On 335a4d45 it passes with 21 of 23 sites certified. A separate helper runs all 72 short-buffer cases and
 returns to the original test for the exact-size checks.
 
 ## Timing after the compiler update
@@ -278,3 +503,11 @@ both implementations. The input is parsed once. The measurement
 includes K output buffer allocation and checks of the diagnostic and
 span. It excludes draft and read indexing. The separate draft insertion
 timings in AUDIT-RESPONSE.md include index growth and ID checks.
+
+## Update 6 measurement
+
+The [335a4d45 benchmark](oracle/bench-335a4d45.txt) ran nine
+alternating pairs of 50,000 no-port diagnostics. Median elapsed time
+was 4.663 ms in Rust and 9.399 ms through K. Joint peak child RSS was
+10,752 KiB. These measurements cover the diagnostic path alone. The shared
+machine was running other builds during the benchmark.

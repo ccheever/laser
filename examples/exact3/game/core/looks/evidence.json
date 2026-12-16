@@ -1,17 +1,81 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "source": {
+    "revision": "6b87f7257be457d666dfefebbfe2d90b8094b842",
+    "looks_inputs_sha256": "f46c52f9ec9fa9d1d5b7386b2dffdabb2e0a51bda36f633ce0b3e32f37c33bb7",
+    "fixture_sha256": "824abcf16eab5156f9b470ef303e254bdfd754d688d930c6ee92b41679e63d70",
+    "replay_sha256": "975f76e876c1a709510c169e4782206c6c777ad733406c8f2d64e21d54e72d76"
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "8bd3aa287e8cc70ab1bb47995be8c6a0d30ad3086240164c872629cdad940a99",
+  "library_sha256": "24d4f2c74f6c6a8cf5237102cef340953da18ccf22368ea2da2d59ebcd891b8f",
   "rungs": {
     "3": {
       "exact-game-core": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-core",
+        "bun_version": "1.4.5",
         "passed": 887,
         "ignored": 19,
         "bypass_refusals": {
+          "gc_looks_encode": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_decode": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_mix": [
+            "suite",
+            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
+          ],
+          "gc_looks_until": [
+            "suite",
+            "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
+          ],
+          "gc_looks_enqueue": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_dequeue": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_diagnostic": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_refusal_path": [
+            "exact_game_core",
+            "publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings"
+          ],
+          "gc_looks_shape_equal": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_touch": [
+            "exact_game_core",
+            "handoffs_use_the_completed_set_in_both_orders"
+          ],
+          "gc_looks_claimed": [
+            "exact_game_core",
+            "handoffs_use_the_completed_set_in_both_orders"
+          ],
+          "gc_looks_arrive": [
+            "exact_game_core",
+            "duplicate_ownership_abandons_the_dense_arrival_before_the_swap"
+          ],
+          "gc_looks_commit": [
+            "suite",
+            "hints::"
+          ],
+          "gc_looks_buffer": [
+            "exact_game_core",
+            "a_retried_present_releases_what_the_aborted_preparation_cloned"
+          ],
           "gc_looks_restart_step": [
             "exact_game_core",
             "restarts::tests::a_load_between_restores_keeps_another_history"
@@ -83,11 +147,32 @@
           "gc_looks_retarget_check": [
             "suite",
             "track_phase::retarget_refuses_a_non_finite_target_for_every_field_type"
+          ],
+          "observer_since_answer": [
+            "exact_game_core",
+            "restarts::tests::an_unused_observer_holds_no_history"
+          ],
+          "gc_looks_encode_answer": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_decode_answer": [
+            "suite",
+            "publications::seeded_reader_reports_the_publication_and_both_shapes"
+          ],
+          "gc_looks_mix_answer": [
+            "suite",
+            "track_phase::interpolation_keeps_a_fraction_finer_than_phase_units"
+          ],
+          "gc_looks_until_answer": [
+            "suite",
+            "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
           ]
         }
       },
       "exact-game-session": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-session",
+        "bun_version": "1.4.5",
         "passed": 261,
         "ignored": 0,
         "bypass_refusals": {
@@ -110,23 +195,26 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 2938,
-        "total": 5511,
-        "residual": 2573
+        "approved": 4418,
+        "total": 8451,
+        "residual": 4033
       },
       "wasm32": {
-        "approved": 2938,
-        "total": 5511,
-        "residual": 2573
+        "approved": 4418,
+        "total": 8451,
+        "residual": 4033
       }
     },
     "2": {
       "commands": [
+        "laser test graph.lsrk",
         "cargo build --offline --locked -p exact-game-core",
         "rustc oracle/record.rs (see oracle/check.py)",
         "./record",
         "rustc oracle/refusals.rs (see refusals.py)",
         "./refusals",
+        "rustc oracle/observer.rs (see observer.py)",
+        "./candidate compare and challenge, ./shadow compare and challenge",
         "rustc -O oracle/generated.rs (see generated.py)",
         "./generated",
         "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture looks::proof_tests:: restarts::tests:: present::machine_tests::retirement:: present::prepare_tests::values:: present::prepare_tests::publication:: publish::limit_tests::",
@@ -136,13 +224,18 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 77,
+        "cases": 97,
+        "scalar_frames": 16,
         "spare_records": 84,
-        "wasm": 77,
+        "wasm": 97,
         "boundaries": [
+          "edges_codec.lsrk",
           "edges_decisions.lsrk",
+          "edges_declaration.lsrk",
           "edges_directory.lsrk",
+          "edges_dispatch.lsrk",
           "edges_frame.lsrk",
+          "edges_lifecycle.lsrk",
           "edges_limit.lsrk",
           "edges_log_window.lsrk",
           "edges_name_work.lsrk",
@@ -190,6 +283,26 @@
           [
             "if slot+1<live: r.action=4",
             "if slot+1>live: r.action=4"
+          ],
+          [
+            "batch.cursor=batch.cursor+1",
+            "batch.cursor=batch.cursor+2"
+          ],
+          [
+            "slot: batch.names)",
+            "slot: slot)"
+          ],
+          [
+            "part: b\"cannot decode publication",
+            "part: b\"could not decode publication"
+          ],
+          [
+            "visible=row.changed==serial and row.before.token!=0",
+            "visible=row.before.token!=0"
+          ],
+          [
+            "born=mapped.version",
+            "born=serial"
           ]
         ],
         "commands": [
@@ -197,12 +310,15 @@
           "./messages",
           "rustc spare.rs (see spare.py)",
           "./spare",
+          "rustc scalar.rs (see scalar.py)",
+          "./scalar",
           "laser test fixture.lsrk",
           "laser build fixture.lsrk --target=wasm32 --release --lean -o replay.wasm",
           "node oracle/wasm.mjs",
           "laser test fixture.lsrk for each mutation"
         ]
       },
+      "import_tests": 1,
       "tests": 138,
       "wasm_tests": 138,
       "panic_cases": [
@@ -210,6 +326,8 @@
         "attempt to add with overflow",
         "attempt to add with overflow",
         "attempt to add with overflow",
+        "attempt to add with overflow",
+        "a restore cleared the looks",
         "capacity overflow",
         "[0, 0] publication work needs a presented publication",
         "attempt to add with overflow [18446744073709551615, 18446744073709551615] None Some(7) Some(8)",
@@ -219,6 +337,12 @@
         "a restore cleared the looks",
         "two presentations and one pending summary"
       ],
+      "observer": {
+        "candidate_compare": 4,
+        "candidate_challenge": 4,
+        "shadow_compare": 4,
+        "shadow_rejected": true
+      },
       "generated": {
         "wide_names": {
           "bytes": 4294967297,
@@ -240,7 +364,16 @@
           "gc_looks_log_probe read",
           "gc_looks_log_probe expire",
           "gc_looks_advance",
-          "gc_looks_cursor"
+          "gc_looks_cursor",
+          "Curve::ease",
+          "Track::at",
+          "Track::at_fraction",
+          "gc_looks_mix u8, Quat, Pose",
+          "gc_looks_until",
+          "gc_looks_encode",
+          "gc_looks_decode",
+          "gc_looks_shape_equal",
+          "gc_looks_diagnostic"
         ],
         "accepted_payloads": 433341,
         "refused_payloads": 566659
@@ -249,6 +382,46 @@
       "private_records": 18,
       "vectors": 810,
       "mutations": {
+        "declaration": [
+          [
+            "x.id!=y.id",
+            "false"
+          ],
+          [
+            "kind!=11 and kind!=12",
+            "kind!=11 or kind!=12"
+          ],
+          [
+            "dst[at]=46",
+            "dst[at]=47"
+          ],
+          [
+            "var member=false",
+            "var member=true"
+          ]
+        ],
+        "lifecycle": [
+          [
+            "stamp.epoch=epoch",
+            "stamp.epoch=0"
+          ],
+          [
+            "mark.epoch!=epoch",
+            "mark.epoch==epoch"
+          ],
+          [
+            "if right_matches: owner=right",
+            "if right_matches: owner=left"
+          ],
+          [
+            "if late: return 0",
+            "if late: return 1"
+          ],
+          [
+            "life.changed=serial",
+            "life.changed=born"
+          ]
+        ],
         "directory": [
           [
             "tail>18446744073709551615-s[3]",
@@ -301,11 +474,15 @@
             "discard=next.value<=bound"
           ],
           [
-            "p.first=mid+1",
-            "p.first=mid"
+            "if discard: p.first=mid",
+            "if discard: p.first=first"
           ]
         ],
         "restarts": [
+          [
+            "s[2]=serial\n\tfor i in 0..<3:",
+            "s[2]=serial\n\tfor i in 0..<2:"
+          ],
           [
             "s[at]>s[2]",
             "s[at]>=s[2]"

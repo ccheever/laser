@@ -1,0 +1,66 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "test_sha256": "807673b6b97761a95f7bb7c077b827c5b8f80758b2866f574fee5aefc1000c74",
+  "bun": "1.4.5",
+  "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
+  "plant-life": {
+    "matched_sha256": {
+      "Links.h": "62c6924ac6f05c3b012a1587756096e50430a5225deedb41aa5acafc93a3a997",
+      "Links.swift": "b042f6cfa03ce9e620978a12d4df7431906e60b9ca02f0988e67df5bc57281a8",
+      "Scene.h": "9907d1a432cb3482b71e7e91bf0dd73525a1822f3b5db92c978a273f3e119770",
+      "Bridge.h": "643b1e5a2748e83a5867bca8497b52a1cc81a45ff736ecdf71df4fc13ddcc8f3",
+      "world-table/lib.rs": "925f6d3d57422961fc69cc715a06e3135c7e92a8bd08395d43afd389d8a21e5e",
+      "world-table/Cargo.lock": "cbb61af6094321405985ba21d49f58c51739b70ced7df839791c1845db022fb4",
+      "world-table/world-0.assets": "cfe96a56db4c8c7da37c7bbd0eca734702593ffaa177a9ad6af0541b4850a287",
+      "world-table/world-0.shaders": "4fc736eeb1872db8214e5fb0f0bf721564e0f9767b52fa80b9d5a3079ded6da6",
+      "world-table/world-0.meta.json": "79517c736eaddaf760e021c1e8b7e47f20ca86a7e15a7791b3c42320e6c1b9ba",
+      "world-table/Cargo.toml": "72290319a49b0322d3fc0ca0ecd301b4920fa21d39e0082a77d58bc863d75c9f",
+      "Hello.app/haptics/plant.ahap": "de1f0de0d9de7f66728db639accee5b9763f63276565f9d80b3cefc5986d6c14",
+      "Hello.app/haptics/harvest.ahap": "bc06c1d84261fc46e3253a554eacdaac5d5eb1ffa1e36ff949f6fc3e24e7eaa3"
+    },
+    "libraries": 40,
+    "identical_executables": false,
+    "identical_symbol_lists": false,
+    "exports": [
+      "_exact_world_audio_configure",
+      "_exact_world_audio_release",
+      "_exact_world_audio_render_planar",
+      "_exact_world_audio_retain",
+      "_exact_world_audio_set_interrupted",
+      "_exact_world_close",
+      "_exact_world_ended",
+      "_exact_world_frame_count",
+      "_exact_world_gamepad_axis",
+      "_exact_world_gamepad_button",
+      "_exact_world_gamepad_left",
+      "_exact_world_gamepad_ready",
+      "_exact_world_key",
+      "_exact_world_key_usage",
+      "_exact_world_mount",
+      "_exact_world_pointer",
+      "_exact_world_post_message",
+      "_exact_world_resize",
+      "_exact_world_set_focus",
+      "_exact_world_set_pressure",
+      "_exact_world_set_safe_area",
+      "_exact_world_set_suspended",
+      "_exact_world_set_visible",
+      "_exact_world_take_anchors",
+      "_exact_world_take_haptics",
+      "_exact_world_take_record",
+      "_exact_world_take_refusal"
+    ]
+  },
+  "hello": {
+    "matched_sha256": {
+      "Links.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "Links.swift": "0f55703d1ef22b24c20bcccc8885d614523112a91733ddaa5be0177759143a0c",
+      "Scene.h": "b7954a8ec16d8705e9ba9e1327b5168d8b1634dd794abd7771105b775cc5fe37",
+      "Bridge.h": "d4984e0f93124d0776ca608926601085e067d56805c0686337748c8fce1008af"
+    },
+    "libraries": 25,
+    "identical_executables": true,
+    "identical_symbol_lists": true
+  }
+}

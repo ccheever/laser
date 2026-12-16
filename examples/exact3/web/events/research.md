@@ -6,6 +6,10 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
+This is a chronological experiment log. Earlier measurements and
+integration attempts remain at commit 2f4614404. The Update 7 section
+and REPORT.md describe the current executable and evidence.
+
 ## Dispositions
 
 [observed] Exact3 plan/tables/format.json places Pancancel at 91.
@@ -185,7 +189,7 @@ for K. The order-statistic bounds were 28.1% and 12.3% lower, with
 a repeated Rust control 0.81% lower. The combined benchmark process
 peaked at 2,523,136 bytes. Its native archive was 340,728 bytes.
 Neither number isolates K's live working set. A separate
-[loaded run](baseline-shared.json) had a 17.7% control shift. The
+loaded run at 2f4614404 had a 17.7% control shift. The
 metadata loop alone offers no adoption evidence for publication or
 the memory of plan traversal, template lookup or script assembly.
 
@@ -269,7 +273,7 @@ regressions. K accepted 200,403 shortcut and 213,536 tooltip inputs
 out of one million per policy. The rest agreed on refusal text. Inputs
 include empty keys and sequences, nulls, nested members, malformed
 variants, integer boundaries and strings requiring escaping. The
-transport uses the manifest provider's number spelling. The sample
+transport at this point used the manifest provider's number spelling. The sample
 does not establish every floating-point diagnostic or any input too
 large to represent as a u32 span.
 
@@ -290,114 +294,172 @@ must still supply. They do not establish those integrations. No new
 language feature is proposed. The extra manifest copy and multiple
 draft writes are measurable costs to include in any adoption trial.
 
-## Update 4 verification and mutation repairs
+## Update 6 ownership and syntax
 
-[observed] The current production build passes both target checks with
-943 approved sites and 321 retained checks. The embed, facts and events
-join approves 2,020 and keeps 868. The full group and its control again
-encounter the duplicate definition in records. The local name scan
-covers the joined source. The compiler resolves imported declarations.
-The widest numeric local uses 92 bytes in production and 20,593 bytes
-in replay. Both execute with the default wasm stack.
+[observed] The previous focus adapter retained a
+length-prefixed vector of every path until the last node. The current
+adapter provides one path to K and carries a single u64 between calls.
+The nearest depth and both counts have separate fields in a private
+record. Only the typed helper edits it. A count of at least two
+distinguishes ambiguity, while a deeper local match resets the
+local count. Peak retained path storage now depends on the origin
+and one current path. The node walk still crosses the ABI.
 
-[observed] The mutation runs prompted tests at both ends of the byte
-copy, at the UTF-8 and hex escape boundaries and around the scratch
-sizes used by hook replacement. Focus checks now distinguish the
-unknown-count sentinel and the exact multiplicity of the nearest row.
-Accepting any spelling starting with true, or any four-byte word, would
-confuse an unchecked policy value with a boolean. A separate test
-passes both spellings, a case change, a prefix and a longer word.
-A previous equivalent edit at line 45 was absent from this sample.
-Historical evidence is preserved in git.
+[observed] The regions selection contains a sparse-guard key outside
+the plan's region range. An array indexed solely by region would drop
+that key. K merges sorted pairs with known When answers and leaves
+unknown entries intact. The adapter converts the exact returned pairs
+to the shared plan map. The output buffer trades extra storage for
+a single traversal. A future plan owner could borrow the returned
+pairs directly.
 
-[observed] On compiler 9d7587d8 the 15-pair disposition median was
-12.3% lower in K. The fourth and twelfth order statistics were 19.8%
-and 11.4% lower. The repeated Rust control shifted by −0.37%. Combined
-RSS was 2,539,520 bytes. The native archive occupied 373,304 bytes.
-The loop performs no heap allocation. The test compares all 92 results
-before measurement, then checks sums for each 1,840,000-operation run.
+[observed] One private function parameter lets the same K loop test
+modal, propagation and activation commands. These are named operations
+with no captured state. A Rust body holding an expression scope and a
+shared capture cell cannot cross that boundary. Passing a named
+predicate and returning explicit deltas is sufficient for the tag
+scans. The mutable alias tables still need a shared build owner.
+No new language change is proposed.
 
-## Update 5 comparison of four publication paths
+[observed] Transferring integer and binary64 bits directly preserved
+the difference between an integer rejection and a floating-point
+type error. The K formatter uses the JSON mode of the shared base
+number writer. The original derives and refusal strings serve as the
+reference. The call recorder is scoped separately for every direct
+comparison, including errors. It exposes the specific case where the
+unmodified Rust body supplies identical bytes without entering K.
 
-[observed] The [paired run](page-baseline.json) uses compiler 91ed8193
-and the same rustc 1.100.1 as the oracle. Cargo compiles the web package
-at opt-level 3. Its dependencies retain their test profile. K uses the
-release static library with Lean and the handwritten adapters without
-traces or injected skips. The Rust bodies are the unchanged sources.
-Both paths use the same compiled fixtures. The benchmark checks equality
-of the HTML, inline bit, rule set, marker list, manifest, route aliases,
-source map and single-row flag before timing. It measures conversions,
-plan views, scratch, returned allocations and drops. It excludes contract
-compilation. Each row uses 512 iterations per batch, three warmups,
-15 alternating pairs and a repeated Rust control.
+## Update 6 comparison
 
-| Path | Rust ns | K ns | Paired delta | Median bounds | Control |
+[observed] The first [disposition run](baseline-shared.json) had
+a 14.15% median shift in its repeated Rust control. K's paired median
+was 14.53% lower and the fourth and twelfth order statistics ranged
+from 37.66% lower to 8.59% higher. In the [repeat](baseline.json)
+the shift was +0.01%. The median was 11.55% lower, bounded by 13.28%
+and 11.16% lower. Each of 15 pairs ran 1,840,000 dispositions. No
+heap allocation occurs inside the loop. Both processes peaked at
+2,539,520 bytes and the release archive contained 375,952 bytes.
+Neither figure isolates memory attributable to K. The loop omits
+payload conversion, script generation and real publication.
+
+[observed] The [publication trial](page-baseline.json) uses the same
+Update 6 K implementation, adapter sources and original Rust modules as
+the direct comparison. The final run uses the same source fingerprint
+as evidence.json. The earlier measurement at 8938a49eb had a combined
+median of +69.29% with bounds +66.79% to +135.82%. Only the web
+package uses opt-level 3. Dependencies retain
+their test profile. K uses its Lean-checked release archive. The timing
+build omits the recorder and fault switches. Each path checks observable
+outputs first, warms three times and then alternates Rust and K order
+across 15 pairs of 512 iterations. A second Rust measurement follows
+each pair. Times below are medians in nanoseconds per iteration.
+Deltas and bounds use paired ratios, independent of the time medians.
+
+| Workload | Rust ns | K ns | Delta | Fourth to twelfth | Control |
 |---|---:|---:|---:|---:|---:|
-| Press rows | 824 | 1,032 | +24.3% | +20.2% to +27.6% | −0.44% |
-| Haptic batch | 1,801 | 19,872 | +996.1% | +891.0% to +1,070.6% | −0.67% |
-| Shortcuts | 968 | 2,297 | +139.0% | +135.8% to +146.3% | −0.24% |
-| Tooltip | 11,576 | 2,672 | −77.0% | −77.7% to −75.8% | +0.55% |
-| Combined | 15,343 | 26,448 | +87.7% | +71.9% to +178.9% | +0.64% |
+| Press rows | 866 | 999 | +15.83% | +1.34% to +26.86% | −2.72% |
+| Haptic batch | 1,793 | 19,506 | +988.07% | +975.36% to +1,009.10% | −0.87% |
+| Shortcuts | 999 | 2,234 | +122.68% | +117.74% to +125.88% | −0.36% |
+| Tooltip | 11,337 | 2,574 | −77.22% | −77.82% to −77.06% | −0.10% |
+| Combined | 15,203 | 25,629 | +69.01% | +68.30% to +70.63% | −0.24% |
 
-Times are marginal medians per iteration. Deltas are medians of paired
-ratios. Bounds use order statistics 4 and 12. The combined case shares a
-page and plan for the two policies. The cue fixture visits each view node
-for three tags, emits the runtime and builds the installation string. The
-test process peaked at 26,869,760 bytes including fixture setup and both
-implementations. This does not isolate allocation counts or per-path RSS.
-The earlier 9d7587d8 combined result was +84.8% (commit 0d6008074).
+[observed] Peak resident memory for the combined process, including
+fixtures, was 26,984,448 bytes. Equality includes emitted bytes, inline
+script state, markers, part rules, source maps, aliases and single-row
+status. Measurements include transport and drops. They exclude contract
+compilation, the rest of the publisher and separate peak memory by path.
+The interval assumes stable independent samples. Shared-machine
+scheduling and reuse of the same plan limit that interpretation.
 
-[observed] The separate [disposition](baseline.json) loop now has a
-median of −11.9% with bounds of −27.2% to −10.9% and a +0.04% control.
-It uses zero heap bytes per call. The native archive is 373,304 bytes.
-The combined process peak was 2,539,520 bytes.
+[inferred] Haptic collection repeatedly copies bindings while the
+original tests them lazily. A future integrated profiling pass should
+separate these copies from ABI costs and repeated output growth. Test
+a plan-level borrowed cue table and reserved page space with the same
+lazy cache, sticky emission and refusal tests. No shipping comparison
+or parity claim follows from a faster tooltip or disposition loop.
+Keep Rust in place.
 
-[inferred] The largest measured gap is in the cue batch. The adapter
-currently copies event and binding values for each marker query, even
-for a node whose element tag might immediately rule out a marker.
-Profile those copies and the repeated scratch growth in the shared text
-writer first. Compare a single plan-level cue scan and direct writes into
-reserved page space, preserving the lazy cache, sticky emission flag and
-short-output behavior. Tooltip expansion selects static fragments once
-where the original performs several replacements. The comparison covers
-a small fixed workload on a shared machine. The build profile and the
-omitted full publisher prevent a shipping parity claim. Keep Rust.
+## Update 7 and the web plan view
 
-[observed] Sites, admission and windows evidence uses the providers
-present at 0b618a2e6. The reach example now calls web_reach_runtime
-twice. Changing only the retirement bit changes the guard embedded in
-the emitted event script. The shared records added at this merge are
-compatible. The consumer still needs live window flags, route choices
-and expression evaluation within the same build. There is no remaining
-compiler workaround for these owner boundaries.
+[observed] The compiler pin is 3214567e. The group joins active's
+walk and plan cursor, calls the shared plan view and uses the same
+Rust row converters as the facts group. No local duplicate of a plan
+type or query is needed. The active recipe also requires a private
+lookup from auth.lsrk. The isolated group build uses that function
+and selects the bytecode part of the plan reader. Including the
+unrelated reader for length-prefixed strings failed its no_alloc proof
+at the imported base_validate. The lead checks its own assembly.
 
-## Full check on 91ed8193
+[inferred] The slice ABI makes argument ownership apparent. It also
+forces a choice between rebuilding flat buffers per query and keeping
+them under a shared lifetime. The first choice is easy to compare but
+can repeatedly copy the string pool. Cache one immutable view with the
+publisher when that owner can expose a generation-bound borrow. Keep
+the distinction between raw plan handlers, detached handlers and
+route-remapped handlers. A global change to the event reader would
+change the result for at least one of those three callers.
 
-[observed] The final command-target boundary test distinguishes a short
-buffer from an invalid JSON string and checks all four whitespace bytes
-plus vertical tab and form feed. It caught both changes that previously
-survived. Across 18 files the refreshed sweep refused 686 of 696 seeded
-changes. The ten equivalences are in mutation-survivors.tsv. All 2,044
-assertions, including 2,004 observations regenerated from the pinned
-Rust tree, passed in optimized native, ASan/UBSan, Pilot and wasm32.
-The 39 binding probes and eight direct adapter early returns failed as
-intended. A separate generated test bypassed each of five operations
-and the policy reader. All six were detected.
+[observed] Splitting command selection into slot access, root iteration
+and an instruction fold resolved a Lean cutpoint failure. The command
+test distinguishes one root with both navigation and showModal from two
+independent roots. It also distinguishes a synchronous activation
+from an otherwise identical asynchronous command. The reader tests
+include bytecode truncation, later dataset bindings, a fourth malformed
+range opcode, cyclic paths, a nested parent through an arm, and a
+computed ancestor style. A plain plan literal and an expression that
+can lower to a JSON string need different treatment.
 
-[observed] The 513a16a27 merge includes the current compiler sources
-and a new census claim reader using plan facts. Both census consumers
-passed after restaging. The regions reader now depends on web_regions_at.
-The provider test imports the function body from the owning file. All
-eight provider and trace checks passed on four paths. The small web
-join now includes sanitize. It retains 1,172 checks and approves 2,560.
-The larger join and its control both report duplicate NumWidth in edits
-and modes. The events build still approves 943 sites and retains 321.
+[inferred] Current K supports these decisions. The unresolved questions
+concern scoped calls and ownership across publisher modules. No new
+syntax is proposed. A borrowed view should be measured against the
+same Rust roots and alias map, accounting for conversion, retained bytes
+and the full publication transaction. Keep mutation input hashes per
+file so experiments on one traversal do not invalidate unrelated runs.
 
-[observed] The release decision stays open. The linked web tests passed
-1,041 cases and failed 43. The dependent passed 86 and failed five.
-The assigned run passed 32 and failed four. Stock Rust reproduced each
-failure by name and panic site, including the same publication-change
-messages and draft size in the assigned run. The controls reran the
-specific failures. These findings do not establish equality of all
-artifact bytes. Five assigned test threads still bypass the adapter.
-No tests, recordings or acceptance limits were changed in the Rust tree.
+### Paired measurements on 3214567e
+
+[observed] The paired publisher test used 15 alternating pairs after
+three warmups. Each sample includes 512 operations. The web crate
+used opt-level 3 with test dependencies. The same compiled plans,
+application manifest and hooks fed each implementation. Each pair
+has a repeated Rust control. Durations below are medians per operation,
+rounded to nanoseconds. Relative changes are medians of paired ratios.
+Bounds use the fourth and twelfth ordered changes.
+
+| Path | Rust ns | K with adapter ns | Change | Bounds | Rust control |
+|---|---:|---:|---:|---:|---:|
+| Press rows | 789 | 1,051 | +27.98% | +25.38% to +139.20% | -0.32% |
+| Haptic | 1,801 | 26,384 | +1171.00% | +973.94% to +1722.20% | -0.40% |
+| Shortcuts | 907 | 2,283 | +152.92% | +151.74% to +160.74% | -0.40% |
+| Tooltip | 11,710 | 2,570 | -77.96% | -88.52% to -77.23% | -0.94% |
+| Event runtime | 793 | 5,653 | +610.26% | +597.59% to +676.51% | -0.87% |
+| Five paths together | 16,382 | 42,661 | +91.35% | +50.00% to +226.08% | -16.58% |
+| Reach focus command | 508 | 1,141 | +101.52% | +100.10% to +552.58% | +0.44% |
+| Validate focus target | 2,116 | 716 | -67.28% | -68.03% to -66.76% | -0.29% |
+| Read destructive ink | 221 | 683 | +209.34% | +207.56% to +227.60% | -0.10% |
+
+[observed] The combined benchmark process peaked at 34,095,104 bytes.
+The three individual plan queries use the simple button fixture and
+are excluded from the combined publication sample. The control drift
+of −16.58% on the combined sample and the broad interval make it
+unsafe to infer a precise ratio. The isolated 1,840,000-disposition
+loop showed −12.07% (−14.15% to −11.18%, Rust control +0.05%).
+It peaked at 2,539,520 bytes with zero loop allocations. That loop
+excludes the conversion of static strings. Neither measurement
+isolates incremental K memory or measures a shipping release end to end.
+
+[inferred] Retain Rust. Event runtime and ink ask for the whole plan
+even when they use only a few tables. Profile conversion and output
+buffer retries separately in the integrated publisher. Test a reusable
+borrowed view with the same scope, handler order and publication checks.
+
+### Linked and stock checks on 3214567e
+
+[observed] The linked run failed 44 web cases. Stock Rust reproduced
+43 by name and panic location, plus all five dependent failures and
+all four assigned failures. The remaining case paired native-readonly
+with design-mode and reported a TextColor error. The identical linked
+binary passed that case on repeat, as did stock Rust. This leaves its
+cause open. The initial failure counts against rung 3. The checkpoint
+report returned the same JSON values in a different key order. See
+REPORT.md for totals and oracle/matrix-repeat.txt for the repeat.

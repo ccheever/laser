@@ -3,24 +3,58 @@ use exact_js_api::*;
 include!("stub.inc");
 
 fn main() {
+    let i = std::env::var("ENTRY_CASE")
+        .unwrap_or_default()
+        .parse::<usize>()
+        .unwrap_or(0);
+    let sample = i % 3;
     let cfg = EngineConfig::default();
     println!("{cfg:?}");
-    let fault = RuntimeFault::MemoryLimitExceeded { limit_bytes: 1024 };
+    let fault = [
+        RuntimeFault::MemoryLimitExceeded { limit_bytes: 1024 },
+        RuntimeFault::TurnTimeout { timeout_ms: 99 },
+        RuntimeFault::EngineRetired {
+            prior_fault: "timed out".into(),
+        },
+    ][sample]
+        .clone();
     println!(
         "{} {:?} {fault} {:?}",
         fault.retires_vm(),
         fault.prefix(),
         fault.to_call_failure("echo")
     );
-    let mode = ExecutionMode::StatelessCall;
-    let rule = EXECUTION_MODE_GLOBALS[0];
+    // Split at and around a four-byte scalar. Include both placeholder bytes
+    // inside payloads so substitution cannot reinterpret input as a template.
+    let long = format!("{}🦀\\x01\\x02{}", "a".repeat(65535), "あ".repeat(22500));
+    let detail = RuntimeFault::UnknownExport { name: long.clone() };
+    let msg = detail.to_call_failure(&long).message;
+    for text in [msg, detail.to_string()] {
+        println!(
+            "{} {}",
+            text.len(),
+            text.bytes()
+                .fold(0u64, |h, b| h.wrapping_mul(257).wrapping_add(b.into()))
+        );
+    }
+    let mode = [
+        ExecutionMode::StatelessCall,
+        ExecutionMode::StatefulActor,
+        ExecutionMode::DrivenVerify,
+    ][sample];
+    let rule = EXECUTION_MODE_GLOBALS[i];
+    println!("{}", rule.name);
     println!(
         "{:?} {:?}",
         rule.access(mode, false),
         global_access(rule.name, mode, false)
     );
-    let args = Value::list(vec![Value::Number(42.0)]).to_bytes();
+    let args = Value::list(vec![Value::Number(
+        [42.0, -0.5, 2048.0, 1.0, -8.0, 0.125][i],
+    )])
+    .to_bytes();
     println!("{:?}", decode_arg_list(&args));
+    println!("{:?}", decode_arg_list(&[6, 1, 8]));
     let module = CompiledModule {
         name: "app.ts".into(),
         format: BytecodeFormat::QuickJsNg,

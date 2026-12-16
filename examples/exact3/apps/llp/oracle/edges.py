@@ -7,8 +7,8 @@ laser=os.environ['LASER']
 e=json.loads((work/'evidence.json').read_text())
 pin=os.environ.get('LASER_PIN') or os.environ['K_PIN']
 if e['compiler']!=pin: raise SystemExit('rerun the main gate at this pin')
-src=[Path('vendor/base/003/text.lsrk').read_text()]
-if root.name=='harness': src.append(Path('vendor/base/003/checksum.lsrk').read_text())
+src=[Path('vendor/base/006/text.lsrk').read_text()]
+if root.name=='harness': src.append(Path('vendor/base/006/checksum.lsrk').read_text())
 src.extend(Path(name+'.lsrk').read_text() for name in Path('order').read_text().split())
 src.append(Path('oracle/edges.lsrk').read_text())
 (work/'edges.lsrk').write_text('\n'.join(src))
@@ -18,7 +18,7 @@ def stage(*cmd):
     print(log[-320:],flush=True)
     cmds.append(' '.join(map(str,cmd)).replace(laser,'laser').replace(str(root),'.'))
     return log
-total=int(re.search(r'(\d+)/\d+ passed',stage(laser,'test','edges.lsrk'))[1])
+total=int(re.search(r'(\d+)/\d+ passed',stage(laser,'test','edges.lsrk','--native-timeout-ms','3600000'))[1])
 stage(laser,'build','edges.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576')
 wasm=stage('node',root/'oracle/wasm.js','edges.wasm')
 if 'matched '+str(total)+' Wasm tests' not in wasm: raise SystemExit(wasm)

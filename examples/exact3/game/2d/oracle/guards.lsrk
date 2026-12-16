@@ -87,9 +87,9 @@ pub fn test_g2_bad_atlas() -> bool:
 	if g2_flat_size(cell: 2, columns: 1, count: 0xffffffff, edit size: a.as_mut_slice())!=200: return false
 	if g2_flat_size(cell: 1, columns: 0x40000000, count: 1, edit size: a.as_mut_slice())!=200: return false
 	if g2_flat_size(cell: 1, columns: 0x3fffffff, count: 1, edit size: a.as_mut_slice())!=0: return false
-	if g2_flat(cell: 1, columns: 1, colours: b"x", edit rgba: b.as_mut_slice()): return false
-	if g2_flat(cell: 1, columns: 1, colours: b"1234", edit rgba: b.as_mut_slice().take_mut(3)): return false
-	if g2_flat(cell: 1, columns: 0, colours: b"1234", edit rgba: b.as_mut_slice()): return false
+	if g2_flat(cell: 1, columns: 1, count: 1, checked: true, colours: b"x", edit rgba: b.as_mut_slice()): return false
+	if g2_flat(cell: 1, columns: 1, count: 1, checked: true, colours: b"1234", edit rgba: b.as_mut_slice().take_mut(3)): return false
+	if g2_flat(cell: 1, columns: 0, count: 1, checked: true, colours: b"1234", edit rgba: b.as_mut_slice()): return false
 	if g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"1234", edit dst: a.as_mut_slice().take_mut(4))!=1: return false
 	return g2_atlas_region(aw: 1, ah: 1, cols: 1, rows: 1, kind: 0, cell: 0, x: 0, y: 0, w: 1, h: 1, flip: 0, rgba: b"123", edit dst: a.as_mut_slice())==200
 
@@ -132,8 +132,9 @@ pub fn test_g2_report_windows() -> bool:
 @export_abi
 pub fn test_g2_atlas_byte_limit() -> bool:
 	// (2^31-1)*(2^31+1) is exactly 2^62-1.
-	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc)!=0: return false
-	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==2
+	var expected: FixedArray[u64, 1]=fixed_new()
+	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc, checked: true, edit expected: expected.as_mut_slice())!=0: return false
+	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0, checked: true, edit expected: expected.as_mut_slice())==2
 
 @export_abi
 pub fn test_g2_geometry_windows() -> bool:
@@ -166,7 +167,8 @@ pub fn test_g2_layer_edges() -> bool:
 	if g2_layer_bytes(count: 1, w: 0x80000000, h: 0x80000001)!=0: return false
 	if g2_layer_bytes(count: 257, w: 1, h: 1)!=0: return false
 	if g2_layer_region(layer: 0, count: 1, aw: 1, ah: 1, x: 0, y: 0, w: 1, h: 1, linear: 0, flip: 0, edit words: words.as_mut_slice())!=1: return false
-	if g2_layer_shader(src: b"ab", hook: false, edit dst: prefix.as_mut_slice())!=2: return false
+	var no_layers: FixedArray[u32, 1]=fixed_new()
+	if g2_layer_shader(src: b"ab", hook: false, flags: 0, aw: 0, ah: 0, sizes: no_layers.as_slice().take(0), edit dst: prefix.as_mut_slice())!=2: return false
 	return prefix[0]==97
 
 @export_abi
@@ -201,3 +203,68 @@ pub fn test_g2_shader_windows() -> bool:
 	if g2_patch(op: 5, src: b"no marker", edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if not g2_matches(src: b"xxuv", start: 2, pattern: b"uv"): return false
 	return not g2_matches(src: b"xxu", start: 2, pattern: b"uv")
+
+@export_abi
+pub fn test_g2_release_atlas() -> bool:
+	var e: FixedArray[u64, 1]=fixed_new()
+	let max: u32=0xffffffff
+	if g2_atlas_new(w: max, h: max, cols: 1, rows: 1, bytes: 0, checked: false, edit expected: e.as_mut_slice())!=200: return false
+	if e[0]!=18446744039349813252: return false
+	if g2_atlas_new(w: max, h: max, cols: 1, rows: 1, bytes: 0, checked: true, edit expected: e.as_mut_slice())!=2: return false
+	if g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0, checked: false, edit expected: e.as_mut_slice())!=0 or e[0]!=0: return false
+	if g2_atlas_new(w: 1, h: 1, cols: 1, rows: 1, bytes: 4, checked: false, edit expected: e.as_mut_slice().take_mut(0))!=1: return false
+	var d: FixedArray[u32, 3]=fixed_new()
+	if g2_flat_plan(cell: 2, columns: 0x80000001, count: 1, checked: false, edit dims: d.as_mut_slice())!=201 or d[0]!=2 or d[1]!=2: return false
+	if g2_flat_plan(cell: 2, columns: 0x80000000, count: 1, checked: false, edit dims: d.as_mut_slice())!=200 or d[0]!=0 or d[1]!=2: return false
+	if g2_flat_plan(cell: 1, columns: 1, count: 1, checked: false, edit dims: d.as_mut_slice().take_mut(2))!=2: return false
+	if g2_flat_plan(cell: 1, columns: 2, count: 3, checked: false, edit dims: d.as_mut_slice())!=0 or d[2]!=2: return false
+	return g2_colour(aw: 1, ah: 2, cols: 1, rows: 1, cell: 0x80000000, checked: false, rgba: b"12345678")==0x34333231
+
+@export_abi
+pub fn test_g2_flat_window() -> bool:
+	if not g2_flat_window(w: 0x3fffffff, h: 1, bytes: 0xfffffffc): return false
+	if g2_flat_window(w: 0x40000000, h: 1, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 0, bytes: 0): return false
+	if g2_flat_window(w: 1, h: 1, bytes: 3): return false
+	return g2_flat_window(w: 1, h: 1, bytes: 4)
+
+fn g2_check_specialize(s: Slice[u8]) -> bool:
+	facets fuel
+	let src=b"@group(1) @binding(2) var sprite_sampler: sampler;\x0astruct VertexOut\x0a    @location(3) @interpolate(flat) meta_word: u32,\x0a    out.meta_word = record.word1;\x0a    out.position = depth_2d(out.position, record.word1);\x0a    if (kind == 0u) {\x0atextureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0)\x0a        let s = textureSampleLevel(text_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;\x0aif (kind <= 1u)\x0afn particle_vertex("
+	var sizes: FixedArray[u32, 8]=fixed_new()
+	sizes[0]=9
+	sizes[1]=10
+	sizes[2]=99
+	sizes[3]=100
+	sizes[4]=999
+	sizes[5]=1000
+	sizes[6]=8192
+	sizes[7]=1
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	let n=g2_layer_shader(src:, hook: true, flags: 64|g2_w(s:, i: 0), aw: 475, ah: 7, sizes: sizes.as_slice().take(g2_w(s:, i: 1)*2), edit dst: dst.as_mut_slice())
+	if n!=g2_w(s:, i: 2): return false
+	return g2_cache_hash(previous: 0, bytes: dst.as_slice().take(n))==g2_wide(s:, i: 3)
+
+@export_abi
+pub fn test_g2_specialize_sizes() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if g2_layer_shader(src: b"", hook: false, flags: 68, aw: 0, ah: 0, sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if g2_layer_shader(src: b"", hook: false, flags: 68, aw: 0, ah: 0, sizes: sizes.as_slice().take(3), edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	let src=b"    if (kind == 0u) {"
+	let n=g2_layer_shader(src:, hook: false, flags: 92, aw: 475, ah: 7, sizes: sizes.as_slice().take(0), edit dst: dst.as_mut_slice())
+	let expected=b"    if (kind == 13u) { return textureSampleLevel(sprite_atlas_kept, sprite_sampler, in.uv_or_local, 0, 0.0) * in.colour; }\x0a    if (kind == 0u) {"
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	let plain=g2_layer_shader(src:, hook: false, flags: 84, aw: 475, ah: 7, sizes: sizes.as_slice().take(0), edit dst: dst.as_mut_slice())
+	return plain<n and dst.as_slice().eq_at(0,b"    if (kind == 13u) { return textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour; }")
+
+@export_abi
+pub fn test_g2_absent_shelf() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let src=b"struct VertexOut"
+	let n=g2_layer_shader(src:, hook: false, flags: 64, aw: 1, ah: 1, sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())
+	if n!=src.len or not dst.as_slice().eq_at(0,src): return false
+	return g2_picture_pivot(frame: 0x80000000, seed: false, px: 1, py: 1, w: 4, h: 4, flip: 0, previous: 17)==0x3f4000003e800000

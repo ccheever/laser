@@ -71,7 +71,10 @@ recomputed once per segment rather than held in an Arc. The adapter
 translates command words, lends growable storage and materializes Rendered.
 K returns allocation requests before advancing the clock. Limits and work
 tests pass on the original global allocators. Explicit storage duplication
-and additional limits from u32 slice lengths remain experimental costs.
+remains an experimental cost. Since round 4, the wire and bank codecs take
+their input in windows and hold no length in a u32 (see
+[Round 4](#round-4-inputs-in-parts-on-compiler-3214567e)). The render
+still lends the whole bank data, so it refuses 4 GiB of names and samples.
 
 The observing test build recorded two differences after the assertion suite
 already passed. In heard.txt line 268 filter reads were 122 vs Rust 121,
@@ -416,3 +419,104 @@ on all three arms. Stock Rust and the overlay each passed 130 audio
 and four music tests. The native comparison matched 114 integration
 traces, 27,900 probes and 384,000 binary32 PCM words. Both full
 example hashes were unchanged. No macOS host was available.
+
+
+## Round 2 and round 3 audit response on Laser 91ed8193
+
+See [the response](AUDIT-RESPONSE.md) for the inputs that broke
+the earlier port, the runtime bypass controls and the disposition
+of G1, G2 and R3-1 through R3-4. The second report arrived with
+the third. Both had audited the same game/audio source. The reviewer
+measurements are independent of the runs recorded here.
+
+### Reverse history and memory
+
+The original ring encoded the capacity and head as u32 and required
+a loan covering every sample. Two channels made a 2^31-frame ring
+impossible. The old adapter panicked at binding at 2^31, 2^32−1
+and 2^32. The repaired ring uses u64 positions and requests bounded
+windows in the same storage. A logical position is narrowed only
+after subtracting the base of its window. Both transfer directions
+split at the physical end. For a ring that fits one loan the original
+fast path can wrap multiple times per call. The largest native test
+allocates a 32 GiB zeroed Vec with lazy pages. It writes three frames.
+The separate K tests use small buffers with far-end metadata to
+exercise wrap. They do not populate a 32 GiB ring.
+
+A later test of capacities whose byte layouts are impossible found
+that 2^63 and usize::MAX gave the wrong panic message. The stock
+operation multiplies the frame count before it checks the Vec layout.
+The initial result was `test_ga_wide_ring Return(Bool(false))`.
+Both errors are now signaled in K and mapped to their Rust panics.
+
+The [new measurements](oracle/wide-pairs.txt) use the optimized oracle
+built by check.sh. For each of nine alternating pairs the driver
+pushed 1,024 frames and read 768 at offset three, 2,000 times. It
+checked both buffers for equality between pairs. The median times
+were 10,868,235 ns for Rust and 8,096,922 ns for the K adapter. Peak RSS
+of the combined driver was 2,636 KiB from /usr/bin/time. These
+figures describe the small ring on a shared Linux x86-64 machine.
+They do not estimate resident memory of a fully written wide ring.
+
+### Controls and fault sweep
+
+The old bypass controls let complete Rust replacements through.
+Instrumenting real tests exposed the difference between public
+entry points, internal K helpers and the standalone digest exports.
+In a separate scratch overlay I restored the Rust wire, ledger and
+reverse modules together, with the original tick helpers. The six
+focused tests still passed. They lost 18 previously observed calls.
+The complete control requires witnesses across all the clients.
+For each of the 90 adapter entry points, a reached early return with
+a distinct error must fail a previously passing test.
+
+The sweep seeded 40 faults in each eligible file and all eight in
+the digest exports, using kmutate's seed 1. On the busy machine I
+used a smaller copy root for most runs. Each run replaced the file
+under test with the copy in KMUTATE_ROOT and joined that file with
+the remaining modules and committed vectors. The changed sampler
+preceded the shared core suffix. The short runner used the Update 5
+Pilot rlibs. The digest run used Node and the Wasm build. A repeat
+after adding receipt and equality checks rejected 39 of 40 changes
+in refusal.lsrk. The remaining arity branch returns zero on both
+paths. A repeat after the wide-ring changes also rejected 39 of 40
+in reverse.lsrk. The equality case at the end of a window returns
+zero either way. The [table](oracle/sweep.tsv) covers all 19 files,
+including the two with no candidates. The [survivor notes](mutation-survivors.tsv)
+give 21 equivalences for this sweep and one for audit edit L.
+
+### Compiler and host
+
+Update 5's Lean gate approved 2,300 of 3,817 sites. It reports
+312 of 501 functions verified, 1,943 diagnostics and 1,517 residual
+checks. The 65 ring residuals include 24 in read, 18 in loan and
+13 in push. Debug leaf formatting has eight. The checked operations
+remain active. The one counterexample reported by --explain is still
+the private core helper called directly before track start. The
+public guard regression passed. No vendored helper was edited.
+
+The K-only build with RUST_TREE unset passed on native64 and wasm32.
+I retried the two full examples with 200 million Pilot steps per
+test after Update 4 changed slice handling. Both passed, including
+ASan/UBSan and optimized native, with no fuel exhaustion. The
+supplementary driver is oracle/full.sh. The earlier statement about
+the Pilot budget describes the older compiler and run settings.
+macOS arm64 was unavailable.
+
+### Update 5 archive run
+
+I exported the crate at afa292701 with the three published base
+sources and reused the Cargo cache. From that export I ran
+`./check.sh`, `bash oracle/full.sh` and `python3 oracle/entries.py`.
+The before and after SHA-256 manifests matched for all 118 crate
+files. The K source hash in evidence.json also matched the build
+with RUST_TREE unset.
+
+All 135 cases passed on optimized native, ASan/UBSan, Pilot and
+Wasm. Both 96,000-frame examples matched on all four paths. The
+short tests and the two examples together reached 215 local
+functions. Stock and overlay each passed 130 audio tests and four
+dependent tests. The 114 traced integration cases matched on
+27,900 probes and 384,000 f32 PCM words. Seven byte readers matched
+on a million generated inputs apiece. The check rejected all 90
+individual bypasses and all 100 targeted mutations.

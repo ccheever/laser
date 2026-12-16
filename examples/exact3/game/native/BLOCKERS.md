@@ -250,7 +250,7 @@ the already tested serial tree. The runner reported
 sound results use the completed serial Cargo commands in that same
 workspace with the same library. The additional guide run uses the same
 tree and test settings. The recorded package exit codes include failures.
-There is no green single-command run.
+This interrupted update 4 run did not finish. See the later update 5 results.
 
 ## Update 5 verification failure
 
@@ -314,3 +314,301 @@ The same repro verified with `LEAN CHECKED (401.92 ms, 1/2 sites Lean-certified,
 The joined library then passed verification and both builds, with
 1,081 approved sites and 626 remaining. The update 5 cutpoint failure
 is resolved. No K source or checker files were edited to achieve it.
+
+## Update 5 repeat checks
+
+On the new build, the unmodified native-sound suite passed 37 tests
+with one ignored. The four quiet tests ran with the same watchdog
+under the same serial test settings. The log reported
+
+```text
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.66s
+```
+
+The previous failure on the adapted and stock hosts warrants keeping
+the timing sensitivity visible. The second result does not establish
+a specific cause for the first failure.
+
+On the branch including the coverage audit, npm run check again
+reported the same three ETIMEDOUT lines, followed by
+
+```text
+Gate exceeded its 60-second budget.
+4 check(s) failed in 61.44s.
+```
+
+The four prescribed individual checks passed. Caps inspected seven
+categories, caps tests passed 22/22, issue format passed and ref-check
+reported 310 LLP docs and 2,089 refs in 47,010 files, zero errors and
+zero unchecked.
+
+## Update 6 and the unfinished files
+
+The 335a4d45 compiler can specialize a private function for a named
+operation. A stored, captured Rust callback remains a different case.
+The checked forms below use the lane compiler. The earlier callback
+syntax finding on 2f0700f0 is historical.
+
+Run `$LASER check repro/NAME.lsrk` on the first four probes.
+For owned, run `$LASER build repro/owned.lsrk --release --lean --emit-abi $OUT`
+and inspect owned.rs. This build succeeds. It has no callable Rust
+binding for the requested owner. The worker probe used the same build
+command on repro/worker.lsrk. The older loaned parameter elicited a
+suggestion to move it, which the current K syntax does not accept.
+
+```text
+repro/captured.lsrk: K line 2: expected one typed field per line
+repro/registered.lsrk: K line 1: use fn name(parameters) -> type:
+repro/screen.lsrk: K line 1: expected fn or pub fn
+repro/platform.lsrk: K line 1: expected fn or pub fn
+    // C only. No Rust ABI for gn_log.
+repro/worker.lsrk: K line 2: expected parameter or edit parameter
+```
+
+Each row gives one outstanding capability and the physical line
+ranges in the pinned Rust source that need it. The fraction is the
+number of lines in those ranges divided by all physical lines in that
+file, including its embedded tests. Ranges include the signature and
+body of affected items, even where K already decides some branches.
+They measure the scope of the unresolved interface. They do not
+estimate completed code. Other work outside these ranges is still
+listed in coverage.csv and research.md.
+
+| File relative to game/native | Rust lines | Affected share | Probe under repro | Remaining capability |
+| --- | --- | ---: | --- | --- |
+| examples/atlas/preview.rs | 9-33, 43-49, 72-95 | 56/95 (58.9%) | screen.lsrk | Keep a typed renderer, simulation, view and texture alive through frame composition. |
+| examples/atlas/scene.rs | 18-31, 35-65, 97-115 | 64/115 (55.7%) | registered.lsrk | Register the typed Scene and instantiate its component and producer operations. |
+| examples/atlas/window.rs | 147-267 | 121/267 (45.3%) | platform.lsrk | Implement the operating system ApplicationHandler and preserve its event loop object. |
+| examples/wharf-metal.rs | 24-38 | 15/85 (17.6%) | wide.lsrk | Decode a single borrowed shader bundle whose offsets can exceed u32. A segmented decoder would need a different interface. |
+| examples/wharf-vulkan.rs | 5-22 | 18/40 (45.0%) | platform.lsrk | Register a manifest on an actual Linux Vulkan device with the validated build pin. |
+| src/chosen.rs | 153-230 | 78/288 (27.1%) | captured.lsrk | Transfer a one-shot job with captures to the Early owner thread and join it. |
+| src/display.rs | 98-170, 206-252, 418-517, 578-619 | 262/640 (40.9%) | screen.lsrk | Keep an executor and its associated surface type through acquired frame submission and renewal. |
+| src/durable.rs | 18-27, 43-61, 78-93, 257-292 | 81/441 (18.4%) | owned.lsrk | Retain the mutable step log and support taking its owned allocation between public calls. |
+| src/held.rs | 160-208, 518-629 | 161/1041 (15.5%) | owned.lsrk | Return owned Drawn collections and buffers across the public ABI for later report assembly. |
+| src/lib.rs | 122-131, 257-306, 421-556 | 196/556 (35.3%) | registered.lsrk | Construct Options and dispatch arbitrary G and E factories including their thread transfer. |
+| src/metal.rs | 208-242, 254-389, 398-575 | 349/712 (49.0%) | platform.lsrk | Retain and destroy native Metal layer, drawable, archive and display-link objects on their required threads. |
+| src/reload.rs | 156-204, 205-449 | 294/449 (65.5%) | captured.lsrk | Keep the game factory and its typed staging session callable for the lifetime of the reload channel. |
+| src/shelf.rs | 14-20, 29-38, 65-74 | 27/74 (36.5%) | registered.lsrk | Construct Origin for an arbitrary registered game and use its argument encoder and arrival callback. |
+| src/start.rs | 33-60, 65-95, 111-137, 154-194 | 127/280 (45.4%) | captured.lsrk | Retain and clone user-supplied producers and factories for later use on the world thread. |
+| src/vulkan.rs | 53-104, 139-176, 233-271 | 129/271 (47.6%) | screen.lsrk | Bind the selected System, device and manifest type to the executor across calls. |
+| src/vulkan/screen.rs | 30-103, 162-219, 228-300 | 205/300 (68.3%) | platform.lsrk | Retain native Linux attachment, device, window and surface handles through detach and resize. |
+| src/window.rs | 394-537, 588-757 | 314/918 (34.2%) | platform.lsrk | Implement winit callbacks over the live main-thread window and overlay. |
+| src/window/both.rs | 18-26, 41-63, 65-121 | 89/169 (52.7%) | screen.lsrk | Preserve the selected typed native or wgpu App through every window event and finish. |
+| src/world.rs | 298-388, 554-628, 938-1073 | 302/1131 (26.7%) | captured.lsrk | Keep arbitrary consumers and wake and read closures alive through worker polling and panic recovery. |
+| src/screens.rs | 1-35 | 35/35 (100.0%) | platform.lsrk | These conditional executor aliases and platform event types are the host interface itself. |
+
+The adapter holds those handles, calls those operations and lends the
+resulting bytes. K uses tags, positions, scalar buffers and explicit
+completion requests elsewhere. Directory listing now accepts one
+entry at a time and compares pairs during a heap sort. This removes
+the 65-byte slot per name and the quadratic insertion path. Index
+counts remain u32. A directory containing more than u32::MAX names
+still cannot use this interface. A segmented interface would also
+be needed for a single slice exceeding the ABI limit.
+
+The probes are limits on these direct representations. In particular,
+an index can replace a stored view, a tag can replace a closed set of
+callbacks and a host loop can perform a requested operation. Further
+protocol work is possible, including the frame and report codecs,
+message assembly and scheduling. These are implementation gaps.
+The current compilation model still requires the host to hold the
+open set of Rust types and callbacks that appear in the table.
+
+Test files stay Rust. The uncredited rows in coverage.csv distinguish
+missing device and release configurations, test support and cases
+without a runtime crossing. No alternate executor was substituted.
+
+For held report strings, repro/rows.lsrk also illustrates why a
+local view cannot persist across calls. The practical representation
+is to keep byte offsets into stable backing storage. This probe alone
+does not block the implementation of report formatting.
+
+```text
+check repro/rows.lsrk: FAILED (0.60 ms, 2 diags, 0/0 checks deleted)
+  [LSR0105] Error line 4:2 (82..100): unsupported K expression has no executable value
+  [LSR1001] Error line 1:1 (0..19): record `GnReportRow` field `key` stores a second-class view type (violates Law 1/2)
+    hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
+```
+
+## Update 6 failure logs
+
+The pointer sample found a missing assertion for confined mode.
+
+```text
+kmutate: pointer.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+  SURVIVED pointer.lsrk:24  `==` -> `!=`   if request==1: return 2
+```
+
+The strengthened test requires the exact request after a refused lock.
+Reapplying the fault gave FAIL test_gn_grab_protocol, 119/120 passed.
+Unchanged pointer code passed 120/120. The full updated replay passed
+2,458/2,458. The runner repeats the good and faulty pair separately.
+
+The repository gate again exceeded its shared time budget. Here is the
+output of npm run check with the absolute Node path shortened.
+
+```text
+budgets: spawnSync node ETIMEDOUT
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+5 check(s) failed in 61.02s.
+```
+
+Individual repeats passed all four prescribed checks. Caps inspected
+seven categories, the cases passed 22/22, issue format passed and
+ref-check reported 328 LLP documents and 2,169 references in 49,128
+files with no errors and no unchecked references.
+
+## Wharf admission callback
+
+The first Update 6 package run stopped while compiling an example.
+
+```text
+error[E0382]: use of moved value: `admit`
+  --> native/examples/support/wharf_baked.rs:39:31
+39 |                 reply = match admit(bundle_bytes.take().unwrap()) {
+   |                               ^^^^^ value moved here, in previous iteration of loop
+error: could not compile `exact-game-native` (example "wharf-metal") due to 1 previous error
+```
+
+The callback is FnOnce. Rust cannot prove the K protocol only asks
+once. The adapter now uses Option::take to consume the handle on the
+one admission request. The function signature and the tests are
+unchanged. In a direct rustc preflight, the scene macro reported
+`error: environment variable CARGO_PKG_NAME not defined at compile time`.
+With Cargo's package name supplied, all eight examples type checked.
+
+## Final repository check
+
+The final npm run check passed budgets, all 22 caps tests and issue
+format. It failed during the last step.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+Running python3 ref-check separately returned exit 0.
+
+```text
+ref-check: ok — 328 LLP docs, 2169 refs in 49129 files, 0 errors, 0 unchecked
+```
+
+## Update 7 ownership and friction
+
+The file table above still identifies each open interface. The Wharf
+Metal row now reflects the remaining single-slice limit. The K port
+consumes the shared shader-key decoder and SHA implementation. The
+typed admission callback no longer blocks that work. The existing
+decoder and the generated ABI both take one slice. A segmented
+interface is possible but unimplemented. This is a limitation of
+the chosen representation.
+
+The Update 7 compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+Checking captured, registered, screen, platform and worker again gave
+the same diagnostics quoted above. Building owned again produced
+`// C only. No Rust ABI for gn_log.` Checking wide produced
+
+```text
+[LSR0105] Error line 5:2 (221..241): storage index or extent: expected `u32`, found `u64`
+```
+
+I used byte offsets into caller-provided buffers for the keys and
+groups and a K cursor for iteration. I would like to lend a resizable
+typed buffer through the generated Rust interface and take it back
+after a K operation. The allocation and lifetime of opaque objects
+such as VulkanDevice and Session remain host work. Other gaps include
+outer JSON and timing formatting, event construction and channel
+coordination. These are unfinished implementation work.
+
+The Vulkan poller exposed a short-string bounds error in the first
+version of the fault search. The original three-arm run reported
+
+```text
+FAIL test_gn_pending: pilot=Err("Trap(Bounds { detail: \"slice.eq_at(0, len=22) out of bounds (slice len=21)\" })") arm1=`test_gn_pending 1 0` arm2=`test_gn_pending 1 0`
+```
+
+I added a remaining-length guard before eq_at and kept the 21-byte
+case. A checked substring search with a false result on short tails
+would simplify this loop. A separate case for a lone commitment now
+catches the wrong reply tag. The remedy test covers the seven bytes
+of a trailing fix label with no following content.
+
+The pre-edit run under 335a4d45 completed all three Cargo suites but
+failed the final vendor audit after a shared file changed.
+
+```text
+AssertionError: vendor/game/data/types.lsrk
+```
+
+I copied the new GDReader definition unchanged from game/data. The
+runner still requires a byte match with the integrated source.
+
+## Pixel-wheel NaN payload
+
+The first Update 7 run with a strict bit comparison failed in the
+wheel comparison.
+
+```text
+RuntimeError: $WORK/float_stress
+wheel 4 NaN 5e-324 NaN
+```
+
+A diagnostic pass printed 528 mismatches in two million wheel
+calls. Every mismatch was the step of a pixel delta. For the first,
+Rust returned 0xfff8000000000001 and K returned 0x7ff8000000000000.
+The provisionally accepted NaN class had hidden this. Run
+`$LASER test repro/nan.lsrk --json` to compare the ordinary K multiply
+and bit conversion with the payload expected here. All three arms
+return false on 3214567e. This is a discrepancy with the Rust host,
+not a disagreement between K backends. The fix passes the scale as
+bits and sets the quiet bit of a NaN in integer form. Other inputs
+use the ordinary K multiply. The focused pointer replay passed
+121 tests, including a signaling NaN, an infinity, negative zero and
+a subnormal. The comparison still requires identical u64 results.
+
+## Repository gate on Update 7
+
+```text
+budgets: spawnSync node ETIMEDOUT
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+5 check(s) failed in 61.92s.
+```
+
+The four standalone commands in scripts/check.mjs returned 0.
+Budgets passed all seven categories, all 22 caps tests passed,
+issue format passed and ref-check counted 337 LLP documents and
+2,289 references in 58,303 files with no errors or unchecked references.
+
+### Final repository retries after integration
+
+The first retry passed budgets, all 22 caps tests and issue format,
+then timed out.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The last aggregate retry passed budgets but ran out of time earlier.
+
+```text
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.06s.
+```
+
+The reference check then passed on the merged tree.
+
+```text
+ref-check: ok — 337 LLP docs, 2305 refs in 60882 files, 0 errors, 0 unchecked
+```

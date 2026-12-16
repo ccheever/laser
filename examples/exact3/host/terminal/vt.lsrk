@@ -36,3 +36,37 @@ pub fn term_vt_trim(line: Slice[u8]) -> u32:
 		at=next
 		if not base_whitespace(as_u32(item)): last=at
 	return last
+
+// Store exactly the published line, including its newline. The final
+// offset is reserved for this append and is committed only on success.
+@export_abi
+pub fn term_vt_store(line: Slice[u8],missed: u32,edit data: Slice[u8],edit ends: Slice[u32]) -> u32:
+	facets fuel
+	let bad: u32=0xffffffff
+	if ends.len==0: return bad
+	let next=ends.len-1
+	var at: u32=0
+	if next>0: at=ends[next-1]
+	if at>=data.len: return bad
+	if missed>0:
+		data[at]=91
+		at=term_decimal(edit dst: data,at: at+1,x: as_u64(missed))
+		if at>=data.len: return bad
+		at=term_copy(edit dst: data,p: at,s: b" rows scrolled past unread]")
+	else:
+		let size=term_vt_trim(line)
+		if size>=data.len-at: return bad
+		at=term_append(edit dst: data,at:,s: line.take(size))
+	if at>=data.len: return bad
+	data[at]=10
+	ends[next]=at+1
+	return at+1
+
+@export_abi
+pub fn term_vt_since(data: Slice[u8],ends: Slice[u32],skip: u64,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if skip>=as_u64(ends.len): return 0
+	var at: u32=0
+	if skip>0: at=ends[as_u32(skip)-1]
+	if at>data.len: return 0xffffffff
+	return term_copy(edit dst:,p: 0,s: data.tail(at))

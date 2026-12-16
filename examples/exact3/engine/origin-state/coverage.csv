@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin-state/src/answers.rs,704,src,partial,2,answers.lsrk window.lsrk messages.lsrk,Nested equivalence and successor edge and guard coverage
-engine/origin-state/src/capture.rs,491,src,partial,2,capture.lsrk turn.lsrk messages.lsrk,Stamp guards and adapter bypass
-engine/origin-state/src/fold.rs,481,src,partial,2,fold.lsrk heap.lsrk,Nested equivalence and adapter bypass
-engine/origin-state/src/fold_tests.rs,778,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk oracle/adapter/fold.rs,All fixture tests through K with Rust layout assertions
-engine/origin-state/src/lib.rs,1247,src,partial,2,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk,Reclamation and adapter bypass
-engine/origin-state/src/paged.rs,384,src,partial,2,paged.lsrk window.lsrk,Nested equivalence and adapter bypass
-engine/origin-state/src/time.rs,380,src,partial,2,time.lsrk bridge.lsrk heap.lsrk,Refusal escaping in Rust and grammar and bypass evidence
+engine/origin-state/src/answers.rs,704,src,complete,3,answers.lsrk window.lsrk heap.lsrk messages.lsrk,Checked successor and growable equality. Host maps K status to public variants and panics. Direct application excludes invalid keys from reuse.
+engine/origin-state/src/capture.rs,491,src,complete,3,capture.lsrk turn.lsrk messages.lsrk,Host invokes argument evaluator and entropy producer at K requests and passes typed plan facts.
+engine/origin-state/src/fold.rs,481,src,complete,3,fold.lsrk heap.lsrk,Iterative equality and Set cache. Host mirrors VM record identity and Rust borrows.
+engine/origin-state/src/fold_tests.rs,778,test,replayed,3,oracle/replay.lsrk oracle/private.lsrk oracle/adapter/fold.rs,All fixture tests through K with Rust layout assertions.
+engine/origin-state/src/lib.rs,1247,src,complete,3,lib.lsrk turn.lsrk types.lsrk owner.lsrk bridge.lsrk collector.lsrk plan.lsrk,Host holds declaration and marker borrows and downcasts opaque Any payloads. K traces live rows and forwards record handles.
+engine/origin-state/src/paged.rs,384,src,complete,3,paged.lsrk window.lsrk heap.lsrk collector.lsrk,Page index and growable nested diff in K. Host transfers typed answers and writes.
+engine/origin-state/src/time.rs,380,src,complete,3,time.lsrk debug.lsrk debug_data.lsrk bridge.lsrk heap.lsrk messages.lsrk,K parses and quotes refusals. Host supplies environment callbacks and thread-local storage and requests restoration on unwind.

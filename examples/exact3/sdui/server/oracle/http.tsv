@@ -1,7 +1,7 @@
 transport	b"POST"	b"GET"	route_15
 transport	return 10	return 9	route_32
-transport	state[0]+=1	state[0]+=2	action_0
-transport	state[1]+=1	state[1]+=2	action_1
+transport	state[0]=state[0]+%1	state[0]=state[0]+%2	action_0
+transport	state[1]=state[1]+%1	state[1]=state[1]+%2	action_1
 transport	1-state[2]	state[2]	action_2
 transport	s[i+1]==120	s[i+1]==88	http_0
 transport	0xffffffffffffffff-x	0xfffffffffffffffe-x	http_4
@@ -32,8 +32,8 @@ scope	rows[start+1]-=1	rows[start+1]-=0	scope_8
 scope	span+as_u64(base)	span+0	scope_10
 scope	cursor[2]+=1	cursor[2]+=2	scope_0
 scope	kids.len>rows.len-start-prefix	kids.len>=rows.len-start-prefix	scope_1
-hub	return j+1	return j	directory_4
-hub	n==dir.len-2	n>dir.len-2	directory_2
+hub	b: name): return id	b: name): return 0	directory_4
+hub	n==(dir.len-3)/5	n>(dir.len-3)/5	directory_2
 hub	keys[lo+j]=name[j]	keys[lo+j]=0	directory_2
 hub	dir[1]=n+1	dir[1]=n	directory_3
 hub	return 4294967297	return 1	directory_5
@@ -70,3 +70,29 @@ request	n>=3 and rel	n>3 and rel	static_7
 request	n>=4 and rel.eq_at(n-4,b".css")	n>4 and rel.eq_at(n-4,b".css")	static_4
 request	n>=5 and rel	n>=7 and rel	static_5
 request	r|4294967296	r|0	static_1
+messages	b" visibility expression failed: "	b" expression failed: "	message_0
+hub	dir[row+4-side]=dir[link]	dir[row+4-side]=0	directory_3
+request	dst.len<51	dst.len<=51	integrity_0
+request	b"sha256-"	b"sha257-"	integrity_1
+messages	status>=60 and status<=69	status>60 and status<=69	patchmsg_0
+messages	status>=60 and status<=69	status>=60 and status<69	patchmsg_9
+messages	b"unknown calc '"	b"unknown cell '"	patchmsg_4
+messages	b"preserve the original	b"Preserve the original	patchmsg_6
+request	path and x==92	path and x==91	siteindex_0
+request	if cmp<0:	if cmp>0:	siteindex_1
+request	body.len>b.len-used-key.len	body.len>=b.len-used-key.len	siteindex_0
+request	if (dir.len-2)/2==count:	if (dir.len-2)/2!=count:	siteindex_2
+request	row.body	row.key	siteindex_3
+messages	if status==71:	if status==72:	stylemsg_1
+messages	b"unknown style key '"	b"incorrect style key '"	stylemsg_0
+messages	if status==76: return ss_msg_put	if status==75: return ss_msg_put	stylemsg_6
+messages	b"invalid formula in '"	b"wrong formula in '"	seriesmsg_0
+messages	b"invalid formula for calc '"	b"bad formula for calc '"	seriesmsg_1
+transport	checked and state[0]	false and state[0]	overflow_6
+transport	checked and state[1]	false and state[1]	overflow_7
+transport	checked and state[0]	true and state[0]	overflow_0
+transport	checked and state[1]	true and state[1]	overflow_1
+messages	b"invalid interpolation in '"	b"invalid formula in '"	seriesmsg_2
+messages	b"invalid visibility formula in '"	b"invalid formula in '"	seriesmsg_3
+messages	b"missing required expression field '"	b"missing expression field '"	seriesfield_0
+messages	b"' must be a number, bool, or formula string"	b"' must be a number"	seriesfield_5

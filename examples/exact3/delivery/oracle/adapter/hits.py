@@ -1,5 +1,6 @@
 """Generate typed forwarding functions beside the original ABI bindings."""
-import csv,re
+import csv,re,sys
+from dependence import NAMES
 from pathlib import Path
 
 
@@ -9,15 +10,48 @@ def bindings(work,modules):
         source=work/(module+".rs")
         code+=f'#[link(name="{module}",kind="static")] unsafe extern "C" {{}}\n'
         code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
-        for name,params,result in re.findall(r"^pub fn ((?:del_|trust_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
+        for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
-            code+=f'pub fn {name}({params}) -> {result} {{ let r=abi::{name}({args}); super::observed("{name}"); r }}\n'
+            reply=f'r.map(|v|super::flip("{name}",v))' if name in NAMES else "r"
+            outputs=[arg.split(":")[0] for arg in params.split(",") if "&mut [" in arg]
+            change="!v" if result.startswith("Result<bool,") else "if mode==2 {if v==0 {1} else {0}} else if v==99 {0} else {99}"
+            damage="".join(f"{arg}.fill(0);" for arg in outputs)
+            kind=result.split("<")[1].split(",")[0]
+            value="replay::<1>()[0]!=0" if kind=="bool" else f"{kind}::from_le_bytes(replay())"
+            store="__recorded.push(*v as u8);" if kind=="bool" else "__recorded.extend(v.to_le_bytes());"
+            restore=""
+            for arg,element in re.findall(r"(\w+): &mut \[(\w+)\]",params):
+                store+=f"for x in {arg}.iter() {{ __recorded.extend(x.to_le_bytes()); }}"
+                restore+=f"for x in {arg}.iter_mut() {{ *x={element}::from_le_bytes(replay()); }}"
+            code+=f"""#[track_caller]
+pub fn {name}({params}) -> {result} {{
+    if super::site("{name}",false)==4 {{
+        use super::replay;
+        let answer={value};
+        {restore}
+        return Ok(answer)
+    }}
+    let r=abi::{name}({args});
+    super::observed("{name}");
+    let mode=super::site("{name}",true);
+    if mode==5 {{
+        if let Ok(v)=&r {{ let mut __recorded=Vec::new(); {store} super::capture(&__recorded); }}
+    }}
+    if mode==3 {{ {damage} }}
+    if mode==1 || mode==2 {{ return r.map(|v|{change}); }}
+    {reply}
+}}
+"""
         code+='}\n'
     return code
 
 
 def cases(log):
-    return set(re.findall(r"^test ([\w:]+)(?: - should panic)? \.\.\. ok$",log,re.M))
+    names=re.findall(r"^test ([\w:]+)(?: - should panic)? \.\.\. ok$",log,re.M)
+    totals=re.findall(r"^test result: ok. (\d+) passed; 0 failed; \d+ ignored; 0 measured; 0 filtered out;",log,re.M)
+    assert totals and len(names)==sum(map(int,totals)),("incomplete test log",len(names),totals)
+    assert len(set(names))==len(names),"duplicate test names"
+    return set(names)
 
 
 class MissingCall(AssertionError):
@@ -56,6 +90,10 @@ def compare(work,rust,baseline,result):
     assert sum(s["observed"] for s in counts.values())>0
     # The only second package selected by the runner is exact-apple-delivery.
     dependent={name:hits.get(name,[]) for name in sorted(tests.keys()-delivery)}
+    external={}
+    swift="seeded_swift_host_mutations_are_refused"
+    if sys.platform=="darwin" and swift in dependent:
+        external[swift]=dict(passed=True,reason="Swift subprocess mutation driver",observed=dependent.pop(swift))
     if not dependent or not all(dependent.values()):
         raise MissingCall(("exact-apple-delivery",dependent))
     # Compare the union over cases present on this platform. Test scheduling
@@ -69,6 +107,9 @@ def compare(work,rust,baseline,result):
             raise MissingCall(sorted(required-observed))
     actual_calls={symbol for name in tests for symbol in hits.get(name,())}
     enforce(actual_calls)
+    # Include newly linked entries on their first run, before refreshing
+    # cases.tsv. Keep the prior inventory as an independent minimum.
+    required.update(symbol for name in delivery & tests.keys() for symbol in hits.get(name,()))
     # Negative controls for bypassing one observed entry while all Rust
     # answers continue to match stock. The other entries must not mask it.
     rejected=[]
@@ -79,4 +120,4 @@ def compare(work,rust,baseline,result):
             rejected.append(symbol)
     assert set(rejected)==required
     (work/"cases.tsv").write_text("\n".join(out)+"\n")
-    return counts,rejected,dependent
+    return counts,rejected,dependent,external

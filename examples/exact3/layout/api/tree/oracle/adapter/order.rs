@@ -6,9 +6,9 @@ const GROUP:usize=128;
 
 #[derive(Clone,Copy,Default)]
 pub(super) struct Ordinal {
-    at:u32,
-    length:u8,
-    offset:u8,
+    pub(super) at:u32,
+    pub(super) length:u8,
+    pub(super) offset:u8,
 }
 impl SimpleTree {
     fn anchor_key(&self,child:NodeKey)->NodeKey {
@@ -53,42 +53,33 @@ impl SimpleTree {
         self.project(parent,child,2,to,undo)
     }
     fn project(&mut self,parent:NodeKey,child:NodeKey,op:u32,target:usize,undo:Option<&mut AncestorUndo>){
-        let row=|k:NodeKey| 24+k.index as usize*56;
-        let size=tree_count(self.slots.len()).checked_mul(56).and_then(|v|v.checked_add(24)).expect("tree slot storage exhausted");
-        let mut m=vec![0;size as usize];
-        m[1]=self.slots.len() as u64;
         let p=self.node(parent);
-        let n=p.children.len();
-        let base=tree_count(n).checked_add(1).expect("tree child storage exhausted") as usize;
-        let mut h=vec![0;base];
-        for (i,&key) in p.children.iter().enumerate() {
-            h[i]=key.index as u64|((key.generation as u64)<<32);
-            let r=row(key);
+        let mut keys=p.children.clone();
+        let n=tree_count(keys.len());
+        let source=if op==0 {0} else {tree_count(self.child_index(child).unwrap())};
+        if op==0 {keys.push(child)}
+        let mut list=vec![0u64;keys.len()];
+        let mut ord=vec![0u64;keys.len()];
+        for (dst,&key) in ord.iter_mut().zip(&p.children) {
             let o=self.node(key).ordinal;
-            m[r]=key.generation.into();
-            m[r+1]=1;
-            m[r+2]=parent.index as u64+1;
-            m[r+22]=o.at.into();
-            m[r+23]=o.length.into();
-            m[r+24]=o.offset.into();
+            *dst=(u64::from(o.length)<<32)|(u64::from(o.offset)<<40);
         }
-        let r=row(parent);
-        let flags=p.refusing_children.words();
-        m[r+18]=n as u64;
-        m[r+19]=base as u64;
-        m[r+20]=flags.len() as u64;
-        m[r+21]=p.refusing_children.count() as u64;
-        tree_count(base).checked_add(tree_count(flags.len())).expect("tree flag storage exhausted");
-        h.extend_from_slice(flags);
+        let mut stats=[0;2];
         let mut data=[0;11];
-        let pending=k::la_tree_project_order(&mut m,&mut h,parent.index,child.index,child.generation,op,tree_count(target),self.unsupported_boxes(child)!=0,&mut data).unwrap();
+        let pending=k::la_tree_project_siblings(&mut ord,&mut list,p.refusing_children.words(),
+            tree_count(p.refusing_children.count()),n,op,source,tree_count(target),
+            self.unsupported_boxes(child)!=0,&mut data,&mut stats).unwrap();
         #[cfg(test)]
-        { self.ordinal_writes+=m[9] as usize; }
-        self.node_mut(parent).children=h[..m[r+18] as usize].iter().map(|&v|NodeKey{index:(v & 0xffff_ffff) as u32,generation:(v>>32) as u32}).collect();
-        for i in 0..m[r+18] as usize {
-            let key=self.children(parent)[i];
-            let j=row(key);
-            self.node_mut(key).ordinal=Ordinal{at:m[j+22].try_into().unwrap(),length:m[j+23].try_into().unwrap(),offset:m[j+24].try_into().unwrap()};
+        { self.ordinal_writes+=usize::try_from(stats[1]).unwrap(); }
+        let children=&mut self.node_mut(parent).children;
+        children.clear();
+        children.extend(list[..usize::try_from(stats[0]).unwrap()].iter().map(|&v|keys[usize::try_from(v).unwrap()]));
+        for (&key,&word) in keys.iter().zip(&ord) {
+            if word>>48==0 {continue}
+            let length=((word>>32)&255) as u8;
+            let position=(word&0xffff_ffff) as u32;
+            let at=if length==0 {keys[position as usize].index} else {position};
+            self.node_mut(key).ordinal=Ordinal{at,length,offset:((word>>40)&255) as u8};
         }
         if pending {
             let mut action=admission::BitmapEdit(data);

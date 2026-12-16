@@ -1,10 +1,25 @@
 # Plan analysis
 
+## Current status
+
+No source lines are blocked. The authority methods now execute Laser
+Wasm during both Rust const evaluation and ordinary runtime calls.
+The small interpreter accepts only the straight-line i32 instructions
+needed by the two exports. A future change in compiler output may require
+adding support for more Wasm instructions. The check compares it against
+Node and refuses unrecognized instructions.
+
 ## Friction
+
+Rust 1.100.1 rejected a direct call to the native K export from a
+const function with E0015. The alternative const_eval_select intrinsic
+was unstable (E0658). A const-compatible scalar binding emitted by Laser
+would remove the need for the Wasm interpreter in oracle/const_wasm.rs.
+This is a binding cost. All authority decisions remain in K.
 
 These are historical observations from bringing up the port. Update 3
 supports multi-file Wasm and cross-module record arguments. The existing
-join still serves production and tests. No current blocker remains.
+join still serves production and tests. Update 4 also supports arenas on Wasm.
 
 An inline byte table indexed as `b"abc"[i]` in a private test gave
 `index a named slice`. I used `let jumps=b"abc"` and `jumps[i]`. I
@@ -14,8 +29,8 @@ The workspace uses Rust 1.100.1, the Laser directory uses Rust 1.93.1.
 Using rustc from the latter to link the oracle gave E0514. The driver
 uses RUSTUP_TOOLCHAIN and records the actual compiler version.
 
-Flat record imports cannot carry the existing PlanStatus sum or nested
-Plan rows. I joined vendor/plan/types.lsrk before the consumers. I would
+Update 6 supports nested public records. The mixed Plan module also
+contains a PlanStatus sum which still requires the source join. I joined vendor/plan/types.lsrk before the consumers. I would
 prefer to import PlanPage and PlanCode from the frozen mixed module.
 
 Combining line parsing, updates and final publication in one loop with
@@ -73,4 +88,4 @@ analysis boundary I used plan_reader_str, plan_reader_count and a
 fixed stack of child counts in pa_value_bytes. K canonicalizes directly
 into the caller's tentative output slice. No Rust parser fills this gap.
 
-All the reported limits have local solutions. No file is blocked.
+The historical K limitations above have local solutions or compiler fixes.

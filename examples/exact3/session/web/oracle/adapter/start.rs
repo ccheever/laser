@@ -98,7 +98,7 @@ impl Web {
             child,
             input,
             output,
-            pipe_failed: false, fields: [0;15],
+            pipe_failed: false, fields: [0;15], text:Vec::new(), payload:Default::default(),
             dir,
             design,
             launched_sources: sources.clone(),
@@ -106,24 +106,22 @@ impl Web {
             shifts: vec![],
             launched_design: current_design.clone(),
             current_design,
-            at: Revisions::default(),
             closed: false,
             offer: None,
-            session: [0; 12],
+            session: k::SwSession::default(),
             recovery: None,
-            replaying: false,
             replacement: None,
             recovered: None,
             holder: holder.unwrap(),
             leases: vec![directory.unwrap()],
         };
-        assert_eq!(host.tick(0, 0, host.at), 1);
+        assert_eq!(host.tick(0, 0, Revisions::default()), 1);
         let ready = host.read();
         request = k::sw_start(request, ready.is_ok(), false, false).unwrap();
         let ready = ready?;
         assert_eq!(request, 12);
         let port = host
-            .claim_port(ready["port"].as_u64())
+            .claim_port(sw_value(host.payload.port))
             .map_err(|e| format!("Web launch: {ready}; {e}"));
         request = k::sw_start(request, port.is_ok(), false, false).unwrap();
         host.leases.push(port?);

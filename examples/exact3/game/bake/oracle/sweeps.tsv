@@ -1,0 +1,241 @@
+file	line	class	was	became	result	seconds	source
+storage.lsrk	5	1	last==0	false	refused	1	if last==0:
+storage.lsrk	5	1	last==0	true	refused	1	if last==0:
+storage.lsrk	5	1	==	!=	refused	1	if last==0:
+storage.lsrk	6	1	parent	true	refused	1	if parent: return 1
+storage.lsrk	6	1	parent	false	refused	1	if parent: return 1
+storage.lsrk	6	3	1	2	refused	2	if parent: return 1
+storage.lsrk	6	3	1	0	refused	2	if parent: return 1
+storage.lsrk	7	3	2	1	refused	2	return 2
+storage.lsrk	7	3	2	3	refused	2	return 2
+storage.lsrk	8	1	last==3	true	refused	2	if last==3:
+storage.lsrk	8	1	==	!=	refused	1	if last==3:
+storage.lsrk	8	1	last==3	false	refused	2	if last==3:
+storage.lsrk	8	3	3	4	refused	2	if last==3:
+storage.lsrk	9	1	ok	false	refused	2	if ok: return 5
+storage.lsrk	9	1	ok	true	refused	2	if ok: return 5
+storage.lsrk	9	3	5	6	refused	2	if ok: return 5
+storage.lsrk	9	3	5	4	refused	2	if ok: return 5
+storage.lsrk	10	3	4	5	refused	2	return 4
+storage.lsrk	10	3	4	3	refused	2	return 4
+storage.lsrk	11	1	last==1 or last==2	true	refused	1	if last==1 or last==2:
+storage.lsrk	11	1	or	and	refused	1	if last==1 or last==2:
+storage.lsrk	11	1	==	!=	refused	2	if last==1 or last==2:
+storage.lsrk	11	1	==	!=	refused	2	if last==1 or last==2:
+storage.lsrk	11	1	last==1 or last==2	false	refused	2	if last==1 or last==2:
+storage.lsrk	11	3	2	1	refused	2	if last==1 or last==2:
+storage.lsrk	12	1	ok	false	refused	2	if ok: return last+1
+storage.lsrk	12	1	ok	true	refused	2	if ok: return last+1
+storage.lsrk	12	2	+	-	refused	2	if ok: return last+1
+storage.lsrk	12	3	1	0	refused	2	if ok: return last+1
+storage.lsrk	12	3	1	2	refused	2	if ok: return last+1
+storage.lsrk	13	3	6	5	refused	2	return 6
+storage.lsrk	16	3	0	1	refused	2	"var at=gm_add(edit dst:,at:0,text:b""."")"
+storage.lsrk	17	1	name.len==0 or base_validate(name)!=as_u64(name.len)	true	refused	2	if name.len==0 or base_validate(name)!=as_u64(name.len):
+storage.lsrk	17	1	!=	==	refused	2	if name.len==0 or base_validate(name)!=as_u64(name.len):
+storage.lsrk	17	1	name.len==0 or base_validate(name)!=as_u64(name.len)	false	refused	1	if name.len==0 or base_validate(name)!=as_u64(name.len):
+storage.lsrk	17	1	or	and	refused	1	if name.len==0 or base_validate(name)!=as_u64(name.len):
+storage.lsrk	17	1	==	!=	refused	2	if name.len==0 or base_validate(name)!=as_u64(name.len):
+storage.lsrk	25	1	base_validate(world)!=as_u64(world.len)	false	refused	2	if base_validate(world)!=as_u64(world.len): return GM_NONE
+storage.lsrk	25	1	base_validate(world)!=as_u64(world.len)	true	refused	2	if base_validate(world)!=as_u64(world.len): return GM_NONE
+storage.lsrk	25	1	!=	==	refused	1	if base_validate(world)!=as_u64(world.len): return GM_NONE
+pipeline.lsrk	6	1	job.len<4	true	refused	1	if job.len<4: return 0
+pipeline.lsrk	6	1	<	<=	refused	1	if job.len<4: return 0
+pipeline.lsrk	6	1	job.len<4	false	refused	1	if job.len<4: return 0
+pipeline.lsrk	8	1	not	(removed)	refused	1	if not ok or last>11:
+pipeline.lsrk	8	1	not ok or last>11	false	refused	1	if not ok or last>11:
+pipeline.lsrk	8	1	or	and	refused	1	if not ok or last>11:
+pipeline.lsrk	11	1	last==11	true	refused	1	if last==11: return 11
+pipeline.lsrk	12	1	last<5	true	refused	1	if last<5:
+pipeline.lsrk	18	1	last<8 and job[1]<frames	false	refused	1	if last<8 and job[1]<frames:
+pipeline.lsrk	20	1	==	!=	refused	1	if as_u64(i)>=job[2] and probes[i]==job[1]:
+pipeline.lsrk	20	1	>=	>	refused	1	if as_u64(i)>=job[2] and probes[i]==job[1]:
+pipeline.lsrk	20	1	as_u64(i)>=job[2] and probes[i]==job[1]	false	refused	1	if as_u64(i)>=job[2] and probes[i]==job[1]:
+pipeline.lsrk	27	1	and	or	refused	1	if last<8 and compute:
+pipeline.lsrk	27	1	<	<=	refused	1	if last<8 and compute:
+pipeline.lsrk	27	1	last<8 and compute	true	refused	1	if last<8 and compute:
+pipeline.lsrk	27	1	last<8 and compute	false	refused	1	if last<8 and compute:
+pipeline.lsrk	30	1	and	or	refused	1	if last<9 and render:
+pipeline.lsrk	30	1	last<9 and render	true	refused	1	if last<9 and render:
+pipeline.lsrk	30	1	last<9 and render	false	refused	1	if last<9 and render:
+pipeline.lsrk	33	1	<	<=	refused	2	if last<10:
+pipeline.lsrk	43	1	layouts.len==0	true	refused	1	if layouts.len==0: return 4294967296
+pipeline.lsrk	44	1	<	<=	refused	1	if keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0: return 17179869184
+pipeline.lsrk	44	1	keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0	true	refused	1	if keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0: return 17179869184
+pipeline.lsrk	44	1	!=	==	refused	1	if keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0: return 17179869184
+pipeline.lsrk	44	1	or	and	refused	1	if keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0: return 17179869184
+pipeline.lsrk	47	1	==	!=	refused	1	if layouts[i]==0: continue
+pipeline.lsrk	47	1	layouts[i]==0	false	refused	1	if layouts[i]==0: continue
+pipeline.lsrk	49	1	gb_missing(expected:tail.take(32),actual:expected,width:32)==0	false	refused	1	if gb_missing(expected:tail.take(32),actual:expected,width:32)==0: return 8589934592+as_u64(i)
+pipeline.lsrk	49	1	==	!=	refused	1	if gb_missing(expected:tail.take(32),actual:expected,width:32)==0: return 8589934592+as_u64(i)
+pipeline.lsrk	52	1	<	<=	refused	0	for j in 0..<expected.len/32:
+pipeline.lsrk	56	1	<	<=	refused	0	for i in 0..<count:
+pipeline.lsrk	57	1	modules.eq_at(keep[i]*32,key)	true	refused	1	if modules.eq_at(keep[i]*32,key):
+pipeline.lsrk	60	1	not	(removed)	refused	1	if not found: return 12884901888+as_u64(j)
+pipeline.lsrk	60	1	not found	false	refused	1	if not found: return 12884901888+as_u64(j)
+pipeline.lsrk	66	1	<	<=	refused	1	if cursor.len<3: return 0
+pipeline.lsrk	69	1	i>=counts.len	false	refused	1	if i>=counts.len: break
+pipeline.lsrk	69	1	>=	>	refused	1	if i>=counts.len: break
+pipeline.lsrk	69	1	i>=counts.len	true	refused	1	if i>=counts.len: break
+pipeline.lsrk	70	1	<	<=	refused	1	if cursor[1]<counts[i]:
+pipeline.lsrk	70	1	cursor[1]<counts[i]	true	refused	1	if cursor[1]<counts[i]:
+report.lsrk	3	1	"name.len==6 and name.eq_at(0,b""vulkan"")"	true	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
+report.lsrk	3	1	and	or	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
+report.lsrk	3	1	==	!=	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
+report.lsrk	4	1	"name.len==5 and name.eq_at(0,b""macos"")"	false	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
+report.lsrk	4	1	and	or	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
+report.lsrk	4	1	"name.len==5 and name.eq_at(0,b""macos"")"	true	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
+report.lsrk	4	1	==	!=	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
+report.lsrk	5	1	==	!=	refused	3	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
+report.lsrk	5	1	and	or	refused	4	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
+report.lsrk	5	1	"name.len==3 and name.eq_at(0,b""ios"")"	true	refused	3	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
+report.lsrk	6	1	"name.len==7 and name.eq_at(0,b""ios-sim"")"	true	refused	4	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
+report.lsrk	6	1	and	or	refused	4	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
+report.lsrk	6	1	==	!=	refused	3	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
+report.lsrk	7	1	!=	==	refused	3	"if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b""invalid UTF-8"")"
+report.lsrk	7	1	base_validate(name)!=as_u64(name.len)	false	refused	3	"if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b""invalid UTF-8"")"
+report.lsrk	13	1	target==3	false	refused	3	if target==3: return 0
+report.lsrk	13	1	target==3	true	refused	2	if target==3: return 0
+report.lsrk	17	1	==	!=	refused	3	if target==0: return gd_Format_Rgba8Unorm
+report.lsrk	17	1	target==0	true	refused	4	if target==0: return gd_Format_Rgba8Unorm
+report.lsrk	21	1	target==0	false	refused	4	if target==0: return GM_NONE
+report.lsrk	21	1	target==0	true	refused	3	if target==0: return GM_NONE
+report.lsrk	21	1	==	!=	refused	3	if target==0: return GM_NONE
+report.lsrk	25	1	target==0	true	refused	4	"if target==0: return gm_add(edit dst:,at:,text:b""vulkan"")"
+report.lsrk	25	1	target==0	false	refused	3	"if target==0: return gm_add(edit dst:,at:,text:b""vulkan"")"
+report.lsrk	26	1	target==1	false	refused	3	"if target==1: return gm_add(edit dst:,at:,text:b""macos"")"
+report.lsrk	27	1	==	!=	refused	5	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
+report.lsrk	27	1	target==2	true	refused	3	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
+report.lsrk	27	1	target==2	false	refused	3	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
+report.lsrk	28	1	target==3	false	refused	4	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
+report.lsrk	28	1	==	!=	refused	4	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
+report.lsrk	28	1	target==3	true	refused	3	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
+report.lsrk	33	1	digest.len!=32 or at>dst.len or dst.len-at<64	true	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	or	and	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	<	<=	refused	3	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	!=	==	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	or	and	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	34	1	<	<=	refused	0	for i in 0..<32:
+report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	true	refused	4	if base_validate(world)!=as_u64(world.len): return GM_NONE
+report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	false	refused	3	if base_validate(world)!=as_u64(world.len): return GM_NONE
+report.lsrk	41	1	!=	==	refused	3	if base_validate(world)!=as_u64(world.len): return GM_NONE
+capture.lsrk	4	1	slots.len==0	false	refused	2	if slots.len==0: return false
+capture.lsrk	7	1	false	true	refused	1	if n>capacity: return false
+capture.lsrk	7	1	n>capacity	true	refused	1	if n>capacity: return false
+capture.lsrk	9	1	slots[1+2*i]==handle	true	refused	2	if slots[1+2*i]==handle:
+capture.lsrk	12	1	n==capacity	false	refused	1	if n==capacity: return false
+capture.lsrk	12	1	==	!=	refused	1	if n==capacity: return false
+capture.lsrk	12	1	false	true	refused	2	if n==capacity: return false
+capture.lsrk	19	1	==	!=	refused	1	if slots.len==0: return GM_NONE
+capture.lsrk	19	1	slots.len==0	false	refused	2	if slots.len==0: return GM_NONE
+capture.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
+capture.lsrk	23	1	==	!=	refused	1	if slots[1+2*i]==handle: return slots[2+2*i]
+capture.lsrk	23	1	slots[1+2*i]==handle	true	refused	2	if slots[1+2*i]==handle: return slots[2+2*i]
+capture.lsrk	23	1	slots[1+2*i]==handle	false	refused	1	if slots[1+2*i]==handle: return slots[2+2*i]
+capture.lsrk	29	1	<	<=	refused	0	for i in 0..<ends.len:
+capture.lsrk	31	1	>	>=	refused	1	if stop<start or stop>source.len: return GM_NONE
+capture.lsrk	31	1	or	and	refused	2	if stop<start or stop>source.len: return GM_NONE
+capture.lsrk	31	1	<	<=	refused	2	if stop<start or stop>source.len: return GM_NONE
+capture.lsrk	32	1	stop-start==text.len and source.eq_at(start,text)	true	refused	1	if stop-start==text.len and source.eq_at(start,text): return i
+capture.lsrk	32	1	and	or	refused	2	if stop-start==text.len and source.eq_at(start,text): return i
+capture.lsrk	32	1	==	!=	refused	2	if stop-start==text.len and source.eq_at(start,text): return i
+capture.lsrk	32	1	stop-start==text.len and source.eq_at(start,text)	false	refused	2	if stop-start==text.len and source.eq_at(start,text): return i
+capture.lsrk	37	1	>	>=	refused	3	if start>bytes.len or size>bytes.len-start: return 1
+capture.lsrk	37	1	start>bytes.len or size>bytes.len-start	true	refused	1	if start>bytes.len or size>bytes.len-start: return 1
+capture.lsrk	38	1	not	(removed)	refused	1	if not gm_utf8(s:bytes,p:start,n:size): return 2
+capture.lsrk	38	1	not gm_utf8(s:bytes,p:start,n:size)	true	refused	1	if not gm_utf8(s:bytes,p:start,n:size): return 2
+capture.lsrk	38	1	not gm_utf8(s:bytes,p:start,n:size)	false	refused	2	if not gm_utf8(s:bytes,p:start,n:size): return 2
+capture.lsrk	43	1	not reflected	true	refused	2	if not reflected: return 2
+capture.lsrk	44	1	render and not vertex	true	refused	2	if render and not vertex: return 3
+capture.lsrk	44	1	and	or	refused	2	if render and not vertex: return 3
+capture.lsrk	45	1	and	or	refused	2	if not render and not compute: return 4
+capture.lsrk	45	1	not	(removed)	refused	2	if not render and not compute: return 4
+capture.lsrk	45	1	not	(removed)	refused	2	if not render and not compute: return 4
+capture.lsrk	45	1	not render and not compute	true	refused	2	if not render and not compute: return 4
+capture.lsrk	49	1	frames==0	false	refused	1	if frames==0: return 0
+capture.lsrk	49	1	frames==0	true	refused	1	if frames==0: return 0
+capture.lsrk	51	1	probes[i]>=frames	false	refused	1	if probes[i]>=frames: return i+1
+capture.lsrk	51	1	probes[i]>=frames	true	refused	2	if probes[i]>=frames: return i+1
+capture.lsrk	51	1	>=	>	refused	2	if probes[i]>=frames: return i+1
+capture.lsrk	55	1	<	<=	refused	2	if clock.len<3: return false
+capture.lsrk	59	1	true	false	refused	2	return true
+verify.lsrk	4	1	width==0 or expected.len%width!=0 or actual.len%width!=0	false	refused	4	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	or	and	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	or	and	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	width==0 or expected.len%width!=0 or actual.len%width!=0	true	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	==	!=	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	!=	==	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	1	!=	==	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	3	0	1	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	4	3	0	1	refused	3	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+verify.lsrk	7	1	<	<=	refused	1	for i in 0..<n:
+verify.lsrk	10	1	false	true	refused	2	var found=false
+verify.lsrk	11	1	<	<=	refused	0	for j in 0..<m:
+verify.lsrk	12	1	actual.eq_at(j*width,row)	false	refused	2	if actual.eq_at(j*width,row):
+verify.lsrk	12	1	actual.eq_at(j*width,row)	true	refused	3	if actual.eq_at(j*width,row):
+verify.lsrk	13	1	true	false	refused	3	found=true
+verify.lsrk	15	1	not found	true	refused	3	if not found: return i
+verify.lsrk	15	1	not found	false	refused	4	if not found: return i
+verify.lsrk	15	1	not	(removed)	refused	3	if not found: return i
+verify.lsrk	19	1	!=	==	refused	3	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	19	1	==	!=	refused	4	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	19	1	width==0 or rows.len%width!=0	false	refused	3	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	19	1	or	and	refused	4	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	19	1	width==0 or rows.len%width!=0	true	refused	2	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	19	3	0	1	refused	3	if width==0 or rows.len%width!=0: return GM_NONE
+verify.lsrk	21	1	<	<=	refused	0	for i in 0..<rows.len/width:
+verify.lsrk	24	1	true	false	refused	4	var fresh=true
+verify.lsrk	25	1	<	<=	refused	1	for j in 0..<i:
+verify.lsrk	26	1	rows.eq_at(j*width,row)	false	refused	3	if rows.eq_at(j*width,row):
+verify.lsrk	26	1	rows.eq_at(j*width,row)	true	refused	2	if rows.eq_at(j*width,row):
+verify.lsrk	27	1	false	true	refused	3	fresh=false
+verify.lsrk	29	1	fresh	false	refused	3	if fresh: count+=1
+verify.lsrk	29	1	fresh	true	refused	3	if fresh: count+=1
+verify.lsrk	33	1	==	!=	refused	3	if target==0:
+verify.lsrk	33	1	target==0	true	refused	4	if target==0:
+verify.lsrk	33	1	target==0	false	refused	3	if target==0:
+verify.lsrk	34	1	layouts	false	refused	4	if layouts: return gb_unique(rows:pairs,width:64)
+verify.lsrk	34	1	layouts	true	refused	2	if layouts: return gb_unique(rows:pairs,width:64)
+verify.lsrk	34	3	64	65	refused	3	if layouts: return gb_unique(rows:pairs,width:64)
+verify.lsrk	36	1	layouts	true	refused	3	if layouts: return pairs.len/64
+verify.lsrk	36	1	layouts	false	refused	4	if layouts: return pairs.len/64
+catalog.lsrk	9	1	store.count>rows.len or store.used>data.len	true	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	>	>=	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	store.count>rows.len or store.used>data.len	false	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	>	>=	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	9	1	or	and	refused	2	if store.count>rows.len or store.used>data.len: return 17179869184
+catalog.lsrk	10	1	<	<=	refused	0	for i in 0..<store.count:
+catalog.lsrk	12	1	!=	==	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	12	1	!=	==	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	12	1	row.group!=group or row.size!=item.len	false	refused	2	if row.group!=group or row.size!=item.len: continue
+catalog.lsrk	13	1	>	>=	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	13	1	row.at>store.used or row.size>store.used-row.at	true	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	13	1	row.at>store.used or row.size>store.used-row.at	false	refused	2	if row.at>store.used or row.size>store.used-row.at: return 17179869184
+catalog.lsrk	15	1	source and key.len==0	false	refused	2	if source and key.len==0: return 4294967296
+catalog.lsrk	16	1	!=	==	refused	2	if source and key.len!=32: return 17179869184
+catalog.lsrk	16	1	source and key.len!=32	true	refused	2	if source and key.len!=32: return 17179869184
+catalog.lsrk	17	1	and	or	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not	(removed)	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not source and key.len!=0	false	refused	2	if not source and key.len!=0: return 17179869184
+catalog.lsrk	17	1	not source and key.len!=0	true	refused	1	if not source and key.len!=0: return 17179869184
+catalog.lsrk	21	1	>	>=	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	>	>=	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	or	and	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	21	1	item.len>data.len-pos or key.len>data.len-pos-item.len	false	refused	2	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+catalog.lsrk	22	1	<	<=	refused	0	for i in 0..<item.len:
+catalog.lsrk	24	1	<	<=	refused	0	for i in 0..<key.len:
+catalog.lsrk	34	1	<	<=	refused	2	if modules.len>keys.len/32 or counts.len<modules.len: return false
+catalog.lsrk	34	1	or	and	refused	1	if modules.len>keys.len/32 or counts.len<modules.len: return false
+catalog.lsrk	37	1	>	>=	SURVIVED	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	or	and	refused	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	>	>=	SURVIVED	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	37	1	false	true	refused	2	if m.at>data.len or m.size>data.len-m.at: return false
+catalog.lsrk	39	1	data.len-start<32	true	refused	2	if data.len-start<32: return false
+catalog.lsrk	39	1	data.len-start<32	false	refused	1	if data.len-start<32: return false
+catalog.lsrk	39	1	false	true	refused	1	if data.len-start<32: return false
+catalog.lsrk	43	1	<	<=	refused	0	for i in 0..<layouts.len:
+catalog.lsrk	45	1	index>=modules.len	false	refused	2	if index>=modules.len: return false
+catalog.lsrk	45	1	index>=modules.len	true	refused	2	if index>=modules.len: return false
+catalog.lsrk	50	1	<=	<	refused	2	requires start<=rows.len
+catalog.lsrk	52	1	==	!=	refused	3	if rows[i].group==group: return i
+catalog.lsrk	52	1	rows[i].group==group	true	refused	2	if rows[i].group==group: return i

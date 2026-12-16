@@ -5,7 +5,7 @@ seeds=[
     ('child index result','LaChildListOutput(ok: v.ok,','LaChildListOutput(ok: true,'),
     ('child index refusal','if not point.ok: return 0','if not point.ok: return 1'),
     ('child spare','if input>=4: failure=7','if input>=3: failure=7'),
-    ('child published',' or a[list.directory]==2',''),
+    ('child published','if a[list.directory]==2: return 6','if false: return 6'),
     ('lane hex','as_u8(55+digit)','as_u8(56+digit)'),
     ('lane digits','as_u8(48+digit)','as_u8(49+digit)'),
     ('child debug','b"PlacedChild { offset: LayoutPoint { x: LayoutUnit("','b"PlacedChild { x: LayoutUnit("'),
@@ -13,7 +13,7 @@ seeds=[
     ('lane M6',' or list.count==0xffffffff',''),
     ('lane M8',' or x.value.span!=y.value.span',''),
     ('intern M12','for i in 0..<37:', 'for i in 0..<36:'),
-    ('child release cursor','if cursor.count<=LA_INLINE_LIST_CAP: return 0','if cursor.count==0: return 0'),
+    ('child release cursor','if saved==0 and length<=as_u64(LA_INLINE_LIST_CAP): return step','if saved==0 and length==0: return step'),
     ('lane readback','a[p+4+i]=row[i]','a[p+4+i]=0'),
     ('lane debug','b" chunks: ["','b" chunks: !"'),
     ('intern growth','a[193]<as_u64(cap)*2','a[193]<=as_u64(cap)*2'),
@@ -24,7 +24,7 @@ seeds=[
     ('lane shared truncation','if count%64!=0:', 'if false:'),
     ('size overflow','if length>0xffffffff-LA_INTERN_BASE-8:', 'if length>=0xffffffff-LA_INTERN_BASE-8:'),
     ('break tail bytes','if i<full:', 'if i<=full:'),
-    ('child directory','cursor.count=as_u32(a[dir+2]>>32)','cursor.count=0'),
+    ('child directory','if links!=0 and a[la_child_ring(a:, dir:)]!=0:','if links!=0:'),
     ('hole splitting','if n-size>2:', 'if n-size>=2:'),
     ('recent cache','if a[131+hot]==as_u64(p): a[131+hot]=0','if false: a[131+hot]=0'),
     ('ref overflow','a[p+1]>=limit','a[p+1]>limit'),
@@ -33,13 +33,13 @@ seeds=[
     ('child inline','if count==0: return la_child_list_default()', 'if count<=1: return la_child_list_default()'),
     ('child handoff','held: true, retain: false','held: true, retain: true'),
     ('child length','if index>=list.count: return LaChildIterItem','if index>list.count: return LaChildIterItem'),
-    ('child no-op','if la_child_equal(x: prior.value, y: item)','if false'),
-    ('child replacement','id: prior.value.fragment','id: item.fragment'),
+    ('child no-op','if prior.ok and la_child_equal(x: prior.value, y: item)','if false'),
+    ('child replacement','id: old.fragment','id: item.fragment'),
     ('child shift','b: dy)','b: 1)'),
-    ('child prefix','prefix and count-i*32<32','prefix and count-i*32<=32'),
+    ('child prefix','if tail>4 or (whole>0 and tail>0):','if tail>=4 or (whole>0 and tail>0):'),
     ('child foreign','if foreign or (i>=first','if false or (i>=first'),
     ('child equality','x.fragment==y.fragment and x.offset.x==y.offset.x and x.offset.y==y.offset.y','true'),
-    ('child shared','if a[chunk]!=1: return false','if false: return false'),
+    ('child shared','if a[chunk]!=1: return 6','if false: return 6'),
     ('child pointer','return a[left.directory+4+chunk]==a[right.directory+4+chunk]','return false'),
     ('child tag','tag: 3, id: p','tag: 2, id: p'),
     ('child hold','if a[dir]==0: return la_child_status(2)','if a[dir]==0: return la_child_status(3)'),
@@ -49,7 +49,7 @@ seeds=[
     ('child retry','if copy==0:\n\t\t\t\tlet _=la_child_cancel(edit a:, head:)','if copy==0:\n\t\t\t\tlet _=la_child_cancel(edit a:, head: 0)'),
     ('child chunk release','return a[p+1]==0','return false'),
     ('child hash','dst[0]=as_u64(n)','dst[0]=as_u64(n+1)'),
-    ('child out of range','if count>list.count: return LaChildCopy','if count>list.count+1: return LaChildCopy'),
+    ('child out of range','if input/32>as_u64(links):','if input/32>as_u64(links)+1:'),
     ('lane index','chunk+1+(index%64)*2\n\tlet item','chunk+1+(index%63)*2\n\tlet item'),
     ('lane truncation','if count>=list.count: return true','if count>0: return true'),
     ('lane detach','if a[old]==1: return old','if a[old]>=1: return old'),
@@ -111,13 +111,13 @@ def reject(laser,folder,source):
         if prefix not in groups:
             groups[prefix]=focus(source,prefix)
             path.write_text(groups[prefix])
-            control=subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE,check=True)
+            control=subprocess.run([laser,'test',path,'--json','--native-timeout-ms','3600000'],text=True,stdout=subprocess.PIPE,check=True)
             result=json.loads(control.stdout)
             assert result['ok'] and result['passed'] and not result['failed'],result
         original=groups[prefix]
         assert original.count(old)==1,(name,original.count(old))
         path.write_text(original.replace(old,new))
-        p=subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
+        p=subprocess.run([laser,'test',path,'--json','--native-timeout-ms','3600000'],text=True,stdout=subprocess.PIPE)
         result=json.loads(p.stdout)
         if not p.returncode or not result.get('failed'):
             errors.append((name,result))

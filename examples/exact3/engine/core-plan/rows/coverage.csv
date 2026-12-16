@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/state/append.rs,128,src,partial,2,append.lsrk;page_views.lsrk;runs.lsrk,K schedules suffix and fresh results and queries recurring length. Rust supplies dyn Kept membership and the Book Scope and Forest loans
+engine/core-plan/src/state/rows.rs,1473,src,partial,2,turn.lsrk;remade.lsrk;walk.lsrk;append.lsrk;retained_types.lsrk;retained.lsrk;payload.lsrk;sequence.lsrk;cohort.lsrk,K holds CpKept keys items reads slots charges and dirty identities. Rust pins external heap allocations and calls the mounted renderer
+engine/core-plan/src/state/rows/index.rs,42,src,complete,2,index.lsrk;roots.lsrk;owner.lsrk,K persistent position trie and native owner
+engine/core-plan/src/state/rows/install.rs,329,src,partial,2,install.lsrk;moves.lsrk;cohort.lsrk,K retains batches across replacement and controls transfer order and subscriptions. Rust publishes staged Instances<Value> and moves typed Kept
+engine/core-plan/src/state/rows/readers.rs,53,src,complete,2,index.lsrk;readers.lsrk;roots.lsrk;owner.lsrk,K persistent readers and ordered enumeration
+engine/core-plan/src/state/rows/remade.rs,471,src,partial,2,remade.lsrk;walk.lsrk;grouping.lsrk;site_types.lsrk;cohort.lsrk,K owns enclosing frame paths and value loans plus site grouping address and recharge. Rust supplies context and lazy calls to template::within
+engine/core-plan/src/state/rows/runs.rs,201,src,complete,2,runs.lsrk;key.lsrk;patch_types.lsrk;patch_store.lsrk;patch.lsrk;cohort.lsrk,K reads recurring keys items and own charges from CpKept and controls visits edits spans insertions and selectors. Adapter converts Kept and Placed loans

@@ -7,12 +7,17 @@
     },
     "files": 12
   },
+  "vendored": {
+    "base_snapshot": "007",
+    "base_files": 7,
+    "other_files": 42
+  },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "audited_declarations": [
-    920,
-    247
+    993,
+    259
   ],
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -20,30 +25,36 @@
   "rung1": {
     "main": {
       "command": "laser build fetch.lsrk --release --lean --emit-abi abi --static-lib libfetch.a",
-      "approved": 2022,
-      "sites": 3974,
-      "residual": 1952,
-      "sha256": "3c0a36f63b578a8e101e0dd09b559f88d7e3ce78dd16c9e1baea0645d0fd5f91"
+      "approved": 2085,
+      "sites": 4157,
+      "residual": 2072,
+      "sha256": "96f61b65b900595d3ad03480b4a5352d7c024840ddad10368cc1021d6380620e"
     },
     "diagnostic": {
       "command": "laser build diagnose.lsrk --target=native64 --release --lean --emit-abi diag --static-lib libdiagnose.a",
-      "approved": 1038,
-      "sites": 1723,
-      "residual": 685,
-      "sha256": "8e5f0842d33bc8616289d8f3414e68148029e1fbd7fc7bb72a593033e200efc5"
+      "approved": 1064,
+      "sites": 1763,
+      "residual": 699,
+      "sha256": "86a66a77537f1efa5a87c5c1db128e3d16d37620bebfdde43572a0df00089f3e"
     },
     "replay": {
       "command": "laser build replay.lsrk --release --lean --emit-abi testabi --static-lib libreplay.a",
-      "approved": 2066,
-      "sites": 4061,
-      "residual": 1995,
-      "sha256": "9948dd5e62a2bd0b5748e05154a01760b7ef6864f0c082575a03e1702e44ab2c"
+      "approved": 2129,
+      "sites": 4244,
+      "residual": 2115,
+      "sha256": "3bef66d56c4169b782b982b0da56f1f7366fd107b8a3242434c3fad2237969de"
     },
     "portable": {
       "command": "laser build fetch.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o fetch.wasm",
-      "approved": 2022,
-      "sites": 3974,
-      "residual": 1952
+      "approved": 2085,
+      "sites": 4157,
+      "residual": 2072
+    },
+    "diagnostic_wasm": {
+      "command": "laser build diagnose.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o diagnose.wasm",
+      "approved": 1064,
+      "sites": 1763,
+      "residual": 699
     }
   },
   "rung2": {
@@ -175,14 +186,63 @@
           "request",
           "variables"
         ]
+      },
+      "corrupted_k_output": {
+        "decode": "difference",
+        "reply": "difference",
+        "bound": "difference",
+        "flat": "difference",
+        "mapped": "difference",
+        "listed": "difference",
+        "page": "difference",
+        "failure": "difference",
+        "paged": "difference",
+        "spelled": "difference",
+        "normalize": "difference",
+        "request": "difference"
+      },
+      "audited": {
+        "command": "oracle/generated.py audited via ./check.sh",
+        "regressions": 105,
+        "grammar": {
+          "seed": "0x2545f4914f6cdd1d",
+          "per_entry": 1000000,
+          "entries": [
+            "graphql",
+            "link",
+            "normalize",
+            "request"
+          ],
+          "outcomes": {
+            "graphql Err(Failure(Report(Recor": 654284,
+            "graphql Ok(Bool(false": 58982,
+            "graphql Ok(List(": 107427,
+            "graphql Ok(Number(": 617,
+            "graphql Ok(Number(1": 59120,
+            "graphql Ok(Str(": 119570,
+            "link FragmentNext": 7433,
+            "link MalformedLink": 580284,
+            "link MultipleNextLinks": 16366,
+            "link error": 25098,
+            "link final": 319599,
+            "link http": 2053,
+            "link https": 7000,
+            "link next": 42167,
+            "normalize None": 585142,
+            "normalize Some": 414858,
+            "request Ok": 510739,
+            "request a": 64232,
+            "request api": 425029
+          }
+        }
       }
     },
     "harvest": "cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)",
     "harvest_tests": 33,
-    "urls": 95,
+    "urls": 138,
     "three": {
       "command": "laser test three.lsrk",
-      "passed": 572
+      "passed": 629
     },
     "messages": {
       "command": "laser test messages.lsrk --target=native64",
@@ -196,7 +256,7 @@
     "capacity_retry": 1,
     "float_probes": 1,
     "vendor_tests": 2,
-    "portable_probes": 34,
+    "portable_probes": 48,
     "native_probes": 7,
     "native": {
       "command": "rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin",
@@ -204,9 +264,9 @@
     },
     "wasm": {
       "command": "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm && node oracle/wasm.js .",
-      "approved": 2066,
-      "sites": 4061,
-      "residual": 1995,
+      "approved": 2129,
+      "sites": 4244,
+      "residual": 2115,
       "passed": 464
     },
     "mutations": {
@@ -254,6 +314,26 @@
         "diagnostic-error": "test_fetch_diagnostic_174_m2",
         "diagnostic-missing": "test_fetch_diagnostic_175_m3"
       }
+    },
+    "kmutate": {
+      "command": "oracle/mutate.sh",
+      "seed": 1,
+      "sampled": 440,
+      "refused": 424,
+      "equivalent": 16,
+      "compilers": {
+        "bound.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "failure.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "fields.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "library.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "link.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "listed.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "paged.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "request.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "select.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "types.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "url.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      }
     }
   },
   "rung3": {
@@ -291,7 +371,7 @@
   },
   "limits": [
     "Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.",
-    "Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.",
+    "The diagnostic library builds for wasm32; its message suite runs on the three native arms only.",
     "Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values."
   ]
 }

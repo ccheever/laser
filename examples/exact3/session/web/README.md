@@ -8,16 +8,16 @@ has exclusive use of its storage. Independent sessions share no mutable state.
 
 | Rust item | K counterpart | Ownership and lifetime |
 |---|---|---|
-| Web | sw_session | K owns offer counters, offered and live revisions, open state and parked revisions. The driver holds the typed snapshots, lease slots, streams and recovery objects. |
+| Web | SwSession, sw_advance, sw_session | K owns offer counters, offered and live revisions, open state and parked revisions. The driver holds the typed snapshots, lease slots, streams and recovery objects. |
 | Web::launch_at | sw_launch_at | Check parent and UTF-8 name before looking up the helper. |
 | Web::launch | sw_lookup, sw_start | Resolve the installed pin or checkout helper. Acquire directory before publish, then child and listener. Unwind failed launch in order. |
 | Host::about | sw_about | Borrow session identity, source digest and unsupported verbs. |
-| Host::send | sw_send, sw_transport, sw_locate | Dispatch read, refusal, local build or wire request. Caller takes the answer. |
+| Host::send | sw_send, sw_transport, sw_locate, sw_payload | Dispatch read, refusal, local build or wire request. Caller takes the answer. |
 | Host::send_journaled | sw_capture, sw_journal | Per-call disposition survives later failure. Keep accepted secure input out of plain replay. |
 | InPlaceStyle::edit_holder | sw_holder | Borrow the directory lease holder. |
 | InPlaceStyle::send_style | sw_style | Validate imports and source preimage, retain the checked candidate until settlement. |
 | InPlaceStyle::send_token | sw_token | Stage a checked design before claiming the write. |
-| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlays, sw_restore | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
+| InPlaceStyle::send_inverse | sw_inverse, sw_design, sw_overlay_paths, sw_restore | Verify import and splice preconditions, prepare a source, token or replacement candidate. |
 | InPlaceStyle::ready | sw_reload, sw_restart, sw_listener | Resume pending recovery. Only the accepted listener may replace the live lease. |
 | InPlaceStyle::decide_edit | sw_decide, sw_adopt, sw_ack | Consume one offer, publish on acceptance, recover failed acknowledgement outside replay. |
 | InPlaceStyle::position | sw_position | Update the offered URL after revision and file checks or publish the live position. |
@@ -39,8 +39,18 @@ unpublished output on a trap. Retry only where the controller requests it.
 
 ## Implemented boundary
 
-Each instance lends K twelve u64 words. It supplies a separate 15-word
-reply buffer, cleared by sw_fields on every parse. An offer ID is spent
+Each instance holds one 96-byte SwSession through the generated ABI.
+sw_advance is the sole writer. K owns the offer ID, live and offered
+revisions, opened state and replay checkpoint. Rust reads these fields
+when it constructs host objects. The original twelve-word sw_session
+interface converts to the same record and calls the same transition.
+The driver supplies a separate 15-word
+reply buffer, cleared by sw_fields on every parse. sw_payload also
+fills the 112-byte generated SwPayload record and decodes the URL,
+refusal and error into a byte loan the length of the line. K distinguishes
+absent numbers from zero and projects closed, revisions and relaunched
+answers only when their two revision numbers are present. Rust reads
+the generated fields and handles the remaining typed messages. An offer ID is spent
 before claiming a write. Only the matching offer can publish the parked
 revisions. The driver holds the corresponding source, token or replacement
 in a single typed slot. sw_adopt orders the transfers from that slot.
@@ -54,11 +64,16 @@ K also chooses the build input handle, step order and status. Input text,
 the target and externally owned records are borrowed or passed through.
 The vendored session sources implementation indexes authored files,
 selects anchors and shifts identities. Its adapter still uses Rust for
-contract discovery, typed payloads and path observations. sw_overlays
+contract discovery, typed payloads and filesystem observations. sw_join_path preserves original Unix bytes.
+sw_selected_path checks component equality. sw_overlay_paths uses the
+session lead’s SesSourcePath rows and SesSourceIndex to find the first
+equal path, then sw_overlays
 selects one-based path and text handles, reserving zero for the splice.
 Rust converts the result to the collection required by the plan builder.
 sw_restore uses the vendored Forma parser and declaration index to read
-the previous token or dial value. Rust supplies the role vocabulary.
+the previous token or dial value. [The committed table](generated/roles.lsrk)
+contains the 44 role names and system flags. The Rust oracle checks
+its order and every byte against contract_lower::forma_vocab().
 sw_lookup_reason writes lookup errors. Rust supplies OS error strings
 and the serde_json detail for a malformed manifest.
 sw_transport directs claims, writes, flushes and reads. sw_locate directs
@@ -80,10 +95,15 @@ registry, Python 3, Node, Bun and kmutate on PATH.
 The check verifies vendored sources, runs Lean, builds the Rust harness
 and adapter, compares the native traces and committed vectors, and tests
 K on native O3, ASan/UBSan, Pilot and Wasm. It runs both named faults
-and a fresh sample of 40 mutations per implementation file. The native
-trace must change when each of nine calls is skipped or when returned
-receipt bytes change. A separate negative control checks that an adapter
-discarding those bytes fails. See [the audit response](AUDIT-RESPONSE.md).
+and by default a fresh sample of 40 mutations per implementation file.
+To reproduce the selective Update 7 sweep set SW_PRIOR_SAMPLES to a copy
+of this evidence.json. The runner checks the ten historical sample records,
+the old generated tests and vectors, and each implementation digest before
+reuse. Only the new files use the added replay groups. The native
+trace must change when any of thirteen operations or values is bypassed
+or when the returned receipt bytes change. The record probes also
+perturb each key and status independently. Separate negative controls
+call K and then substitute Rust receipts, key rotation or step statuses. See [the audit response](AUDIT-RESPONSE.md).
 
 The integration_attempt section of evidence.json records the linked web
 and Studio test inventory, six executed unit cases and the three expected
@@ -94,8 +114,8 @@ failures when build and lookup are bypassed.
 * `./check.sh harvest` refreshes vectors after the native traces agree.
 * `./check.sh audit` runs only the fresh kmutate samples.
 
-There are 823 authored K implementation lines. Separate from those,
-the harness has 2,087 lines directly under oracle, the local adapter has
-1,535 lines and the vendored session sources adapter adds 545. The two
-[executable boundary examples](repro/) add 20 lines. Harness, adapter
+There are 1,027 authored K implementation lines and two lines of generated
+role data. The harness has 2,575 lines directly under oracle. The local
+adapter has 1,741 lines and the vendored session sources adapter adds 577. The four
+[executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.

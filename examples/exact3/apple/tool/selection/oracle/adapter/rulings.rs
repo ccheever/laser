@@ -22,7 +22,7 @@ fn presentation_flags(plan:&exact_plan::Plan,jobs:&[u32],catalogue:&[u8])->Vec<u
     loop {
         let n=crate::at_bridge::at_selection_presentation_flags(&t.p,&t.text,&plan.code,jobs,catalogue,
             &mut work,&mut values,&mut text,&mut out).unwrap();
-        if n==u32::MAX {values.resize(values.len().checked_mul(2).unwrap(),0);continue}
+        if n==u32::MAX {values.resize(at_views::larger(values.len()),0);continue}
         assert_eq!(n as usize,out.len());
         return out
     }
@@ -42,7 +42,7 @@ fn stamp_answers(plan:&exact_plan::Plan,v:&at_views::Views,jobs:&[u32])->Vec<u8>
     loop {
         let used=crate::at_bridge::at_selection_stamp_answers(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
             &sites,jobs,&providers,&metrics,&mut facts,&mut rows,&mut keys,&mut walk,&mut answers).unwrap();
-        if used==u32::MAX {walk.resize(walk.len().checked_mul(2).unwrap(),0);continue}
+        if used==u32::MAX {walk.resize(at_views::larger(walk.len()),0);continue}
         assert_eq!(used as usize,answers.len());
         return answers
     }
@@ -70,8 +70,17 @@ pub(crate) fn style_refusals_for_product(plan:&exact_plan::Plan,tier:bool,canvas
     let mut out=vec![0;(answers.len()+plan.nodes.len())*2+handles.len()];
     let used=crate::at_bridge::at_selection_style_rows(&v.nodes,&v.bindings,&plan.code,&v.spans,&v.text,
         &scope,&pan,&answers,&jobs,&handles,tier,canvas,&mut out).unwrap();
-    out[..used as usize].chunks_exact(2).map(|q|(q[0],match q[1] {
-        65536=>"pan",65611=>"heightDragFor",65612=>"transformDragFor",
-        id=>at_views::STYLE_LABELS[id as usize]
-    })).collect()
+    out[..used as usize].chunks_exact(2).map(|q|(q[0],style_label(q[1]))).collect()
+}
+
+fn style_label(id:u32)->&'static str {
+    static LABELS:[std::sync::OnceLock<String>;259]=[const {std::sync::OnceLock::new()};259];
+    let mut slot=[u32::MAX];
+    let mut raw=[0;128];
+    let n=crate::at_bridge::at_selection_style_label(id,&mut slot,&mut raw).unwrap();
+    assert!(n>0);
+    let bytes=&raw[..n as usize];
+    let label=LABELS[slot[0] as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(label.as_bytes(),bytes);
+    label
 }

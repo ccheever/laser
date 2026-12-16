@@ -6,8 +6,12 @@
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
     "$LASER build $TMPDIR/together/webjoined.lsrk --release --lean --static-lib $TMPDIR/together/libtogether.a --emit-abi $TMPDIR/together",
     "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together $TMPDIR/probe.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mw'))",
+    "$LASER build $TMPDIR/k/mw.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmw.a",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mx'))",
+    "$LASER build $TMPDIR/k/mx.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmx.a",
     "python3 -B oracle/adapter/install.py",
-    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib",
     "rustc --edition=2021 -O $TMPDIR/declare.rs -o $TMPDIR/declare",
     "$TMPDIR/declare",
     "rustc --edition=2021 -O $TMPDIR/edges.rs -o $TMPDIR/edges",
@@ -17,11 +21,35 @@
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --static-lib $TMPDIR/libshapes.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --target=wasm32 -o $TMPDIR/shapes.wasm",
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
-    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-    "rustc --edition=2021 $TMPDIR/calls.rs -L $TMPDIR -lstatic=shapes -o $TMPDIR/calls",
+    "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
+    "rustc --edition=2021 $TMPDIR/calls.rs --cfg bridge_checks -L $TMPDIR -lstatic=shapes -o $TMPDIR/calls",
     "$TMPDIR/calls",
-    "rustc --edition=2021 $TMPDIR/calls.rs -L $TMPDIR -lstatic=shapes -o $TMPDIR/calls",
+    "rustc --edition=2021 $TMPDIR/calls.rs --cfg bridge_fault -L $TMPDIR -lstatic=shapes -o $TMPDIR/calls",
     "$TMPDIR/calls",
+    "$LASER build $TMPDIR/m07.lsrk --release --lean --target=wasm32 -o $TMPDIR/m07.wasm",
+    "node oracle/wasm.mjs $TMPDIR/m07.wasm",
+    "$LASER build $TMPDIR/m09.lsrk --release --lean --target=wasm32 -o $TMPDIR/m09.wasm",
+    "node oracle/wasm.mjs $TMPDIR/m09.wasm",
+    "$LASER build $TMPDIR/m17.lsrk --release --lean --target=wasm32 -o $TMPDIR/m17.wasm",
+    "node oracle/wasm.mjs $TMPDIR/m17.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
     "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
@@ -129,27 +157,48 @@
     "rustc --edition=2021 -O $TMPDIR/together/styles.rs -L $TMPDIR/together -lstatic=together -o $TMPDIR/together/skipped",
     "$TMPDIR/together/skipped",
     "$TMPDIR/together/combined",
-    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together $TMPDIR/together/adapter.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "$LASER build $TMPDIR/plan-projection/project.lsrk --release --lean --static-lib $TMPDIR/plan-projection/libproject.a --emit-abi $TMPDIR/plan-projection",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together -L native=$TMPDIR/plan-projection -l static=project $TMPDIR/together/adapter.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mw'))",
+    "$LASER build $TMPDIR/k/mw.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmw.a",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mx'))",
+    "$LASER build $TMPDIR/k/mx.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmx.a",
     "python3 -B oracle/adapter/install.py",
-    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -o $TMPDIR/libshapes_markdown.rlib"
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib",
+    "$LASER build $TMPDIR/plan-projection/project.lsrk --release --lean --static-lib $TMPDIR/plan-projection/libproject.a --emit-abi $TMPDIR/plan-projection",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together -L native=$TMPDIR/plan-projection -l static=project $TMPDIR/together/adapter.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mw'))",
+    "$LASER build $TMPDIR/k/mw.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmw.a",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mx'))",
+    "$LASER build $TMPDIR/k/mx.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmx.a",
+    "python3 -B oracle/adapter/install.py",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib",
+    "$LASER build $TMPDIR/plan-projection/project.lsrk --release --lean --static-lib $TMPDIR/plan-projection/libproject.a --emit-abi $TMPDIR/plan-projection",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_bridge -L native=$TMPDIR/together -l static=together -L native=$TMPDIR/plan-projection -l static=project $TMPDIR/together/adapter.rs -o $TMPDIR/libshapes_bridge.rlib",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mw'))",
+    "$LASER build $TMPDIR/k/mw.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmw.a",
+    "python3 -B -c import sys; sys.path.insert(0, \"oracle\"); from widen import joined_wide; print(joined_wide('mx'))",
+    "$LASER build $TMPDIR/k/mx.lsrk --release --lean --emit-abi $TMPDIR/k --static-lib $TMPDIR/k/libmx.a",
+    "python3 -B oracle/adapter/install.py",
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib"
   ],
-  "declarations_scanned": 68,
+  "declarations_scanned": 85,
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native64": {
-    "approved": 1192,
-    "residual": 631
+    "approved": 1779,
+    "residual": 897
   },
   "wasm32": {
-    "approved": 1192,
-    "residual": 631
+    "approved": 1779,
+    "residual": 897
   },
-  "wasm_vectors": 4044,
+  "wasm_vectors": 4426,
   "oracle": {
     "0": {
-      "passed": 21,
+      "passed": 22,
       "failed": 0,
       "ignored": 0,
       "exit": 0,
@@ -165,6 +214,7 @@
   },
   "generated": {
     "seed": "5eeda171",
+    "finite_seed": "5eeda17100000001",
     "per_entry": 1000000,
     "invalid_utf8": 743092,
     "entries": [
@@ -178,66 +228,70 @@
       "UTF-8",
       "row projection",
       "href scheme",
-      "activation"
+      "activation",
+      "finite argument quote",
+      "relative href",
+      "plan candidates",
+      "literal JSON",
+      "column record",
+      "group data",
+      "property key"
     ]
   },
   "observed": {
-    "component_factories::shapes_extra_factory_args": 37,
+    "component_factories::shapes_extra_factory_args": 65,
     "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled": 2,
-    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16596,
-    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 1944,
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories": 16597,
+    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets": 1946,
     "markup::row::shapes_extra_authored": 576,
-    "markup::row::shapes_extra_bake": 779,
+    "markup::row::shapes_extra_bake": 889,
     "markup::row::shapes_extra_live_property": 14,
     "markup::row::shapes_extra_tables": 2,
     "markup::shapes_extra_attributes": 5,
-    "markup::shapes_extra_content_vectors": 50,
-    "markup::shapes_extra_links": 118,
+    "markup::shapes_extra_content_vectors": 55,
+    "markup::shapes_extra_links": 149,
     "resource::view_arms::shapes_extra_arm_vectors": 756,
     "shapes::shapes_extra_column": 703,
+    "shapes::shapes_extra_plan_and_json": 119,
     "shapes::shapes_extra_view_state": 69,
-    "shapes::tests::only_explicit_columns_with_matching_operations_and_constant_arguments_share": 7,
-    "shapes::tests::seeded_shared_cache_requires_once_per_selected_signature": 30,
-    "shapes::tests::seeded_shared_inputs_repaint_when_the_site_and_key_stay_fixed": 7,
-    "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": 319,
-    "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission": 2,
-    "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": 738,
-    "constant_markdown_lowers_to_existing_rows": 31,
+    "shapes::tests::only_explicit_columns_with_matching_operations_and_constant_arguments_share": 14,
+    "shapes::tests::seeded_shared_cache_requires_once_per_selected_signature": 31,
+    "shapes::tests::seeded_shared_inputs_repaint_when_the_site_and_key_stay_fixed": 8,
+    "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": 321,
+    "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission": 4,
+    "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": 744,
     "control_needs_includes_source_location_tag_and_test_id": 8,
-    "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 60,
+    "constant_markdown_lowers_to_existing_rows": 31,
+    "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 61,
     "seeded_mutable_markdown_refuses_before_publication": 32,
     "row_markdown_names_the_condition_that_refuses_publication": 286,
     "row_markdown_names_a_component_derive": 28,
     "row_markdown_refuses_other_row_content": 112,
     "row_markdown_requires_a_row_key_field": 28
   },
-  "calls": 23339,
+  "calls": 23655,
   "tests": {
     "ok": true,
-    "passed": 4179,
+    "passed": 4583,
     "failed": 0,
-    "pilot_fuel": 200000000,
-    "fuel_exhausted": 0,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "failures": [],
-    "elapsed_ms": 18314.01
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "path": "replay.lsrk",
+    "status": "complete",
+    "names_sha256": "4e3b587c44606f9eeab6e9926059a8ba5679a822181e21bb4fa902008c3f0e53"
   },
   "vectors": {
     "1": 149,
-    "10": 111,
-    "11": 19,
+    "10": 129,
+    "11": 22,
     "2": 10,
-    "21": 22,
+    "21": 62,
     "22": 27,
-    "23": 431,
+    "23": 443,
     "26": 18,
     "27": 9,
     "3": 10,
-    "30": 60,
+    "30": 65,
     "31": 50,
     "32": 14,
     "34": 118,
@@ -254,7 +308,7 @@
     "49": 256,
     "5": 9,
     "50": 43,
-    "51": 24,
+    "51": 26,
     "52": 10,
     "53": 72,
     "54": 32,
@@ -265,18 +319,32 @@
     "59": 6,
     "6": 256,
     "60": 64,
+    "62": 27,
+    "63": 87,
+    "64": 31,
+    "65": 28,
+    "66": 48,
+    "67": 17,
+    "68": 17,
+    "69": 19,
     "7": 72,
+    "70": 18,
     "8": 9,
     "9": 360,
-    "20": 12,
-    "24": 96,
+    "20": 17,
+    "24": 101,
     "25": 59,
     "28": 136,
     "33": 72,
     "61": 192
   },
-  "wasm_refusals": 130,
-  "bypass_refused_ops": 47,
+  "wasm_refusals": 151,
+  "bypass_refused_ops": 56,
+  "audit_factory_faults": [
+    "m07",
+    "m09",
+    "m17"
+  ],
   "mutant_refused_ops": [
     1,
     2,
@@ -324,16 +392,116 @@
     58,
     59,
     60,
-    61
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
   ],
   "differential": true,
   "joined": {
-    "wasm": 4044,
+    "wasm": 4426,
     "ratchets": 90,
     "style_ids": 302,
     "style_printers": 906,
     "style_bypass_refused": true,
     "url_bypass_refused": true
+  },
+  "stock_body_fault": {
+    "unchanged_rust_bodies": [
+      "view-arms.rs",
+      "component_factories.rs"
+    ],
+    "rejected": true,
+    "jobs": {
+      "0": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --lib -- shapes::tests:: component_factories::tests::",
+        "runtime": {
+          "completed": {
+            "10": 0,
+            "11": 0,
+            "20": 0,
+            "21": 0,
+            "22": 0,
+            "23": 0,
+            "24": 0,
+            "25": 0,
+            "26": 0,
+            "27": 0,
+            "28": 0
+          },
+          "value_projections": 0,
+          "shape_calls": {
+            "66": 22,
+            "67": 436,
+            "68": 38,
+            "69": 8,
+            "70": 38
+          },
+          "missing": [
+            10,
+            11,
+            21,
+            22,
+            23,
+            24,
+            26,
+            27,
+            28
+          ]
+        }
+      },
+      "1": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web --test root-markup --test row-markup",
+        "runtime": {
+          "completed": {
+            "10": 0,
+            "11": 0,
+            "20": 0,
+            "21": 0,
+            "22": 0,
+            "23": 0,
+            "24": 0,
+            "25": 0,
+            "26": 0,
+            "27": 0,
+            "28": 0
+          },
+          "value_projections": 0,
+          "shape_calls": {
+            "66": 1,
+            "67": 0,
+            "68": 0,
+            "69": 0,
+            "70": 0
+          },
+          "missing": [
+            10,
+            11,
+            21,
+            22,
+            23,
+            24,
+            26,
+            27,
+            28
+          ]
+        }
+      }
+    }
   },
   "integration": {
     "exact-static-web": {
@@ -342,6 +510,30 @@
       "ignored": 250,
       "exit": 101,
       "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-static-web",
+      "runtime": {
+        "completed": {
+          "10": 40830,
+          "11": 40830,
+          "20": 75,
+          "21": 139,
+          "22": 1008,
+          "23": 1008,
+          "24": 2016,
+          "25": 319398,
+          "26": 332,
+          "27": 2629,
+          "28": 1147
+        },
+        "value_projections": 0,
+        "shape_calls": {
+          "66": 5450,
+          "67": 6727,
+          "68": 738,
+          "69": 80,
+          "70": 738
+        },
+        "missing": []
+      },
       "output": "oracle/failures/exact-static-web.txt",
       "stock": {
         "passed": 0,
@@ -362,6 +554,38 @@
       "ignored": 21,
       "exit": 101,
       "cmd": "cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/workspace/Cargo.toml -p exact-web-routes-check",
+      "runtime": {
+        "completed": {
+          "10": 832,
+          "11": 832,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0,
+          "24": 0,
+          "25": 6785,
+          "26": 0,
+          "27": 0,
+          "28": 0
+        },
+        "value_projections": 0,
+        "shape_calls": {
+          "66": 159,
+          "67": 52,
+          "68": 0,
+          "69": 0,
+          "70": 0
+        },
+        "missing": [
+          21,
+          22,
+          23,
+          24,
+          26,
+          27,
+          28
+        ]
+      },
       "output": "oracle/failures/exact-web-routes-check.txt",
       "stock": {
         "passed": 0,
@@ -378,19 +602,41 @@
     }
   },
   "audit": {
+    "timeouts": [
+      [
+        "cache.lsrk",
+        "18",
+        "-",
+        "+"
+      ],
+      [
+        "cache.lsrk",
+        "21",
+        "+",
+        "-"
+      ],
+      [
+        "sites.lsrk",
+        "19",
+        "1",
+        "0"
+      ],
+      [
+        "sites.lsrk",
+        "26",
+        "1",
+        "0"
+      ]
+    ],
     "supplement": {
       "ok": true,
-      "passed": 6,
+      "passed": 16,
       "failed": 0,
-      "pilot_fuel": 200000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "failures": [],
-      "elapsed_ms": 9313.144
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "path": "probes.lsrk",
+      "status": "complete",
+      "names_sha256": "fffc03286cbe66f912e4ddf31c7b19eabac7334fdeb82f69a7538a64bad4ada0"
     },
     "refused_by_supplement": [
       [
@@ -398,6 +644,30 @@
         "56",
         "<",
         "<="
+      ],
+      [
+        "cache.lsrk",
+        "18",
+        "-",
+        "+"
+      ],
+      [
+        "cache.lsrk",
+        "21",
+        "+",
+        "-"
+      ],
+      [
+        "candidates.lsrk",
+        "62",
+        "<",
+        "<="
+      ],
+      [
+        "candidates.lsrk",
+        "66",
+        ">",
+        ">="
       ],
       [
         "kept.lsrk",
@@ -418,19 +688,93 @@
         "false"
       ],
       [
+        "literal_data.lsrk",
+        "15",
+        "tape.len<t.len",
+        "false"
+      ],
+      [
+        "literal_data.lsrk",
+        "56",
+        "a[i]>e.len-1-at",
+        "false"
+      ],
+      [
+        "literal_data.lsrk",
+        "6",
+        ">",
+        ">="
+      ],
+      [
+        "markup.lsrk",
+        "184",
+        "and",
+        "or"
+      ],
+      [
+        "markup.lsrk",
+        "90",
+        "or",
+        "and"
+      ],
+      [
         "shapes.lsrk",
-        "121",
+        "51",
+        "<=",
+        "<"
+      ],
+      [
+        "shapes.lsrk",
+        "98",
+        "publish",
+        "false"
+      ],
+      [
+        "shapes.lsrk",
+        "99",
+        "n>89478485",
+        "false"
+      ],
+      [
+        "sites.lsrk",
+        "19",
+        "1",
+        "0"
+      ],
+      [
+        "sites.lsrk",
+        "23",
         "false",
         "true"
       ],
       [
-        "writer.lsrk",
-        "42",
-        "or",
-        "and"
+        "sites.lsrk",
+        "26",
+        "1",
+        "0"
       ]
     ],
-    "command": "./oracle/audit.sh *.lsrk",
+    "command": "python3 -B oracle/audit.py",
+    "sample_compilers": {
+      "arms.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "bake.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "bindings.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "cache.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "candidates.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "column.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "environment.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "factories.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "kept.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "links.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "literal_data.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "markup.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "metrics.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "rows.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "shapes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "sites.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "views.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "writer.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
     "seed": 41,
     "by_source": {
       "arms.lsrk": {
@@ -443,6 +787,15 @@
       "bindings.lsrk": {
         "refused": 40
       },
+      "cache.lsrk": {
+        "SURVIVED": 3,
+        "refused": 35,
+        "timeout": 2
+      },
+      "candidates.lsrk": {
+        "refused": 38,
+        "SURVIVED": 2
+      },
       "column.lsrk": {
         "refused": 40
       },
@@ -451,19 +804,23 @@
         "SURVIVED": 1
       },
       "factories.lsrk": {
-        "refused": 38,
-        "SURVIVED": 2
+        "refused": 37,
+        "SURVIVED": 3
       },
       "kept.lsrk": {
         "SURVIVED": 6,
         "refused": 34
       },
       "links.lsrk": {
-        "refused": 39,
-        "SURVIVED": 1
+        "refused": 40
+      },
+      "literal_data.lsrk": {
+        "refused": 36,
+        "SURVIVED": 4
       },
       "markup.lsrk": {
-        "refused": 40
+        "refused": 38,
+        "SURVIVED": 2
       },
       "metrics.lsrk": {
         "refused": 34,
@@ -476,18 +833,22 @@
         "refused": 35,
         "SURVIVED": 5
       },
+      "sites.lsrk": {
+        "refused": 25,
+        "SURVIVED": 3,
+        "timeout": 2
+      },
       "views.lsrk": {
         "refused": 40
       },
       "writer.lsrk": {
-        "refused": 39,
-        "SURVIVED": 1
+        "refused": 40
       }
     },
-    "sampled": 560,
-    "refused": 537,
-    "equivalent": 16,
-    "supplemental_refusals": 7,
+    "sampled": 710,
+    "refused": 670,
+    "equivalent": 21,
+    "supplemental_refusals": 19,
     "unexpected": [],
     "errors": []
   }

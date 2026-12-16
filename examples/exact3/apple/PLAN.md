@@ -25,31 +25,42 @@ handle means absent, while node, slot and offset zero are valid.
 
 Stage types.lsrk unchanged beside each consumer in scratch. Import the
 needed names in **both** the calling module and the defining module, for
-example `from "types.lsrk" import AppleRegistry`. Compiler 9d7587d8 supports
-read-only records as values across contract-free module calls, including
-record returns. Use imports for those calls instead of concatenating
-sources. The aggregate check generates a relay and a caller with reversed
-declaration imports, constructs and checks every field, and runs every
-record through native O3, checked ASan/UBSan, Pilot and wasm32. The
-experiment passed all 33 shared records and 165 fields without changing
-any public layout or name.
+example `from "types.lsrk" import AppleRegistry`. On compiler 3214567e
+all 33 shared records and their 165 fields passed cross-module argument,
+return, edit and caller-owned arena tests. The generated relay reverses
+the import order in its caller. Each case checks the returned value, an
+edited record and an appended arena element on native O3, ASan/UBSan,
+Pilot and Wasm. Each numeric record also passed a native call with a
+read-only source slice and an editable destination slice. The driver
+checks empty slices and a guard row after the destination.
 
-The native owner driver still requires a standalone module. Join private
-owner methods, helpers with arena parameters or edited records, and
-private nested or sum declarations that cannot be imported. Flat
-numeric declarations can now contain floats. Keep our frozen bit fields. Put
-the unmodified shared declarations at the front once, followed by the
-private definitions in dependency order and tests last. Do not join
-another copy of imported records. Prefix functions apple_, types Apple
-and constants APPLE_. Private names include the group. Keep vendor
-declarations in their own namespace. An ABI projection carries a handle
-into the real dependency.
+Use these declarations directly. Keep the integer bit patterns of
+floating-point fields and every published layout and name. Nested public
+records also import successfully. Import each declaration directly from
+its defining file. Keep sums and checked constructors private.
+
+The AppleNames owner now imports AppleIdentifier and AppleCursor from
+types.lsrk. Concatenate only identifiers.lsrk and cursor.lsrk, in that
+order, after the import. The native owner accepts declaration-only
+dependencies. Importing an executable helper into an owner still fails.
+Portable replay imports AppleRegistry and both cursor records. Its
+private probes share a module with the functions they exercise. Ordinary
+sibling functions can accept edited records and arena loans. Keep
+private vendor helpers in dependency order and avoid duplicate exports.
 
 The root check builds the lead libraries first, then visits landed groups
 in dependency order, breaking ties by the published TSV order. A group
 can start against this contract while a provider has no landed files.
+The staffing state never excludes a landed adapter. Each group check runs in a
+scratch copy and leaves the other writer’s report untouched.
 The final native link force-loads the release archives together so even
 unused duplicate symbols and unresolved cross-group references fail.
+The gesture and motion archives are separate. Import AppleReorderRow,
+AppleGesture, AppleRequest, AppleCompletion and AppleProgress from the
+shared file. Use the applemotion prefix for motion. The native gesture
+profile stages the session snapshot producer, gesture facade and image
+consumer in one scratch workspace. Run both visitor tests and the image
+ABI test, then suppress each side of the session handoff separately.
 LEAD-NOTES.md describes archive discovery and pending group questions.
 
 ## Ownership and interfaces in build order
@@ -63,7 +74,7 @@ owns physical pointer conversion and individual platform calls.
 
 | Group | Rust lines | K entry points and startable work | Publisher and release |
 |---|---:|---|---|
-| lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
+| lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array, last), apple_revision_loan(request, catalogue, edit loan), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
 | snapshot | 1,619 | apple_snapshot_apply(edit held, revision), apple_snapshot_visit_reorders, apple_snapshot_observe. Start with whole/change fixtures and the scene consumer. | AppleHeld owns scene, grid, roots, lazy order and all-node caches (ready bits 0 and 1), modals, entries and name/error storage. Publish after base validation. Invalidate derived caches on apply. Views expire on the next corresponding edit or free. |
 | gestures | 1,500 | apple_gesture_register_dsl, apple_gesture_step_pointer, apple_gesture_advance, apple_gesture_reorder_sync_snapshot. Begin with pointer and foreign visitor traces. | AppleGesture owns the motion engine, runtime, last events and two drain queues. Snapshot lends AppleReorderRow plus ID bytes during a visit. Detach cancels node work. Draining commits leaves haptics alone. Drop releases both and the runtime. |
 | text | 1,709 | apple_measure(edit request, runs), apple_boot_styled_inputs, apple_session_font_ref. Begin with offer conversion and label cache. | The window owns its cache and callback loan. AppleMeasure indexes runs and paragraph data. Width/height tags 0, 1, 2 mean definite, min, max. Publish finite AppleMetrics to cache only for eligible runs. Release font holds, stress corpus and cache with the window. |
@@ -94,3 +105,42 @@ Run checks with the pinned tools and unmodified Rust inputs. Build any
 adapter in scratch only. Exercise cancellation, retry, stale generation,
 exact capacity, one-short capacity and failure before and after publication
 where applicable. Record only the rows actually reached by each test.
+
+## Shared storage and callback imports
+
+[SEAMS.tsv](SEAMS.tsv) ranks Apple interfaces by the original lines of
+the waiting files. The group coverage ledgers supply the lengths.
+The [file map](shared/waiting.tsv) is the reverse index. A file can wait on more than one interface. A published row
+means the K module and its independent caller are available. It does
+not promote the Rust file. Group ownership remains in GROUPS.tsv.
+
+Stage the required shared files as siblings of types.lsrk. Import each
+frozen record directly from types.lsrk in every module that names it.
+For example, a client of the gesture visitor uses these two declarations.
+
+```
+from "types.lsrk" import AppleReorderRow, AppleSpan
+from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect
+```
+
+[EXPORTS.md](EXPORTS.md) gives the 12 added record layouts and 76 public
+function signatures. Each new record is declared in its owning module.
+All 33 records in types.lsrk keep their original layouts. The added
+AppleMailbox record contains booleans and crosses modules by value or edit.
+The session controller and nested completion helpers specialize a named
+predicate and dispatch a stored choice with a private tagged sum.
+An adopted interface has a checked consumer. For the first two, both
+controller entry points now use the shared session request. The ledger
+retains only the remaining consumers, so adoption can coexist with waiting
+paths. Each root creates and budgets its own arenas and lends
+them to the imported operations. Keep data and row arenas paired.
+For a native owner, stage the executable bodies in its entry file if
+necessary. Only declaration modules can be imported by that backend.
+On 3214567e the owner still rejects an imported helper even when it
+returns a constant. A borrowed slice cannot leave an owner method.
+Keep typed event loans with motion and pass numeric IDs to the Apple
+owner. Cross-module record arenas use direct arena arguments. An arena
+of records cannot provide a slice view. A payload sum stays private.
+See the minimal programs in the lane's BLOCKERS.md.
+See [LEAD-NOTES.md](LEAD-NOTES.md) for replacements by group and
+[NEEDS.md](NEEDS.md) for the types retained by other providers.

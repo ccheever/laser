@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/game-audio"
 export TMPDIR="$S" K_BINDINGS="$S/abi/audio.rs" PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
+mkdir -p "$S"
+python3 oracle/base.py | tee "$S/base.log"
 source oracle/toolchain.sh
 source oracle/prepare.sh
 cat "$S/expand.lsrk" "$S/definitions.lsrk" $(cat modules) oracle/replay.lsrk oracle/fixtures.lsrk oracle/digest.lsrk >"$S/audio.lsrk"
@@ -41,7 +44,7 @@ cmp oracle/reasons.lsrk "$S/reasons.lsrk"
 rustc --edition 2021 "${deps[@]}" oracle/schedules.rs -o "$S/schedules"
 "$S/schedules" >"$S/schedules.lsrk"
 cmp oracle/schedules.lsrk "$S/schedules.lsrk"
-cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk >>"$S/vectors.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk oracle/windows.lsrk oracle/banks.lsrk >>"$S/vectors.lsrk"
 cmp oracle/digests.txt "$S/digests"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
@@ -57,6 +60,8 @@ node oracle/wasm.mjs | tee "$S/wasm.log"
 bash oracle/adapter/run.sh
 bash oracle/harvest.sh
 bash oracle/profile.sh
+bash oracle/round3.sh
+bash oracle/large.sh
 bash oracle/bypass.sh
 bash oracle/generated.sh
 python3 oracle/check.py

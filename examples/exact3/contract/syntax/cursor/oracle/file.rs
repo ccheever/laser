@@ -4,7 +4,7 @@
 fn ordered_errors(lexed: Option<usize>, errors: Vec<SyntaxError>) -> Vec<SyntaxError> {
     let rows = errors
         .iter()
-        .flat_map(|e| [e.span.line, e.span.col, crate::migrate::is_retired(e.id) as u32])
+        .flat_map(|e| [e.span.line, e.span.col, syntax_ffi::cs_p_retired_id(e.id.as_bytes()).unwrap() as u32])
         .collect::<Vec<_>>();
     let mut order = vec![0; errors.len()];
     let result = match lexed {

@@ -49,7 +49,11 @@ python3 "$here/../artifacts.py" asset
 rustc --edition=2021 "$here/dispatch.rs" "@$S/asset.args" -L "$S" -o "$S/dispatch"
 env -u GA_HITS "$S/dispatch" >"$S/dispatch.log"
 python3 "$here/../skip_check.py"
+# R9 per entry: every entry's result changes with its K symbol's answer.
+python3 "$here/../poison.py"
 # R11: generated inputs through both crates in one process.
 python3 "$here/../fuzzargs.py"
-rustc --edition=2021 -O "$here/../fuzz.rs" "@$S/fuzz.args" -o "$S/fuzz"
+# Both crates are built with overflow checks; code Rust inlines into the
+# fuzzer must keep them too.
+rustc --edition=2021 -O -C overflow-checks=on "$here/../fuzz.rs" "@$S/fuzz.args" -o "$S/fuzz"
 "$S/fuzz" "$S/vectors" "${FUZZ_CASES:-1000000}" "${FUZZ_SEED:-1}" | tee "$S/fuzz.log"

@@ -24,6 +24,10 @@ def install(src,skip=False):
     def body(file):
         text=(here/(file+".rs")).read_text()
         if skip:
+            if file=="parts":
+                # Replace just mesh contact results, keeping other inputs live.
+                at=text.index("    poly::patch(result.patch)")
+                text=text[:at]+'    if std::env::var("P3_FAULT").as_deref()==Ok("cluster_patch") && (a.is_mesh() || b.is_mesh()){return Patch::default();}\n'+text[at:]
             for name,default in faults.items():
                 if file=="query" and name!="query_core": continue
                 if "fn "+name+"(" not in text: continue
@@ -41,7 +45,7 @@ def install(src,skip=False):
     p=d/"mod.rs"
     s=p.read_text()
     s=s[:s.index("#[derive(Clone, Debug, PartialEq, Data)]")]+body("tables")+s[s.index("#[derive(Clone)]\nenum Kind"):]
-    p.write_text(s[:s.index("    pub(super) fn from_shape(")]+"}\n"+body("frame")+s[s.index("#[derive(Clone, Copy)]\npub(crate) struct Part"):])
+    p.write_text(s[:s.index("impl Geometry {")]+body("read")+body("frame")+s[s.index("#[derive(Clone, Copy)]\npub(crate) struct Part"):])
     s=p.read_text()
     for first,after in [
         ("    pub(crate) fn capsule_travel(","    pub(crate) fn is_mesh("),
@@ -66,7 +70,7 @@ def install(src,skip=False):
     p.write_text(s[:a+1]+"\n        k::p3_geo_faces(&k_frame(self),k_store(self)).unwrap() as usize\n"+s[s.index("    }\n    pub(super) fn face(",a):])
     p=d/"query_shapes.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("pub(crate) struct Frame")]+body("query")+s[s.index("#[cfg(all(test, debug_assertions))]"):])
+    p.write_text(s[:s.index("pub(crate) fn cast_shape")]+body("visit")+body("query")+s[s.index("#[cfg(all(test, debug_assertions))]"):])
     p=d/"mesh.rs"
     s=p.read_text()
     a=s.index("impl TriMesh3D {\n    /// Visits each triangle")

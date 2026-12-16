@@ -17,5 +17,32 @@ Reset 8 None Greater
 Before((4294967295, 1)) 6 None Greater
 WorldInstance true
 require 0
-refused entity 0v0 has no `exact_game_core::read::route_tests::Value`
-refused entity 1v1 is not alive, so it has no `exact_game_core::read::route_tests::Value`
+refused entity 0v0 has no `exact_game_core::read::route_tests::Value` at store/src/lib.rs:764:37
+refused entity 1v1 is not alive, so it has no `exact_game_core::read::route_tests::Value` at store/src/lib.rs:764:37
+has 0 Ok(true)
+has 4294967295 Ok(false)
+has 4294967296 Ok(false)
+has 4294967359 Ok(false)
+has 18446744073709551615 Ok(false)
+contract 4294967296 0 Ok(()) 2 0 4 0
+contract 0 4294967296 Ok(()) 0 1 0 4
+contract 4294967296 4294967296 Ok(()) 0 0 0 0
+contract 64 1099511627776 Ok(()) 0 0 0 0
+contract 4611686018427387903 4611686018427387903 Ok(()) 2 1 4 4
+contract 4611686018427387904 0 Err("attempt to multiply with overflow") 2 0 4 0
+contract 0 18446744073709551615 Err("attempt to multiply with overflow") 2 1 4 4
+contract 18446744073709551615 0 Err("attempt to multiply with overflow") 2 0 4 0
+contract 0 0 Ok(()) 2 1 4 4
+contract 1 1 Ok(()) 2 1 4 4
+row 4294967296 2 0 true 0 Ok(()) [Row(4294967296, 2)] []
+row 18446744073709551615 0 0 true 0 Ok(()) [Row(18446744073709551615, 0)] []
+row 18446744073709551615 1 0 false 0 Ok(()) [] [Row(18446744073709551615, 1)]
+row 18446744073709551615 1 0 true 1024 Ok(()) [] []
+row 4294967296 1 1 true 0 Ok(()) [Row(4294967296, 1)] []
+row 4294967296 1 0 false 1024 Ok(()) [] []
+query 0v0 [0] [Column(6), Column(7)]
+first column [Column(6), Column(7), Column(0)]
+finish false false false
+finish true false true
+finish false false true
+finish true false true

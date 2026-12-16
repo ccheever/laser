@@ -1,8 +1,8 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler_sha256": "9cf6a88367c8ae30ac6d550b7c27e0221569ddacc95478686a6989a577bac197",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -10,11 +10,18 @@
       "$LASER verify clipboard.lsrk --lean --json",
       "$LASER build clipboard.lsrk --target=wasm32 --lean --release -o clipboard.wasm"
     ],
-    "joined_names": 139,
-    "source_sha256": "209412a0e0fcc7de0e7a0d0c36ad6df6ee571d6344f0f3c926b8deea48571166",
+    "base_snapshot": {
+      "vendor/base/ascii.lsrk": "007",
+      "vendor/base/checksum.lsrk": "007",
+      "vendor/base/pull.lsrk": "007",
+      "vendor/base/radix.lsrk": "007",
+      "vendor/base/text.lsrk": "007"
+    },
+    "joined_names": 151,
+    "source_sha256": "72188f0542d7eccc44fefba8601b75fd16f975bb03d045eb6a7c24c6a394c23c",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 579,
-    "residual": 319
+    "approved": 645,
+    "residual": 399
   },
   "rung2": {
     "commands": [
@@ -68,30 +75,37 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "cargo rustc --offline --locked -p exact-pkg-clipboard --release --example generated -- -Lnative=$WORK -lstatic=clipboard",
       "$CARGO_TARGET_DIR/release/examples/generated"
     ],
-    "vectors": 305,
-    "private": 26,
-    "vectors_sha256": "462d9cdfa66d3b5fb27fe02e7a66b8b862ebe15e5953b69fbf10f8b032a4f1e3",
+    "vectors": 334,
+    "private": 27,
+    "vectors_sha256": "9eb635d1f49d0da8da81e69ca5476f9732b5bca44390e80cac08cc198d71e10e",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 331,
+    "passed": 361,
     "refused": {
-      "castagnoli: false": 20,
-      "size>chunk.len-12": 20,
+      "castagnoli: false": 30,
+      "size>chunk.len-12": 24,
+      "size>chunk.len-12: return 0x300000000": 2,
       "chunk[4]<=90": 3,
-      "p==8 and not": 18,
-      "0x500000000": 2,
+      "p==8 and not": 21,
+      "0x500000000": 3,
       "@exact/clipboard": 1,
       "size<=CLIP_LIMIT": 1,
       "ClipboardText": 1,
       "depth>=CLIP_DEPTH": 2,
       "if not safe: return true": 27,
-      "v>0x10ffff": 2,
+      "v>0x10ffff": 4,
       "tag.href==0": 11,
       "n>0 and dst[n-1]!=10": 31,
       "b\"<!--\"": 1,
@@ -101,8 +115,13 @@
       "text or size==0": 1,
       "index==11": 3,
       "not input and size!=0": 2,
-      "rows[at+1]<=time": 3,
-      "rows[at+1]=time": 1,
+      "rows[node+5]=rows[slot+5]": 3,
+      "expiry<=time": 6,
+      "rows[at+4]=as_u32(time&0xffffffff)": 1,
+      "rows[3]-=1": 5,
+      "if x.kind==4:": 5,
+      "if v<0x110000:": 2,
+      "for j in 4..<8:": 1,
       "if op<=1: return op": 6,
       "if not array: return 6": 2,
       "\\x22session\\x22": 1,
@@ -128,11 +147,17 @@
       "if slot!=0: dst[slot]+=1": 2,
       "if numbers[i]>255: return 6": 2
     },
-    "wasm_passed": 331,
+    "wasm_passed": 361,
     "generated": {
       "crc": 1000000,
       "html": 1000000,
       "invalid_utf8": 1000000,
+      "path_order": [
+        416108,
+        12602,
+        571290
+      ],
+      "path_pairs": 1000000,
       "plain": 1000000,
       "png": 1000000,
       "png_accepted": 280885,
@@ -140,11 +165,137 @@
       "seed": 509644593720
     },
     "kmutate": {
-      "command": "python3 -B oracle/mutate.py",
+      "command": "python3 -B oracle/mutate.py --changed",
       "seed": 1,
       "max_per_file": 40,
-      "refused": 496,
-      "equivalent": 6,
+      "by_file": {
+        "apple_writer.lsrk": {
+          "source_sha256": "e175f08139cf70fd9046f3047c86a79ed11758e4b7aadf013bf86663d11313e3",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 11,
+          "results_sha256": "2b4f4e59b2fe870a3049c548db4b83d3b63f70e35e7b1885555be14d1a7cba3b"
+        },
+        "crc.lsrk": {
+          "source_sha256": "5049e6270fe6c6a295f02deb67d2f2e1edb9205ee79e96fc13a24c142c0f0666",
+          "tests_sha256": "c5d4ffce192a331642ebaae0368b6ef9d183ee3dc2db1e2c8882fa6a24bda1a1",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "seeded": 2,
+          "results_sha256": "7d3b71de95b62c576d0707941cd892116554938d2a11ca5a8a6c4bf19799bb15"
+        },
+        "declaration.lsrk": {
+          "source_sha256": "6cfd2519e7e4886617a90b40822473a13056c68614f685cb5b9a74701623038a",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "ec8061a12b94a3ced8086b2ee9388ec36315647bee15f40e0c1c9548162f0259"
+        },
+        "entities.lsrk": {
+          "source_sha256": "d0e63cc0f3bc865fb76f64ef99984335ceb61fac91302afa40eeb725c579555a",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "e30c551d8902086fe5ef1c70ee7f84a924ff1071a74715e520136e323fb471d1"
+        },
+        "ffi.lsrk": {
+          "source_sha256": "24e43c74bf527b353ef4262b4e46d0573b978faba72c23ecc80f9471f700065c",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "de81c76fd7610016ba3afe007f08bee9ef7c8c887c2cad0af0344573cc188b80"
+        },
+        "html.lsrk": {
+          "source_sha256": "e1288c5ed74d43fe5e13b15011f3c46b10097f95a0b6d2fcfa478a1ca2990303",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "dcfa8bf61a07fa536b7bb520fc7e46eaaeb7e181c7325908417cb301cb7599ef"
+        },
+        "identity.lsrk": {
+          "source_sha256": "29a3592f3a52f4bcc8d1cfe8f09e39925875fda13b4cbe8d667e67615a45cb8e",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 8,
+          "results_sha256": "419e9c1c12c9d0673530a5dac03af3a8c40d9350b09da5441602534ee136ad79"
+        },
+        "native.lsrk": {
+          "source_sha256": "3d4a337f63e84100887deb83f0a9d5f7510033cc145f7a10e18202c10a172fd8",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "cfed7e73b3923439ae0f37c9633d8eeed9b6df49bb442240a9fc2e6159e6114c"
+        },
+        "png.lsrk": {
+          "source_sha256": "519ee4029963fa1e18a3df0e87f75804255797561151c316f223422c46822884",
+          "tests_sha256": "bc180d3c52f01ee129c7d429b4a6f7f872a8170dc450a838d28d51aeac18ae3a",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "seeded": 40,
+          "results_sha256": "de5cd1173b0008d377db2183cb766b203d34a2ebf70585706f34553a22a38209"
+        },
+        "publication.lsrk": {
+          "source_sha256": "9178ebafea3cc6ba858f03474acfe3cc586a8cfe70b70e82875ccd50fded53a7",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "23896b569b06c627b84f28fb669527107b0c33e5ebb26e8bc12413fd0fca3656"
+        },
+        "reducer.lsrk": {
+          "source_sha256": "a9d9adb433786e03bd938dfa24493da60a20f0acf74510ababec63b478678e0b",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "c44250873d615ac2109ead864cac79221e598f09b80f287bf6de84fd51fb1bd1"
+        },
+        "schema.lsrk": {
+          "source_sha256": "aa1beded97895a29bb810cad4c4d62b047d6a9977c86cc5ac0bcb92419a97649",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 1,
+          "results_sha256": "19a7b5f5743ec574e4ddaf036ec0f76d6cb18b052ee9faa95d7e79bf370d5a23"
+        },
+        "spill.lsrk": {
+          "source_sha256": "230c5fcab1661de28eceac44071d3b67f3bb180bab965fdeb12f5c5f36529b0e",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "efa517be65184c30d31ec936ed9e2a33c6223daa038231af8c1275aadf8721be"
+        },
+        "tags.lsrk": {
+          "source_sha256": "45bb2e6fd84bbb9ab6806772f5564e5af17228d5c7a758b68be86ed6d291dc72",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "bbe5ffe2b0e9cbb4f5beaa3b1becc4ad1df73da95074583965783a470bf808f6"
+        },
+        "tracker.lsrk": {
+          "source_sha256": "063e9a8b90ffdbeba407075a6a1bbccda0db79e0c22decca5ce3196fb2a1fa25",
+          "tests_sha256": "05e9a3739a8bb3e9045551039f97102fa08dd14e9894909179ce712b1d3d8308",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "seeded": 40,
+          "results_sha256": "047e828278082499bc62e75b76542617b472c02bfde66200749dc55c80c463ca"
+        },
+        "types.lsrk": {
+          "source_sha256": "630210f0ac1f4f9bf3201733c386f6cb86961176d6ab7df681b6e931374318b9",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 0,
+          "results_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "writer.lsrk": {
+          "source_sha256": "8005ef5cf20c4d7da3140f3e592da3c8027b335cfb79fafd51768e045d6348cf",
+          "tests_sha256": "f8798646056e45ce499531fba05171bddd5d7849a27ea125e00b4647e1e0d1a9",
+          "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "seeded": 40,
+          "results_sha256": "6b3e9b414690747d02c30050ee1f415239e2b0b790fa67e16e4741572229c290"
+        }
+      },
+      "refreshed": [
+        "crc.lsrk",
+        "png.lsrk",
+        "tracker.lsrk"
+      ],
+      "refused": 494,
+      "equivalent": 8,
       "seeded": 502,
       "files": [
         "apple_writer.lsrk",
@@ -170,6 +321,9 @@
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p exact-pkg-clipboard --lib -- --test-threads=1",
+      "cargo test --offline --locked -p exact-module-registry",
+      "cargo run --offline --locked -p exact-pkg-clipboard --release -q --example tracker",
+      "cargo run --offline --locked -p exact-pkg-clipboard --release -q --example tracker",
       "cargo test --offline --locked -p exact-pkg-clipboard -- --test-threads=1",
       "cargo test --offline --locked -p exact-module-registry",
       "cargo run --offline --locked -p exact-pkg-clipboard -q --example vectors",
@@ -242,198 +396,461 @@
       "passed": 42,
       "ignored": 23
     },
-    "adapter_vectors": 305,
+    "dependent_stock": {
+      "passed": 42,
+      "ignored": 23
+    },
+    "dependent_cases": [
+      "an_app_that_reaches_no_slice_gains_nothing_on_android",
+      "an_export_pdf_reply_carrying_a_byte_length_object_is_refused",
+      "betapkg_slice3_hostless_digests_parity_codegen_and_honest_declared_only_gate",
+      "class_headers_read_supertypes_after_a_multiline_constructor",
+      "clipboard_l0_l1_real_agree",
+      "device_l0_l1_real_agree",
+      "every_beta_slice_is_served_or_refused_on_android_as_declared",
+      "every_cell_is_declared_only_until_a_signed_baked_receipt_exists",
+      "every_linker_map_format_reads_live_symbols_and_the_fixture",
+      "every_package_build_declares_each_type_and_interface_once",
+      "every_single_slice_file_declares_exactly_what_its_slice_reaches_and_owns",
+      "exporter_refuses_a_destination_argument",
+      "impl_digests_are_deterministic_and_cover_every_input",
+      "keyboard_l0_l1_real_agree",
+      "local_server_l0_l1_real_agree",
+      "local_server_web_cell_is_a_declared_refusal",
+      "no_adapter_declares_process_wide_mutable_state",
+      "schema_digests_are_deterministic_and_change_with_the_slice",
+      "seeded_android_defects_are_each_refused",
+      "seeded_digest_without_lockfile_misses_a_dependency_change",
+      "seeded_divergent_real_stream_item_is_refused",
+      "seeded_extra_real_call_breaks_parity",
+      "seeded_missing_and_extra_declarations_are_refused",
+      "seeded_types_in_every_slice_file_are_refused_in_every_package",
+      "seeded_unfiltered_single_slice_files_are_refused_by_the_p9_check",
+      "seeded_unknown_map_format_is_an_error_not_an_empty_read",
+      "seeded_web_local_auth_reports_declared_refusal_and_impl_mutation_changes_digest",
+      "seeds::every_seed_names_a_probe_and_the_tables_hold_their_counts",
+      "slice_one_cells_follow_the_locked_beta_roster",
+      "stream_items_agree_across_l0_l1_real",
+      "swift6_slice3_adapters_typecheck_against_live_generated_protocols_with_warnings_as_errors",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "unknown_and_repeated_slice_names_are_refused_for_every_package"
+    ],
+    "tracker": {
+      "descending_median_ns": {
+        "stock": {
+          "1000": 103417,
+          "2000": 220417,
+          "3000": 345083,
+          "6000": 768333
+        },
+        "adapter": {
+          "1000": 214709,
+          "2000": 467417,
+          "3000": 996792,
+          "6000": 2391500
+        }
+      },
+      "samples": 5,
+      "mixed_steps": 8192,
+      "trace_sha256": "b03961f705bc8175140d97e8f3d1467d44cf22edc226b0a18ad023ef5570e43d"
+    },
+    "adapter_vectors": 334,
     "jni_feature_host_tests": 33,
     "skip_audit": {
       "command": "python3 -B oracle/boundary.py",
       "refused": {
         "clip_admit": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_apple": {
           "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_apple_target": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "apple_writer::both_targets",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_arg": {
-          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
-          "reason": "missing completion"
+          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_begin": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_bridge": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_buffer": {
           "case": "tests::c_abi_refuses_null_arguments_and_names_every_status",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_check_numbers": {
           "case": "ffi::oversized_number_precedence",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_close_writer": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_code": {
           "case": "native_tests::write_png_runs_through_the_door_and_spills_a_sanitized_file",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_count": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_crc": {
-          "case": "native_tests::png_door_arguments_carry_none_of_the_bytes",
-          "reason": "missing completion"
+          "case": "ffi::checksum",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_declaration": {
           "case": "tests::read_text_returns_clipboard_text_record_shape",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_destroy": {
           "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_edge": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_exception": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_filename": {
           "case": "native_tests::a_borrowed_png_over_the_cap_is_refused_before_it_is_copied",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_finish": {
           "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_grow": {
           "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_host": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_html": {
-          "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "assertion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_identity": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_initial": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_limit": {
-          "case": "tests::html_sanitizer_refuses_input_over_the_cap",
-          "reason": "missing completion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_message": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_op": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_packet": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_paths": {
-          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "missing completion"
+          "case": "tracker_retention",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_plain": {
-          "case": "native_tests::queued_calls_wait_for_the_lease_and_run_when_woken",
-          "reason": "assertion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_png": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_publish": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_queue": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_reduce": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_reserve": {
-          "case": "tests::deep_nesting_is_capped_and_closed",
-          "reason": "missing completion"
+          "case": "ffi::exact_html_loan",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_scenario": {
           "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_scenario_result": {
           "case": "native_tests::native_host_matches_l0_and_l1_traces_on_the_canonical_scenario",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_schema": {
           "case": "tests::read_text_returns_clipboard_text_record_shape",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_session": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "case": "native::generated_session",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_spill": {
           "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_status": {
           "case": "ffi::bridge_requests",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_text_action": {
           "case": "tests::reducer_reads_only_the_current_clipboard_item",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_tracker": {
-          "case": "native_tests::write_png_is_refused_without_grant_foreground_or_session_and_on_spill_failure",
-          "reason": "missing completion"
+          "case": "tracker_retention",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_transfer": {
-          "case": "native_tests::a_late_wake_cannot_overwrite_a_newer_copy",
-          "reason": "missing completion"
+          "case": "native::retained_results",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_utf8_window": {
           "case": "ffi::invalid_utf8_precedes_the_cap",
-          "reason": "assertion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_visible": {
-          "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "case": "native::projected_text",
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_wake": {
           "case": "native_tests::a_replaced_generation_hands_the_pasteboard_to_the_current_copy",
-          "reason": "missing completion"
+          "reason": "test failure",
+          "exit": 101
         },
         "clip_writer_open": {
-          "case": "apple_writer_tests::a_serial_writer_needs_a_grant_a_foreground_session_and_a_matching_reply",
-          "reason": "assertion"
+          "case": "writer::closing_cancels_pending",
+          "reason": "test failure",
+          "exit": 101
+        }
+      },
+      "rust_fallback_controls": {
+        "clip_crc": {
+          "case": "ffi::checksum",
+          "exit": 0,
+          "accepted_bypass": true
+        },
+        "clip_plain": {
+          "case": "native::projected_text",
+          "exit": 0,
+          "accepted_bypass": true
+        }
+      },
+      "scope": "every invocation",
+      "crc_by_input": {
+        "ffi::checksum_303_len_0": {
+          "bytes": 0,
+          "exit": 101
+        },
+        "ffi::checksum_304_len_256": {
+          "bytes": 256,
+          "exit": 101
+        },
+        "ffi::checksum_305_len_129": {
+          "bytes": 129,
+          "exit": 101
+        },
+        "ffi::checksum_306_len_63": {
+          "bytes": 63,
+          "exit": 101
+        },
+        "ffi::checksum_307_len_9": {
+          "bytes": 9,
+          "exit": 101
+        },
+        "ffi::checksum_308_len_5": {
+          "bytes": 5,
+          "exit": 101
+        },
+        "ffi::checksum_309_len_14": {
+          "bytes": 14,
+          "exit": 101
+        },
+        "ffi::checksum_310_len_4": {
+          "bytes": 4,
+          "exit": 101
+        },
+        "ffi::checksum_311_len_17": {
+          "bytes": 17,
+          "exit": 101
+        },
+        "ffi::checksum_312_len_5": {
+          "bytes": 5,
+          "exit": 101
+        },
+        "ffi::checksum_313_len_66": {
+          "bytes": 66,
+          "exit": 101
+        },
+        "ffi::checksum_314_len_4097": {
+          "bytes": 4097,
+          "exit": 101
+        },
+        "ffi::checksum_315_len_12": {
+          "bytes": 12,
+          "exit": 101
+        },
+        "ffi::checksum_316_len_4": {
+          "bytes": 4,
+          "exit": 101
+        },
+        "ffi::checksum_317_len_14": {
+          "bytes": 14,
+          "exit": 101
+        },
+        "ffi::checksum_318_len_30": {
+          "bytes": 30,
+          "exit": 101
+        },
+        "ffi::checksum_319_len_8": {
+          "bytes": 8,
+          "exit": 101
+        },
+        "ffi::checksum_320_len_10": {
+          "bytes": 10,
+          "exit": 101
+        },
+        "ffi::checksum_321_len_19": {
+          "bytes": 19,
+          "exit": 101
+        },
+        "ffi::checksum_322_len_6": {
+          "bytes": 6,
+          "exit": 101
+        },
+        "ffi::checksum_323_len_5": {
+          "bytes": 5,
+          "exit": 101
+        },
+        "ffi::checksum_324_len_127": {
+          "bytes": 127,
+          "exit": 101
+        },
+        "ffi::checksum_325_len_7": {
+          "bytes": 7,
+          "exit": 101
+        },
+        "ffi::checksum_326_len_255": {
+          "bytes": 255,
+          "exit": 101
+        },
+        "ffi::checksum_327_len_128": {
+          "bytes": 128,
+          "exit": 101
+        },
+        "ffi::checksum_328_len_64": {
+          "bytes": 64,
+          "exit": 101
+        },
+        "ffi::checksum_329_len_1": {
+          "bytes": 1,
+          "exit": 101
+        },
+        "ffi::checksum_330_len_65": {
+          "bytes": 65,
+          "exit": 101
+        },
+        "ffi::checksum_331_len_31": {
+          "bytes": 31,
+          "exit": 101
+        },
+        "ffi::checksum_332_len_257": {
+          "bytes": 257,
+          "exit": 101
+        },
+        "ffi::checksum_333_len_1024": {
+          "bytes": 1024,
+          "exit": 101
+        }
+      },
+      "partial_crc_controls": {
+        "skip_long": {
+          "64": "refused",
+          "65": "missing call"
+        },
+        "ignore_long": {
+          "64": "refused",
+          "65": "accepted bypass"
         }
       },
       "original_cases_calling_k": [
@@ -487,7 +904,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 5,
           "clip_identity": 1,
           "clip_limit": 1,
@@ -498,7 +915,7 @@
           "clip_schema": 2,
           "clip_session": 2,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -528,7 +945,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 5,
           "clip_identity": 1,
           "clip_limit": 1,
@@ -539,7 +956,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -551,7 +968,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 2,
           "clip_limit": 1,
@@ -562,7 +979,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 5,
+          "clip_tracker": 8,
           "clip_transfer": 4,
           "clip_visible": 1,
           "clip_wake": 2
@@ -590,7 +1007,7 @@
           "clip_declaration": 4,
           "clip_destroy": 6,
           "clip_edge": 4,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_host": 13,
           "clip_html": 1,
           "clip_identity": 3,
@@ -608,7 +1025,7 @@
           "clip_schema": 3,
           "clip_session": 1,
           "clip_text_action": 3,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 5,
           "clip_visible": 1,
           "clip_wake": 3
@@ -622,7 +1039,7 @@
           "clip_destroy": 6,
           "clip_edge": 5,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 30,
           "clip_html": 1,
           "clip_identity": 7,
@@ -636,7 +1053,7 @@
           "clip_session": 1,
           "clip_spill": 7,
           "clip_status": 2,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 9,
           "clip_visible": 4,
           "clip_wake": 7
@@ -649,7 +1066,7 @@
           "clip_declaration": 1,
           "clip_destroy": 6,
           "clip_edge": 2,
-          "clip_grow": 2,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 3,
           "clip_message": 11,
@@ -658,7 +1075,7 @@
           "clip_queue": 2,
           "clip_schema": 1,
           "clip_session": 1,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 4,
           "clip_visible": 2,
           "clip_wake": 2
@@ -674,7 +1091,7 @@
           "clip_declaration": 1,
           "clip_destroy": 6,
           "clip_edge": 3,
-          "clip_grow": 4,
+          "clip_grow": 6,
           "clip_host": 9,
           "clip_html": 1,
           "clip_identity": 2,
@@ -686,7 +1103,7 @@
           "clip_reserve": 1,
           "clip_schema": 1,
           "clip_session": 1,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 2,
           "clip_visible": 3,
           "clip_wake": 7
@@ -696,12 +1113,12 @@
           "clip_arg": 2,
           "clip_declaration": 3,
           "clip_edge": 2,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_identity": 2,
           "clip_message": 2,
           "clip_schema": 3,
           "clip_session": 1,
-          "clip_tracker": 2
+          "clip_tracker": 4
         },
         "native_tests::seeded_copy_before_the_length_check_is_refused": {
           "clip_admit": 1,
@@ -734,7 +1151,7 @@
           "clip_declaration": 2,
           "clip_edge": 2,
           "clip_filename": 2,
-          "clip_grow": 2,
+          "clip_grow": 8,
           "clip_host": 10,
           "clip_identity": 2,
           "clip_limit": 3,
@@ -744,7 +1161,7 @@
           "clip_png": 3,
           "clip_schema": 2,
           "clip_spill": 14,
-          "clip_tracker": 4,
+          "clip_tracker": 10,
           "clip_transfer": 2,
           "clip_wake": 2
         },
@@ -759,7 +1176,7 @@
           "clip_destroy": 6,
           "clip_edge": 2,
           "clip_filename": 1,
-          "clip_grow": 1,
+          "clip_grow": 4,
           "clip_host": 9,
           "clip_identity": 2,
           "clip_limit": 1,
@@ -770,7 +1187,7 @@
           "clip_schema": 1,
           "clip_session": 1,
           "clip_spill": 7,
-          "clip_tracker": 4,
+          "clip_tracker": 7,
           "clip_transfer": 4,
           "clip_visible": 1,
           "clip_wake": 2
@@ -781,14 +1198,14 @@
           "clip_declaration": 2,
           "clip_destroy": 12,
           "clip_edge": 4,
-          "clip_grow": 2,
+          "clip_grow": 6,
           "clip_host": 16,
           "clip_identity": 5,
           "clip_message": 5,
           "clip_packet": 4,
           "clip_schema": 2,
           "clip_session": 2,
-          "clip_tracker": 4,
+          "clip_tracker": 8,
           "clip_transfer": 8,
           "clip_visible": 2,
           "clip_wake": 4
@@ -801,7 +1218,7 @@
           "clip_destroy": 24,
           "clip_edge": 8,
           "clip_filename": 5,
-          "clip_grow": 4,
+          "clip_grow": 16,
           "clip_host": 20,
           "clip_identity": 4,
           "clip_limit": 8,
@@ -812,7 +1229,7 @@
           "clip_schema": 4,
           "clip_session": 2,
           "clip_spill": 29,
-          "clip_tracker": 16,
+          "clip_tracker": 28,
           "clip_transfer": 12,
           "clip_wake": 4
         },
@@ -823,7 +1240,7 @@
           "clip_declaration": 2,
           "clip_destroy": 6,
           "clip_edge": 1,
-          "clip_grow": 1,
+          "clip_grow": 3,
           "clip_host": 5,
           "clip_identity": 4,
           "clip_limit": 1,
@@ -834,7 +1251,7 @@
           "clip_schema": 2,
           "clip_session": 1,
           "clip_spill": 2,
-          "clip_tracker": 2,
+          "clip_tracker": 4,
           "clip_transfer": 3,
           "clip_wake": 1
         },
@@ -847,7 +1264,7 @@
           "clip_destroy": 6,
           "clip_edge": 3,
           "clip_filename": 2,
-          "clip_grow": 2,
+          "clip_grow": 5,
           "clip_host": 14,
           "clip_identity": 3,
           "clip_limit": 4,
@@ -859,7 +1276,7 @@
           "clip_session": 1,
           "clip_spill": 14,
           "clip_status": 2,
-          "clip_tracker": 8,
+          "clip_tracker": 12,
           "clip_transfer": 5,
           "clip_wake": 3
         },
@@ -929,8 +1346,8 @@
           "clip_schema": 1
         },
         "tests::seeded_temp_file_tracker_removes_files_on_ttl_and_destroy": {
-          "clip_grow": 2,
-          "clip_tracker": 8
+          "clip_grow": 5,
+          "clip_tracker": 12
         },
         "tests::seeded_unsafe_markup_is_refused_by_the_markup_check": {},
         "tests::seeded_wrong_vector_expectations_are_refused": {
@@ -954,12 +1371,141 @@
           "clip_reserve": 1,
           "clip_status": 1
         },
+        "ffi::oversized_number_precedence": {
+          "clip_check_numbers": 4
+        },
         "ffi::invalid_utf8_precedes_the_cap": {
           "clip_limit": 2,
           "clip_utf8_window": 4
         },
-        "ffi::oversized_number_precedence": {
-          "clip_check_numbers": 4
+        "ffi::exact_html_loan": {
+          "clip_html": 1,
+          "clip_limit": 1,
+          "clip_reserve": 1
+        },
+        "ffi::checksum": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_303_len_0": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_304_len_256": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_305_len_129": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_306_len_63": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_307_len_9": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_308_len_5": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_309_len_14": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_310_len_4": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_311_len_17": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_312_len_5": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_313_len_66": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_314_len_4097": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_315_len_12": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_316_len_4": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_317_len_14": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_318_len_30": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_319_len_8": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_320_len_10": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_321_len_19": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_322_len_6": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_323_len_5": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_324_len_127": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_325_len_7": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_326_len_255": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_327_len_128": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_328_len_64": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_329_len_1": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_330_len_65": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_331_len_31": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_332_len_257": {
+          "clip_crc": 1
+        },
+        "ffi::checksum_333_len_1024": {
+          "clip_crc": 1
+        },
+        "apple_writer::both_targets": {
+          "clip_apple_target": 2
+        },
+        "writer::closing_cancels_pending": {
+          "clip_begin": 3,
+          "clip_close_writer": 3,
+          "clip_finish": 1,
+          "clip_limit": 3,
+          "clip_writer_open": 2
+        },
+        "native::generated_session": {
+          "clip_session": 1
+        },
+        "native::retained_results": {
+          "clip_session": 1,
+          "clip_transfer": 6
+        },
+        "native::projected_text": {
+          "clip_edge": 1,
+          "clip_plain": 1,
+          "clip_session": 1,
+          "clip_visible": 1
+        },
+        "tracker_retention": {
+          "clip_grow": 15,
+          "clip_paths": 2,
+          "clip_tracker": 53266
         }
       },
       "original_controls_without_calls": [
@@ -968,8 +1514,47 @@
       "markup_inputs_replayed": 4,
       "additional_probes": [
         "ffi::bridge_requests",
+        "ffi::oversized_number_precedence",
         "ffi::invalid_utf8_precedes_the_cap",
-        "ffi::oversized_number_precedence"
+        "ffi::exact_html_loan",
+        "ffi::checksum",
+        "ffi::checksum_303_len_0",
+        "ffi::checksum_304_len_256",
+        "ffi::checksum_305_len_129",
+        "ffi::checksum_306_len_63",
+        "ffi::checksum_307_len_9",
+        "ffi::checksum_308_len_5",
+        "ffi::checksum_309_len_14",
+        "ffi::checksum_310_len_4",
+        "ffi::checksum_311_len_17",
+        "ffi::checksum_312_len_5",
+        "ffi::checksum_313_len_66",
+        "ffi::checksum_314_len_4097",
+        "ffi::checksum_315_len_12",
+        "ffi::checksum_316_len_4",
+        "ffi::checksum_317_len_14",
+        "ffi::checksum_318_len_30",
+        "ffi::checksum_319_len_8",
+        "ffi::checksum_320_len_10",
+        "ffi::checksum_321_len_19",
+        "ffi::checksum_322_len_6",
+        "ffi::checksum_323_len_5",
+        "ffi::checksum_324_len_127",
+        "ffi::checksum_325_len_7",
+        "ffi::checksum_326_len_255",
+        "ffi::checksum_327_len_128",
+        "ffi::checksum_328_len_64",
+        "ffi::checksum_329_len_1",
+        "ffi::checksum_330_len_65",
+        "ffi::checksum_331_len_31",
+        "ffi::checksum_332_len_257",
+        "ffi::checksum_333_len_1024",
+        "apple_writer::both_targets",
+        "writer::closing_cancels_pending",
+        "native::generated_session",
+        "native::retained_results",
+        "native::projected_text",
+        "tracker_retention"
       ]
     },
     "byte_c_and_vm_dispatch": {

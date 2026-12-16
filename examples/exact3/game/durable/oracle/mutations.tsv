@@ -20,3 +20,8 @@ decimal-19	for i in 0..<20:	for i in 0..<19:
 capacity	bytes>4294967295: return GDUR_QUOTA	bytes>=4294967295: return GDUR_QUOTA
 header	bytes+=6+x+y	bytes+=5+x+y
 planner-name-64	if x>GDUR_MAX_NAME	if x>=GDUR_MAX_NAME
+session-order	session.pending!=0 or session.serial==	session.pending!=0 and session.serial==
+session-stale	request.ticket!=session.serial	request.ticket>session.serial
+session-retry	session.pending=0	session.pending=request.op
+session-short	status==GDUR_QUOTA: return GdurReply	status==GDUR_UNAVAILABLE: return GdurReply
+inspect-value	fields[1]=r.value	fields[1]=r.key

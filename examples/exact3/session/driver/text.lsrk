@@ -1,0 +1,148 @@
+fn ses_driver_fold(cp: u32) -> u32:
+	if cp>=65 and cp<=90: return cp+32
+	return cp
+
+// A single row is enough. Keep the old diagonal in a scalar while
+// overwriting costs from left to right. Count scalars, not UTF-8 bytes.
+fn ses_driver_distance(a, b: Slice[u8]) -> u32:
+	if b.len>=1073741823: return 0xffffffff
+	var row: Arena[u32]=arena_new((b.len+1)*4)
+	if not row.push(0): return 0xffffffff
+	var at: u32=0
+	while at<b.len:
+		let next=base_scalar(s: b,at:)
+		if as_u32(next)==0xffffffff: return 0xffffffff
+		at=as_u32(next>>32)
+		let n=row.len
+		if not row.push(n): return 0xffffffff
+	at=0
+	while at<a.len:
+		let x=base_scalar(s: a,at:)
+		if as_u32(x)==0xffffffff: return 0xffffffff
+		at=as_u32(x>>32)
+		let cp=ses_driver_fold(cp: as_u32(x))
+		var diag=row[0]
+		row[0]=diag+1
+		var j: u32=1
+		var p: u32=0
+		while p<b.len:
+			let y=base_scalar(s: b,at: p)
+			p=as_u32(y>>32)
+			let old=row[j]
+			var cost=diag
+			if cp!=ses_driver_fold(cp: as_u32(y)): cost+=1
+			if old<cost: cost=old+1
+			if row[j-1]<cost: cost=row[j-1]+1
+			row[j]=cost
+			diag=old
+			j+=1
+	return row[row.len-1]
+
+// Reproduce sorted-set tie breaking directly over the borrowed source
+// order. A non-identical ASCII case match precedes even an exact match.
+pub fn ses_driver_hint(target, ids: Slice[u8], ends: Slice[u32]) -> u32:
+	var chars: u32=0
+	var at: u32=0
+	while at<target.len:
+		let next=base_scalar(s: target,at:)
+		if as_u32(next)==0xffffffff: return 0xffffffff
+		at=as_u32(next>>32)
+		chars+=1
+	var limit=chars/3
+	if limit<2: limit=2
+	var best: u32=0
+	var distance=limit
+	var exact_case=false
+	var left: u32=0
+	var size: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>ids.len: return 0xffffffff
+		let id=ids.tail(start).take(end-start)
+		let d=ses_driver_distance(a: target,b: id)
+		if d==0xffffffff: return d
+		let special=d==0 and base_compare(a: target,b: id)!=0
+		if (special and not exact_case) or (special==exact_case and (d<distance or (d==distance and (best==0 or base_compare(a: id,b: ids.tail(left).take(size))<0)))):
+			best=i+1
+			distance=d
+			exact_case=special
+			left=start
+			size=end-start
+		start=end
+	return best
+
+fn ses_driver_write(edit dst: Slice[u8], at: i64, s: Slice[u8]) -> i64:
+	if at<0 or at>as_i64(dst.len)-as_i64(s.len): return -1
+	for i in 0..<s.len: dst[as_u32(at)+i]=s[i]
+	return at+as_i64(s.len)
+
+pub fn ses_driver_join(data: Slice[u8], ends: Slice[u32], sep, quote, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: i64=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>data.len: return -2
+		let word=data.tail(start).take(ends[i]-start)
+		if base_validate(s: word)!=as_u64(word.len): return -2
+		if i!=0: at=ses_driver_write(edit dst:,at:,s: sep)
+		at=ses_driver_write(edit dst:,at:,s: quote)
+		at=ses_driver_write(edit dst:,at:,s: word)
+		at=ses_driver_write(edit dst:,at:,s: quote)
+		start=ends[i]
+	return ses_driver_write(edit dst:,at:,s: suffix)
+
+pub fn ses_driver_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and base_validate(s: a)==as_u64(a.len) and a.eq_at(0,b)
+
+pub fn ses_driver_body_hint(present: bool, count: u32, method, url, issued_method, issued_url, body: Slice[u8]) -> bool:
+	return not present and count==1 and body.len!=0 and ses_driver_equal(a: method,b: issued_method) and ses_driver_equal(a: url,b: issued_url)
+
+// Reply ordinals are projected by the API owner. Consume non-HTTP hits
+// too, so that each new window starts at the previous table length.
+pub fn ses_driver_hits(observed: u32, http: Slice[u8], edit selected: Slice[u32]) -> i64:
+	if observed>http.len: return -2
+	var n: u32=0
+	for i in observed..<http.len:
+		if http[i]==0: continue
+		if n>=selected.len: return -1
+		selected[n]=i
+		n+=1
+	return as_i64(n)
+
+// Invalid body sequences use the length reported by the UTF-8 decoder.
+// The last non-whitespace scalar determines the trimmed display boundary.
+fn ses_driver_piece(s: Slice[u8], edit at: u64, prior: u64, edit dst: Slice[u8]) -> u64:
+	var end=prior
+	var p: u32=0
+	while p<s.len:
+		let next=base_scalar(s:,at: p)
+		let cp=as_u32(next)
+		if cp==0xffffffff:
+			let count=as_u32(next>>32)
+			if count==0: p=s.len
+			else: p+=count
+			if at+3<=as_u64(dst.len):
+				dst[as_u32(at)]=239
+				dst[as_u32(at+1)]=191
+				dst[as_u32(at+2)]=189
+			at+=3
+			end=at
+		else:
+			let finish=as_u32(next>>32)
+			for j in p..<finish:
+				if at<as_u64(dst.len): dst[as_u32(at)]=s[j]
+				at+=1
+			p=finish
+			if not base_whitespace(x: cp): end=at
+	return end
+
+pub fn ses_driver_http(method, url, body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: u64=0
+	var end: u64=0
+	end=ses_driver_piece(s: method,edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: b" ",edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: url,edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: b" ",edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: body,edit at:,prior: end,edit dst:)
+	if end>as_u64(dst.len): return -1
+	return as_i64(end)

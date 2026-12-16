@@ -3,31 +3,68 @@
 Experimental interface for the Exact3 pin in [PORTING.md](../PORTING.md).
 See [coverage.csv](coverage.csv) for implementation status. Shipping callers still use Rust.
 
-## Size limits and partial coverage
+## Native size contract
 
-**markdown/src/lib.rs is partial at rung 3.** K handles dispatch but
-the Rust host lends a single contiguous region and chooses the retry
-size. Each K slice has a u32 element count. The workspace can hold at
-most 4,294,967,295 words, including all intermediate and result bytes.
-The host can run out of memory earlier. An input field of 4 GiB or
-more cannot be passed. Exhausting these limits can panic in the adapter
-where the stock Rust implementation answers.
+Each input slice can hold up to 4,294,967,295 bytes. On native64,
+[dispatch](oracle/adapter/forward.rs) starts with the reusable u32
+workspace. A full parse reserves at least `4096 + 51*n + 16*L + A`
+words for n source bytes, L line feeds and A argument bytes. The
+segment operations use 13 in place of 51. A single u32 index cannot
+address even the initial reservation for a 90 MB paragraph.
 
-For a dense parse of n UTF-8 bytes with L line feeds and A argument
-bytes, K requests at least `4096 + 51*n + 16*L + A` words. This admits
-at most 84,214,964 bytes with no line feeds or 64,103,928 bytes of line
-feeds, before configuration and output. Dense segments use 13 in place
-of 51. These are bounds on the initial loan. Output expansion and
-configuration can reduce the usable size.
+When a retry would exceed 400 million words or the capacity refusal
+cannot supply a u32 minimum, the adapter switches to the
+[wide K parser](wide/mw.lsrk). This threshold only chooses a storage
+layout. K retains the complete parse, including lookahead across lines.
+Directory entries, indices, loop bounds, allocation counts and result
+offsets are u64. Each K slice still has a u32 count. Eight disjoint
+slices cover the common case. The [128-slice version](wide/mx.lsrk)
+addresses up to 549,755,813,760 words, allowing all 67 words per byte
+of the worst initial source reservation plus room for configuration,
+edits and output. Both use the same request tags and result layout.
 
-[stream.lsrk](stream.lsrk) handles unconfigured plain and plain-range
-requests above 16,384 bytes that need parsing. It keeps complete blocks
-or resolved parts of a multiline paragraph, reuses the parser columns
-and accumulates just the requested output. The dense bound applies to
-one window. A long unresolved block can still force a document-sized
-window, for example an unclosed fenced block. Configured plain, style,
-pieces, editing and selection still use document-wide tables. The
-successful large plain comparisons do not cover those cases.
+Supply fresh zero-filled u64 storage to each wide attempt. Full banks
+come first, followed by at most one shorter bank and empty slices.
+The first bank supplies the stride. Read absolute word i from bank
+`i / stride` at offset `i % stride`. A successful result can cross
+banks. The [host loan](oracle/adapter/wide.rs) uses a zeroed allocation
+so unused columns need no eager writes. Virtual storage can substantially
+exceed resident memory. These dense operations still need a 64-bit host
+with enough memory for the live columns, generated strings and result.
+The Wasm32 arm uses the original ABI within its address space.
+
+[stream.lsrk](stream.lsrk) continues to reuse windows for unconfigured
+plain and plain-range requests above 16,384 bytes when a safe cut is
+available. The full-document path also handles a window that cannot be
+released, including one long line and unmatched opening brackets.
+
+A Rust field can span many K slices. The [field functions](fields.lsrk)
+take UTF-8 pieces of up to 1 MiB. A command name is decided by its
+first piece because the longest name is ten bytes. K folds the argument
+into a tag and an optional heading level. The host attaches the original
+string for Link or Figure. For JSON, K emits both quotes and every
+escape. The host appends the returned bytes after any existing prefix.
+Video keeps five path bytes and a query/fragment flag between pieces.
+A reply's first piece already covers the complete K admission limit.
+
+For the other operations with oversized input, md_stage writes the
+source, argument and both configuration arrays into the loan. Each call
+returns a line-feed count. [mp_request](wide/mp.lsrk) reads these regions
+without a contiguous foreign slice. Source starts at word 128. Eight
+lookahead words separate it from the argument count, argument bytes,
+kind bytes and face bytes. The caller supplies all four byte lengths.
+K projects public UTF-16 endpoints to u32. For a non-ASCII table it
+also reports a carry so Rust can apply its active overflow policy.
+The whole-document plain path uses the end of the document independently
+of any explicit u32 range.
+
+The host still has a finite 128-bank workspace. If a dense request
+exhausts all those banks, the adapter returns an empty or default value
+through Reply::Refused. A failed host allocation can occur earlier.
+There is no equivalent size error in the stock API. The large wire tests
+exercise the real 4 GiB boundary. Dense document tests reach 256 MB,
+with the staged transport exercised separately at reduced bank widths.
+The panic for invalid replacement order matches stock Rust.
 
 ## Interface and ownership
 
@@ -50,15 +87,15 @@ jobs or references into an earlier request.
 | AtomForm {Scheme, Relative, Prefix}, AtomRole {Button, Link}, AtomKind | md_atoms owns ordered names, match strings, form and role codes |
 | AtomFace, Atoms, parse, is_empty, face, spoken | md_atoms reads kind and face JSON. Face lookup by source retains label, icon, title, color, backgroundColor, direction and ariaLabel. Zero kinds disables matching. Spoken mode substitutes accessible labels |
 | Atom | md_recognize owns source range, kind index, source, href and default or resolved label |
-| Provider {YouTube, X, Instagram, TikTok}, name, Embed, embed, video | md_embed owns provider name, id, original URL, frame and poster. md_video returns an extension predicate |
+| Provider {YouTube, X, Instagram, TikTok}, name, Embed, embed, video | md_embed owns provider name, id, original URL, frame and poster. md_video or md_path and md_suffix return an extension predicate |
 | Segment {Text, Image, Video, Embed, Table, Fence, Widget}, segments, segments_with_fences | md_segments owns text, caption, target, embed fields, cell rows, language or widget kind, body and closed flag. Split flag selects ordinary fences |
 | plain, plain_with, plain_range | md_plain owns the clipped text with substituted labels. md_plain_stream reuses K tables for unconfigured ranges |
 | Role {Ink, Code, Link, Marker, Quote}, Piece, AtomPiece, pieces, pieces_with, spoken | md_pieces owns text, scale, weight, italic, mono, strike, href, role, optional source range, indent, hang, optional atom metadata and spoken concatenation |
 | ReplyRun, reply_runs | md_reply owns optional inert text, strong and code rows |
 | Selection, selection | md_selection owns common formats, mixed bit, link and unavailable commands |
-| Command {Bold, Italic, Code, Strike, Link, Heading, Bullet, Ordered, Task, Quote, CodeBlock, Footnote, Figure, Indent, Outdent, ToggleTask, Newline} | md_command maps toolbar names to tags in declaration order. The request owns the argument |
+| Command {Bold, Italic, Code, Strike, Link, Heading, Bullet, Ordered, Task, Quote, CodeBlock, Footnote, Figure, Indent, Outdent, ToggleTask, Newline} | md_name and md_argument use md_command to map toolbar names to tags in declaration order. The request owns the argument |
 | Edit, edit, apply | md_edit owns sorted replacements, resulting selection and applied text |
-| wire module, style, styled, json_string, command, edit, selection, selection_with | md_wire emits exact JSON from those rows, md_json quotes data, md_command validates names and arguments |
+| wire module, style, styled, json_string, command, edit, selection, selection_with | md_wire emits exact JSON from those rows, md_json and md_json_part quote data, md_command validates names and arguments |
 
 All public collection fields are ordered values. No Rust collection or parser
 crosses the production interface. Rust under oracle is test scaffolding only.
@@ -73,7 +110,7 @@ wasm-ld. For macOS use an ld64.lld that reads the selected SDK stubs.
 The third auditor found LLD 21 incompatible with MacOSX27.2. Both
 linkers are LLD 22.1.8 on the lane host. The gate runs the full
 256 MB stock comparison in one process with the adapter. Allow ample
-memory for Rust's analysis tables (about 33 GB peak RSS in a local
+memory for both implementations (about 37 GB peak RSS in a local
 paired run).
 Supply a populated Cargo cache including the locked ibex3 git dependency.
 No network access is needed.
@@ -94,12 +131,18 @@ compiler and reference are outside their Git checkouts. Select Rust 1.100.1
 with RUSTUP_TOOLCHAIN. The gate records rustc --version and hashes LASER.
 
 Use `./check.sh build` for standalone K verification and native bindings.
-It needs no RUST_TREE and writes a separate build.json. The optional
+It needs no RUST_TREE and writes a separate build.json. It produces
+md.c and md.rs plus the native static libraries and bindings for mw
+and mx. Link all three for the public adapter. Regenerate the checked-in
+wide modules after a canonical parser change with
+`python3 oracle/widen.py --write`. The gate compares all three files with
+freshly specialized K and records a digest for each joined program.
+The optional
 `./check.sh bench` is a single paired video-suffix workload.
 
 [run.py](oracle/run.py) joins the checked-in K modules in dependency order.
 Omit oracle/replay when building a production-only unit. The vendored text
-helper matches base snapshot 006. Both modes check the vendored file
+helper matches base snapshot 007. Both modes check the vendored file
 against the published snapshot using ../base/refresh.py. The direct md_range and
 md_caret return the two UTF-16 endpoints packed high then low in u64.
 md_empty takes the kind count and returns the predicate as a u32.
@@ -149,26 +192,25 @@ signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
 Discard all work on an ABI trap. The Edit adapter maps out-of-order
 replacements (status 3) to a panic.
 
-The adapter starts with 4,096 to 12,288 words, except for an overlong
-reply which needs only three. K can return a text segment or a single
+The adapter starts with 4,096 to 12,288 words. K can return a text segment or a single
 unformatted paragraph using constant scratch. Plain text in the same
 subset needs three words plus the returned bytes. General parsing counts
 physical lines, reserves columns by operation and checks the size in u64
 before writing. The segment functions accept any usize limit. Distances
-in a K source slice fit u32, so larger limits saturate at u32::MAX.
+in one source slice fit u32. The staged entry uses the full usize limit.
 
 A slice can contain at most u32::MAX elements. The host must be able to
-lend storage for intermediates and output. A request exceeding a slice
-or exhausting the final word loan can still fail in the adapter. Wasm32
-also has a 32-bit address space. The K region owns no heap resources
-and can be reused after consuming the result.
+lend storage for intermediates and output. See the native size contract
+above for the retry and refusal rules. The original region can be reused
+after consuming the result. Clear a wide region before using it again.
 
 The non-JSON values use decimal fields terminated by a colon. Strings
 carry a byte count followed by exactly those bytes. A semicolon ends a
 variable group where needed. Piece scales and indents use f32 bits.
 Segment borrows are byte offset and length pairs, with empty slices
 normalized to zero. A source offset of 4294967295 introduces a decoded
-owned destination string. [forward.rs](oracle/adapter/forward.rs) gives
+owned destination string for one input slice. The staged version uses
+18446744073709551615 to avoid an actual byte offset. [forward.rs](oracle/adapter/forward.rs) gives
 the complete field order for conversion in both directions. Optional source
 and definition ranges use a single minus sign for absence. Any pair,
 including two zeros, indicates presence.
@@ -183,12 +225,37 @@ independent Rust answer. The audit checks the multiset of actual test
 literals including duplicates and requires a passing outcome for every
 batch. [research.md](research.md) describes what is lost by reducing a
 large input. The full Rust test bodies and the llp-terminal reader tests
-exercise the adapter separately.
+exercise the adapter separately. The native wide specializations run
+the committed corpus with small strides and a test spanning every bank.
+The adapter also compares six operations on 1, 16, 80 and 256 MB inputs.
+See [ceiling.rs](oracle/ceiling.rs) for the exact shapes and limits.
 
 Rust owns the public values and converts field layouts. K runs each
 operation, including provider name selection and face lookup. The adapter
 maps a K-returned index to the corresponding borrowed Rust face. No
 reference parser is linked into the integration overlay.
+
+[The adapter control](oracle/bypass.py) matches the declarations in the
+installed adapter to a list of expressions in declaration order. It runs
+each with a fresh trace, first checking the result against stock Rust.
+A second process changes the selected K request or its returned value.
+A working adapter must observe both the completed call and the change.
+
+Each public function then gets its own scratch build. Its original body
+runs and the function substitutes the typed result captured from stock
+for the measured fixture. Each build must still match the ordinary
+answers, then fail at that function's changed-result assertion. The gate
+also injects the stock JSON writer, five early exits and two partial
+shortcuts. The partial probes include unmarked text and replies at 2,048
+and 2,049 bytes. These controls test specific calls and input classes.
+They cannot rule out every possible input-specific shortcut.
+
+The [staging probe](oracle/staged.sh) reduces the slice limit and the
+chunk size in a separate copy. It checks source, argument and both
+configuration fields across banks. The carry test runs all four
+combinations of overflow checks and debug assertions. The [parity
+driver](oracle/parity.py) requires a complete JSON entry and a pass
+on all three arms for each expected test.
 
 The committed [fault corpus](oracle/vectors.bin.gz) is regenerated and
 compared after decompression. To reproduce the broader fault search use
@@ -197,15 +264,24 @@ implementation module.
 
 ```sh
 kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
+kmutate wide/mw.lsrk --root . --run 'python3 oracle/wide_check.py mw'
+kmutate wide/mx.lsrk --root . --run 'python3 oracle/wide_check.py mx'
+kmutate wide/mp.lsrk --root . --run 'python3 oracle/wide_check.py mx'
 ```
 
-The runner joins the source in the working copy, calls the Lean-checked
-Wasm build and compares the stored vectors and private guard tests.
+Each runner reads the working copy. The first checks Wasm with private
+guards. The other commands check native64 with disjoint banks. All use Lean
+and compare the stored vectors.
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
 [Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
 for entry, base and inline, and up to ten elsewhere.
 [Third sweep](oracle/mutation-counts-3.tsv) uses seed 6 and samples
 32 changes in stream, 12 in entry and up to six in each other file.
+[Fourth sweep](oracle/mutation-counts-4.tsv) covers the two wide
+implementations using native K. The reported timeout came from
+disabling LF advancement. Wide replay now guards that case explicitly.
+The [freeze sweep](oracle/mutation-counts-5.tsv) records the new field
+and staged functions and the updated block tests on compiler update 7.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains
@@ -218,9 +294,9 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 3,647 lines (3,625 under oracle
+The oracle and check harness occupy 4,563 lines (4,541 under oracle
 excluding adapter and data, plus 22 in check.sh). The adapter occupies
-826 lines including installation and integration scripts. The two root
+1,050 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the
 compressed corpus and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the

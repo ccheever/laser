@@ -1,16 +1,15 @@
-use crate::diagnostic::{refusal, INPUT, STATIC, URL_CONTINUITY};
 use crate::pages_bridge::{k, pack, text};
 use crate::plan::Plan;
 use exact_diag::Diagnostic;
 use exact_plan::{RenderPolicy, RoutesRow};
+use web_pages_k::records::ffi::web_records_diagnostic;
 
 pub(crate) fn valid_root(root: &str) -> bool {
     k::web_pages_valid_root(root.as_bytes()).unwrap()
 }
 
 pub(crate) fn literal_escape_redirect_row(pattern: &str, document: &str) -> serde_json::Value {
-    let escaped = text(|dst| k::web_pages_redirect(pattern.as_bytes(), dst));
-    serde_json::json!({"pattern":escaped,"document":document,"status":308,"redirect":pattern})
+    crate::pages_bridge::row(1, pattern, document, false)
 }
 
 pub(crate) fn parse_exact_paths(manifest: &serde_json::Value) -> Result<bool, Box<Diagnostic>> {
@@ -23,12 +22,7 @@ pub(crate) fn parse_exact_paths(manifest: &serde_json::Value) -> Result<bool, Bo
     {
         0 => Ok(false),
         1 => Ok(true),
-        -3 => Err(refusal(
-            INPUT,
-            "Unknown web_host capability",
-            "Set web_host to patterns or exact-path",
-        )
-        .into()),
+        -3 => Err(issue(0, "", "", "", 0).into()),
         _ => unreachable!(),
     }
 }
@@ -155,22 +149,20 @@ pub(crate) fn expand_route_documents(
     route: &RoutesRow,
 ) -> Result<Vec<(String, String)>, Box<Diagnostic>> {
     let pattern = plan.str(route.pattern);
-    let Some(values) = plan.route_static_pages(route) else {
+    let data = plan.bytes(route.pages_args);
+    let mut spans = vec![0; data.len().saturating_sub(5) / 5];
+    let n = k::web_pages_segments(plan.str(route.pages).as_bytes(), data, &mut spans).unwrap();
+    if n == -2 || n == 0 {
         return Ok(Vec::new());
-    };
-    let mut docs = Vec::with_capacity(values.len());
-    for value in values {
-        let path = crate::pages_bridge::path(plan.route_table(), plan.str(route.name), &value)
-            .map_err(|e| {
-                refusal(
-                    INPUT,
-                    format!(
-                        "Invalid static page segment {value:?} on route {pattern}: {}",
-                        e
-                    ),
-                    "Produce non-empty, non-dot URL segments in `pages=`",
-                )
-            })?;
+    }
+    let n = usize::try_from(n).unwrap();
+    let mut docs = Vec::with_capacity(n);
+    let table = route_bytes(plan.route_table())?;
+    for &span in &spans[..n] {
+        let start = span as u32 as usize;
+        let value = std::str::from_utf8(&data[start..start + (span >> 32) as usize]).unwrap();
+        let path = crate::pages_bridge::path(&table, plan.str(route.name), value)
+            .map_err(|e| issue(1, value, pattern, &e, 0))?;
         let url = crate::pages_bridge::canonical(&path);
         let file = text(|dst| k::web_static_pages_read(url.as_bytes(), dst));
         docs.push((url, file));
@@ -189,31 +181,17 @@ pub(crate) fn push_static_documents(
         docs.iter()
             .chain(&candidates)
             .map(|(_, file)| file.as_str()),
-    );
-    let mut ids = vec![0; ends.len() - 1];
-    let mut tmp = ids.clone();
-    let count = usize::try_from(
-        k::web_pages_push(
-            &bytes,
-            &ends,
-            docs.len().try_into().unwrap(),
-            &mut ids,
-            &mut tmp,
-        )
-        .unwrap(),
     )
-    .unwrap();
+    .map_err(transport)?;
+    let count =
+        usize::try_from(k::web_pages_push(&bytes, &ends, docs.len().try_into().unwrap()).unwrap())
+            .unwrap();
     for (i, (url, file)) in candidates.into_iter().enumerate() {
         if i == count {
-            return Err(refusal(
-                INPUT,
-                format!("Route {url} repeats an output"),
-                "Give each route a unique path",
-            )
-            .into());
+            return Err(issue(2, &url, "", "", 0).into());
         }
         if let Some(rows) = rows.as_deref_mut() {
-            rows.push(serde_json::json!({"url":url,"document":file}));
+            rows.push(crate::pages_bridge::row(0, &url, &file, false));
         }
         docs.push((url, file));
     }
@@ -233,11 +211,9 @@ pub(crate) fn enumerated_urls(plan: &Plan) -> Result<Vec<String>, Box<Diagnostic
                 .map(|(url, _)| url),
         );
     }
-    let (bytes, ends) = pack(urls.iter().map(String::as_str));
+    let (bytes, ends) = pack(urls.iter().map(String::as_str)).map_err(transport)?;
     let mut ids = vec![0; urls.len()];
-    let mut tmp = ids.clone();
-    let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids, &mut tmp).unwrap())
-        .unwrap();
+    let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap()).unwrap();
     Ok(ids[..n]
         .iter()
         .map(|&i| std::mem::take(&mut urls[i as usize]))
@@ -252,7 +228,7 @@ pub(crate) fn check_url_continuity(
     let literal = plan
         .routes
         .iter()
-        .filter(|r| !r.notfound && !plan.str(r.pattern).contains(':'));
+        .filter(|r| k::web_pages_literal(r.notfound, plan.str(r.pattern).as_bytes()).unwrap());
     let old: Vec<_> = previous
         .iter()
         .map(|u| crate::pages_bridge::canonical(u))
@@ -272,7 +248,8 @@ pub(crate) fn check_url_continuity(
             .chain(&literals)
             .chain(&patterns)
             .map(String::as_str),
-    );
+    )
+    .map_err(transport)?;
     let mut lost = vec![0; old.len()];
     let n = k::web_pages_continuity(
         &bytes,
@@ -287,31 +264,63 @@ pub(crate) fn check_url_continuity(
     }
     assert!(n > 0);
     let first = &old[lost[0] as usize];
-    let list = if n == 1 {
-        format!("`{first}`")
-    } else {
-        format!("`{first}` (and {} more)", n - 1)
-    };
     let target = literal
         .into_iter()
         .next()
         .map(|r| plan.str(r.name))
         .unwrap_or("home");
-    Err(refusal(
-        URL_CONTINUITY,
-        format!("Previously published static URL {list} was removed without a redirect"),
-        format!(
-            "Restore the removed entry or declare `redirect \"{first}\" -> {target}` in `routes`"
-        ),
-    )
-    .into())
+    Err(issue(3, first, target, "", n as u32).into())
 }
 
 pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> Box<Diagnostic> {
-    refusal(
-        STATIC,
-        text(|dst| k::web_pages_external(pattern.as_bytes(), message.as_bytes(), dst)),
-        fix,
-    )
-    .into()
+    issue(4, pattern, message, fix, 0).into()
+}
+
+// Pass neutral fields, including absence vs an empty domain, to K.
+// The K route owner consumes the resulting table through route_run.
+fn transport(error: String) -> Box<Diagnostic> {
+    issue(4, "", &error, "Use a segmented page table", 0).into()
+}
+
+fn route_bytes(table: &exact_route::Table) -> Result<Vec<u8>, Box<Diagnostic>> {
+    let mut strings = Vec::new();
+    let mut rows = Vec::new();
+    for r in &table.routes {
+        strings.extend([r.name.as_str(), r.pattern.as_str()]);
+        strings.extend(r.allowed_values.iter().flatten().map(String::as_str));
+        rows.extend([
+            r.parent.map_or(u64::MAX, |p| p as u64),
+            r.tab as u64,
+            r.notfound as u64,
+            r.allowed_values
+                .as_ref()
+                .map_or(u64::MAX, |v| v.len() as u64),
+        ]);
+    }
+    let (bytes, ends) = pack(strings.into_iter()).map_err(transport)?;
+    Ok(text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes())
+}
+
+fn issue(reason: u32, a: &str, b: &str, detail: &str, count: u32) -> Diagnostic {
+    let mut catalog = [u32::MAX];
+    let mut part = |fix| {
+        text(|dst| {
+            k::web_pages_issue(
+                reason,
+                a.as_bytes(),
+                b.as_bytes(),
+                detail.as_bytes(),
+                count,
+                fix,
+                &mut catalog,
+                dst,
+            )
+        })
+    };
+    let msg = part(false);
+    let fix = part(true);
+    let raw = crate::pages_records::bytes(|dst| {
+        web_records_diagnostic(catalog[0], msg.as_bytes(), fix.as_bytes(), dst)
+    });
+    crate::pages_records::unpack(&raw)
 }

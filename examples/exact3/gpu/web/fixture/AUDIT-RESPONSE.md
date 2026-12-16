@@ -1,5 +1,61 @@
 # GPU web fixture audit response
 
+## Round 3 (AUDIT.md)
+
+All numbers below come from the check run on compiler 3214567e
+(Update 7) on 2026-12-15 and are copied from evidence.json. The
+same check had passed on 91ed8193 (Update 5) with one Lean site fewer
+approved.
+
+### G-new1: the one-byte-short refusal
+
+test_wf_one_short in oracle/private.lsrk lends 63 bytes to a case
+frame that needs 64. It requires the needed size back with the first
+byte untouched, then the exact size must write the frame. The audit's mutant (`dst.len` to `dst.len+1`) is
+now the last row of oracle/mutations.tsv. The three-arm check refuses
+it with one failing test.
+
+### G-new2: vendored base
+
+vendor/base/codec.lsrk now equals snapshot 006. check.sh compares
+every vendored base file with every snapshot and fails unless each one
+matches 006. vendor/device/*.lsrk equals the copy in gpu/painter, which
+predates the current gpu/device files. No device file comes from
+base/, so 006 does not cover them. Updating them is a separate port
+and this round leaves them as they are.
+
+### Bypasses and counts
+
+run.py now replaces the K calls for scene, scene_at, case and wf_file
+in turn with fixed answers. The integrated run must fail each time
+(bypass_rejected lists all four). The client case count is read from
+the client's output and must be above zero.
+
+### Generated inputs
+
+The crate has no parser entry point. wf_scene, wf_scene_at and wf_case
+take integers and wf_file takes a file number. The profile client
+covers the slot boundaries in debug and release. The R11 million-input
+rule therefore has nothing to apply to here.
+
+### Mutations
+
+kmutate seed 17 with 150 mutants on frame.lsrk and every candidate
+(69) in replies.lsrk: 2 and 10 survivors. All are recorded in
+mutation-survivors.tsv. Two survivors at replies.lsrk lines 27 and 28
+looked like changed comparisons. Rerunning them by hand showed they
+mutate the failure return value. The comparison mutants are refused.
+
+### Results on 3214567e
+
+25 K tests (20 Rust vectors, 5 private) pass in native-o3,
+native-asan-ubsan and pilot. 25 pass in wasm32. Lean: 434 approved
+and 292 residual obligations. 16 seeded mutations are refused. 11
+debug and 11 release profile cases match Rust, 2 files are byte
+identical and 12 client cases pass. Through the adapter
+exact-gpu-web-fixture passes 2 tests, and exact-gpu-wgpu passes 104
+with 2 ignored on this host's adapter. src/lib.rs moves to rung 3.
+
 ## F1 — GPU availability
 
 The frame library row is now rung 2. The audit host reported

@@ -1,0 +1,230 @@
+names	numeric_identifier	forma_vdigit(s[0])	false
+names	segment_separator	s: b"."	s: b"-"
+names	local_theme	b"--astryx-theme-"	b"--astryx-other-"
+names	chart_namespace	b"chart-"	b"chArt-"
+names	sidebar_namespace	b"sidebar-"	b"sideBar-"
+names	package_report	b"reported"	b"refused"
+astryx	token_split	rest: s.tail(5),split: true	rest: s.tail(5),split: false
+astryx	surface_map	b"surface"	b"outside"
+astryx	duration_limit	b"-min"	b"-mid"
+astryx	combine_style	n=dash	n=rest.len
+astryx	inset_ring	b"ring"	b"halo"
+astryx	focus_style	no Forma kind: a line style	no Forma kind: a style
+tailwind	decimal_step	var digits=true	var digits=false
+tailwind	subkey_split	s.eq_at(i,b"--")	s.eq_at(i,b"__")
+tailwind	spacing_default	rest: b"base"	rest: b"zero"
+tailwind	weight_key	b"--font-weight-"	b"--font-weightx"
+tailwind	text_shadow_key	b"--text-shadow-"	b"--text-shadowx"
+tailwind	inset_key	b"--inset-shadow-"	b"--inset-shadowx"
+tailwind	leading_key	b"--leading-"	b"--leadingx"
+tailwind	type_key	b"--font-size-"	b"--font-sizex"
+tailwind	layout_refusal	breakpoint is layout	breakpoint is sizing
+tailwind	animation_refusal	no Forma kind: an animation	no Forma kind: animation
+tailwind	own_default	Tailwind's own default	Tailwind default
+tailwind	fallback_key	b"unnamed"	b"unknown"
+package	root_object	s.read_u32_le(4)!=3	s.read_u32_le(4)!=4
+package	resolved_light	key: b"light"	key: b"night"
+package	resolved_dark	key: b"dark"	key: b"dusk"
+package	local_values	key: b"local"	key: b"other"
+package	source_label	b"forma-import-source"	b"forma-source"
+package	stringify_both	if forma_equal(a: v,b: w):	if false:
+package	local_json_type	s.read_u32_le(at)==6	s.read_u32_le(at)==8
+package	bounds_message	line: 1,name:	line: 2,name:
+palette	local_source	b"localTokens"	b"local"
+palette	refuse_variable	s.eq_at(i,b"var(")	s.eq_at(i,b"val(")
+palette	local_reason	not a colour Forma folds	not a colour
+palette	pair_reason	not a colour Forma reads on both sides	missing side
+palette	colour_equality	else if forma_xeq(s:,a: row+32,b: row+36)	else if false
+palette	collision_token	first:,pos: r,token: false	first:,pos: r,token: true
+styles	style_size	b"-size"	b"-wide"
+styles	style_weight	b"-weight"	b"-weightx"
+styles	style_leading	b"-leading"	b"-lead"
+styles	style_pair	if not forma_tequal(	if false and not forma_tequal(
+styles	size_required	a text style with no size	a missing size
+styles	style_parts	a text style's part Forma's type token does not name	unknown type part
+styles	leading_slash	s: b"/"	s: b":"
+carry	query_colour	dst[i]=1	dst[i]=0
+carry	query_local	dst[i]=2	dst[i]=0
+carry	query_bare	dst[i]=3	dst[i]=0
+carry	previous_source	b"light | dark"	b"light and dark"
+carry	folded_refusal	b" Forma folds: "	b" folded: "
+carry	carried_total	mapped+=count	mapped+=count+1
+offers	offer_role	key: b"background",role: b"-exact-background"	key: b"background",role: b"-exact-other"
+offers	offer_label	role: b"-exact-label"	role: b"-exact-name"
+offers	offer_card	role: b"-exact-secondary-background"	role: b"-exact-card"
+offers	offer_separator	role: b"-exact-separator"	role: b"-exact-line"
+offers	primary_binding	key: b"primary"	key: b"second"
+offers	accent_binding	key: b"accent"	key: b"tint"
+offers	surface_binding	key: b"surface.body"	key: b"surface.main"
+offers	skip_typed	if s.read_u32_le(mapped+24)!=0	if false
+offers	preserve_dial	if dial!=0:	if false:
+offers	exact_offer	if count==0 and	if false and
+offers	remove_when	p=forma_write(edit dst:,pos: p,v: 2)	p=forma_write(edit dst:,pos: p,v: 1)
+role	mapped_variation	field: mapped+28)!=0: return true	field: mapped+28)!=0: return false
+role	existing_variation	if m==0: return true	if m==0: return false
+role	owned_axis	b"theme"	b"other"
+role	hidden_role	a role has one value	a role is single
+role	added_axis	this import adds values to	this import extends
+role	variation_seed	if word==0 and not forma_twidened	if word==0 and forma_twidened
+length	zero_literal	if forma_tnumeric(s:,zero: true)	if false
+length	calc_literal	b"calc("	b"clac("
+length	px_unit	b"px"	b"pt"
+length	em_unit	b"em"	b"ex"
+length	rem_unit	b"rem"	b"rex"
+length	percent_unit	s[s.len-1]==37	s[s.len-1]==38
+through	font_type	b"--font-"	b"--face-"
+through	shadow_type	b"--shadow-"	b"--shade--"
+through	length_chain	if forma_tlength(value:): return 1	if forma_tlength(value:): return 2
+through	depth_limit	if depth==256:	if depth==255:
+through	alias_cycle	b: key): return fallback	b: key): return 0
+through	last_declaration	last: true	last: false
+variant	variant_scan	b"@custom-variant"	b"@custom-varianx"
+variant	dark_tag	word: b"dark"	word: b"lite"
+variant	variant_open	open==123	open==91
+variant	recognized_default	if forma_tknown(s: tmp.take(n)): return 0	if false: return 0
+variant	variant_name	if a+4<s.len and forma_name_rest(s[a+4])	if a+4<s.len and not forma_name_rest(s[a+4])
+targets	target_root	b":root"	b":main"
+targets	target_dark_attribute	b"[data-theme=dark]"	b"[data-theme=lite]"
+targets	target_class	b".theme-"	b".other-"
+targets	target_default	b"default"	b"primary"
+targets	target_quoted	b"[data-theme="	b"[data-other="
+targets	target_identifier	is no axis value	cannot be an axis
+targets	target_side	a selector list of both the root and its dark side	mixed sides
+targets	target_none	not a theme block	no theme block
+reset	exact_reset	return forma_equal(a: s,b: reset)	return false
+reset	wildcard_reset	if forma_equal(a: reset,b: b"--*"): return true	if forma_equal(a: reset,b: b"--*"): return false
+reset	keep_font	b"--font-size"	b"--font-zoom"
+reset	keep_text	b"--text-shadow"	b"--text-shade-"
+reset	keep_grid	b"--grid-row-start"	b"--grid-row-stop-"
+reset	keep_inset	b"--inset-ring"	b"--inset-edge"
+axis	tuple_limit	tuples>as_u64(FORMA_TUPLES)	tuples>=as_u64(FORMA_TUPLES)
+axis	tuple_reason	b"forma-import-tuples"	b"forma-tuples"
+axis	tuple_default	b: b"default"	b: b"initial"
+axis	design_axis	b: b"theme"	b: b"other"
+axis	repeated_axis	if field==0: field=row+16	if true: field=row+16
+axis	axis_capacity	if size>=count/2	if size>count/2
+css	selector_refusal	a selector list too long to read	selector list is too long
+css	dark_inherits	if dark or side==2	if dark and side==2
+css	implicit_hsl	b"hsl("	b"rgb("
+css	implicit_quoted	literal: true	literal: false
+context	default_option	mask=mask|1	mask=mask|2
+context	inline_option	mask=mask|2	mask=mask|1
+context	nested_theme	tag: 4	tag: 1
+context	enclosing_layer	b"@layer"	b"@other"
+context	variant_dark	b"@variantdark"	b"@variantlite"
+context	media_dark	b"@media(prefers-color-scheme:dark)"	b"@media(prefers-color-scheme:lite)"
+context	deep_message	b"not read: "	b"unread: "
+context	conditional_message	which no theme block is	which has no theme
+fates	kind_mixed	return 5	return 4
+fates	unresolved_key	if fate==6 or old==7: return 7	if fate==6 or old==7: return 6
+fates	first_source	mapped+=1	mapped+=2
+fates	source_count	tab[a+3]+=1	tab[a+3]+=2
+fates	surrogate	if id==0: return 0	if id==0: return 1
+fates	source_order	v: tab[a+3]	v: tab[a+3]+1
+reasons	no_length	b"length"	b"size"
+reasons	mixed_kind	another block's value is no	another block lacks
+reasons	bare_empty	b"an empty value"	b"empty"
+reasons	alias_deep	an alias chain longer than 256	an alias chain longer than 255
+reasons	alias_target	is no colour where this block reads it	is not a colour
+reasons	cascade_override	declared again later for the same block	declared again for this block
+reasons	implicit_override	declared again later for the same theme block	declared again for a theme
+reasons	aux_colour	not a theme key: read only	only read
+reasons	initial_value	b"initial"	b"INITIAL"
+selection	default_pair	var a=light	var a=dark
+selection	theme_dark	if d!=0: b=d	if false: b=d
+selection	no_value	b"no value"	b"empty"
+selection	scheme_mismatch	differs between light and dark	differs by scheme
+selection	selected_count	if field!=0: n+=1	if field!=0: n+=2
+selection	selected_group	work[a+2]+=1	work[a+2]+=2
+drafts	base_equal	if forma_xeq(s:,a: item+4,b: base+4)	if false
+drafts	when_count	count+=1	count+=2
+drafts	typed_name	v: i+1	v: i+2
+drafts	group_refusal	pos: p,fold: false	pos: p,fold: true
+radius	small_radius	b"- 4px"	b"- 5px"
+radius	medium_radius	b"- 2px"	b"- 1px"
+radius	large_radius	b"lg"	b"xl"
+radius	extra_radius	b"+ 4px"	b"+ 5px"
+radius	derived_css	b"var(--radius)"	b"var(--size)"
+radius	existing_radius	if forma_equal(a:	if false and forma_equal(a:
+review	derived_label	b"(derived)"	b"(generated)"
+review	derived_reason	derived from --radius	derived from --size
+review	keep_total	pos: 4,v: count)	pos: 4,v: count+1)
+review	mapped_items	mapped+=size	mapped+=size+1
+account	count_subtract	colours+other-moved	colours+other
+account	exclude_derived	b"(derived)"	b"generated"
+account	reported_count	reported+=1	reported+=2
+queues	reset_label	b": initial`"	b": reset`"
+queues	queue_capacity	if p+2>tab.len	if p+2>=tab.len
+queues	stale_slot	if at==0: return pos	if at==0: return forma_write(edit dst:,pos:,v: 0)
+queues	reset_queue	if q==0 or forma_tkept	if q==0 or false and forma_tkept
+slots	default_value	a default, and the key has a value already	a default without a key
+slots	later_declaration	declared again later in the theme	declared again before the theme
+slots	reset_reason	a reset: what it names before it is not imported	a reset
+slots	winning_entry	if at!=0: p=forma_write(edit dst:,pos: p,v: at-1)	if at!=0: p=forma_write(edit dst:,pos: p,v: at)
+slots	exact_flags	if (flags&1)!=0	if (flags&2)!=0
+shadow	inline_read	work[a+3]=1	work[a+3]=2
+shadow	dependent_read	work[reader+3]=2	work[reader+3]=1
+shadow	defers_dark	work[a+4]=1	work[a+4]=0
+shadow	named_colour	b"colour"	b"unknown"
+shadow	absent_key	if live==0: return 0	if live==0: return 1
+cascade	named_root	if work[a+4]!=0: return 1	if work[a+4]!=0: return 3
+cascade	dark_entry	if (flags&4)!=0: return 2	if (flags&4)!=0: return 1
+cascade	unnamed_key	b"unnamed"	b"unknown"
+cascade	inline_redefinition	its utilities read its value	its utilities expand it
+cascade	typed_redefinition	if tag==8: op=2	if tag==8: op=1
+cascade	namespace_refusal	a namespace reset outside	a reset outside
+cascade	sheet_order	s.read_u32_le(row+16)<at	s.read_u32_le(row+16)>at
+cascade	shadowing	which no token can follow	which is not followed
+owners	value_redefined	if redefined!=0: return FORMA_SHORT	if redefined!=0: return 0
+owners	mapped_substitute	if c!=0 and forma_twfind	if false and c!=0 and forma_twfind
+owners	colour_conflict	if forma_twfind(s:,key: token,tab:,field: 16)!=0	if false
+owners	first_held	field: f),last: false	field: f),last: true
+owners	base_lookup	key: stem,tab:,field: 4)==0	key: stem,tab:,field: 4)!=0
+exclusions	missing_base	which the theme does not declare	which is missing
+exclusions	owned_base	its token is	its value is
+exclusions	typed_colour	its name is a colour's	its name is taken
+exclusions	typed_shadow	which follows an	which reads an
+exclusions	redefined_group	which its utilities follow	which its readers use
+requests	leading_entry	b"line-height"	b"leading"
+requests	weight_entry	b"font-weight"	b"weight"
+requests	untyped_part	if not style: return 0	if not style: return 3
+requests	extraneous_part	token holds no	token lacks
+requests	type_request	if style: cmd=2	if style: cmd=1
+requests	primary_index	v: head-1	v: head
+compose	type_width	1+forma_count(s:,field: component+8)	2+forma_count(s:,field: component+8)
+compose	weight_layout	s: b" "	s: b"."
+compose	leading_layout	s: b"/"	s: b";"
+compose	combined_error	if line!=0 and s.read_u32_le(line+4)!=0	if false
+compose	type_source	v: i+1	v: i+2
+memo	maximum_size	n>FORMA_THEME_LONG	n>=FORMA_THEME_LONG
+memo	spend_limit	total>as_u64(FORMA_THEME_WRITTEN)	total>=as_u64(FORMA_THEME_WRITTEN)
+memo	sticky_limit	memo[0]=FORMA_THEME_WRITTEN+1	memo[0]=0
+memo	absent_variable	makes no token of another kind	makes no token
+memo	indirect_redefinition	is redefined in	is set in
+memo	pending_limit	let room=FORMA_THEME_LONG+1	let room=FORMA_THEME_LONG+0
+expand	depth_sixteen	if depth==16:	if depth==15:
+expand	leading_expression	if c==40 or forma_white(c)	if forma_white(c)
+expand	leading_space	if c==40 or forma_white(c)	if c==40
+expand	written_chain	past 16"	past 17"
+expand	expand_work	if memo.len<71 or	if memo.len<72 or
+expand	substitution_tag	take(size-4),tag: 1	take(size-4),tag: 0
+compose	type_join_limit	if s.read_u32_le(head)==2 and forma_twpast(size)	if false
+memo	cache_depth	return 71+16*(id-1)+depth	return 71+16*(id-1)+0
+memo	error_cache	if at==FORMA_SHORT: return at	if true: return at
+settlement	source_prefix	return forma_origins_span(s:)	return 0
+settlement	source_directory	if at==0: return false	if at!=0: return false
+settlement	origin_directory_root	let root=forma_write(edit dst: pkt,pos: 84,v: book.start)	let root=forma_write(edit dst: pkt,pos: 84,v: 0)
+settlement	source_why	mask[i]=as_u8(flag)	mask[i]=0
+settlement	source_substitution	let b=forma_write(edit dst:,pos: a,v: 1)	let b=forma_write(edit dst:,pos: a,v: 0)
+settlement	source_kept	kept+=1	kept+=2
+settlement	source_capacity	n>(tab.len-3)/7	n>=(tab.len-3)/7
+sheet	sheet_short	if p==0: return FORMA_SHORT	if p==1: return FORMA_SHORT
+sheet	sheet_account	v: book.source	v: book.first
+sheet	sheet_first	pos:,v: book.first	pos:,v: book.source
+literal	literal_step	dst[0]!=2	dst[0]!=1
+literal	legacy_fallback	phase: 2,raw:	phase: 3,raw:
+replies	bare_order	index: 0)	index: 1)
+replies	bare_success	if ok!=total:	if ok==total:
+replies	bare_count	v: ok)	v: ok+1)
+pack_axis	axis_limit	dst.len<13	dst.len<=13
+pack_axis	axis_data	p+=4+n	p+=5+n

@@ -37,7 +37,7 @@ for i in 0..<count:
 
 The loop alone passes. The smallest version I have confirmed to fail
 is the second replay in scratch/target/sources-check before extracting
-the header and stage loops. I kept its input as scratch/failed_wasm.lsrk.
+the header and stage loops. The earlier scratch input was named failed_wasm.lsrk.
 From the lane root the reproducer is
 `cd scratch && "$LASER" build failed_wasm.lsrk --target=wasm32 --release --lean`
 with the same export list as oracle/check.py. The log with the original
@@ -88,10 +88,77 @@ The diagnostics included these calls.
 The missing definitions are in vendor/num/writer.lsrk, digits.lsrk
 and text.lsrk alongside the aggregate's existing numerical modules.
 The parent manifest and parent coverage table belong to the lead.
-See NOTES.md for the requested changes. These issues are outside the
-eight assigned files.
+The affected calls came from outside the eight assigned files.
 
 Appending the three unchanged vendor modules in scratch before record
 imports fixed the aggregate build. Lean approved 9,395 of 15,986 sites.
 The existing cl_native_typed_prop_schema loop invariant in transforms
-kept its runtime check. The parent still needs the import change.
+kept its runtime check. The lead has since added those
+imports and removed the duplicate coverage rows. I reran the aggregate
+verification with 283 files on 91ed8193. It passed with 15,376 of
+24,667 sites certified. That resolved the numeric dependency.
+
+## Independent audits
+
+The private snapshot mismatch and weak early-return controls were
+group defects and are addressed here. The earlier reviewer reported
+an Apple linker failure with release LLVM bitcode. The check now
+uses Cargo release LTO disabled, the configuration that reviewer
+verified on macOS. This lane reran Linux x86-64 only. No compiler
+or integration blocker remains for the eight assigned files.
+
+## Friction with a fixed four-case Wasm test
+
+Compiler 91ed8193 accepted the three-arm suite in 8993107a2 and
+rejected the same test as an exported Wasm function. This test
+exercises the image scheme conflict check in module_sources.rs.
+The smallest confirmed failing context is the module admission test in
+the joined Wasm suite. The diagnostic points to this loop.
+
+~~~lsrk
+for i in 0..<4:
+  rows[12]=144+((i&1)<<1)
+  rows[25]=144+(i&2)
+  let status=cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())
+  if i==3:
+    if status!=1 or result[0]!=0 or result[1]!=1: return false
+  else if status!=0 or result[0]!=2: return false
+~~~
+
+~~~text
+error: wasm32 Lean certify gate failed (2984/4393 sites Lean-certified)
+wasm.test_cl_sources_audit_module_sources (function 294), declared on K line 7286: Lean cutpoint check failed. Function not proved. See the loop on K line 7310.
+wasm unexpected status 1
+~~~
+
+Reproduce with the full check at 8993107a2. The original temporary source was named
+failure-006.lsrk. The previous scratch files have since been cleared. I wanted to keep the four-iteration form
+with a diagnostic naming the unproved obligation. Spelling out the four
+calls passed the Wasm gate and all 101 Node tests. The production library
+and adapter are unchanged by this test edit.
+
+## Parent join on e8e8008207
+
+There is no blocker in the eight sources files. A separate attempt to
+assemble the lead's full contract/lower program stopped before K
+verification. Run this from sources to reproduce the first failure.
+
+```sh
+PYTHONPATH=../oracle python3 -B -c 'from groups import assemble; assemble()'
+```
+
+```text
+ValueError: unreviewed vendor difference: .../controls/vendor/color/common.lsrk versus .../vendor/color/common.lsrk
+```
+
+After adding six matching alias records in a disposable copy, the join
+reported a second error.
+
+```text
+ValueError: .../design/retained.lsrk: duplicate cl_design_publish from .../shared/design.lsrk
+```
+
+Qualifying the private helper in that copy allowed assembly, record
+import and `laser verify combined.lsrk --lean` to pass on 3214567e.
+Lean certified 30,392 of 47,514 sites. The [lead notes](NOTES.md)
+list the precise edits. These changes are outside the group assignment.

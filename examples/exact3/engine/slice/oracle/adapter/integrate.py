@@ -129,6 +129,66 @@ def negative(cargo, report, name, *args, expected=None):
         reason = "differs from stock trace"
     report.setdefault("skipped_k", {})[name] = reason
 
+def body(source, name):
+    start = re.search(r"(?m)^( *)pub fn "+name+r"(?:<[^>]*>)?\(", source)
+    pos = source.index("{", start.end()) + 1
+    return source[pos:source.index("\n"+start[1]+"}", pos)]
+
+
+def controls(code, original, entries):
+    """Second build only. Select one original body at a time."""
+    for name, (site, changed) in entries.items():
+        assert code.count(site) == 1, (name, site)
+        condition = 'std::env::var("LANE_CORRUPT").as_deref()==Ok("'+name+'")'
+        code = code.replace(site, changed.replace("FAULT", condition).replace("RESULT", site))
+        start = code.index("{", code.index("fn "+name+("<" if name.startswith("run_") else "("))) + 1
+        hook = 'if std::env::var("LANE_STOCK").as_deref()==Ok("'+name+'"){'
+        hook += 'std::fs::write(std::env::var_os("LANE_MARK").unwrap(), b"stock").unwrap();'
+        hook += 'return (|| {'+body(original, name)+'})();}\n'
+        code = code[:start]+hook+code[start:]
+    return code
+
+
+def sensitivity(cargo, report, dest, name, args, expected=None):
+    """A corrupt K answer must change the outcome. A Rust bypass must fail this gate."""
+    marker = dest / ("stock-" + name)
+    marker.unlink(missing_ok=True)
+    env = dict(os.environ, LANE_CORRUPT=name, LANE_MARK=str(marker))
+    for bypass in (False, True):
+        if bypass:
+            env["LANE_STOCK"] = name
+        p = cargo(*args, env=env, check=False)
+        if p.returncode:
+            assert "panicked at" in p.stdout+p.stderr and "could not compile" not in p.stderr, p.stderr[-1800:]
+        affected = bool(p.returncode) or (expected is not None and p.stdout != expected)
+        assert affected != bypass and marker.exists() == bypass, (name, bypass, p.stderr[-1200:])
+    report.setdefault("stock_bypasses_refused", []).append(name)
+
+
+def stock_controls(cargo, report, dest, target, original, code, expected):
+    # Share only the result types with the Rust driver in the control build.
+    stock = original[original.index("use exact_engine_api"):original.index("pub struct Outcome")]
+    stock += "use super::{Outcome,Report};\n"+original[original.index("pub fn run<"):]
+    code += "\n#[allow(dead_code)] mod stock {\n"+stock+"\n}\n"
+    original = original.replace("run_steps(engine, app, true, (Construction::Source, \"interim\"))",
+                                "stock::run_presented(engine,app)").replace(
+        "run_steps(engine, app, true, (Construction::Delivered, \"interim\"))","stock::run_delivered(engine,app)")
+    changes = {
+        "wrong": ("if n == 0 {", "if index==0 && FAULT {return None} RESULT"),
+        "failures": ("if n == -1 {", "if index!=0 && FAULT {return None} RESULT"),
+        "run_delivered": ("k::slice_admit(s.construction.map_or(0,mode),mode(context.0)).unwrap()",
+                          "{let v=RESULT; v && !(present && context.0==Construction::Delivered && FAULT)}"),
+        "run_presented": ("let request=|id:u32|", "if present && context.0==Construction::Source && FAULT && fields!=0 {return Err(String::from(\"plan fault\"))} RESULT"),
+    }
+    assert set(changes)==set(report["skipped_k"])
+    (target/"src/lib.rs").write_text(controls(code,original,changes))
+    for name in changes:
+        if name.startswith("run_"):
+            sensitivity(cargo,report,dest,name,("test","-p","exact-engine-worker","--lib","--","slice::","--test-threads=1"))
+        else:
+            sensitivity(cargo,report,dest,name,("run","-q","-p","exact-engine-slice","--example","lane_slice"),expected)
+
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     orig=tree/crate
     target=workspace/crate
@@ -144,7 +204,7 @@ def integrate(cargo,workspace,tree,crate,dest,report):
         (target/"src/lib.rs").write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=slice");println!("cargo:rerun-if-changed='+str(dest/'libslice.a')+'");}')
         for pkg in ["exact-engine-slice","exact-engine-worker"]:
-            p=cargo("test","-p",pkg,"--no-fail-fast",check=False)
+            p=cargo("test","-p",pkg,"--no-fail-fast","--","--test-threads=1",check=False)
             (dest/(pkg+".log")).write_text(p.stdout+p.stderr)
             if p.returncode: raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
@@ -160,6 +220,7 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             negative(cargo,report,name,"test","-p","exact-engine-worker","--lib","--","slice::")
         for name in ["wrong","failures"]:
             negative(cargo,report,name,"run","-q","-p","exact-engine-slice","--example","lane_slice",expected=expected)
+        stock_controls(cargo,report,dest,target,(orig/"src/lib.rs").read_text(),code,expected)
     finally:
         shutil.copyfile(orig/"src/lib.rs",target/"src/lib.rs")
         (target/"build.rs").unlink(missing_ok=True)

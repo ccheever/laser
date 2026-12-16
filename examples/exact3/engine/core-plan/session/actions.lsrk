@@ -16,23 +16,52 @@ const CP_ACTION_DERIVE: u32=3
 // An unsupported body returns 12 without publishing any candidate.
 fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8], args: Slice[u64], edit msg: Slice[u64], mode: u32, edit intents: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	var unused: FixedArray[u8,1]=fixed_new()
+	return cp_session_evaluate(edit roots:, code:, tags:, args:, edit msg:, mode:, edit intents:, edit output: unused.as_mut_slice())
+
+const CP_ACTION_VALUES: u32=4
+
+fn cp_session_return_value(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if bytes.len>dst.len: return 6
+	for i in 0..<bytes.len: dst[i]=bytes[i]
+	return cp_session_tags(edit value: dst.take_mut(bytes.len), output: true)
+
+// The value path runs the same lowered steps and declaration checks.
+// On a missing input it returns the first unresolved read. Replay starts
+// at step zero with the extended loan. The caller publishes no stores
+// until it receives a final count and the entire byte prefix.
+fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8], args: Slice[u64], edit msg: Slice[u64], mode: u32, edit intents: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let action=msg[0]
 	let preflight=cp_session_preflight(action:, total: msg[1], expected: msg[2], actual: msg[3])
 	if preflight==11:
 		msg[0]=msg[2]
 		msg[1]=msg[3]
 	if preflight!=0: return preflight
-	if action>0xffffffff or msg[3]>as_u64(args.len): return 8
+	if action>0xffffffff or msg[3]>0xffffffff: return 8
+	let values=mode==CP_ACTION_VALUES
+	var limit=roots.len
+	var cursor: u32=0
+	var offset: u32=0
+	var used: u32=0
+	if values:
+		if msg[4]>0xffffffff or msg[5]>as_u64(args.len): return 8
+		limit=as_u32(msg[4])
+		cursor=as_u32(msg[5])
+		if (args.len-cursor)%2!=0: return 8
+	else if msg[3]>as_u64(args.len): return 8
 	let count=as_u32(msg[3])
-	if tags.len!=0:
+	if not values and tags.len!=0:
 		if mode!=CP_ACTION_INTENTS or tags.len<roots.len or tags.len-roots.len!=count: return 8
-	for i in 0..<count:
-		if not cp_session_finite(args[i]):
-			msg[0]=as_u64(i)
-			return 10
+	if not values and not cp_session_arguments(args:, count:, edit msg:): return 10
 	// Every admitted instruction advances, including forward jumps. At
 	// most one new number (9 bytes) per step plus the six initial bytes.
+	// Larger values may exhaust this workspace and request a fallback.
 	var steps: FixedArray[u64,512]=fixed_new()
+	// Record each loan's first heap byte. Identical bytes can belong
+	// to distinct rows, so compare offsets and never search by value.
+	var sources: FixedArray[u32,256]=fixed_new()
 	let lowered=ce_lower(s: code, edit steps: steps.as_mut_slice())
 	if as_u32(lowered>>32)==CE_SPACE: return 6
 	if lowered>256: return 8
@@ -41,7 +70,7 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 	var frame=ce_frame(n: as_u32(lowered), limit: 256, depth: 0)
 	var writer=ce_writer(2310)
 	if ce_init(edit h: heap.as_mut_slice(), edit w: writer, edit mem: mem.as_mut_slice(), edit f: frame, locals: b"")!=0: return 6
-	if mode!=CP_ACTION_DERIVE:
+	if mode!=CP_ACTION_DERIVE and not values:
 		let status=cp_session_stage(edit roots:, action: true, edit msg:)
 		if status!=0: return status
 	// Evaluation records all write PCs, even if settlement later refuses
@@ -69,6 +98,11 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 				msg[0]=result
 				return 0
 			if frame.sp!=0: return 12
+			if values:
+				if cursor!=args.len or offset!=tags.len: return 8
+				msg[0]=as_u64(written)
+				msg[1]=as_u64(used)
+				return 0
 			if mode==CP_ACTION_INTENTS:
 				msg[0]=as_u64(written)
 				return 0
@@ -78,15 +112,51 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 			if mode==CP_ACTION_STAGE: return 0
 			return cp_session_publish(edit roots:, report: false, edit msg:)
 		if mode==CP_ACTION_DERIVE and (op==34 or op==9): return 12
-		if op==34:
-			if frame.sp==0 or arg>=as_u64(roots.len): return 8
-			let declared=cp_session_declares(slots: args.tail(count), id: arg)
-			if not declared:
-				msg[0]=as_u64(pc)
-				msg[1]=arg
-				return 13
+		let command=op==35 and values
+		if command or op==34:
+			if command:
+				// Look up the command table bound only along the taken path.
+				// Commands consume a suffix of the stack in argument order.
+				let name=arg>>16
+				let request=0x2300000000|name
+				if cursor==args.len:
+					msg[0]=request
+					msg[1]=frame.pc
+					return 15
+				if args[cursor]!=request or name>=args[cursor+1]: return 8
+				cursor+=2
+				let count_args=as_u32(arg)&65535
+				if count_args>frame.sp: return 8
+				let pack=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: count_args, t: 14)
+				if pack==CE_WORDS or pack==CE_SPACE: return 6
+				if pack!=0: return 12
+			else:
+				if frame.sp==0 or arg>=as_u64(limit): return 8
+				var declared=false
+				if values: declared=cp_session_declares(slots: args.take(as_u32(msg[5])), id: arg)
+				else: declared=cp_session_declares(slots: args.tail(count), id: arg)
+				if not declared:
+					msg[0]=as_u64(pc)
+					msg[1]=arg
+					return 13
 			frame.sp-=1
 			let at=mem[frame.sp]
+			if values:
+				let end=ce_end(s: heap.as_slice().take(writer.pos), at:)
+				if end==CE_BAD: return 8
+				let size=end-at
+				if size>output.len-used or written>=intents.len/3: return 6
+				if cp_session_return_value(bytes: heap.as_slice().tail(at).take(size), edit dst: output.tail_mut(used))!=0: return 8
+				if 6+written<msg.len:
+					let replies=(cursor-as_u32(msg[5]))/2
+					msg[6+written]=cp_session_origin(sources: sources.as_slice().take(replies), at:)
+				used+=size
+				intents[3*written]=arg
+				if command: intents[3*written]=0x8000000000000000|arg
+				intents[3*written+1]=as_u64(used)
+				intents[3*written+2]=(action<<32)|frame.pc
+				written+=1
+				continue
 			var tag: u8=0
 			if tags.len>0: tag=tags[as_u32(arg)]
 			if tag>1 or heap[at]!=tag: return 12
@@ -107,7 +177,42 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 			roots[id]=slot
 			continue
 		var err: u32=0
-		if op==6 or op==9:
+		if values and op==33:
+			err=cp_session_call(edit frame:, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, id: as_u32(head)>>8, n: as_u32(arg))
+		else if values and op==13:
+			// The lowered operand is a plan type id. Record construction
+			// takes its field count, independently of the borrowed bytes.
+			let key=(as_u64(op)<<32)|arg
+			if cursor==args.len:
+				msg[0]=key
+				msg[1]=frame.pc
+				return 15
+			if args[cursor]!=key or args[cursor+1]>0xffffffff: return 8
+			let width=as_u32(args[cursor+1])
+			cursor+=2
+			err=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: width, t: 13)
+		else if values and (op==2 or op==6 or op==9):
+			if op==6 and arg>=as_u64(limit): return 8
+			if op==9 and arg>=as_u64(count): return 8
+			let key=(as_u64(op)<<32)|arg
+			if cursor==args.len:
+				msg[0]=key
+				msg[1]=as_u64(pc)
+				return 15
+			if args[cursor]!=key or args[cursor+1]>as_u64(tags.len): return 8
+			let end=as_u32(args[cursor+1])
+			if end<=offset: return 8
+			let start=writer.pos
+			sources[(cursor-as_u32(msg[5]))/2]=start
+			let size=end-offset
+			if not ce_put(edit dst: heap.as_mut_slice(), edit w: writer, s: tags.tail(offset).take(size)): return 6
+			if cp_session_retag(edit value: heap.as_mut_slice().tail_mut(start).take_mut(size))!=0: return 8
+			if not ce_valid_value(s: heap.as_slice().tail(start).take(size)): return 8
+			if op==2 and heap[start]!=2: return 8
+			cursor+=2
+			offset=end
+			err=ce_push(edit f: frame, edit mem: mem.as_mut_slice(), p: start)
+		else if op==6 or op==9:
 			var value: u64=0
 			if op==6:
 				if arg>=as_u64(roots.len): return 8
@@ -131,7 +236,8 @@ fn cp_session_execute(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8],
 			if op>=37 and op<=39:
 				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg: arg)
 			else:
-				if op>1 and (op<15 or op>27) and op!=29 and op!=30 and op!=36: return 12
+				let extra=values and ((op>=3 and op<=5) or op==12 or op==14 or op==28 or op==31 or op==32)
+				if not extra and op>1 and (op<15 or op>27) and op!=29 and op!=30 and op!=36: return 12
 				err=ce_expression(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg:)
 		if err==CE_WORDS or err==CE_SPACE: return 6
 		if err!=0: return 12
@@ -163,3 +269,31 @@ pub fn cp_session_scalars(code, tags: Slice[u8], initial, args: Slice[u64], edit
 	let status=cp_session_roots(edit roots:, initial:)
 	if status!=0: return status
 	return cp_session_execute(edit roots:, code:, tags:, args:, edit msg:, mode: CP_ACTION_INTENTS, edit intents:)
+
+// msg = action, action count, arity, arguments, slots, write count.
+// rows contains declared destinations and pairs of opcode/id and end
+// offset into the canonical input or a type width or string table length.
+// Each effect is destination, output end and PC. A command has bit 63
+// set on its packed name id and arity. Its payload is a canonical list.
+pub fn cp_session_values(code, loans: Slice[u8], rows: Slice[u64], edit msg: Slice[u64], edit stores: Slice[u64], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if msg.len<6: return 8
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	return cp_session_evaluate(edit roots:, code:, tags: loans, args: rows, edit msg:, mode: CP_ACTION_VALUES, edit intents: stores, edit output:)
+
+fn cp_session_arguments(args: Slice[u64], count: u32, edit msg: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		if not cp_session_finite(args[i]):
+			msg[0]=as_u64(i)
+			return false
+	return true
+
+// Zero is a computed result. Read indices include width requests.
+// The evaluator reserves offsets zero through five before the body.
+fn cp_session_origin(sources: Slice[u32], at: u32) -> u64:
+	facets no_gc, fuel
+	if at<6: return 0
+	for i in 0..<sources.len:
+		if sources[i]==at: return as_u64(i)+1
+	return 0

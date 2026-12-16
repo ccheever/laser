@@ -53,11 +53,14 @@ try:
     report.update(artifacts_command=shlex.join(artifacts.command),rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
                   provider_sha256=hashlib.sha256((work/'fe_design.lsrk').read_bytes()).hexdigest(),controls=controls,design_sweep=generated,provider_build=shlex.join(provider).replace(os.environ['LASER'],'$LASER'),
                   provider_log=build_log[:450].replace(str(os.environ['LASER_CACHE_DIR']),'$CACHE'),suites=integrated)
-    if integrated and (work/'stock.log').exists():
-        def statuses(label):
-            log=(work/(label+'.log')).read_text(errors='replace')
-            return collections.Counter(re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',log,re.M))
-        report['same_named_statuses_as_stock']=statuses('stock')==statuses('combined')
+    report.update(failed_steps=[],baseline_failures=[])
+    if integrated:
+        for label,before in [('combined_forms','stock_forms'),('combined','stock')]:
+            data=(work/(before+'.log')).read_text(errors='replace')
+            base=suites.summary(data)
+            base['exit']=101 if base['failed_targets'] else 0
+            suites.check_suite(report,label,integrated[label],suites.compare_logs(before,label),base)
+        report['same_named_statuses_as_stock']=integrated['combined']['comparison']['named_status_multisets_equal']
     failures=[]
     for name in names:
         dest=work/'trace.log'
@@ -74,10 +77,22 @@ try:
         summary['tests']+=1
         summary['observed']+=int(bool(log))
         summary['passed']+=int(name not in failures)
+    for suite,counts in report['summary'].items():
+        cases=[v['calls'] for k,v in report['cases'].items() if k.startswith(suite+'::')]
+        counts['shared_calls']={symbol:sum(symbol in case for case in cases)
+            for symbol in sorted({sym for case in cases for sym in case if sym.startswith('cli_fe_')})}
+        if not counts['shared_calls']:report['failed_steps'].append(suite+' used no shared adapter')
     print(report['summary'])
+    if integrated:
+        expected=collections.Counter({k:v for k,v in suites.statuses('stock_forms').items() if k[0] in names})
+        observed=collections.Counter((name,'FAILED' if name in failures else 'ok') for name in names)
+        report['isolated_comparison']=suites.comparison(expected,observed)
+        if not report['isolated_comparison']['named_status_multisets_equal']:report['failed_steps'].append('isolated cases differ')
+        elif failures:report['baseline_failures'].append('isolated cases')
+    elif failures:report['failed_steps'].extend(failures)
+    if not any(x['observed'] for x in report['summary'].values()):report['failed_steps'].append('no K calls')
     (here/'trace.json').write_text(json.dumps(report,indent=2)+'\n')
-    assert not failures,failures
-    assert any(x['observed'] for x in report['summary'].values())
-    if any(s['exit'] for s in integrated.values()):raise SystemExit(1)
+    print('baseline failures',report['baseline_failures'],'discrepancies',report['failed_steps'])
+    raise SystemExit(suites.exit_code(report))
 finally:
     for binding,original in bindings.items():binding.write_text(original)

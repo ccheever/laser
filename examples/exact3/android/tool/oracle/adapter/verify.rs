@@ -4,13 +4,34 @@ pub(crate) fn directory_in_range(
     max: usize,
 ) -> Option<(usize, usize, usize)> {
     let mut row = [0; 3];
-    crate::ffi::at_directory(bytes, min.try_into().ok()?, max.try_into().ok()?, &mut row)
-        .unwrap()
+    let low = min.try_into().ok()?;
+    let high = u32::try_from(max).unwrap_or(u32::MAX);
+    if bytes.len() > u32::MAX as usize {
+        let end = bytes.len() - 22;
+        return crate::ffi::at_footer(&bytes[end..], end as u64, low, high, &mut row)
+            .ok()?
+            .then_some((end, row[1] as usize, row[2] as usize));
+    }
+    crate::ffi::at_directory(bytes, low, high, &mut row)
+        .ok()?
         .then_some((row[0] as usize, row[1] as usize, row[2] as usize))
 }
 pub(crate) fn signature(bytes: &[u8], directory: usize) -> Option<usize> {
-    let n = crate::ffi::at_signature(bytes, directory.try_into().ok()?).unwrap();
-    std::num::NonZeroU32::new(n).map(|v| v.get() as usize)
+    if let Ok(at) = u32::try_from(directory) {
+        let n = crate::ffi::at_signature(bytes.get(..directory)?, at).ok()?;
+        return std::num::NonZeroU32::new(n).map(|v| v.get() as usize);
+    }
+    // A directory at 2^32 or beyond: K reads the footer, then the head at the
+    // start it computed.
+    let footer = bytes.get(directory - 24..directory)?;
+    let len = crate::ffi::at_signature_footer(footer, directory as u64).ok()?;
+    if len == 0 {
+        return None;
+    }
+    let start = directory - len as usize;
+    crate::ffi::at_signature_head(bytes.get(start..start + 8)?, len)
+        .ok()?
+        .then_some(len as usize)
 }
 pub(crate) fn entry<'a>(
     bytes: &'a [u8],
@@ -18,16 +39,32 @@ pub(crate) fn entry<'a>(
     central: &'a [u8],
 ) -> Option<(Entry<'a>, usize)> {
     let mut row = [0; 6];
-    if !crate::ffi::at_entry(bytes, payload_end.try_into().ok()?, central, &mut row).unwrap() {
-        return None;
-    }
+    let bytes = bytes.get(..payload_end)?;
+    let central = &central[..central.len().min(u32::MAX as usize)];
+    let data = if let Ok(limit) = u32::try_from(payload_end) {
+        if !crate::ffi::at_entry(bytes, limit, central, &mut row).ok()? {
+            return None;
+        }
+        bytes
+    } else {
+        // A payload end at 2^32 or beyond: K takes the bytes from the entry's
+        // offset (a ZIP32 word) and their full count, and needs only the
+        // header, name and extra field inside the loan.
+        let pos = usize::try_from(crate::ffi::at_entry_offset(central).ok()?).ok()?;
+        let local = bytes.get(pos..)?;
+        let window = &local[..local.len().min(u32::MAX as usize)];
+        if !crate::ffi::at_entry_local(window, local.len() as u64, central, &mut row).ok()? {
+            return None;
+        }
+        local
+    };
     let [name, method, uncompressed_len, start, size, next] = row.map(|x| x as usize);
     Some((
         Entry {
             name: std::str::from_utf8(&central[46..46 + name]).unwrap(),
             method: method as u16,
             uncompressed_len,
-            data: &bytes[start..start + size],
+            data: &data[start..start + size],
         },
         next,
     ))
@@ -46,17 +83,36 @@ pub(crate) fn elf(bytes: &[u8]) -> Result<()> {
 fn measure(bytes: &[u8], product: Product, delivery: bool) -> Result<Sizes> {
     let mut sizes = [0; 7];
     let mut error = [0; 2];
-    let code = crate::ffi::at_measure(
-        bytes,
-        matches!(product, Product::Hello),
-        delivery,
-        &mut sizes,
-        &mut error,
-    )
-    .unwrap();
+    let hello = matches!(product, Product::Hello);
+    let (code, names) = if bytes.len() > u32::MAX as usize {
+        match directory_in_range(bytes, 3, 6) {
+            None => (1, bytes),
+            Some((end, start, count)) => {
+                let table = &bytes[start..end];
+                (
+                    crate::ffi::at_measure_parts(
+                        &bytes[..start],
+                        table,
+                        count as u32,
+                        hello,
+                        delivery,
+                        &mut sizes,
+                        &mut error,
+                    )
+                    .unwrap(),
+                    table,
+                )
+            }
+        }
+    } else {
+        (
+            crate::ffi::at_measure(bytes, hello, delivery, &mut sizes, &mut error).unwrap(),
+            bytes,
+        )
+    };
     let [apk, library, dex, resources, plan, signature, zip_overhead] = sizes;
     let name =
-        || std::str::from_utf8(&bytes[error[0] as usize..(error[0] + error[1]) as usize]).unwrap();
+        || std::str::from_utf8(&names[error[0] as usize..(error[0] + error[1]) as usize]).unwrap();
     match code {
         0 => Ok(Sizes {
             apk,
@@ -85,14 +141,19 @@ fn measure(bytes: &[u8], product: Product, delivery: bool) -> Result<Sizes> {
 }
 
 pub(crate) fn attribute<'a>(tree: &'a str, element: &str, name: &str) -> Option<Vec<&'a str>> {
-    let mut spans = vec![0; tree.len() + 1];
-    let n = crate::ffi::at_attribute(
-        tree.as_bytes(),
-        element.as_bytes(),
-        name.as_bytes(),
-        &mut spans,
-    )
-    .unwrap();
+    // Every value line is at least 50 bytes long. Start small and grow on
+    // K's capacity refusal (-2) up to the u32 slice limit, so text just
+    // under 2^32 bytes needs no 2^32-entry buffer.
+    let mut spans = vec![0; 16];
+    let n = loop {
+        let n = crate::ffi::at_attribute(tree.as_bytes(), element.as_bytes(), name.as_bytes(), &mut spans)
+            .unwrap();
+        let next = (spans.len() * 2).min(u32::MAX as usize);
+        if n != -2 || next == spans.len() {
+            break n;
+        }
+        spans.resize(next, 0);
+    };
     if n < 0 {
         return None;
     }
@@ -118,10 +179,10 @@ pub(crate) fn launchable(
         target,
     )
     .unwrap();
-    launch_error(status,package,min,target,activity)
+    launch_error(status, package, min, target, activity)
 }
 
-fn launch_error(status:u32,package:&str,min:u32,target:u32,activity:&str)->Result<()> {
+fn launch_error(status: u32, package: &str, min: u32, target: u32, activity: &str) -> Result<()> {
     let (name, value) = match status {
         0 => return Ok(()),
         1 => ("package", package.to_string()),
@@ -179,7 +240,7 @@ pub(crate) fn native_extraction(tree: &str) -> Result<()> {
 }
 
 pub(crate) fn half(bytes: &[u8], at: usize) -> u16 {
-    crate::ffi::at_read_half(bytes, at.try_into().unwrap())
+    crate::ffi::at_read_half(&bytes[at..at + 2], 0)
         .unwrap()
         .try_into()
         .unwrap()

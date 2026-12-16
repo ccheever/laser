@@ -2,8 +2,8 @@
 import hashlib
 from pathlib import Path
 
-# SHA-256 from examples/exact3/base/snapshot/006/INDEX.md.
-version = '006'
+# SHA-256 from examples/exact3/base/snapshot/007/INDEX.md.
+version = '007'
 directory = Path('vendor/base') / version
 expected = {
     'fields.lsrk': '05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581',
@@ -29,6 +29,6 @@ def verify():
             raise ValueError(f'{path} differs from published base snapshot {version}')
         if latest and contents != (latest/path.name).read_bytes():
             raise ValueError(f'{path} needs refresh from {latest}')
-        print(f'{path} matches base snapshot {version}')
+        print(f'{path} matches base snapshot {latest.name if latest else version}')
         hashes[path.name] = digest
     return dict(snapshot=version, sha256=hashes)

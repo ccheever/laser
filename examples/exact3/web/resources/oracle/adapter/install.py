@@ -18,8 +18,12 @@ def prepare():
     src=web/'src'
     original=rust/'web/src'
     shutil.copy(here/'resource_heading.rs',src)
+    shutil.copy(here/'closure.rs',src/'resource_closure.rs')
+    shutil.copy(here.parents[2]/'shared/adapter/plan_view.rs',src)
+    shutil.copy(original/'resource_heading.rs',src/'resource_original.rs')
+    shutil.copy(here/'seams.rs',src/'resource_seams.rs')
     lib=(original/'lib.rs').read_text()
-    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\n')
+    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nmod plan_view;\nmod resource_closure;\n#[cfg(test)] mod resource_original;\n#[cfg(test)] mod resource_seams;\n')
     build=(rust/'web/build.rs').read_text()
     (web/'build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_RESOURCES"));
@@ -78,22 +82,58 @@ def prepare():
     import views
     body=views.install(body,patch)
     import decisions
-    body=decisions.install(body,patch)
+    body=views.order(decisions.install(body,patch),patch)
+    import fragments
+    body=fragments.install(body,(original/'resource.rs').read_text())
     (src/'resource.rs').write_text(body+'\n'+(here/'resource.rs').read_text()+'\n'+(here/'live.rs').read_text())
     subprocess.run(['rustfmt','--edition','2021','--config','skip_children=true',src/'resource.rs'],check=True)
     subprocess.run(['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','resources_abi',
                     '-L','native='+str(work),'-l','static=resources',work/'webresources.rs','-o',work/'libresources_abi.rlib'],check=True)
 
-if __name__=='__main__':
+def integrate():
     prepare()
     results={}
-    for package in ['exact-static-web','exact-web-routes-check']:
-        command=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
-        log=work/(package+'.log')
+    fixture_env={}
+    for name in ('LATE_RESOURCE','RESOURCE_REUSE'):
+        target=work/name
+        target.mkdir(exist_ok=True)
+        fixture_env['EXACT_'+name+'_DIR']=str(target)
+        fixture_env['EXACT_'+name+'_ORIGIN']='http://127.0.0.1:8080'
+    def suite(label,package,*args):
+        command=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
+        print(' '.join(command),flush=True)
+        log=work/(label+'.log')
+        trace=work/(label+'.calls')
+        trace.write_text('')
         with log.open('w') as out:
-            p=subprocess.run(command,cwd=tree,env=dict(os.environ,WEB_RESOURCES=str(work),RUST_TEST_THREADS='2'),
+            p=subprocess.run(command,cwd=tree,env=dict(os.environ,WEB_RESOURCES=str(work),RUST_TEST_THREADS='2',RESOURCE_TRACE=str(trace),**fixture_env),
                              stdout=out,stderr=subprocess.STDOUT)
-        totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',log.read_text(),re.M)
-        results[package]=dict(exit=p.returncode,counts=[sum(map(int,x)) for x in zip(*totals)],command=command)
+        data=log.read_text()
+        totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data,re.M)
+        results[label]=dict(exit=p.returncode,counts=[sum(map(int,x)) for x in zip(*totals)],command=command)
+        results[label]['compiler_pin']=os.environ['K_PIN']
+        if label in ('focused','fixtures'):
+            names=set(re.findall(r'^test (.+?) \.\.\. (?:ok|FAILED)$',data,re.M))
+            called=set(trace.read_text().splitlines())
+            results[label]['observed']=sorted(names & called)
+            results[label]['unobserved']=sorted(names - called)
+        if p.returncode:
+            print(data[-2400:],flush=True)
+            results[label]['tail']=data[-3000:].replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.path.expanduser('~'),'$HOME')
         P('integration.json').write_text(json.dumps(results,indent=2)+'\n')
-    assert all(not r['exit'] and r['counts'] for r in results.values())
+        return 'could not compile' not in data
+    package='exact-static-web'
+    if not suite('seams',package,'--lib','--','web_resource_seams'):
+        raise SystemExit('fix resource seam compilation')
+    if not suite('focused',package,'--lib','--','--include-ignored','resource::resource_tests::'):
+        raise SystemExit('fix adapter before continuing')
+    suite('fixtures',package,'--test','bar','--test','feed','--test','source_state','--test','resource_reuse','--','--include-ignored')
+    suite('exact-web-routes-check','exact-web-routes-check')
+    suite(package,package)
+    import sys
+    sys.path.insert(0,str(here.parent))
+    from failures import collect
+    collect(results)
+    assert all(not r['exit'] and r['counts'] and r['counts'][0] for r in results.values())
+
+if __name__=='__main__': integrate()

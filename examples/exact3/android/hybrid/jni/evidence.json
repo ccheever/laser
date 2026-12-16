@@ -1,0 +1,211 @@
+{
+  "adapter": {
+    "passed": 55,
+    "failed": 0,
+    "ignored": 3,
+    "bypass_refused": [
+      "ah_jni_string",
+      "ah_jni_decimal",
+      "ah_jni_select",
+      "ah_jni_aborted",
+      "ah_jni_window_intent",
+      "ah_jni_string@2",
+      "ah_jni_select@1",
+      "ah_jni_select@2",
+      "ah_jni_select@3",
+      "ah_jni_select@4",
+      "ah_jni_select@5",
+      "ah_jni_select@6",
+      "ah_jni_select@7"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "jni/dispatch.lsrk": {
+        "tried": 48,
+        "refused": 48,
+        "equivalent": 0
+      },
+      "jni/strings.lsrk": {
+        "tried": 42,
+        "refused": 42,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "n>dst.len or ids.len>(dst.len-n)/8",
+      "n>dst.len or ids.len>=(dst.len-n)/8"
+    ],
+    [
+      "v:as_u32(total&0xffffffff)",
+      "v:as_u32(total&0xfffffffe)"
+    ],
+    [
+      "as_u32(ids[i]>>32)",
+      "as_u32(ids[i]>>33)"
+    ],
+    [
+      "if target: dst[7]=2",
+      "if not target: dst[7]=2"
+    ],
+    [
+      "if flag: dst[5]=49",
+      "if flag: dst[5]=50"
+    ],
+    [
+      "let name=b\"close\"",
+      "let name=b\"cl0se\""
+    ],
+    [
+      "if a>=0x8000000000000000: return 0",
+      "if a>0x8000000000000000: return 0"
+    ],
+    [
+      "if op==3: return a|(b<<1)",
+      "if op==3: return a|(b<<2)"
+    ],
+    [
+      "f64_from_bits(a)>f64_from_bits(b)",
+      "f64_from_bits(a)>=f64_from_bits(b)"
+    ],
+    [
+      "or b!=0: return 29",
+      "or b!=0: return 28"
+    ],
+    [
+      "if b!=4: return 0",
+      "if b!=5: return 0"
+    ],
+    [
+      "if c==0xffffffff: return -1",
+      "if c==0xffffffff: return -2"
+    ],
+    [
+      "if c==0: dst[n]=32",
+      "if c==0: dst[n]=63"
+    ],
+    [
+      "else if c<128: dst[n]",
+      "else if c<=128: dst[n]"
+    ],
+    [
+      "else if c<65536:",
+      "else if c<=65536:"
+    ],
+    [
+      "if dst.len-n<4: return -2",
+      "if dst.len-n<=4: return -2"
+    ],
+    [
+      "v:55296+(body>>10)",
+      "v:55296+(body>>11)"
+    ],
+    [
+      "v:56320+(body&1023)",
+      "v:56320+(body&511)"
+    ],
+    [
+      "while x>=10:",
+      "while x>10:"
+    ],
+    [
+      "if n>dst.len: return 0",
+      "if n>=dst.len: return 0"
+    ]
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 56,
+    "failed": 0,
+    "ignored": 3,
+    "detail": {
+      "observed": 82,
+      "unique": 82
+    }
+  },
+  "native": {
+    "utf16": [
+      1000000,
+      656774,
+      343226
+    ],
+    "refusal": [
+      1000000,
+      656774,
+      343226
+    ],
+    "aborts": [
+      1000000
+    ],
+    "decimal": [
+      1000000
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "jni/dispatch.lsrk",
+    "jni/strings.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 106,
+      "residual": 59
+    },
+    "wasm32": {
+      "approved": 106,
+      "residual": 59
+    }
+  },
+  "replay": {
+    "vectors": 82,
+    "cases": {
+      "1": 7,
+      "11": 6,
+      "12": 7,
+      "13": 4,
+      "14": 6,
+      "15": 7,
+      "16": 7,
+      "17": 10,
+      "2": 7,
+      "3": 3,
+      "4": 12,
+      "5": 6
+    },
+    "tests": 6,
+    "arms": 3
+  },
+  "wasm": 82,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
+    "node $ROOT/oracle/group.js jni",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test fields_1246 --test deadlines --test jvm_regressions --test defect_ime_composition --test defect_rtl_bidi_composition",
+    "AH_SKIP=ah_jni_string exact_android ah_vm_strings",
+    "AH_SKIP=ah_jni_decimal exact_android ah_vm_numbers",
+    "AH_SKIP=ah_jni_select exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_aborted exact_android ah_vm_numbers",
+    "AH_SKIP=ah_jni_window_intent exact_android ah_vm_numbers",
+    "AH_SKIP=ah_jni_string@2 exact_android ah_vm_strings",
+    "AH_SKIP=ah_jni_select@1 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@2 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@3 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@4 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@5 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@6 exact_android ah_vm_policy",
+    "AH_SKIP=ah_jni_select@7 exact_android ah_vm_policy",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

@@ -20,6 +20,21 @@ def paths(group):
              if line.strip() and not line.lstrip().startswith("#")]
     assert entries and len(entries)==len(set(entries)),group
     result=[]
+    if group=="broad":
+        result.append(Path("shared/proxy.lsrk"))
+        result.append(Path("shared/slots.lsrk"))
+        result.extend([Path("shared/tree_nodes.lsrk"),Path("shared/tree_hits.lsrk"),Path("shared/adjacent.lsrk"),Path("shared/overlaps.lsrk"),Path("shared/links.lsrk"),Path("shared/worklists.lsrk")])
+    if group in ("bodies","solver"):
+        result.append(Path("shared/body.lsrk"))
+    if group=="solver":
+        result.append(Path("shared/solver_bodies.lsrk"))
+        result.append(Path("shared/sweeps.lsrk"))
+    if group=="geometry":
+        result.append(Path("shared/scratch.lsrk"))
+        result.append(Path("shared/part.lsrk"))
+        result.append(Path("shared/patch.lsrk"))
+    if group=="terrain":
+        result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
         p=root/item
         assert p.resolve().is_relative_to(root.resolve()) and p.suffix==".lsrk",p
@@ -27,13 +42,26 @@ def paths(group):
     return result
 
 def library(extra="",groups=("rotation",)):
-    parts = [item for group in groups for item in paths(group)]
+    parts = list(dict.fromkeys(item for group in groups for item in paths(group)))
     if "convex" in groups:
         # The open source facet uses the same expansion as mesh sealing.
         parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
-    body = "\n".join(p.read_text() for p in parts)
+    # The single-file release join has no module boundary. Only its CPU/wasm
+    # entry points are exported. Arena loans must remain internal on Wasm.
+    def source(p):
+        code=p.read_text()
+        if p.parent==Path("shared"):
+            code=code.replace('from "proxy.lsrk" import P3ProxyRow, p3_proxy_create\n', "")
+            code=code.replace('from "body.lsrk" import P3BodyRow, p3_body_edit\n', "")
+            code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
+            code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
+        return code
+    body = "\n".join(source(p) for p in parts)
+    if "geometry" in groups:
+        from contact_arenas import contact_arenas
+        body+="\n"+contact_arenas(body,"terrain" in groups)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):
@@ -47,6 +75,9 @@ def library(extra="",groups=("rotation",)):
     while unseen := set().union(*(calls(deps[f]) for f in used)) - used:
         used.update(unseen)
     types = [schema()]
+    if "pc_contact_bias" in used:
+        zero,=re.findall(r"(?m)^const PC_IEEE_ZERO:.*$", (core/"math.lsrk").read_text())
+        types.append(zero)
     if any(f.startswith("gd_") for f in used):
         types.append((data/"types.lsrk").read_text())
         for filename in ("text.lsrk","shape.lsrk"):

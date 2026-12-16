@@ -1,0 +1,50 @@
+@export_abi
+pub fn ses_probe_paths(edit rows: Slice[SesSourcePath]) -> bool:
+	if rows.len<4: return false
+	var bytes: FixedArray[u8,12]=fixed_new()
+	var index=ses_index_new()
+	if ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 1,replace: false,key: b"a"): return false
+	if ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 0,replace: true,key: b"a"): return false
+	if ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice().take_mut(0),rank: 0,replace: false,key: b"a"): return false
+	if not ses_index_store(edit index:,edit rows: rows,edit bytes: bytes.as_mut_slice(),rank: 0,replace: false,key: b"a"): return false
+	if not ses_index_store(edit index:,edit rows: rows,edit bytes: bytes.as_mut_slice(),rank: 0,replace: false,key: b"/long"): return false
+	if not ses_index_store(edit index:,edit rows: rows,edit bytes: bytes.as_mut_slice(),rank: 1,replace: false,key: b"b"): return false
+	if not ses_index_store(edit index:,edit rows: rows,edit bytes: bytes.as_mut_slice(),rank: 0,replace: true,key: b"x"): return false
+	if not ses_index_store(edit index:,edit rows: rows,edit bytes: bytes.as_mut_slice(),rank: 1,replace: true,key: b"long"): return false
+	if not ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 3,replace: false,key: b""): return false
+	if rows[3].start!=6 or rows[3].size!=0: return false
+	if ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 3,replace: false,key: b"a"): return false
+	if ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 1,replace: true,key: b"abcdefghijk"): return false
+	if index.count!=4 or index.used!=6 or not bytes.as_slice().eq_at(0,b"xlonga"): return false
+	return true
+
+@export_abi
+pub fn ses_probe_rank(rows: Slice[SesSourcePath]) -> bool:
+	if rows.len<4: return false
+	let i=SesSourceIndex(count: 4,used: 6)
+	if ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"")!=4: return false
+	if ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"x")!=1: return false
+	if ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"long")!=2: return false
+	if ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"./a")!=0: return false
+	return ses_index_find(index: i,rows:,bytes: b"xlonga",key: b"a/.")==3
+
+pub fn test_ses_index_components() -> bool:
+	if ses_component(path: b"/a//./bc",cursor: 0)!=1: return false
+	if ses_component(path: b"/a//./bc",cursor: 2)!=((as_u64(6)<<32)|8): return false
+	if not ses_index_same(left: b"/a//b/.",right: b"//a/./b"): return false
+	if not ses_index_same(left: b"./",right: b"."): return false
+	if not ses_index_same(left: b"",right: b""): return false
+	if ses_index_same(left: b"./a",right: b"a"): return false
+	if ses_index_same(left: b"a/../b",right: b"b"): return false
+	if ses_index_same(left: b"a",right: b"a/b"): return false
+	return not ses_index_same(left: b"/a",right: b"a")
+
+@export_abi
+pub fn ses_probe_equal(a, b: Slice[u8]) -> bool:
+	return ses_index_same(left: a,right: b)
+
+@export_abi
+pub fn ses_probe_index_contract(edit rows: Slice[SesSourcePath], used: u32) -> bool:
+	var index=SesSourceIndex(count: 0,used: used)
+	var bytes: FixedArray[u8,1]=fixed_new()
+	return ses_index_store(edit index:,edit rows:,edit bytes: bytes.as_mut_slice(),rank: 1,replace: false,key: b"a")

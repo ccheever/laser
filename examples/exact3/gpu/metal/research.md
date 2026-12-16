@@ -493,3 +493,285 @@ All 53 skip controls failed at their expected assertions. The 36 assigned
 test files compared byte for byte with the original files in the integrated
 workspace. The adapter build reports unused Rust constants and an unused
 mutable binding where K took over the corresponding decisions.
+
+## Shared resource directory and memory walk
+
+The live and staged tables use linear probing, full pair equality and tombstones.
+K selects growth before a loan reaches three quarters occupancy. It repacks
+without doubling when removals have left enough space. The retained native
+objects move at K-selected positions. The slot order can differ from Rust's
+HashMap iteration. The exposed memory projection is additive and compares
+all eight totals. No public operation promises that private order.
+
+The unmodified Metal Map alias and FxHasher supply old values, lengths and
+initial probe positions in shared/map.tsv. A separate integrated differential
+test forces rebuild and reuse over 4,096 operations. The memory oracle has
+40 complete report transcripts. The shared tests further split bucket and
+flight receipts into individual items, empty inner collections and repeated
+SDK reads. Rust performs no subtotal or size arithmetic on the live path.
+These replays run on optimized native, ASan/UBSan, Pilot and wasm32.
+
+At compiler 335a4d45 the first combined check passed 24 modules, 132
+archive exports, 54 shared tests on native and wasm32, 247 Metal tests
+and 60 painter tests. All 62 bypass controls failed as required, including
+the isolated final-result substitution. The first broad sweep left 13
+directory and eight accounting faults. Initial hash slots, wraparound,
+adjacent live slots, malformed loans and invalid sources raised the
+standalone suite to 56. The repeat refused 116/116 directory and 127/130
+accounting mutations. The three equivalents in mutation-survivors.tsv
+change no reachable total or request. Run shared/check.sh or set FOCUS
+to directory or accounting and run shared/check.sh replay in the mutation
+copy. The two selectors leave other implementations unchanged.
+
+## Ordered layer directory
+
+GmLayerIndex supplies binary search and ordered shifts on a unique key
+prefix. Rust preserves destructor order in the parallel retain loan. The
+combined check passed 25 modules, 63 shared tests on each native arm and
+wasm32, 247 Metal tests and 60 painter tests. All 65 bypasses failed,
+including separate skipped search, attach and detach paths. There were
+384 comparisons with an independent Rust BTreeMap, checking every live
+key after each edit. Seven files (5,435 lines) use the ordered directory.
+Memory was already complete and the other six retain unrelated owners.
+
+The sweep refused 68 of 74 seeds. Four non-progressing loops timed out in
+60 seconds each (inclusive empty interval, endpoint pivot, zero search
+advance or zero shift decrement). The complete-prefix lookup added to
+test_shared_layer_limits rejected the stricter length precondition on a
+separate replay. Only the alternate search pivot is equivalent.
+
+## Mutable surface state
+
+The integrated surface path keeps a GmSurfaceState in the native retain
+shell. The executor lock protects a projection to three held states.
+The lock is released before nextDrawable. A named predicate distinguishes
+a supplied drawable from an update carrying none. K matches the stored
+source tag, chooses the fallback and updates the resize retry state.
+The host still borrows pending updates for timing and transfer. This
+publishes MetalSurface, NextDrawable and the held-slot decision without
+claiming the rest of surface.rs. The check passed 26 modules, 65 shared
+tests on each native arm and wasm32, 247 Metal and 60 painter tests,
+and rejected all 68 bypasses. Of 89 mutations, 88 failed. The one
+equivalent extends a private array by one unused word.
+
+## Staged payload precedence
+
+The object visitor now calls gm_object_resolve for both live and staged
+loans. The selected slot contains the native retain. The K-only arena
+stores complete GmObject values across sibling calls, refusing an incorrect
+kind or index without changing the result. The first fixture used
+arena_new(4), which starts with four initialized rows. Using arena_new(0)
+exercises real growth. The combined check passed 27 modules, 67 shared
+tests per native arm and wasm32, 247 Metal tests, 60 painter tests and
+69 controls. The initial sweep accepted a weaker pair-length check.
+A staged hit with a malformed live loan caught it. All 30 seeds failed
+on the repeat. This publishes the typed payload protocol. Host object
+variants and device-owned descriptors remain under resources.rs.
+
+## Native lifetime records and counters
+
+The integrated host keeps local retain slots for each layer and encoder
+pair. K decides raw access, release routing, close retries, quarantine,
+texture levels, mip clipping, counter increments and snapshot deltas.
+Layer claims across clones still require the SDK association and monitor.
+The K claim protocol is available to a shared owner under that monitor.
+The release build keeps the original empty counters. This check exercised
+the debug path. It passed 29 modules, 71 shared tests on each native arm
+and wasm32, 247 Metal tests, 60 painter tests and 73 bypasses. The two
+mip equality mutations were equivalent, with 74 of 76 faults refused.
+The counter sweep rejected all 130 faults. These interfaces remove owner
+dependencies in multi-purpose source files but leave their other duties
+partial.
+
+## Typed arena loans
+
+The 49 specializations in shared/arenas.tsv cover 48 shared owners,
+including both main and target records for PipelineKey. All 98 mutations
+of their checked accessors failed. The additional record declarations in
+rows.lsrk had no seedable expressions. The separate wasm calls for an
+empty get and exchange check contract status 4 for every type. The
+combined run passed 120 shared tests on each native arm and wasm32,
+247 Metal and 60 painter tests and all 73 controls. The 50 original
+record definitions and their schema digest did not change. These are
+published K interfaces. No directory can infer source completion merely
+from a successful storage test.
+
+## Ordered numeric and byte keys
+
+The six additional map consumers share gm_order.lsrk. Full numeric
+prefixes and bytewise keys determine order. A hit returns both the
+previous value and its position. An erase shrinks the live prefix while
+preserving reusable capacity. The Rust BTreeMap oracle checks the entire
+prefix after each of 208 edits, including differences at byte 64 and
+present values of zero. A borrowed key must remain valid for the lifetime
+of the map.
+
+The first sweep accepted three redundant edit precondition changes and
+two changes in reuse and allocation handling. The final implementation
+validates the common search loan at the lookup and checks its own capacity
+at edit. A one-slot budget covers replacement, refusal and reuse after
+removal. The repeat refused all 107 changes. The first key sweep accepted
+22 size changes. Exact-sized and one-byte-short destination loans and
+an asymmetric mixture of blend targets refused all 120 on the repeat.
+The map interfaces are published. Conversion of the existing BTreeMaps
+and BTreeSet remains per consumer.
+
+The ordered-map combined check passed 31 ABI modules, 136 shared tests
+on each native arm and wasm32, 247 Metal and 60 painter tests with all
+73 bypasses rejected. The exact-size extension also passed a focused
+replay before inclusion in the subsequent combined check.
+
+## Shared callbacks and Update 6 verification
+
+GmSignal holds one pending delivery, identified by destination and ticket.
+Finishing a stale or already consumed ticket leaves the owner's state
+alone. The stored tag selects the presentation, completion, report or
+pipeline action. The host retains the SDK block and carries out the
+returned action. A second module passes a named predicate for an exact
+layout or the first variant of a shader. It also carries the display link
+generation over SDK reads and transfers an orphan only on successful
+detachment. The archive hooks preserve primary failures and check the
+device and inode under the path lock.
+
+The callback sweep refused all 121 changes. The initial visitor sweep
+missed a key stride fault. A 4,032-byte loan now distinguishes 63 full
+keys from the neighboring stride. The repeat rejected 111 of 113.
+The remaining two change the capacity of an unobservable scratch array.
+The delivery path uses words 0 through 7. The ninth word belongs to a
+different operation.
+
+Across the changed shared implementations, the final sweeps seeded
+1,204 faults. After the full-prefix lookup replay, 1,191 were refused,
+four timed out in non-progressing layer loops and nine were equivalent.
+The nine are itemized in mutation-survivors.tsv. These figures exclude
+the separate targeted controls in the default check. For a focused run
+set FOCUS to the stem without gm_ (or arena_ops or rows), then use
+shared/check.sh replay as the mutation command in a scratch copy with
+its own target. The frozen shared.lsrk remained byte-identical.
+
+The initial inventory covered 20 source files and 10,060 distinct lines.
+The 78 entries in SEAMS.tsv overlap. They record seven adoptions and
+71 other published interfaces. Related arena specializations, map
+encodings and callback operations were checked and committed together
+by implementation. The only new complete source is memory.rs, 71 lines.
+A published interface still needs a consumer conversion and independent
+bypass controls before any other file can be promoted.
+
+The final shared run passed 141 tests per native arm and on wasm32,
+including the new stride case. An additional 98 empty arena reads and
+exchanges returned contract status 4 on wasm32. A fresh isolated build
+with no reference tree produced a byte-identical 45,615-byte joined
+module and passed all 17 Rust workgroup observations. The 36 Metal test
+and support files and all 27 painter Rust files compared byte for byte
+with the pin in the integrated copy.
+
+The final combined check passed 33 ABI modules with 172 unique generated
+exports. Native and wasm32 each recorded 583 Lean approvals and 479
+residual checks. The 540 group replays, 50 original layout tests, one
+joined test and 141 shared tests make 732 tests per native arm. The Rust
+reports harness passed nine tests. The integrated Apple run passed 247
+Metal and 60 painter tests, with five and seven ignored respectively.
+All 123 targeted K mutations and all 73 native bypass controls failed
+as required, including the three isolated accounting controls.
+
+## Group handoff and compiler Update 7
+
+Commit 79b66f566 left reports with the lead and opened all ten other
+groups as ready. Every open directory already contained partial K code,
+a join manifest and a coverage table. The 78 shared dependencies have
+seven native adoptions and 71 other published interfaces. The handoff
+now names every dependency under each consumer. There are 210 distinct
+group and dependency pairs. Numbers of lines in SEAMS.tsv overlap.
+
+The merged compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The five base dependencies were byte-identical in snapshots 006 and
+007. No device or manifest vendor code changed. Rechecking the earlier
+graph gave 585 approvals and 477 residual sites on each target. The
+two new approvals were in resources and transfers. No earlier approval
+count fell. That run passed the original 247 Metal and 60 painter tests
+and refused all 73 existing controls. The previous mutation results
+remain attributed to their original compilers.
+
+Each Laser test invocation selects one generated file. The common
+driver now checks the version 2 entry path, completion status, individual
+test statuses, totals and arms. A negative replay must actually fail a
+test. A missing, invalidated or rejected entry cannot pass as a refusal.
+No previously skipped multi-file input was found.
+
+## Timestamp SDK requests
+
+The oracle substitutes an observing device and descriptor for the SDK
+types in the three unmodified Rust function bodies. Its 85 traces cover
+clock storage, ten sample counts under success and refusal, and 64
+attachment pairs including 0/1 and 4094/4095. K supplies the complete
+ordered selector batches. An independent run with the actual Rust
+dispatcher and the K archive reproduces the same traces. The integration
+also reads the slot and all four indices back from a real Metal
+descriptor. The pass and buffer retain their original host lifetimes.
+
+The initial requests.lsrk sweep refused 100 of 103 changes. Three
+weaker packet bounds passed valid-input tests. An output one word short
+must fail before any store with status 4. Each of the three original
+mutations instead returned status 1 on a standalone wasm32 replay.
+The new test checks the unchanged output and return slot too. All three
+were refused on separate reruns. Reproduce with GM_FOCUS=requests
+and ./check.sh replay. The joined wasm32 test checks the same 85 traces
+and three short loans. The request entry points have 27 approvals and
+zero residual sites in the separate build.
+
+## Replaying all 17 device unit tests
+
+The ordinary integration runs with the upstream tests unchanged and
+without extra observers. A second pair of scratch builds records inputs
+on each case's test thread. One runs the original Rust bodies, the other
+the K adapters. Both validation modes run in the upstream child process
+under Metal API validation. Their files are separate because the nil
+depth state is meant to fail in the child. The scripts compare the
+original and integrated streams byte for byte. Only the second scratch
+build also logs completed K calls, after the generated binding checks
+the returned status. Each case has required operations in oracle/cases.tsv.
+
+The vendored device graph separately decodes and re-encodes 706 submitted
+frames with 275 commands and 230,717,184 wire bytes, including all large
+upload payloads. The six fixed tick conversions compare with the pinned
+Rust observations. The 29 device capability masks compare with Rust's
+contains operation. Replaying the inputs establishes test coverage for
+src/tests.rs. It makes no additional source claim for queue, transfer or
+validation. The extra device library is test scaffolding. The shipped
+Metal graph still uses the original 50 shared record layouts.
+
+The [complete repeat](oracle/requests-mutations.tsv) under 3214567e
+refused all 103 seeded changes with zero timeouts and zero survivors.
+A separate tamper check removed gm_queue_scan from the empty-frame log,
+truncated an anisotropic submission and omitted the nil validation child
+in three independent copies. The replay refused each. Substituting an
+invalidated entry, a rejected entry or a different path into the test
+report also failed the driver.
+
+An initial archive command from the crate subdirectory produced an
+empty export and the launcher reported `no such file or directory:
+./check.sh`. Repeating the export at the repository root with
+`git archive HEAD:examples/exact3/gpu/metal` supplied the whole subtree.
+Without a Rust source tree it passed build and replay on all 138 reports
+tests. The 46,115-byte wasm32 module matched the integrated build byte
+for byte and passed the joined call, 17 workgroup products, 85 SDK traces
+and three short loans.
+
+## Reports handoff result
+
+The combined check passed on compiler 3214567e with 34 production ABI
+modules and 175 unique exports. Lean approved 613 sites with 477 residual
+checks on both native and wasm32. Each native arm passed 552 group
+replays, 50 original layout tests, 141 shared tests and one joined test.
+The Rust harness passed nine tests, including the million counter inputs.
+The Metal suite passed 247 with five ignored and painter passed 60 with
+seven ignored. The 36 upstream Metal test and support files and all
+27 painter Rust files were byte-identical in the integrated copy.
+All 127 targeted K mutations and 77 adapter controls were rejected.
+
+Reports is done with four complete sources and two replayed test files,
+1,351 Rust lines in all. All ten open groups have directories from earlier
+work. The last-open-group rule therefore selects no new group. The
+aggregate evidence captures each group's Update 7 counts and hashes from
+the isolated checks. The group directories themselves stay with their
+respective writers.

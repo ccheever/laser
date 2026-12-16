@@ -45,7 +45,7 @@ completions. A load_item instruction supplies a failing query key.
 The K request dispatcher stops on the original scope or query-key
 failure and retains the full cap. The timer vectors compare name lookup,
 all schedule fields, gate selection, defaults, offending option and exact
-error bytes, including infinity and NaN. The base 005 number renderer
+error bytes, including infinity and NaN. The base 007 number renderer
 supplies milliseconds. Sequence vectors compare all eight code requests
 and the ended action. The signature stack visits ordered record fields
 and handles a shape referring to itself. Borrowed payloads require a
@@ -87,7 +87,7 @@ module stays distinct from the signature that won insertion. Direct uses
 are frozen before declaration expansion. The admission vectors compile
 the original selection block with a supplied set of view extensions.
 The JSON vectors use the original effect marker on a real Plan. The
-group copies base 005 pull and json unchanged. Owner and scheme lookup
+group copies base 007 pull and json unchanged. Owner and scheme lookup
 uses the key tape and effect rewriting uses the canonical JSON writer.
 This avoids retaining a parsed Rust value across the call. Insertion
 moves a suffix of the output and conflict detection compares pairs.
@@ -146,7 +146,7 @@ gave the same 81 outcomes on Wasm. See BLOCKERS.md for the reduced
 shapes. The build still checks every generated vector.
 
 The initial benchmark is preserved in [baseline.txt](oracle/baseline.txt).
-The [repeat](oracle/bench.txt) checks 250,000 pointers per sample.
+The repeat checks 250,000 pointers per sample.
 Median Rust and K times were 1,385,690 and 20,593,573 ns across nine
 alternating pairs. All pairs accepted 150,000. K repeated UTF-8
 validation at the ABI. The repeat used child rusage from a fresh Python
@@ -171,8 +171,8 @@ bounded and biased toward delimiters. It leaves large JSON numbers,
 the full language of URLs and arbitrary graphs as weak evidence.
 
 The private stage and signature probes compare scratch capacity,
-first failures and traversal order. Twelve individual changes in
-oracle/seeds.tsv must fail a test on every normal run. The separate
+first failures and traversal order. Twenty individual changes in
+oracle/seeds.tsv must fail a test on every normal run. The
 kmutate campaign runs 40 seeded changes per file. A fresh copy of the
 unchanged program must pass before any score is recorded. The driver
 uses the checkout's checked Pilot interpreter and prunes unrelated
@@ -180,20 +180,20 @@ cases for each file. The full CLI run keeps every case. The first
 expanded campaign reported 49 survivors. They included shape limits,
 the 127-token pointer bound, a fragment following a query, header
 operand ranges, a short action stack and empty signatures.
-The current campaign rejects 474 changes. The six remaining changes
+The current campaign rejects 475 changes. The five remaining changes
 are explained individually in [mutation-survivors.tsv](mutation-survivors.tsv).
 The earlier launch campaign on the old vendor layout stopped with
 `FileNotFoundError` on vendor/plan/semantics/sources.lsrk and produced
 no score. The final path is vendor/plan/sources.lsrk.
 
-A missing-marker simulation in the original harness did not exercise
-the adapter. The new driver captures the calling test and executable
-after the FFI status check. It replays that test once per entry with
-a short circuit before the foreign call. The replay must reach the
-short circuit and leave no post-call trace for the entry. A test that
-only observes an empty result may still accept zero. The mandatory
-call check detects that omission. The evidence distinguishes the
-two outcomes. A post-call trace proves a call, not full branch coverage.
+The earlier early-return experiment counted missing traces even when
+the test passed. Both audits reproduced that false positive. A trace
+now identifies a test binary to run. The driver requires a successful
+positive run and a failed negative run with the bypass marker and an
+actual failing test name for each host entry. The supplemental probes
+run through the same crate. They also import its private root_names
+module to inspect duplicate positions and state precedence directly.
+The baseline imports the unchanged Rust module.
 
 The first sequence probe failed with `type-sequence-play` because
 `play([])` lacked a tempo. The corrected probe supplies `bpm=120`.
@@ -257,8 +257,7 @@ files, including their SHA-256 digests and nanosecond modification
 times. Neither changed its archive. The native K source hash matched
 across runs. The extra request cases changed the two affected focused
 suites, so I repeated both campaigns. Both rejected 40 of 40 changes.
-See evidence.json for the final 771-vector run and REPORT.md for the
-seven audit results.
+That 771-vector run predates both independent reviews.
 
 I also copied the two ignored-test binaries from the first archive
 with its integration tree and ran them with --ignored and one test
@@ -267,3 +266,91 @@ The three full-width operand cases passed in 160.53 seconds. This
 brings the respective totals to 179 origin and 208 lower tests when
 including those separate invocations. The two archived runs used
 identical adapter and production sources.
+
+## Independent review on 91ed8193
+
+The old join paired 006 radix with JSON readers that allowed a leading
+plus in a Unicode escape. The seven new malformed substitutions failed
+the saved join in batches 190 and 200. Snapshot 006 uses strict hexadecimal
+digits and merge-sorts the key tape. The native driver checks both projection
+and canonical rewriting with 1,000 through 16,000 keys in both orders,
+nesting depths 125 through 131, large integers, malformed exponents,
+duplicate keys and long strings. The adapter now starts with an output
+buffer equal to the input length and retries a short write. The compiled
+effect probe uses 500 expanding numbers and compares the complete Plan
+string. The input, temporary JSON and final output must fit the u32 ABI.
+
+The paging differential also enumerates 65,536 encoded byte pairs. The
+first driver build reported `error[E0616]: field paging of struct Fetch is private`.
+The standalone reference exposes that field to the harness. All Rust
+function bodies are unchanged. The comparison includes cursor, query
+name and page limit as well as ordered refusal text and spans.
+
+The first new kmutate run exited with
+`ValueError: Unresolved mutation ('module_sources.lsrk', '125', 'or', 'and') (SURVIVED)`.
+Together with lines 133 and 174 this exposed missing checks for one bad
+range table, a nonzero served argument count and empty versus absent
+schemes. All three are now rejected. The supplemental adapter trial also
+reported `cl_sources_substitute bypass did not fail a test: 0`. Two packages
+with an explicit empty scheme and an invalid substitute now expose the
+wrong collision in that trial. Two further scratch controls called K on
+real or empty inputs and replaced the answers with Rust HashMaps. Each
+failed the new gate with `cl_root_names_first bypass did not fail a test: 0`.
+
+The [latest paired samples](oracle/bench.txt) measure the pointer
+workload on the new pin. See REPORT.md for the medians and the current
+test counts. These wall times are sensitive to other jobs on this host.
+
+The first 006 archive passed 101 three-arm tests, all 16 deliberate
+CLI faults and 34 negative adapter controls. Wasm refused the four-case
+test loop with a Lean cutpoint error. The [reproducer](BLOCKERS.md)
+and exact diagnostic are preserved. I unrolled that loop and reran
+the Wasm export build and Node checks. All 101 tests passed.
+
+The final rerun used a fresh archive of 9db634396. All 49,094 files
+retained their contents, sizes and modification times. The independent
+K-only build, default suites, generated comparison, CLI faults, Wasm
+exports and freshly executed kmutate sample all passed in that archive.
+I verified each failed test name in evidence.json against its corresponding
+negative-control log. REPORT.md gives the per-rung inventory and counts.
+
+## Third audit on compiler 3214567e
+
+I reproduced A2, A5, A6 and R3 on the previous 802 vectors. The focused
+Pilot suites passed all 20 module tests and all 26 request tests with
+the relevant mutations in place. Rust selection now supplies 11 more
+module vectors. A lone module isolates the view, served arity and schema
+guards. Rust parses both served collections and supplies the argument
+counts. As in the other selection vectors, the caller supplies the set
+of extensions already reached by the view. Rust check supplies 12 more
+request vectors, including exact diagnostic text and offending line.
+The first 802 vectors are byte-identical to the previous run.
+
+All four changed programs now fail Pilot. The three module mutations
+return a spurious row and the header mutation rejects a valid token.
+I also linked the native comparison against the R3 library twice. It
+failed at the fixed X-Build-9 packet. When I restored only the old
+vectors in scratch, it failed separately at the generated request
+comparison with one issue where Rust returned zero. The random header
+choices include digits 0, 8 and 9 and the adjacent slash and colon.
+Module selection uses fixed vectors, outside the eight generated entries.
+
+The snapshot check found identical bytes for all nine base inputs
+in 006 and 007. The current join uses 007. The new vectors change the
+focused tests for module_sources, request and request_messages. Both
+request files replay operation 6. The check strips only final newlines
+left by empty test batches when hashing each focused program. It keeps
+the previous compiler pin for each unchanged implementation and replay.
+
+The 3214567e compiler is Update 7. The test driver invokes one file
+per command and checks exit status. It requires the complete three-arm
+summary for the positive case and a named failed test for each deliberate
+fault. The 103 positive tests also match the number of Wasm exports.
+Lean approvals rose from 1,788 to 1,791 of 2,958 sites. The clean
+archive had 60,626 files before and after both checks. The new
+per-file hashes match the final focused programs, so an unchanged run
+can validate all twelve samples without invoking kmutate again.
+The three fresh samples reproduced all prior outcomes, including the
+two equivalent edits to the compiled effect guards. The full command
+and [compiler pins](oracle/kmutate-inputs.json) are recorded with
+the [evidence](evidence.json).

@@ -1,7 +1,7 @@
 {
   "profile": "test with opt-level 3 and debug assertions",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "combined": "85f7b4e5749133bcd54c73b88929c37081eb0b2b144e369b76fe2c21b5d09d6b",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "combined": "4cfa06de340fef3c5f30d54d5ca7cabb6cd38da4a1f53cfcf8a2c7e92d067b30",
   "results": {
     "reference": {
       "suite": {
@@ -10,7 +10,7 @@
         "ignored": 0,
         "calls": {}
       },
-      "output": "(65915, 331.150541ms, LayoutUnit(1025000000)); again at another width: (66053, 465.271375ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 421.254375ms, height LayoutUnit(3075)"
+      "output": "(65915, 273.015334ms, LayoutUnit(1025000000)); again at another width: (66053, 434.355417ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 366.243083ms, height LayoutUnit(3075)"
     },
     "parity": {
       "suite": {
@@ -19,15 +19,15 @@
         "ignored": 0,
         "calls": {}
       },
-      "output": "(65915, 400.032625ms, LayoutUnit(1025000000)); again at another width: (66053, 359.251917ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 464.106959ms, height LayoutUnit(3075)"
+      "output": "(65915, 465.533916ms, LayoutUnit(1025000000)); again at another width: (66053, 327.439625ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 474.563875ms, height LayoutUnit(3075)"
     }
   },
   "commands": [
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3a7e271363567812",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/124cdc7e859a43aa",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features a_million_clamped_lines -- --nocapture --test-threads=1 --ignored)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features a_million_clamped_lines -- --nocapture --test-threads=1 --ignored)"
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/124cdc7e859a43aa/liblb_native.rlib -L dependency=$TMPDIR/owner/124cdc7e859a43aa\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/124cdc7e859a43aa/liblb_native.rlib -L dependency=$TMPDIR/owner/124cdc7e859a43aa\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features a_million_clamped_lines -- --nocapture --test-threads=1 --ignored)"
   ]
 }

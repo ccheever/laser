@@ -1,95 +1,331 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources and editing. At coordinator tip 513a16a27,
-archive, waits and carriers have published runnable slices. Twelve
-groups covering 86 files have no published directory yet.
+Editing is the only lead group. All other groups are open and ready.
+The merge through aa4e82d684 contains sixteen K implementations.
+Launch has an interface and coverage inventory. Commands is the
+remaining group with no directory in this checkout.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 93 | 40,399 | 86 awaiting publication, six untouched, one partial test |
-| 1 | 2 | 992 | Partial carriers implementation and test |
-| 2 | 14 | 5,185 | Nine partial sources, one complete source and four replayed tests |
+| 0 | 64 | 29,351 | Six awaiting publication, 57 untouched and one partial test |
+| 1 | 9 | 5,544 | Eight partial sources and one partial test |
+| 2 | 36 | 11,681 | Seventeen partial sources, three complete sources and sixteen replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
+These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
 The root checks audit the partition, join the K implementations and
-run the group checks in dependency order. See evidence.json for the
-aggregate, joined.json for the build and suite.json for the joined
-replay. checks/evidence.json retains unfiltered Cargo failure output.
+run the group checks in dependency order. The last aggregate in evidence.json predates this merge. The build in joined.json and the replay in suite.json each identify their own inputs. checks/evidence.json retains unfiltered Cargo failure output.
+
+## Shared K interfaces
+
+[SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
+affected lines. Seventeen have a production caller and 27 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
+139 functions across 43 K modules. The existing Carried.sent map
+belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
+
+The largest interface, SourcePath, touches five files with 3,134 lines.
+It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
+to complete at rung 2. K chooses and checks both images, builds the
+lease names, uses the claim, verifies the preimage again at commit and
+orders cleanup. The host lends the storage and executes the requested
+I/O. The extended adapter detected all 52 skipped calls and all 52 result substitutions.
+Sources also adopted the ranked path index in authored.rs. Its external
+compiler and identity dependencies keep that row partial.
+
+| Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
+|---|---:|---:|---:|---|
+| editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
+| archive | 980 | 0 | 980 | Retained payloads, generation checks and spill operations |
+| sources | 789 | 0 | 789 | Ranked paths, captured shifts and provenance requests |
+| jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
+| carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
+| checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
+| transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
+| **14 distinct Rust files** | **7,566** | **205** | **7,361** | **12 still partial** |
+
+Each file counts once here. Multiple interfaces can block a single
+file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
+dependencies such as the Contract frontend for condition.rs.
+[LEAD-NOTES.md](LEAD-NOTES.md) names the imports and remaining calls
+for each waiting group.
+
+Archive now consumes all three published interfaces, including
+the two paged channels, borrows and spill directory handle. Rust still
+converts the public projection on demand. The transport exports are
+ready for the group writer. Neither change adds completed session lines.
+
+### Image projection requested by core-engine
+
+[shared/image_projection.lsrk](shared/image_projection.lsrk) converts
+the six-word exact-image-api reports into an ordered K arena and
+attaches an independent core slot and generation to each report.
+Its packet feeds both primary and companion scene validators. A second
+pass publishes the complete slot updates only after all selected
+indices and tags check out. Core-engine retains the live map and
+core-plan owns the layout turn. This publication has no local line
+credit. Core-engine counts 674 lines in its image_sizes.rs.
+
+In the [separate comparison](oracle/image_projection.json), all 50
+captured engine batches matched the original API reader and projection
+on native O3, ASan/UBSan, Pilot and wasm32. Nine accepted, nine were
+idle, 14 dropped, 16 refused and two had a wrong session. The test
+checked every word of the reconstructed packet and every accepted
+dimension and destination slot. The sample rejected 31 of 32 mutations.
+The eighth header word cannot form an update pair by itself.
+
+## Integration status
+
+The preceding eight-group build included six Rust adapters for the
+combined Cargo run. The six-adapter run and the stock control
+had identical top-level failure lists in exact-session and its
+dependent verifier. Both passed the separate browser case. The
+individual rerun was interrupted during archive after the six-adapter
+comparison completed. No file reached rung 3.
 
 ## Results
 
+* The sixteen-group library built for native64 and wasm32. The
+  joined implementation has 5,189 Lean approvals and 3,315 residual
+  checks per target. The build includes the release output reset.
+* The expanded sixteen-group replay passed 2,592 tests on native
+  O3, ASan/UBSan and Pilot, including a registry and resident
+  publication test. The complete wasm32 replay and a repeat with
+  release output cleared before retries are pending.
+* All 31 original edit tests passed in both stock and K-linked
+  release builds with the 499-vector edit adapter. This is a filtered
+  comparison. The additional component target projection and per-test
+  call log were outside that run.
+* All 48 shared tests passed on those three arms and wasm32. The
+  shared consumer has 255 Lean approvals and 48 residual sites on
+  both target widths. It rejected 60 invalid calls on the three arms.
+
+### Previous eight-group build
+
 * The inventory check accounted for each Rust file exactly once.
-  Compiler 91ed8193 passed 49 cross-file record calls on all three
+  Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,109 Lean approvals and 2,020 residual sites
+  The joined library had 4,285 Lean approvals and 2,871 residual sites
   per target.
-* All 873 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  This includes 109 archive cases, 140 waits cases, 22 carriers
-  cases and 602 cases across the three lead groups.
+* All 2,009 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 126 archive, 143 waits, 25 carriers, 544 transport,
+  1,125 across checks, jobs, sources and editing and 46 in the shared consumer. Its 59 negative calls
+  all trapped on both native builds and Pilot. Native and wasm32 also
+  rejected the bad index through their exported bindings. The consumer
+  had 245 Lean approvals and 44 residual checks per target.
+* The current 43 shared mutation samples rejected 399 of 407 changes. The eight
+  equivalent changes are [documented](shared/mutation-survivors.tsv).
+  The source path wrapper rejected 12 of 12. The editing wrapper
+  rejected ten of twelve with both equivalents documented separately.
+
+* The separate editing consumer used the syntax owner's published K
+  and passed three written-attribute cases per arm. Both invalid
+  calls trapped. Its Lean counts were 58 approved and 13 residual on
+  each target. These cases are separate from the 2,009 joined cases.
+  The new sample rejected 46 of 48 changes. The remaining two
+  remove an early exit on an exhausted attribute list.
+* The new declaration lookup passed three more cases on each arm.
+  Rank zero trapped on native O3, ASan/UBSan and Pilot. Lean approved
+  21 sites in the test entry and left six residual checks per target.
+  The lookup consumes a published Contract file and walks component
+  views in order. The full parser and structural comparison still run in Rust.
+  The sample caught 23 of 24 changes. Omitting an early exit when
+  the file has no members leaves the same absence check in the
+  syntax provider.
 
 ### Group reproductions
 
-* Archive passed all 109 cases on each arm. Its check caught 20
-  targeted faults and 23 skipped calls. One million inserts ended
-  with 593,764 spills, 406,199 replacements and 37 live rows.
+* The preceding archive comparison passed all 122 cases on each arm. Its check caught 39
+  targeted faults and 24 skipped calls. Both oversized routing cases
+  passed. Omitting close left a directory even though the test
+  returned zero. The normal archive comparison found no changed
+  test outcomes. One million inserts ended with 593,764 spills,
+  406,199 replacements and 37 live rows.
   A million encodings and a million segment inputs matched Rust.
   Stock and archive-linked runs passed all 14 host-engine tests.
   Session totals and failing names matched the lead controls below.
+  The status helper was missing from the first isolated archive
+  run. I verified the actual browser link and corrected the staging.
   See [the archive run](oracle/runs/archive.json).
+
+* Waits passed all 143 portable cases. Its native comparison matched
+  14 Plan images and rejected eight omitted calls and nine Rust
+  substitutions. Nine generated workloads ran one million trials
+  each. The run rejected 14 audit changes and 291 of 293 sampled
+  mutations. The two equivalent changes are explained in
+  waits/mutation-survivors.tsv. Session and host-engine
+  together reported 446 passes, 11 failures and 73 ignored. Both
+  hourly web cases passed separately. The failure list matched the
+  stock control. See [the waits run](oracle/runs/waits.json).
+
+* Carriers passed 25 cases on all four arms. It detected 14 seeded
+  faults and 21 skipped adapter calls. One million generated inputs
+  yielded 534,673 valid and 465,327 invalid cases. All 19 public
+  observations matched. The group still reports two partial files
+  at rung 1. See [the carrier run](oracle/runs/carriers.json).
+* Stock and carrier-linked session each had 427 passes, 16 failures
+  and 73 ignored after excluding filtered child summaries. In both
+  runs, setting concurrency only on the parent restored three close
+  and two notebook cases. JavaScript carrier passed 53 of 54 cases
+  on each path. The module-only assertion and login case now pass.
+  The missing runner, one Caltrain assertion and one hourly station
+  assertion failed on both. See [whole-package totals](oracle/runs/carrier_totals.json).
 
 ### Lead checks and benchmarks
 
-* For checks, native64 and wasm32 each had 248 Lean approvals and 251 residual sites.
-  All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
-  There were 273 regenerated Rust vectors and ten private checks.
+* For checks, native64 and wasm32 each had 284 Lean approvals and 323 residual sites.
+  All 287 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
+  There were 276 regenerated Rust vectors and eleven private checks.
 * All three request entry points matched one million generated inputs
   apiece. All 1,112,064 Unicode scalar values matched in both positions.
-* All 24 targeted K mutations and 18 skipped adapter calls were detected.
-  The separate kmutate sample refused 19 of 20. The equivalent
-  survivor is accounted for in checks/mutation-survivors.tsv.
+* All 30 targeted K mutations and 22 skipped adapter calls were detected.
+  The new payload sample detected seven of twelve changes initially
+  and all twelve after the boundary assertions. The other five
+  checks files rejected 19 of 20 sampled mutations. The equivalent
+  change is explained in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
-  paired overhead of 58.6% for K. Each process peaked at 1.5 MiB RSS.
+  paired overhead of 54.6% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
 * The source suite regenerated 245 stock vectors and ran 250 cases
   per arm, including wasm32. Lean approved 195 sites and retained
   157 residual checks per target. The check rejected 45 seeded
-  faults and 21 dropped adapter calls. One million generated edits
+  faults, 23 dropped calls and 23 substituted results. The ranked
+  path index matched Rust across 10,000 updates. One million generated edits
   matched Rust, including 521,721 stale results. All 499,968 invalid
   UTF-8 suffixes were refused. A million manifest inputs agreed,
   including 484,911 with names. The separate source mutation sample caught
   37 of 38 changes. The remaining case is documented in
   sources/mutation-survivors.tsv.
-* The range workload gave medians of 47.75 ms for Rust and 107.32 ms
+* The range workload gave medians of 46.74 ms for Rust and 91.52 ms
   for K. Each peaked at 1.5 MiB. See sources/bench.json.
-* Editing matched 63 stock vectors, including 14 real file traces.
-  All 69 cases passed on the four targets. The suite caught 35 seeds
-  and all 11 omitted adapter calls. One million generated edits
+* Jobs matched 61 stock vectors and passed 66 cases per arm. Lean
+  approved 119 sites with 115 residual checks per target. The check
+  rejected 28 targeted faults and 15 skipped binding calls. One million
+  generated host and offer comparisons agreed. The mutation samples
+  detected 22 of 24 faults after adding a host-prefix case. The two
+  equivalent results are documented in jobs/mutation-survivors.tsv.
+  Three unit cases, all three handle integration cases and the hourly
+  browser case passed on both stock and K-linked sessions. The iOS
+  simulator test remains untouched. Median time for one million host
+  name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
+  median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The editing adapter matched 1,042 stock answers through 67
+  generated entries. All 67 omissions and 67 substitutions were rejected.
+  Ten generated families matched a million cases each. All 1,116
+  standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. The 30 Forma cases include
+  explicit token and dial selectors, aliases and malformed designs.
+  The 48 compiler range cases use both edited and captured files.
+* The 964-vector CSS build rejected 65 omissions and 65 substituted
+  answers and matched a million inputs in each generated family.
+  All 31 original tests reached K and passed on both builds.
+* The earlier editing adapter matched 846 stock answers through 63
+  generated entries. All 913 standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. These include recorded edits,
+  proof removals, ordinary and mounted source lookup, and changes to
+  the caller and declaration in the same graph. The 806-vector build
+  passed all 31 original tests with a recorded K return in each.
+  The graph driver reached 19 original tests. All 31 returned from
+  K across 49 distinct entries. The standalone adapter rejected all
+  63 omissions and 63 substituted answers. A million comparisons
+  agreed in each of ten generated families.
+* The 16-group replay failed once with status 1 before the runner
+  reported compiler stdout. A fresh assembly passed 2,873 group
+  tests under the three native arms. The subsequent 871-edit joined
+  run passed native replay but the wasm32 linker refused the extra
+  arena loan across modules with a custom stack. The rerun includes
+  the selected-site provider in the test module. The library still
+  uses the shared module directly. All 3,029 tests passed on native
+  O3, ASan/UBSan, Pilot and wasm32. The 16 groups supply 2,981
+  tests including 913 for editing. Shared supplies the other 48.
+  Library, suite and shared evidence hashes matched.
+* The selected-site adapter matched 743 answers. Its standalone
+  replay passed 800 cases on native O3, ASan/UBSan, Pilot and wasm32.
+  It adds 21 source and caller cases, 24 diagnostic captures and six
+  mounted, absent or stale answers. The original edit-only Rust run
+  passed 31 cases. Its first instrumented build failed with E0425 on
+  note_edit_call. The generated bindings are nested inside ffi, so the
+  recorder now uses a crate-qualified path. On the rerun all 31
+  passed on both builds. Every case returned from at least one of
+  42 distinct generated K bindings. This covers all 30 cases in
+  edit_tests.rs and the component indexing case. See the [per-test
+  records](editing/oracle/history/743-tests.json). All 134 targeted
+  seeds were rejected against that replay. The archived [results
+  and hashes](editing/oracle/history/743-seeded.json) cover only
+  those earlier inputs.
+* Six of 20 sampled component faults survived the earlier 692-vector
+  suite. The expanded 38-test subset rejected five. The remaining
+  endpoint check is equivalent for every possible length. See
+  editing/mutation-survivors.tsv. The extra checks also cover bad
+  argument name spans before calling eq_at.
+* Editing matched 692 stock cases through generated bindings.
+  All 745 K tests passed under native O3, ASan/UBSan, Pilot and wasm32.
+  The two additional syntax consumers passed three cases apiece and
+  rejected three bad loans. The adapter refused all 52 skipped calls
+  and all 52 replacements. The captures include 11 mounted component
+  programs, 22 argument edits, 129 typed inputs and 31 ordinary edits
+  in addition to the earlier 499 cases. These are standalone results.
+  The generator agreed on one million cases for each of the eight
+  prior families, one million typed-value lookups and one million
+  spelling, range and quotation checks. The fixed-vector stage refused
+  20 of 20 sampled changes each in exclusion and style. The full
+  targeted seed and group checks for these additions are pending.
+* At 510 vectors, all 37 omitted calls and 37 replacements failed.
+  The original eight million generated comparisons agreed. At 499
+  vectors the adapter covered the earlier reader set. The live comparison
+  rejected all 35 skipped calls and all 35 substituted answers. This
+  includes the checked staging writer, header and instruction readers,
+  test-ID selection, compiler failures, mapped nodes, state domains,
+  proof control, public places, compiler overlay order, component use
+  exclusion and style admission. The generator
+  compared a million cases apiece for edits, headers, instructions,
+  names, style reads, publication and both diagnostic readers. It saw 991,109 invalid instructions
+  and 499,968 invalid UTF-8 suffixes.
+  The 522-case group replay passed both separately and in the joined
+  library on native O3, ASan/UBSan, Pilot
+  and wasm32. These results precede the current component work.
+* The original editing comparison matched 63 stock vectors, including 14 real file traces.
+  All 71 cases passed on the four builds. The suite caught 39 seeds,
+  all 15 omitted calls and all 15 substituted answers. One million generated edits
   agreed, and 499,968 invalid UTF-8 suffixes were rejected. Of 36 sampled
   mutations, 34 were rejected directly, one loop stopped making
   progress and one equivalent return was ignored. The loop's native
   workers were terminated. See editing/mutation-survivors.tsv. The median for 50,000
-  changed_lines calls was 22.99 ms in Rust and 41.42 ms in K. Both
+  changed_lines calls was 17.60 ms in Rust and 25.91 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,028 references with zero errors or unchecked items.
+  and 2,371 references with zero errors or unchecked items.
 
 ## Open integration gate
 
-The Cargo comparison exits 1. Stock Rust and the K overlay each
-reported 432 passes, 11 failures and 73 ignored for exact-session.
+The Cargo comparison exits 1. An earlier build_why bus error is in
+checks/oracle/interrupted-stock.json. Two later overlay links used a
+stale build script in a shared Cargo target. Giving the generated
+package and archive an identity based on both input files resolved
+the link. Stock Rust and the K overlay each reported 432 passes, 11 failures and 73 ignored for exact-session.
 The dependent exact-session-verify had 114 passes, six failures and
 16 ignored. The failure names match on both paths. The passing and
 failing filtered child summaries are recorded separately.
 All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
-both paths. The shared library serves checks, archive, sources and editing.
+both paths. The six default jobs cases and the separate hourly browser
+case passed on both. The shared library serves checks, archive,
+sources, transport, jobs and editing. The two
+[stale links](checks/oracle/stale-link.json) predate transport.
 A pinned playwright-core 1.65.2 cache cleared the five web failures
 from the earlier control. No package was installed.
 
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison
 cannot establish whole-crate equivalence while these suites are red.
-The open groups still require their assigned writers and a combined
-resident check after their interfaces land.
+The next integration work is to connect the remaining ten
+groups through the frozen records, remove the local digest stand-in
+once launch publishes it and repeat the resident tests through K.
+Only the worker host predicate was faster in these paired samples. No shipping change is
+recommended.
+
+During an earlier comparison, two Cargo builds and mutation workers
+may briefly have exceeded the four-heavy-process limit. Later checks
+separated those jobs and kept Cargo at two build jobs.

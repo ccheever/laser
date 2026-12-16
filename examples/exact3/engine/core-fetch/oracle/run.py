@@ -24,9 +24,9 @@ def urls():
     lines=actual.splitlines()
     tests=''
     for i,line in enumerate(lines):
-        s,t=line.split('\t')
+        s,t=(re.sub(r'\\x([0-9a-f]{2})',lambda m:chr(int(m[1],16)),x) for x in line.split('\t'))
         if t=="-": t=""
-        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,256]=fixed_new()\n\tvar normalized: FixedArray[u8,256]=fixed_new()\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
+        tests+=f'\n@export_abi\npub fn test_fetch_url_{i}() -> bool:\n\tvar clean: FixedArray[u8,512]=fixed_new()\n\tvar normalized: FixedArray[u8,8192]=fixed_new()\n\tvar buf: FixedArray[u8, 8192]=fixed_new()\n\tlet n=fetch_normalize(s: {lit(s)}, edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: buf.as_mut_slice())\n\treturn n=={len(t.encode())} and buf.as_slice().eq_at(0, {lit(t)})\n'
     return tests,len(lines)
 import re, hashlib
 from fixtures import verify
@@ -80,6 +80,26 @@ def audit(source):
     assert 'Slice[i64]' not in source
     return len(names)
 
+def vendored():
+    """Each vendored base file equals the newest published snapshot; every other vendored file equals its source."""
+    exact3=Path('../..')
+    snapshots=sorted(d for d in (exact3/'base/snapshot').iterdir() if d.is_dir())
+    newest=snapshots[-1].name
+    base={}
+    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
+        equal=[d.name for d in snapshots if (d/f.name).is_file() and (d/f.name).read_bytes()==f.read_bytes()]
+        assert equal,f'{f} equals no published snapshot'
+        assert newest in equal,f'{f} equals snapshot {equal[-1]}, not the newest {newest}'
+        base[f.name]=newest
+    others=0
+    for f in sorted(Path('vendor').rglob('*.lsrk')):
+        rel=f.relative_to('vendor')
+        if rel.parts[0]=='base': continue
+        assert (exact3/rel).read_bytes()==f.read_bytes(),f'{f} differs from {exact3/rel}'
+        others+=1
+    print(f'Vendored base: {len(base)} files equal snapshot {newest}; {others} other vendored files equal their sources',flush=True)
+    return dict(base_snapshot=newest,base_files=len(base),other_files=others)
+
 def coverage():
     root=tree/'engine/core-fetch'
     with Path('coverage.csv').open() as f:
@@ -100,6 +120,11 @@ def coverage():
 def full(src):
     import stage, harvest, replay, extra, mutations, compact
     ledger=coverage()
+    copies=vendored()
+    # The committed kmutate reports must match these sources and this compiler.
+    import record
+    record.record(Path('oracle/km'))
+    sweep=json.loads(Path('oracle/km/summary.json').read_text())
     native=['--target=native64']
     diag=diagnostic()
     compiler=env['K_PIN']
@@ -121,7 +146,7 @@ def full(src):
     native_tests='\n'+Path('oracle/probes/failure.lsrk').read_text()
     counts=[audit(combined+cases+portable_tests),audit(diag+msg+native_tests)]
     # All three jobs read immutable snapshots. Each writes distinct outputs.
-    from generated import compare
+    from generated import compare, audited
     libs=build(True)
     with ThreadPoolExecutor(max_workers=1) as pool:
         comparison=pool.submit(compare,libs,work,tree)
@@ -129,6 +154,7 @@ def full(src):
         three=parity('three',combined+cases+portable_tests)
         messages=diagnostics.result()
         generated=comparison.result()
+    generated['audited']=audited(libs,work,tree)
     probes_src=Path('oracle/refusal.lsrk').read_text()
     retries=probes_src.count('fn test_fetch_capacity(')
     numeric=probes_src.count('fn test_fetch_float_oracle(')
@@ -143,6 +169,10 @@ def full(src):
     main_wasm=invoke('portable',[laser,*portable.split()],work)
     approved,all_sites=map(int,re.search(r'LEAN (\d+)/(\d+)',main_wasm).groups())
     builds['portable']=dict(command='laser '+portable,approved=approved,sites=all_sites,residual=all_sites-approved)
+    # Compiler update 4 builds Arena on freestanding wasm32.
+    diag_wasm='build diagnose.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o diagnose.wasm'
+    approved,all_sites=map(int,re.search(r'LEAN (\d+)/(\d+)',invoke('diagnose-wasm',[laser,*diag_wasm.split()],work)).groups())
+    builds['diagnostic_wasm']=dict(command='laser '+diag_wasm,approved=approved,sites=all_sites,residual=all_sites-approved)
     cmd='build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm'
     wasm=invoke('wasm',[laser,*cmd.split()],work)
     ok,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
@@ -159,7 +189,8 @@ def full(src):
     assert integrated['exact-core-fetch']==control
     assert integrated['exact-engine-origin']==origin_control
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==binary
-    evidence=dict(coverage=ledger,rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
+    assert os.environ.get('FETCH_REFRESH','0')=='0','fixtures were refreshed in this run'
+    evidence=dict(coverage=ledger,vendored=copies,rust=env['EXACT3_PIN'],compiler=compiler,compiler_sha256=binary,
         audited_declarations=counts,host=platform.platform(),rustc=version,entry='./check.sh',rung1=builds,
         rung2=dict(control=control,origin_control=origin_control,generated=generated,harvest='cargo test --offline --locked -p exact-core-fetch --lib -- --test-threads=1 (observer copy)',
             harvest_tests=observed,urls=nu,three=three,messages=messages,compact_selection=k,
@@ -167,10 +198,11 @@ def full(src):
             portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
-            mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused)),
+            mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused),
+            kmutate=dict({k:sweep[k] for k in ('command','seed','sampled','refused','equivalent')},compilers={f:v['compiler'] for f,v in sweep['files'].items()})),
         rung3=integrated,
         limits=['Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.',
-                'Arena diagnostics are native64 only. wasm32 clang reports unknown type name LaserArena.',
+                'The diagnostic library builds for wasm32; its message suite runs on the three native arms only.',
                 'Rust transports plan rows, invokes external callbacks, binds const function pointers and materializes indexed Values.'])
     path=work/'evidence.json'
     path.write_text(json.dumps(evidence,indent=2)+'\n')
@@ -179,12 +211,14 @@ def full(src):
 
 source=joined()
 if sys.argv[1:]==['k-only']:
+    vendored()
     diag=diagnostic()
     print('Declarations',audit(source),audit(diag))
     library('fetch',source,'abi')
     library('diagnose',diag,'diag',['--target=native64'])
     invoke('portable',[laser,'build','fetch.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576','-o','fetch.wasm'],work)
-    print('K libraries built for native and portable fetch built for Wasm')
+    invoke('diagnose-wasm',[laser,'build','diagnose.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=1048576','-o','diagnose.wasm'],work)
+    print('K libraries built for native and both built for Wasm')
 elif sys.argv[1:]==['bench']:
     library('fetch',source,'abi')
     env['BINDINGS']=str(work/'abi/fetch.rs')

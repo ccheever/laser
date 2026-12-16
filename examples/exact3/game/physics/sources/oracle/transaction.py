@@ -39,20 +39,15 @@ def install():
             }
         }''')
     body(f,'fn decode(r:',(root/'adapter/kept.rs').read_text())
-    span(f,'if previous.is_some_and','return Err(DecodeError::Invalid', '''let (mut phase,mut ok,mut receipt)=(0,true,0);
-            loop{
-                phase=k::ps_validate(phase,previous.is_some(),previous.map_or(0,entity),entity(owner),receipt,ok).unwrap();
-                match phase{
-                    1=>receipt=entity(s.receipt.owner()),
-                    2=>ok=s.motion.check(owner).is_ok(),
-                    3=>ok=s.slots.valid(owner),
-                    0|4=>break,_=>unreachable!()
-                }
-            }
-            if phase==0 {
-                ''')
-    span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let keys:Vec<_>=self.entries().iter().map(|s|entity(s.binding.collider)).collect();
-                    self.entries().get(k::ps_lookup(&keys,entity(owner)).unwrap() as usize).map(|s|&s.receipt)''')
+    span(f,'        let mut previous = None;', '        Ok(Self(entries))', (root/'adapter/saved.rs').read_text())
+    span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let rows=self.entries();
+                    let n=u32::try_from(rows.len()).unwrap();
+                    let mut pos=[0,n,n/2,n];
+                    while pos[0]<pos[1]{
+                        let a=entity(rows[pos[2] as usize].binding.collider);
+                        if !k::ps_seek(entity(owner),0,a,0,&mut pos).unwrap(){break;}
+                    }
+                    rows.get(pos[3] as usize).map(|s|&s.receipt)''')
     f='tier.rs'
     body(f,'pub fn register(','''match k::ps_register(super::SOURCE_PLANAR).unwrap(){
         1=>register_kind::<rigid::TileReceipt>(r), 3=>install::<Receipt>(r), _=>unreachable!()

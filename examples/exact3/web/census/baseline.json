@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
   "rung1": {
@@ -10,22 +10,23 @@
       "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
     ],
     "base": {
-      "number.lsrk": "006",
-      "text.lsrk": "006",
-      "fields.lsrk": "006"
+      "number.lsrk": "007",
+      "text.lsrk": "007",
+      "fields.lsrk": "007"
     },
-    "sha256": "3bd60b2f51d89647a3f60ea5604c5ec63d4df05f13915d5311551a77fef32f33",
+    "sha256": "db4a345c8cf7ceebd439d30152b0712a4aeb0aab42bf081eb7798b5331cbaae4",
     "native64": {
-      "approved": 289,
-      "residual": 143
+      "approved": 353,
+      "residual": 168
     },
     "wasm32": {
-      "approved": 289,
-      "residual": 143
+      "approved": 353,
+      "residual": 168
     }
   },
   "rung2": {
     "commands": [
+      "rustc --version",
       "rustc -O --edition=2021 oracle/bench.rs -L $WORK -lstatic=webcensus -o $WORK/bench",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench rust",
       "/usr/bin/time -o $WORK/rss -f %M $WORK/bench k",
@@ -42,33 +43,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 23637786,
-      "peak_kib": 2332
+      "ns": 6385902,
+      "peak_kib": 2564
     },
     {
       "arm": "k",
-      "ns": 19007916,
-      "peak_kib": 2316
-    },
-    {
-      "arm": "k",
-      "ns": 7551275,
-      "peak_kib": 2344
-    },
-    {
-      "arm": "rust",
-      "ns": 5532087,
-      "peak_kib": 2300
-    },
-    {
-      "arm": "rust",
-      "ns": 5682880,
-      "peak_kib": 2316
-    },
-    {
-      "arm": "k",
-      "ns": 45933847,
+      "ns": 12387202,
       "peak_kib": 2292
+    },
+    {
+      "arm": "k",
+      "ns": 8509597,
+      "peak_kib": 2340
+    },
+    {
+      "arm": "rust",
+      "ns": 6083994,
+      "peak_kib": 2192
+    },
+    {
+      "arm": "rust",
+      "ns": 6486261,
+      "peak_kib": 2532
+    },
+    {
+      "arm": "k",
+      "ns": 11129867,
+      "peak_kib": 2564
     }
   ]
 }

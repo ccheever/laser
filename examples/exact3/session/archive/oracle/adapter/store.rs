@@ -6,10 +6,13 @@ use rustix::{
     io::Errno,
 };
 use std::{
+    ffi::OsStr,
     fs::{self, DirBuilder, File},
     io::{Read, Write},
+    ops::{Deref, DerefMut},
     os::unix::fs::DirBuilderExt,
-    path::PathBuf,
+    os::unix::{ffi::OsStrExt, io::AsRawFd},
+    path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
 };
 
@@ -39,9 +42,150 @@ fn kind(c: &CapabilityInfo) -> u32 {
     }
 }
 
-struct SpillHandle {
-    path: PathBuf,
+// The OS descriptor stays here. K binds and releases its token and
+// stores the path bytes in this loan. The original tests use path.join.
+struct Directory {
+    path: DirectoryPath,
     dir_fd: File,
+}
+struct DirectoryPath(Vec<u8>);
+impl Deref for DirectoryPath {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        Path::new(OsStr::from_bytes(&self.0))
+    }
+}
+fn token(fd: &File) -> u32 {
+    fd.as_raw_fd() as u32 + 1
+}
+
+#[derive(Default)]
+struct Resident {
+    words: Vec<u64>,
+    cells: Vec<k::SesArchiveBorrow>,
+    directory: k::SesSpillHandle,
+}
+impl Deref for Resident {
+    type Target = [u64];
+    fn deref(&self) -> &Self::Target {
+        &self.words
+    }
+}
+impl DerefMut for Resident {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.words
+    }
+}
+
+// The returned reference must remain valid after unlocking. No inserted
+// Abandoned is retained. The projection is made only for get_ram.
+#[derive(Default)]
+struct Loans {
+    generation: u64,
+    reference: OnceLock<Abandoned>,
+    pages: Option<Pages>,
+}
+
+#[derive(Default)]
+struct Pages {
+    item: k::SesArchivePages,
+    buffers: Vec<Tape>,
+}
+
+impl Pages {
+    fn page(&self, channel: u32, at: u64) -> k::SesArchivePage {
+        let row = k::ses_archive_page(&self.item, channel, at).unwrap();
+        assert_ne!(row.page, 0);
+        row
+    }
+    fn capture(entry: &Abandoned, value: k::SesAbandoned, words: u64, bytes: u64) -> Self {
+        let mut pages = Pages::default();
+        assert!(k::ses_archive_plan(value, words, bytes, &mut pages.item).unwrap());
+        pages
+            .buffers
+            .resize_with(pages.item.count as usize, Tape::default);
+        let mut writer = Writer {
+            pages: &mut pages,
+            pos: [0; 2],
+            current: Default::default(),
+        };
+        Tape::write_entry(entry, 0, &mut writer);
+        assert_eq!(writer.pos, [words, bytes]);
+        pages
+    }
+    fn project(&self) -> Tape {
+        let mut t = Tape::default();
+        for channel in 0..=1 {
+            let len = if channel == 0 {
+                self.item.words
+            } else {
+                self.item.bytes
+            };
+            let mut at = 0;
+            while at < len {
+                let row = self.page(channel, at);
+                let block = &self.buffers[row.page as usize - 1];
+                t.words.extend_from_slice(&block.words);
+                t.text.extend_from_slice(&block.text);
+                at += u64::from(row.size);
+            }
+        }
+        t
+    }
+    fn spill(&self, entry: k::SesAbandoned) -> Tape {
+        if entry.requested == 0xffffffff {
+            let row = self.page(0, 0);
+            let mut words = vec![0; 8];
+            let n = k::ses_archive_compact(
+                entry,
+                &self.buffers[row.page as usize - 1].words,
+                &mut words,
+            )
+            .unwrap();
+            assert_ne!(n, 0);
+            words.truncate(n as usize);
+            Tape {
+                words,
+                text: Vec::new(),
+            }
+        } else {
+            let mut t = self.project();
+            *t.words.last_mut().unwrap() = entry.sequence;
+            t
+        }
+    }
+}
+
+// Transcribe directly into the backing pages selected by K. No wide
+// source is flattened into a single ABI slice, even during admission.
+struct Writer<'a> {
+    pages: &'a mut Pages,
+    pos: [u64; 2],
+    current: [k::SesArchivePage; 2],
+}
+impl Writer<'_> {
+    fn loan(&mut self, channel: usize, len: usize) -> (&mut Tape, usize) {
+        let at = self.pos[channel];
+        let row = &mut self.current[channel];
+        if at == row.first + u64::from(row.size) {
+            *row = self.pages.page(channel as u32, at);
+        }
+        let count = len.min((row.first + u64::from(row.size) - at) as usize);
+        self.pos[channel] += count as u64;
+        (&mut self.pages.buffers[row.page as usize - 1], count)
+    }
+}
+impl values::Sink for Writer<'_> {
+    fn word(&mut self, value: u64) {
+        self.loan(0, 1).0.words.push(value);
+    }
+    fn bytes(&mut self, mut value: &[u8]) {
+        while !value.is_empty() {
+            let (page, n) = self.loan(1, value.len());
+            page.text.extend_from_slice(&value[..n]);
+            value = &value[n..];
+        }
+    }
 }
 #[cfg(test)]
 struct SegmentStats {
@@ -53,12 +197,10 @@ pub(crate) const RAM_CAP: usize = 1024;
 pub(crate) const DISK_CAP_BYTES: u64 = 16777216;
 
 pub(crate) struct AbandonedStore {
-    state: Mutex<Vec<u64>>,
+    state: Mutex<Resident>,
     pool: Vec<u64>,
-    // A get_ram projection lasts until the next exclusive write.
-    // K can also assign the slot a typed value outside the ABI range.
-    borrows: Vec<OnceLock<Abandoned>>,
-    spill: Option<SpillHandle>,
+    loans: Vec<Loans>,
+    spill: Option<Directory>,
     #[cfg(test)]
     active_segment: usize,
     #[cfg(test)]
@@ -101,8 +243,11 @@ impl AbandonedStore {
         }
         Self {
             pool: Vec::new(),
-            borrows: Vec::new(),
-            state: Mutex::new(s),
+            loans: Vec::new(),
+            state: Mutex::new(Resident {
+                words: s,
+                ..Default::default()
+            }),
             spill: None,
             #[cfg(test)]
             active_segment: 0,
@@ -135,25 +280,34 @@ impl AbandonedStore {
                 break id;
             }
             assert_ne!(need, [0; 2], "invalid archive projection");
-            for (buf, size) in [(&mut *s, need[0]), (&mut self.pool, need[1])] {
+            for (buf, size) in [(&mut s.words, need[0]), (&mut self.pool, need[1])] {
                 if size != 0 {
                     buf.resize(usize::try_from(size).unwrap(), 0);
                 }
             }
         };
-        if self.borrows.len() < slot as usize {
-            self.borrows.resize_with(slot as usize, OnceLock::new);
+        let index = slot as usize - 1;
+        if self.loans.len() <= index {
+            self.loans.resize_with(index + 1, Default::default);
+            s.cells.resize(index + 1, Default::default());
         }
-        let held = &mut self.borrows[slot as usize - 1];
-        let previous = held.take();
-        if route != 0 {
-            held.get_or_init(|| entry);
-        }
+        let cell = &mut s.cells[index];
+        let mut displaced = k::SesAbandoned::default();
+        let generation = k::ses_archive_assign(&s.words, slot, cell, &mut displaced).unwrap();
+        assert_ne!(generation, 0);
+        let pages = (route != 0).then(|| Pages::capture(&entry, cell.entry, words, bytes));
+        let previous = std::mem::replace(
+            &mut self.loans[index],
+            Loans {
+                generation,
+                pages,
+                reference: OnceLock::new(),
+            },
+        );
         let v = view(s);
         if v[5] != 0 {
-            let tape = match v[5] {
-                0xffffffff => Tape::header(previous.as_ref().unwrap(), false, v[6]),
-                0xfffffffe => Tape::from_entry(previous.as_ref().unwrap(), v[6]),
+            let tape = match displaced.requested {
+                0xffffffff | 0xfffffffe => previous.pages.as_ref().unwrap().spill(displaced),
                 _ => project(s, &self.pool, 0),
             };
             let limit = v[12].min(u64::from(u32::MAX)) as usize;
@@ -187,14 +341,26 @@ impl AbandonedStore {
     pub(crate) fn get_ram(&self, t: Ticket, g: u64) -> Option<&Abandoned> {
         let s = self.state.lock().unwrap();
         let id = k::ses_archive_get_ram(&s, t, g).unwrap();
-        let slot = self.borrows.get(id.checked_sub(1)? as usize)?;
-        Some(slot.get_or_init(|| {
-            let (capability, why, _) = project(&s, &self.pool, id).unpack();
+        let (loan, payload) = self.resolve(&s, id)?;
+        Some(loan.reference.get_or_init(|| {
+            let (capability, why, _) = self.project_ram(&s, id, loan, payload).unpack();
             Abandoned {
                 capability,
                 why: why.unwrap(),
             }
         }))
+    }
+    fn resolve(&self, s: &Resident, id: u32) -> Option<(&Loans, u32)> {
+        let index = id.checked_sub(1)? as usize;
+        let loan = self.loans.get(index)?;
+        let payload = k::ses_archive_access(s, id, &s.cells[index], loan.generation).unwrap();
+        (payload != 0).then_some((loan, payload))
+    }
+    fn project_ram(&self, s: &Resident, id: u32, loan: &Loans, payload: u32) -> Tape {
+        match payload {
+            0xffffffff | 0xfffffffe => loan.pages.as_ref().unwrap().project(),
+            _ => project(s, &self.pool, id),
+        }
     }
     pub(crate) fn is_evicted_holder(&self, c: &CapabilityInfo) -> bool {
         k::ses_archive_check(
@@ -229,11 +395,9 @@ impl AbandonedStore {
         match v[7] {
             0 => {
                 let why = if v[8] != 0 {
-                    if k::ses_archive_extent(&s, &self.pool, v[8] as u32).unwrap() == 0 {
-                        self.borrows[v[8] as usize - 1].get().unwrap().why.clone()
-                    } else {
-                        project(&s, &self.pool, v[8] as u32).unpack().1.unwrap()
-                    }
+                    let id = v[8] as u32;
+                    let (loan, payload) = self.resolve(&s, id).unwrap();
+                    self.project_ram(&s, id, loan, payload).unpack().1.unwrap()
                 } else {
                     let p = v[10] as usize;
                     let line = &io.segments[v[9] as usize][p..p + v[11] as usize];
@@ -295,17 +459,78 @@ impl Drop for AbandonedStore {
         if let Ok(op) = k::ses_archive_close(s) {
             drive(s, self.spill.as_ref(), op, &[]);
         }
+        for (cell, loan) in s.cells.iter_mut().zip(&self.loans) {
+            if !std::thread::panicking() {
+                assert!(k::ses_archive_unpublish(cell, loan.generation).unwrap());
+            }
+        }
         self.spill.take();
     }
 }
 
 #[derive(Default)]
 struct Io {
-    created: Option<SpillHandle>,
+    created: Option<Directory>,
     segments: [Vec<u8>; 2],
 }
 
-fn drive(s: &mut [u64], existing: Option<&SpillHandle>, mut op: u32, line: &[u8]) -> Io {
+// Keep each ABI transfer within u32. K selects the last complete
+// record and returns absolute byte offsets for the published rows.
+pub(super) fn grow(size: usize) -> usize {
+    size.saturating_mul(2).min(u32::MAX as usize)
+}
+
+fn read_rows(data: &[u8], rows: &mut [u64]) -> bool {
+    const WINDOW: usize = 65536;
+    let mut at = 0;
+    let mut written = 0;
+    let mut width = WINDOW;
+    let mut words = vec![0; 512];
+    let mut text = vec![0; 512];
+    let mut scratch = vec![0; 512];
+    loop {
+        let n = width.min(data.len() - at);
+        let mut used = [n as u32];
+        let rc = if data.len() <= WINDOW {
+            k::ses_archive_segment(data, rows, &mut words, &mut text, &mut scratch)
+        } else {
+            k::ses_archive_window(
+                &data[at..at + n],
+                at as u64,
+                at + n == data.len(),
+                &mut rows[written..],
+                &mut words,
+                &mut text,
+                &mut scratch,
+                &mut used,
+            )
+        }
+        .unwrap();
+        match rc {
+            -3 if width < u32::MAX as usize => width = grow(width),
+            -1 if words.len() < u32::MAX as usize => {
+                let size = grow(words.len());
+                words.resize(size, 0);
+                text.resize(size, 0);
+                scratch.resize(size, 0);
+            }
+            x if x >= 0 => {
+                written += x as usize;
+                at += used[0] as usize;
+                if at == data.len() {
+                    return written == rows.len();
+                }
+                if used[0] == 0 {
+                    return false;
+                }
+                width = WINDOW;
+            }
+            _ => return false,
+        }
+    }
+}
+
+fn drive(s: &mut Resident, existing: Option<&Directory>, mut op: u32, line: &[u8]) -> Io {
     let mut io = Io::default();
     let mut path = PathBuf::new();
     let mut fd: Option<File> = None;
@@ -315,6 +540,10 @@ fn drive(s: &mut [u64], existing: Option<&SpillHandle>, mut op: u32, line: &[u8]
         assert_eq!(r[3], u64::from(op));
         let index = r[4] as usize;
         let dir = existing.or(io.created.as_ref());
+        if matches!(op, 4 | 5 | 10 | 14 | 15 | 16) {
+            let selected = k::ses_archive_directory_token(&mut s.directory, &r).unwrap();
+            assert_eq!(selected, token(&dir.unwrap().dir_fd));
+        }
         let mut count = 0;
         let mut rows = Vec::new();
         let mut status = 0;
@@ -339,9 +568,20 @@ fn drive(s: &mut [u64], existing: Option<&SpillHandle>, mut op: u32, line: &[u8]
                 let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
                 match openat(rustix::fs::CWD, &path, flags, Mode::empty()) {
                     Ok(d) => {
-                        io.created = Some(SpillHandle {
-                            path: path.clone(),
-                            dir_fd: File::from(d),
+                        let dir_fd = File::from(d);
+                        let name = path.as_os_str().as_bytes();
+                        let mut backing = vec![0; name.len()];
+                        assert!(k::ses_archive_bind(
+                            &mut s.directory,
+                            &r,
+                            token(&dir_fd),
+                            name,
+                            &mut backing
+                        )
+                        .unwrap());
+                        io.created = Some(Directory {
+                            path: DirectoryPath(backing),
+                            dir_fd,
                         })
                     }
                     Err(_) => status = 1,
@@ -391,30 +631,19 @@ fn drive(s: &mut [u64], existing: Option<&SpillHandle>, mut op: u32, line: &[u8]
                 match fd.as_ref().unwrap().take(r[6]).read_to_end(data) {
                     Ok(n) => {
                         count = n as u64;
-                        rows.resize(view(s)[3 + index] as usize * 5, 0);
-                        let mut size = 512;
-                        loop {
-                            let rc = k::ses_archive_segment(
-                                data,
-                                &mut rows,
-                                &mut vec![0; size],
-                                &mut vec![0; size],
-                                &mut vec![0; size],
-                            )
-                            .unwrap();
-                            if rc == -1 {
-                                size *= 2;
-                                continue;
-                            }
-                            status = u32::from(rc < 0);
-                            break;
+                        let expected = view(s)[3 + index] as usize;
+                        if expected > u32::MAX as usize / 5 {
+                            status = 1;
+                        } else {
+                            rows.resize(expected * 5, 0);
+                            status = u32::from(!read_rows(data, &mut rows));
                         }
                     }
                     Err(_) => status = 1,
                 }
             }
             15 => {} // The caller releases its owning Option on return.
-            16 => status = u32::from(fs::remove_dir(&dir.unwrap().path).is_err()),
+            16 => status = u32::from(fs::remove_dir(&*dir.unwrap().path).is_err()),
             _ => unreachable!("unknown archive request {op}"),
         }
         op = k::ses_archive_ack(s, &r, status, count, &rows).unwrap();

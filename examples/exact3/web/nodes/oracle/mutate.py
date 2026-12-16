@@ -18,7 +18,12 @@ if __name__=='__main__':
         copy=work/'frozen'
         shutil.copytree(root,copy,dirs_exist_ok=True)
         failed=[]
-        for path in sorted(root.glob('*.lsrk')):
+        paths=sorted(root.glob('*.lsrk'))
+        subset=os.getenv('WEB_NODES_CHANGED','').split()
+        if subset:
+            assert set(subset) <= {p.name for p in paths}
+            paths=[p for p in paths if p.name in subset]
+        for path in paths:
             report=work/(path.stem+'.tsv')
             cmd=['kmutate',path.name,*args,'--out',str(report)]
             print(' '.join(cmd),flush=True)
@@ -32,10 +37,13 @@ if __name__=='__main__':
         origin=Path(os.environ['WEB_NODES_ORIGIN'])
         with tempfile.TemporaryDirectory(dir=work.parent) as tmp:
             dest=Path(tmp)
-            for name in ['types.lsrk','sanitize/sanitize.lsrk']:
+            for name in ['types.lsrk','shared/plan_view.lsrk','sanitize/sanitize.lsrk']:
                 shutil.copy(origin.parent/name,dest)
-            for path in Path('vendor').rglob('*.lsrk'):
+            for path in Path('vendor/base').rglob('*.lsrk'):
                 shutil.copy(path,dest)
-            text='\n'.join(path.read_text() for path in sorted(root.glob('*.lsrk')))
+            for path in Path('vendor/contract').glob('*.lsrk'): shutil.copy(path,dest)
+            from stage import stage_images, sources
+            stage_images(origin.parent,dest)
+            text=sources()
             refused=audit(text,(work.parent/'cases.txt').read_text(),dest)
             if refused: sys.exit(refused)

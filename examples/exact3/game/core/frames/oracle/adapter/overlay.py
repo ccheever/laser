@@ -45,6 +45,34 @@ for name,expr in [('seed','>> _seed as u32 & 1'),('fault','& (1 << _fault as u32
     change('present',f'self.faults.get() | (1 << {name} as u32)',
            f'k::gc_sim_seed_present(self.faults.get(),{name} as u32).unwrap()')
 
+# Keep the caller's Cell as the wire image. The K meter owns the
+# counted/disabled view, field order and presentation-only reset.
+columns = "gathered comparisons visited copied allocated membership scope_slots user_steps page_probes row_probes full_slots watermarks lookups judgments replayed".split()
+fields = ', '.join(columns)
+section('present', '    pub fn work(&self) -> PresentWork {', '    #[cfg(debug_assertions)]\n    pub fn inject', f"""
+    fn report(&self, reset: bool) -> PresentWork {{
+        #[cfg(debug_assertions)]
+        let PresentWork {{ {fields} }} = self.work.get();
+        #[cfg(debug_assertions)]
+        let mut words = [{fields}];
+        #[cfg(not(debug_assertions))]
+        let mut words = [0; 15];
+        assert!(k::gc_frames_report(&mut words, cfg!(debug_assertions), reset).unwrap());
+        let [{fields}] = words;
+        PresentWork {{ {fields} }}
+    }}
+
+    pub fn work(&self) -> PresentWork {{
+        self.report(false)
+    }}
+
+    pub fn reset(&self) {{
+        #[cfg(debug_assertions)]
+        self.work.set(self.report(true));
+    }}
+
+""")
+
 d = 'present/driver'
 change(d,'scopes.stale || !scopes.sequence_published',
        'k::gc_frames_reset_sequence(scopes.stale,scopes.sequence_published).unwrap()')
@@ -79,10 +107,23 @@ change('present/publish','''prior.scope != run.scope
                         && (equal(previous_key == key)
                             || (instance && equal(previous_key.0 == key.0)))''',
        '''prior.scope != run.scope && {
-                        let same = equal(previous_key == key);
-                        let owner = same || (instance && equal(previous_key.0 == key.0));
+                        let matches = match (&previous_key.0, &key.0) {
+                            (Owner::Instance { scope: a, key: x }, Owner::Instance { scope: b, key: y }) => {
+                                match k::gc_frames_pair(u32::MAX, a.0, a.1, x, b.0, b.1, y).unwrap() {
+                                    1 | 3 => false,
+                                    2 => true,
+                                    _ => panic!("invalid instance owner comparison"),
+                                }
+                            }
+                            _ => previous_key.0 == key.0,
+                        };
+                        let same = equal(matches && previous_key.1 == key.1);
+                        let owner = same || (instance && equal(matches));
                         k::gc_frames_conflict(true, owner, instance, same).unwrap()
                     }''')
+
+change('present/publish', 'c.scope_slots.saturating_add(1)',
+       'k::gc_frames_charge(c.scope_slots, 1).unwrap()')
 
 # Both publication paths ask K for every equality and edit request.
 delta_loop=Path(__file__).with_name('delta.rs').read_text().rstrip()
@@ -121,3 +162,34 @@ for p in (root/'game/core').rglob("*.rs"):
     if p.parent == src/'present' or p == src/'present.rs':
         continue
     assert p.read_bytes()==(tree/p.relative_to(root)).read_bytes()
+
+# K orders the buffer, spare, contraction and release calls. The game
+# owns each erased value and may unwind after clear() takes it.
+section('present','let drops = self.drops && !self.seeded(PresentSeed::KeepStaged);',
+    'self.staging.retire();',"""let keep = self.seeded(PresentSeed::KeepStaged);
+        let spares = !self.seeded(PresentSeed::KeepSpares);
+        let retain = self.fault(PresentFault::RetainDeclarations);
+        while let Some(&i) = self.active.last() {
+            let run = &self.staging[i];
+            let (local, live, count) = (run.drops, run.live, run.rows.len() as u64);
+            let (mut action, mut index) = (0, 0);
+            loop {
+                let r = k::gc_frames_cleanup(action, index, count, self.drops, local,
+                    keep, spares, retain, live).unwrap();
+                (action, index) = (r.action, r.index);
+                match action {
+                    1 => self.staging[i].rows[index as usize].1.clear(),
+                    2 => drop(self.staging[i].rows[index as usize].2.spare.take()),
+                    3 => self.staging[i].drops = false,
+                    4 => {
+                        let run = &mut self.staging[i];
+                        contract(&mut run.rows, run.used);
+                    }
+                    5 => self.staging.release(i),
+                    6 => break,
+                    _ => panic!("invalid cleanup request {action}"),
+                }
+            }
+            self.active.pop();
+        }
+        """)

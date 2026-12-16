@@ -1,27 +1,44 @@
 # keyboard port study
 
-## Ownership and misses
+## What moved to K
 
-One K slot coalesces all pushes before a drain. The headless mode arms once per pending item with a saturating 16 ms deadline. K also controls replacement, clearing, dismissal, destruction, the history count, wake selection and removal by request ID. The adapter owns vector capacity, strings, typed history and pending result payloads. The caller pumps the clock. There is no background timer.
+The stream specialization has been removed. kb_stream restores DoorRow from a pending token and deadline, executes the vendored door_latest transition and copies the resulting fields back. K keeps only the payload handle between calls. Both arena pushes are checked before committing. The live stream tests include headless clock saturation, graphical coalescing and an idle drain.
 
-The negative edge still accumulates observations and violates the cost law as expected. The real dismiss operation declares no resources. Private checks exercise synthetic wakes, duplicate and unknown IDs, corrupt lengths and capacity refusal. The early native scan missed 16 of 40 mutations, including host initialization, flag handling and scenario order. Extra private probes now cover those cases. Two equivalent edits remain. At the saturated deadline the new value equals the initialized maximum. At clock equality the extra assignment stores the same value. See mutation-survivors.tsv.
+Four mutations initially survived after switching to the vendored stream. The new budget probe forces failure on the first or the second allocation. A later change falsified the transition result after a refused push. Session checks now verify that failed push, drain and dismissal preserve the pending frame. Destruction clears the indexed state directly without allocating. kb_slots selects the append, replace and removal indices for a typed payload. kb_wake consumes admitted IDs in order. The real dismissal declares no resources, so queued and duplicate wakes need synthetic checks. The original negative cost-law edge still accumulates observations as intended. The generator compares keyboard_metrics_json and the reducer with the original crate, including max-width numeric fields, Unicode focus and unknown operations.
 
-The first harvest comparison reported `AssertionError` because warnings had entered the vector stream. The runner now compares stdout separately.
+## Friction
 
-## Dependencies and remaining work
+An older Wasm backend rejected a local arena with an undeclared LaserArena identifier. Update 5 made it possible to replace the temporary one-slot implementation with the actual door stream.
 
-kb_session specializes the door's LatestValueStream with a caller-backed slot. The vendored door_latest needs Arena[DoorRow], which fails to compile for Wasm on this toolchain. kb_number writes the unsigned decimal duration and height directly into kb_metrics. That fixed object omits focus and curve, matching the public wire format. It needs no general JSON parser.
+## Remaining boundary
 
-The door, doubles and schema snapshots under vendor are unchanged. Their K row interfaces cannot supply the Rust consumer's typed ModuleDoor, reducer or ModuleSchema. Integration uses those Rust dependencies. K provides the serialized descriptor, concrete reply bytes and operation decisions. Rust still owns generic serde conversions, typed backing storage and calls to injected traits. A retained slice cannot be a K record field and a function type cannot express these open callbacks. Both source rows remain partial. The README maps each public item to its owner.
+K drives the door stream, retained slot indices and reducer dispatch. Rust owns serde for KeyboardCurve and KeyboardMetrics and lends typed string views. The caller's serializer and deserializer are open generic Rust types. The minimal reproducer is repro/serde.lsrk. Concrete schema bytes and operation replies are owned by K. The adapter converts typed Rust values and borrows backing from its caller. The README describes which storage each side lends. The generic derives leave lib.rs partial.
 
-## Evidence
+## Independent audit
 
-Lean approved 37 sites and left 53 residual. The original and adapted harnesses agree on 38 vectors including the complete descriptor. All 45 checks passed on native release, forced sanitizers, Pilot and Wasm. All 15 targeted changes and 118 of 120 sampled mutations were refused. The sample fixes seed 1 and takes 40 changes per implementation file. It cannot rule out faults at unsampled sites.
+The added capacity probe checks 79 versus 80 bytes with both numeric fields at u32::MAX. Invalid slot counts include equality with the backing length and a value larger than u32::MAX. Rust checks the count word and free slot before resizing and reifies typed fields through checked conversions. A synthetic size test covers the maximum valid slot count and its successor.
 
-The unchanged package tests passed 8 cases. The unchanged registry passed 41 with 23 ignored, swapping this package alone. The vectors project selected state and results from the public calls. Full typed interactions are covered by integration tests only. The first direct Rust link found multiple builds of serde_json. A Cargo example in a private mirror now resolves the locked dependency graph.
+See [the audit response](AUDIT-RESPONSE.md) for the reproduced failures, fixes and remaining limits. Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on Linux x86-64. All 25 vendored base files matched snapshot 007. The library build approved 56 sites and retained 67 runtime checks. The standalone run cleared both Rust source variables. Native release, ASan/UBSan, Pilot and Wasm each passed 50 tests.
 
-## Baseline
+The stock and adapted harvests agreed on 38 vectors. With seed 1172, the generator compared one million inputs in each category (metrics, reducer). Categories share inputs. The unchanged package passed 8 tests and the registry passed 41 with 23 ignored. The separate binding executable detected 11 early errors and 11 corrupted successful results.
 
-The workload runs 4,096 graphical frames of 32 pushes and one drain each. Cargo uses the optimized host-dev profile. Native includes the release K library and its Rust adapter. After warmup, seven alternating pairs produced matching checksums. The Rust median was 1,078,778 ns and the native median was 1,720,244 ns (1.59 times Rust). Median process peak RSS was 2,428 KiB for Rust and 2,436 KiB for native.
+The targeted replay refused 19 edits. Seed 1 refused 120 of 120 sampled edits. The K implementation, replay and joined kernel are unchanged. The three samples retain their Update 6 pin. The new contention test runs in the Rust harvest and binding probes. Each record gives its compiler pin and source fingerprint. A change to the joined replay invalidates the stored sample. The Linux run left the archived package files unchanged. macOS remains unverified.
 
-baseline.json retains the raw pairs. VmHWM includes startup and libraries. The first wait4 measurement inherited the launcher peak and was discarded. Shared-machine scheduling and binding cost limit interpretation of these figures.
+## Earlier private helper probes
+
+These diagnostics refer to the case numbering at commit 72263197da. The current totals above exclude them.
+
+
+In a separate scratch run, each private implementation body was replaced individually with `return false` or `return 0` according to its result type. The unchanged copy passed `./check.sh replay` first. Each replacement reached a failing Wasm assertion. These probes are separate from the kmutate sample.
+
+File | Helper | First failed export
+---|---|---
+schema.lsrk | `kb_copy` | `laser_test_case0`
+native.lsrk | `kb_number` | `laser_test_case0`
+native.lsrk | `kb_queue` | `laser_test_kb_wake`
+lib.lsrk | `kb_stream` | `laser_test_case21`
+lib.lsrk | `kb_transition` | `laser_test_case21`
+
+## Paired baseline
+
+The workload runs 4,096 graphical frames with 32 observations each. The executable pairs used the host-dev profile. Seven alternating measurements after warmup gave equal checksums. Median time was 858,505 ns in Rust and 2,134,896 ns through the K adapter (2.49 times Rust). The median peak RSS was 2,304 KiB and 2,308 KiB respectively. GNU time measured memory under shared-machine load. See baseline.json for raw samples.

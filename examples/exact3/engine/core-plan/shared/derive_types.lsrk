@@ -1,0 +1,6 @@
+// Tags 0 computed, 1 slot alias, 2 projection alias, 3 absent.
+// An alias keeps the full Settlement cell id. Zero is a valid id.
+pub record CpDerived:
+	kind: u32
+	slot: u32
+	cell: u64

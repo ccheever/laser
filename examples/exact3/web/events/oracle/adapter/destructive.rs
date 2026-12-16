@@ -1,46 +1,38 @@
 extern crate event_bindings as k;
-use super::{binding, literal};
+use super::literal;
+use crate::event_view::{view, View, NONE};
 use crate::plan::Plan;
 use exact_kernel_style::PropId;
 use exact_plan::NodesId;
 use std::collections::BTreeSet;
 
 pub(crate) fn uses_ink(plan: &Plan, site: usize) -> bool {
-    let node = plan.node(NodesId(site as u32));
-    let ids: Vec<_> = node
-        .bindings
-        .iter()
-        .map(|id| {
-            let b = plan.binding(id);
-            ((b.kind as u32) << 16) | b.id as u32
-        })
-        .collect();
-    if !k::web_events_ink(&ids).unwrap() {
-        return false;
-    }
-    let (mut parent, mut arm) = (node.parent, node.arm);
-    let mut style = None;
+    resolve_ink(plan, &view(plan), site as u32)
+}
+
+fn resolve_ink(plan: &Plan, v: &View, mut site: u32) -> bool {
+    let mut answer: Option<String> = None;
     loop {
-        let request = k::web_events_ancestor(
-            parent.map_or(u32::MAX, |id| id.0),
-            arm.map_or(u32::MAX, |id| id.0),
-            style.as_deref().unwrap_or("").as_bytes(),
+        let request = k::web_events_ink_view(
+            &v.nodes,
+            &v.regions,
+            &v.arms,
+            &v.bindings,
+            &v.strs,
+            &plan.code,
+            &v.text,
+            site,
+            PropId::ListStyle as u32,
+            answer.is_some() as u32,
+            answer.as_deref().unwrap_or("").as_bytes(),
         )
         .unwrap();
-        match request >> 32 {
-            0 => return request != 0,
-            1 => {
-                let id = NodesId(request as u32);
-                style = literal(plan, id.0 as usize, PropId::ListStyle);
-                let ancestor = plan.node(id);
-                (parent, arm) = (ancestor.parent, ancestor.arm);
+        match request {
+            0 | 1 => return request != 0,
+            _ => {
+                site = (request - 2).try_into().expect("invalid ink ancestry");
+                answer = Some(literal(plan, site as usize, PropId::ListStyle).unwrap_or_default());
             }
-            2 => {
-                style = None;
-                let region = plan.region(plan.arm(exact_plan::ArmsId(request as u32)).region);
-                (parent, arm) = (region.parent, region.arm);
-            }
-            _ => unreachable!(),
         }
     }
 }
@@ -49,19 +41,16 @@ pub(crate) fn live(
     plan: &Plan,
     runner: &exact_core_engine::DevStyleSnapshot,
 ) -> (bool, BTreeSet<NodesId>) {
-    let keys = plan
-        .bindings
-        .iter()
-        .map(|b| ((b.kind as u32) << 16) | u32::from(b.id))
-        .collect::<Vec<_>>();
-    if !k::web_events_destructive(&keys).unwrap() {
+    let v = view(plan);
+    let mut targets = vec![NONE; plan.nodes.len()];
+    if k::web_events_ink_targets(&v.nodes, &v.bindings, &mut targets).unwrap() == 0 {
         return (false, Default::default());
     }
     let router = plan.router.map_or(u32::MAX, |id| id.0);
     let mut step = 0;
     let mut blocked = false;
     let mut selected = Plan::new(plan);
-    let mut arms = loop {
+    let snapshot = loop {
         step = k::web_events_route_request(
             plan.facts.development as u32,
             plan.router.is_some() as u32,
@@ -74,50 +63,67 @@ pub(crate) fn live(
             1 => crate::routes::input(plan),
             2 => crate::routes::joined(plan),
             3 => crate::active::writable(plan).contains(&router),
-            4 => crate::active::walk(
-                plan,
-                plan.timers
-                    .iter()
-                    .map(|t| plan.action(t.action).body)
-                    .chain(
-                        plan.mutations
-                            .iter()
-                            .filter_map(|m| m.then.map(|a| plan.action(a).body)),
-                    )
-                    .collect(),
-            )
-            .iter()
-            .any(|op| k::web_events_store(op.op as u32, op.args[0], router).unwrap()),
+            4 => {
+                crate::commands::walk_query(
+                    plan,
+                    plan.timers
+                        .iter()
+                        .map(|t| plan.action(t.action).body)
+                        .chain(
+                            plan.mutations
+                                .iter()
+                                .filter_map(|m| m.then.map(|a| plan.action(a).body)),
+                        )
+                        .collect(),
+                    5,
+                    "",
+                )
+                .0 != 0
+            }
             5 => break crate::regions::selection(plan, runner),
             _ => unreachable!(),
         };
     };
+    let base: Vec<_> = snapshot
+        .into_iter()
+        .flat_map(|(id, arm)| [id, u32::try_from(arm).unwrap()])
+        .collect();
+    let mut answers = vec![0; plan.regions.len()];
     for (i, r) in plan.regions.iter().enumerate() {
-        let mut value = k::web_events_when(r.kind as u32, 0).unwrap();
-        if value == 2 {
+        if k::web_events_when(r.kind as u32, 0).unwrap() == 2 {
             let scope = super::site_scope(&selected, r.parent, r.arm);
-            let answer = match crate::expr::constant(&selected, r.subject, &scope) {
-                Some(exact_plan::Value::Bool(b)) => 1 + b as u32,
+            answers[i] = match crate::expr::constant(&selected, r.subject, &scope) {
+                Some(exact_plan::Value::Bool(b)) => 1 + b as u8,
                 _ => 3,
             };
-            value = k::web_events_when(r.kind as u32, answer).unwrap();
-        }
-        if value < 2 {
-            arms.insert(i as u32, value as usize);
         }
     }
-    selected.facts.route_arms = Some(arms);
+    let mut pairs = vec![0; base.len() + 2 * answers.len()];
+    let n = usize::try_from(k::web_events_overlay(&base, &answers, &mut pairs).unwrap()).unwrap();
+    selected.facts.route_arms = Some(
+        pairs[..n]
+            .chunks_exact(2)
+            .map(|r| (r[0], r[1] as usize))
+            .collect(),
+    );
     let plan = &selected;
     let mut answers = vec![0; plan.nodes.len()];
     let mut ink = 0;
     for (site, node) in plan.nodes.iter().enumerate() {
-        let Some(b) = binding(plan, site, PropId::Destructive) else {
+        if targets[site] == NONE {
             continue;
-        };
+        }
+        let b = plan.binding(exact_plan::BindingsId(targets[site]));
         let mut answer = 1 + crate::regions::included(plan, node.parent, node.arm) as u32;
         loop {
             match k::web_events_ink_step(ink, answer).unwrap() {
-                3 => answer = if uses_ink(plan, site) { 3 } else { 0 },
+                3 => {
+                    answer = if resolve_ink(plan, &v, site as u32) {
+                        3
+                    } else {
+                        0
+                    }
+                }
                 4 => {
                     answer = match crate::expr::constant(
                         plan,

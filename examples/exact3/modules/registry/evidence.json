@@ -1,0 +1,302 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "machine": "arm64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rung1": {
+    "commands": [
+      "$LASER --version",
+      "$LASER verify registry.lsrk --lean --target=native64 --json",
+      "$LASER verify registry.lsrk --lean --target=wasm32 --json",
+      "$LASER build registry.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o registry.wasm",
+      "$LASER build registry.lsrk --target=native64 --release --lean --emit-abi . --static-lib libregistry.a"
+    ],
+    "native64": {
+      "approved": 1871,
+      "residual": 1440
+    },
+    "wasm32": {
+      "approved": 1871,
+      "residual": 1440
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "snapshot": "007",
+  "source_sha256": "c7f2fb80c6cb5e8be91f19978c91cbfc1dccc71c84f0d5f02e768cc6a70d8db5",
+  "rung2": {
+    "commands": [
+      "$LASER test cases.lsrk --json --pilot-fuel 1000000000",
+      "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=4194304 -o cases.wasm",
+      "node $ROOT/oracle/wasm.js cases.wasm",
+      "kmutate codec.lsrk --root . --max 1 --seed 1 --out $BUILD/codec.tsv --run 'python3 -B oracle/fault.py codec'",
+      "kmutate declaration.lsrk --root . --max 1 --seed 1 --out $BUILD/declaration.tsv --run 'python3 -B oracle/fault.py declaration'",
+      "kmutate filesystem.lsrk --root . --max 1 --seed 1 --out $BUILD/filesystem.tsv --run 'python3 -B oracle/fault.py filesystem'",
+      "kmutate main.lsrk --root . --max 1 --seed 1 --out $BUILD/main.tsv --run 'python3 -B oracle/fault.py main'",
+      "kmutate manifest.lsrk --root . --max 1 --seed 1 --out $BUILD/manifest.tsv --run 'python3 -B oracle/fault.py manifest'",
+      "kmutate release.lsrk --root . --max 1 --seed 1 --out $BUILD/release.tsv --run 'python3 -B oracle/fault.py release'",
+      "kmutate roster.lsrk --root . --max 1 --seed 1 --out $BUILD/roster.tsv --run 'python3 -B oracle/fault.py roster'",
+      "rustc --version",
+      "cargo tree --offline --locked -p exact-module-registry --invert exact-module-registry",
+      "rustc $ROOT/oracle/cli.rs -o cli",
+      "cargo test --offline --locked -p exact-module-registry --no-fail-fast",
+      "./cli $CARGO_TARGET_DIR/debug/export-declarations",
+      "$CARGO_TARGET_DIR/debug/export-declarations '(seven private declaration trees)'",
+      "cargo run --offline --locked -p exact-module-registry --release --example capture",
+      "cargo rustc --offline --locked -p exact-module-registry --release --example measure -- -Lnative=$BUILD -lstatic=registry",
+      "$CARGO_TARGET_DIR/release/examples/measure grammar",
+      "$CARGO_TARGET_DIR/release/examples/measure codec"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 180,
+    "failed": 0,
+    "rust_vectors": {
+      "decode": 25,
+      "encode": 14,
+      "roster": 1,
+      "schemas": 1,
+      "prepare": 31,
+      "support": 1,
+      "manifest": 7,
+      "sanitize": 65,
+      "tier": 4,
+      "wave": 3
+    },
+    "replay_groups": {
+      "fs": 14,
+      "retry": 1,
+      "bad": 1,
+      "manifest": 8,
+      "cli": 1,
+      "messages": 1,
+      "usage": 3,
+      "decode": 25,
+      "encode": 14,
+      "roster": 1,
+      "schemas": 1,
+      "prepare": 31,
+      "support": 1,
+      "sanitize": 65,
+      "tier": 4,
+      "wave": 3,
+      "plan": 6
+    },
+    "usage_vectors": 3,
+    "wasm_passed": 180,
+    "kmutate": [
+      {
+        "file": "codec.lsrk",
+        "line": "203",
+        "class": "1",
+        "was": "not ms_put(edit dst:, edit n:, v: b\":\")",
+        "became": "true",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not ms_put(edit dst:, edit n:, v: b\":\"): return -1"
+      },
+      {
+        "file": "declaration.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "27",
+        "source": "if not ms_open(tag: 6, edit dst:, edit n:): return -1"
+      },
+      {
+        "file": "filesystem.lsrk",
+        "line": "132",
+        "class": "1",
+        "was": "next==MR_DONE",
+        "became": "false",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if next==MR_DONE:"
+      },
+      {
+        "file": "main.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "not ms_write(edit dst:, edit n:, s:, p:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not ms_write(edit dst:, edit n:, s:, p:): return -1"
+      },
+      {
+        "file": "manifest.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "not ms_copy_row(s:, p: ms_at(s:, p:, i: 2), edit dst:, edit n:)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not ms_copy_row(s:, p: ms_at(s:, p:, i: 2), edit dst:, edit n:): return -1"
+      },
+      {
+        "file": "release.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if key.len!=0 and key.len<=s.len-p and s.eq_at(p,key):"
+      },
+      {
+        "file": "roster.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "not mr_tags(i:, edit dst:, edit n:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not mr_tags(i:, edit dst:, edit n:): return -1"
+      }
+    ],
+    "cargo_dependents": 0,
+    "reference": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 23
+    },
+    "rust_only_refused": true,
+    "generated": {
+      "invalid_utf8": 128,
+      "manifest_errors": 999776,
+      "manifest_ok": 224,
+      "sanitize": 1000000,
+      "codec": {
+        "decoded_and_encoded": 290389,
+        "invalid_json_and_loans": 709611
+      }
+    },
+    "named_faults": {
+      "command": "python3 -B oracle/seeded.py",
+      "refused": 29,
+      "sha256": "7cd08c69e30dd63f9ff0cef9eb46d5fc2877176a16c8323175118c0954174cc0"
+    }
+  },
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "integration": {
+    "commands": [
+      "cargo test --offline --locked -p exact-module-registry --no-fail-fast",
+      "./cli $CARGO_TARGET_DIR/debug/export-declarations",
+      "$CARGO_TARGET_DIR/debug/export-declarations '(seven private declaration trees)'",
+      "python3 -B oracle/controls.py",
+      "cargo build --offline --locked -p exact-module-registry --bins"
+    ],
+    "dependent": "exact-static-web (declaration consumer)",
+    "rung3": true,
+    "adapter": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 23
+    },
+    "test_calls": [
+      "main",
+      "manifest",
+      "plan",
+      "roster",
+      "sanitize",
+      "schemas",
+      "step",
+      "support"
+    ],
+    "cli_calls": [
+      "main",
+      "messages",
+      "plan",
+      "schemas",
+      "step"
+    ],
+    "filesystem_cases": [
+      "missing",
+      "symlink",
+      "unknown",
+      "linked leaf",
+      "wrong type",
+      "create",
+      "replace"
+    ],
+    "missing_witness_controls": 13,
+    "substitutions": {
+      "command": "cargo build --offline --locked -p exact-module-registry --examples --bins",
+      "entries": 8,
+      "refused": 8,
+      "perturbed_bindings": 9,
+      "controls": {
+        "all_roster_packages": [
+          "roster"
+        ],
+        "all_first_party_schemas": [
+          "schemas"
+        ],
+        "build_full_host_support_table": [
+          "support"
+        ],
+        "build_toolchain_manifest": [
+          "manifest"
+        ],
+        "sanitize_public_release_record": [
+          "sanitize"
+        ],
+        "write_declarations": [
+          "plan",
+          "step"
+        ],
+        "messages": [
+          "messages"
+        ],
+        "main": [
+          "main"
+        ]
+      }
+    }
+  },
+  "rung3": {
+    "consumer": "web/tests/package_admission.rs",
+    "commands": [
+      "$CARGO_TARGET_DIR/debug/export-declarations",
+      "cargo test --offline --locked -p exact-static-web --test package_admission [device.json withheld]",
+      "cargo test --offline --locked -p exact-static-web --test package_admission"
+    ],
+    "registry": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 23
+    },
+    "consumer_tests": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    "missing_declaration_refused": true,
+    "k_calls": [
+      "main",
+      "messages",
+      "plan",
+      "schemas",
+      "step"
+    ],
+    "declarations": {
+      "auth-session.json": "72d85d9d6860eb241b6b4f40f16282b375fedbd46a964c21427bd8f4ebc54f37",
+      "background.json": "f5a376130aca675a2f049feb6cfa0eb5900f0fccae6afb97b1d8681126b419bd",
+      "clipboard.json": "784c5a51ffe6e206a7232dc20022d28a2464f6d9842ad5061fabb55eb98fd75a",
+      "device.json": "bdbcf76d05b79b2246e41d597ebfd92c1e5b0034d20f78b1ff9b36705e55cea6",
+      "keyboard.json": "c4ed11c8e933ee4e4525b433c73679edca45d32e6156b9063f08e29b6191c623",
+      "local-auth.json": "5f451d81ef0ddb3faf46d3f1fc300e5855b896d72f3f6ed2de599154614729b9",
+      "local-server.json": "023be42a0fffecd4ee0f2f75314e0a2ec7070f52e4504e9625bd9349f8b4e73d",
+      "media.json": "144aa1aab7aaf2fc87ff3ebfac2efe966826ddc5fc02b01525479d67b9b2c041",
+      "notifications.json": "97e095e2b3ec9aebd1e7ef53ed57df258c538fe6cb38ecaa2fd677f2f97ddc81",
+      "oauth.json": "4b4ef1d7504af67835431e06952632bf05b6377ad722d8355bd1fb5510f2e312",
+      "photos.json": "6fc1078c89cce0ed89cbf56d2a69fc2e5e3db664ef600eb2a70fb2e0d001f0ee",
+      "sign-in.json": "dffea7785a74784d65b62bf9dbc74ed865bdd41a4c34d28b4ee4e3a9c108c9cd",
+      "webview.json": "c5d30a6eecc75c4b63e618f88b7002f1d5ee2cc7f8187acb8fc232456cf689c4"
+    }
+  }
+}

@@ -82,6 +82,7 @@ assert t['ok'] and t['passed']>len(mutants) and set(t['arms'])=={'native-o3','na
 result=dict(coverage=rungs,compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
             host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip() if '--apple' in sys.argv or '--tables' in sys.argv else None,
             lean=dict(command="laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",approved=a,residual=b-a),
+            owner=dict(command='laser build ct.lsrk --owner CtSession --release --lean --emit-abi . --static-lib libct.a',module=read('session.log').strip(),linked=read('owner.log').strip()),
             replay=dict(command='bash oracle/replay.sh mutations',ordinary=t['passed']-len(mutants),
                         refused=len(mutants),mutations=mutants,**t),
             oracle='Apple only, skipped',integration='Apple only, skipped')
@@ -111,7 +112,7 @@ if '--apple' in sys.argv:
         result["bypass"]=dict(command="python3 oracle/bypass.py",**bypass)
         failed=failed or not bypass['passed']
         names=sorted(set(row.split("\t")[2] for row in read("catalogue.tsv").splitlines()))
-        control={'ct_invalidate','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
+        control={'ct_invalidate','ct_remember','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
         result['catalogue']=dict(command='python3 oracle/catalogue.py',**counts('catalogue.log'),
                                  calls=names,missing=sorted(control-set(names)))
         failed=failed or bool(control-set(names)) or result['catalogue']['custom_fallback']!=result['catalogue']['reference']

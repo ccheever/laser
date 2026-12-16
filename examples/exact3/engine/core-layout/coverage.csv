@@ -1,51 +1,51 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-layout/src/convert.rs,389,src,partial,2,convert.lsrk,"Overflow and leaf sizing. Rust owns style, column and solver conversion."
-engine/core-layout/src/flush.rs,249,src,partial,2,flush.lsrk,"Delta frame. Rust owns solver, publication, deduplication and cancellation."
-engine/core-layout/src/inline.rs,1017,src,partial,2,inline.lsrk,Font index. Rust owns shaping and paragraphs.
-engine/core-layout/src/inline_tests.rs,1498,test,untouched,0,,Rust oracle
-engine/core-layout/src/leaf.rs,1479,src,partial,2,leaf.lsrk,Leaf eligibility and natural height. Rust measures.
-engine/core-layout/src/leaf/reservation.rs,52,src,complete,2,leaf/reservation.lsrk,"K owns the radix index, change detection, snapshot and refresh decisions. Rust lends storage, holds Rc strings and applies requests."
-engine/core-layout/src/leaf/select.rs,72,src,complete,2,leaf/select.lsrk,Caption and value selection plus refresh and intrinsic cache protocol. Host supplies measured widths and applies requests.
-engine/core-layout/src/lib.rs,1446,src,partial,2,lib.lsrk,"Commit and rollback drain budget. Rust retains job, transaction and payloads."
-engine/core-layout/src/math.rs,869,src,partial,2,math.lsrk,K owns eval_font_ops and zero ties. Rust supplies the target rule, general calculation evaluation and binding.
+engine/core-layout/src/flush.rs,249,src,partial,2,flush.lsrk size_types.lsrk sizes.lsrk,"K owns the delta frame and intrinsic lookup for symbol buttons. Rust polls LayoutJob revalidation, publishes and deduplicates deltas."
+engine/core-layout/src/inline.rs,1017,src,partial,2,inline.lsrk line_types.lsrk linemap.lsrk paragraph.lsrk,"K owns font selection, paragraph routing, the settled line map and rollback. Rust still shapes through exact_text::Shaper and builds EXGL and synthetic runs."
+engine/core-layout/src/inline_tests.rs,1498,test,partial,2,linemap.lsrk paragraph.lsrk,All 12 cases supply routing or settled line operations. Full shaping and EXGL output and the final solver geometry still require Rust.
+engine/core-layout/src/leaf.rs,1479,src,partial,2,leaf.lsrk size_types.lsrk sizes.lsrk,"K owns eligibility, natural-height policy, validation, sorted size storage and refresh decisions. Rust still drives TextSource measurement and LayoutJob leaf replacement."
+engine/core-layout/src/leaf/reservation.rs,52,src,complete,2,leaf/reservation.lsrk,"K owns page addresses, radix nodes, chunked equality, snapshots and refresh requests. Rust supplies sparse loans, holds Rc strings and applies requests."
+engine/core-layout/src/leaf/select.rs,72,src,complete,2,leaf/select.lsrk,Chunked and packed caption selection plus refresh and intrinsic cache protocol. Host supplies measured widths and applies requests.
+engine/core-layout/src/lib.rs,1446,src,partial,2,lib.lsrk size_types.lsrk sizes.lsrk,"K owns undo quotas and intrinsic snapshots, commit and rollback. Rust retains the live LayoutJob, metadata and other ledgers."
+engine/core-layout/src/math.rs,869,src,partial,2,math.lsrk,"K owns eval_font_ops and zero ties. Rust supplies the target rule, general calculation evaluation and binding."
 engine/core-layout/src/modal.rs,433,src,partial,2,modal.lsrk,Box interiors and scroll bounds. Rust owns viewport styles and geometry receipts.
 engine/core-layout/src/observations.rs,599,src,partial,2,observations.lsrk,"Keyboard depth and shift. Rust owns observations, allocation and expansion."
-engine/core-layout/src/state.rs,202,src,partial,2,state.lsrk,Root presence and fields. Rust owns metadata, diagnostic formatting of reservations and root allocation.
-engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk,Sparse spans including coalescing and line placement. Rust owns DOM traversal, group ordering and the solver.
+engine/core-layout/src/state.rs,202,src,partial,2,state.lsrk size_types.lsrk sizes.lsrk,"K supplies root fields and ordered intrinsic keys, values and snapshot state. Rust allocates metadata and formats diagnostics including LayoutJob state."
+engine/core-layout/src/table.rs,1314,src,partial,2,table.lsrk section.lsrk section_types.lsrk,"K classifies parts, selects table context, orders groups, coalesces sparse spans and places lines. Rust still supplies parent and child access, table ownership traversal, solver children and styling."
 engine/core-layout/src/templates.rs,100,src,complete,2,templates.lsrk types.lsrk,Installation and immutable ID directory with resolver. Adapter lends storage and converts typed values.
 engine/core-layout/src/terminal.rs,278,src,partial,2,terminal.lsrk,Style snapping and kind mapping. Rust owns wrapping and dispatch.
 engine/core-layout/src/text_edit.rs,310,src,complete,2,text_edit.lsrk windows.lsrk,"K owns edit decisions, copied bytes, histogram, compaction and summary checkpoints. Host supplies typed storage, identity comparisons, grid service and publication."
-engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,Rust oracle
+engine/core-layout/src/text_edit/tests.rs,486,test,untouched,0,,The styled summary needs a real TextSource reply attached to the measured leaf.
 engine/core-layout/src/undo.rs,86,src,complete,2,undo.lsrk,"K owns tagged chunks, hold indices, LIFO and chronological transfer and directory release. Rust converts typed variants, lends storage and holds NodeMeta."
 engine/core-layout/src/unmount.rs,160,src,partial,2,unmount.lsrk,"Orphan quota. Rust owns enumeration, key moves, retirement and rollback."
-engine/core-layout/tests/bounded_runs.rs,604,test,untouched,0,,Rust oracle
-engine/core-layout/tests/bounded_runs/held.rs,181,test,untouched,0,,Rust oracle
-engine/core-layout/tests/bounded_runs/product.rs,609,test,untouched,0,,Rust oracle
-engine/core-layout/tests/delegated_seam.rs,284,test,untouched,0,,Rust oracle
-engine/core-layout/tests/fit.rs,106,test,untouched,0,,Rust oracle
-engine/core-layout/tests/fresh.rs,261,test,untouched,0,,Rust oracle
-engine/core-layout/tests/generated/mod.rs,1235,test,untouched,0,,Rust oracle
-engine/core-layout/tests/generated/revalidate.rs,15,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth.rs,912,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/defects.rs,504,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/driver.rs,373,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/envelopes.rs,97,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/fallback.rs,61,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/scripts.rs,1121,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/sites.rs,828,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/table.rs,1006,test,untouched,0,,Rust oracle
-engine/core-layout/tests/growth/worlds.rs,608,test,untouched,0,,Rust oracle
-engine/core-layout/tests/incremental_boundary.rs,796,test,untouched,0,,Rust oracle
-engine/core-layout/tests/laws.rs,588,test,untouched,0,,Rust oracle
-engine/core-layout/tests/reviewed.rs,1143,test,untouched,0,,Rust oracle
-engine/core-layout/tests/rollback.rs,798,test,untouched,0,,Rust oracle
-engine/core-layout/tests/rollback/columns.rs,509,test,untouched,0,,Rust oracle
-engine/core-layout/tests/rollback/columns/lists.rs,178,test,untouched,0,,Rust oracle
+engine/core-layout/tests/bounded_runs.rs,604,test,untouched,0,,A resumable core turn must charge each real root poll.
+engine/core-layout/tests/bounded_runs/held.rs,181,test,untouched,0,,A held release owner must retire its job in bounded steps.
+engine/core-layout/tests/bounded_runs/product.rs,609,test,untouched,0,,A product host reply must resume the pending publication.
+engine/core-layout/tests/delegated_seam.rs,284,test,untouched,0,,A delegated block job must publish changed row geometry.
+engine/core-layout/tests/fit.rs,106,test,untouched,0,,Intrinsic fit needs the measured reply from the solver's current width offer.
+engine/core-layout/tests/fresh.rs,261,test,untouched,0,,Each generated turn needs an independent accepted state for the fresh comparison.
+engine/core-layout/tests/generated/mod.rs,1235,test,untouched,0,,The generator must be able to read a complete published tree from K.
+engine/core-layout/tests/generated/revalidate.rs,15,test,untouched,0,,The roots future must resume against the same checkpoint and budget.
+engine/core-layout/tests/growth.rs,912,test,untouched,0,,Retired instructions must cover the complete live poll at every size.
+engine/core-layout/tests/growth/defects.rs,504,test,untouched,0,,A late shape reply must be delivered to the paused comparison.
+engine/core-layout/tests/growth/driver.rs,373,test,untouched,0,,The synchronous reading needs the same core driver and text source.
+engine/core-layout/tests/growth/envelopes.rs,97,test,untouched,0,,Rust-only limit metadata has no driver invocation to capture. The reduced check covers queued writes only.
+engine/core-layout/tests/growth/fallback.rs,61,test,untouched,0,,Fallback ranges need the live run and original scalar offsets.
+engine/core-layout/tests/growth/scripts.rs,1121,test,untouched,0,,Solver scripts must advance the job and supply actual charge counters.
+engine/core-layout/tests/growth/sites.rs,828,test,untouched,0,,A resumed style change must reach the live line interner.
+engine/core-layout/tests/growth/table.rs,1006,test,untouched,0,,The pinned source citation fails on stock Rust at style.rs line 800.
+engine/core-layout/tests/growth/worlds.rs,608,test,untouched,0,,The world builder must register measured leaves on a real session.
+engine/core-layout/tests/incremental_boundary.rs,796,test,untouched,0,,Incremental root validation must return solver work and accepted geometry.
+engine/core-layout/tests/laws.rs,588,test,untouched,0,,The live turn must retain job lifetime and release accounting.
+engine/core-layout/tests/reviewed.rs,1143,test,untouched,0,,Overlay and root positioning need the final solver deltas.
+engine/core-layout/tests/rollback.rs,798,test,untouched,0,,The full job state must be observable after rollback of each prefix.
+engine/core-layout/tests/rollback/columns.rs,509,test,untouched,0,,Column edits need journalled child moves on the live tree.
+engine/core-layout/tests/rollback/columns/lists.rs,178,test,untouched,0,,Virtual lists require committed fragments across resumed columns.
 engine/core-layout/tests/table_sparse_grid.rs,222,test,replayed,2,table.lsrk,Both span fixtures (overlaps and 200 wide cells). Original tests call K at runtime. Rust solves and publishes final geometry.
-engine/core-layout/tests/turns.rs,639,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/census.rs,340,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/drops.rs,856,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/lists.rs,373,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/page.rs,278,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/shapes.rs,300,test,untouched,0,,Rust oracle
-engine/core-layout/tests/turns/stage.rs,189,test,untouched,0,,Rust oracle
+engine/core-layout/tests/turns.rs,639,test,untouched,0,,The live grapheme table must expose the allocation events counted at line 576. Stock differs.
+engine/core-layout/tests/turns/census.rs,340,test,untouched,0,,The pinned public-method ledger has no txn_set_text_style entry.
+engine/core-layout/tests/turns/drops.rs,856,test,untouched,0,,Dropping an unfinished shape or release needs observable reclamation.
+engine/core-layout/tests/turns/lists.rs,373,test,untouched,0,,List destruction must expose retained fragments on the release owner.
+engine/core-layout/tests/turns/page.rs,278,test,untouched,0,,A page job needs a live ticket to deliver shaping and resume.
+engine/core-layout/tests/turns/shapes.rs,300,test,untouched,0,,A single layout must be comparable under whole and partitioned polling.
+engine/core-layout/tests/turns/stage.rs,189,test,untouched,0,,A staged viewport needs the same root receipts across repetitions.

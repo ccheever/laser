@@ -1,0 +1,245 @@
+pub fn host_lease_key(resource: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return host_hash(bytes: resource, seed: 0xcbf29ce484222325)
+
+pub fn host_process(exit: u32, text: Slice[u8], edit bounds: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if bounds.len<2 or base_validate(text)!=as_u64(text.len): return 3
+	if exit>1: return 2
+	if exit==1: return 0
+	var start=text.len
+	var end: u32=0
+	var at: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		if not host_space(as_u32(next)):
+			if start==text.len: start=at
+			end=as_u32(next>>32)
+		at=as_u32(next>>32)
+	if end==0: return 0
+	bounds[0]=start
+	bounds[1]=end
+	return 1
+
+pub fn host_expiry(taken, ttl: u64) -> u64:
+	if ttl>18446744073709551615-taken: return 18446744073709551615
+	return taken+ttl
+
+// Under the registry lock, return new, reclaim, collision or contention.
+pub fn host_claim(exists: bool, old, resource: Slice[u8], alive, timed: bool, expires, now: u64) -> u32:
+	facets no_gc, fuel
+	if not exists: return 0
+	if not host_equal(a: old, b: resource): return 2
+	if alive and (not timed or expires>now): return 3
+	return 1
+
+// A failed unlink leaves the claim retryable. A stale token never unlinks.
+pub fn host_release(released, exists: bool, token, stored: Slice[u8], attempted, removed: bool) -> u32:
+	facets no_gc, fuel
+	if released or not exists or not host_equal(a: token, b: stored): return 0
+	if not attempted: return 1
+	if not removed: return 2
+	return 0
+
+pub fn host_contention(resource, session, app: Slice[u8], pid: u32, timed: bool, expires, now: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: resource)
+	let b=host_write(edit w:, edit dst:, s: b" held by session ")
+	let c=host_write(edit w:, edit dst:, s: session)
+	let d=host_write(edit w:, edit dst:, s: b" (")
+	let e=host_write(edit w:, edit dst:, s: app)
+	let f=host_write(edit w:, edit dst:, s: b", pid ")
+	let g=host_dec(edit w:, edit dst:, x: as_u64(pid))
+	let h=host_write(edit w:, edit dst:, s: b"); wait ")
+	if timed:
+		var wait: u64=0
+		if expires>now: wait=expires-now
+		let ms=host_dec(edit w:, edit dst:, x: wait)
+		let end=host_write(edit w:, edit dst:, s: b" ms to expiry")
+	else:
+		let until=host_write(edit w:, edit dst:, s: b"until released")
+	return host_result(w)
+
+// Operations: claim, release, list. Each nonterminal request holds the
+// same lock handle until completion. A failure leaves release retryable.
+pub fn host_registry(op, prev, code: u32, ok: bool) -> u32:
+	if not ok: return 90
+	if prev==0:
+		if op==1 and code!=0: return 0
+		return 1
+	if prev==1: return 2
+	if prev==2: return 3
+	if prev==3:
+		if op==2: return 12
+		return 4
+	if prev==4:
+		if code!=0: return 5
+		if op==1: return 0
+		return 8
+	if prev==5:
+		if op==1: return 7
+		return 6
+	if prev==6: return 7
+	if prev==7:
+		if op==1:
+			if code==1: return 11
+			return 0
+		if code==2: return 91
+		if code==3: return 92
+		return 8
+	if prev==8: return 9
+	if prev==9: return 10
+	if prev==10 or prev==11: return 0
+	if prev==12: return 13
+	if prev==13:
+		if code==0: return 16
+		if code==1: return 14
+		return 13
+	if prev==14: return 15
+	if prev==15: return 13
+	if prev==16: return 0
+	return 90
+
+pub fn host_alive(found: bool, actual, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return found and host_equal(a: actual, b: expected)
+
+pub fn host_lease_entry(ext: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if host_equal(a: ext, b: b"json"): return 1
+	return 2
+
+// The handles index the original enumeration. Equal keys stay stable.
+pub fn host_lease_order(keys: Slice[u8], offsets: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if offsets.len==0 or order.len!=offsets.len-1 or offsets[0]!=0: return false
+	for i in 0..<order.len:
+		let start=offsets[i]
+		let end=offsets[i+1]
+		if end<start or end>keys.len: return false
+		let tail=keys.tail(start)
+		let key=tail.take(end-start)
+		if base_validate(key)!=as_u64(key.len): return false
+		var j=i
+		while j!=0:
+			let last=order[j-1]
+			let prior=keys.tail(offsets[last])
+			if base_compare(a: prior.take(offsets[last+1]-offsets[last]), b: key)<=0: break
+			order[j]=last
+			j-=1
+		order[j]=i
+	return offsets[order.len]==keys.len
+
+pub fn host_store(resource, session, app: Slice[u8], pid: u32, process: Slice[u8], taken: u64, timed: bool, expires: u64, alive: bool, token: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"{\"resource\":")
+	let b=host_quote(edit w:, edit dst:, s: resource)
+	let c=host_write(edit w:, edit dst:, s: b",\"holder\":{\"session\":")
+	let d=host_quote(edit w:, edit dst:, s: session)
+	let e=host_write(edit w:, edit dst:, s: b",\"app\":")
+	let f=host_quote(edit w:, edit dst:, s: app)
+	let g=host_write(edit w:, edit dst:, s: b",\"pid\":")
+	let h=host_dec(edit w:, edit dst:, x: as_u64(pid))
+	let i=host_write(edit w:, edit dst:, s: b",\"process\":")
+	let j=host_quote(edit w:, edit dst:, s: process)
+	let k=host_write(edit w:, edit dst:, s: b"},\"taken_at_ms\":")
+	let l=host_dec(edit w:, edit dst:, x: taken)
+	let m=host_write(edit w:, edit dst:, s: b",\"expires_at_ms\":")
+	if timed:
+		let expiry=host_dec(edit w:, edit dst:, x: expires)
+	else:
+		let null_time=host_write(edit w:, edit dst:, s: b"null")
+	let n=host_write(edit w:, edit dst:, s: b",\"alive\":")
+	let o=build_bool(value: alive, edit w:, edit dst:)
+	let p=host_write(edit w:, edit dst:, s: b",\"token\":")
+	let q=host_quote(edit w:, edit dst:, s: token)
+	let z=host_write(edit w:, edit dst:, s: b"}")
+	return host_result(w)
+
+// Slots 0..4 are packed (byte offset, byte length) for resource, token,
+// session, app and process. Slots 5..9 are pid, taken, expiry, alive
+// and expiry presence. Holder also admits the four-element tuple form.
+fn host_lease_field(key: Slice[u8], holder: bool) -> u32:
+	facets no_gc, fuel
+	if holder:
+		if host_equal(a: key, b: b"session"): return 2
+		if host_equal(a: key, b: b"app"): return 3
+		if host_equal(a: key, b: b"process"): return 4
+		if host_equal(a: key, b: b"pid"): return 5
+	else:
+		if host_equal(a: key, b: b"resource"): return 0
+		if host_equal(a: key, b: b"token"): return 1
+		if host_equal(a: key, b: b"taken_at_ms"): return 6
+		if host_equal(a: key, b: b"expires_at_ms"): return 7
+		if host_equal(a: key, b: b"alive"): return 8
+		if host_equal(a: key, b: b"holder"): return 9
+	return 10
+
+pub fn host_load(s: Slice[u8], edit text: Slice[u8], edit slots: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if slots.len<10 or text.len<s.len: return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: st.as_mut_slice())!=3: return -2
+	var holder=false
+	var tuple=false
+	var index: u32=0
+	var seen: u32=0
+	var at: u32=0
+	slots[9]=0
+	slots[7]=0
+	while true:
+		var event=base_pull(s:, edit state: st.as_mut_slice())
+		if event>=16 or event==0: return -2
+		if event==4 or event==2:
+			if not holder: break
+			if (seen&60)!=60: return -2
+			holder=false
+			tuple=false
+			continue
+		var field: u32=10
+		if tuple:
+			if index>=4: return -2
+			field=index+2
+			if index==2: field=5
+			if index==3: field=4
+			index+=1
+		else:
+			if event!=5: return -2
+			var key: FixedArray[u8, 16]=fixed_new()
+			let name=host_decode(s:, start: st[3], edit dst: key.as_mut_slice())
+			field=host_lease_field(key: key.as_slice().take(as_u32(name)), holder:)
+			let depth=st[1]
+			event=base_pull(s:, edit state: st.as_mut_slice())
+			if field==10:
+				while event<16 and event!=0 and st[1]>depth:
+					event=base_pull(s:, edit state: st.as_mut_slice())
+				if event>=16 or event==0: return -2
+				continue
+		let mask=1<<field
+		if (seen&mask)!=0: return -2
+		seen=seen|mask
+		if field==9:
+			if event!=1 and event!=3: return -2
+			tuple=event==1
+			holder=true
+		else if field==8:
+			if event!=8 and event!=12: return -2
+			slots[8]=0
+			if event==8: slots[8]=1
+		else if field>=5:
+			if field==7 and event==7: continue
+			if event!=9 or (field==5 and st[6]!=0): return -2
+			slots[field]=as_u64(st[5])|(as_u64(st[6])<<32)
+			if field==7: slots[9]=1
+		else:
+			if event!=6: return -2
+			let span=host_decode(s:, start: st[3], edit dst: text.tail_mut(at))
+			if span==0: return -2
+			let n=as_u32(span)
+			slots[field]=(as_u64(at)<<32)|as_u64(n)
+			at+=n
+	if (seen&895)!=895: return -2
+	if base_pull(s:, edit state: st.as_mut_slice())!=0: return -2
+	return as_i64(at)

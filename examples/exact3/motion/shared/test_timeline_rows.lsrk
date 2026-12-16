@@ -1,0 +1,56 @@
+from "timeline_rows.lsrk" import MotionTimelineRow, MotionTimelineEdit, timeline_row, timeline_count, timeline_find, timeline_at, timeline_update
+
+@export_abi
+pub fn test_motion_timeline_rows() -> bool:
+	var rows: FixedArray[u64,19]=fixed_new()
+	let a=timeline_row(node: 90, source: 8, kind: 0, axis: true, a: -1.0, b: 8.0)
+	let b=timeline_row(node: 0, source: 0xffffffffffffffff, kind: 1, axis: false, a: 7.0, b: -0.0)
+	let c=timeline_row(node: 0xffffffffffffffff, source: 9, kind: 3, axis: true, a: 4.0, b: 5.0)
+	let d=timeline_row(node: 0, source: 2, kind: 2, axis: true, a: 1.0, b: 3.0)
+	if timeline_count(rows.as_slice())!=0: return false
+	if timeline_find(node: 90, rows: rows.as_slice())!=4294967295: return false
+	if timeline_update(row: a, present: false, edit rows: rows.as_mut_slice()).code!=0: return false
+	if timeline_update(row: a, present: true, edit rows: rows.as_mut_slice()).code!=2: return false
+	if timeline_update(row: b, present: true, edit rows: rows.as_mut_slice()).index!=1: return false
+	if timeline_update(row: c, present: true, edit rows: rows.as_mut_slice()).index!=2: return false
+	let stored=timeline_at(i: 1, rows: rows.as_slice())
+	if stored.source!=0xffffffffffffffff or stored.kind!=1 or stored.axis or stored.a!=7.0 or f64_to_bits(stored.b)!=0x8000000000000000: return false
+	let retry=timeline_update(row: timeline_row(node: 8, source: 0, kind: 0, axis: false, a: 0.0, b: 0.0), present: true, edit rows: rows.as_mut_slice())
+	if retry.code!=4 or retry.index!=49 or timeline_count(rows.as_slice())!=3: return false
+	let change=timeline_update(row: d, present: true, edit rows: rows.as_mut_slice())
+	if change.code!=1 or change.index!=1 or timeline_count(rows.as_slice())!=3: return false
+	let drop=timeline_update(row: a, present: false, edit rows: rows.as_mut_slice())
+	if drop.code!=3 or drop.index!=0 or timeline_count(rows.as_slice())!=2: return false
+	if timeline_find(node: 90, rows: rows.as_slice())!=4294967295: return false
+	if timeline_find(node: c.node, rows: rows.as_slice())!=1: return false
+	let first=timeline_at(i: 0, rows: rows.as_slice())
+	let last=timeline_at(i: 1, rows: rows.as_slice())
+	if first.node!=0 or first.source!=2 or not first.axis or first.kind!=2 or first.a!=1.0 or first.b!=3.0: return false
+	if last.node!=c.node or last.source!=9 or last.kind!=3 or not last.axis or last.a!=4.0 or last.b!=5.0: return false
+	for i in 13..<19:
+		if rows[i]!=0: return false
+	if timeline_update(row: c, present: false, edit rows: rows.as_mut_slice()).index!=1: return false
+	if timeline_update(row: d, present: false, edit rows: rows.as_mut_slice()).code!=3: return false
+	return timeline_count(rows.as_slice())==0
+
+@export_abi
+pub fn test_motion_timeline_limits() -> bool:
+	var rows: FixedArray[u64,49]=fixed_new()
+	let value=timeline_row(node: 0, source: 7, kind: 1, axis: true, a: -3.0, b: 0.0)
+	var empty: FixedArray[u64,1]=fixed_new()
+	let start=timeline_update(row: value, present: true, edit rows: empty.as_mut_slice())
+	if start.code!=4 or start.index!=49: return false
+	for i in 0..<8:
+		var row=value
+		row.node=as_u64(i)
+		let edit_result=timeline_update(row:, present: true, edit rows: rows.as_mut_slice())
+		if edit_result.code!=2 or edit_result.index!=i: return false
+	var extra=value
+	extra.node=8
+	let grow=timeline_update(row: extra, present: true, edit rows: rows.as_mut_slice())
+	if grow.code!=4 or grow.index!=97 or rows[0]!=8: return false
+	rows[0]=0x100000000
+	if timeline_count(rows.as_slice())!=4294967295: return false
+	if timeline_find(node: 0, rows: rows.as_slice())!=4294967295: return false
+	let invalid=timeline_update(row: value, present: false, edit rows: rows.as_mut_slice())
+	return invalid.code==4 and invalid.index==4294967295 and rows[0]==0x100000000 and rows[1]==0 and rows[2]==7

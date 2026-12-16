@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -10,18 +10,27 @@
       "$LASER build $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/session-web --static-lib $CARGO_TARGET_DIR/session-web/libsw.a"
     ],
     "vendor_base": {
-      "fields.lsrk": "003,004,005,006",
-      "json.lsrk": "006",
-      "number.lsrk": "006",
-      "pull.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "005,006"
+      "fields.lsrk": "003,004,005,006,007",
+      "json.lsrk": "006,007",
+      "number.lsrk": "006,007",
+      "pull.lsrk": "006,007",
+      "radix.lsrk": "006,007",
+      "text.lsrk": "005,006,007"
+    },
+    "vendor_host_sha256": {
+      "build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
+      "launch.lsrk": "5867d920fe7769a37f8a6a543b0c141599801beead9f9731ef0dd015e7ff09bf",
+      "lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
+      "sha.lsrk": "258b1be6bdfc53028759ddf4d16bab0575a4f0f457ace417d38bf5e5e27d2b12",
+      "stage.lsrk": "e8fd80ec61fe42f41cf6433c06e50b55b5c47ef2fc7180b1e6675e4c17dc9535",
+      "writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6"
     },
     "source_scan": {
-      "declarations": 217,
+      "declarations": 239,
       "duplicate_names": 0,
       "dynamic_needles": [
         "roles.tail(i+5).take(n)",
+        "left.tail(x).take(i-x)",
         "needle",
         "hash.as_slice()",
         "b"
@@ -30,10 +39,10 @@
       "signed_wide_slices": 1,
       "largest_local_array_sum_bytes": 608
     },
-    "approved": 1087,
-    "residual": 767
+    "approved": 1160,
+    "residual": 815
   },
-  "source_sha256": "e875b626588c5caf3794649a6d62cedc9a7c4064542e66a932c3284dc59d7ca0",
+  "source_sha256": "365974f8e1049cc8197f2e537fff03809d6404934e5e9dd94d011b5b84e2517c",
   "bench": {
     "commands": [
       "cargo test --offline --locked --release --no-run -p exact-session-web -p exact-studio --message-format=json",
@@ -57,48 +66,48 @@
     ],
     "rust_k_ns": [
       [
-        4873416,
-        3795916
+        7953458,
+        3734625
       ],
       [
-        4032500,
-        3284709
+        4060958,
+        3264875
       ],
       [
-        4028209,
-        3263583
+        4111791,
+        3206959
       ],
       [
-        4184917,
-        3258541
+        8660541,
+        3210167
       ],
       [
-        4172500,
-        3363541
+        5470833,
+        3059500
       ],
       [
-        4033292,
-        3326542
+        3565500,
+        3179125
       ],
       [
-        4027833,
-        3232042
+        3575000,
+        3137500
       ],
       [
-        4030625,
-        3230459
+        3696792,
+        3205125
       ],
       [
-        4026208,
-        3256917
+        3696917,
+        3301292
       ],
       [
-        4031333,
-        3266708
+        3571292,
+        3259125
       ],
       [
-        4028375,
-        3273125
+        3580125,
+        3140458
       ]
     ]
   }

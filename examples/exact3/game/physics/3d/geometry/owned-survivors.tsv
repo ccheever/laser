@@ -1,0 +1,16 @@
+file	line	was	became	edit	reason
+geometry/owned.lsrk	6	536870911	536870912	limit	p3_scratch_create checks the same bound before using the limit. The direct probe returns status 4 at 536870912 for both versions.
+geometry/owned.lsrk	10	0	1	key	The lease is local and private to a single call. No keyed lookup and no returned field can observe this value.
+geometry/owned.lsrk	14	32	31	attempts	Eight through 2^28 take 26 growths. One clamp and one refusal still fit 31 iterations.
+geometry/owned.lsrk	14	32	33	attempts	The 33rd iteration is unreachable after the cap or refusal.
+geometry/owned.lsrk	33	32	31	attempts	The mesh path also starts with zero capacity and can grow at most 27 times.
+geometry/owned.lsrk	33	32	33	attempts	At least four iterations remain unused even at the maximum allowed limit.
+geometry/owned.lsrk	37	result.status==0	true	charge	Mesh contact returns only 0 and 8. An unsuccessful growth exits from the loop before the charge. A 32nd iteration that exhausts retries is unreachable.
+geometry/part_contact.lsrk	7	536870911	536870912	limit	The first call to p3_owned_contact checks the original limit before dispatch. Both versions refuse the first out-of-range value.
+geometry/part_contact.lsrk	13	0	1	initial visits	The temporary counter is never read. A valid mesh replaces the entire reply. An invalid ordinal exposes only the status.
+geometry/part_contact.lsrk	13	0	1	initial tests	The temporary triangle count is never read before replacement or rejection.
+geometry/part_contact.lsrk	15	1	2	second key	p3_part_index checks kind and ordinal only. This temporary handle never reaches a keyed lookup.
+geometry/part_contact.lsrk	15	1	0	second key	The borrowed second frame already fixes the selected end. The local key never leaves this call.
+geometry/part_contact.lsrk	21	0	1	first key	The borrowed first frame already fixes the selected end. p3_part_index never reads the key.
+geometry/patch.lsrk	23	4	5	count	p3_patch_point checks the same count before the first read. The five-point probe returns status 4 without publishing in both builds.
+geometry/patch.lsrk	24	4	5	key capacity	Only the first row.count keys are written or compared. At most four are live and the extra local slot is private.

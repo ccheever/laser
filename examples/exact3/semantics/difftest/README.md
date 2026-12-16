@@ -57,26 +57,42 @@ the last listed use.
 | Inputs::new | dt_walk_inputs_new | Walk owns the authored inputs and literals for its sequence of probes |
 | Identity::new, Receipt::print | dt_identity_new, dt_receipt_print | Verification job owns input digests and releases the final receipt after output |
 
+## Shared K modules
+
+The [inventory](SEAMS.tsv) ranks 94 dependencies by the physical size
+of the rows they initially held back. [Exports](EXPORTS.md) and the
+[interface](shared/interface.tsv) describe the public operations.
+[Group notes](LEAD-NOTES.md) map them to specific Rust calls.
+[Provider requests](NEEDS.md) list the types owned by other crates.
+
+The new modules borrow arenas or slices from the caller. A record can
+cross a module boundary without flattening. Stage `shared.lsrk` and the
+implementation files from `shared/` as siblings. Import each record
+from its defining file. The 42 original layouts remain unchanged.
+Use [the module checks](shared/checks.tsv) to trace each publication
+and [the current probes](shared/probes.tsv) for isolated rebuilds.
+A tested K API can still have Rust callers waiting to migrate.
+
 ## Implemented boundary
 
 The lead owns all ten groups. The [aggregate](aggregate.csv) covers
 all 41 files and keeps the paths relative to the owning group's table.
-The five complete sources are rng, state_path, census, mirror and shrink.
-The other 29 source files have partial implementations. The Rust suite
+Seven sources are complete at rung 2, covering 1,076 physical lines. They
+are rng, state_path, census, mirror, shrink, gen/reads and gen/nav. The other
+27 source files have partial implementations. The Rust suite
 still requires the compiler, execution engine, host and Lean providers.
-[REPORT.md](REPORT.md) records the failed integration and all other
-counts. See the [lead ledger](coverage.csv), [evidence](evidence.json)
+[REPORT.md](REPORT.md) records the suites that fail in both implementations. See the [lead ledger](coverage.csv), [evidence](evidence.json)
 and [study](research.md) for the initial group.
 
 | Group | K behavior available to callers | Remaining Rust work |
 |---|---|---|
-| [Generate](generate/README.md) | Weighted choices and ordered name scanning | Recursive generator state, printing and compilation retries |
+| [Generate](generate/README.md) | Weighted choices, read tracking, snapshots and navigation generation | Recursive generator state, printing and compilation retries |
 | [Driver](driver/README.md) | Canonical value and string rendering and source hash | Session, events, host answers and transcript |
 | [Scripts](scripts/README.md) | Launch key, step tests and mutation clock | Bun and JSON, test expansion and live settlement |
 | [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
 | [Semantics](semantics/README.md) | Arithmetic inputs, type edits, digest and Lean output grouping | AST edits, expected outputs, Lean process and cache |
 | [Compare](compare/README.md) | Shrinking, projections, verdicts, scheduler, corpus and gate | Compiler, observation and property providers, host operations and JSON reading |
-| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and lowering categories | Plan preparation, module generation, comparison runs and reports |
+| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and streaming lowering categories | Plan preparation, module generation, comparison runs and reports |
 | [Verification](verification/README.md) | Walk choices, sidecars, number display and receipt commands | Driver state, mapped compilation, proofs, identity and reports |
 | [Commands](commands/README.md) | Command routing, verify options, quick targets and rerun arguments | Other parsers, git, sorting, execution and diagnostics |
 
@@ -86,6 +102,11 @@ and [study](research.md) for the initial group.
 | state_path.rs | dt_state_value, dt_state_item | Lend plan columns and observations for one lookup. K parses with a fixed stack at the plan limit. A result borrows the observation bytes. |
 | census.rs and the shared classifier from lib.rs | dt_census_capacity, dt_census_observe, dt_census_passed, dt_refusal_class | Retain the twelve totals and the published key and byte prefixes. Findings borrow the current lines. Drop all storage at verification end. |
 | mirror.rs | dt_mirror_capacity, dt_mirror_apply, dt_mirror_test_id, dt_mirror_preorder, dt_mirror_message | Retain the header, sorted nodes, ordered edges and byte prefixes across apply calls. The next apply invalidates text loans. The runner releases all four buffers on drop. |
+
+The root adapter uses Contract's `cli_string` to quote Lean literals in
+script, leanrun, expansion and lowering. A short loan is retried with
+a larger output buffer. The checked proof writer has a separate replay
+using the owner's typed documents.
 
 The lead builds from [these sources](lead/) and the frozen
 [shared records](shared.lsrk). Stage sibling imports using
@@ -136,8 +157,17 @@ providers, thread primitives, OS handles and gate JSON decoding. See
 
 ## Reproduction
 
-Run from this directory after sourcing the port environment. Supply
-LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+Run from this directory after sourcing the port environment.
+For the fleet's joined build, use `./check.sh build`. It needs Python,
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and the native and Wasm build
+tools. It assembles the production files once and builds the native
+static library and wasm32 module with Lean. It runs no tests or Rust
+commands. Temporary output goes under CARGO_TARGET_DIR/dt/tmp when
+set, with LASER_CACHE_DIR/dt/tmp as the fallback. The build returns
+nonzero if either target fails and leaves the checkout unchanged.
+
+For the full comparison supply LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
 CARGO_TARGET_DIR and RUST_TREE pointing to the pinned Exact3 tree.
 Use the pinned Rust toolchain, the populated offline registry, Python 3.9 or later,
 clang, wasm-ld, Node, Bun and the semantics project's Lean toolchain.
@@ -147,15 +177,32 @@ Run commands sequentially when sharing that directory.
 ```bash
 ./check.sh
 ./check.sh joined
+./check.sh seam cases
 ./check.sh k
 ./check.sh bench
 ```
 
-The joined command runs the 42 cross-module record checks and builds
-all staged groups in dependency order for native and Wasm. The full
+The joined command checks 42 original layouts, all 101 shared and provider
+tests, and the staged group code on native and Wasm. The focused
+`seam` command rebuilds a named module and its tests. It reuses the joined
+build only for the same compiler, verifier, flags and transitive source
+hashes. The full and joined commands always rebuild. The joined result
+is saved as `$CARGO_TARGET_DIR/dt/tmp/dt-joined.json`. The portable
+result is saved in the same directory as `dt-portable.json`.
+
+A separate Contract check consumes five rows of the proof group's own
+checked-program data and exercises its path and error protocol. The
+integrated Rust adapter uses the provider's K literal writer. The
+checked-document producer and the rest of the live compiler remain
+in Rust. See [the requests](NEEDS.md) for missing interfaces. The full
 command runs every group independently, saving the lead integration
 for last. It writes exit codes to combined.json even after a failure.
 It regenerates aggregate.csv from the per-writer coverage ledgers.
+
+Laser test reports must contain a complete entry for the requested
+file. Every listed test must run, and its status must agree with the
+summary counts. Seeded faults must fail an actual test. An invalidated
+entry or compilation error fails the check.
 
 The lead check compiles the original Rust bodies, re-harvests cases,
 checks byte identity, runs generated comparisons, builds the K libraries
@@ -166,8 +213,13 @@ checks the live Lean state-path and fresh gate refusal tests. It also
 compares the full fresh gate derivation with the committed recording.
 It runs the full opt-in suite separately, checks all seven public RNG
 methods on the captured streams, compares both real command binaries,
-and repeats failing suites with stock Rust. Integration failures appear
-in evidence.json and give a nonzero exit. The k command builds all groups
+and runs the default and opt-in suites against stock Rust. Both copies
+must finish with the same exit status, names, pass counts, ignored tests
+and failures by name. A difference, incomplete run or failed independent
+check gives a nonzero exit. The raw Cargo failures remain in evidence.json.
+Only a green suite qualifies for rung 3.
+
+The k command builds all groups
 and replays saved data without the Rust tree. The bench command prints
 paired samples for a million changing bounded draws.
 
@@ -186,25 +238,27 @@ forwards other invocations to Bun. The dependent's missing-package test
 still exercises resolution and removal. No test source, fixture content,
 Lean answer or gate digest is changed.
 
-Sample additional faults from this directory. The results are in
-[mutations.tsv](oracle/mutations.tsv) and the explanations in
-[mutation-survivors.tsv](mutation-survivors.tsv). Each sample starts
-from a clean copy of this crate.
+The [original samples](oracle/mutations.tsv) and
+[survivor notes](mutation-survivors.tsv) record exploratory faults.
+The current check verifies [19 saved sweeps](oracle/seeded) against
+the assembled K, imported files, scripts, vectors and pins. Each
+failed test has a Wasm witness. A changed input triggers a fresh
+sweep. The separate [category sample](validation/research.md) runs
+the fixed Wasm stage before the full replay on surviving changes.
+
+For the coordinated freeze, rebuild the records once from this
+directory. Each file has at most 40 changes per sweep.
 
 ```bash
-export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
-mkdir -p "$TMPDIR"
-kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65
-for unit in state_path census mirror; do
-    kmutate "lead/$unit.lsrk" --root . --run "./oracle/mutate.sh $unit wasm" --max 40
-done
+DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
-The ten groups have 3,024 implementation lines in K, plus 292 shared
-lines and 4,487 unchanged vendor lines. Excluded root scaffolding
-has 378 Rust adapter lines, another 929 Rust lines under oracle,
-1,173 Python lines including 91 for the solo groups' driver, 229 K,
-16 JavaScript and 31 shell lines. The comparison scaffolding adds
-755 Rust adapter lines, another 976 Rust, 659 Python, 558 K and
-19 shell lines. Each solo group records its own adapter and probe
-sizes in its README. Generated bindings and vector data are excluded.
+The ten groups have 3,406 K implementation lines. The shared modules
+add 2,616 implementation lines, 2,249 K test lines and the unchanged
+292-line schema. The unchanged vendor sources total 8,572 K lines.
+Excluded root scaffolding includes 425 Rust adapter and control lines, another
+946 Rust lines under oracle, 2,029 Python, 270 K, 32 JavaScript
+and 38 shell lines.
+The Python scripts handle staging, oracle extraction, comparisons,
+publication checks and accounting. See the [generator](generate/README.md)
+for the read and navigation harnesses. Generated bindings and vector data are excluded.

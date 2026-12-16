@@ -496,3 +496,136 @@ call as described above. The receipt is written in INTEGRATED and
 copied here after the check. The current default command includes
 the expanded sort test. This run used Linux x86-64. macOS arm64 was
 unavailable for execution.
+
+## Audit fix round on 335a4d45
+
+Two independent audits, at `513a16a27` and `f871cbfb9`, each reported the
+same two wrong answers. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists each
+finding with its change and the check that now covers it. This section
+records what the round taught about the port.
+
+[observed] **Vec growth is behaviour.** Rust charges the capacity of a
+`Vec` collected from a query with no size hint. The capacity is 0 for no
+rows, and otherwise the larger of four and the next power of two (std
+1.100.1, recorded by `oracle/forged.rs` for 84 sizes). K had modelled
+the capacity as the row count, padded only below four, so every count
+of five or more that is not a power of two was short. No vector and no
+mutant caught it, because each recorded load had at most four rows or a
+power of two. Rust-recorded `q` and `k` vectors now pin the charge and
+the capacity, and with the old formula restored 8 of the 14 `q` sizes
+fail.
+
+[observed] **A sentinel on the ABI was a correctness bug.** It was not
+only a matter of style. Presence encoded as `u64::MAX` let a forged
+`Entity(u32::MAX, u32::MAX)` read as `None`. The audits found this in
+three reads. A Rust-over-K probe of every live relation operation
+showed it also in `set_parent`, the splice patches, the root walk and
+`despawn`. With the old reads restored, 62 of 74 Rust-recorded forged
+scenes fail. Each ABI record and argument now carries a presence mask.
+K's own World keeps the sentinel because it never stores a forged
+handle. BLOCKERS.md records the friction: an `Option<u64>` cannot
+cross `@export_abi`.
+
+[observed] **The u32 slice ABI is a limit that Rust does not have.** The
+reference grows `Epochs::at` to the largest index it touches, which for
+a forged u32::MAX descendant means 2^32 entries. The adapter could not
+lend that vector to K. K now writes one lent slot and returns a
+"start over" decision that the owner applies as `Vec::clear`. On these
+inputs the reference itself allocates 16 GiB, so the probe leaves those
+140 cases out on both sides and records why.
+
+[observed] **Replay without Rust.** `oracle/replay.py` joins the K with
+the committed vectors and runs `laser test` with no Rust tree. That
+makes kmutate possible from any checkout.
+
+[observed] **What the replay alone missed.** With seed 1 and 30 faults per
+file, the replay accepted 68 of 300 faults. The integrated check runs
+the unmodified Rust tests over K, and I believe it would refuse many of
+them [inferred]. The replay is what an auditor can run without a Rust
+tree, so each fault needed its own vector or test there. The accepted
+faults clustered in four places:
+- the step drivers (restore, feed, tick), which only the integrated run
+  exercised end to end;
+- length guards on loans the adapter never shortens;
+- the World specialization's paths for bare (Transform-free) ancestors;
+- the vendored AVL index, whose shape sets the memo charge.
+
+44 now fail a new Rust-recorded vector or K test. 24 are the same
+program, each with its reason in `mutation-survivors.tsv`. 12 of those
+are in vendored functions the tree never reaches. Two faults showed
+gaps in Rust-observable behaviour, not only in K's own protocol:
+- a first child claimed by another parent;
+- a sibling list that stops before its declared last child.
+Stock Rust recorded both as load refusals (`NotInItsParentsList` for the
+child and `NotAnEnd` for the parent).
+
+[observed] **Replaying a sample needs columns.** kmutate's TSV names a
+line, not a column. The check applied each sample row at its first
+textual match. A row `or` to `and` on the guard of `gc_tree_keep` would
+have rewritten the `or` inside `world`, and two rows of one line would
+have seeded the same fault. A line that prefixes another in its
+function (`if r.at<roots:`) stopped the check outright.
+`oracle/exact.py` rebuilds kmutate's selection from the seed and gives
+exact offsets. `oracle/mutate.py` now matches word operators whole,
+takes the k-th occurrence for the k-th row of a line, and adds preceding
+lines until the edit is unique in its function.
+
+[inferred] Each wrong answer in this group came from a fact about Rust
+that no test exercised: how std sizes an allocation, and what an
+invalid handle's bits look like. Recording such facts as vectors
+(capacity, forged reads) is cheaper than finding them by review.
+
+## Third audit round on 3214567e
+
+The third audit (`549c1a09`, VERIFIED WITH GAPS) found no wrong answer.
+It found two gaps in the evidence, an adapter-side choice, and three
+mutants of its own that the replay accepted. The responses are in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). This section records what the
+round taught.
+
+[observed] **A specialization can hide the state it does not keep.** K's
+own World stores five handle words a row and derives presence from the
+sentinel, which is sound for the handles it stores. Every presence bit
+that only the Rust adapter keeps was therefore invisible to the Rung 2
+replay. The audit's mutant that dropped the new prev's bit on attach
+passed all 168 replay tests, and 11 of 88 Rust tests failed on it. The
+replay now runs a shadow table beside the World: the adapter's splice,
+patch for patch, keeping presence. The shadow must equal the World after
+every recorded edit. The same mutant now fails both Rust-recorded traces.
+
+[observed] **Equivalent integrated, distinct in the kernel.** The audit
+judged b3 equivalent by reading: a forged front never has a row, so
+Rust's `links(F).next` is `None`. The K kernel is given `next` as data,
+though, and its contract is `Children::next` on any input. A K-level
+vector now holds that contract, and the integrated reading stays true.
+
+[observed] **Inserting code renumbers the sample.** kmutate names faults
+by line. Two new functions placed mid-file moved a sampled line whose
+text occurs twice, and the check could no longer place it. Appending
+new functions keeps earlier samples exact. The sweep of the edited file
+was rerun on its committed layout.
+
+[observed] **An added test may pick the wrong boundary.** My first
+epoch-slot test used index 2 of a table of 3, where `index+1` equals the
+length. So it could not tell growth from keeping the length, and kmutate
+showed it.
+
+[observed] **`laser test` reports are data.** Update 7 runs every named
+file and reports entry errors with `failed` left at 0. The check now
+reads the JSON report: one complete entry, every test run, and exit
+status and `ok` that agree. A mutant that hangs is refused once its
+entry is `invalidated` (shown with a two-minute native timeout).
+
+[observed] **K writes the saved bytes of Links.** `gc_tree_encode`
+replaces the derive's encode. The derive stays on a private mirror with
+the same name and fields for decode, skip, shape and about. The decode
+runs the data crate's `Cursor` plan over the save header
+(`game/data/src/slots.rs`), which belongs to another crate's port. K
+already reads the planned fields for validation (`gc_tree_decode`), but
+the plan that orders them stays in Rust. Seventy-five Rust-recorded
+rows (every distinct row of the forged scenes) pin the bytes, and every
+save in Rung 3 and the probe now runs through K.
+
+[inferred] Each gap this round was in what a stage could observe, not
+in what K computed. Each stage's observable state should be listed
+against the decisions it is meant to guard.

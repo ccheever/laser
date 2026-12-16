@@ -1,0 +1,11 @@
+pub record CeInputEffect:
+	op:u32
+	arg:u32
+
+pub record CeInputIndex:
+	key:u64
+	row:u32
+
+pub record CeInputSymbol:
+	first:u32
+	duplicate:u32
