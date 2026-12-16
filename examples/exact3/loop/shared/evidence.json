@@ -191,9 +191,107 @@
         "timeout": 0,
         "timeouts": []
       }
+    },
+    "output": {
+      "native": {
+        "command": "laser test process_output_test.lsrk --json",
+        "passed": 7,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "wasm32": {
+        "command": "laser build process_output_test.lsrk --{dev,release} --lean --target=wasm32 && node oracle/output.js output.wasm 20000",
+        "rounds": 20000,
+        "dev": {
+          "calls": 206291,
+          "refused_loads": 9599,
+          "stopped_calls": 10410,
+          "failure_texts": 19509,
+          "messages": 5206,
+          "short_messages": 1687,
+          "stopped_folds": 3576
+        },
+        "release": {
+          "calls": 206291,
+          "refused_loads": 9599,
+          "stopped_calls": 10410,
+          "failure_texts": 19509,
+          "messages": 5206,
+          "short_messages": 1687,
+          "stopped_folds": 3576
+        }
+      },
+      "sweep": {
+        "command": "cd .. && kmutate shared/process_output.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault output'",
+        "seeded": 500,
+        "refused": 461,
+        "explained": 30,
+        "timeout": 9,
+        "timeouts": [
+          [
+            "71",
+            "|",
+            "&",
+            "if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)"
+          ],
+          [
+            "71",
+            "<<",
+            ">>",
+            "if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)"
+          ],
+          [
+            "71",
+            "32",
+            "31",
+            "if lead<128: return (as_u64(at+1)<<32)|as_u64(lead)"
+          ],
+          [
+            "85",
+            "+",
+            "-",
+            "return (as_u64(at+count)<<32)|as_u64(x)"
+          ],
+          [
+            "85",
+            "<<",
+            ">>",
+            "return (as_u64(at+count)<<32)|as_u64(x)"
+          ],
+          [
+            "85",
+            "|",
+            "&",
+            "return (as_u64(at+count)<<32)|as_u64(x)"
+          ],
+          [
+            "85",
+            "32",
+            "31",
+            "return (as_u64(at+count)<<32)|as_u64(x)"
+          ],
+          [
+            "93",
+            ">>",
+            "<<",
+            "at=as_u32(next>>32)"
+          ],
+          [
+            "132",
+            ">>",
+            "<<",
+            "start=as_u32(next>>32)"
+          ]
+        ]
+      }
     }
   },
   "sources": {
+    "process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
+    "process_output_test.lsrk": "ef82afbf7a6cf9d6261efadc2ec986864346a102724bdca11d0b61e05581e7bf",
     "unit_catalog.lsrk": "d0fbad600511a962ba051feab1745c429a73e47bbed78c5db9b95b0673be3ddd",
     "unit_catalog_test.lsrk": "28cc0002647536234572b5b6ddb80e30c3f565081c50d0bbfb527501cdb90f8d",
     "unit_controls.lsrk": "7336c070b1abe3b9c2ebd9dff4abb97c7bed6304649a3b34bea0fa93cb3d14dc",
