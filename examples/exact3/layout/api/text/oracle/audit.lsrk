@@ -305,6 +305,7 @@ pub fn test_la_text_cache_abi() -> bool:
 	if la_text_cache(op: 0, edit state: state.as_mut_slice(), actual: 0, wanted: 0): return false
 	if la_text_cache(op: 2, edit state: state.as_mut_slice(), actual: 1, wanted: 1): return false
 	if not la_text_cache(op: 1, edit state: state.as_mut_slice(), actual: 1, wanted: 0): return false
+	if state[1]!=1: return false
 	if not la_text_cache(op: 0, edit state: state.as_mut_slice(), actual: 0, wanted: 0): return false
 	if la_text_cache(op: 2, edit state: state.as_mut_slice(), actual: 0x100000001, wanted: 1): return false
 	if state[1]!=0x100000001: return false
@@ -687,3 +688,10 @@ pub fn test_la_text_nan_payloads() -> bool:
 	if n!=13 or dst[4]!=0xff800001 or dst[9]!=0xff800001: return false
 	let same=la_text_shape_count(edit dst: dst.as_mut_slice(), n: 2, em: 0xff800000)
 	return same==13 and dst[4]==0xff800001 and dst[9]==0xff800001
+
+pub fn test_la_text_make_handle() -> bool:
+	var table: FixedArray[u64, 2]=fixed_new()
+	var events: FixedArray[u32, 1]=fixed_new()
+	let created=la_text_visit(action: 0, handle: 0, request: b"", edit table: table.as_mut_slice(), edit events: events.as_mut_slice())
+	let borrowed=la_text_visit(action: 1, handle: 9, request: b"", edit table: table.as_mut_slice(), edit events: events.as_mut_slice())
+	return created==1 and borrowed==9

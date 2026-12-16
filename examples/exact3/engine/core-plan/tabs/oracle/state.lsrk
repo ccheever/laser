@@ -1,0 +1,55 @@
+@export_abi
+pub fn test_cp_tabs_dispatch() -> u32:
+	if cp_tab_regions_with(rows: 4294967295, windows: true)!=8589934591: return 1
+	if cp_tab_regions_with(rows: 5, windows: false)!=5: return 2
+	if cp_tabs_forest(tabbed: true, inner: true, bare: false)!=1: return 3
+	if cp_tabs_forest(tabbed: true, inner: false, bare: true)!=0: return 4
+	if cp_tabs_forest(tabbed: false, inner: false, bare: true)!=2: return 5
+	if cp_tabs_forest(tabbed: false, inner: true, bare: false)!=0: return 6
+	if cp_tabs_rows(tabbed: true, root: true)!=0: return 7
+	if cp_tabs_rows(tabbed: false, root: true)!=1: return 8
+	if cp_tabs_rows(tabbed: true, root: false)!=2: return 9
+	if not cp_tabs_informs(1) or cp_tabs_informs(0): return 10
+	if not cp_tabs_waits(1) or cp_tabs_waits(0): return 11
+	if not cp_tabs_collecting(tabbed: true, seen: true): return 12
+	if cp_tabs_collecting(tabbed: true, seen: false) or cp_tabs_collecting(tabbed: false, seen: true): return 13
+	if not cp_tabs_window_link(tabbed: true, linked: true): return 14
+	if cp_tabs_window_link(tabbed: true, linked: false) or cp_tabs_window_link(tabbed: false, linked: true): return 15
+	return 0
+
+@export_abi
+pub fn test_cp_tabs_progress() -> u32:
+	var panels: FixedArray[u32,2]=fixed_new()
+	panels[1]=9
+	if cp_tabs_gate(panels: panels.as_slice(), id: 1, made: true, requested: true)!=0: return 1
+	if cp_tabs_gate(panels: panels.as_slice(), id: 0, made: true, requested: false)!=1: return 2
+	if cp_tabs_gate(panels: panels.as_slice(), id: 9, made: false, requested: true)!=1: return 3
+	if cp_tabs_gate(panels: panels.as_slice(), id: 9, made: false, requested: false)!=2: return 4
+	if cp_tabs_pass(before: 1, asked: 1, seen: 2): return 5
+	if cp_tabs_pass(before: 1, asked: 3, seen: 2): return 6
+	if not cp_tabs_pass(before: 1, asked: 2, seen: 2): return 7
+	for flags in 0..<64:
+		let waits=(flags&1)!=0
+		let moved=(flags&2)!=0
+		let rendered=(flags&4)!=0
+		let read=(flags&8)!=0
+		let linked=(flags&16)!=0
+		let hook=(flags&32)!=0
+		let actual=cp_tabs_turn(waits:, moved:, rendered:, read:, linked:, hook:)
+		if actual!=(waits and (flags&14)!=0 and flags<48): return 8
+	return 0
+
+@export_abi
+pub fn test_cp_tabs_retirement() -> u32:
+	var slots: FixedArray[u32,4]=fixed_new()
+	var flags: FixedArray[u8,5]=fixed_new()
+	for i in 0..<4:
+		slots[i]=i
+	let ids=slots.as_slice()
+	if cp_tabs_patch(old: ids.take(2), fresh: ids.tail(1), order: ids.tail(1).take(2), edit flags: flags.as_mut_slice())!=1: return 1
+	if flags[0]!=1 or flags[1]!=0 or flags[2]!=1 or flags[3]!=1 or flags[4]!=0: return 2
+	if cp_tabs_patch(old: ids.take(2), fresh: ids.tail(1), order: ids.take(2), edit flags: flags.as_mut_slice())!=0: return 3
+	if flags[0]!=0 or flags[1]!=0 or flags[2]!=1 or flags[3]!=0 or flags[4]!=0: return 4
+	if cp_tabs_patch(old: ids.take(2), fresh: ids.tail(1), order: ids, edit flags: flags.as_mut_slice().take_mut(4))!=2: return 5
+	if cp_tabs_patch(old: ids.take(2), fresh: ids.take(0), order: ids, edit flags: flags.as_mut_slice().take_mut(1))!=2: return 6
+	return 0

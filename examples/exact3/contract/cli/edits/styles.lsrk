@@ -1,0 +1,107 @@
+from "text.lsrk" import base_validate, base_compare, base_find
+from "raw.lsrk" import cli_edits_token
+from "tags.lsrk" import cl_tags_style
+
+// After the syntax provider succeeds, ask for a raw parse only when
+// the lossless scanner finds a custom property identifier.
+@export_abi
+pub fn cli_migrate_source(src: Slice[u8], edit stack: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return -2
+	if base_find(s: src, needle: b"--", start: 0)<0: return 0
+	var i: u32=0
+	while i<src.len:
+		let t=cli_edits_token(src:, pos: i, edit stack:)
+		let kind=as_u32(t>>32)
+		if kind==4294967295: return -1
+		if kind==5 and as_u32(t)-i>=2 and src.eq_at(i,b"--"): return 1
+		i=as_u32(t)
+	return 0
+
+// 0 return unchanged, 1 find root, 2 use policy root, 3 load, 4 check,
+// 5 request strings once, 6 collect local copy errors, 7 apply batch.
+@export_abi
+pub fn cli_crate_compile_session_migrate_path_source(stage: u32, src: Slice[u8], ok, outside, missing, tried: bool, changes: u32) -> i32:
+	if stage==0:
+		if base_validate(src)!=as_u64(src.len): return -2
+		if base_find(s: src, needle: b"(", start: 0)<0: return 0
+		return 1
+	if stage==1:
+		if not ok: return 0
+		if outside: return 2
+		return 3
+	if stage==2: return 3
+	if stage==3:
+		if ok: return 4
+		return 0
+	if stage==4:
+		if ok: return 0
+		if not tried and missing: return 5
+		return 6
+	if stage==5:
+		if ok: return 3
+		return 6
+	if stage==6: return 7
+	if stage==7:
+		if changes==0: return 0
+		return 3
+	return -2
+
+@export_abi
+pub fn cli_edits_migration_error(id: Slice[u8], source: u32) -> i32:
+	if base_validate(id)!=as_u64(id.len): return -2
+	if base_compare(a: id, b: b"type-strings-missing")==0: return 1
+	if source==0 and base_compare(a: id, b: b"type-legacy-record-copy")==0: return 2
+	return 0
+
+// Flags: 1 local declaration, 2 state-dependent declaration, 4 reference,
+// 8 style value. The property is everything after the first space.
+@export_abi
+pub fn cli_edits_attr(name: Slice[u8]) -> i32:
+	if base_validate(name)!=as_u64(name.len): return -2
+	let sep=base_find(s: name, needle: b" ", start: 0)
+	var start: u32=0
+	if sep>=0: start=as_u32(sep)+1
+	let row=name.tail(start)
+	var flags: i32=0
+	if name.len>=2 and name.eq_at(0,b"--"): flags=1
+	else if row.len>=2 and row.eq_at(0,b"--"): flags=2
+	if base_compare(a: name, b: b"class")==0 or base_compare(a: name, b: b"style")==0 or base_compare(a: name, b: b"@style-list")==0: flags+=4
+	if cl_tags_style(row): flags+=8
+	return flags
+
+fn cli_edits_indent(c: u8) -> bool:
+	return c==32 or c==9
+
+// Refuse a real comment within the declaration, but preserve any
+// comment after it. CRLF belongs to a whole removed declaration line.
+@export_abi
+pub fn cli_edits_remove(src: Slice[u8], start, end: u32, edit stack: Slice[u32], edit pair: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if pair.len<2: return -1
+	if start>end or end>src.len: return -2
+	let declaration=src.tail(start).take(end-start)
+	if base_validate(declaration)!=as_u64(declaration.len): return -2
+	var i: u32=0
+	while i<declaration.len:
+		let tok=cli_edits_token(src: declaration, pos: i, edit stack:)
+		let kind=as_u32(tok>>32)
+		if kind==4294967295: return -1
+		if kind==3: return 1
+		i=as_u32(tok)
+	var a=start
+	var b=end
+	while a>0 and cli_edits_indent(src[a-1]):
+		a-=1
+	while b<src.len and cli_edits_indent(src[b]):
+		b+=1
+	pair[0]=start
+	pair[1]=end
+	if a==0 or src[a-1]==10:
+		if b<src.len and (src[b]==13 or src[b]==10):
+			pair[0]=a
+			pair[1]=b+1
+			if src[b]==13 and b+1<src.len and src[b+1]==10: pair[1]=b+2
+	else:
+		pair[0]=a
+	return 0

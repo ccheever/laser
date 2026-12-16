@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,shutil,re,subprocess
 units={
+    'cohort':('CpRowsBatch',None,None),
     'patch':('CpRowsPatch','patch_types','patch_store'),
     'payload':('CpRowsPayload','retained_types','retained'),
 }
@@ -11,8 +12,12 @@ def inline(src):
 
 def build(work,run,name,seed=None):
     owner,types,helper=units[name]
-    shutil.copy(types+'.lsrk',work)
-    source=Path(helper+'.lsrk').read_text()+'\n'+inline(Path(name+'.lsrk').read_text())
+    if name=='cohort':
+        import cohort
+        source=cohort.source(work,inline)
+    else:
+        shutil.copy(types+'.lsrk',work)
+        source=Path(helper+'.lsrk').read_text()+'\n'+inline(Path(name+'.lsrk').read_text())
     if seed:
         assert source.count(seed[0])==1
         source=source.replace(*seed)
@@ -21,7 +26,7 @@ def build(work,run,name,seed=None):
         '--symbol-prefix','cp_'+owner+'_','--emit-abi','abi','--static-lib','abi/lib'+name+'.a')
 
 def tests():
-    return ''.join('\n'+Path('oracle',helper+'.lsrk').read_text() for _,_,helper in units.values())
+    return ''.join('\n'+Path('oracle',helper+'.lsrk').read_text() for _,_,helper in units.values() if helper)
 
 def probe(work,name,seed):
     def run(r,*cmd):

@@ -1,0 +1,5 @@
+// seeded_windows_working_paths_are_distinct_from_confined_names
+// Compare working app/sub/.. with sub/../app.json below its held parent.
+@export_abi
+pub fn xtc_probe_paths(working_opened, held_rejected: bool) -> bool:
+	return working_opened and held_rejected

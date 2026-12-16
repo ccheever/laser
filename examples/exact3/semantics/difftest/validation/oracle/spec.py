@@ -30,20 +30,35 @@ def reference(run,work,src,dest,info):
             if label=='stock':
                 body+=old
             else:
-                entries.append(name)
-                at=new.index('{')+1
+                args={'hex':'original_bytes','category':'line','verdict':'lines,rust'}[name]
                 val='(Verdict::Agree,None)' if name=='verdict' else 'String::new()'
-                body+=new[:at]+f'if skip("{name}"){{return {val};}}'+new[at:]
+                for f in new.split('\nfn '):
+                    if not f.startswith('fn '): f='fn '+f
+                    entry=f[3:f.index('(')]
+                    entries.append(entry)
+                    head,block=f.split('{',1)
+                    body+=(head+'{'+f'if skip("{entry}"){{return {val};}}'
+                        +('let original_bytes=bytes;' if name=='hex' else '')
+                        +'let actual=(||{'+block.rsplit('}',1)[0]+'})();'
+                        +f'if restore("{entry}"){{stock::{name}({args})}}else{{actual}}'+'}\n')
         code+='mod '+label+' {use super::*; use std::fmt::Write;\n'+body.replace('fn ','pub(super) fn ')+'}\n'
     (work/'rng.rs').write_bytes((src/'rng.rs').read_bytes())
     (work/'main.rs').write_text(code)
     run('rustc','--edition=2021','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    for entry in entries:
+        assert run(work/'ref',entry,'substitute')==f'detected {entry}\n'.encode()
+    info['rust_substitutions']=entries
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000
     (work/'vectors.txt').write_bytes(b'\n'.join(l.rstrip() for l in data.splitlines())+b'\n')
-    info.update(comparisons=dict(hex=count,category=count,verdict=count),bypasses=entries)
+    info.update(comparisons=dict(hex=count,category=count,category_parts=count,verdict=count),bypasses=entries)
+
+def guards(run,wasm):
+    rejected=run('node','validation/oracle/guards.js',wasm).decode().splitlines()
+    assert rejected==['short job','short output']
+    return rejected
 
 def replay(data,literal):
     code=[Path('validation/oracle/replay.lsrk').read_text()]
@@ -81,7 +96,10 @@ faults=[('not flat or dt_compare_project','flat or dt_compare_project'),
         ('if err!=0','if err==0'),('if structure!=0','if structure==0'),
         ('if runner and','if not runner and'),('if i>=boundary','if i>boundary'),
         ('word: b"#types "','word: b"#typos "'),('word: b"#struct "','word: b"#struck "'),
-        ('if s[i]==96','if s[i]==95'),('let comma=base_find(s:, needle: b", "','let comma=base_find(s:, needle: b"; "'),
-        ('word: b"BOTH"','word: b"BOTH!"'),('word: b"STRUCT"','word: b"STRUC"'),
+        ('if body[i]==96','if body[i]==95'),('if c==44: comma','if c==59: comma'),
+        ('tag==0x424f5448','tag==0x424f5449'),('tag==0x535452554354','tag==0x535452554355'),
+        ('if colon: job[7]=1','if colon: job[7]=0'),('if comma: job[3]=1','if comma: job[3]=0'),
+        ('if quoted: job[2]=1','if quoted: job[2]=0'),('job[1]-=as_u64(s.len)','job[1]-=0'),
+        ('if suffix: job[2]=1','if suffix: job[2]=0'),('if c!=32 or word==0','if c!=32 and word==0'),
         ('as_u32(bytes[i])&15','as_u32(bytes[i])&14')]
 faults.append(('requires bytes.len<=dst.len/2','requires bytes.len<dst.len/2'))

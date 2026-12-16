@@ -1,0 +1,3 @@
+index%8 => index%7
+i==6: return 1024 => i==6: return 1023
+text.len<pat.len or pat.len==0 => text.len<=pat.len or pat.len==0

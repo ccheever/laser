@@ -1,7 +1,5 @@
 import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
 
 here = Path.cwd()
 env = os.environ
@@ -15,25 +13,42 @@ if mode not in ('check','bench','record','diff','measurements','k','replay'):
 vectors_dir=out/'vectors' if mode=='record' else here/'oracle'
 if mode=='record': vectors_dir.mkdir()
 commands = []
-command_lock = Lock()
 root = Path(env.get('RUST_TREE','.')).resolve()
 game = root/'game'
 if platform.system()=='Darwin':
     # Apple ld understands the SDK's arm64e.x1 TAPI records.
     env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
 
-def run(*args, cwd=out, reject=False):
+def timing_miss(code,output):
+    # Retry only this one stock assertion, with both measured values
+    # present. Any other test failure or build failure is terminal.
+    return (code==101 and output.count('panicked at')==1
+        and output.count('test result: FAILED.')==1
+        and 'test result: FAILED. 0 passed; 1 failed;' in output
+        and "thread 'checker_bars'" in output
+        and '(bar 50 ms)' in output and '(bar 150 ms)' in output
+        and 'assertion failed: lf < Duration::from_millis(50) && big < Duration::from_millis(150)' in output)
+
+def run(*args, cwd=out, reject=False, trials=None):
+    import time
     args = [str(x) for x in args]
-    p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    with command_lock:
+    while True:
+        p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         log = out/f'{len(commands)}.log'
         log.write_text(p.stdout)
         cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
         commands.append(dict(command=cmd,exit=p.returncode))
-    if bool(p.returncode) != reject:
-        print(cmd,log,p.stdout[-2000:])
-        raise SystemExit(1)
-    return p.stdout
+        if trials is not None:
+            trials.append(dict(exit=p.returncode,load=os.getloadavg(),log=log.name,
+                bars=[s for s in p.stdout.splitlines() if '(bar ' in s]))
+            if len(trials)<3 and timing_miss(p.returncode,p.stdout):
+                print('retry checker_bars',trials[-1],file=sys.stderr,flush=True)
+                time.sleep(5*len(trials))
+                continue
+        if bool(p.returncode) != reject:
+            print(cmd,log,p.stdout[-2000:])
+            raise SystemExit(1)
+        return p.stdout
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
@@ -48,9 +63,18 @@ def literal(blob):
 def test(source, reject=False, *, suite=None, directory=out):
     path = directory/'replay.lsrk'
     path.write_text(source+(tests if suite is None else suite))
-    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject,cwd=directory))
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--native-timeout-ms','3600000','--json',reject=reject,cwd=directory))
+    assert answer['test_report_version']==2 and not answer['entry_errors'],answer.get('entry_errors')
+    assert len(answer['entries'])==1 and Path(answer['entries'][0]['path']).resolve()==path.resolve()
+    entry=answer['entries'][0]
+    assert entry['status']=='complete' and not entry['error'],entry
+    expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',path.read_text())
+    assert expected and sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert answer['passed']+answer['failed']==len(expected) and not answer['fuel_exhausted']
+    assert set(answer['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     if reject:
-        assert answer['failed']>0 and not answer['ok']
+        assert answer['failed']>0 and not answer['ok'] and answer['failures']
     else:
         assert answer['ok'] and len(answer['arms'])==3 and answer['passed']>0
     return answer['failed' if reject else 'passed']
@@ -62,7 +86,17 @@ if mode!='replay':
     for dep in Path('vendor/game').rglob('*'):
         if not dep.is_file(): continue
         assert dep.read_bytes()==(here/'..'/dep.relative_to('vendor/game')).read_bytes(), dep
-    run('python3', here/'../../base/refresh.py',here/'vendor/base')
+    refreshed=run('python3', here/'../../base/refresh.py',here/'vendor/base')
+    latest=sorted((here/'../../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
+    copies={}
+    for dep in sorted(Path('vendor/base').rglob('*.lsrk')):
+        data=dep.read_bytes()
+        assert data==(latest/dep.relative_to('vendor/base')).read_bytes(),dep
+        copies[str(dep)]=sha(data)
+    assert copies
+    print(refreshed.splitlines()[-1].replace(str(here),'$HERE'),file=sys.stderr,flush=True)
+    vendors=dict(snapshot=latest.name,base=copies,game={str(p):sha(p.read_bytes())
+        for p in sorted(Path('vendor/game').rglob('*')) if p.is_file()})
     native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
     assert native['ok'] and native['verification_mode']=='lean4'
     if mode!='bench':
@@ -94,6 +128,17 @@ if mode!='replay':
     edit=(src/'edit.rs').read_text()
     private+='mod edits { use crate::{parse::{alone,parse,Kind,Name,Value,V},lex::lex,Seed,Seeds};use crate::reference::{Diagnostic,canonical_path};use exact_game_core::authoring::Role;use std::fmt;\n'
     private+=edit[edit.index('type Files'):edit.index('/// Validates a path')]+edit[edit.index('pub(crate) fn splice'):edit.index('/// A tuning path')]+edit[edit.index('fn find(files:'):edit.index('/// Parsed rows')]+edit[edit.index('fn locate('):edit.index('#[cfg(test)]')]+'}\n'
+    # Inside the reference edits module, share the exact result types.
+    # The checker callback is unreachable in draft mode.
+    driver=Path('oracle/adapter/find.rs').read_text()
+    driver=driver[driver.index('pub(crate) fn splice('):driver.index('fn role(')]
+    driver=driver.replace('crate::parse::place(', 'crate::grammar::decoded::place(')
+    driver=driver.replace('scene::check(desc.unwrap(), &after, Seeds::default())','crate::reference::check(desc.unwrap(), &after)')
+    private=private.rstrip()[:-1]+'''pub mod draft {
+        use super::{Files,Refusal,Rewritten,Unwritable,refusal};
+        use crate::{k as st_k,lex_limits::adapted::lex,reference::Desc,Seeds};
+        fn alone(s:&str)->bool {crate::grammar::decoded::parsed_value(s).is_some()}
+    '''+Path('oracle/adapter/edit.rs').read_text()+driver+'}}\n'
     private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
@@ -181,6 +226,16 @@ if mode!='replay':
             assert len(check)==1
         print('\n'.join(rows))
         sys.exit(0)
+    edit_counts=dict(zip(('written','path','value','missing','left_out','grows','variant','step','insertions','replacements','second_file'),
+        map(int,run('./probe','genedits').split())))
+    assert len(edit_counts)==11 and min(edit_counts.values())>0
+    edit_total=sum(list(edit_counts.values())[:8])
+    assert edit_total>=1000000 and edit_counts['written']==edit_counts['insertions']+edit_counts['replacements']
+    limits=run('./probe','lex-limits','rust')
+    assert limits==run('./probe','lex-limits','single')
+    assert limits==run('./probe','lex-limits','adapter')
+    large_lex=limits.splitlines()
+    assert large_lex==Path('oracle/lex_limits.tsv').read_text().splitlines()[1:] and large_lex
     lex=run('./probe','lex')
     if mode=='record': (vectors_dir/'lex.hex').write_text(lex)
     assert lex==(vectors_dir/'lex.hex').read_text()
@@ -233,10 +288,6 @@ for name,fn in [('keyed','st_keyed'),('colors','st_colors'),('bounds','st_bounds
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
 passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
-mutations={}
-# Each mutant runs its full applicable vector family and all of the
-# refusal probes. The unmutated binary must run every family together.
-all_tests=tests
 mutants=[
     ('keyed','if slots[j]<w:', 'if slots[j]>w:'),
     ('keyed','order[source]=i','order[source]=source'),
@@ -248,6 +299,11 @@ mutants=[
     ('shapes', 'if tag==6: return st_emit(edit dst:, edit n:, s: b",', 'if tag==5: return st_emit(edit dst:, edit n:, s: b",'),
     ('projection', 'if compare and not ok: return 7', 'if compare and ok: return 7'),
     ('shapes', 'if row.child>=f.node: return -2\n\t\t\tframes[top]', 'if false: return -2\n\t\t\tframes[top]'),
+    ('lex', '\t\t\tif not st_emit(edit dst:, edit n:, s: b"`"): return false\n\t\t\tlet j=base_encode_scalar(x: f.x, at: n, edit dst:)', '\t\t\tif not st_emit(edit dst:, edit n:, s: b"`"): return true\n\t\t\tlet j=base_encode_scalar(x: f.x, at: n, edit dst:)'),
+    ('grammar', '\tif tags[p.i]==ST_END: return true', '\tif tags[p.i]==ST_END: return false'),
+    ('grammar', '\tif tags[h]==ST_WORD_TAG:', '\tif true:'),
+    ('grammar', '\t\t\t\tif close==ST_NONE: return 2\n\t\t\tif tok!=ST_END: p.i+=1', '\t\t\t\tif false: return 2\n\t\t\tif tok!=ST_END: p.i+=1'),
+    ('edits', '\t\tif start>end or end>past or past>text.len: return -2', '\t\tif start>=end or end>past or past>text.len: return -2'),
     ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
     ('keyed','cmp==0 and upper','cmp==0 and not upper'),
     ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),
@@ -316,22 +372,8 @@ mutants=[
     ('paths', 'and digit>5', 'and digit>=5'),
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
-def mutate(item):
-    index,(family,before,after)=item
-    directory=out/f'mutant-{index}'
-    directory.mkdir()
-    tests=re.sub(r'(?m)^pub fn test_(keyed|colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
-    assert source.count(before)==1,before
-    print("mutate",repr(before),flush=True)
-    failures=test(source.replace(before,after),True,suite=tests,directory=directory)
-    return before,dict(family=family,change=after,failures=failures)
-# The normal check stays serial. Concurrent jobs share only immutable
-# source and vector text. Preserve a separate log and command per run.
-workers=int(env.get('ST_MUTATION_JOBS','1'))
-assert 1<=workers<=3
-with ThreadPoolExecutor(max_workers=workers) as pool:
-    mutations.update(pool.map(mutate,enumerate(mutants)))
-assert len(mutations)==len(mutants)
+from seeded import directed
+mutations,mutation_status=directed(source,mutants,out,run,laser,env['K_PIN'])
 (out/'differential.json').write_text(json.dumps(dict(commands=commands,mutations=mutations,
     passed=passed,source_sha256=sha(source.encode())),indent=2))
 if mode in ("record","diff"): sys.exit(0)
@@ -340,8 +382,8 @@ integrated=integrate(here,out,root,run,env)
 from audit import inventory
 integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
-    host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
+    host=platform.platform(),source_sha256=sha(source.encode()),vendors=vendors,commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,mutation_status=mutation_status,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

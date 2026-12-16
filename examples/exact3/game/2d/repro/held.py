@@ -14,9 +14,10 @@ regions={
     'pictures': [(33,255),(317,419)],
     'sync': [(11,99),(124,167),(185,460)],
     'text': [(19,49),(400,439),(591,768)],
+    'picture_wait_wasm': [(11,86)],
 }
 for name,spans in regions.items():
-    path=Path('game/2d/src',name+'.rs')
+    path=Path('game/2d','examples' if name=='picture_wait_wasm' else 'src',name+'.rs')
     ref=(tree/path).read_text().splitlines()
     actual=(overlay/path).read_text().splitlines()
     matched={start+i+1 for start,_,size in SequenceMatcher(None,ref,actual,autojunk=False).get_matching_blocks()

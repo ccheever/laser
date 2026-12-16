@@ -1,0 +1,50 @@
+// Select a constant by position. The result is also the required length.
+@export_abi
+pub fn jp_global(index: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index==0: return jp_copy(word:b"window",edit dst:)
+	if index==1: return jp_copy(word:b"navigator",edit dst:)
+	if index==2: return jp_copy(word:b"document",edit dst:)
+	if index==3: return jp_copy(word:b"self",edit dst:)
+	return 0
+
+fn jp_copy(word: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len>=word.len:
+		for i in 0..<word.len: dst[i]=word[i]
+	return word.len
+
+fn jp_refuse(symbol, reason: Slice[u8]) -> bool:
+	facets fuel
+	var name: FixedArray[u8, 9]=fixed_new()
+	for i in 0..<4:
+		let n=jp_global(index:i,edit dst:name.as_mut_slice())
+		if n==symbol.len and name.as_slice().eq_at(0,symbol): return true
+	if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+	if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+	return base_find(s:reason,needle:b"unterminated",start:0)>=0
+
+// Admission only places refused sites in findings. Other streams are
+// interleaved on the wire. Return the first matching symbol span.
+fn jp_scan(report: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u32=28
+	while pos<report.len:
+		let tag=report.read_u32_le(pos)
+		let n=report.read_u32_le(pos+20)
+		let m=report.read_u32_le(pos+24)
+		let start=pos+28
+		let mid=start+n
+		if tag==JA_REFUSE and jp_refuse(symbol:report.tail(start).take(n),reason:report.tail(mid).take(m)):
+			return (as_u64(start)<<32)|as_u64(n)
+		pos=mid+m
+	return 0
+
+// Zero admits. Low-only codes 1..4 preserve ja_resume's failure and
+// retry protocol. A nonzero high word names an offset into report.
+@export_abi
+pub fn jp_check(s: Slice[u8], edit tokens: Slice[u32], edit buf: Slice[u8], edit report: Slice[u8], edit state: Slice[u32]) -> u64:
+	facets fuel
+	let used=ja_resume(s:,origin:0,grants:7,rewrite:false,edit t:tokens,edit buf:,edit dst:report,edit state:)
+	if used<28: return as_u64(used)
+	return jp_scan(report.take(used))

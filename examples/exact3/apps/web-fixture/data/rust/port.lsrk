@@ -1,0 +1,31 @@
+// Result high word is the tag (0 number, 1 unknown source, 2 bad
+// arguments, 3 invalid UTF-8, 4 short buffer). Low word is count/size.
+fn wf_error(tag: u64, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len<text.len: return (as_u64(4)<<32)|as_u64(text.len)
+	for i in 0..<text.len: dst[i]=text[i]
+	return (tag<<32)|as_u64(text.len)
+
+@export_abi
+pub fn wf_query(source: Slice[u8], argc: u32, string_arg: bool, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if base_validate(source)!=as_u64(source.len): return as_u64(3)<<32
+	var unit: u8=97
+	if source.len==17 and source.eq_at(0,b"countOtherLetters"):
+		unit=98
+	else if source.len!=12 or not source.eq_at(0,b"countLetters"):
+		return wf_error(tag:1,text:source,edit dst:)
+	if argc!=1 or not string_arg: return wf_error(tag:2,text:b"expected one string",edit dst:)
+	if base_validate(text)!=as_u64(text.len): return as_u64(3)<<32
+	// Only ASCII a and b can match. Neither continuation bytes nor
+	// UTF-16 surrogate halves overlap these two code units.
+	var n: u64=0
+	for i in 0..<text.len:
+		if text[i]==unit: n+=1
+	return n
+
+@export_abi
+pub fn wf_export(op: u32, session, ptr: u64, size: u32) -> u32:
+	if op==1: return labi_export(op:,session:0,ptr:,size:)
+	return labi_export(op:,session:,ptr:,size:)

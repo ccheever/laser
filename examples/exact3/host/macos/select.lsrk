@@ -65,3 +65,40 @@ pub fn mac_font_weights(dynamic: bool, choices: Slice[u64], edit dst: Slice[u32]
 			dst[j]=weight
 			n+=1
 	return n
+
+// The output holds two NUL-separated ASCII names. Selection depends on
+// capture presence even when no clock or input companion is requested.
+@export_abi
+pub fn mac_archive_names(captured, clock, scroll, hover, pointer, keys, dialogs, transport, vectors, admission, hints, typography, images: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	if captured:
+		if clock or scroll or hover or pointer or keys or dialogs:
+			n=mac_append(edit dst:,n:,value:b"inputs")
+		else:
+			n=mac_append(edit dst:,n:,value:b"shown")
+	else:
+		if transport:
+			n=mac_append(edit dst:,n:,value:b"transport")
+		else:
+			n=mac_append(edit dst:,n:,value:b"session")
+	n=mac_append(edit dst:,n:,value:b"\x00rust")
+	if vectors: n=mac_append(edit dst:,n:,value:b"-vectors")
+	if admission:
+		n=mac_append(edit dst:,n:,value:b"-admission")
+	if not admission and hints:
+		n=mac_append(edit dst:,n:,value:b"-native")
+	if not admission and not hints and typography:
+		n=mac_append(edit dst:,n:,value:b"-typography")
+	if vectors and images: n=mac_append(edit dst:,n:,value:b"-images")
+	return n
+
+// Apple CoreArchivePlan::uses_no_std in declaration order. The adapter
+// only projects fields. K checks every disqualifier and both names.
+@export_abi
+pub fn mac_no_std(flags, catalogue, piece: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if flags.len!=10 or catalogue.len!=4 or piece.len!=7: return false
+	for i in 0..<flags.len:
+		if flags[i]!=0: return false
+	return catalogue.eq_at(0,b"rust") and piece.eq_at(0,b"session")

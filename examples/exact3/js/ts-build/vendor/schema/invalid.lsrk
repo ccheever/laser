@@ -1,0 +1,54 @@
+// serde_json slice reader error codes and source byte columns. The shared
+// pull reader supplies the classification and terminal cursor.
+fn ms_json_reason(code: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if code==16: return ms_put(edit dst:, edit n:, v: b"EOF while parsing a list")
+	if code==17: return ms_put(edit dst:, edit n:, v: b"EOF while parsing an object")
+	if code==18: return ms_put(edit dst:, edit n:, v: b"EOF while parsing a string")
+	if code==19: return ms_put(edit dst:, edit n:, v: b"EOF while parsing a value")
+	if code==20: return ms_put(edit dst:, edit n:, v: b"expected \x60:\x60")
+	if code==21: return ms_put(edit dst:, edit n:, v: b"expected \x60,\x60 or \x60]\x60")
+	if code==22: return ms_put(edit dst:, edit n:, v: b"expected \x60,\x60 or \x60}\x60")
+	if code==23: return ms_put(edit dst:, edit n:, v: b"expected ident")
+	if code==24: return ms_put(edit dst:, edit n:, v: b"expected value")
+	if code==25: return ms_put(edit dst:, edit n:, v: b"invalid escape")
+	if code==26: return ms_put(edit dst:, edit n:, v: b"invalid number")
+	if code==27: return ms_put(edit dst:, edit n:, v: b"number out of range")
+	if code==28: return ms_put(edit dst:, edit n:, v: b"invalid unicode code point")
+	if code==29: return ms_put(edit dst:, edit n:, v: b"control character (\x5cu0000-\x5cu001F) found while parsing a string")
+	if code==30: return ms_put(edit dst:, edit n:, v: b"key must be a string")
+	if code==31: return ms_put(edit dst:, edit n:, v: b"lone leading surrogate in hex escape")
+	if code==32: return ms_put(edit dst:, edit n:, v: b"trailing comma")
+	if code==33: return ms_put(edit dst:, edit n:, v: b"trailing characters")
+	if code==34: return ms_put(edit dst:, edit n:, v: b"unexpected end of hex escape")
+	return ms_put(edit dst:, edit n:, v: b"recursion limit exceeded")
+
+fn ms_invalid_json(s, prefix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var event=base_pull(s:, edit state: state.as_mut_slice())
+	while event>0 and event<16:
+		event=base_pull(s:, edit state: state.as_mut_slice())
+	if event==0 or event>35: return -2
+	return ms_json_position(s:, prefix:, event:, limit: state[0], edit dst:)
+
+fn ms_json_position(s, prefix: Slice[u8], event, limit: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: prefix): return -1
+	if not ms_json_reason(code: event, edit dst:, edit n:): return -1
+	var line: u32=1
+	var start: u32=0
+	for i in 0..<limit:
+		if s[i]==10:
+			line+=1
+			start=i+1
+	if not ms_put(edit dst:, edit n:, v: b" at line "): return -1
+	if not ms_dec(edit dst:, edit n:, value: as_u64(line)): return -1
+	if not ms_put(edit dst:, edit n:, v: b" column "): return -1
+	if not ms_dec(edit dst:, edit n:, value: as_u64(limit-start)): return -1
+	return -3-as_i64(n)
+
+fn ms_bad_doc(s: Slice[u8], raw: u32, prefix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_invalid_json(s: s.tail(raw+5).take(s.read_u32_le(raw)-1), prefix:, edit dst:)

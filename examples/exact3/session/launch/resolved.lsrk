@@ -1,0 +1,163 @@
+from "number.lsrk" import base_display
+
+// The scene projection preserves preorder, missing children, key width
+// and the original f32 bits. Text is borrowed from a validated String.
+pub record SesLaunchItem:
+	node: u32
+	y: u32
+	height: u32
+	first: u32
+	count: u32
+
+pub record SesLaunchColour:
+	key: u64
+	light: u32
+
+fn ses_launch_find(items: Slice[SesLaunchItem], node: u32) -> u32:
+	facets fuel
+	for i in 0..<items.len:
+		if items[i].node==node: return i
+	return items.len
+
+fn ses_launch_colour(rows: Slice[SesLaunchColour], node: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let hex=b"0123456789abcdef"
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if row.key!=as_u64(node): continue
+		if dst.len<9: return -1
+		dst[0]=35
+		for j in 0..<8: dst[8-j]=hex[(row.light>>(4*j))&15]
+		return 9
+	return 0
+
+// The float backend canonicalizes NaNs. Preserve Unix arm64 arithmetic
+// payloads in the row cursor. Signalling operands take precedence and
+// the sum has already quieted its operand before the subtraction.
+fn ses_launch_nan(x: u32) -> u32:
+	let abs=x&0x7fffffff
+	if abs<=0x7f800000: return 0
+	if abs<0x7fc00000: return 2
+	return 1
+
+fn ses_launch_gap_bits(y, height, next: u32) -> u32:
+	let a=ses_launch_nan(y)
+	let b=ses_launch_nan(height)
+	if ses_launch_nan(next)!=0: return next|0x00400000
+	if b>a: return height|0x00400000
+	if a!=0: return y|0x00400000
+	let gap=f32_from_bits(next)-(f32_from_bits(y)+f32_from_bits(height))
+	return f32_to_bits(gap)
+
+fn ses_launch_px(gap: f32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=base_display(bits:as_u64(f32_to_bits(gap)),single:true,json:false,edit dst:)
+	if n<0 or n+2>as_i64(dst.len): return -1
+	dst[as_u32(n)]=112
+	dst[as_u32(n)+1]=120
+	return n+2
+
+fn ses_launch_gap(items: Slice[SesLaunchItem], children: Slice[u32], node: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let at=ses_launch_find(items,node)
+	if at==items.len: return 0
+	let parent=items[at]
+	if parent.first>children.len or parent.count>children.len-parent.first: return -2
+	var first=items.len
+	for i in 0..<parent.count:
+		let ix=ses_launch_find(items,children[parent.first+i])
+		if ix==items.len: continue
+		if first==items.len:
+			first=ix
+			continue
+		let a=items[first]
+		let b=items[ix]
+		let gap=f32_from_bits(b.y)-(f32_from_bits(a.y)+f32_from_bits(a.height))
+		return ses_launch_px(gap:,edit dst:)
+	return 0
+
+// Zero denotes None. A positive count is the value. Negative counts
+// below -2 encode the public property diagnostic. Discard on shortage.
+@export_abi
+pub fn ses_launch_resolved(node: u32, property: Slice[u8], items: Slice[SesLaunchItem], children: Slice[u32], rows: Slice[SesLaunchColour], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if property.len==10 and property.eq_at(0,b"text_color"):
+		return ses_launch_colour(rows:,node:,edit dst:)
+	if property.len==7 and property.eq_at(0,b"row_gap"):
+		return ses_launch_gap(items:,children:,node:,edit dst:)
+	let start=ses_launch_write(edit dst:,pos:0,text:b"no property `")
+	let end=ses_launch_write(edit dst:,pos:start,text:property)
+	let size=ses_launch_write(edit dst:,pos:end,text:b"` is read; read `text_color` or `row_gap`")
+	if size>as_u64(dst.len): return -1
+	return 0-as_i64(size)
+
+// Borrow a single foreign scene row per request. The cursor counts
+// positions in the original table, so concatenated child spans never
+// have to fit in one u32 slice. 1 parent, 2 child id, 3 child frame,
+// 4 side entry. Zero initializes the view. Five is terminal.
+pub record SesLaunchView:
+	op: u32
+	node: u32
+	at: u64
+	parent: u64
+	child: u64
+	have: u32
+	y: u32
+	height: u32
+	bits: u32
+
+// One requests a row. Other results use ses_launch_resolved's convention.
+// An unknown property leaves a hole at at for its borrowed, unbounded text.
+@export_abi
+pub fn ses_launch_view(edit v: SesLaunchView, property: Slice[u8], present: bool, key: u64, y, height: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let op=v.op
+	if op>=5: return -2
+	if op==0:
+		if property.len==7 and property.eq_at(0,b"row_gap"):
+			v.op=1
+			return 1
+		if property.len==10 and property.eq_at(0,b"text_color"):
+			v.op=4
+			return 1
+		v.op=5
+		let prefix=b"no property `"
+		v.at=as_u64(prefix.len)
+		let end=ses_launch_write(edit dst:,pos:0,text:prefix)
+		let n=ses_launch_write(edit dst:,pos:end,text:b"` is read; read `text_color` or `row_gap`")
+		if n>as_u64(dst.len): return -1
+		return 0-as_i64(n)
+	if not present:
+		if op==3:
+			v.op=2
+			return 1
+		v.op=5
+		return 0
+	if op==2:
+		if key>4294967295: return -2
+		v.child=v.child+1
+		v.node=as_u32(key)
+		v.at=0
+		v.op=3
+		return 1
+	if key!=as_u64(v.node):
+		v.at=v.at+1
+		return 1
+	if op==4:
+		var row:FixedArray[SesLaunchColour,1]=fixed_new()
+		row[0]=SesLaunchColour(key:,light:y)
+		v.op=5
+		return ses_launch_colour(rows:row.as_slice(),node:v.node,edit dst:)
+	if op==1:
+		v.parent=v.at
+		v.op=2
+		return 1
+	if v.have==0:
+		v.have=1
+		v.y=y
+		v.height=height
+		v.op=2
+		return 1
+	v.bits=ses_launch_gap_bits(y:v.y,height:v.height,next:y)
+	v.op=5
+	return ses_launch_px(gap:f32_from_bits(v.bits),edit dst:)

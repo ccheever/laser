@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+property.lsrk	7	1	code<256	false	refused	2	if code<256: return 0
+property.lsrk	18	1	<	<=	refused	0	for i in 0..<3:
+property.lsrk	25	1	w.failed	false	refused	3	if w.failed: return -1
+property.lsrk	27	1	n==SC_NONE	true	refused	2	if n==SC_NONE: return -2
+property.lsrk	28	1	n==SC_SHORT	false	refused	2	if n==SC_SHORT: return -1
+property.lsrk	28	1	n==SC_SHORT	true	refused	2	if n==SC_SHORT: return -1

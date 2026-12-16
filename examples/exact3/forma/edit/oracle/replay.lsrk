@@ -24,21 +24,127 @@ fn forma_edit_probe(src, p, roles, text, back, error: Slice[u8], mode: u32) -> b
 	if (res[6]==1)!=(mode==0): return false
 	return dst.as_slice().eq_at(0,text) and inv.as_slice().eq_at(0,back)
 
+// The in-parts exports on each row, at part sizes from one byte to the
+// whole field, and with the first 1024 bytes standing for a longer name.
+const FORMA_EDIT_STEPS: Slice[u8]=b"\x01\x02\x03\x07\x40\xff"
+
+fn forma_edit_part_size(i: u32) -> u32:
+	facets no_gc, fuel
+	let k=as_u32(FORMA_EDIT_STEPS[i])
+	if k==255: return 0xfffffff
+	return k
+
+fn forma_edit_take(size, at, step: u32) -> u32:
+	facets no_gc, fuel
+	if size-at<step: return size-at
+	return step
+
+fn forma_edit_role_parts(roles, name: Slice[u8], step: u32) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u8,256]=fixed_new()
+	var at: u32=0
+	while at<name.len:
+		let part=name.tail(at).take(forma_edit_take(size: name.len, at: at, step: step))
+		if not forma_edit_role_part(roles:, part:, at: as_u64(at), edit state: state.as_mut_slice()): return 0xfffffffe
+		at+=part.len
+	return forma_edit_role_done(roles:, size: as_u64(name.len), state: state.as_slice())
+
+fn forma_edit_lookup_parts(names, roles, name: Slice[u8], step, cap: u32, edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u8,256]=fixed_new()
+	var found: FixedArray[u8,1024]=fixed_new()
+	var at: u32=0
+	while at<name.len:
+		let part=name.tail(at).take(forma_edit_take(size: name.len, at: at, step: step))
+		if not forma_edit_role_part(roles:, part:, at: as_u64(at), edit state: state.as_mut_slice()): return 0x400000000
+		if not forma_edit_lookup_part(names:, part:, at: as_u64(at), edit state: found.as_mut_slice()): return 0x400000000
+		at+=part.len
+	let role=forma_edit_role_done(roles:, size: as_u64(name.len), state: state.as_slice())
+	let head=name.tail(0).take(forma_edit_take(size: name.len, at: 0, step: cap))
+	return forma_edit_lookup_done(names:, roles:, head:, size: as_u64(name.len), role:, state: found.as_slice(), edit err:)
+
+// A lookup row's answer at every part size and both head lengths.
+fn forma_edit_lookup_wide(names, roles, name: Slice[u8], got: u64, diag: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var err: FixedArray[u8,8192]=fixed_new()
+	for i in 0..<FORMA_EDIT_STEPS.len:
+		for c in 0..<2:
+			var cap: u32=1024
+			if c==1: cap=0xfffffff
+			let wide=forma_edit_lookup_parts(names:, roles:, name:, step: forma_edit_part_size(i), cap:, edit err: err.as_mut_slice())
+			if wide!=got: return false
+			if (wide>>32)==1 and not err.as_slice().eq_at(0,diag.take(as_u32(wide))): return false
+	return true
+
+fn forma_edit_resolve_parts(t, roles, name: Slice[u8], rows: Slice[u32], step, cap: u32, edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u8,256]=fixed_new()
+	var flags: FixedArray[u8,1024]=fixed_new()
+	var at: u32=0
+	while at<name.len:
+		let part=name.tail(at).take(forma_edit_take(size: name.len, at: at, step: step))
+		if not forma_edit_resolve_part(t:, roles:, part:, at: as_u64(at), rows:, edit flags: flags.as_mut_slice(), edit state: state.as_mut_slice()): return 0x400000000
+		at+=part.len
+	let head=name.tail(0).take(forma_edit_take(size: name.len, at: 0, step: cap))
+	return forma_edit_resolve_done(t:, roles:, head:, size: as_u64(name.len), rows:, flags: flags.as_slice(), state: state.as_slice(), edit err:)
+
+fn forma_edit_meta_field(field: Slice[u8], stage, step: u32, bare: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var piece: FixedArray[u8,1024]=fixed_new()
+	var n=pos
+	var at: u32=0
+	while at<field.len:
+		let part=field.tail(at).take(forma_edit_take(size: field.len, at: at, step: step))
+		let m=forma_edit_meta_piece(part:, step: stage, bare:, edit dst: piece.as_mut_slice())
+		if m==FORMA_SHORT: return m
+		n=forma_add(edit dst:, pos: n, s: piece.as_slice().take(m))
+		at+=part.len
+	return n
+
+fn forma_edit_meta_mark(stage: u32, bare: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var piece: FixedArray[u8,16]=fixed_new()
+	let m=forma_edit_meta_piece(part: b"", step: stage, bare:, edit dst: piece.as_mut_slice())
+	if m==FORMA_SHORT: return m
+	return forma_add(edit dst:, pos:, s: piece.as_slice().take(m))
+
+fn forma_edit_meta_parts(key, value: Slice[u8], step: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var bare=true
+	var at: u32=0
+	while at<value.len:
+		let part=value.tail(at).take(forma_edit_take(size: value.len, at: at, step: step))
+		bare=forma_edit_meta_bare(part:, bare:)
+		at+=part.len
+	var n=forma_edit_meta_field(field: key, stage: 0, step:, bare:, edit dst:, pos: 0)
+	n=forma_edit_meta_mark(stage: 1, bare:, edit dst:, pos: n)
+	n=forma_edit_meta_field(field: value, stage: 2, step:, bare:, edit dst:, pos: n)
+	return forma_edit_meta_mark(stage: 3, bare:, edit dst:, pos: n)
+
 fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], width: u32) -> bool:
 	facets no_gc, fuel
 	var scan: FixedArray[u32,1024]=fixed_new()
-	var words: FixedArray[u32,2048]=fixed_new()
-	var tmp: FixedArray[u8,2048]=fixed_new()
-	var tape: FixedArray[u8,8192]=fixed_new()
+	var words: FixedArray[u32,8192]=fixed_new()
+	var tmp: FixedArray[u8,8192]=fixed_new()
+	var tape: FixedArray[u8,16384]=fixed_new()
 	var heads: FixedArray[u32,7]=fixed_new()
 	var rows: FixedArray[u32,1024]=fixed_new()
-	var err: FixedArray[u8,4096]=fixed_new()
+	var err: FixedArray[u8,8192]=fixed_new()
+	var wide: FixedArray[u8,8192]=fixed_new()
 	let size=forma_parse(src:, edit lines: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: tape.as_mut_slice())
 	if (size>>32)!=0: return false
 	let t=tape.as_slice().take(as_u32(size))
 	let count=forma_edit_names(t:, roles:, edit heads: heads.as_mut_slice().take_mut(width), edit rows: rows.as_mut_slice())
 	if count==FORMA_SHORT: return false
 	let got=forma_edit_resolve(t:, roles:, name:, heads: heads.as_slice().take(width), rows: rows.as_slice(), edit err: err.as_mut_slice())
+	if width==1:
+		for i in 0..<FORMA_EDIT_STEPS.len:
+			for c in 0..<2:
+				var cap: u32=1024
+				if c==1: cap=0xfffffff
+				let other=forma_edit_resolve_parts(t:, roles:, name:, rows: rows.as_slice().take(8*count), step: forma_edit_part_size(i), cap:, edit err: wide.as_mut_slice())
+				if other!=got: return false
+				if (other>>32)==1 and not wide.as_slice().eq_at(0,err.as_slice().take(as_u32(other))): return false
 	let line=expected.read_u32_le(0)
 	if line==0:
 		let message=expected.tail(4+4).take(expected.read_u32_le(4))
@@ -52,7 +158,7 @@ fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8], wi
 	let flag=12+authored.len
 	let kind=rows[at+3]
 	if forma_edit_is_dial(kind)!=(expected.read_u32_le(flag)!=0): return false
-	let op=forma_edit_declare(name: authored, value:, kind:, ranged: rows[at+4], edit err: err.as_mut_slice())
+	let op=forma_edit_declare(name: authored, head: value.tail(0).take(forma_edit_take(size: value.len, at: 0, step: 8)), size: as_u64(value.len), kind:, ranged: rows[at+4], edit err: err.as_mut_slice())
 	let want=expected.read_u32_le(flag+4)
 	if want<2: return op==want
 	let message=expected.tail(flag+8+4).take(expected.read_u32_le(flag+8))
@@ -163,8 +269,9 @@ fn forma_edit_lookup_probe(row: Slice[u8]) -> bool:
 	let b=a+4+roles.len
 	let name=row.tail(b+4).take(row.read_u32_le(b))
 	let c=b+4+name.len
-	var diag: FixedArray[u8,1024]=fixed_new()
+	var diag: FixedArray[u8,4096]=fixed_new()
 	let got=forma_edit_lookup(names:, roles:, name:, edit err: diag.as_mut_slice())
+	if not forma_edit_lookup_wide(names:, roles:, name:, got:, diag: diag.as_slice()): return false
 	if row.read_u32_le(c)==0: return got==as_u64(row.read_u32_le(c+4))
 	let e=row.tail(c+8).take(row.read_u32_le(c+4))
 	return got==(0x100000000|as_u64(e.len)) and diag.as_slice().eq_at(0,e)
@@ -200,7 +307,10 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			let roles=row.tail(1+4).take(row.read_u32_le(1))
 			let at=roles.len+5
 			let name=row.tail(at+4).take(row.read_u32_le(at))
-			if forma_edit_role(roles:, name:)!=row.read_u32_le(at+4+name.len): return false
+			let want=row.read_u32_le(at+4+name.len)
+			if forma_edit_role(roles:, name:)!=want: return false
+			for i in 0..<FORMA_EDIT_STEPS.len:
+				if forma_edit_role_parts(roles:, name:, step: forma_edit_part_size(i))!=want: return false
 		else if tag==1:
 			let src=row.tail(2+4).take(row.read_u32_le(2))
 			let a=6+src.len
@@ -229,7 +339,9 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			let i=names.len+5
 			let name=row.tail(i+4).take(row.read_u32_le(i))
 			var diag: FixedArray[u8,256]=fixed_new()
-			if forma_edit_lookup(names:, roles: b"", name:, edit err: diag.as_mut_slice())!=as_u64(row.read_u32_le(i+4+name.len)): return false
+			let got=forma_edit_lookup(names:, roles: b"", name:, edit err: diag.as_mut_slice())
+			if got!=as_u64(row.read_u32_le(i+4+name.len)): return false
+			if not forma_edit_lookup_wide(names:, roles: b"", name:, got:, diag: diag.as_slice()): return false
 		else if tag==4:
 			let value=row.tail(5).take(row.read_u32_le(1))
 			let i=value.len+5
@@ -237,6 +349,10 @@ fn forma_edit_replay(s: Slice[u8]) -> bool:
 			var result: FixedArray[u8,128]=fixed_new()
 			let n=forma_edit_meta(key: b"key", value:, edit dst: result.as_mut_slice())
 			if n!=expected.len or not result.as_slice().eq_at(0,expected): return false
+			for k in 0..<FORMA_EDIT_STEPS.len:
+				var pieces: FixedArray[u8,128]=fixed_new()
+				let m=forma_edit_meta_parts(key: b"key", value:, step: forma_edit_part_size(k), edit dst: pieces.as_mut_slice())
+				if m!=expected.len or not pieces.as_slice().eq_at(0,expected): return false
 		else if tag==5:
 			if not forma_edit_guard(row): return false
 		else if tag==6:

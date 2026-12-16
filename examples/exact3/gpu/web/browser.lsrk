@@ -1,0 +1,88 @@
+// Session words are the outstanding request, canvas kind, property index,
+// stale-write injection and surface ID. Each host operation consumes one
+// request. Keep the original JS exception on status 90.
+const wb_error: u32=90
+const wb_absent: u32=91
+const wb_invalid: u32=92
+const wb_busy: u32=93
+
+fn wb_canvas(kind: u32) -> u32:
+	if kind==1: return 5
+	if kind==2: return 6
+	return wb_invalid
+
+pub fn wb_start(edit s: Slice[u32], op, canvas, surface: u32) -> u32:
+	if s[0]!=0: return wb_busy
+	s[1]=canvas
+	s[2]=0
+	s[4]=surface
+	if op==1:
+		s[3]=0
+		s[4]=0
+	if op==4:
+		let request=wb_canvas(canvas)
+		if request==wb_invalid: return request
+		s[0]=request
+		return request
+	if op==20:
+		s[3]=1
+		return 0
+	s[0]=op
+	return op
+
+pub fn wb_complete(edit s: Slice[u32], request, result: u32) -> u32:
+	if request==0 or s[0]!=request: return wb_busy
+	s[0]=0
+	if result==1: return wb_error
+	if request==1: s[0]=2
+	if request==2:
+		if result==2: return wb_absent
+		s[0]=3
+	if request==3 and s[1]!=0:
+		let next=wb_canvas(s[1])
+		if next==wb_invalid: return next
+		s[0]=next
+	if request==10: s[0]=11
+	if request==11: s[0]=12
+	if request==12:
+		s[2]+=1
+		if s[2]<5: s[0]=11
+	return s[0]
+
+pub fn wb_key(s: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if s[0]==1: return gd_append(edit dst:, pos: 0, text: b"navigator")
+	if s[0]==2: return gd_append(edit dst:, pos: 0, text: b"gpu")
+	if s[0]==10: return gd_append(edit dst:, pos: 0, text: b"adapterInfo")
+	if s[2]==0: return gd_append(edit dst:, pos: 0, text: b"vendor")
+	if s[2]==1: return gd_append(edit dst:, pos: 0, text: b"architecture")
+	if s[2]==2: return gd_append(edit dst:, pos: 0, text: b"device")
+	if s[2]==3: return gd_append(edit dst:, pos: 0, text: b"description")
+	return gd_append(edit dst:, pos: 0, text: b"isFallbackAdapter")
+
+pub fn wb_message(status: u32, edit dst: Slice[u8]) -> u32:
+	if status==wb_absent: return gd_append(edit dst:, pos: 0, text: b"WebGPU unavailable; fix: enable WebGPU in a supported secure browser")
+	if status==wb_invalid: return gd_append(edit dst:, pos: 0, text: b"canvas refused; fix: provide HTMLCanvasElement or OffscreenCanvas")
+	return 0
+
+// Malformed bytes leave no submittable frame. Result 10 requests more
+// decode storage. The host borrows a typed projection only on success.
+pub fn wb_submit(s: Slice[u32], edit w: Slice[u32], src: Slice[u8], generation: u32, web: bool) -> u32:
+	w[0]=gd_start
+	w[1]=0
+	let code=gd_decode(edit w:, src:, mode: 0, web:)
+	if code!=0: return code
+	if s[3]!=0:
+		let list=w[w[1]]
+		let n=w[list]
+		for i in 0..<n:
+			let c=w[list+1+i]
+			if w[c]==gd_Command_WriteBuffer:
+				w[w[c+1]+1]=generation
+	return 0
+
+pub fn wb_refusal(code: u32, edit dst: Slice[u8]) -> u32:
+	var msg: FixedArray[u8,128]=fixed_new()
+	let n=gd_error(edit dst: msg.as_mut_slice(), code:, mode: 0)
+	let p=gd_append(edit dst:, pos: 0, text: b"frame refused: ")
+	let q=gd_append(edit dst:, pos: p, text: msg.as_slice().take(n))
+	return gd_append(edit dst:, pos: q, text: b"; fix: send a complete encoded frame")

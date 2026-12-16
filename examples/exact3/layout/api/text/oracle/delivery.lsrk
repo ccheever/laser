@@ -1,0 +1,84 @@
+from "postings.lsrk" import LaPosting, LaPostedShape, la_post_new, la_post_empty, la_post_failed, la_post_add, la_post_find, la_post_seal, la_post_receive, la_post_finish, la_post_release
+
+// The synchronous adapter borrows one paragraph and one pair of output
+// buffers per window. All IDs are local to that loan. The collector
+// returns the posting row to use for receipt and retirement.
+fn la_text_collect_row(edit state: Slice[u64], id: u32, requests: Slice[u32], start,count: u32) -> bool:
+	state[1]=as_u64(requests[start])
+	return true
+
+fn la_text_shape_provider(edit state: Slice[u64], id: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	let shaper=LaDeterministicShaper(em: f32_from_bits(as_u32(state[0])))
+	let result=la_deterministic_shaper_shaper_shape(shaper:, req: la_shape_request_from(inputs), store:, edit words:, edit flags:)
+	if not result.ok: return 3
+	let _=la_shape_run_words(run: result.value, edit dst: replies)
+	return 2
+
+fn la_text_deliver(post: LaPosting, edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, slots: Slice[u32], text: Slice[u8], em: u32, edit words: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	var batch=LaCollectShapes(requests: LaSpan(start: 0, count: 0), posting: false)
+	var requests: FixedArray[u32, 1]=fixed_new()
+	if not la_shape_collect(post:, rows:, ticket:, edit batch:, edit requests: requests.as_mut_slice()): return 0
+	var state: FixedArray[u64, 2]=fixed_new()
+	state[0]=as_u64(em)
+	let host=LaShaper(collector: LaOptionalId(present: true, id: 0), window: 0, local: true)
+	let ready=la_shape_batch_with(host:, edit batch:, requests: requests.as_slice(), edit state: state.as_mut_slice(), poll: la_text_collect_row)
+	if ready!=2: return 0
+	let id=as_u32(state[1])
+	let req=la_shape_input_request(rows.at(id).input)
+	var run=la_post_empty(req.font)
+	let status=la_shape_poll_with(post:, rows:, ticket:, slots:, store: text, edit state: state.as_mut_slice(), edit words:, edit flags:, edit run:, poll: la_text_shape_provider)
+	var answer=la_post_failed(0)
+	if status==2: answer=LaShapeResult(ok: true, run: id, failure: 0)
+	if not la_post_receive(post:, edit rows:, ticket:, answer:, run:): return 0
+	let accepted=answer.ok and la_shape_request_accepts(req:, store: text, run: rows.at(id).run, words:)
+	if not la_post_finish(edit rows:, ticket:, id:, accepted:): return 0
+	if not rows.at(id).answer.ok: return 0
+	return 3+rows.at(id).run.glyphs.count*5
+
+@export_abi
+pub fn la_text_shape_window(edit v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	requires v.len>=16 and dst.len>=5
+	if v[0]!=8 or v[14]<4: return 0
+	let span=LaSpan(start: 0, count: text.len)
+	let p=LaShapeParagraph(id: 0, text: span, hash: la_text_wide(lo: v[11], hi: v[12]))
+	var input=la_text_input(v: v.tail(1), p:)
+	input.metric_revision=0
+	let req=la_shape_input_request(input)
+	// Direct shape permits nonfinite advances, invalid font sizes and
+	// context endpoints inside scalars. Posting requires a valid request.
+	if not la_shape_request_is_valid(req:, store: text) or not la_text_finite(v[13]):
+		let n=la_text_call(v:, text:, edit dst:, edit flags:)
+		if n!=0:
+			v[1]=dst[dst.len-2]
+			v[2]=dst[dst.len-1]
+		return n
+	if v[15]==0:
+		let digest=la_text_digest(text)
+		if not digest.valid: return 0
+		input.paragraph.hash=digest.hash
+		v[11]=as_u32(digest.hash)
+		v[12]=as_u32(digest.hash>>32)
+		v[15]=1
+	let rtl=(req.level&1)!=0
+	input.target=la_text_window(text:, r: req.target, limit: v[14], rtl:)
+	var slots: FixedArray[u32, 3]=fixed_new()
+	slots[0]=1
+	slots[2]=text.len
+	let ticket=LaShapeTicket(session: 0, generation: 0, job_id: 0, node: LaNodeKey(index: 0, generation: 0), epoch: 0, run_index: 0)
+	var post=la_post_new(session: 0, generation: 0, job: 0, requested: 1, start: 0)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	if not la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: text): return 0
+	if not la_post_seal(edit post:, rows:, remaining: false): return 0
+	let n=la_text_deliver(post:, edit rows:, ticket:, slots: slots.as_slice(), text:, em: v[13], edit words: dst.tail_mut(3), edit flags:)
+	let run=rows.at(0).run
+	let released=la_shape_dispose(edit rows:, session: 0, generation: 0, id: 0, edit slots: slots.as_mut_slice())
+	if n==0 or released!=2 or slots[0]!=1: return 0
+	dst[0]=run.font.index
+	dst[1]=run.font.size_bits
+	dst[2]=run.glyphs.count
+	if rtl: v[2]=input.target.start
+	else: v[1]=input.target.end
+	return n

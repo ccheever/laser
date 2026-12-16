@@ -1,0 +1,38 @@
+{
+  "schema_controls": [
+    "gs_schema_base",
+    "gs_schema_list",
+    "gs_schema_member"
+  ],
+  "commands": [
+    "cargo test --locked --offline --tests --no-run --message-format=json",
+    "STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture"
+  ],
+  "controls": 9,
+  "rejected": {
+    "gs_column_find": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "gs_column_ready": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "gs_shared_event": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "gs_side_event": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "gs_allocator_request": "store::the_lowest_free_index_is_reused_first",
+    "gs_allocator_spawn": "store::the_lowest_free_index_is_reused_first",
+    "gs_allocator_despawn": "store::the_lowest_free_index_is_reused_first",
+    "gs_allocator_matches": "store::the_lowest_free_index_is_reused_first",
+    "gs_column_absent": "store::the_lowest_free_index_is_reused_first",
+    "gs_bind": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+    "gs_change": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "gs_advance": "store::the_lowest_free_index_is_reused_first",
+    "gs_store_accepts": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "gs_store_len": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "gs_store_route": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+    "gs_store_writable": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+    "gs_column_first": "store::sparse_scans_probe_only_the_required_suffix",
+    "gs_column_settle": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+    "gs_column_erase": "effects::mask",
+    "gs_column_prepare": "store::a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes",
+    "gs_column_detach": "effects::unique",
+    "gs_column_turn": "effects::window",
+    "gs_column_mark": "store::the_lowest_free_index_is_reused_first",
+    "gs_column_publish": "store::sparse_scans_probe_only_the_required_suffix"
+  }
+}

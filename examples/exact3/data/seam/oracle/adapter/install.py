@@ -19,6 +19,7 @@ lib=root/'bindings'
 lib.mkdir(exist_ok=True)
 adapter=Path(__file__).parent
 bindings=(d/'abi/seam.rs').read_text()
+returns=dict(re.findall(r"(?m)^pub fn (\w+)\(.*?\) -> Result<(\w+), LaserError>",bindings))
 def instrument(m):
     symbol=m[1]
     code=m[0]+'\n    if st==0 { crate::returned("'+symbol+'"); }'
@@ -28,6 +29,18 @@ def instrument(m):
             'seam_failure_parse':'0','seam_grants_list':'0'}
     if symbol in poison:
         code+='\n    if std::env::var("SEAM_POISON").as_deref()==Ok("'+symbol+'") { out_ret='+poison[symbol]+'; }'
+    # Perturb a scalar or a published field only after K succeeds.
+    ty=returns.get(symbol)
+    if symbol=='seam_request_new':
+        # The method, stream bit and payload are written through loans.
+        edit='fields[5]^=8;'
+    elif ty=='bool':
+        edit='out_ret=!out_ret;'
+    elif ty in ('u8','u32','u64','i32','i64'):
+        edit=f'out_ret=match mode {{1=>0,2=>1,3=>{ty}::MAX,4=>out_ret^1,_=>!out_ret}};'
+    else:
+        return code
+    code+=f'\n    if st==0 {{let mode=crate::fault("{symbol}");if mode!=0 {{{edit}}}}}'
     return code
 bindings,n=re.subn(r'(?m)^    let st = unsafe \{ laser_(\w+)\(.*? \};$',instrument,bindings)
 assert n>0

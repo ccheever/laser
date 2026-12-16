@@ -1,0 +1,71 @@
+file	consumer	substitutions
+layout/api/examples/common/mod.rs	assert!(txn_k::la_txn_fixed_frame(	la_txn_fixed_frame
+layout/api/examples/common/mod.rs	unreachable!()	la_txn_factory la_txn_run_request
+layout/api/examples/no_leaf.rs	unreachable!()	la_txn_product_program
+layout/api/examples/seeded_leaf_storage.rs	assert!(txn_k::la_txn_seed_lookup(	la_txn_seed_lookup
+layout/api/src/calculation.rs	assert_eq!(d[2] as usize, schedule.len() - 1);	la_lengths_probe
+layout/api/src/calculation.rs	unwrap()	valid_la_lengths_parse
+layout/api/src/incremental.rs	assert!(txn_k::la_txn_queue(	la_txn_queue
+layout/api/src/incremental.rs	assert!(txn_k::la_txn_work_counts(	la_txn_work_counts
+layout/api/src/incremental.rs	assert_ne!(id,u32::MAX,"invalid calculation loan");	la_txn_find_calc
+layout/api/src/incremental.rs	debug_assert!(chain.is_empty());	la_txn_chain_batch
+layout/api/src/incremental.rs	expect("isolated question answered")?;	la_txn_work_event valid_la_txn_work_event
+layout/api/src/incremental.rs	finished!(self, "begin_txn", "layout");	la_txn_end_enter la_txn_review_status
+layout/api/src/incremental.rs	panic!("patch publication refused")	la_txn_post_patch
+layout/api/src/incremental.rs	panic!("patch snapshot refused");	la_txn_save_chain
+layout/api/src/incremental.rs	panic!("solver answered a different question");}	la_txn_finish_frame
+layout/api/src/incremental.rs	panic!("stale isolated answer")	la_txn_deliver
+layout/api/src/incremental.rs	unwrap()	la_txn_frame_handoff la_txn_release_record la_txn_removal la_txn_style_targets valid_la_txn_next_frame
+layout/api/src/incremental/children.rs	assert!(matches!(action,1|2));	la_txn_unmark
+layout/api/src/incremental/children.rs	assert!(old.overlays.is_empty());}	valid_la_txn_unmark
+layout/api/src/incremental/children.rs	assert!(txn_k::la_txn_dirty_mark(	la_txn_dirty_mark
+layout/api/src/incremental/revalidate.rs	assert_eq!(action,4);	la_txn_review_answer la_txn_review_begin
+layout/api/src/incremental/revalidate.rs	assert_ne!(flags&1,0);	la_txn_review_view
+layout/api/src/incremental/revalidate.rs	unreachable!()	la_txn_escalate la_txn_publication la_txn_review_drop la_txn_review_poll valid_la_txn_frame_handoff valid_la_txn_review_answer valid_la_txn_review_drop
+layout/api/src/incremental/revalidate.rs	unwrap()	la_txn_chunk la_txn_pop
+layout/api/src/incremental/rollback.rs	assert_eq!((*saved,chain.as_slice()),(id,&[parent;65][..]));	valid_la_txn_save_chain
+layout/api/src/incremental/rollback.rs	assert_eq!(accepted,Some(old));	la_txn_candidate la_txn_chunk_length la_txn_review_node la_txn_skip_new valid_la_txn_review_begin valid_la_txn_review_poll valid_la_txn_review_view
+layout/api/src/incremental/rollback.rs	assert_eq!(job.state.patched_above.get(&node).map(|n|n.to_owned()),Some(1));	valid_la_txn_post_patch
+layout/api/src/incremental/rollback.rs	assert_eq!(job.tree.children(parent),&[first,removed,last]);	valid_la_txn_removal
+layout/api/src/incremental/rollback.rs	assert_eq!(job.tree.epoch(first),Epoch(41));	la_txn_capture la_txn_inserted valid_la_txn_journal_push valid_la_txn_finish_fields
+layout/api/src/incremental/rollback.rs	assert_eq!(job.tree.epoch(parent),Epoch(57));	valid_la_txn_bind_removed valid_la_txn_reinstate
+layout/api/src/incremental/rollback.rs	assert_eq!(restored,original);	valid_la_txn_move_children
+layout/api/src/incremental/rollback.rs	unreachable!()	la_txn_close_request la_txn_end_poll la_txn_evict_program la_txn_order_parent la_txn_patch_request la_txn_replace la_txn_suspend la_txn_undo_program observation_select rollback_enter root_select valid_la_txn_deliver
+layout/api/src/incremental/rollback.rs	unwrap()	la_txn_end_reply la_txn_next_frame observation_release root_release valid_la_tree_project_admission valid_la_txn_end_poll valid_la_txn_order_parent valid_la_txn_patch_request valid_la_txn_replace valid_la_txn_undo_program
+layout/api/src/incremental/rollback.rs	unwrap_err();	la_txn_changed
+layout/api/src/lengths_bridge.rs	d[1] as u64) << 32	valid_la_lengths_probe
+layout/api/src/pages.rs	assert_eq!(self.get(&above),(left!=0).then_some(left));	la_table_read la_txn_chain_debit
+layout/api/src/pages.rs	panic!("K count limit"),	la_counter_change
+layout/api/src/pages.rs	panic!("K root storage limit"),	la_accepted_change la_accepted_read
+layout/api/src/pages.rs	panic!("refused chain transfer")	la_txn_move_links
+layout/api/src/percentage.rs	unreachable!()	la_lengths_parse
+layout/api/src/style.rs	assert!(txn_k::la_tree_can_recycle(	la_tree_can_recycle
+layout/api/src/style.rs	assert!(txn_k::la_tree_issue(	la_tree_issue
+layout/api/src/style.rs	assert!(txn_k::la_tree_prepare_fields(	la_tree_prepare_fields
+layout/api/src/style.rs	assert!(txn_k::la_tree_withdraw(	la_tree_withdraw
+layout/api/src/style.rs	assert_eq!(packed>>16,1);	la_tree_overflow
+layout/api/src/style.rs	assert_eq!(result>>32,1);	la_tree_unlink_field
+layout/api/src/style.rs	assert_ne!(count,u32::MAX);	la_tree_free_stack
+layout/api/src/style/admission.rs	["text-transform","text-indent","tab-size","line-height",	la_tree_project_admission
+layout/api/src/style/undo.rs	[range.clone()];	la_txn_child_span
+layout/api/src/style/undo.rs	assert!(index <= self.children(p).len() - usize::from(same_parent));	la_txn_changed_range
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_bind_removed(	la_txn_bind_removed
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_journal_push(	la_txn_journal_push
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_discard_removed(	la_txn_discard_removed
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_finish_fields(	la_txn_finish_fields
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_move_children(	la_txn_move_children
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_reinstate(	la_txn_reinstate
+layout/api/src/style/undo.rs	unreachable!()	la_tree_leaf_pop la_tree_leaf_save
+layout/grid/tests/grid_lanes.rs	assert!(res2.child_questions <= 2);	la_txn_ask_immediate
+library/alloc/src/raw_vec/mod.rs	capacity overflow	la_txn_receipt_reserve
+layout/api/src/calculation.rs	panic!("calc table exhausted")	la_txn_install_calc
+layout/api/src/incremental/rollback.rs	assert_ne!(count,u32::MAX);	la_txn_pop_calc
+layout/api/src/incremental.rs	assert_ne!(size,u32::MAX);	la_txn_stack
+layout/api/src/style/undo.rs	assert!(txn_k::la_txn_journal_take(	la_txn_journal_take
+layout/api/src/style/undo.rs	assert_ne!(result,0);	la_txn_ancestors
+layout/api/src/incremental/rollback.rs	assert_eq!(prior,*job.tree.deps(root));	valid_la_txn_suspend
+layout/api/src/incremental/revalidate.rs	panic!("mark table exhausted")	la_txn_mark
+layout/api/src/incremental/revalidate.rs	assert!(txn_k::la_txn_close_marks(	la_txn_close_marks
+layout/api/src/incremental/revalidate.rs	assert!(txn_k::la_txn_held(	la_txn_held
+layout/api/src/incremental/revalidate.rs	assert_ne!(ticket,0);	la_txn_hold_root
+layout/api/src/job/cold.rs	assert_ne!(offer,u64::MAX);	la_txn_window

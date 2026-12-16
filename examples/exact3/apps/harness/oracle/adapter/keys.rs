@@ -205,6 +205,6 @@ pub fn scrub(text: &str, secrets: &[String]) -> String {
             b.truncate(n as usize);
             return String::from_utf8(b).unwrap();
         }
-        size *= 2;
+        size = super::grow(size) as usize;
     }
 }

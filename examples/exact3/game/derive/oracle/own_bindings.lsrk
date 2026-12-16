@@ -1,0 +1,43 @@
+pub fn test_path_table() -> bool:
+	var paths: FixedArray[GdrPath, 14]=fixed_new()
+	var output: FixedArray[GdrBinding, 14]=fixed_new()
+	var tiny: FixedArray[GdrBinding, 1]=fixed_new()
+	let text: Slice[u8]=b"abcdabcdaabcdx"
+	let sections: Slice[u8]=b"\x00\x01\x02\x03\x04\x04\x04\x05\x05\x05\x06\x06\x07\x07"
+	for i in 0..<paths.len:
+		paths[i]=GdrPath(start: i, size: 1, section: as_u32(sections[i]))
+	paths[6]=paths[4]
+	if gdr_bind(paths: paths.as_slice(), text:, edit output: tiny.as_mut_slice())!=1: return false
+	if gdr_bind(paths: paths.as_slice(), text:, edit output: output.as_mut_slice())!=0: return false
+	let ids: Slice[u8]=b"\x00\x01\x02\x03\x00\x01\x00\x02\x00\x00\x00\x01\x00\x01"
+	for i in 0..<paths.len:
+		let x=output[i]
+		if x.column.index!=as_u32(ids[i]): return false
+		if (x.column.engine==1)!=(i==1 or i==3): return false
+		if (x.column.tracked==1)!=(i==4 or (i>=7 and i<=9)): return false
+		if (x.column.code==2)!=(i==6 or i==8): return false
+		if (x.column.code==3)!=(i==9): return false
+		if x.column.category!=gdr_class(paths[i].section): return false
+	if output[4].track!=1 or output[5].track!=4294967295 or output[7].track!=0: return false
+	paths[6]=paths[5]
+	if gdr_bind(paths: paths.as_slice(), text:, edit output: output.as_mut_slice())!=0: return false
+	if output[5].column.tracked!=0 or output[6].column.code!=2: return false
+	paths[6]=paths[4]
+	for i in 0..<6:
+		var start: u32=0
+		var size: u32=1
+		var section: u32=4
+		if i==0: start=4294967295
+		if i==1: size=4294967295
+		if i==2: section=8
+		if i==3: section=2
+		if i==4:
+			start=14
+			size=0
+		if i==5: size=2
+		paths[4]=GdrPath(start:, size:, section:)
+		let r=gdr_bind(paths: paths.as_slice(), text:, edit output: output.as_mut_slice())
+		if (r==1)!=(i<4): return false
+		if i==5 and output[4].track!=4294967295: return false
+	paths[4]=GdrPath(start: 0, size: 1, section: 4)
+	return gdr_bind(paths: paths.as_slice(), text: b"\xffbcdabcdaabcdx", edit output: output.as_mut_slice())==1

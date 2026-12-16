@@ -1,0 +1,197 @@
+from "shared.lsrk" import TeBreakState, TeToken
+from "projection.lsrk" import te_project_strict
+
+record TeCssWalk:
+	phase: u32
+	pos: u32
+	token: u32
+	start: u32
+	sa: u32
+	gather: u32
+	pages: u32
+	generation: u32
+	pending: u32
+
+fn te_css_new() -> TeCssWalk:
+	return TeCssWalk(phase: 0, pos: 0, token: 0, start: 0, sa: 0, gather: 0, pages: 0, generation: 0, pending: 0)
+
+// Return 2 only for a new segmentation request. The host supplies one
+// reply, tagged with the request generation, before resuming this walk.
+fn te_for_flow(edit j: TeCssWalk, edit w: TeSchedule, m: TeCssMap, visible: Arena[TeCssCell], map: Arena[TeProjectedByte], edit request: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if j.pending!=0 or request.len!=4: return -1
+	if m.ascii==0:
+		while j.pos<visible.len:
+			if j.phase==0:
+				if not te_bidi_charge(edit w:, amount: 1): return 1
+				j.start=j.pos
+				j.sa=0
+				j.phase=1
+			let lang=visible.at(j.start).config.lang
+			while j.pos<visible.len and visible.at(j.pos).config.lang==lang:
+				if not te_bidi_charge(edit w:, amount: 1): return 1
+				let cp=visible.at(j.pos).cp
+				if cp>=128 and tt_line_break_class(cp)==TT_LB_SA: j.sa=1
+				j.pos+=1
+			j.phase=0
+			if j.sa!=0:
+				j.generation+=1
+				j.pending=j.generation
+				request[0]=map.at(j.start).visible
+				request[1]=map.at(j.pos).visible
+				request[2]=lang
+				request[3]=j.pending
+				return 2
+	j.pos=0
+	j.phase=2
+	return 0
+
+fn te_css_reply(edit j: TeCssWalk, generation: u32) -> bool:
+	if j.pending==0 or j.pending!=generation: return false
+	j.pending=0
+	return true
+
+fn te_css_has(words: Arena[u64], byte: u32) -> bool:
+	facets no_gc, fuel
+	// Match slice::binary_search even for caller-provided unsorted words.
+	var size=words.len
+	if size==0: return false
+	var base: u32=0
+	while size>1:
+		let half=size/2
+		let mid=base+half
+		if words.at(mid)<=as_u64(byte): base=mid
+		size-=half
+	return words.at(base)==as_u64(byte)
+
+fn te_css_token(tokens: Arena[TeToken], i, distance: u32) -> TeToken:
+	if i>=tokens.len or distance>=tokens.len-i: return te_empty_token()
+	return tokens.at(i+distance)
+
+fn te_css_at(visible: Arena[TeCssCell], map: Arena[TeProjectedByte], words: Arena[u64], tokens: Arena[TeToken], byte, i: u32, state: TeBreakState, edit look: TeBreakState) -> u32:
+	facets no_gc, fuel
+	let at=te_css_index(map:, byte:)
+	if at==0 or at>visible.len or map.at(at).visible!=byte: return 5
+	let prev=visible.at(at-1)
+	let config=prev.config
+	var packet: FixedArray[u32,12]=fixed_new()
+	packet[0]=prev.cp
+	packet[1]=TE_ABSENT
+	if at<visible.len: packet[1]=visible.at(at).cp
+	packet[2]=TE_ABSENT
+	if at>1: packet[2]=visible.at(at-2).cp
+	packet[3]=state.before_cp
+	packet[4]=state.last_cls
+	packet[5]=TE_ABSENT
+	if i<tokens.len and tokens.at(i).byte==byte:
+		let right=tokens.at(i)
+		let next=te_css_token(tokens:, i:, distance: 1)
+		let after=te_css_token(tokens:, i:, distance: 2)
+		packet[5]=right.cls
+		packet[6]=as_u32(te_break_allows(state:, right:, next:, after:))
+		let _=te_break_push(edit state: look, token: right)
+	packet[7]=as_u32(te_css_has(words:, byte:))
+	packet[8]=config.white_space
+	packet[9]=config.line_break
+	packet[10]=config.word_break
+	packet[11]=config.overflow_wrap
+	return te_css_decide(packet.as_slice())
+
+fn te_css_append(edit tokens: Arena[TeToken], token: TeToken) -> bool:
+	var last=te_empty_token()
+	if tokens.len!=0: last=tokens.at(tokens.len-1)
+	if te_push_token(edit last:, token:): return tokens.push(last)
+	let id=tokens.len-1
+	tokens[id]=last
+	return true
+
+fn te_css_pages(count: u32) -> u32:
+	if count==0: return 1
+	return (count-1)/256+1
+
+// A break names the histories before and after consuming the matching
+// token. A cluster boundary inside an absorbed token has no lookahead.
+fn te_tailored(edit j: TeCssWalk, edit w: TeSchedule, visible: Arena[TeCssCell], map: Arena[TeProjectedByte], clusters: Arena[u32], words: Arena[u64], edit tokens: Arena[TeToken], edit state: TeBreakState, edit states: Arena[TeBreakState], edit found: Arena[TeBreakEntry], charges: u32) -> i32:
+	facets no_gc, fuel
+	if j.phase==2:
+		while j.pos<visible.len:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			let token=te_token(byte: map.at(j.pos).visible, cp: visible.at(j.pos).cp, strict: te_project_strict(rows: map, index: j.pos))
+			if not te_css_append(edit tokens:, token:): return -2
+			j.pos+=1
+		j.gather=te_css_pages(tokens.len)
+		j.phase=3
+		j.pos=0
+	if j.phase==3:
+		while j.gather>0:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			j.gather-=1
+		j.phase=4
+	while j.pos<clusters.len:
+		let byte=clusters.at(j.pos)
+		if byte==0:
+			j.pos+=1
+			continue
+		if j.phase==4:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			j.phase=5
+		while j.token<tokens.len and tokens.at(j.token).byte<byte:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			if not te_break_push(edit state:, token: tokens.at(j.token)): return -1
+			j.token+=1
+		var look=state
+		let kind=te_css_at(visible:, map:, words:, tokens:, byte:, i: j.token, state:, edit look:)
+		if kind==5: return -1
+		if kind<4:
+			let id=states.len
+			if not states.push(state) or not states.push(look): return -2
+			if not te_break_store(edit rows: found, byte: as_u64(byte), kind:, lookahead: id+1, restart: id): return -2
+		j.phase=4
+		j.pos+=1
+	if j.phase==4:
+		j.phase=6
+		j.pages=te_css_pages(found.len)
+	while j.pages>0:
+		while j.gather<charges:
+			if not te_bidi_charge(edit w:, amount: 1): return 1
+			j.gather+=1
+		j.pages-=1
+		j.gather=0
+	j.phase=7
+	return 0
+
+fn te_css_policy(white, line, word, overflow, lang: u32) -> TeCssLineBreakConfig:
+	return TeCssLineBreakConfig(white_space: white, line_break: line, word_break: word, overflow_wrap: overflow, lang:)
+
+fn te_css_text(text: Slice[u8], config: TeCssLineBreakConfig, edit visible: Arena[TeCssCell], edit map: Arena[TeProjectedByte]) -> bool:
+	facets no_gc, fuel
+	var byte: u32=0
+	var mode=config.line_break
+	if mode==4: mode=0
+	while byte<text.len:
+		let scalar=base_scalar(s: text, at: byte)
+		let cp=as_u32(scalar)
+		if cp==TE_ABSENT: return false
+		if not te_project_byte(edit rows: map, visible: byte, original: byte, mode:): return false
+		let index=visible.len
+		if not visible.push(TeCssCell(index:, cp:, space: config.white_space, config:)): return false
+		byte=as_u32(scalar>>32)
+	return te_project_byte(edit rows: map, visible: byte, original: byte, mode: 0)
+
+fn te_css_end(edit dst: Arena[TeBreakEntry], size: u32) -> bool:
+	var id: u32=0
+	if dst.len!=0:
+		let prev=dst.at(dst.len-1)
+		if prev.byte>=size: return true
+		id=prev.lookahead
+	return te_break_store(edit rows: dst, byte: as_u64(size), kind: 3, lookahead: id, restart: id)
+
+fn te_css_read(rows: Arena[TeBreakEntry], states: Arena[TeBreakState], index: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc
+	if index>=rows.len or dst.len!=8: return false
+	let b=rows.at(index)
+	dst[0]=b.byte
+	dst[1]=b.kind
+	let a=te_lb_write(state: states.at(b.restart), edit dst:, at: 2)
+	let z=te_lb_write(state: states.at(b.lookahead), edit dst:, at: 5)
+	return a and z

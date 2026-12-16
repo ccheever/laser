@@ -61,8 +61,9 @@ def patch(data, replace):
 
 ''')
     data=replace(data,'        for _ in 0..attempts {','        let pending = Arc::new', '''        let mut tried=0;
-        while ash::ash_attempt(tried,attempts as u64).unwrap() {
-            tried+=1;
+        loop {
+            tried=ash::ash_retry(tried,attempts as u64).unwrap();
+            if tried==0 {break}
             let current=self.state.load();
             let mut next=(**current).clone();
             let reply=change(self,&mut next);

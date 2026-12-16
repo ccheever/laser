@@ -151,3 +151,32 @@ pub fn g2_picture_boot(waiting: bool, completed: u32, ok: bool) -> u32:
 	if completed==6: return 7
 	if completed==7: return 8
 	return 0
+
+// A 2x2 solid grid has one palette entry and four indices. Build both
+// asset formats with the upstream writers and hash the actual record.
+@export_abi
+pub fn g2_picture_assets(edit spec: Slice[u32], edit image: Slice[u8], edit book: Slice[u8], edit hash: Slice[u64]) -> bool:
+	facets fuel
+	if image.len!=40 or book.len!=92 or hash.len!=1: return false
+	var rgba: FixedArray[u8, 16]=fixed_new()
+	var name: FixedArray[u8, 7]=fixed_new()
+	if not g2_picture_page(edit spec:, edit rgba: rgba.as_mut_slice(), edit name: name.as_mut_slice()): return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let rects=empty.as_slice().take(0)
+	let n=ga_write_picture(w: spec[3], h: spec[3], sampling: 0, border: spec[7], form: 0, a: spec[4], rows: spec[4], rects:, src: rgba.as_slice(), edit dst: image)
+	if n!=image.len: return false
+	var entry: FixedArray[u64, 17]=fixed_new()
+	let digest=ga_hash(b: image)
+	entry[0]=as_u64(spec[0])
+	entry[1]=digest
+	entry[2]=gd_fnv1a(b"start")
+	entry[3]=as_u64(n)
+	entry[4]=1
+	entry[13]=as_u64(spec[3])
+	entry[14]=as_u64(spec[3])
+	entry[15]=as_u64(spec[4])
+	entry[16]=as_u64(spec[4])
+	let size=ga_write_catalogue(layer: spec[10], near: spec[4], linear: spec[7], entries: entry.as_slice(), rects:, variants: entry.as_slice().take(0), edit dst: book)
+	if size!=as_u64(book.len): return false
+	hash[0]=digest
+	return true
