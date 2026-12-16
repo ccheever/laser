@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import subprocess
 import tempfile
+import sys
 import shutil
 import re
 from join import production, parts
@@ -15,9 +16,21 @@ def check_graph(core, group, work, laser):
         # Laser requires regular siblings. Stage only the exact published modules
         # in this temporary build. There is no group-owned provider copy.
         shutil.copyfile(provider, work / provider.name)
+    for script in ('wire_provider.py', 'shape.py'):
+        subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
+    # These generated siblings share vendored dependencies with the
+    # aggregate. Only export the root ABI once in this graph.
+    for name in ('data_shape.lsrk', 'data_codec.lsrk'):
+        path = work / name
+        text = path.read_text().replace('@export_abi\n', '')
+        exports = 'shape_encode|fnv1a' if name == 'data_shape.lsrk' else 'boundary|describe|inspect|put'
+        path.write_text(re.sub(rf'^pub fn (?!gd_(?:{exports})\()', 'fn ', text, flags=re.M))
     extra = edge_cases((group / 'oracle/edges.txt').read_text())
     extra += replay((group / 'oracle/vectors.txt').read_text())
     source = production(core, group, extra, graph=True)
+    # Resolve the aggregate's duplicate public codec calls against
+    # their defining sibling, including the diagnostic in vendor/wire.
+    source = re.sub(r'^(?:@export_abi\n)?pub fn gd_(?:describe|put)\(.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
     (work / 'graph.lsrk').write_text(source)
     result = subprocess.run([laser, 'test', 'graph.lsrk', '--target=native64'],
                             cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

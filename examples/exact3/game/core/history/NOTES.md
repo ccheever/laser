@@ -7,7 +7,7 @@ All history-specific records are private to the ordered join.
 
 History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
 
-Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
+Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
 Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
 

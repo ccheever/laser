@@ -18,7 +18,8 @@ def production(core, group, extra='', graph=False):
     body = read(parts(group)) + extra
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
-                     + parts(core / 'events') + parts(core / 'queue'))
+                     + parts(core / 'events') + parts(core / 'queue')
+                     + [core / 'schema/registry.lsrk'])
     # Use the lead's projection for the aggregate module. The separate
     # graph replay uses real imports from these same defining modules.
     shared = runpy.run_path(str(core / 'oracle/shared.py'))
@@ -28,7 +29,8 @@ def production(core, group, extra='', graph=False):
         body = (group / 'oracle/imports.lsrk').read_text() + body
     if extra:
         providers += read([core / 'saves' / name for name in
-                           ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')])
+                           ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')]
+                          + [core / 'schema/diagnostics.lsrk'])
     blocks = {}
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
     for m in re.finditer(pattern, providers, re.M):
@@ -47,5 +49,7 @@ def production(core, group, extra='', graph=False):
             break
     prelude = ''.join(block for name, block in blocks.items() if name in needed)
     if graph:
+        # GDReader comes from the same codec sibling used by argwire.
+        prelude = prelude.replace(blocks['GDReader'], '')
         return (group / 'oracle/imports.lsrk').read_text() + prelude + read(parts(group)) + extra
     return prelude + body

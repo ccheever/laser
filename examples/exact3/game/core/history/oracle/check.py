@@ -141,8 +141,8 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if not gc_history_pin(edit pins:, c: source): return false', 'if false: return false'),
              ('job.phase!=2 or job.boundary.taken', 'job.phase!=2 and job.boundary.taken'),
              ('job.outgoing=gc_history_retire(job.candidate.state)', 'job.outgoing=gc_history_retire(gc_history_empty())'),
-             ('if index==GD_NONE or as_u64(index)!=(rank>>32):', 'if index==GD_NONE:'),
-             ('folded=plan.folded\n\tlet used=', 'folded=false\n\tlet used='),
+             ('if index==rank:', 'if index!=GD_NONE:'),
+             ('folded=plan.folded\n\tqueue.count-=', 'folded=false\n\tqueue.count-='),
              ('view.reset=true','view.reset=false'),
              ('if not callback: return 1','if false: return 1'),
              ('if i==stop:', 'if false:'),
@@ -190,7 +190,9 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
                            wasm_physics=wasm, mutants=len(mutations),
                            edges=json.loads((work / 'edges.json').read_text()),
-                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display'],
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display',
+                                              *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
+                                                for op in ('decode', 'encode')]],
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
     evidence['rung2']['imports'] = imported
