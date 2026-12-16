@@ -628,3 +628,35 @@ success. See [EXPORTS.md](EXPORTS.md) for the layouts and
 [the consumer test](oracle/image_projection.lsrk) for both scene
 paths. The engine owns its projection reader and live map. The
 core-plan owner still supplies the layout turn.
+
+## Joining the December 16 group imports
+
+The joined library now includes selection, history, resident, host_edits,
+hosting, origin, driver and inspect. Launch has an interface and no
+implementation in this merge. The root tests include both history
+cross-group probes. The history reader must use the committed prefix of
+resident's turn and call tables, borrowing mount, release and held rows
+until it returns its action. Resident retains publication and retirement.
+Selection must check the prefix and full identity before returning a hit
+to resident. Use the continuation for another candidate on a miss.
+
+The host writer and the launch driver both export ses_host_complete.
+The root stages the launch version as ses_host_launch_complete and
+renames its stale-completion test in the same pass. Hosting should use
+that spelling when updating its own adapter.
+
+Origin receives fully resolved paths. The old two-argument ses_under_root
+call in policy.lsrk now needs transport's scan with two final pages.
+See oracle/resolved_root.lsrk for the call with no remaining retry.
+This helper is active in the joined source while origin adopts the new
+signature.
+
+The first inspect merge includes oracle/vectors.rs but lacks its capture.
+The lead built inspect with the group's stage function and --release
+--lean --emit-abi, used oracle/reference.py extract on the pinned tree
+and linked the unchanged vectors.rs against the release dependency set
+of exact-session. The 86 emitted records are in
+oracle/runs/inspect-vectors.jsonl. The same binary passed one million
+generated target comparisons. Use the group's vectors as soon as its
+own capture lands. The root checks the studio board provider against
+archive and includes it once.

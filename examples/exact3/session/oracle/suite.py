@@ -9,7 +9,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from combined import assemble
+from combined import assemble, namespaced
 
 
 def transport_calls():
@@ -63,9 +63,31 @@ def cases(group):
     root=Path.cwd()
     env=os.environ.copy()
     try:
+        if group=="inspect" and not Path(group,"oracle/vectors.jsonl").exists():
+            # The first inspection merge includes the Rust harvest but
+            # omits its output. Use this lane's capture in scratch.
+            with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
+                renderer=Path(stage,"oracle")
+                renderer.mkdir()
+                for file in ("positions.json","render.py"):
+                    shutil.copyfile(Path(group,"oracle",file),renderer/file)
+                shutil.copyfile("oracle/runs/inspect-vectors.jsonl",renderer/"vectors.jsonl")
+                os.chdir(stage)
+                try:
+                    return runpy.run_path("oracle/render.py")["replay"]()
+                finally:
+                    os.chdir(root)
         os.chdir(group)
-        if group in ("checks","sources","carriers","jobs","editing"):
-            return runpy.run_path("oracle/render.py")["replay"]()
+        if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
+                     "host_edits","hosting","origin","driver","inspect"):
+            tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="history":
+                tests+="\n"+Path("oracle/links.lsrk").read_text()+"""
+pub fn test_ses_history_joined_archive() -> bool:
+	var memory: FixedArray[u64,16970]=fixed_new()
+	return ses_history_joined_archive(edit memory: memory.as_mut_slice())
+"""
+            return namespaced(group,tests)
         if group=="transport":
             return transport_calls()
         if group=="archive":
