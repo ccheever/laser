@@ -155,6 +155,7 @@ gr_text_room
 gr_text_span
 gr_timeline_change
 gr_timeline_find
+gr_total
 gr_unescape
 gr_utf8_cause
 gr_validate_end

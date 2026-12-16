@@ -13,3 +13,17 @@ pub fn gr_match_key(rows: Slice[GrVariantKey], tag: u32, fingerprint: u64) -> Gr
 		if q.position==rows.len and rows[i].tag==tag: q.position=i
 		if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
 	return q
+
+// The same sum charges a recorder's tagged frames, raw history
+// payloads and the resulting list of archive records.
+@export_abi
+pub fn gr_total(sizes: Slice[u64], tagged: bool) -> u64:
+	var total: u64=0
+	var extra: u64=0
+	if tagged: extra=7
+	let maximum: u64=18446744073709551615
+	for i in 0..<sizes.len:
+		if maximum-total<extra: return maximum
+		if maximum-total-extra<sizes[i]: return maximum
+		total=total+extra+sizes[i]
+	return total

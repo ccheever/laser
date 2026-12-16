@@ -7,7 +7,7 @@ game/replay/src/events.rs,462,src,partial,2,types.lsrk events.lsrk,"K indexes en
 game/replay/src/history.rs,371,src,partial,2,types.lsrk history.lsrk payload.lsrk,"K decodes frame event rows and governs archive spans, spills, pinning and playback. Rust owns Sim, sink windows and effects"
 game/replay/src/keeper.rs,60,src,complete,3,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,87,src,partial,2,lib.lsrk modules,Fault dispatch and public limits in K. Root reexports depend on remaining owners
-game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and core lease actions and charge decisions. Rust retains the live Sim lifetime and trace guard
+game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk catalog.lsrk,"K selects frame groups, sums tagged payload charges and governs roll, growth, lease and publication. Rust owns the live log guard and Sim saves"
 game/replay/src/refusal.rs,141,src,complete,3,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,620,src,partial,2,types.lsrk replay.lsrk catalog.lsrk,"K matches ordered declarations by id, tag and fingerprint, and drives seek, ticks and recovery. Rust constructs registered games and reopens live worlds"
 game/replay/src/rollback.rs,520,src,partial,2,types.lsrk rollback.lsrk,K owns tick indices and loan retirement plus admission and staged catch-up. Rust holds typed frames and Sim checkpoints

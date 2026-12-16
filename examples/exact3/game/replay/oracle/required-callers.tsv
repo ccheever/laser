@@ -103,6 +103,7 @@ recorder.rs	attach	gr_log	1
 recorder.rs	checkpoints_every	gr_record_period	1
 recorder.rs	detach	gr_log	1
 recorder.rs	grow	gr_grow	1
+recorder.rs	grow	gr_total	1
 recorder.rs	keep	gr_commit	1
 recorder.rs	measure	gr_measure	1
 recorder.rs	measure	gr_record_length	1

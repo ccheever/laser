@@ -82,7 +82,8 @@ def apply(src):
         let interval=needs.hashed!=0;
 ''')
     region('recorder','        let kept = interval','        Ok(Growth {','''        let save=(needs.checkpoint!=0).then(||(state.tick(),state.save()));
-        let charge=plan(r.frames.iter().map(|f|part(f.bytes().len()) as u64).sum(),
+        let sizes:Vec<_>=r.frames.iter().map(|f|f.bytes().len() as u64).collect();
+        let charge=plan(grbindings::ffi::gr_total(&sizes,true).unwrap(),
             save.as_ref().map_or(0,|s|s.1.len() as u64));
         let kept=charge.keep!=0;
         let len=charge.length as usize;

@@ -145,3 +145,6 @@ payload	state.left=state.left-1	state.left=state.left-0
 catalog	rows[i].tag==tag	rows[i].tag!=tag
 catalog	q.by_print==rows.len and rows[i].fingerprint==fingerprint	rows[i].fingerprint==fingerprint
 catalog	keys[i]==key: return i	keys[i]!=key: return i
+charges	if tagged: extra=7	if tagged: extra=6
+charges	if maximum-total<extra: return maximum	if maximum-total<extra: return 0
+charges	if maximum-total-extra<sizes[i]: return maximum	if maximum-total-extra<sizes[i]: return 0

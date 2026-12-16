@@ -17,3 +17,30 @@ fn catalog_vectors() {
         }
     }
 }
+
+fn charge_vectors() {
+    let top = u64::MAX;
+    for (a, b) in [
+        (0u64, 0u64),
+        (17, 55),
+        (top, 0),
+        (top, 1),
+        (top - 7, 0),
+        (top - 14, 0),
+        (top - 15, 0),
+        (top - 30, 17),
+    ] {
+        for tagged in [false, true] {
+            let mut bytes = a.to_le_bytes().to_vec();
+            bytes.extend(b.to_le_bytes());
+            bytes.push(tagged as u8);
+            let total = [a, b].iter().fold(0u64, |total, n| {
+                total
+                    .saturating_add(if tagged { 7 } else { 0 })
+                    .saturating_add(*n)
+            });
+            bytes.extend(total.to_le_bytes());
+            vector("charges", &bytes);
+        }
+    }
+}
