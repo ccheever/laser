@@ -1,6 +1,6 @@
 # Animation timelines
 
-## For the lead
+## Value storage
 
 The value interface takes five u64 words and caller-owned text.
 The input lives for the duration of a call. Keep the result bytes
@@ -11,7 +11,7 @@ the landed shapes group and decimal conversion from num.
 ## Interface
 
 Use ks_timeline_parse with the link bit for the six text declarations.
-For the stored getter, pass true even before linking. A return of -1
+Mode 6 also works before linking. A return of -1
 rejects the input. A result of -2 minus the required byte count
 requests a larger output and a retry. A nonnegative result gives
 the exact CSS length. Publish the words and bytes only on success.
@@ -63,7 +63,13 @@ The root seam ledger currently includes completed files in its waiting
 lists. The group run stopped at `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`
 in oracle/shared.py waiting(). Recompute SEAMS.tsv after integrating the
 group ledgers, including the three timeline paths. Their pinned line
-counts are 480, 287 and 213. No shared declaration change is needed.
+counts are 480, 287 and 213. Remove these paths from the waiting
+lists for timeline::Grammar, AnimationTimeline, DragTimeline,
+TimelineScope, AnimationRange, AnimationRange::resolver, RangeEdge,
+RangeName::name, RangeName::opposite_zero, ViewTimelineInset and
+TimelineName. Recompute the totals from the remaining paths, mark
+empty rows adopted and sort again by remaining lines. No shared
+declaration change is needed.
 
 The added records.lsrk reads the five words of a successful call.
 ks_drag_timeline, ks_animation_timeline, ks_timeline_scope and
@@ -78,3 +84,9 @@ at zero. The packed parser reserves zero for absence.
 Use the word returned by ks_timeline_link for release publication and
 ks_timeline_is_linked on an acquired word. The grammar has no mutable
 children. Mode 6 reads a stored anonymous value even before link.
+
+The coverage scope is one portable declaration and its canonical
+text, each at most u32::MAX bytes. The generated binding rejects
+larger slices. This group has no segmented text owner. If a caller
+requires larger fields, coordinate a shared representation before
+routing that caller through these functions.

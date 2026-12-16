@@ -41,6 +41,8 @@ public strings and enum variants and releases its transient buffers.
 The bridge uses the compact five-word representation for a single value.
 [NOTES.md](NOTES.md) covers projection to the frozen records. No borrowed
 slice survives return. A short output is unpublished scratch.
+Each input and canonical result must fit a single u32-length slice.
+The adapter does not handle multi-part fields above that limit.
 
 ## Measurements
 

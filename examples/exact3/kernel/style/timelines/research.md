@@ -205,3 +205,69 @@ same nine triples, inputs, checks and publication lifetimes with
 80,000 iterations for parsing and 2,000,000 for placement. Use
 the median of per-pair percentage changes with the observed range
 and a separate Rust control. A noisy tie is inconclusive. Keep Rust.
+
+## Longer batches
+
+[observed] The [nine new triples](baseline.json) use the same joined
+library source digest as the differential. The stock API is the shipping
+Rust implementation. The overlay uses those same public calls with
+generated bindings and no tracing. The comparison includes parsing,
+allocation, canonical CSS and drop on 14 declarations, or placement
+of four pre-parsed values with named, repeated, absent and reversed
+intervals. The table gives the median of each arm in ns per call.
+The percentage is the median of paired changes, so it need not equal
+the ratio of the two arm medians. Ranges are sample extrema, not
+confidence intervals.
+
+| Workload | Calls per arm | Stock | Overlay | Paired change | Observed range | Rust control change |
+|---|---:|---:|---:|---:|---:|---:|
+| Parse and format | 1,120,000 | 144.48 | 225.49 | +43.3% | +1.5% to +138.4% | +23.8% |
+| Place | 8,000,000 | 3.48 | 19.29 | +726.9% | +279.2% to +883.3% | +0.6% |
+
+[observed] Median process peak RSS in bytes was 2,998,272 stock and
+2,654,208 overlay for parse, 2,555,904 stock and 2,588,672 overlay for
+place. This does not isolate heap allocation. The Rust control changes
+ranged from −8.9% to +99.4% on parse and −50.0% to +76.5% on place.
+
+[inferred] Retain Rust. Neither workload establishes parity. Placement
+makes two requests and a final call for every pair and transports all
+six basis words. The Rust closure in this test can inline. The benchmark
+does not identify the separate costs of calls, packing, validation and
+arithmetic. A separate integrated profiling pass should measure a K
+caller that already has a typed snapshot. For text, measure avoiding
+canonicalization during numeric parse when the caller only wants the
+two offsets. Preserve link gating, signed-zero handling and callback
+order in either experiment.
+
+## Entry audit
+
+[observed] [Binding skips](evidence.json) refused all 15 calls, including
+the request for each named interval. [Separate probes](entries.json)
+matched each of the 26 public methods against Rust and detected a
+substituted default result at the relevant binding. The example and
+the individual probes use instrumented builds. The timed binaries do
+not contain fault switches.
+
+## Production build and repository gate
+
+[observed] A separate build with a fresh target directory and a
+nonexistent reference tree produced the same joined source as
+[evidence.json](evidence.json). The archive measured 1,372,992 bytes
+and the Wasm module 1,491,410 bytes. Each target had 8,416 approved
+and 3,867 residual checks. These sizes and counts include the rest
+of the joined style library.
+
+[observed] The generated binding for a single Slice[u8] uses
+`u32::try_from(s.len())` on the native target. The adapter retries
+with the exact requested length. The transport cannot accept an input
+or expanded CSS result larger than u32::MAX bytes. Its unwrap would
+panic on such a binding error. A multipart grammar and text owner
+would need to handle splits within identifiers, numbers and UTF-8.
+This remains outside the single-slice coverage claim.
+
+[observed] The repository command npm run check reported ETIMEDOUT
+for budgets, caps tests, issues and LLP references and metadata, then
+“5 check(s) failed in 60.09s.” Each component returned zero when run
+separately. The results included seven budget categories, 22 cap tests
+and 2,475 references in 74,425 files with zero errors or unchecked
+references.
