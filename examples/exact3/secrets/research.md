@@ -353,3 +353,20 @@ numbers, a missing map after the digest and output exhaustion. The
 repeat refused all 40 at the fast stage. The older audit's equivalent
 EOF mutation at line 201 now corresponds to line 206. Its old raw
 counts are historical.
+
+### File ancestry
+
+SecTrail retains links and parent detours in separate arenas of SecHop
+records. A SecNode holds the device and index. Rust supplies each path,
+target and identity from the OS. K compares replayed components online
+and reports equality after the walk. The comparison uses Rust's derived
+equality on the two unmodified types in the oracle. Generated paths
+include non-UTF-8 bytes. The reduced comparison ran 2,500 iterations.
+All 17 fixed tests passed on the four engines. All six fixed mutations
+were caught. The 40-link case initially failed in Node because memory
+growth detached the old view. The runner now reacquires it after calls.
+
+The first sweep missed the length check and equality at the largest
+u32 offset. A widened sum and synthetic length cases cover both. The
+second missed a separator push failure. A one-byte arena now exercises
+it. The final 40-fault sample had no survivors.

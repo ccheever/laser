@@ -447,6 +447,7 @@ fn slot(g: &mut Gen, i: usize) {
 fn main() {
     let mut g = Gen(SEED);
     let mut metadata = Gen(SEED ^ 711);
+    let mut paths = Gen(SEED ^ 1882);
     for i in 0..COUNT {
         names(&mut g, i);
         target(&mut g, i);
@@ -454,6 +455,7 @@ fn main() {
         event(&mut g, i);
         slot(&mut g, i);
         inspection(&mut metadata, i);
+        traversal(&mut paths, i);
     }
     println!("{{\"seed\":{SEED},\"iterations\":{COUNT}}}");
 }
@@ -482,4 +484,45 @@ fn inspection(g: &mut Gen, i: usize) {
     assert_eq!(k::sec_marker(&seen,binding,false).unwrap(),seen==binding,"{i} {seen:?} {binding:?}");
     let child: &[u8] = match i%7 { 0=>b".",1=>b"..",2=>b".lease~",3=>b".stage~",_=>&seen };
     assert_eq!(k::sec_populated(child,b".lease~",b".stage~").unwrap(),!matches!(child,b"."|b".."|b".lease~"|b".stage~"),"{i} {child:?}");
+}
+
+#[allow(dead_code,unused_imports)]
+mod trail {
+    include!(env!("TRAIL_RS"));
+}
+
+use std::path::PathBuf;
+include!("walk_types.rs");
+
+fn traversal(g:&mut Gen,i:usize) {
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    let raw=g.next().to_le_bytes();
+    let mut path=Vec::from(&b"/a/"[..]);
+    path.extend_from_slice(&raw);
+    let mut second=path.clone();
+    let first=g.choose(&["./b","c/../d","//a/b/",".","/","a/./c","..","/a/./b"]);
+    let mut last=first.to_owned();
+    let mut device=g.next();
+    let index=g.next();
+    let original=device;
+    match i%7 {
+        0=>last.push_str("/./"),
+        1=>last.push('x'),
+        2=>device^=1,
+        3=>second.push(0xff),
+        4=>second.extend_from_slice(b"//."),
+        5=>last=last.replace('/',"//"),
+        _=>(),
+    }
+    let entry=|p:&[u8],target:&str,device|SymlinkTraversal{
+        links:vec![(Path::new(std::ffi::OsStr::from_bytes(p)).to_path_buf(),target.into(),FileIdentity{device,index})],detours:vec![]
+    };
+    let expected=entry(&path,first,original)==entry(&second,&last,device);
+    let mut t=trail::host::Session::new(1).unwrap();
+    t.create(0).unwrap();
+    assert_eq!(t.note_hop(0,&path,first.as_bytes(),original,index,true,false).unwrap(),0);
+    assert_eq!(t.note_hop(0,&second,last.as_bytes(),device,index,true,true).unwrap(),0);
+    assert_eq!(t.trace_same(0).unwrap()==1,expected,"{i} {path:?} {second:?} {first:?} {last:?}");
 }

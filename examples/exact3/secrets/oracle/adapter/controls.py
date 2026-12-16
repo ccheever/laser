@@ -60,13 +60,15 @@ def all_entries(root,work,env,required,execute):
 #![allow(dead_code,unused_imports,unused_variables,unused_mut)]
 mod k { include!(env!("SECRETS_RS")); }
 mod records { include!(env!("RECORDS_RS")); }
+mod trail { include!(env!("TRAIL_RS")); }
 '''
     for name,args,reference in fixtures:
         setup="let mut dst=[0u8;512];"
         scope="k::"
         if name.startswith("r#"):
             scope="session."
-            setup+="let mut session=records::host::Session::new(1).unwrap();session.create(0).unwrap();"
+            owner="records" if name in ("r#read","r#write","r#count") else "trail"
+            setup+="let mut session="+owner+"::host::Session::new(1).unwrap();session.create(0).unwrap();"
             if name=="r#read":
                 setup+='session.write(0,b"k",b"v",true,false).unwrap();'
         call=f"{scope}{name}({args}).unwrap()"
@@ -76,7 +78,7 @@ mod records { include!(env!("RECORDS_RS")); }
     src=work/"projection_controls.rs"
     src.write_text(code)
     binary=work/"projection_controls"
-    execute("rustc","--test","--edition=2021",src,"-Lnative="+str(work),"-lstatic=sec","-lstatic=records","-o",binary,env=env)
+    execute("rustc","--test","--edition=2021",src,"-Lnative="+str(work),"-lstatic=sec","-lstatic=records","-lstatic=trail","-o",binary,env=env)
     trace=execute(binary,"--test-threads=1","--show-output",env=env)
     responses={}
     import re

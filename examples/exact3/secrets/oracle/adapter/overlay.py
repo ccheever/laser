@@ -60,7 +60,7 @@ def prepare(rust,work):
             assert src.read_bytes()==(root/src.relative_to(rust)).read_bytes()
     (dest/"build.rs").write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("TMPDIR").unwrap());
-        for name in ["sec","records"]{
+        for name in ["sec","records","trail"]{
             println!("cargo:rustc-link-lib=static={name}");
             println!("cargo:rerun-if-changed={}/lib{name}.a",std::env::var("TMPDIR").unwrap());
         }
@@ -83,6 +83,15 @@ def desktop(s):
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
 
 def file(s):
+    s=region(s,'#[cfg(unix)]\n#[derive(Default, PartialEq, Eq)]\nstruct SymlinkTraversal', '    let mut remaining = path.to_owned();', (here/'trail.rs').read_text()+"""
+#[cfg(unix)]
+fn symlink_traversal(path:&Path,canonical:&Path,trace:&mut SymlinkTraversal,replay:bool)->io::Result<()> {
+    use std::path::Component;
+""")
+    s=region(s,'                        trace\n                            .detours', '                        resolved.pop();','                        trace.note(&resolved,None,path_identity(&resolved)?,replay)?;\n')
+    s=replace(s,'if trace.links.len() == 40 {','if trace.0.link_room(0,replay).map_err(trace_error)?==0 {')
+    s=replace(s,'trace.links.push((next, target, unix_identity(&metadata)));','trace.note(&next,Some(&target),unix_identity(&metadata),replay)?;')
+    s=replace(s,'    Ok(trace)\n}', '    Ok(())\n}')
     s=region(s,'    match fs::symlink_metadata(path) {','\n}\n\nfn create_private_dir', '''    let kind=match fs::symlink_metadata(path) {
         Err(e) if e.kind()==io::ErrorKind::NotFound => 0,
         Err(e)=>return Err(e),

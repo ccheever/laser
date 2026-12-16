@@ -15,7 +15,8 @@ def instrument(work, root):
     assert required and len(required) == len(rows)
     seen = set()
     for stem, var, error in [('sec','SECRETS_RS','LaserError::ContractViolation'),
-                             ('records','RECORDS_RS','Error::Trap')]:
+                             ('records','RECORDS_RS','Error::Trap'),
+                             ('trail','TRAIL_RS','Error::Trap')]:
         src = (work/'native'/(stem+'.rs')).read_text()
         def inject(m):
             name = m[2]
@@ -44,7 +45,7 @@ def instrument(work, root):
     }
     Ok(value)'''.replace('RESULT',m[4]).replace('REPLACEMENT',required[name]).replace('NAME',name)
         out = work/(stem+'_observed.rs')
-        pattern = (r'(pub fn (sec_\w+|r#(?:read|write|count))\([^\n]*\) -> Result<[^\n]*> \{)'
+        pattern = (r'(pub fn (sec_\w+|r#(?:read|write|count|note_hop|link_room|traced_path|trace_same))\([^\n]*\) -> Result<[^\n]*> \{)'
                    r'(.*?)(?:\n +Ok\((out_ret|pair as u32)\))')
         out.write_text(re.sub(pattern,inject,src,flags=re.S))
         paths[var]=str(out)

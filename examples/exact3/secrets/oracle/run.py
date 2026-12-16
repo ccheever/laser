@@ -41,6 +41,23 @@ def verify(src, target):
     a=v["lean_approved_sites"]
     return dict(approved=a,residual=v["lean_total_sites"]-a)
 
+def trail_build():
+    # Keep both Rust comparison types verbatim, including derived equality.
+    src=(rust/"secrets/src/file.rs").read_text()
+    declarations=[]
+    for typ in ("FileIdentity","SymlinkTraversal"):
+        at=src.index("struct "+typ+" {")
+        declarations.append(src[src.rindex("#[derive(",0,at):src.index("\n}",at)+2])
+    (manifest.parent/"walk_types.rs").write_text("\n".join(declarations)+"\n")
+    trail=work/"trail.lsrk"
+    for path in [trail,work/"trail_types.lsrk"]:
+        shutil.copyfile(path.name,path)
+    report["rung1"]["trail_sha256"]=hashlib.sha256(join(["trail_types","trail"]).encode()).hexdigest()
+    report["rung1"]["trail"]=verify(trail,"native64")
+    run(laser,"build",trail,"--owner","SecTrail","--lean","--release","--emit-abi",work/"native",
+        "--static-lib",work/"libtrail.a")
+
+
 def test():
     global commands
     report["rustc"]=run("rustc","--version").strip()
@@ -70,6 +87,7 @@ def test():
         "--static-lib",work/"libsec.a")
     commands=report["rung2"]["commands"]=[]
     manifest.parent.mkdir(exist_ok=True)
+    trail_build()
     for f in [*Path("oracle").glob("*.rs"),Path("oracle/Cargo.lock")]:
         shutil.copyfile(f,manifest.parent/f.name)
     manifest.write_text(Path("oracle/Cargo.toml").read_text().replace('"../../../../../rust/secrets"',json.dumps(str(rust/"secrets"))))
@@ -100,6 +118,7 @@ def test():
         replay("errors",base+["error"])
         replay("slot",slots)
         replay("files",files)
+        replay("trail",["trail_types","trail"])
         replay("inspection",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","directory","inspection"])
         replay("android",base+["android"])
         replay("desktop",desktop)
@@ -119,12 +138,12 @@ def generated():
     original=(rust/"secrets/src/desktop.rs").read_text()
     private=work/"rust_slot.rs"
     private.write_text(original[original.index("#[derive(Serialize, Deserialize)]\nstruct ChecksummedSlot"):original.index("/// Journaled")])
-    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private))
+    env=dict(os.environ,BINDING=str(work/"native/sec.rs"),RUST_SLOT=str(private),TRAIL_RS=str(work/"native/trail.rs"))
     run("cargo","rustc","--manifest-path",manifest,"--offline","--locked","--release",
-        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec",cwd=rust,env=env)
+        "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec","-lstatic=trail",cwd=rust,env=env)
     result=json.loads(run(target/"release/generated"))
     assert result["iterations"]>=1_000_000
-    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text"]
+    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside","line","slot_text","traversal"]
     report["generated"]=result
     print("generated",result,flush=True)
 
