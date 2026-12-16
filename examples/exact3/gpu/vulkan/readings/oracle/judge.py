@@ -38,8 +38,6 @@ def verify(name, code, old, new):
 
 def save(name, data):
     path = Path("oracle")/(name+".xz")
-    if g.mode=="record":
-        path.write_bytes(lzma.compress(data))
     assert lzma.decompress(path.read_bytes())==data
 
 def frame_cases(ws, raw):

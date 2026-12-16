@@ -67,7 +67,6 @@ def cache(old):
     rows = list(dict.fromkeys(path.read_bytes().splitlines()))
     saved = Path("oracle/cache.jsonl")
     data = b"\n".join(rows)+b"\n"
-    if g.mode=="record": saved.write_bytes(data)
     assert data==saved.read_bytes()
     code = Path("oracle/cache_tests.lsrk").read_text()
     for i,line in enumerate(rows):
@@ -99,7 +98,6 @@ def launches(old):
     log = run([S/"launch","fixture"],"launch-emit")
     data = list(dict.fromkeys(log.splitlines()))
     saved = Path("oracle/launch.jsonl")
-    if g.mode=="record": saved.write_text("\n".join(data)+"\n")
     assert data==saved.read_text().splitlines()
     code = Path("oracle/launch_tests.lsrk").read_text()
     paths = []
@@ -107,7 +105,6 @@ def launches(old):
         output = run([S/"launch",directory],"quad-"+str(i),env={"QUAD_PATH":"1"})
         paths.append([directory,*map(json.loads,output.splitlines())])
     saved = Path("oracle/paths.json")
-    if g.mode=="record": saved.write_text(json.dumps(paths,indent=2)+"\n")
     assert json.loads(saved.read_text())==paths
     for i,(directory,manifest,quad) in enumerate(paths):
         path = vectors.literal(directory.encode())
@@ -144,7 +141,6 @@ def frames(old):
     run(["rustc","--edition=2024","-Awarnings","-O",S/"sets.rs","-o",S/"sets"],"sets-build")
     data = run([S/"sets"],"sets-emit")
     saved = Path("oracle/sets.jsonl")
-    if g.mode=="record": saved.write_text(data)
     assert data==saved.read_text()
     code = Path("oracle/set_tests.lsrk").read_text()
     for i,line in enumerate(data.splitlines()):
@@ -167,7 +163,6 @@ def attempts(old):
     run(["rustc","--edition=2024","-Awarnings","-Cdebug-assertions=yes","-O",S/"attempt.rs","-o",S/"attempt"],"attempt-build")
     data = run([S/"attempt"],"attempt-emit")
     saved = Path("oracle/attempt.jsonl")
-    if g.mode=="record": saved.write_text(data)
     assert data==saved.read_text()
     code = Path("oracle/attempt_tests.lsrk").read_text()
     for i,line in enumerate(data.splitlines()):

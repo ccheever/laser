@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+case ${1:-check} in
+    build) ;;
+    check|test|bench) : "${RUST_TREE:?Set RUST_TREE to the pinned checkout for comparison}" ;;
+    *) echo "usage: ./check.sh [build|check|test|bench]" >&2; exit 2 ;;
+esac
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
-export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_readings"
+for name in CARGO_TARGET_DIR LASER_CACHE_DIR RUST_TREE EXACT3_BASE_SNAPSHOTS; do
+    if [[ -n ${!name:-} ]]; then export "$name=$(cd "${!name}" && pwd -P)"; fi
+done
+for name in LASER LASER_LEAN_CHECK; do
+    case ${!name} in /*) ;; */*) export "$name=$PWD/${!name}" ;; esac
+done
+cd "$(dirname "$0")"
+export S="$CARGO_TARGET_DIR/vulkan_readings"
 mkdir -p "$S"
-export TMPDIR="$S"
-# ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.
-if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
-    pkg=com.apple.pkg.CLTools_macOS_SDK
-    volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
-    sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
-    if [[ -n $volume && -n $sdkdir ]]; then
-        for sdk in "$volume$sdkdir"/MacOSX26.*.sdk; do
-            if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
-        done
-    fi
+export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=0 CARGO_PROFILE_RELEASE_LTO=false
+if [[ $(uname -s) == Darwin ]]; then
+    # Use the platform linker for the installed SDK's text stubs.
+    mkdir -p "$S/bin"
+    ln -sf "$(xcrun --find ld)" "$S/bin/ld64.lld"
+    export PATH="$S/bin:$PATH"
 fi
-export CARGO_PROFILE_RELEASE_LTO=false PYTHONOPTIMIZE=0
 if [[ ${1:-} == build ]]; then exec python3 oracle/join.py; fi
 if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
 exec python3 oracle/check.py "$@"
