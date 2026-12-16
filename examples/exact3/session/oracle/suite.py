@@ -1,6 +1,7 @@
 """Call each published replay function against the same compiled session."""
 import hashlib
 import json
+from replay_result import complete
 import os
 from pathlib import Path
 import runpy
@@ -8,16 +9,93 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from combined import assemble
+from combined import assemble, namespaced
+
+
+def transport_calls():
+    # Keep every observed line, including repeated calls and send failures.
+    api=runpy.run_path("oracle/render.py")
+    tests=[api["replay"]()]
+    for i,raw in enumerate(Path("oracle/calls.jsonl").read_text().splitlines()):
+        _,sent,op,kind,*info=json.loads(raw)
+        if kind=="send_error":
+            body=f"ses_transport_failed_send(op: {op},sent: {sent})"
+        else:
+            actual,text,answer,err=info if info else (0,"",None,None)
+            status=2 if kind=="closed" else 1 if err is not None else 0 if sent==actual else 3
+            if answer is None:
+                answer=255 if err is not None else 256
+            named=api["lit"](text.encode())
+            expected=api["lit"]((text if status<2 else "").encode())
+            body=(f'ses_transport_line(op: {op},answer: {answer},sent: {sent},actual: {actual},'
+                  f'old: b"",named: {named},expected: {expected},status: {status},action: 99)')
+        tests.append(f"pub fn test_ses_transport_capture_{i}() -> bool:\n\treturn {body}\n")
+    assert len(tests)>1
+    return "\n".join(tests)
+
+
+def replay_source(dest):
+    source=(dest/"session.lsrk").read_text()
+    # Keep the published imports for the library. Only the test module
+    # needs a large stack, incompatible with a cross-file arena borrow.
+    rows=source.splitlines(keepends=True)
+    imports=[line for line in rows if line.startswith("from ")]
+    for i,line in enumerate(imports):
+        if line.startswith('from "engine_registry.lsrk"'):
+            imports[i]=line.rstrip()+(", ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, "
+                "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
+    providers=[]
+    staged=set()
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected"):
+        header=f'from "{name}.lsrk" import '
+        if not any(line.startswith(header) for line in imports):
+            continue
+        imports=[line for line in imports if not line.startswith(header)]
+        lines=(dest/f"{name}.lsrk").read_text().splitlines(keepends=True)
+        for line in lines:
+            if line.startswith("from "):
+                assert line.split('"')[1] in staged or line in imports or (
+                    line.startswith('from "types.lsrk" import ') and any(line.split()[-1] in row.split(" import ")[1].strip().split(", ") for row in imports if row.startswith('from "types.lsrk"'))
+                ),line
+            else:
+                providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)
+        staged.add(name+".lsrk")
+    return "".join(imports+providers+[line for line in rows if not line.startswith("from ")])
 
 
 def cases(group):
     root=Path.cwd()
     env=os.environ.copy()
     try:
+        if group=="inspect" and not Path(group,"oracle/vectors.jsonl").exists():
+            # The first inspection merge includes the Rust harvest but
+            # omits its output. Use this lane's capture in scratch.
+            with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
+                renderer=Path(stage,"oracle")
+                renderer.mkdir()
+                for file in ("positions.json","render.py"):
+                    shutil.copyfile(Path(group,"oracle",file),renderer/file)
+                shutil.copyfile("oracle/runs/inspect-vectors.jsonl",renderer/"vectors.jsonl")
+                os.chdir(stage)
+                try:
+                    return runpy.run_path("oracle/render.py")["replay"]()
+                finally:
+                    os.chdir(root)
         os.chdir(group)
-        if group in ("checks","sources","carriers","jobs","editing"):
-            return runpy.run_path("oracle/render.py")["replay"]()
+        if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
+                     "host_edits","hosting","origin","driver","inspect"):
+            tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="resident":
+                tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()
+            if group=="history":
+                tests+="\n"+Path("oracle/links.lsrk").read_text()+"""
+pub fn test_ses_history_joined_archive() -> bool:
+	var memory: FixedArray[u64,16970]=fixed_new()
+	return ses_history_joined_archive(edit memory: memory.as_mut_slice())
+"""
+            return namespaced(group,tests)
+        if group=="transport":
+            return transport_calls()
         if group=="archive":
             return "\n".join(Path("oracle",p+".lsrk").read_text() for p in ("trace","vectors","private","pool","bulk"))
         if group=="waits":
@@ -40,7 +118,17 @@ def replay(groups,full,incremental=False):
         dest=Path(scratch)
         def run(*cmd):
             report["commands"].append(shlex.join(cmd).replace(laser,"$LASER"))
-            return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            try:
+                return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            except subprocess.CalledProcessError as error:
+                # The compiler returns failed cases on stdout even on a nonzero exit.
+                try:
+                    details=json.loads(error.output)
+                    print("Joined replay failures",details.get("failures",[])[:10],
+                          details.get("entry_errors",[]),flush=True)
+                except (ValueError,AttributeError):
+                    print(error.output[-4000:],flush=True)
+                raise
         assemble(groups,dest,report)
         # Large archive replay frames need a custom stack. Borrowed
         # arena consumers must use the default linker on this compiler.
@@ -55,7 +143,7 @@ def replay(groups,full,incremental=False):
             report["shared"]=hashlib.sha256(Path("shared/evidence.json").read_bytes()).hexdigest()
         suite=dest/"suite.lsrk"
         with suite.open("w") as out:
-            out.write((dest/"session.lsrk").read_text())
+            out.write(replay_source(dest))
             for name in groups:
                 tests=cases(name)
                 report["cases"][name]=tests.count("pub fn test_")
@@ -75,10 +163,10 @@ def replay(groups,full,incremental=False):
             if list(old["cases"].items())[1:]!=list(report["cases"].items())[1:]:
                 raise ValueError("group tests changed")
             print("Reusing identical joined library and group replay",old["replay_sha256"])
-            for key in ("commands","arms","group_passed","group_wasm"):
+            for key in ("commands","group_passed","arms","group_wasm"):
                 report[key]=old[key]
         else:
-            result=json.loads(run(laser,"test",suite.name,"--pilot-fuel","300000000","--json"))
+            result=complete(json.loads(run(laser,"test",suite.name,"--pilot-fuel","300000000","--json")),"suite.lsrk")
             assert result["ok"] and not result["fuel_exhausted"]
             assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
             report.update(group_passed=result["passed"],arms=result["arms"])

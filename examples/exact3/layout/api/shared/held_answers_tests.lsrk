@@ -1,0 +1,77 @@
+pub fn test_la_held_abandon() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 34]=fixed_new()
+	var fifo: FixedArray[u64, 7]=fixed_new()
+	var spaces: FixedArray[u64, 512]=fixed_new()
+	var words: FixedArray[u64, 37]=fixed_new()
+	var answers: FixedArray[u64, 12]=fixed_new()
+	var rows: Arena[LaHeldAnswer]=arena_new(0)
+	let key=LaValidationKey(job: 7, session: 0x300000002, transaction: 11, iteration: 34)
+	var wrong=key
+	wrong.transaction=12
+	let arena=la_fragment_arena_default(session: key.session, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice())
+	let queue=la_fragment_arena_release_queue(arena)
+	var owner=la_held_answers(key)
+	var source=LaOptionalId(present: true, id: la_graph_allocate(edit slots: slots.as_mut_slice()))
+	var hold=la_held_fragment_empty(key)
+	var none=LaOptionalId(present: false, id: 0)
+	if la_held_root_take(edit hold:, key:, edit source: none) or hold.live: return false
+	if la_held_root_take(edit hold:, key: wrong, edit source:): return false
+	if not la_held_root_take(edit hold:, key:, edit source:) or source.present or hold.id!=0: return false
+	if la_held_root_drop(edit hold:, key:, arena:, queue:, edit slots: slots.as_mut_slice().take_mut(33), edit fifo: fifo.as_mut_slice()): return false
+	if not hold.live or fifo[0]!=0: return false
+	if la_held_root_drop(edit hold:, key: wrong, arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	if not la_held_root_drop(edit hold:, key:, arena:, queue:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	if hold.live or fifo[1]!=0x100000000: return false
+	let space=la_space_read(words.as_slice())
+	let id=la_space_interner_intern_hashed(edit a: spaces.as_mut_slice(), value: space, hash: la_constraint_space_hash(space))
+	if id==LA_LISTS_NONE: return false
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 32, generation: 1), root: false, questions: 6, inside: false)
+	var bad=q
+	bad.root=true
+	if la_held_abandon(owner:, key:, arena:, queue:, edit q: bad, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	if la_held_abandon(owner:, key: wrong, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+	for i in 0..<3:
+		bad=q
+		if i==0: bad.action=0
+		if i==1: bad.questions=7
+		if i==2: bad.answered=7
+		if la_held_park(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+	if la_held_park(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice().take_mut(11)) or owner.parked: return false
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	for i in 0..<6:
+		var kind: u32=1
+		var held: u32=0
+		if i==2:
+			kind=2
+			answers[6+i]=0xffff0000ffffffff
+		else:
+			if i==0: kind=0
+			held=la_graph_allocate(edit slots: slots.as_mut_slice())
+			if i!=0 and not la_space_interner_retain(edit a: spaces.as_mut_slice(), id:).ok: return false
+			answers[6+i]=0x100000000|as_u64(id)
+		if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts:, kind:, old: held, fresh: held, hold: held, serial: 2, equal: true, has_children: false, refusal: 0): return false
+		if la_held_park(edit owner:, key: wrong, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
+		if not la_held_park(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
+		if not owner.parked or owner.boundary.answered!=i+1 or q.answered!=0 or answers[6+i]!=0: return false
+		bad=q
+		bad.action=LA_TXN_INSTALL
+		if la_held_resume(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+		bad=q
+		bad.answered=1
+		if la_held_resume(edit owner:, key:, edit rows:, edit q: bad, edit answers: answers.as_mut_slice()): return false
+		if la_held_abandon(owner:, key:, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+		if la_held_resume(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice().take_mut(11)): return false
+		if la_held_resume(edit owner:, key: wrong, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
+		if not la_held_resume(edit owner:, key:, edit rows:, edit q:, edit answers: answers.as_mut_slice()): return false
+		if owner.parked or q.answered!=i+1 or rows.at(i).space_or_epoch!=0: return false
+	if q.action!=LA_TXN_INSTALL or answers[8]!=0xffff0000ffffffff: return false
+	if la_held_abandon(owner:, key:, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2)): return false
+	if q.action!=LA_TXN_RELEASE or q.answered!=6 or slots[12]!=1: return false
+	for i in 0..<6:
+		if not la_held_abandon(owner:, key:, arena:, queue:, edit q:, edit answers: answers.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+		if q.answered!=5-i: return false
+	if fifo[0]!=6 or q.action!=LA_TXN_REFUSE or la_space_interner_get(a: spaces.as_slice(), id:).ok: return false
+	for i in 0..<6:
+		if fifo[i+1]!=0x100000000+as_u64(i) or answers[i]!=0 or answers[6+i]!=0: return false
+	return true

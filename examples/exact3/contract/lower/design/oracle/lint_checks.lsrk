@@ -1,0 +1,35 @@
+pub fn test_cl_design_lint_limits() -> bool:
+  var data: FixedArray[u32,3]=fixed_new()
+  var css: FixedArray[u32,1]=fixed_new()
+  var selected: FixedArray[u32,2]=fixed_new()
+  var distinct: FixedArray[u32,1]=fixed_new()
+  data[1]=2
+  data[2]=1
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(2),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(0),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(1),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  data[1]=9
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[1]=2
+  data[0]=CL_NONE
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[0]=0
+  css[0]=CL_NONE
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  data[2]=0
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice().take(3),css: css.as_slice().take(1),edit selected: selected.as_mut_slice().take_mut(2),edit distinct: distinct.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  return true
+
+pub fn test_cl_design_lint_invalid_tuple() -> bool:
+  var data: FixedArray[u32,3]=fixed_new()
+  var css: FixedArray[u32,2]=fixed_new()
+  var selected: FixedArray[u32,2]=fixed_new()
+  var distinct: FixedArray[u32,2]=fixed_new()
+  data[1]=2
+  data[2]=2
+  css[1]=CL_NONE
+  if cl_theme_lint_measures(generation: 1,data: data.as_slice(),css: css.as_slice(),edit selected: selected.as_mut_slice(),edit distinct: distinct.as_mut_slice())!=CL_NONE: return false
+  var seen: FixedArray[u8,1]=fixed_new()
+  var buf: FixedArray[u8,80]=fixed_new()
+  return cl_design_pin(axes: b"\x01\x00\x00\x00a\x00\x00\x00\x00",axis: b"a",value: b"ignored",check_value: false,edit seen: seen.as_mut_slice(),edit dst: buf.as_mut_slice())==0

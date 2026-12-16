@@ -16,9 +16,97 @@ def fixtures(rust, work):
         run(&plan,0,&[Value::str("after")]);
     }
 }""")
+    state_pin = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text()
+    start = state_pin.index("#[derive(Clone, Copy)]\nstruct Derived {")
+    (work / "derived_records.rs").write_text(state_pin[start:state_pin.index("enum Destination {", start)])
+    mount_pin = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/mount.rs").read_text()
+    start = mount_pin.index("            Derived {\n                slot,")
+    alias = mount_pin[start:mount_pin.index("\n        } else {", start)]
+    (work / "derived_alias.rs").write_text(alias.replace("crate::PAGINATED", "exact_core_plan::PAGINATED"))
+    start = state_pin.index("            let mut combined = Vec::with_capacity(ua.curried.len")
+    stop = state_pin.index("            action = ua.target;", start)
+    (work / "curry_reference.rs").write_text("{\n" + state_pin[start:stop] + "}\n")
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    first = original.index("            let mut settled_view = state.settled_guard_resources.clone();")
+    last = original.index("            if let (true, Some(mutations))", first)
+    (work / "guard_begin.rs").write_text(original[first:last].strip().replace(
+        "let mut settled_view =", "{ let mut settled_view =") + "\nsettled_view }\n")
+    first = original.index("                                if is_reset {")
+    last = original.index("\n                                }", first)
+    (work / "guard_redirect.rs").write_text(original[first:last] + "\n}\n")
+    for name, line in [("insert", "settled_view.insert(resource);"),
+                       ("publish", "state.settled_guard_resources = next_settled_guard_resources;")]:
+        assert original.count(line) == 1
+        (work / f"guard_{name}.rs").write_text("{" + line + "}")
+    # Preserve the pin's control flow and error construction. The
+    # providers in door.rs return controlled observations and track calls.
+    def span(start, end):
+        a = original.index(start)
+        return original[a:original.index(end, a)]
+    # Bindings use the original match, trap tagging, theme and error
+    # filter. A scalar marks the theme callback without a scene loan.
+    shutil.copy(Path(__file__).with_name("bindings.rs"), work)
+    shutil.copy(Path(__file__).parent / "adapter/binding_wire.rs", work)
+    ask = span("                if let (true, Destination::Resource(resource))", "                    let resource = *resource;")
+    scope = span("                if state.order_members {\n                    if let Destination::Derive",
+                 "                let outcome = eval(state.run, &binding.body,")
+    (work / "binding_scope.rs").write_text("{\n" + ask + "return 0x100000000; }\n" + scope + "scope.deriving.into() }")
+    left = original.index("                let value = match outcome {\n                    Err(e)")
+    body = original[left:original.index("                journal.append", left)]
+    delivery = span("                match binding.target {\n                    Destination::Resource(_) => unreachable!",
+                    "                        if let Err(err) = crate::field::publish::<SELECT>(")
+    (work / "binding_outcome.rs").write_text("{\n" + body + delivery.replace("&self.plan", "&()") + """
+                        Ok(value.unwrap_or(2).into())
+                    }
+                    Destination::Style(..) => Ok(4),
+                    Destination::Derive(..) => Ok(5),
+                }
+    }""")
+    reject = span("                            if !(SELECT & crate::CONTROLS", "\n                        }")
+    (work / "binding_error.rs").write_text("{\n" + reject.replace("crate::CONTROLS", "exact_core_plan::CONTROLS") + "\nOk(()) }")
+    state = span("        if SELECT & crate::STATEFUL == 0", "        let mut next_size")
+    state = state.replace("self.state.parts_mut()", "self.state.as_mut().map(|s| (s, ()))")
+    state = state.replace("let (state, font)", "self.plan.trace.note(1); let (state, _font)")
+    door = span("        let (cap, reply) = if DATA", "        let reply_outcome")
+    door = door.replace("delivered::door(&reply, &self.core)", "reply.as_ref()")
+    door = door.replace("let data = state.data", "self.plan.trace.note(2); let data = state.data")
+    account = span("        let account_landed = match", "        let operation =")
+    routes = span("            let (reply, mutation_reply, member_reply)", "            let mutation_changes")
+    body = (state + door + account + routes).replace("SELECT", "select").replace("DATA", "data_on")
+    body = body.replace("crate::STATEFUL", "exact_core_plan::STATEFUL").replace("crate::WorkTarget", "WorkTarget")
+    (work / "door_reference.rs").write_text("{\n" + body + """
+        let route = match (reply.is_some(),mutation_reply.is_some(),member_reply.is_some()) {
+            (false,false,false)=>14, (false,true,false)=>15, (true,false,false)=>16, (false,false,true)=>17,
+            _=>panic!("multiple targets"),
+        };
+        Ok((route,account_landed.is_some()))
+    }
+""")
+    # Keep the conditions and their order. Replace typed assignments
+    # and provider calls with recording operations in this stock probe.
+    finish = span("        if result.is_err() {\n            if let Some(prev) = pane_styles_before", "        Ok(self.rested(written))")
+    finish = finish[:finish.index("        let commit =")] + "        trace.push(12);\n" + finish[finish.index("        #[cfg(not(exact_core_no_std))]\n        if let Some(store) = &state.settings"):]
+    finish = finish[:finish.index("            for &id in &written")] + "            trace.push(13);\n        }\n"
+    for old, new in [
+        ("state.split_saved_styles = prev;", "trace.push(1);"),
+        ("#[cfg(not(exact_core_no_std))]\n        if let Some(hook) = &state.action_hook", "if host && let Some(_) = hook"),
+        ("hook.borrow_mut().commit_concluded(result.is_err());", "trace.push(if result.is_err() {3} else {2});"),
+        ("let (prepared, written)", "let (_, _)"),
+        ("const { SELECT & crate::ROOT_FONT != 0 }", "select & exact_core_plan::ROOT_FONT != 0"),
+        ("font.size = size;", "trace.push(6);"),
+        ("#[cfg(not(exact_core_no_std))]\n        {", "if host {"),
+        ("state.pending_direct_slots.clear();", "trace.push(7);"),
+        ("state.data.as_mut()", "book.as_mut()"),
+        ("data.note_account_answer(resource, &value);", "trace.push(8);"),
+        ("state.last_turn_reset = turn_did_reset;", "trace.push(if turn_did_reset {10} else {9});"),
+        ("state.settled_guard_resources = next_settled_guard_resources;", "trace.push(11);"),
+        ("#[cfg(not(exact_core_no_std))]\n        if let Some(store) = &state.settings", "if host && let Some(_) = store"),
+    ]:
+        assert finish.count(old)==1, old
+        finish=finish.replace(old,new)
+    (work / "finish_reference.rs").write_text("{\n"+finish+"        trace.push(14);\n        Ok(())\n}\n")
     def condition(prefix):
         return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
     prepare = condition("if reads_changed || !locals")
@@ -52,7 +140,38 @@ fn render(reads_changed:bool,written:bool,rows:bool,program:bool) -> u32 {
     work_gate = original.split("let work = if ",1)[1].split(" {\n",1)[0].replace("DATA", "data")
     styles = original.split("let needs_pane_styles = ",1)[1].split(";",1)[0].replace("self.plan.","plan.")
     effects = original.split("let effects = ",1)[1].split(".then(",1)[0].strip()
+    before = original[original.index("            before_settlement(turn, state)?;"):]
+    before = before[:before.index("            let staged_router")]
+    before = before.replace("crate::vocab::PropId::Popover as u16", "0u16")
     (work / "effects_reference.rs").write_text("""
+fn before_reference(n: usize, reject: usize, fail: bool) -> (u64, u64, u64) {
+    use exact_plan::Value;
+    struct Probe { validate_dialog_commands: bool }
+    struct Turn { calls: u64, checks: u64 }
+    impl Turn {
+        fn has_dialog_target(&mut self, id: &str, _:u16) -> bool {
+            self.checks+=1;
+            id=="present"
+        }
+    }
+    enum CoreFault { InvalidPlan, Refused }
+    let turn=&mut Turn { calls: 0, checks: 0 };
+    let state=&Probe {validate_dialog_commands:true};
+    let commands = (0..n).map(|i| (String::from("showModal"),
+        vec![Value::str(if i==reject {"missing"} else {"present"})])).collect::<Vec<_>>();
+    let before_settlement = |t:&mut Turn, _:&Probe| {
+        t.calls+=1;
+        if fail {Err(CoreFault::Refused)} else {Ok(())}
+    };
+    let result=(|| {
+""" + before + """
+        Ok(())
+    })();
+    (turn.calls,turn.checks,match result {
+        Ok(()) => 0, Err(CoreFault::Refused) => 1, Err(CoreFault::InvalidPlan) => 2
+    })
+}
+
 struct State {
     timers: Vec<()>,
     split_saved_styles: Styles,
@@ -290,6 +409,10 @@ mod guard_test {
     def callback(name):
         start = image.index("    fn " + name + "(")
         return image[start:image.index("\n    }", start)+6]
+    (work / "data_callbacks.rs").write_text(
+        "impl<const DATA:bool> Reader<'_, DATA> {\n" +
+        "\n".join(callback(name) for name in ["mutation", "mutation_failure", "resource_failure", "resource"]) +
+        "\n}\n")
     (work / "image.rs").write_text("""
 mod image {
     use exact_plan::SlotsId;
@@ -614,9 +737,45 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     first = state.index("fn eval(\n    run: Option<crate::RunLink>")
     (work / "stock_eval.rs").write_text(state[first:state.index("\n}", first)+2] + "\n")
     shutil.copy(Path(__file__).with_name("run_reference.rs"), work)
+    actions = (pin / "engine/core-plan/src/state/actions.rs").read_text()
+    sends = actions[actions.index("            if DATA {"):actions.index("            Ok(ActionIntents {")]
+    (work / "stock_sends.rs").write_text("""
+struct SendProbe { sends: Vec<exact_core_data::Send> }
+fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::ActionError> {
+    use exact_core_plan::ActionError;
+""" + sends + """
+    Ok(())
+}
+""")
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    key = timers[timers.index("pub(super) enum TimerKey"):timers.index("/// Virtual 60 Hz")]
+    table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]
+    apply = timers[timers.index("pub(super) fn apply("):]
+    (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
+    shutil.copy(Path(__file__).parent / "adapter/timer_wire.rs", work)
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    fmt, = re.findall(r'format!\("timer boot: [^"]+"\)', timers)
+    (work / "timer_debug.rs").write_text("fn timer_debug(e: TimerActionError) -> String { " + fmt + " }")
+    shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
+    clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
+    begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")
+    end = clock.index("    /// Observe staged property writes", begin)
+    (work / "stock_clock.rs").write_text(clock[begin:end] + "}\n")
+    shutil.copy(Path(__file__).with_name("clock_reference.rs"), work)
+    mounted = state[state.index("impl MountedRegion {"):state.index("    /// Render every occurrence:")]
+    mounted += state[state.index("    fn install_region("):state.index("struct PreparedEffects {")]
+    (work / "stock_mounted.rs").write_text(mounted.replace("crate::WINDOWS", "WINDOWS"))
+    shutil.copy(Path(__file__).with_name("mounted_reference.rs"), work)
+    if __package__:
+        from . import style_inputs, write_inputs, state_inputs
+    else:
+        import style_inputs, write_inputs, state_inputs
+    style_inputs.fixtures(pin, work)
+    write_inputs.fixtures(pin, work)
+    state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","leaf.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
@@ -651,15 +810,25 @@ def project(run, rust, work, appkit):
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
     if not appkit:
         run(2, "./harvest", "--boot-check")
-    return run(2, "./harvest")
+        run(2, "./harvest", "--style-check")
+    normal = run(2, "./harvest")
+    if appkit:
+        return normal
+    return normal + run(2, "./harvest", "--mixed-check") + run(2, "./harvest", "--scope-check")
 
 
 def generated(run, rust, work):
     flags = dependencies(run, rust, False)
-    code = (rust / "engine/core-plan/src/code.rs").read_text()
-    scan = code[code.index("use exact_plan::{bytes::Reader"):code.index("/// Distinct action bodies")]
-    scan += code[code.index("#[derive(Clone, Copy, Debug)]\npub(crate) enum Value"):code.index("/// Rank settled roots")]
-    (work / "scan.rs").write_text(scan)
+    if __package__:
+        from . import cli_loans
+    else:
+        import cli_loans
+    cli_loans.check(run, rust, work, flags, os.environ["LASER"])
+    if __package__:
+        from . import style_inputs
+    else:
+        import style_inputs
+    style_inputs.scan(rust, work)
     shutil.copy(Path(__file__).with_name("generate.rs"), work)
     for name in ("action_generate.rs", "command_generate.rs", "call_generate.rs"):
         shutil.copy(Path(__file__).with_name(name), work)

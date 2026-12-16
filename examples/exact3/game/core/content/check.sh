@@ -17,21 +17,11 @@ if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(canonical_dir "$RUST_TREE")
 w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(canonical_dir "$w")"
 echo "$TMPDIR"
-(
-    cd ..
-    for manifest in base/join base/data.join; do
-        while IFS= read -r path; do cat "$path"; done < "$manifest"
-    done
-    for owner in delivery schema world; do
-        while read -r path; do
-            if [[ $owner == delivery ]] && grep -Fxq "$owner/$path" base/data.join; then continue; fi
-            cat "$owner/$path"
-        done < "$owner/join"
-    done
-) > "$w/content.lsrk"
+python3 oracle/providers.py > "$w/content.lsrk"
 python3 oracle/history.py >> "$w/content.lsrk"
 while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
+. "$GROUP/oracle/imports.sh"
 pin() {
     if [[ -n ${K_PIN:-${LASER_PIN:-}} ]]; then echo "${K_PIN:-$LASER_PIN}";
     elif [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";
@@ -86,7 +76,10 @@ python3 "$GROUP/oracle/guards.py"
 python3 "$GROUP/oracle/history.py" replay
 . "$GROUP/oracle/adapter/check.sh"
 cd "$TMPDIR"
+. "$GROUP/oracle/native.sh"
+cd "$TMPDIR"
 cmp compiler-pair <(compiler_pair)
 cmp compiler-pin <(pin)
 if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then cmp compiler-pin "$KPORT/compiler-pin"; fi
 python3 "$GROUP/oracle/evidence.py"
+python3 "$GROUP/repro/sweep.py"

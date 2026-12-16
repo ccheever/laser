@@ -43,22 +43,24 @@ impl Lowerer<'_> {
         attr: &Attr,
         scope: &Scope,
     ) -> Result<(), LowerError> {
-        let (literal, value, span) = match &attr.value {
-            Expr::Str(text, span) => (true, text.as_str(), *span),
-            _ => (false, "", attr.span),
+        let (text, row) = crate::dataset::project_row(std::iter::once(attr));
+        let value = std::str::from_utf8(&text[row[2] as usize..row[3] as usize]).unwrap();
+        let span = match &attr.value {
+            Expr::Str(_, s) => *s,
+            _ => attr.span,
         };
         let mut message = vec![0; 128 + attr.name.len()];
         let mut spans = [0; 4];
         let reply = cl_ffi::cl_part_colors_check_part_colors(
             property.as_bytes(),
-            attr.name.as_bytes(),
-            literal,
+            &text[row[0] as usize..row[1] as usize],
+            row[4] == 1,
             value.as_bytes(),
             &mut spans,
             &mut message,
         )
         .unwrap();
-        let count = reply as u32;
+        let count = u32::try_from(reply & 0xffff_ffff).unwrap();
         if count == 3 {
             message.truncate((reply >> 32) as usize);
             return Err(LowerError {
@@ -67,15 +69,56 @@ impl Lowerer<'_> {
                 span: attr.span,
             });
         }
+        if count == 0 {
+            return Ok(());
+        }
         assert!(count <= 2);
-        for component in project(value, spans, count) {
+        let bit = u32::try_from(reply >> 32).unwrap();
+        let target = StyleId::from_bit(bit).unwrap();
+        let mut replies = Vec::new();
+        let mut errors: Vec<Option<LowerError>> = Vec::new();
+        let scopes = [scope];
+        let shapes = [&self.types.shapes];
+        loop {
+            let mut action = [0; 4];
+            match cl_ffi::cl_part_colors_style(
+                value.as_bytes(),
+                &spans[..count as usize * 2],
+                bit,
+                0,
+                0,
+                0,
+                0,
+                &replies,
+                &mut action,
+            )
+            .unwrap()
+            {
+                0 => return Ok(()),
+                1 => return Err(errors.swap_remove(action[0] as usize).unwrap()),
+                3 => {}
+                _ => panic!("invalid color check"),
+            }
             let request = Attr {
                 name: "color".into(),
-                value: Expr::Str(component.to_owned(), span),
-                ..attr.clone()
+                value: Expr::Str(
+                    value[action[0] as usize..action[1] as usize].to_owned(),
+                    span,
+                ),
+                written: row[5] != 0,
+                span: attr.span,
             };
-            self.check_style(&request, &[StyleId::TextColor], &Ty::String, &[], scope)?;
+            let result = crate::values::check_style_value(
+                &self.cx,
+                &request,
+                &[target],
+                &Ty::String,
+                &[],
+                scopes[action[2] as usize],
+                shapes[action[3] as usize],
+            );
+            replies.push(result.is_ok() as u8);
+            errors.push(result.err());
         }
-        Ok(())
     }
 }

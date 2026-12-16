@@ -1,6 +1,3 @@
-fn cli_empty_storage() -> CliStore:
-	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)
-
 pub fn test_cli_observation_owner() -> bool:
 	var s=cli_empty_storage()
 	var ids: FixedArray[u32, 3]=fixed_new()
@@ -41,10 +38,10 @@ pub fn test_cli_retention_owner() -> bool:
 	store.rows=2
 	store.bytes=19
 	store.edges=3
-	if not cli_retention_paths(edit state: s, edit storage: store): return false
+	if not cli_capture_paths(edit state: s, edit storage: store): return false
 	if store.rows!=0 or store.edges!=0 or store.bytes!=0 or store.generation!=1 or s.paths!=0: return false
 	s.keep=0
-	return not cli_retention_paths(edit state: s, edit storage: store)
+	return not cli_capture_paths(edit state: s, edit storage: store)
 
 pub fn test_cli_loan_owner() -> bool:
 	var stats: FixedArray[u64, 7]=fixed_new()
@@ -170,3 +167,318 @@ pub fn test_cli_borrowed_keys() -> bool:
 	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"ccc/", canonical: b"c")!=2: return false
 	if cli_cx_loan_index(ends: ends.as_slice(), bytes:, raw: b"c", canonical: b"b")!=CLI_SESSION_NONE: return false
 	return cli_cx_loan_index(ends: ends.as_slice().take(1), bytes: b"", raw: b"", canonical: b"")==CLI_SESSION_NONE
+
+pub fn test_cli_observation_sort() -> bool:
+	var paths: FixedArray[u32, 65]=fixed_new()
+	paths[0]=99
+	for j in 0..<4:
+		for i in 0..<64:
+			var id=i
+			if j==1: id=63-i
+			if j==2: id=(i*13)%64
+			if j==3: id=(i*13)%32
+			paths[1+i]=id
+		var size: u32=64
+		if j==3: size=32
+		let end=cli_compile_session_observe_source_paths(edit paths: paths.as_mut_slice(), start: 1, used: 65)
+		if paths[0]!=99 or end!=size+1: return false
+		for i in 0..<size:
+			if paths[1+i]!=i: return false
+	var ends: FixedArray[u32, 5]=fixed_new()
+	ends[1]=1
+	ends[2]=3
+	ends[3]=4
+	ends[4]=5
+	for i in 0..<4: paths[1+i]=i
+	let end=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 5, blob: b"zz/ba", offsets: ends.as_slice())
+	return end==4 and paths[0]==99 and paths[1]==3 and paths[2]==2 and paths[3]==0
+
+// Update 7 can now lend imported row arrays on every arm.
+pub fn test_cli_overlay_rows() -> bool:
+	var s=cli_empty_storage()
+	var rows: FixedArray[CliRange, 4]=fixed_new()
+	var dst: FixedArray[CliRange, 4]=fixed_new()
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	var output: FixedArray[u8, 4]=fixed_new()
+	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"x", key: b"x", text: b"\xff").status!=3: return false
+	if s.rows!=0 or s.bytes!=0: return false
+	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"a/", key: b"a", text: b"1").status!=0: return false
+	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"b", key: b"b", text: b"2").status!=0: return false
+	let snapshot=cli_overlay_snapshot(s:, rows: rows.as_slice(), bytes: bytes.as_slice(), edit dst: dst.as_mut_slice(), edit buf: output.as_mut_slice())
+	if snapshot.rows!=4 or snapshot.bytes!=4 or not output.as_slice().eq_at(0,b"a1b2"): return false
+	let found=cli_overlay_get(s: snapshot, rows: dst.as_slice(), bytes: output.as_slice(), raw: b"a", key: b"b")
+	if found.start!=3 or found.end!=4: return false
+	s.rows=4294967293
+	s.bytes=4294967295
+	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"", key: b"", text: b"").status!=2: return false
+	s.rows=4294967294
+	if cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"", key: b"", text: b"").status!=7: return false
+	s.rows=0
+	return cli_overlay_put(edit s:, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), raw: b"a", key: b"a", text: b"").status==7
+
+pub fn test_cli_shared_scope() -> bool:
+	var session=cli_compile_session_new(cache: 9, overlays: 0)
+	if not cli_scope_design(edit session:, present: true) or session.design_overlay!=0: return false
+	if not cli_scope_clear(edit session:) or session.contract_overlays!=1: return false
+	let policy=CliWorkspacePolicy(root: 2, max_file_bytes: 17, max_total_read_bytes: 77)
+	var current=CliActivePolicy(root: 0, max_file_bytes: 0, max_total_read_bytes: 0, total_read_bytes: 3)
+	var request=cli_test_request()
+	if cli_compile_session_compile_path(edit req: request, args: 5)!=4: return false
+	var call=cli_scope_open(edit session:, policy:, watching: true, request:, edit current:)
+	if not call.open or call.context.cache!=9 or call.context.policy!=0 or call.context.observed_paths!=0: return false
+	if current.root!=2 or current.max_file_bytes!=17 or current.max_total_read_bytes!=77 or current.total_read_bytes!=0: return false
+	if cli_scope_finish(edit call:, edit session:, current:, reply: cli_test_reply(seq: 0, status: 1)).status!=6 or not call.open: return false
+	call.context.design_overlay=5
+	if cli_scope_finish(edit call:, edit session:, current:, reply: cli_test_reply(seq: 1, status: 1)).status!=1 or call.open or session.design_overlay!=5: return false
+	if not cli_scope_design(edit session:, present: false) or session.design_overlay!=CLI_SESSION_NONE: return false
+	let absent=CliWorkspacePolicy(root: CLI_SESSION_NONE, max_file_bytes: 0, max_total_read_bytes: 0)
+	call=cli_scope_open(edit session:, policy: absent, watching: false, request:, edit current:)
+	if not call.open or call.context.policy!=CLI_SESSION_NONE or call.context.observed_paths!=CLI_SESSION_NONE: return false
+	return cli_scope_finish(edit call:, edit session:, current:, reply: cli_test_reply(seq: 1, status: 0)).status==0 and not call.open
+
+pub fn test_cli_shared_driver() -> bool:
+	var turn=cli_driver_start(kind: 3, mapped: true)
+	if not cli_driver_step(edit turn:, stage: 10, errors: 0, has_map: false): return false
+	if cli_driver_step(edit turn:, stage: 11, errors: 0, has_map: false): return false
+	if not cli_driver_step(edit turn:, stage: 11, errors: 0, has_map: true) or turn.stage!=0 or turn.map!=0: return false
+	turn=cli_driver_start(kind: 1, mapped: true)
+	if not cli_driver_step(edit turn:, stage: 10, errors: 4, has_map: false) or turn.errors!=1 or turn.stage!=1: return false
+	if cli_driver_error(count: 0)!=CLI_SESSION_NONE or cli_driver_error(count: 3)!=0: return false
+	turn=cli_driver_start(kind: 5, mapped: false)
+	var ranks: FixedArray[u32, 3]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	ranks[0]=9
+	if cli_driver_warnings(turn:, ranks: ranks.as_slice(), syntax_errors: false, edit order: order.as_mut_slice())!=CLI_SESSION_NONE: return false
+	if not cli_driver_step(edit turn:, stage: 10, errors: 2, has_map: false): return false
+	if cli_driver_warnings(turn:, ranks: ranks.as_slice(), syntax_errors: false, edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=1 or order[1]!=2 or order[2]!=0: return false
+	return cli_driver_warnings(turn:, ranks: ranks.as_slice(), syntax_errors: true, edit order: order.as_mut_slice())==0
+
+pub fn test_cli_file_load_detach() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,32]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: short.as_mut_slice(), path: b"a/", src: b"1", limit: 1)!=CLI_PATH_GROW: return false
+	for i in 0..<2:
+		let pair=b"a/b/"
+		let path=pair.tail(i*2).take(2)
+		if i==1:
+			load=cli_cache_start(stats.as_slice())
+		if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path:, src: b"1", limit: 1)!=CLI_SESSION_NONE: return false
+		let action=cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)
+		if action!=i*8192: return false
+	if saved[0]!=1 or saved[1]!=2 or table[1]!=0 or not names.as_slice().eq_at(0,b"a/"): return false
+	if not cli_session_cache_clear(edit table: table.as_mut_slice()): return false
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"a", src: b"2", limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: false)!=CLI_SESSION_NONE: return false
+	let again=cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"a", src: b"1", limit: 1)
+	return again==16785408 and saved[2]==4294967296 and stats[0]==1 and stats[1]==3 and stats[6]==3
+
+pub fn test_cli_artifact_loans() -> bool:
+	var owner=cli_owner_new()
+	if owner.files!=0 or owner.designs!=1 or owner.data!=2 or owner.stats!=3: return false
+	if cli_lease_reserve(files: true)!=2048 or cli_lease_clear(files: false)!=1024: return false
+	var movement=CliResult(status: 1, value: 29, progress: 0, remaining: 1023)
+	var r=cli_lease_apply(edit owner:, movement:, files: true, fresh: false, tick: 7)
+	if r.status!=1 or r.value!=1 or r.progress!=1 or r.remaining!=0 or owner.tick!=7: return false
+	r=cli_lease_apply(edit owner:, movement:, files: true, fresh: true, tick: 8)
+	if r.status!=1 or r.value!=2 or r.remaining!=0: return false
+	movement.status=2
+	r=cli_lease_apply(edit owner:, movement:, files: true, fresh: false, tick: 9)
+	if r.status!=2 or r.value!=1 or r.remaining!=CLI_SESSION_NONE: return false
+	if cli_lease_apply(edit owner:, movement:, files: false, fresh: true, tick: 10).status!=3: return false
+	movement.status=0
+	r=cli_lease_apply(edit owner:, movement:, files: false, fresh: true, tick: 11)
+	return r.status==0 and r.value==2 and r.progress==CLI_SESSION_NONE and owner.tick==11
+
+pub fn test_cli_cx_shared() -> bool:
+	let cache=cli_owner_new()
+	if cli_cx_cache_loan(cache:, data: false)!=0 or cli_cx_cache_loan(cache:, data: true)!=2: return false
+	if cli_cx_design_loan(held: b"a/.", path: b"a", advance: true)!=1: return false
+	if cli_cx_design_loan(held: b"a", path: b"a", advance: false)!=0: return false
+	if cli_cx_design_loan(held: b"a", path: b"b", advance: true)!=CLI_SESSION_NONE: return false
+	if cli_cx_design_loan(held: b"a", path: b"b", advance: false)!=CLI_SESSION_NONE: return false
+	var p=CliActivePolicy(root: 3, max_file_bytes: 10, max_total_read_bytes: 12, total_read_bytes: 5)
+	var read=cli_cx_request(current: p, supplied: 2, pinned: true, data: false, requested: 1)
+	if read.root!=2 or read.limit!=7 or not read.pending: return false
+	if cli_cx_charge(edit current: p, edit request: read, success: true, count: 8) or read.pending or p.total_read_bytes!=5: return false
+	read=cli_cx_request(current: p, supplied: 2, pinned: true, data: true, requested: 3)
+	if read.root!=3 or read.limit!=3: return false
+	if not cli_cx_charge(edit current: p, edit request: read, success: true, count: 3) or p.total_read_bytes!=8: return false
+	return not cli_cx_charge(edit current: p, edit request: read, success: true, count: 1)
+
+pub fn test_cli_cx_replace() -> bool:
+	var session=cli_compile_session_new(cache: 0, overlays: 0)
+	var store=cli_empty_storage()
+	var rows: FixedArray[CliRange,8]=fixed_new()
+	var short: FixedArray[CliRange,2]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: ends[i]=i
+	var r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb2", edit s: store, edit rows: short.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=2 or session.contract_overlays!=0 or store.rows!=0: return false
+	r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb\xff", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=3 or session.contract_overlays!=0 or store.rows!=0: return false
+	r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb2", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=0 or r.progress!=2 or r.value!=2 or session.contract_overlays!=1 or store.rows!=4: return false
+	return bytes.as_slice().eq_at(0,b"a1b2")
+
+pub fn test_cli_spill_guards() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var header: FixedArray[u64,9]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,8]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe(edit stats: stats.as_mut_slice(), edit table: header.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1")!=CLI_CACHE_BUSY: return false
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: header.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1", limit: 1)!=CLI_CACHE_BUSY: return false
+	saved[1]=8
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"1", limit: 1)!=CLI_PATH_GROW: return false
+	saved[1]=0
+	table[3]=1
+	for i in 0..<5:
+		table[1]=0
+		saved[0]=0
+		saved[1]=0
+		table[0]=0
+		if i==0: table[1]=1
+		if i==1: saved[0]=2
+		if i==2: saved[1]=9
+		if i==3: table[0]=2
+		if i==4:
+			table[0]=1
+			saved[0]=1
+		if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)!=CLI_CACHE_BUSY: return false
+		if i<4 and table[3]!=1: return false
+	return true
+
+pub fn test_cli_spill_promotion() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,16]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"x", limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)!=0: return false
+	saved[0]=1
+	for i in 0..<4: saved[4+i]=table[5+i]
+	// Another load can put the same key back into the live table.
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"", src: b"x", limit: 1)!=0: return false
+	if stats[0]!=1 or stats[1]!=1: return false
+	saved[2]=4294967296
+	if cli_spilled(saved: saved.as_slice(), names: names.as_slice(), path: b"", table: table.as_slice())!=CLI_SESSION_NONE: return false
+	saved[2]=0
+	table[2]=stats[6]
+	table[3]=1
+	table[5]=3
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: 0, clean: true)!=8192: return false
+	return saved[0]==1 and saved[4]!=3 and table[10]==3 and table[1]==0
+
+pub fn test_cli_storage_fields() -> bool:
+	let s=cli_empty_storage()
+	return s.generation==0 and s.rows==0 and s.cells==0 and s.edges==0 and s.bytes==0 and s.root==0
+
+pub fn test_cli_bulk_invalid() -> bool:
+	var session=cli_compile_session_new(cache: 0, overlays: 0)
+	var store=cli_empty_storage()
+	var rows: FixedArray[CliRange,4]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: ends[i]=i
+	for length in 0..<5:
+		if length==1: ends[0]=1
+		if length==2: ends[0]=0
+		if length==4: ends[3]=2
+		let r=cli_cx_replace(edit session:, ends: ends.as_slice().take(length), blob: b"abc", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+		if r.status!=3 or session.contract_overlays!=0: return false
+	ends[0]=1
+	ends[3]=3
+	return cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"abc", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice()).status==3
+
+pub fn test_cli_lease_limits() -> bool:
+	var owner=cli_owner_new()
+	var transfer=CliResult(status: 0, value: 1024, progress: 0, remaining: 0)
+	var r=cli_lease_apply(edit owner:, movement: transfer, files: false, fresh: false, tick: 5)
+	if r.status!=3 or r.value!=CLI_SESSION_NONE or r.remaining!=0 or r.progress!=0: return false
+	transfer.value=0
+	transfer.remaining=1024
+	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: true, tick: 5)
+	if r.status!=3 or r.value!=CLI_SESSION_NONE or r.remaining!=0 or r.progress!=0 or owner.tick!=0: return false
+	transfer.remaining=0
+	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: false, tick: 5)
+	return r.status==0 and r.value==0 and r.progress==0 and r.remaining==CLI_SESSION_NONE and owner.tick==5
+
+fn cli_test_kept_cell(s: CliCompileSession, file, types, expanded: u32) -> u32:
+	var rows: FixedArray[CliKept,2]=fixed_new()
+	rows[1]=CliKept(file:, strings: CLI_SESSION_NONE, mapped: 1, types:, expanded:, scan: CLI_SESSION_NONE)
+	return cli_session_kept_slot(s:, rows: rows.as_slice(), writable: false)
+
+pub fn test_cli_session_kept_cell() -> bool:
+	let none=CLI_SESSION_NONE
+	var s=cli_compile_session_new(cache: 0, overlays: 0)
+	var short: FixedArray[CliKept,1]=fixed_new()
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_compile_session_retained_mut(edit s:, kept: 1)!=none: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: true)!=1: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: 5, expanded: 8)!=1: return false
+	if cli_test_kept_cell(s:, file: none, types: 5, expanded: 8)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: none, expanded: 8)!=none: return false
+	return cli_test_kept_cell(s:, file: 7, types: 5, expanded: none)==none
+
+pub fn test_cli_checked_borrow() -> bool:
+	let none=CLI_SESSION_NONE
+	var c=cli_kept_capture(types: 4, expanded: 5, scan: 6)
+	if cli_borrow_checked(edit capture: c, generation: 0, checked: 0, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: none, checked: none, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 2, authored: 0, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 1, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: none, types: 7, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: none, expanded: 8): return false
+	if cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: 7, expanded: none): return false
+	if c.types!=4 or c.expanded!=5 or c.scan!=6: return false
+	if not cli_borrow_checked(edit capture: c, generation: 3, checked: 3, authored: 0, types: 7, expanded: 8): return false
+	return c.types==7 and c.expanded==8 and c.scan==6
+
+pub fn test_cli_checked_save() -> bool:
+	let none=CLI_SESSION_NONE
+	if cli_next_check(previous: 0, offered: 0)!=1 or cli_next_check(previous: 5, offered: 1)!=6: return false
+	if cli_next_check(previous: 7, offered: 7)!=8 or cli_next_check(previous: 0, offered: 9)!=10: return false
+	if cli_next_check(previous: 4294967293, offered: 0)!=4294967294: return false
+	if cli_next_check(previous: 4294967294, offered: 0)!=none or cli_next_check(previous: 0, offered: none)!=none: return false
+	var s=cli_retention_build(offered: 6, capture: 7, paths: 8)
+	var c=cli_kept_capture(types: 11, expanded: 15, scan: 19)
+	s.kept=12
+	s.keep=0
+	if cli_save_loan(edit state: s, edit capture: c, file: 22, strings: none, slot: 1, mapped: false).file!=none: return false
+	if s.kept!=12 or c.scan!=19: return false
+	s.keep=1
+	if cli_save_loan(edit state: s, edit capture: c, file: none, strings: none, slot: 1, mapped: false).file!=none: return false
+	if cli_save_checked(edit state: s, generation: 3, authored: 1, strings_present: true, mapped: true, scan_present: true).file!=none: return false
+	if s.kept!=12 or s.offered!=6 or c.scan!=19: return false
+	let a=cli_save_loan(edit state: s, edit capture: c, file: 22, strings: none, slot: 1, mapped: false)
+	if s.kept!=1 or a.scan!=19 or c.scan!=none or c.types!=11 or c.expanded!=15: return false
+	let b=cli_save_checked(edit state: s, generation: 8, authored: 0, strings_present: true, mapped: true, scan_present: true)
+	if b.mapped!=1 or b.file!=8 or b.strings!=8 or b.scan!=8 or b.types!=8 or b.expanded!=8: return false
+	let absent=cli_save_checked(edit state: s, generation: 9, authored: 0, strings_present: false, mapped: false, scan_present: false)
+	if absent.strings!=none or absent.scan!=none or absent.mapped!=0 or absent.file!=9: return false
+	var broken=a
+	broken.expanded=none
+	if cli_take_loan(edit state: s, offer: broken, file: 22, strings: none, mapped: 0, parses: true).types!=none: return false
+	broken=a
+	broken.file=none
+	if cli_take_loan(edit state: s, offer: broken, file: none, strings: none, mapped: 0, parses: true).scan!=none: return false
+	if cli_take_loan(edit state: s, offer: a, file: 22, strings: none, mapped: 2, parses: true).scan!=none: return false
+	if s.offered!=6 or s.reused!=0 or s.offered_scan!=none: return false
+	let held=cli_take_loan(edit state: s, offer: a, file: 22, strings: none, mapped: 0, parses: true)
+	if held.types!=11 or held.expanded!=15 or held.scan!=19 or s.offered_scan!=19: return false
+	return s.offered==none and s.reused==1 and s.kept==1

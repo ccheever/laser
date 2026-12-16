@@ -1,0 +1,107 @@
+pub fn test_gc_history_arg_ranks() -> bool:
+	facets fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var tiny: Arena[GcQueuedArgs]=arena_new(1)
+	var args=gc_args_new(value: 31, paused: false, limit: 3)
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var queue=gc_pending_new(5)
+	var folded=false
+	var first=GcPendingRow(tick: 1, player: 0, tag: 2, view: 0, contact: 0, payload: 4294967296)
+	if not events.push(first): return false
+	queue.count=1
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 2, at: 1, value: 2, paused: false, token: 3): return false
+	if events.len!=1 or spare.len!=0: return false
+	queue.limit=1
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 1, value: 2, paused: false, token: 2): return false
+	queue.limit=5
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 1, value: 2, paused: false, token: 0): return false
+	first.tag=4
+	events[0]=first
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 1, value: 2, paused: false, token: 3): return false
+	if args.count!=0 or queue.count!=1 or events.at(0).tag!=4: return false
+	first.tag=2
+	events[0]=first
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 3, value: 9, paused: false, token: 3): return false
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare: tiny, edit queue:, edit events:, now: 1, at: 1, value: 2, paused: true, token: 4): return false
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 1, value: 2, paused: true, token: 4): return false
+	if queue.count!=3 or events.at(0).tag!=2 or events.at(1).tag!=4 or events.at(2).tick!=3: return false
+	let admitted=events.at(1)
+	if admitted.player!=0 or admitted.view!=0 or admitted.contact!=0: return false
+	if gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: 1, edit folded:): return false
+	if not folded: return false
+	folded=false
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 1, at: 1, value: 7, paused: false, token: 3): return false
+	let plan=gc_args_preview(state: args, edit rows:, now: 1, folded: false)
+	if plan.paused or not plan.folded or plan.due!=2: return false
+	var broken=events.at(2)
+	broken.tag=0
+	events[2]=broken
+	if gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: 1, edit folded:): return false
+	if folded or args.count!=3 or args.current.value!=31 or queue.count!=4: return false
+	broken.tag=4
+	events[2]=broken
+	if not gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: 1, edit folded:): return false
+	if not folded or args.current.value!=7 or args.setup.value!=31 or queue.count!=1 or events.at(0).tick!=3 or events.at(0).tag!=4: return false
+	if not gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: 3, edit folded:): return false
+	if queue.count!=0 or args.current.value!=9: return false
+	var other=gc_args_new(value: 1, paused: false, limit: 1)
+	return not gc_history_arg_insert(edit args: other, edit rows: tiny, edit spare:, edit queue:, edit events:, now: 0, at: 0, value: 2, paused: false, token: 3)
+
+pub fn test_gc_history_arg_preview() -> bool:
+	facets fuel
+	var times: FixedArray[u64, 3]=fixed_new()
+	times[1]=1
+	times[2]=1
+	let mask=b"\x01\x01\x00"
+	let early=gc_history_preview(now: 0, initial: false, folded: false, ticks: times.as_slice(), flags: mask)
+	if not early.paused or not early.folded: return false
+	let now=gc_history_preview(now: 1, initial: false, folded: false, ticks: times.as_slice(), flags: mask)
+	if now.paused or not now.folded: return false
+	let carry=gc_history_preview(now: 2, initial: false, folded: true, ticks: times.as_slice(), flags: b"\x00\x00\x00")
+	return carry.folded and not carry.paused
+
+pub fn test_gc_history_mixed_suffix() -> bool:
+	facets fuel
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var queue=gc_pending_new(3)
+	if not events.push(GcPendingRow(tick: 4, player: 0, tag: 2, view: 0, contact: 0, payload: 1)): return false
+	if not events.push(GcPendingRow(tick: 7, player: 0, tag: 3, view: 0, contact: 0, payload: 2)): return false
+	queue.count=2
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var args=gc_args_new(value: 3, paused: false, limit: 1)
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 0, at: 1, value: 8, paused: false, token: 3): return false
+	if events.at(0).tick!=1 or events.at(1).tick!=4 or events.at(2).tick!=7: return false
+	return queue.count==3 and events.at(0).tag==4 and events.at(1).tag==2 and events.at(2).tag==3
+
+pub fn test_gc_history_pending_held() -> bool:
+	facets fuel
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	var held=gc_pending_new(1)
+	var queue=gc_pending_new(0)
+	let row=GcPendingRow(tick: 0, player: 3, tag: 7, view: 5, contact: 9, payload: 4294967296)
+	if not moves.push(row): return false
+	held.count=1
+	if gc_pending_push(edit queue:, edit rows: events, edit held:, edit moves:, row:)!=GD_NONE: return false
+	if held.count!=1 or queue.count!=0 or moves.at(0).payload!=row.payload: return false
+	queue.limit=1
+	if gc_pending_push(edit queue:, edit rows: events, edit held:, edit moves:, row:)!=0: return false
+	return held.count==0 and queue.count==1 and events.at(0).contact==9
+
+pub fn test_gc_history_scalar_bounds() -> bool:
+	facets fuel
+	var text: FixedArray[u8, 64]=fixed_new()
+	let word=b"\x00\x00\x00\x00\x00\x00\x00\x80"
+	let double=gc_history_decode(tag: 5, raw: word)
+	if double.code!=0 or double.ty!=9223372036854775808: return false
+	if gc_history_reason(tag: 5, raw: word, edit dst: text.as_mut_slice())!=0: return false
+	if gc_history_reason(tag: 5, raw: b"bad", edit dst: text.as_mut_slice())!=41: return false
+	if gc_history_encode(tag: 6, bits: 0, edit dst: text.as_mut_slice())!=GD_NONE: return false
+	var fields: FixedArray[u64, 4]=fixed_new()
+	fields[0]=2
+	let saved=gc_rebuild_new(body: 0, limit: 1)
+	if gc_history_check_reads(col: saved, descriptors: fields.as_slice())!=0: return false
+	let derived=gc_rebuild_new(body: 2, limit: 1)
+	return gc_history_check_reads(col: derived, descriptors: fields.as_slice())==5

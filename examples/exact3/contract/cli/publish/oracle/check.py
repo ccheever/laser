@@ -36,6 +36,8 @@ def run(rung,name,args,cwd=work,negative=False):
     results['rungs'][str(rung)].append(item)
     if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',s):
         item.update(approved=int(m[1]),total=int(m[2]),residual=int(m[3]))
+    if m:=re.search(r'LEAN (\d+)/(\d+)',s):
+        item.update(approved=int(m[1]),total=int(m[2]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
         item.update(passed=int(m[1]),tests=int(m[2]))
     ok=p.returncode==0
@@ -243,6 +245,10 @@ if __name__=='__main__':
         assert results['rustc_version'].split()[1]==version
         harvest()
         build()
+        from seams import build as build_seams
+        build_seams(root,work,laser,run,results)
+        from store import build as build_store
+        build_store(root,work,laser,run,results)
         sweep()
         from generated import generated
         from bypass import bypass

@@ -6,16 +6,17 @@ import run_tree as tree
 
 def measure():
     owned={}
-    files=Path("SOURCES").read_text().split()
+    files=tree.production()
     codecs=sorted(str(p) for p in Path("oracle/adapter").glob("*.lsrk"))
     for name in files+codecs:
-        for fn in re.findall(r"^(?:pub )?fn (\w+)\(",Path(name).read_text(),re.M):
+        for fn in re.findall(r"^(?:pub )?fn (\w+)\(",tree.implementation_file(tree.here/name),re.M):
             assert fn not in owned
             owned[fn]=name
     hits=set()
     for suite in ["replay","limits"]:
         work=tree.out/("reach-"+suite)
         work.mkdir(exist_ok=True)
+        tree.stage(work)
         src=(tree.out/(suite+".lsrk")).read_text()
         assert src.startswith(tree.implementation())
         cases=re.findall(r"^pub fn (test_la_\w+)\(\) -> (bool|u32):",src,re.M)
@@ -44,7 +45,7 @@ int main(void) {{
 """
         (work/"observed.c").write_text("#include <stdio.h>\n"+c+main)
         tree.run("clang","-std=c11","-O0","-fno-strict-aliasing","-ffp-contract=off","-fno-fast-math",
-                 "observed.c","-lm","-o","observed",cwd=work)
+                 "observed.c",*(Path(f).stem+".c" for f in tree.siblings()),"-lm","-o","observed",cwd=work)
         hits.update(tree.run("./observed",cwd=work).splitlines())
         assert hits<=owned.keys()
     rows=["source\tfunction\treplay_entered"]

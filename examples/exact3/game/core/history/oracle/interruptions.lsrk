@@ -33,6 +33,7 @@ fn gc_history_interrupt_trace(which: u32, start, now, next: u64, cause: u32) -> 
 			let h=gc_history_next_release(edit pins:, edit job: old)
 			if h.generation==0 or gc_history_released(edit pins:, edit job: old, h:, ok: false): return false
 			job.old=old
+		if which==3 and not gc_history_tally_interrupt(): return false
 		if gc_history_restore_done(edit s:, edit job:, ok: false, fault:): return false
 	let why=gc_history_whole(store: s.store_fault!=0, changing: s.poison!=0)
 	if why==0 or gc_history_valid(s) or s.state.clock.tick!=now: return false
@@ -56,6 +57,18 @@ fn gc_history_retire_trace(level: u32, start, now: u64, count, order: u32) -> bo
 	s.state=saved
 	let cp=gc_sim_checkpoint(edit pins:, s:)
 	if not cp.live or gc_checkpoint_tick(cp).value!=start: return false
+	var values: Arena[GcQueuedArgs]=arena_new(0)
+	var saved_values: Arena[GcQueuedArgs]=arena_new(0)
+	var staged: Arena[GcQueuedArgs]=arena_new(0)
+	var args=gc_args_new(value: 1, paused: false, limit: 2)
+	var held=gc_args_new(value: 0, paused: false, limit: 2)
+	if not gc_args_copy(source: args, edit rows: values, edit target: held, edit spare: saved_values): return false
+	if gc_args_insert(edit state: args, edit rows: values, now: start, tick: start, value: 2, paused: false)!=0: return false
+	if not gc_args_admit(edit state: args, edit rows: values, now: start, due: 1): return false
+	if gc_args_insert(edit state: args, edit rows: values, now: start+1, tick: start+1, value: 9, paused: false)!=0: return false
+	var restored=gc_args_new(value: 0, paused: false, limit: 2)
+	if not gc_args_copy(source: held, edit rows: saved_values, edit target: restored, edit spare: staged): return false
+	var armed=true
 	let progress=gc_sim_step(edit s:, n: 1)
 	if progress.completed!=1: return false
 	var prior=gc_history_retire(saved)
@@ -66,6 +79,8 @@ fn gc_history_retire_trace(level: u32, start, now: u64, count, order: u32) -> bo
 	s.state=outgoing
 	var job=gc_history_idle()
 	if gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)!=0: return false
+	let live=restored
+	if live.current.value!=1 or live.count!=0 or live.setup.value!=1: return false
 	var old=job.old
 	var n: u32=0
 	var seen: u32=0
@@ -73,13 +88,46 @@ fn gc_history_retire_trace(level: u32, start, now: u64, count, order: u32) -> bo
 		let h=gc_history_next_release(edit pins:, edit job: old)
 		if h.generation==0: break
 		if s.state.clock.tick!=now or s.state.args.slot!=saved.args.slot: return false
-		var dial: u32=2
-		if h.slot==outgoing.queued.slot: dial=9
+		var dial=args.current
+		if h.slot==outgoing.queued.slot:
+			if not gc_args_at(state: args, edit rows: values, index: 0, edit result: dial): return false
 		else if h.slot!=outgoing.args.slot: return false
 		n+=1
-		seen=seen*10+dial
-		let ok=dial!=level
+		seen=seen*10+as_u32(dial.value)
+		let ok=not armed or dial.value!=as_u64(level)
+		if not ok: armed=false
 		if gc_history_released(edit pins:, edit job: old, h:, ok:)!=ok: return false
+	if armed: return false
+
 	job.old=old
 	if gc_history_restore_done(edit s:, edit job:, ok: true, fault: 0): return false
 	return n==count and seen==order and old.quarantined and s.quarantined and s.poison==3
+
+fn gc_history_tally_trace(before, value, kept, opened: u64) -> bool:
+	facets fuel
+	var live: Arena[GcCapability]=arena_new(0)
+	var saved: Arena[GcCapabilityState]=arena_new(0)
+	if gc_history_cap_make(edit rows: live, bodies: b"\x05\x06\x02")!=3: return false
+	if not gc_capability_write(edit rows: live, slot: 1, word: before): return false
+	for i in 0..<live.len:
+		if not saved.push(gc_capability_checkpoint(live.at(i))): return false
+	if not gc_capability_write(edit rows: live, slot: 0, word: 99): return false
+	if not gc_capability_write(edit rows: live, slot: 1, word: value): return false
+	if not gc_capability_write(edit rows: live, slot: 2, word: 44): return false
+	if gc_history_restore_caps(edit rows: live, edit saved:, interrupt: true)!=2: return false
+	if live.at(0).value!=0 or live.at(1).value!=kept or live.at(2).value!=44: return false
+	var other: Arena[GcCapability]=arena_new(0)
+	if gc_history_restore_caps(edit rows: other, edit saved:, interrupt: false)!=0: return false
+	if gc_history_cap_make(edit rows: other, bodies: b"\x05\x06\x02")!=3: return false
+	if gc_history_restore_caps(edit rows: other, edit saved:, interrupt: false)!=1: return false
+	if other.at(1).value!=opened or other.at(2).value!=2: return false
+	saved[0]=saved.at(1)
+	return gc_history_restore_caps(edit rows: other, edit saved:, interrupt: false)==0 and other.at(0).value==0
+
+fn gc_history_tally_interrupt() -> bool:
+	facets fuel
+	var live: Arena[GcCapability]=arena_new(0)
+	var saved: Arena[GcCapabilityState]=arena_new(0)
+	if gc_capability_make(edit rows: live, body: 6)!=0: return false
+	if not saved.push(gc_capability_checkpoint(live.at(0))): return false
+	return gc_history_restore_caps(edit rows: live, edit saved:, interrupt: true)==2

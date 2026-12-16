@@ -1,6 +1,5 @@
 Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: unused import: `self`
  --> web/src/commands.rs:3:32
   |
@@ -30,32 +29,32 @@ warning: constant `CONTROL` is never used
    |                  ^^^^^^^
 
 warning: function `runtime` is never used
-   --> web/src/focus.rs:115:15
+   --> web/src/focus.rs:124:15
     |
-115 | pub(crate) fn runtime(
+124 | pub(crate) fn runtime(
     |               ^^^^^^^
 
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
 warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 1 suggestion)
 warning: `exact-static-web` (lib test) generated 5 warnings (5 duplicates)
-    Finished `test` profile [unoptimized] target(s) in 5m 35s
-     Running unittests src/lib.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
+    Finished `test` profile [unoptimized] target(s) in 4m 38s
+     Running unittests src/lib.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1a4ea782bed2ef65/out/exact_static_web-1a4ea782bed2ef65)
 
 running 572 tests
-concat size=32 visits=64 elapsed_ms=0.19554200000000055
-concat size=256 visits=512 elapsed_ms=0.9421250000000043
-concat size=256 visits=1024 elapsed_ms=0.09695899999999824
+concat size=32 visits=64 elapsed_ms=0.6745410000000014
+concat size=256 visits=512 elapsed_ms=1.950958
+concat size=256 visits=1024 elapsed_ms=0.10687500000000227
 seed refused: concat work 1024 exceeds 512
 
-test result: ok. 455 passed; 0 failed; 117 ignored; 0 measured; 0 filtered out; finished in 88.95s
+test result: ok. 455 passed; 0 failed; 117 ignored; 0 measured; 0 filtered out; finished in 75.64s
 
-     Running tests/account_admission.rs ($TMPDIR/linked-build/debug/build/exact-static-web/2c1d32e5b5bea10d/out/account_admission-2c1d32e5b5bea10d)
+     Running tests/account_admission.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6b4f1c94096985c3/out/account_admission-6b4f1c94096985c3)
 
 running 12 tests
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.29s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
 
-     Running tests/authored_data.rs ($TMPDIR/linked-build/debug/build/exact-static-web/dcbc325e9289ee88/out/authored_data-dcbc325e9289ee88)
+     Running tests/authored_data.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c1a62474cbf94b74/out/authored_data-c1a62474cbf94b74)
 
 running 15 tests
 test snapshot_constant_data_preserves_delivery ... FAILED
@@ -64,7 +63,7 @@ failures:
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (1021710471) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (1046977371) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
@@ -74,33 +73,32 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.00s
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.52s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
-     Running tests/back_hint.rs ($TMPDIR/linked-build/debug/build/exact-static-web/4bbb4ff28ca1698c/out/back_hint-4bbb4ff28ca1698c)
+     Running tests/back_hint.rs ($TMPDIR/linked-build/debug/build/exact-static-web/534b830910b0f52d/out/back_hint-534b830910b0f52d)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
 
-     Running tests/baked_arrangement.rs ($TMPDIR/linked-build/debug/build/exact-static-web/3d4d98c1393e3ae7/out/baked_arrangement-3d4d98c1393e3ae7)
+     Running tests/baked_arrangement.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d2fc3c8c5e9c4c59/out/baked_arrangement-d2fc3c8c5e9c4c59)
 
 running 2 tests
 
-test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/bar.rs ($TMPDIR/linked-build/debug/build/exact-static-web/290d8deea45dffb0/out/bar-290d8deea45dffb0)
+     Running tests/bar.rs ($TMPDIR/linked-build/debug/build/exact-static-web/4a60786c9a0ec03c/out/bar-4a60786c9a0ec03c)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
 
-     Running tests/browser_fixture.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9f48201d759ab79f/out/browser_fixture-9f48201d759ab79f)
+     Running tests/browser_fixture.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9b73ebccfbd8021c/out/browser_fixture-9b73ebccfbd8021c)
 
 running 11 tests
 test counter_closure_ratchet ... FAILED
 test seeded_active_browser_steps ... FAILED
-test seeded_text_geometry has been running for over 60 seconds
 test seeded_text_geometry ... FAILED
 
 failures:
@@ -108,49 +106,54 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (1021725869) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (1046992362) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (1021726171) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (1046992430) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.4.2 (744846f84)
 
 running 1 test
-SITE_URL=http://127.0.0.1:61150
+SITE_URL=http://127.0.0.1:52300
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.62s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.17s
 
 
 web/tests/browser.test.mjs:
 error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
-(fail) (unnamed) [1613.40ms]
+(fail) (unnamed) [1126.35ms]
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [1.88s]
+Ran 1 test across 1 file. [1218.00ms]
 
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (1021726679) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (1046992586) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
+running 1 test
+SITE_URL=http://127.0.0.1:52485
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.09s
+
+
 web/tests/browser.test.mjs:
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-killed 1 dangling process
-(fail) (unnamed) [60002.92ms]
-  ^ a beforeEach/afterEach hook timed out for this test.
+    Finished `test` profile [unoptimized] target(s) in 36.76s
+error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
+(fail) (unnamed) [39484.10ms]
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.16s]
+ 1 expect() calls
+Ran 1 test across 1 file. [39.58s]
 
   left: false
  right: true
@@ -161,39 +164,41 @@ failures:
     seeded_active_browser_steps
     seeded_text_geometry
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.95s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 39.75s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
-     Running tests/caltrain-home.rs ($TMPDIR/linked-build/debug/build/exact-static-web/983b96c467c9585a/out/caltrain_home-983b96c467c9585a)
+     Running tests/caltrain-home.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c4fa300c1eb0ec83/out/caltrain_home-c4fa300c1eb0ec83)
 
 running 52 tests
-   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpoNpAH2/drawing-route-app/drawer)
-    Finished `release` profile [optimized] target(s) in 0.51s
+    Blocking waiting for file lock on package cache
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpJkCnIa/drawing-route-app/drawer)
+    Finished `release` profile [optimized] target(s) in 1.69s
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpIdC7B5/stale-layout-app/drawer)
-    Finished `release` profile [optimized] target(s) in 1.04s
-   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpIdC7B5/stale-layout-app/drawer)
-   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmplXdKG5/fixed-memory-app/drawer)
-    Finished `release` profile [optimized] target(s) in 0.29s
-    Finished `release` profile [optimized] target(s) in 0.34s
+    Blocking waiting for file lock on package cache
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmp6Wf1lI/fixed-memory-app/drawer)
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpI26Q1a/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.32s
+    Finished `release` profile [optimized] target(s) in 1.56s
+    Blocking waiting for file lock on package cache
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpI26Q1a/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.40s
 
-test result: ok. 35 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 9.04s
+test result: ok. 35 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 10.39s
 
-     Running tests/clock.rs ($TMPDIR/linked-build/debug/build/exact-static-web/0b7d19113fb94d7c/out/clock-0b7d19113fb94d7c)
+     Running tests/clock.rs ($TMPDIR/linked-build/debug/build/exact-static-web/240f0ef7d1b96131/out/clock-240f0ef7d1b96131)
 
 running 10 tests
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
 
-     Running tests/cold-entries.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1b7c37d78654283c/out/cold_entries-1b7c37d78654283c)
+     Running tests/cold-entries.rs ($TMPDIR/linked-build/debug/build/exact-static-web/45fae03c940347ce/out/cold_entries-45fae03c940347ce)
 
 running 3 tests
 error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
 
 Bun v1.4.2 (macOS arm64)
 test cold_entry_browser_subset ... FAILED
-test cold_entries_match_full_publications_in_chromium has been running for over 60 seconds
 error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
 
 Bun v1.4.2 (macOS arm64)
@@ -204,14 +209,14 @@ failures:
 ---- cold_entry_browser_subset stdout ----
 
 
-thread 'cold_entry_browser_subset' (1021817704) panicked at web/tests/cold-entries.rs:185:5:
+thread 'cold_entry_browser_subset' (1047062151) panicked at web/tests/cold-entries.rs:185:5:
 Cold-entry browser check failed (exit status: 1)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
 
-thread 'cold_entries_match_full_publications_in_chromium' (1021817703) panicked at web/tests/cold-entries.rs:185:5:
+thread 'cold_entries_match_full_publications_in_chromium' (1047062150) panicked at web/tests/cold-entries.rs:185:5:
 Cold-entry browser check failed (exit status: 1)
 
 
@@ -219,46 +224,46 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 97.53s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 52.24s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
-     Running tests/collection.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9451b33048cafa3a/out/collection-9451b33048cafa3a)
+     Running tests/collection.rs ($TMPDIR/linked-build/debug/build/exact-static-web/4a1a86f89fa1e3da/out/collection-4a1a86f89fa1e3da)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-     Running tests/commit-window-drawing.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a2288b5ec5dc6671/out/commit_window_drawing-a2288b5ec5dc6671)
+     Running tests/commit-window-drawing.rs ($TMPDIR/linked-build/debug/build/exact-static-web/17406141ab0f0f8d/out/commit_window_drawing-17406141ab0f0f8d)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.68s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-     Running tests/control_differential.rs ($TMPDIR/linked-build/debug/build/exact-static-web/badfe4b7421b4b8d/out/control_differential-badfe4b7421b4b8d)
+     Running tests/control_differential.rs ($TMPDIR/linked-build/debug/build/exact-static-web/57ca269f2de4ebf1/out/control_differential-57ca269f2de4ebf1)
 
 running 1 test
 
-test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/control_slice.rs ($TMPDIR/linked-build/debug/build/exact-static-web/5c9455dda093ec8d/out/control_slice-5c9455dda093ec8d)
+     Running tests/control_slice.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d14ce1ab557beed4/out/control_slice-d14ce1ab557beed4)
 
 running 24 tests
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.11s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.52s
 
-     Running tests/declarative_routing_1209.rs ($TMPDIR/linked-build/debug/build/exact-static-web/be9466f1ca94d62f/out/declarative_routing_1209-be9466f1ca94d62f)
+     Running tests/declarative_routing_1209.rs ($TMPDIR/linked-build/debug/build/exact-static-web/2e6597b17b2c9f2c/out/declarative_routing_1209-2e6597b17b2c9f2c)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
-     Running tests/delivery.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8dd0b9b25f9d7255/out/delivery-8dd0b9b25f9d7255)
+     Running tests/delivery.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d65a0e2a0b8fbda5/out/delivery-d65a0e2a0b8fbda5)
 
 running 6 tests
 
-test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 35.43s
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 22.50s
 
-     Running tests/delivery-cold-scroll.rs ($TMPDIR/linked-build/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)
+     Running tests/delivery-cold-scroll.rs ($TMPDIR/linked-build/debug/build/exact-static-web/03a298ea592daea9/out/delivery_cold_scroll-03a298ea592daea9)
 
 running 1 test
 test cold_scroll_publications ... FAILED
@@ -267,7 +272,7 @@ failures:
 
 ---- cold_scroll_publications stdout ----
 
-thread 'cold_scroll_publications' (1021990133) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+thread 'cold_scroll_publications' (1047189149) panicked at web/tests/delivery-cold-scroll.rs:28:5:
 assertion `left == right` failed
   left: 0
  right: 1
@@ -277,16 +282,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     cold_scroll_publications
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
 error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`
-     Running tests/dialog_commands.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a6063b197677c698/out/dialog_commands-a6063b197677c698)
+     Running tests/dialog_commands.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e092bb3abcf29484/out/dialog_commands-e092bb3abcf29484)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
-     Running tests/dimensions.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e88d3bf5e4ff7d9b/out/dimensions-e88d3bf5e4ff7d9b)
+     Running tests/dimensions.rs ($TMPDIR/linked-build/debug/build/exact-static-web/90bb6150c147efcd/out/dimensions-90bb6150c147efcd)
 
 running 20 tests
 
@@ -304,7 +309,7 @@ DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited
 DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
 DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 34.20s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 49.00s
 
 test plain_lengths_match_the_complete_prior_publications ... FAILED
 test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
@@ -314,7 +319,7 @@ failures:
 
 ---- plain_lengths_match_the_complete_prior_publications stdout ----
 
-thread 'plain_lengths_match_the_complete_prior_publications' (1022027860) panicked at web/tests/dimensions.rs:907:5:
+thread 'plain_lengths_match_the_complete_prior_publications' (1047236056) panicked at web/tests/dimensions.rs:907:5:
 assertion `left == right` failed: plain-length publication paths and SHA-256 digests
   left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
  right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
@@ -322,7 +327,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
 
-thread 'regressions::unwritten_child_lengths_keep_their_publications' (1022028914) panicked at web/tests/dimensions/regressions.rs:27:5:
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (1047238131) panicked at web/tests/dimensions/regressions.rs:27:5:
 assertion `left == right` failed: complete child-length publications
   left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
  right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
@@ -332,10 +337,10 @@ failures:
     plain_lengths_match_the_complete_prior_publications
     regressions::unwritten_child_lengths_keep_their_publications
 
-test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 117.65s
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 126.67s
 
 error: test failed, to rerun pass `-p exact-static-web --test dimensions`
-     Running tests/draft.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
+     Running tests/draft.rs ($TMPDIR/linked-build/debug/build/exact-static-web/381a15cc018cc97d/out/draft-381a15cc018cc97d)
 
 running 3 tests
 test draft_is_emitted_before_publication ... FAILED
@@ -344,17 +349,17 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (1022101354) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (1047302915) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
 
 
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
-     Running tests/duo_lab_publication.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d4d56132ad0c06e9/out/duo_lab_publication-d4d56132ad0c06e9)
+     Running tests/duo_lab_publication.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ad93644366638c85/out/duo_lab_publication-ad93644366638c85)
 
 running 9 tests
 test a_literal_popover_fits_its_byte_ceiling ... FAILED
@@ -363,7 +368,7 @@ failures:
 
 ---- a_literal_popover_fits_its_byte_ceiling stdout ----
 
-thread 'a_literal_popover_fits_its_byte_ceiling' (1022115154) panicked at web/tests/duo_lab_publication.rs:329:9:
+thread 'a_literal_popover_fits_its_byte_ceiling' (1047304996) panicked at web/tests/duo_lab_publication.rs:329:9:
 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -371,16 +376,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_literal_popover_fits_its_byte_ceiling
 
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
 error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
-     Running tests/dynamic_controls.rs ($TMPDIR/linked-build/debug/build/exact-static-web/b41032677d33c6de/out/dynamic_controls-b41032677d33c6de)
+     Running tests/dynamic_controls.rs ($TMPDIR/linked-build/debug/build/exact-static-web/92365df875dbe759/out/dynamic_controls-92365df875dbe759)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/events.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
+     Running tests/events.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d9fb3bbaf826816a/out/events-d9fb3bbaf826816a)
 
 running 29 tests
 Test loopback addresses: 0 findings across 305 source files.
@@ -390,7 +395,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (1022130666) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1047319644) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -486,10 +491,10 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 66.44s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 24.09s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
-     Running tests/feed.rs ($TMPDIR/linked-build/debug/build/exact-static-web/83aac24156012f3d/out/feed-83aac24156012f3d)
+     Running tests/feed.rs ($TMPDIR/linked-build/debug/build/exact-static-web/af5d7ef7f66b929a/out/feed-af5d7ef7f66b929a)
 
 running 12 tests
 test feed_closure_and_handwritten_bytes ... FAILED
@@ -503,7 +508,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (1022148686) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (1047333568) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -515,7 +520,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (1022149249) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (1047333911) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 
 
@@ -523,16 +528,16 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.87s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.81s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`
-     Running tests/finite_values.rs ($TMPDIR/linked-build/debug/build/exact-static-web/51b94066f9048818/out/finite_values-51b94066f9048818)
+     Running tests/finite_values.rs ($TMPDIR/linked-build/debug/build/exact-static-web/b48cd3aaa5656a4b/out/finite_values-b48cd3aaa5656a4b)
 
 running 1 test
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/form.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8e78697d38cac7e4/out/form-8e78697d38cac7e4)
+     Running tests/form.rs ($TMPDIR/linked-build/debug/build/exact-static-web/889bb0d317580771/out/form-889bb0d317580771)
 
 running 8 tests
 test standalone_form_and_static_items_keep_their_script_bounds ... FAILED
@@ -541,7 +546,7 @@ failures:
 
 ---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
 
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (1022158489) panicked at web/tests/form.rs:364:5:
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (1047338202) panicked at web/tests/form.rs:364:5:
 standalone form ships 9664 bytes, above 8,909
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -549,40 +554,40 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_form_and_static_items_keep_their_script_bounds
 
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.42s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.97s
 
 error: test failed, to rerun pass `-p exact-static-web --test form`
-     Running tests/grouped_list.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e59df0cd7c213852/out/grouped_list-e59df0cd7c213852)
+     Running tests/grouped_list.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d4f0b178ef9529d4/out/grouped_list-d4f0b178ef9529d4)
 
 running 6 tests
 
-test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.45s
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.23s
 
-     Running tests/headings.rs ($TMPDIR/linked-build/debug/build/exact-static-web/77f19a33e866b922/out/headings-77f19a33e866b922)
+     Running tests/headings.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8fcdd87867e55407/out/headings-8fcdd87867e55407)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
-     Running tests/height_drag.rs ($TMPDIR/linked-build/debug/build/exact-static-web/fc9acba2c5fda052/out/height_drag-fc9acba2c5fda052)
+     Running tests/height_drag.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1b41cef99ce2c48d/out/height_drag-1b41cef99ce2c48d)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
-     Running tests/inherited_dials.rs ($TMPDIR/linked-build/debug/build/exact-static-web/0cc517b692048aa9/out/inherited_dials-0cc517b692048aa9)
+     Running tests/inherited_dials.rs ($TMPDIR/linked-build/debug/build/exact-static-web/03441ddca1ce1925/out/inherited_dials-03441ddca1ce1925)
 
 running 2 tests
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/keyed-stack.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8e74a0967b0dd58e/out/keyed_stack-8e74a0967b0dd58e)
+     Running tests/keyed-stack.rs ($TMPDIR/linked-build/debug/build/exact-static-web/75c43d1431827ebf/out/keyed_stack-75c43d1431827ebf)
 
 running 1 test
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/list_decl.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9538ba3ba18f93cc/out/list_decl-9538ba3ba18f93cc)
+     Running tests/list_decl.rs ($TMPDIR/linked-build/debug/build/exact-static-web/555d459e766a6f42/out/list_decl-555d459e766a6f42)
 
 running 11 tests
 test control_publication_matches_main_bytes ... FAILED
@@ -593,7 +598,7 @@ failures:
 
 ---- control_publication_matches_main_bytes stdout ----
 
-thread 'control_publication_matches_main_bytes' (1022194616) panicked at web/tests/list_decl.rs:521:5:
+thread 'control_publication_matches_main_bytes' (1047359720) panicked at web/tests/list_decl.rs:521:5:
 assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
   left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
  right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
@@ -601,12 +606,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
 
-thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1022194745) panicked at web/tests/list_decl.rs:112:73:
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1047359776) panicked at web/tests/list_decl.rs:112:73:
 called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
 
 ---- static_long_list_emits_declarations_and_zero_script stdout ----
 
-thread 'static_long_list_emits_declarations_and_zero_script' (1022195054) panicked at web/tests/list_decl.rs:159:5:
+thread 'static_long_list_emits_declarations_and_zero_script' (1047360033) panicked at web/tests/list_decl.rs:159:5:
 assertion `left == right` failed
   left: 1
  right: 250
@@ -617,10 +622,10 @@ failures:
     long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
     static_long_list_emits_declarations_and_zero_script
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.47s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.43s
 
 error: test failed, to rerun pass `-p exact-static-web --test list_decl`
-     Running tests/llp1184_regressions.rs ($TMPDIR/linked-build/debug/build/exact-static-web/212eee9526dcc05e/out/llp1184_regressions-212eee9526dcc05e)
+     Running tests/llp1184_regressions.rs ($TMPDIR/linked-build/debug/build/exact-static-web/68b32cd125f77fc4/out/llp1184_regressions-68b32cd125f77fc4)
 
 running 16 tests
 test r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors ... FAILED
@@ -629,7 +634,7 @@ failures:
 
 ---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
 
-thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (1022201422) panicked at web/tests/llp1184_regressions.rs:25:5:
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (1047364963) panicked at web/tests/llp1184_regressions.rs:25:5:
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                         ^
 error: Expected ";" but found "{"
@@ -658,56 +663,73 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
 
-test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
 
 error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
-     Running tests/llp1184_web_p1.rs ($TMPDIR/linked-build/debug/build/exact-static-web/b0d1fd1fb0f22d67/out/llp1184_web_p1-b0d1fd1fb0f22d67)
+     Running tests/llp1184_web_p1.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ea9e7345a849aa00/out/llp1184_web_p1-ea9e7345a849aa00)
 
 running 7 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
 
-     Running tests/llp1184_web_p2.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d3b030dd4919253c/out/llp1184_web_p2-d3b030dd4919253c)
+     Running tests/llp1184_web_p2.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e0b6e8205a42cd92/out/llp1184_web_p2-e0b6e8205a42cd92)
 
 running 9 tests
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
 
-     Running tests/mechanism_matrix.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3)
+     Running tests/mechanism_matrix.rs ($TMPDIR/linked-build/debug/build/exact-static-web/0106c21e2a62bfe9/out/mechanism_matrix-0106c21e2a62bfe9)
 
 running 10 tests
 test every_mechanism_and_pair_publishes has been running for over 60 seconds
+test every_mechanism_and_pair_publishes ... FAILED
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 231.90s
+failures:
 
-     Running tests/modal_derive.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d63216f303712cf5/out/modal_derive-d63216f303712cf5)
+---- every_mechanism_and_pair_publishes stdout ----
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=181755
+
+thread 'every_mechanism_and_pair_publishes' (1047387917) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: native-readonly+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 221, end: 226, line: 11, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:13)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 181.76s
+
+error: test failed, to rerun pass `-p exact-static-web --test mechanism_matrix`
+     Running tests/modal_derive.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9b93996ad9f140f8/out/modal_derive-9b93996ad9f140f8)
 
 running 2 tests
 
 test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests/mode_pins.rs ($TMPDIR/linked-build/debug/build/exact-static-web/462b3338d665b251/out/mode_pins-462b3338d665b251)
+     Running tests/mode_pins.rs ($TMPDIR/linked-build/debug/build/exact-static-web/4cf7c44e4864020b/out/mode_pins-4cf7c44e4864020b)
 
 running 41 tests
 test inherited_rows_awaiting_live_pin_projection_are_named ... FAILED
 test changing_modes_refuse_incompatible_binding_shapes_by_name ... FAILED
 test mode_delivery_is_selected_by_computed_pins_across_region_arms ... FAILED
 test seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check ... FAILED
-test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
 test repairs::total_pin_publications ... FAILED
+test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
 test window::window_mode_script_bytes ... FAILED
 
 failures:
 
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
-thread 'inherited_rows_awaiting_live_pin_projection_are_named' (1022401642) panicked at web/tests/mode_pins.rs:1190:69:
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (1047606520) panicked at web/tests/mode_pins.rs:1190:69:
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
 
-thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1022401597) panicked at web/tests/mode_pins.rs:749:5:
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1047606519) panicked at web/tests/mode_pins.rs:749:5:
 0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
@@ -721,7 +743,7 @@ thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1022401597) 
 
 ---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
-thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (1022401655) panicked at web/tests/mode_pins.rs:1000:5:
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (1047606551) panicked at web/tests/mode_pins.rs:1000:5:
 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
 selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
@@ -730,21 +752,21 @@ selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29
 
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
 
-thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (1022401913) panicked at web/tests/mode_pins.rs:111:40:
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (1047606937) panicked at web/tests/mode_pins.rs:111:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
-
----- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
-
-thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (1022401917) panicked at web/tests/mode_pins.rs:90:40:
-called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
 
 ---- repairs::total_pin_publications stdout ----
 
-thread 'repairs::total_pin_publications' (1022401824) panicked at web/tests/mode-pins/repairs.rs:108:5:
+thread 'repairs::total_pin_publications' (1047606753) panicked at web/tests/mode-pins/repairs.rs:108:5:
 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
 total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
 total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
 total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
+
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (1047606992) panicked at web/tests/mode_pins.rs:90:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
 
 ---- window::window_mode_script_bytes stdout ----
 seeded literal script refused 570 more Brotli bytes
@@ -761,7 +783,7 @@ window document fixture=changing-pin development=false brotli=[2426, 2939] delta
 window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
 window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
 
-thread 'window::window_mode_script_bytes' (1022401934) panicked at web/tests/mode-pins/window.rs:120:5:
+thread 'window::window_mode_script_bytes' (1047607039) panicked at web/tests/mode-pins/window.rs:120:5:
 window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
 
 
@@ -774,40 +796,40 @@ failures:
     static_mode_pins_fold_to_the_engines_css_without_release_script
     window::window_mode_script_bytes
 
-test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 4.19s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 2.32s
 
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
-     Running tests/multi_window_1212.rs ($TMPDIR/linked-build/debug/build/exact-static-web/deadb568898cf6ae/out/multi_window_1212-deadb568898cf6ae)
+     Running tests/multi_window_1212.rs ($TMPDIR/linked-build/debug/build/exact-static-web/db5cd36884297e12/out/multi_window_1212-db5cd36884297e12)
 
 running 7 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
 
-     Running tests/native_control_repairs.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ce4e4c77bf225418/out/native_control_repairs-ce4e4c77bf225418)
+     Running tests/native_control_repairs.rs ($TMPDIR/linked-build/debug/build/exact-static-web/b67800445d133692/out/native_control_repairs-b67800445d133692)
 
 running 17 tests
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.29s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.06s
 
-     Running tests/native_controls.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8086d0652bac54ee/out/native_controls-8086d0652bac54ee)
+     Running tests/native_controls.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9f167e80d26b8bec/out/native_controls-9f167e80d26b8bec)
 
 running 49 tests
 
-test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.72s
 
-     Running tests/no_evaluation.rs ($TMPDIR/linked-build/debug/build/exact-static-web/72c3daddca9b62f5/out/no_evaluation-72c3daddca9b62f5)
+     Running tests/no_evaluation.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1639f33157401a89/out/no_evaluation-1639f33157401a89)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
 
-     Running tests/nodes.rs ($TMPDIR/linked-build/debug/build/exact-static-web/bdce04e074af784a/out/nodes-bdce04e074af784a)
+     Running tests/nodes.rs ($TMPDIR/linked-build/debug/build/exact-static-web/41d44f3e7ea5b506/out/nodes-41d44f3e7ea5b506)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests/omitted.rs ($TMPDIR/linked-build/debug/build/exact-static-web/25af63d9ec716cd2/out/omitted-25af63d9ec716cd2)
+     Running tests/omitted.rs ($TMPDIR/linked-build/debug/build/exact-static-web/26bb12caa454a110/out/omitted-26bb12caa454a110)
 
 running 21 tests
 test release_publications_keep_every_byte ... FAILED
@@ -817,13 +839,13 @@ failures:
 
 ---- release_publications_keep_every_byte stdout ----
 
-thread 'release_publications_keep_every_byte' (1022456489) panicked at web/tests/omitted.rs:228:5:
+thread 'release_publications_keep_every_byte' (1047654327) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/chronobounce
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- release_recorder_changes_only_selected_rows stdout ----
 
-thread 'release_recorder_changes_only_selected_rows' (1022456654) panicked at web/tests/omitted.rs:228:5:
+thread 'release_recorder_changes_only_selected_rows' (1047654688) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/web-fixture
 
 
@@ -831,22 +853,22 @@ failures:
     release_publications_keep_every_byte
     release_recorder_changes_only_selected_rows
 
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.96s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.96s
 
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
-     Running tests/package_admission.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c80d5d6229814942/out/package_admission-c80d5d6229814942)
+     Running tests/package_admission.rs ($TMPDIR/linked-build/debug/build/exact-static-web/cc2322c843e69256/out/package_admission-cc2322c843e69256)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/pages.rs ($TMPDIR/linked-build/debug/build/exact-static-web/774582eb07679758/out/pages-774582eb07679758)
+     Running tests/pages.rs ($TMPDIR/linked-build/debug/build/exact-static-web/671f367b6cf6c1b4/out/pages-671f367b6cf6c1b4)
 
 running 5 tests
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.97s
 
-     Running tests/paint_edits.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f9bf0c8e927ae0f2/out/paint_edits-f9bf0c8e927ae0f2)
+     Running tests/paint_edits.rs ($TMPDIR/linked-build/debug/build/exact-static-web/94167ceb9ba8479a/out/paint_edits-94167ceb9ba8479a)
 
 running 14 tests
 test accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation ... FAILED
@@ -855,7 +877,7 @@ failures:
 
 ---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
 
-thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1022468825) panicked at web/tests/paint_edits/accepted.rs:207:5:
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1047665756) panicked at web/tests/paint_edits/accepted.rs:207:5:
 assertion `left == right` failed
   left: String("opacity:0;")
  right: "opacity:-0;"
@@ -865,16 +887,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
 
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.47s
 
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
-     Running tests/pinned_modules.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c1d67fbde53437bf/out/pinned_modules-c1d67fbde53437bf)
+     Running tests/pinned_modules.rs ($TMPDIR/linked-build/debug/build/exact-static-web/571045b659a9d40b/out/pinned_modules-571045b659a9d40b)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
-     Running tests/products.rs ($TMPDIR/linked-build/debug/build/exact-static-web/182dfab1fa0b552c/out/products-182dfab1fa0b552c)
+     Running tests/products.rs ($TMPDIR/linked-build/debug/build/exact-static-web/280f70e4001ca497/out/products-280f70e4001ca497)
 
 running 10 tests
 test products_documents_are_snapshots_without_script ... FAILED
@@ -884,13 +906,13 @@ failures:
 
 ---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (1022487663) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (1047677423) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_products_zero_ceiling stdout ----
 
-thread 'seeded_products_zero_ceiling' (1022488229) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (1047677896) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -898,16 +920,15 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
-     Running tests/refusals.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1b2455875afce961/out/refusals-1b2455875afce961)
+     Running tests/refusals.rs ($TMPDIR/linked-build/debug/build/exact-static-web/0a0dce5bb3edf787/out/refusals-0a0dce5bb3edf787)
 
 running 14 tests
 test refused_reply_and_failure_settle_their_work ... FAILED
 test refused_turns_hostless_product ... FAILED
 test release_refuses_navigation_with_a_windowed_row_without_a_site ... FAILED
-test seeded_short_resource_recovery_leaves_the_reply_pending ... FAILED
 89 |   async function importModule(specifier){
 90 |     if(!modules.has(specifier))modules.set(specifier,(async()=>{
 91 |       const prefix=Object.keys(map?.imports??{}).find(key=>specifier.startsWith(key));
@@ -924,34 +945,35 @@ error: unpublished module regions/PaW2xa8_VQ2o9DAGB0EIJ2-RzrXsH0ItCfuLw-CM0qo.js
       at $TMPDIR/linked/web/tests/refusals-hostless.mjs:183:59
 
 test seeded_carrier_without_the_startup_script_refuses_the_routed_case ... FAILED
+test seeded_short_resource_recovery_leaves_the_reply_pending ... FAILED
 
 failures:
 
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
-thread 'refused_reply_and_failure_settle_their_work' (1022495206) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmppozaVw/resource-both-refused/app.contract"), related: [] }
+thread 'refused_reply_and_failure_settle_their_work' (1047680983) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpBWckd3/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- refused_turns_hostless_product stdout ----
 
-thread 'refused_turns_hostless_product' (1022497219) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp3Ps54a/resource-both-refused/app.contract"), related: [] }
+thread 'refused_turns_hostless_product' (1047681889) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpxzvIxE/resource-both-refused/app.contract"), related: [] }
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
 
-thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (1022499634) panicked at web/tests/refusals.rs:189:28:
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (1047686418) panicked at web/tests/refusals.rs:189:28:
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-
----- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
-
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (1022499945) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpjYWJyt/resource-both-refused/app.contract"), related: [] }
 
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
-thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (1022499667) panicked at web/tests/refusals.rs:71:5:
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (1047686501) panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (1047688162) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpTBfkye/resource-both-refused/app.contract"), related: [] }
 
 
 failures:
@@ -961,70 +983,70 @@ failures:
     seeded_carrier_without_the_startup_script_refuses_the_routed_case
     seeded_short_resource_recovery_leaves_the_reply_pending
 
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 8.91s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 8.30s
 
 error: test failed, to rerun pass `-p exact-static-web --test refusals`
-     Running tests/reply_mount.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e9a8af36dae1d381/out/reply_mount-e9a8af36dae1d381)
+     Running tests/reply_mount.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d152a42fcfd8c325/out/reply_mount-d152a42fcfd8c325)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.58s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
-     Running tests/request_retirement_1247.rs ($TMPDIR/linked-build/debug/build/exact-static-web/20f4ea7ef7d43e29/out/request_retirement_1247-20f4ea7ef7d43e29)
+     Running tests/request_retirement_1247.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d2bcf0877a3c301f/out/request_retirement_1247-d2bcf0877a3c301f)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
-     Running tests/resource_reuse.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e78ae096acfef5b3/out/resource_reuse-e78ae096acfef5b3)
+     Running tests/resource_reuse.rs ($TMPDIR/linked-build/debug/build/exact-static-web/4655be4d7a112361/out/resource_reuse-4655be4d7a112361)
 
 running 5 tests
 
 test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-     Running tests/root.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6231b897c4842a26/out/root-6231b897c4842a26)
+     Running tests/root.rs ($TMPDIR/linked-build/debug/build/exact-static-web/dc3151efa8257010/out/root-dc3151efa8257010)
 
 running 9 tests
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
 
-     Running tests/root-assets.rs ($TMPDIR/linked-build/debug/build/exact-static-web/07f9c5e92d726997/out/root_assets-07f9c5e92d726997)
+     Running tests/root-assets.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f6bb2359a7c399e1/out/root_assets-f6bb2359a7c399e1)
 
 running 5 tests
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
 
-     Running tests/root-full.rs ($TMPDIR/linked-build/debug/build/exact-static-web/41ce58cc1685a066/out/root_full-41ce58cc1685a066)
+     Running tests/root-full.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d97a81988339a0d3/out/root_full-d97a81988339a0d3)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
 
-     Running tests/root-markup.rs ($TMPDIR/linked-build/debug/build/exact-static-web/00820840599fbe39/out/root_markup-00820840599fbe39)
+     Running tests/root-markup.rs ($TMPDIR/linked-build/debug/build/exact-static-web/1fc5552ef090340a/out/root_markup-1fc5552ef090340a)
 
 running 4 tests
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
-     Running tests/root-multi.rs ($TMPDIR/linked-build/debug/build/exact-static-web/78745195d6b9e521/out/root_multi-78745195d6b9e521)
-
-running 1 test
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
-
-     Running tests/root-repeat.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a06a2a0764c16533/out/root_repeat-a06a2a0764c16533)
+     Running tests/root-multi.rs ($TMPDIR/linked-build/debug/build/exact-static-web/2eeaf82913c5d85e/out/root_multi-2eeaf82913c5d85e)
 
 running 1 test
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
 
-     Running tests/root-route.rs ($TMPDIR/linked-build/debug/build/exact-static-web/539c41e334b3a7b1/out/root_route-539c41e334b3a7b1)
+     Running tests/root-repeat.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f506f038d87eecc4/out/root_repeat-f506f038d87eecc4)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-     Running tests/root-static.rs ($TMPDIR/linked-build/debug/build/exact-static-web/91b00cd041b524e6/out/root_static-91b00cd041b524e6)
+     Running tests/root-route.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ba47fc1563a4d931/out/root_route-ba47fc1563a4d931)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/root-static.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e42b85ccdfea1485/out/root_static-e42b85ccdfea1485)
 
 running 9 tests
 test words_beside_live_fixture_reports_resource_reason_and_keeps_bytes ... FAILED
@@ -1033,7 +1055,7 @@ failures:
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
-thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1022550691) panicked at web/tests/root-static.rs:251:13:
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1047725011) panicked at web/tests/root-static.rs:251:13:
 index.html.brotli=3055/3054
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1041,28 +1063,28 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.65s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
 
 error: test failed, to rerun pass `-p exact-static-web --test root-static`
-     Running tests/root-submit.rs ($TMPDIR/linked-build/debug/build/exact-static-web/514c509d1c6a6024/out/root_submit-514c509d1c6a6024)
+     Running tests/root-submit.rs ($TMPDIR/linked-build/debug/build/exact-static-web/be91035bd9df9f6e/out/root_submit-be91035bd9df9f6e)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-     Running tests/root_height.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c12a26dddd88eed4/out/root_height-c12a26dddd88eed4)
+     Running tests/root_height.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f9c895d7ad76a2a3/out/root_height-f9c895d7ad76a2a3)
 
 running 5 tests
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.97s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.07s
 
-     Running tests/route_conformance.rs ($TMPDIR/linked-build/debug/build/exact-static-web/fadf63b7a075c30d/out/route_conformance-fadf63b7a075c30d)
+     Running tests/route_conformance.rs ($TMPDIR/linked-build/debug/build/exact-static-web/69564b8522cde8cc/out/route_conformance-69564b8522cde8cc)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
 
-     Running tests/route_requests.rs ($TMPDIR/linked-build/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
+     Running tests/route_requests.rs ($TMPDIR/linked-build/debug/build/exact-static-web/862cdeebef259ae2/out/route_requests-862cdeebef259ae2)
 
 running 5 tests
 test publish_route_requests ... FAILED
@@ -1071,51 +1093,51 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1022576114) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpouhVUG/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpouhVUG/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpouhVUG/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpouhVUG/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpouhVUG/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpouhVUG/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpouhVUG/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpouhVUG/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpouhVUG/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpouhVUG/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+thread 'publish_route_requests' (1047750070) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmplwGF1a/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmplwGF1a/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmplwGF1a/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmplwGF1a/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmplwGF1a/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmplwGF1a/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmplwGF1a/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmplwGF1a/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmplwGF1a/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmplwGF1a/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.16s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.60s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
-     Running tests/support/routed_items-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
+     Running tests/support/routed_items-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/3795dc4b2d3ecfa1/out/routed_items-3795dc4b2d3ecfa1)
 
 running 3 tests
 
 test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/routed_turn_differential.rs ($TMPDIR/linked-build/debug/build/exact-static-web/77aeaa7336ebc3dc/out/routed_turn_differential-77aeaa7336ebc3dc)
+     Running tests/routed_turn_differential.rs ($TMPDIR/linked-build/debug/build/exact-static-web/712b8b36a6ae0750/out/routed_turn_differential-712b8b36a6ae0750)
 
 running 1 test
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/row-markup.rs ($TMPDIR/linked-build/debug/build/exact-static-web/2e882812330b7c52/out/row_markup-2e882812330b7c52)
+     Running tests/row-markup.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c08cce52ca374f85/out/row_markup-c08cce52ca374f85)
 
 running 4 tests
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
 
-     Running tests/saves.rs ($TMPDIR/linked-build/debug/build/exact-static-web/bfdaef8038d2d422/out/saves-bfdaef8038d2d422)
+     Running tests/saves.rs ($TMPDIR/linked-build/debug/build/exact-static-web/84ac120f926f9c29/out/saves-84ac120f926f9c29)
 
 running 17 tests
 
-test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 18.36s
+test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.79s
 
-     Running tests/scope_publications.rs ($TMPDIR/linked-build/debug/build/exact-static-web/99dc35a65e47da39/out/scope_publications-99dc35a65e47da39)
+     Running tests/scope_publications.rs ($TMPDIR/linked-build/debug/build/exact-static-web/85b6a8da299cba70/out/scope_publications-85b6a8da299cba70)
 
 running 20 tests
 test cold_and_prunes_only_route_invariant_guards ... FAILED
@@ -1125,7 +1147,7 @@ failures:
 
 ---- cold_and_prunes_only_route_invariant_guards stdout ----
 
-thread 'cold_and_prunes_only_route_invariant_guards' (1022612179) panicked at web/tests/scope_publications.rs:103:5:
+thread 'cold_and_prunes_only_route_invariant_guards' (1047825015) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -1133,7 +1155,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- scalar_cold_counter_selects_its_fixed_helper stdout ----
 
-thread 'scalar_cold_counter_selects_its_fixed_helper' (1022614351) panicked at web/tests/scope_publications.rs:103:5:
+thread 'scalar_cold_counter_selects_its_fixed_helper' (1047829541) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -1143,52 +1165,52 @@ failures:
     cold_and_prunes_only_route_invariant_guards
     scalar_cold_counter_selects_its_fixed_helper
 
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.00s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 3.63s
 
 error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
-     Running tests/shadow.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a363685aa7db95e3/out/shadow-a363685aa7db95e3)
+     Running tests/shadow.rs ($TMPDIR/linked-build/debug/build/exact-static-web/02f7441fff2ae92a/out/shadow-02f7441fff2ae92a)
 
 running 19 tests
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.37s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
 
-     Running tests/support/source_state-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/09512963916e376e/out/source_state-09512963916e376e)
+     Running tests/support/source_state-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/03d5c442131bf016/out/source_state-03d5c442131bf016)
 
 running 17 tests
 
-test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 6.01s
 
-     Running tests/sources.rs ($TMPDIR/linked-build/debug/build/exact-static-web/05c8b0d628833364/out/sources-05c8b0d628833364)
+     Running tests/sources.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9f3680218bb7c36c/out/sources-9f3680218bb7c36c)
 
 running 13 tests
 
-test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.17s
 
-     Running tests/support/sources-requests-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e24702242da93787/out/sources_requests-e24702242da93787)
+     Running tests/support/sources-requests-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/dee56a516c21c781/out/sources_requests-dee56a516c21c781)
 
 running 30 tests
 
-test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 3.22s
+test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 5.99s
 
-     Running tests/sources-status.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9132bcc8eb778c63/out/sources_status-9132bcc8eb778c63)
+     Running tests/sources-status.rs ($TMPDIR/linked-build/debug/build/exact-static-web/5731ed7c81c6a7e1/out/sources_status-5731ed7c81c6a7e1)
 
 running 1 test
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/support/state_inputs-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/0b31d2c4a5722104/out/state_inputs-0b31d2c4a5722104)
+     Running tests/support/state_inputs-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/351245c771c5ae4d/out/state_inputs-351245c771c5ae4d)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
-     Running tests/static_data_pages.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c26ca014d49387c9/out/static_data_pages-c26ca014d49387c9)
+     Running tests/static_data_pages.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ae02770fd18933af/out/static_data_pages-ae02770fd18933af)
 
 running 13 tests
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.47s
 
-     Running tests/token_edits.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9f7f494a0b6c3c26/out/token_edits-9f7f494a0b6c3c26)
+     Running tests/token_edits.rs ($TMPDIR/linked-build/debug/build/exact-static-web/269a784060ea130b/out/token_edits-269a784060ea130b)
 
 running 2 tests
 test resident_publications_select_optional_paint_helpers ... FAILED
@@ -1197,7 +1219,7 @@ failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (1022654719) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (1047879510) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -1207,22 +1229,22 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.55s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.37s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
-     Running tests/token_shape.rs ($TMPDIR/linked-build/debug/build/exact-static-web/67e990ea175e6a07/out/token_shape-67e990ea175e6a07)
+     Running tests/token_shape.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8007c0d481e45e65/out/token_shape-8007c0d481e45e65)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
-     Running tests/turn.rs ($TMPDIR/linked-build/debug/build/exact-static-web/8666d14af8bc3c9c/out/turn-8666d14af8bc3c9c)
+     Running tests/turn.rs ($TMPDIR/linked-build/debug/build/exact-static-web/3e14be655a8785a7/out/turn-3e14be655a8785a7)
 
 running 4 tests
 
-test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.88s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.06s
 
-     Running tests/turn-correctness.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6c4a70ccbb8316ee/out/turn_correctness-6c4a70ccbb8316ee)
+     Running tests/turn-correctness.rs ($TMPDIR/linked-build/debug/build/exact-static-web/ed4ba6df50c0fffa/out/turn_correctness-ed4ba6df50c0fffa)
 
 running 20 tests
 test covered_members_fixture_publishes ... FAILED
@@ -1231,7 +1253,7 @@ failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (1022695423) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (1047946640) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -1314,28 +1336,29 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 37.41s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 40.76s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
-     Running tests/turn-journey.rs ($TMPDIR/linked-build/debug/build/exact-static-web/9eaa21797b798097/out/turn_journey-9eaa21797b798097)
+     Running tests/turn-journey.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d968f16bb62cd1bc/out/turn_journey-d968f16bb62cd1bc)
 
 running 9 tests
+test delivery_startup_publications has been running for over 60 seconds
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.34s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 143.17s
 
-     Running tests/tx_split_adoption.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6d05c34c728d2d2b/out/tx_split_adoption-6d05c34c728d2d2b)
+     Running tests/tx_split_adoption.rs ($TMPDIR/linked-build/debug/build/exact-static-web/aa0d30f1e7e3c96b/out/tx_split_adoption-aa0d30f1e7e3c96b)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
-     Running tests/value_projections.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6ee2ac7632076adf/out/value_projections-6ee2ac7632076adf)
+     Running tests/value_projections.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d79e6f92fe97b149/out/value_projections-d79e6f92fe97b149)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/viewport.rs ($TMPDIR/linked-build/debug/build/exact-static-web/713bd69857b88b7a/out/viewport-713bd69857b88b7a)
+     Running tests/viewport.rs ($TMPDIR/linked-build/debug/build/exact-static-web/3e22d4330b1b5769/out/viewport-3e22d4330b1b5769)
 
 running 13 tests
 test viewport_bytes_and_seeded_growth ... FAILED
@@ -1357,7 +1380,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (1022784765) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (1048151794) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1365,28 +1388,28 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 48.03s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 63.93s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
-     Running tests/viewport_copies.rs ($TMPDIR/linked-build/debug/build/exact-static-web/861333091954efe7/out/viewport_copies-861333091954efe7)
+     Running tests/viewport_copies.rs ($TMPDIR/linked-build/debug/build/exact-static-web/5bf8fe8c7071bf19/out/viewport_copies-5bf8fe8c7071bf19)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.69s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.78s
 
-     Running tests/support/wprops-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6d62d24967451d5d/out/wprops-6d62d24967451d5d)
+     Running tests/support/wprops-test.rs ($TMPDIR/linked-build/debug/build/exact-static-web/6ef3301cbf19a0f4/out/wprops-6ef3301cbf19a0f4)
 
 running 21 tests
 
-test result: ok. 16 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 16 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
    Doc-tests exact_static_web
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
-error: 23 targets failed:
+error: 24 targets failed:
     `-p exact-static-web --test authored_data`
     `-p exact-static-web --test browser_fixture`
     `-p exact-static-web --test cold-entries`
@@ -1399,6 +1422,7 @@ error: 23 targets failed:
     `-p exact-static-web --test form`
     `-p exact-static-web --test list_decl`
     `-p exact-static-web --test llp1184_regressions`
+    `-p exact-static-web --test mechanism_matrix`
     `-p exact-static-web --test mode_pins`
     `-p exact-static-web --test omitted`
     `-p exact-static-web --test paint_edits`

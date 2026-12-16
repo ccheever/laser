@@ -23,17 +23,30 @@ def producers(src):
     docs=old[old.index("    /// The owner"):old.index("    pub fn job(")]
     retire.write_text((jobs/"retire.rs").read_text().replace("    pub fn job(",docs+"    pub fn job("))
     job=src/"job.rs"
-    code=job.read_text().replace("budget.remaining.saturating_sub(1)","jobs_k::ffi::la_jobs_offer(budget.remaining).unwrap()")
-    code=install(code.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();"))
+    code=install(job.read_text())
+    code=span(code,"        let withheld = budget.remaining.saturating_sub(1);","        self.0.set(*budget);","""
+        let offer=txn_k::la_txn_window(0,budget.remaining,budget.spent,0).unwrap();
+        assert_ne!(offer,u64::MAX);
+        budget.remaining=offer as u32;
+        let withheld=(offer>>32) as u32;
+""")
+    code=code.replace("budget.remaining += withheld;","budget.remaining=txn_k::la_txn_window(2,budget.remaining,budget.spent,withheld).unwrap().try_into().unwrap();")
     code=code.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
     code=code.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
     code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
     code=code.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
+    code=code.replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
+    code+="\n"+(jobs/"providers.rs").read_text()
+    cold.views(src)
     job.write_text(code+"\n"+(jobs/"writes.rs").read_text()+"\n"+(jobs/"stack.rs").read_text())
     cold_path=src/"job/cold.rs"
-    cold_path.write_text(cold.install(cold_path.read_text()))
+    cold_path.write_text(cold.install(cold_path.read_text()).replace("        self.0.set(*budget);","""
+        let offer=txn_k::la_txn_window(1,budget.remaining,budget.spent,0).unwrap();
+        assert_ne!(offer,u64::MAX);
+        budget.remaining=offer as u32;
+        self.0.set(*budget);""",1))
     shape.install(src)
-    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs"):
+    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs",src/"incremental/children.rs"):
         path.write_text(path.read_text().replace("jobs_k::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"
@@ -62,7 +75,13 @@ def overlay(with_styles=False):
                      "calculation.rs","style_forms.rs","style/resolve.rs","style/admission.rs"):
             body=(style/name).read_text()
             (src/name).write_text(body.replace("lengths_k::","txn_k::"))
+    import pages
     producers(src)
+    pages.install(src)
+    import nodes
+    nodes.install(src)
+    import calcs
+    calcs.install(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
     # Link only the typed producer handlers each binary can request.
@@ -117,6 +136,9 @@ def overlay(with_styles=False):
     assert s.count("la_txn_finish_frame")==1 and "if action==2" in s
     from control import controls, frame_events
     s=frame_events(controls(s,src))
+    for field in ("scratch_queued","scratch_solved"):
+        s=s.replace(field+": NodeMarks",field+": revalidate::TxnMarks")
+        s=s.replace("            &mut self."+field+",\n","")
     path.write_text(s+"\nmod obs_wire;\n")
     path=src/"incremental/revalidate.rs"
     s=path.read_text()
@@ -124,26 +146,7 @@ def overlay(with_styles=False):
     s=s.replace("self.state.txn.validating = true;", """let entry=txn_k::la_txn_review_status(self.state.txn.active,false).unwrap();
             self.state.txn.validating = entry!=0;""")
     s=s.replace("self.state.txn.validating = false;", "self.state.txn.validating=txn_k::la_txn_review_status(self.state.txn.active,true).unwrap()==1;")
-    s=method(s,"reclaim",body="""
-        let mut ops=txn_k::la_txn_review_drop(1,0).unwrap();
-        while ops!=0 {
-            match ops&255 {
-                1=>self.queued.reclaim(&self.arena),
-                2=>self.solved_roots.reclaim(&self.arena),
-                _=>unreachable!()
-            }
-            ops>>=8;
-        }
-""")
-    s=method(s,"drop",start=s.index("impl Drop for HeldFragment"),body="""
-        if txn_k::la_txn_review_drop(2,0).unwrap()==3 {self.0.release(self.1);}
-""")
-    s=method(s,"drop",start=s.index("impl Drop for HeldAnswers"),body="""
-        let mut held=self.answers.drain(..);
-        while txn_k::la_txn_review_drop(3,held.len().try_into().unwrap()).unwrap()==4 {
-            held.next().unwrap().1.release(&self.arena);
-        }
-""")
+    s=s[:s.index("struct HeldMarks {")]+(folder/"held.rs").read_text()
     path.write_text(s+"\n"+(folder/"review.rs").read_text())
     path=src/"incremental/rollback.rs"
     s=path.read_text()
@@ -249,12 +252,13 @@ def integrate(with_styles=False):
     env={**os.environ,"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags,"CARGO_TARGET_DIR":str(target)}
     env.pop("CCC_OVERRIDE_OPTIONS",None)
     if with_styles: env["TXN_TRACE"]=str(runtime.trace)
+    from profiles import settings
     suites=[]
     for pkg in ("exact-layout","exact-layout-grid"):
         cmd=["cargo","test","--offline","--locked","-p",pkg,"--","--include-ignored"]
         log=out/(("styles-" if with_styles else "")+pkg+".log")
         with log.open("w") as f:
-            p=subprocess.run(cmd,cwd=work,env=env,stdout=f,stderr=subprocess.STDOUT)
+            p=subprocess.run(cmd,cwd=work,env=settings(env,True),stdout=f,stderr=subprocess.STDOUT)
         data=log.read_text()
         counts=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
         result=dict(command=" ".join(cmd),exit=p.returncode,
@@ -268,7 +272,7 @@ def integrate(with_styles=False):
     from products import compare
     import json
     cmd=["cargo","build","--offline","--locked","--release","-p","exact-layout","--examples","--message-format=json"]
-    artifacts=run(*cmd,cwd=work,env=env,capture=True)
+    artifacts=run(*cmd,cwd=work,env=settings(env,False),capture=True)
     bins={r["target"]["name"]:r["executable"] for r in map(json.loads,artifacts.splitlines()) if r.get("executable")}
     compared=compare(bins,env=env)
     products=dict(command=" ".join(cmd),paired_outputs=compared)

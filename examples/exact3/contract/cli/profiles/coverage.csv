@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/orientationlock.rs,98,src,complete,2,profiles/orientationlock.lsrk profiles/walk.lsrk,Top-layer ancestry and plan analysis masks over the syntax and orientation views
-contract/cli/src/picker.rs,242,src,complete,2,profiles/picker.lsrk profiles/share.lsrk profiles/walk.lsrk,K traverses structured action blocks and handles declarations targets tokens and routes
+contract/cli/src/picker.rs,242,src,complete,2,profiles/picker.lsrk profiles/share.lsrk profiles/walk.lsrk,K traverses structured action blocks and handles declarations targets media subtype bytes and routes
 contract/cli/src/terminal.rs,226,src,complete,2,profiles/columns.lsrk profiles/terminal.lsrk profiles/walk.lsrk,Lowering supplies completed attribute targets and collection errors
-contract/cli/src/watch.rs,502,src,complete,2,profiles/columns.lsrk profiles/watch.lsrk profiles/compile_watch.lsrk,K owns paths and admission and compile requests including flags and diagnostic routing. Rust executes file graph lowering and snapshot calls
+contract/cli/src/watch.rs,502,src,complete,2,profiles/columns.lsrk profiles/watch.lsrk profiles/compile_watch.lsrk,K owns paths and admission including duplicate diagnostics and compile requests including flags and diagnostic routing. Rust executes file graph lowering and snapshot calls
 contract/cli/tests/it/control_roles.rs,385,test,replayed,2,profiles/oracle/roles.lsrk,All 28 apps from 12 cases. Compare complete control and contrast warnings on design hosts syntax and line data. Rust still compiles the apps
 contract/cli/tests/it/orientationlock.rs,140,test,replayed,2,profiles/orientationlock.lsrk,All four cases supply inputs. Runner and lowering assertions still use Rust
 contract/cli/tests/it/wakelock.rs,83,test,replayed,2,profiles/oracle/locks.lsrk profiles/oracle/vendor/projection/tests_json.lsrk,All three cases. K replays three boot props and five compile errors and seven scripts plus JSON. Rust runner remains the integration oracle

@@ -1,10 +1,18 @@
 file	line	was	became	reason
-lead/frame.lsrk	162	growing	true	Rebuilding an intact prepared index after appending within capacity inserts the same names in the same order into the same width. The result is identical but costs a full rebuild.
+lead/frame.lsrk	142	width>w.len-f.slots	false	ct_frame_valid requires cap <= (w.len - 5) / 6 and slots = 5 + 4 * cap. The index width of 2 * cap therefore fits in the remaining words.
+lead/frame.lsrk	199	<	<=	Exactly four remaining bytes leave zero payload bytes. The next test requires a positive length at most zero, so this offset always fails.
 lead/frames.lsrk	14	true	false	Both callers use the four written words and discard the returned flag. The write precedes the return.
 lead/frames.lsrk	70	<	<=	Exactly five remaining words fail the next check too. A frame needs at least eleven words and ct_frame_space returns either zero or at least eleven.
 lead/frames.lsrk	70	>	>=	When p equals the loan length the second clause already rejects zero remaining words.
 lead/shadows.lsrk	106	false	true	The line number is a zero-extended u32. base_digits checks bit 63 before treating a signed input as negative. That bit is always clear.
 lead/strings.lsrk	136	<	<=	Unused key comparison only follows the duplicate check at line 101. Two different argument positions therefore cannot have equal names.
-shared/type_rows.lsrk	15	and	or	Every admitted offset has four remaining words. Both predicates hold on every such offset. Invalid offsets cannot return a record even if this check is relaxed because all four reads are individually checked.
 shared/type_rows.lsrk	87	or	and	Line 83 bounds pending by end minus pos and names by the remaining quarter. Both are zero on loop exit. Empty input starts with zero counters.
 shared/type_rows.lsrk	87	pending!=0 or names!=0	false	The preceding bounds force both counters to zero when pos reaches end. An empty input executes no loop iteration and starts with both zero.
+shared/refusals.lsrk	58	dst!=i	true	When dst equals i the copy reads the live row and writes it back to itself. The live count is greater than i and is unchanged.
+shared/refusals.lsrk	60	false	true	The validated keep mask advances dst at most once per earlier row. Here dst is less than the live count, so the replacement always succeeds.
+shared/hole_store.lsrk	57	>	>=	The extra iteration copies w[pos-1] to w[pos+6]. The position is at least one and the new entry immediately overwrites all seven destination words, including pos+6.
+shared/checker.lsrk	47	<=	<	The only affected input is operation 11. The initial successor is operation plus one (12). The original branch sets it to 12 and none of the later cases applies to 11.
+shared/advice.lsrk	83	>	>=	At offset equal to the display length a zero size has already failed. Every positive size exceeds the remaining zero bytes and returns the same status 3.
+shared/declarations.lsrk	25	<	<=	The extra iteration at operation 22 sees a count of one and immediately breaks. Both versions return the same publication cursor with position zero.
+shared/resolution.lsrk	59	<	<=	At equality a nonempty name exceeds the zero remaining bytes. With an empty name the first writer gets zero capacity for a nonempty literal and refuses without writing. Either path returns MAX without changing the loan.
+shared/source_use.lsrk	40	false	true	base_digits negates only when is_signed and bit 63 is set. The prior count is zero-extended from u32, so bit 63 is always clear and both calls emit identical digits.

@@ -442,3 +442,203 @@ bundle checks and facts. kmutate found a short-buffer return in
 ab_fact_error could change to true undetected. The helper now probes
 each of its three short loans independently. The animation debug
 meter charges the capacity that the host actually obtained.
+
+### Whole-name admission
+
+ab_admit_names scans declarations and references together, skipping
+code-only names. It borrows the sorted input index, the setting for
+each file slot and an offset tape of rectangle names. It returns
+ordered diagnostic rows including the name split and the conflicting
+rectangle. The adapter projects the original locations and passes
+candidates to the existing K suggestion search. New comparisons use
+the unmodified bake with its NearestNone seed so that the suggested
+name cannot obscure a change to the underlying fix.
+
+The 1821 case suite exposed a limit in the replay helper. The real
+skinned arm was 35955 bytes and the normalization fixture only
+allowed 2048. All arms returned false before the call. Allowing
+36000 bytes retained both length and byte comparisons. That test
+and the new declaration cases passed in a 71-case run after correcting
+argument order in the new admission probe. The working corpus has
+1887 cases. The base files used by the join are identical in snapshots
+006 and 007. The new clips-generated math definitions also contain
+shader sources. The join leaves those unused functions out.
+
+### Rig storage and additional checks
+
+ab_rig keeps the source-node offsets in a local Arena[u32]. It writes
+the rest pose, root sampling rows, name bytes, parents and original
+node indices directly into loans consumed by the palette builder,
+animation reader and record encoder. This removes both the Rust
+hierarchy and the second RigNode vector. Only the original private
+unit tests need a RigNode input projection. ab_rig_charge accounts for
+the base record before preflight. A 74-case focused replay passed,
+including the skinned pose inputs, absent animation list, sampler
+fault ID and missing textured bundle record. The last three improve
+observations that kmutate previously missed.
+
+The scratch bridge has a negative control. Setting AB_ORACLE_SKIP_K
+in a fresh test process returns a dedicated failure from every
+generated Rust entry before it reaches the C ABI. The ordinary tests
+run first with the variable removed. The harness requires an actual
+failed Rust test and that specific failure in each selected binary.
+
+For the per-file mutation sample, oracle/mutations.tsv preserves the
+last recorded run for each file. The compiler windows are reconstructed
+from the run timestamps and the updates observed in this lane. Over a
+rollout, the recorded interval names both possible compilers. kmutate
+does not emit the pin per fault. Two samples per source do not cover
+all possible mutations. A follow-up column describes added observations
+and does not recategorize a previous survivor as a rejection.
+
+### Five additional generated inputs per iteration
+
+A second seeded driver in oracle/grammar.rs linked the same native
+library as the 1887-case build. Each series has one million inputs.
+The fixture packer preserves the reference JSON tree order, field
+names and binary64 bits. The manifest comparison includes group order,
+settings compare the complete Rust structs, and the KTX2 comparison
+includes the output bytes or the full public fault. A prefix-heavy
+KTX2 distribution exercises relatively few successful decodes.
+
+| Entry | Accepted | Refused |
+|---|---:|---:|
+| settings | 371255 | 628745 |
+| manifest | 330204 | 669796 |
+| JSON | 480336 | 519664 |
+| glTF document | 146004 | 853996 |
+| KTX2 | 6957 | 993043 |
+
+The check also regenerates every debug escape boundary on the pinned
+Rust toolchain. Its output matched escape.lsrk. The native K library
+can still be built without any Rust source.
+
+### Admission and budget refusals
+
+The 1887-vector snapshot passed the three-arm test and the wasm run.
+Both Lean targets checked 761 functions, 4889 approved sites and 5178
+remaining dynamic checks. All 82 seeded changes were detected. One
+publication change trapped in the batch. Running its original positive
+assertions against the mutated implementation also failed. Nine
+million generated native comparisons, 20 full texture chains and a
+complete textured dual bundle matched. The generators use bounded
+distributions and do not imply full input coverage.
+
+The next rig build passed all 113 active asset-bake tests with the
+mixed adapter. Three tests stayed ignored. Compiler update 7 provides
+a JSON status for each test. The runner now rejects incomplete entries,
+missing tests, extra tests, wrong counts and fuel exhaustion even on a
+negative control. The numeric-name mutation of ab_rig survived ordinary
+importer inputs. A new direct check mutates the private tape after
+node validation so this branch is observable.
+
+The sidecar driver now takes its load, retain or refuse decision from
+ab_import_action. ab_bake_issue supplies fault IDs and messages for
+those choices, collisions, manifest limits and model references. The
+first 31-case run passed 29. The pool branch wrote "layers of the"
+where both the nearest and linear errors required "layers for the".
+The group message still needs "of". Changed the pool branch alone.
+ab_deliveries checks the whole asset set first, then every manifest
+group in order, including duplicates. Its lookup preserves the
+reference's repeated prefix and trailing delimiter removal while the
+rendered message retains the declared spelling. Integrated behavior
+is still subject to the typed loan and control limitations below.
+
+### Ownership limits
+
+The closest direct translation of the bake cache would have a record
+holding a digest and a Slice[u8]. Laser reports LSR1001 for the stored
+view. A function returning an Arena[u32] builds a native library but
+the binding generator writes "C only. No Rust ABI for take_rows." The
+reduced programs and diagnostics are in the lane's BLOCKERS.md.
+Temporary arenas and numeric tables work inside a call. Anonymous
+offsets alone cannot preserve the identities of separately allocated
+records across memo hits.
+
+The scratch driver therefore retains Rust objects by slot. A complete
+replacement still needs a K session that can retain, reborrow and
+release independently held buffers, including error and allocation
+failure paths. The native library contains the ported passes, not a
+single autonomous replacement for the public bake. An integration
+success would still leave this ownership gap. Host work includes
+recursive walk state, allocating and projecting sheets, explicit
+reserve failures, some scene locations and yielding the original Rc
+objects on hits. The two examples still need a Rust producer for the
+record stream. Neither the limits on returning an arena nor the view
+restriction explains all of the remaining Rust. Some transitions and
+diagnostic formatting simply remain in the adapter.
+
+The math definitions used in this run match the unchanged indexed
+clips dependency in 2c61c77f0c. A subsequent sync, 304802b2f6, changed
+two math guards in that upstream copy. Keeping this run pinned makes
+its source hash reproducible. No shared type was edited.
+
+### Checking compound conditions
+
+A sample mutation report identifies a changed operator by line and
+spelling. A single line can have more than one occurrence. For example
+ab_motion_id accepts codes 13 and 17 as sampler faults. Comparing the
+ID returned for 13 exposed a change to the first equality alone. The
+new private tests cover 17 and the next ID as well. The bundle entry
+now has a misuse test that changes only one of five valid arguments
+at a time. The two added checks run together with two original vectors
+for list absence and a missing bundle record under ./check.sh internal.
+They passed on all three arms and do not add four cases to the corpus.
+
+### Verification on compiler 3214567e
+
+The same joined K on native64 and wasm32 verified with Lean. Each
+target has 772 functions, 5016 approved sites and 5253 remaining
+dynamic checks. The 1919 cases matched on native O3, ASan/UBSan, Pilot
+and wasm32. Of the 88 seeded mutations, 87 gave a mismatch in the
+batch. The publication ID mutation trapped on a 12-byte slice at
+offset 12. Eight of ten original assertions failed on that mutation
+in isolation. A trap cannot serve as a passing batch result.
+
+The pinned Rust rlib regenerated the corpus byte for byte. The nine
+million generated comparisons, 20 full texture chains and the one
+textured dual-family bundle all matched. The four repeated mutation
+samples for animation_text and bundle_text now fail. Since the
+per-file sampler only records a line and token, we also probe each
+possible column on selected older lines with repeated operators.
+The sampled per-file results retain their own historical counts.
+
+The sync at c8715c1732 added eight clips modules. The new modules
+are copied unchanged and outside the build list. Named draft,
+directory, sampling and walking are distinct from the low-level
+indexed curve operation in proof_fallback. The underlying stand-ins
+are still required for this join.
+
+### Repeated operator positions
+
+The snapshot of 130 sampled faults across 65 implementation files
+records 107 refusals and 23 historical survivors. Four are equivalent
+for the reasons in mutation-survivors.tsv. Two are in picture_bake.
+The native texture driver now checks all 20 full chains including
+direct RGBA without a second chain allocation and the complete ASTC
+transcode. I have not repeated those two mutations against that driver.
+
+For the remaining 17 lines, oracle/followup.py tries every column
+with the same token, 30 in all. The batch detected 22. Two more
+trapped. Removing the output offset guard failed 3/3 original tests,
+and removing the reversed file span check failed 3/4 in isolation.
+The first isolation script stopped at "assert src.count(guard)==1"
+because a second file used the same expression. Scoping the edit to
+sources.lsrk fixed the harness.
+
+Six substitutions produced the original answers on public vectors.
+Three involved the inventory workspace guard. Two used <= instead of
+< for exactly sized order and scratch arrays. The last wrote a KTX2
+prefix before returning false for reserved status 100. The additional
+private checks require an early refusal on each individual short
+workspace, accept exact schedule storage and observe the first byte
+of the reserved-code scratch buffer. All three positive checks passed.
+All six isolated substitutions failed those checks. The public error
+for the reserved status was unchanged. This last observation concerns
+a private write, not a change to what callers can publish.
+
+The check was run in stages to share the machine. The diagnostic
+programs regenerated by the committed runner were byte-compared with
+the actual inputs to laser test. The build and comparison commands
+are recorded in evidence.json. Counts from these follow-ups overlap
+the historical sample and must not be added to it.

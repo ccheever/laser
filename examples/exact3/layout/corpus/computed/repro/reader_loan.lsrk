@@ -1,0 +1,13 @@
+from "readers.lsrk" import lc_read_columns
+
+// The caller must provide the width ID. No BoxStyle or width payload
+// enters the reader. A second loan with a new ID returns that new ID.
+pub fn test_width_loan() -> bool:
+	facets fuel
+	var boxes: FixedArray[u32,57]=fixed_new()
+	var text: FixedArray[u32,15]=fixed_new()
+	var ids: FixedArray[u32,72]=fixed_new()
+	boxes[7]=19
+	if not lc_read_columns(boxes: boxes.as_slice(), text: text.as_slice(), edit dst: ids.as_mut_slice()) or ids[8]!=19: return false
+	boxes[7]=93
+	return lc_read_columns(boxes: boxes.as_slice(), text: text.as_slice(), edit dst: ids.as_mut_slice()) and ids[8]==93

@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
-from join import src, lower, library, foundation
+from join import src, lower, library, stage
 
 oracle = src/'oracle'
 env = os.environ
@@ -42,7 +42,7 @@ def lit(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
 def suite(rows):
-    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()
+    code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()+'\n'+(oracle/'selection.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -86,6 +86,7 @@ def base_versions():
     return matches
 
 base = base_versions()
+stage(work)
 source = library()
 names = re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
 duplicates=[name for name,n in Counter(names).items() if n>1]
@@ -97,12 +98,15 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
-from focus import focus
+from focus import focus, plan_focus
 if mode==['probe']:
+    if env['CL_MODULE'] in ('assembly','session','bodies'):
+        (work/'collections.lsrk').write_text(source)
+        plan_focus(work)
     parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
     sys.exit(0)
 if mode==['replay']:
@@ -154,7 +158,9 @@ def harness():
     (work/'work.rs').write_text('use std::fmt::Write; use exact_plan::collection::CollectionPlan;\n'+section('#[derive','fn visits')+section('fn seeded_filter_visits','#[test]')+section('fn within_descriptor_bound','#[test]')+
         section('fn within_admission_bound','#[test]')+(oracle/'probes.rs').read_text())
     shutil.copyfile(oracle/'adapter/actions.rs',work/'actions.rs')
-    shutil.copyfile(oracle/'vectors.rs',work/'vectors.rs')
+    (work/'vectors.rs').write_text((oracle/'vectors.rs').read_text().replace(
+        'fn main() {','fn main() { live_collection();')+'\nuse contract_lower as lower;\n'+
+        (oracle/'adapter/live.rs').read_text())
     run('rustc','--edition=2021','vectors.rs','-o','vectors',*args[6:],label='compile_vectors')
     raw=run('./vectors',label='vectors')
     counts=dict(cases=len(cases),calls=len(inputs),distinct=len(set(json.loads(row)[1] for row in inputs)))
@@ -174,7 +180,7 @@ elif mode!=['bench']:
 # Native consumers import the live shared records from a staged sibling.
 # Differential tests keep the same complete single-file join as the Wasm suite.
 shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
-native=foundation['import_records'](source)
+native=source
 (work/'collections.lsrk').write_text(native)
 (work/'joined.lsrk').write_text(source)
 verify=run(laser,'verify','collections.lsrk','--lean',label='verify')
@@ -205,7 +211,7 @@ if mode==['bench']:
     sys.exit(0)
 if not mode:
     from theme import compare
-    compare(work,tree)
+    compare(work,tree,bypass=True)
     from generated import reference
     reference(manifest,work)
     shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
@@ -216,7 +222,7 @@ if not mode:
     print(comparison,flush=True)
     generated=dict(v.split('=') for v in comparison.split())
     seed=generated.pop('seed')
-    assert set(generated)=={'symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
+    assert set(generated)=={'attributes','fields','coercions','keys','lookups','instructions','bodies','modes','symbols','refusals','reach','graphql','fetch','paths','port','draft','subject'}
     draft_ns={n:int(ns) for n,ns in (line.split() for line in (work/'index-times').read_text().splitlines())}
     generated={name:int(n) for name,n in generated.items()}
     assert min(generated.values())>=1_000_000
@@ -228,6 +234,31 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('session','if id==CL_NONE: return CL_NONE\n    if cl_col_is_margin','if id!=CL_NONE: return CL_NONE\n    if cl_col_is_margin'),
+    ('session','inline>names.len or index.len<3','inline>names.len or index.len<=3'),
+    ('bodies','if at>pool.len or size==0 or size>pool.len-at','if false'),
+    ('assembly','bind=true','bind=false'),
+    ('assembly','label: fixups[2*i+1]','label: 0'),
+    ('assembly','value: ty','value: 0'),
+    ('metrics','if column==4: return 2','if column==4: return 1'),
+    ('metrics','if result.status!=0 or result.tag!=1','if result.status!=0 or result.tag==1'),
+    ('bodies','receipt[5]=admitted.offset','receipt[5]=pool.len'),
+    ('session','row[3]=value.expr.len','row[3]=value.expr.offset'),
+    ('arguments','return code+1','return 1'),
+    ('field_facts','dst[at]=as_u32(hit>>32)','dst[at]=0'),
+    ('field_facts','return 5+ty.aux','return 5'),
+    ('loans','dst[1]=found.ref_id','dst[1]=0'),
+    ('loans','if ty.tag==3: return 3','if ty.tag==3: return 4'),
+    ('document_view','sign=sign^0x8000000000000000','sign=0'),
+    ('document_view','return visits.at(id).node+1','return 0'),
+    ('bodies','receipt[6]=state.job.pending\n  return bodies.at(0).type_id','receipt[6]=0\n  return bodies.at(0).type_id'),
+    ('arguments','dst[i*2]=visit.node','dst[i*2]=0'),
+    ('arguments','fragment: true, rows: row','fragment: false, rows: row'),
+    ('margin','spans[6]<=spans[2]','spans[6]<spans[2]'),
+    ('session','if i<paired: shared=i','if i>paired: shared=i'),
+    ('session','dst[at+1]=as_u32(count!=0)','dst[at+1]=as_u32(count==0)'),
+    ('session','if handle==0: return 0','if handle==0: return 1'),
+    ('bodies','receipt[3]=result.length','receipt[3]=0'),
     ('symbols','if ticket==next: next+=1','if ticket!=next: next+=1'),
     ('symbols','pair[1]=statuses[p+1]','pair[1]=statuses[p]'),
     ('refusals','if code==19:', 'if code==18:'),
@@ -276,9 +307,16 @@ mutations.extend([
     ('served','count>127','count>1'),
     ('served','or path[0]!=47','or path[0]==47'),
     ('served','if argc!=0: return 1','if argc!=0: return 3'),
+    ('selection','if not last: break','if last: break'),
+    ('selection','position=i+1','position=i'),
     ('origin','serial!=job[2]','serial==job[2]'),
     ('origin','if descending: dst[7]=1','if descending: dst[7]=0'),
 ])
+# Keep the complete Plan siblings in both production builds. Only the
+# repeated single-fault tests select their reachable declarations.
+plan_files=[work/name for name in ('builder.lsrk','tables.lsrk')]
+original_plan=[path.read_bytes() for path in plan_files]
+plan_focus(work)
 for i,(module,before,after) in enumerate(mutations):
     print(i,module,before,flush=True)
     piece=(src/(module+'.lsrk')).read_text()
@@ -289,6 +327,8 @@ for i,(module,before,after) in enumerate(mutations):
     else:
         selected=selected.replace(before,after)
     parity(selected,'',f'mut{i}',True)
+for path,data in zip(plan_files,original_plan):
+    path.write_bytes(data)
 wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total

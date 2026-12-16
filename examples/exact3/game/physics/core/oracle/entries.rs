@@ -120,6 +120,18 @@ fn query_edges() {
         *,
     };
     let z = Vec3::ZERO;
+    let point = Request::new(
+        Query::OverlapPoint(Vec3::new(-0., 1., -0.)),
+        false,
+        |_, _| unreachable!(),
+    )
+    .unwrap();
+    let sign = if cfg!(target_arch = "aarch64") {
+        0x80000000
+    } else {
+        0
+    };
+    assert_eq!(point.bounds.min.x.to_bits(), sign);
     let q = Query::OverlapRegion {
         min: Vec3::new(0., 0., 2.),
         max: Vec3::new(1., 1., 1.),
@@ -177,6 +189,23 @@ fn math_operations() {
     check_vec2(xy).unwrap();
     check_vec3(Vec3::X).unwrap();
     canonical_quat(q).unwrap();
+    for (y, z, expected_y, expected_z) in [(0.6, -0.6, 0.6f32, -0.6f32), (0., -0.6, 0., 0.6)] {
+        let raw = Quat { x: 0., y, z, w: 0. };
+        for out in [
+            canonical_quat(raw).unwrap(),
+            check_pose(Pose {
+                rotation: raw,
+                ..Pose::IDENTITY
+            })
+            .unwrap()
+            .rotation,
+        ] {
+            assert_eq!(
+                [out.x, out.y, out.z, out.w].map(f32::to_bits),
+                [0., expected_y, expected_z, 0.].map(f32::to_bits)
+            );
+        }
+    }
     check_pose(Pose::IDENTITY).unwrap();
     assert_eq!(
         orthonormal(Quat {
@@ -290,4 +319,45 @@ fn fixed_rows() {
     rows::<AcceptedSettings>();
     rows::<SolverDiagnostics>();
     rows::<RollingResistance>();
+}
+
+#[test]
+fn direct_owed() {
+    use exact_game_data::{encode, fnv1a, About, Data, DecodeError, Named, Reader, Wire};
+    use exact_game_physics_core::{read_saved, Owed};
+    assert!(matches!(Owed::about(), About::Record("Owed", _)));
+    assert_eq!(Owed::NAME, "exact.physics.owed");
+    let v = Owed { fresh: true, edited: vec![0, 55, u32::MAX], targeted: vec![9] };
+    let mut copy = v.clone();
+    assert_eq!(v, copy);
+    copy.edited[0] = 88;
+    assert_eq!(v.edited[0], 0);
+    assert_eq!(encode(&Owed::default()), [0; 9]);
+    for value in [Owed::default(), v] {
+        let mut bytes = vec![55];
+        bytes.extend(encode(&value));
+        bytes.push(77);
+        for skip in [false, true] {
+            let mut r = Reader::new(&bytes);
+            r.u8().unwrap();
+            if skip { Owed::skip(&mut r).unwrap() }
+            else { assert_eq!(Owed::decode(&mut r).unwrap(), value) }
+            assert_eq!(r.rest(), &[77]);
+        }
+    }
+    assert_eq!(read_saved(&mut Reader::new(&[])).unwrap(), Owed::default());
+    assert!(matches!(Owed::decode(&mut Reader::new(&[])), Err(DecodeError::End { at: 0 })));
+    for skip in [false, true] {
+        let mut r = Reader::new(&[1,255,0,0,0,0]);
+        r.u8().unwrap();
+        let result = if skip { Owed::skip(&mut r) } else { Owed::decode(&mut r).map(drop) };
+        assert!(matches!(result, Err(DecodeError::Invalid {at: 1, what: "a bool"})));
+        assert_eq!(r.position(),2);
+    }
+    let mut wire = Wire::default();
+    wire.record(fnv1a(Owed::NAME.as_bytes()), &[2,0,1]);
+    let bytes = [1,0,0,0, 42,0,0,0, 1, 0,0,0,0, 33];
+    let mut r = Reader::evolving(&bytes,&wire);
+    assert_eq!(read_saved(&mut r).unwrap(), Owed { fresh:true, edited:vec![], targeted:vec![42] });
+    assert_eq!(r.rest(), &[33]);
 }

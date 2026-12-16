@@ -1,0 +1,14 @@
+assets.lsrk line 18    for j in 0..<8:    < to <=
+$TMPDIR/audit/mut.lsrk: K line 62: expected exclusive upper bound '..<'
+
+assets.lsrk line 21    for j in 0..<n:    < to <=
+$TMPDIR/audit/mut.lsrk: K line 65: expected exclusive upper bound '..<'
+
+entry.lsrk line 151    for i in 0..<mutations.len:    < to <=
+$TMPDIR/audit/mut.lsrk: K line 322: expected exclusive upper bound '..<'
+
+fold.lsrk line 31    for j in 0..<4:    < to <=
+$TMPDIR/audit/mut.lsrk: K line 201: expected exclusive upper bound '..<'
+
+selection.lsrk line 40    for i in 0..<n:    < to <=
+$TMPDIR/audit/mut.lsrk: K line 76: expected exclusive upper bound '..<'

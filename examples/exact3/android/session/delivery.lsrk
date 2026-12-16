@@ -1,0 +1,69 @@
+// The worker holds a single generation across the whole batch. The
+// driver opens the selected index and resumes with success or failure.
+@export_abi
+pub fn and_assets(count,done:u32,failed:bool) -> u64:
+	if failed: return 8589934592
+	if done==count: return 4294967296
+	return as_u64(done)
+
+@export_abi
+pub fn and_pair(n:u32) -> u32:
+	if n==0: return 1
+	if n==1: return 2
+	return 0
+
+@export_abi
+pub fn and_clock(after_epoch:bool,seconds:u64) -> bool:
+	return after_epoch and seconds>0
+
+@export_abi
+pub fn and_digest(manifest,blob:Slice[u8],both:bool,edit id:Slice[u8],edit digest:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not del_unhex(s:manifest,edit dst:id): return 1
+	if both and not del_unhex(s:blob,edit dst:digest): return 2
+	return 0
+
+// A fresh request sends exactly once. A completed send requests a
+// receive. A dropped reply must never resend a state-changing operation.
+@export_abi
+pub fn and_completion(stage:u32,success:bool) -> u32:
+	if stage==0: return 1
+	if not success: return stage+2
+	if stage==1: return 2
+	return 0
+// Delivery's private helpers use Laser std spellings. Snapshot 007
+// prefixes those two names to permit several joined digest clients.
+fn sha256_compress(edit h:FixedArray[u32,8],block:FixedArray[u8,64]) -> u32:
+	return base_sha256_compress(edit h:,block:)
+
+fn sha256_init_state() -> FixedArray[u32,8]:
+	return base_sha256_init_state()
+
+// Stage 0 sends shutdown even when a previous send failed. A missing
+// worker consumes the request without waiting for a join completion.
+@export_abi
+pub fn and_shutdown(done:u32,worker:bool) -> u32:
+	if done==0: return 1
+	if done==1 and worker: return 2
+	return 0
+
+@export_abi
+pub fn and_release(staged:bool,seq:u64,digest:Slice[u8],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var hash:FixedArray[u8,64]=fixed_new()
+	if staged and del_hex(s:digest,edit dst:hash.as_mut_slice())!=64: return 0xffffffff
+	// All optional status fields are absent in this release-only record.
+	let status=false
+	return del_release_json(status:,staged:,boot:status,pixel:status,healthy:status,id:0,first:0,seq:,digest:hash.as_slice(),edit dst:)
+
+// The sync channel must carry the marker before any command is received.
+// A failed initialization publishes one refusal and never calls serve.
+@export_abi
+pub fn and_worker(done:u32,ok:bool) -> u32:
+	if done==0:
+		if ok: return 1
+		return 2
+	if done==1: return 3
+	if done==3 and ok: return 4
+	if done==4 and ok: return 3
+	return 0

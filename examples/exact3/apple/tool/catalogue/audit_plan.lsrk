@@ -1,0 +1,206 @@
+// Replay an immutable prefix of successful observations. The caller
+// services exactly the first missing request and appends its bytes.
+// Codes 1 read_record and 2 is_file publish a path, 3 an error message.
+// Code 4 grows private scratch and repeats without performing any IO.
+// On success reply holds byte count, record count, explicit path count
+// and cumulative ends of the ordered paths in dst. Only then visit them.
+fn at_audit_send(code: u32, a, b: Slice[u8], edit reply: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=at_audit_path_emit(a:, b:, c: b"", d: b"", edit dst:)
+	if n>as_i64(dst.len): return 4
+	reply[0]=as_u32(n)
+	return code
+
+// Path key storage reserves zero for a component boundary. Preserve
+// the order of NUL and byte 1 in artificial Cargo paths without losing
+// either one. The record or path owner retains the original spelling.
+fn at_audit_key(edit rows: Arena[AtInputName], edit keys: Arena[u8], path: Slice[u8], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<path.len:
+		if n>=buf.len: return 2
+		let ch=path[i]
+		if ch<2:
+			buf[n]=1
+			n+=1
+			if n>=buf.len: return 2
+			buf[n]=ch+1
+		else: buf[n]=ch
+		n+=1
+	let slot=rows.len
+	return at_audit_insert(edit rows:, edit keys:, path: buf.take(n), slot:)
+
+fn at_audit_add_path(edit rows: Arena[AtInputName], edit keys: Arena[u8], edit spans: Arena[AtSpan], edit bytes: Arena[u8], base, name: Slice[u8], edit path: Slice[u8], edit key: Slice[u8]) -> bool:
+	facets fuel
+	let size=at_audit_join_path(base:, name:, edit dst: path)
+	if size>as_i64(path.len): return false
+	let length=as_u32(size)
+	let added=at_audit_key(edit rows:, edit keys:, path: path.take(length), edit buf: key)
+	if added!=1: return added==0
+	let start=bytes.len
+	for i in 0..<length:
+		if not bytes.push(path[i]): return false
+	return spans.push(AtSpan(start:, length:))
+
+fn at_audit_resolves(base, first, source: Slice[u8], edit path: Slice[u8], edit normalized: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=at_audit_join_path(base:, name: first, edit dst: path)
+	if size>as_i64(path.len): return 2
+	let n=at_audit_normalize(path: path.take(as_u32(size)), edit dst: normalized)
+	if n<0: return 2
+	if as_u32(n)==source.len and normalized.eq_at(0,source): return 1
+	return 0
+
+fn at_audit_script_paths(value, dir: Slice[u8], edit paths: Arena[AtInputName], edit path_keys: Arena[u8], edit spans: Arena[AtSpan], edit bytes: Arena[u8], edit path: Slice[u8], edit scratch: Slice[u8], edit tape: Slice[u32], edit reply: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let error=at_audit_environment(data: value, edit dst:)
+	if error<0: return 4
+	if error>0:
+		reply[0]=as_u32(error)
+		return 3
+	let count=at_audit_directives(data: value, edit ranges: tape)
+	if count<0: return 4
+	for t in 0..<as_u32(count)/2:
+		let start=tape[t*2]
+		let name=value.tail(start).take(tape[t*2+1]-start)
+		if not at_audit_add_path(edit rows: paths, edit keys: path_keys, edit spans:, edit bytes:, base: dir, name:, edit path:, edit key: scratch): return 4
+	return 0
+
+fn at_audit_compiler_paths(value, dir, workspace, source: Slice[u8], edit decoded: Slice[u8], edit paths: Arena[AtInputName], edit path_keys: Arena[u8], edit spans: Arena[AtSpan], edit bytes: Arena[u8], edit path: Slice[u8], edit scratch: Slice[u8], edit tape: Slice[u32], edit reply: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=at_audit_rule(data: value, edit dst: decoded, edit cuts: tape)
+	if count == -2: return 4
+	if count<0:
+		let error=at_audit_rule_error(edit dst:)
+		if error<0: return 4
+		reply[0]=as_u32(error)
+		return 3
+	if count==0: return at_audit_send(code: 3, a: b"Cargo dependency record has no sources", b: b"", edit reply:, edit dst:)
+	let first=decoded.take(tape[0])
+	var local=false
+	if first[0]!=47:
+		let root=at_audit_resolves(base: workspace, first:, source: source, edit path:, edit normalized: scratch)
+		if root==2: return 4
+		if root==0:
+			let found=at_audit_resolves(base: dir, first:, source: source, edit path:, edit normalized: scratch)
+			if found==2: return 4
+			if found==0: return at_audit_send(code: 3, a: b"cannot resolve compiler dependency ", b: first, edit reply:, edit dst:)
+			local=true
+	var start: u32=0
+	for t in 0..<as_u32(count):
+		let name=decoded.tail(start).take(tape[t]-start)
+		start=tape[t]
+		if local:
+			if not at_audit_add_path(edit rows: paths, edit keys: path_keys, edit spans:, edit bytes:, base: dir, name:, edit path:, edit key: scratch): return 4
+		else:
+			if not at_audit_add_path(edit rows: paths, edit keys: path_keys, edit spans:, edit bytes:, base: workspace, name:, edit path:, edit key: scratch): return 4
+	return 0
+
+fn at_audit_publish(paths: Arena[AtInputName], spans: Arena[AtSpan], bytes: Arena[u8], records: Arena[AtInputName], edit reply: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if reply.len<3: return 4
+	if paths.len>reply.len-3 or bytes.len>dst.len: return 4
+	var used: u32=0
+	for i in 0..<paths.len:
+		let span=spans.at(paths.at(i).value)
+		for j in 0..<span.length:
+			dst[used]=bytes.at(span.start+j)
+			used+=1
+		reply[i+3]=used
+	reply[0]=used
+	reply[1]=records.len
+	reply[2]=paths.len
+	return 0
+
+@export_abi
+pub fn at_audit_plan(output, workspace, data: Slice[u8], cuts: Slice[u32], edit tape: Slice[u32], edit canonical: Slice[u8], edit file: Slice[u8], edit package: Slice[u8], edit source: Slice[u8], edit decoded: Slice[u8], edit record: Slice[u8], edit path: Slice[u8], edit scratch: Slice[u8], edit reply: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if reply.len<3: return 4
+	if cuts.len==0 or cuts[0]!=0 or cuts[cuts.len-1]!=data.len: return 5
+	for i in 1..<cuts.len:
+		if cuts[i]<cuts[i-1]: return 5
+	var messages: Arena[AtCargoMessage]=arena_new(0)
+	if not at_cargo_messages(edit rows: messages, output:, edit tape:, edit bytes: canonical): return 4
+	var manifests: Arena[AtInputName]=arena_new(0)
+	var ids: Arena[u8]=arena_new(0)
+	var records: Arena[AtInputName]=arena_new(0)
+	var record_keys: Arena[u8]=arena_new(0)
+	var paths: Arena[AtInputName]=arena_new(0)
+	var path_keys: Arena[u8]=arena_new(0)
+	var spans: Arena[AtSpan]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var obs: u32=0
+	for pass in 1..<3:
+		if pass==2 and records.len==0: return at_audit_send(code: 3, a: b"Cargo reported no compiler dependency records", b: b"", edit reply:, edit dst:)
+		for m in 0..<messages.len:
+			let span=messages.at(m).value
+			let row=canonical.tail(span.start).take(span.length)
+			if at_audit_kind(row:)!=pass: continue
+			let id=at_audit_text(row:, field: 1, edit dst: file)
+			if id == -1: return 4
+			if id<0: return at_audit_send(code: 3, a: b"Cargo message lacks package_id", b: b"", edit reply:, edit dst:)
+			var owner=m
+			if pass==1:
+				if not at_audit_manifest_put(edit rows: manifests, edit keys: ids, id: file.take(as_u32(id)), directory: m, directories: messages.len, capacity: 4294967295): return 4
+			else:
+				owner=at_audit_manifest_find(rows: manifests, keys: ids, id: file.take(as_u32(id)))
+				if owner==4294967295: return at_audit_send(code: 3, a: b"Cargo build script lacks its package manifest", b: b"", edit reply:, edit dst:)
+			let original=messages.at(owner).value
+			let manifest=at_audit_text(row: canonical.tail(original.start).take(original.length), field: 2, edit dst: file)
+			if manifest == -1: return 4
+			if manifest<0: return at_audit_send(code: 3, a: b"Cargo message lacks manifest_path", b: b"", edit reply:, edit dst:)
+			let parent=at_audit_location(mode: 1, base: file.take(as_u32(manifest)), name: b"", edit dst: package)
+			if parent<0: return at_audit_send(code: 3, a: b"Cargo manifest lacks its directory", b: b"", edit reply:, edit dst:)
+			if parent>as_i64(package.len): return 4
+			let dir=package.take(as_u32(parent))
+			var source_len: u32=0
+			if pass==1:
+				let src=at_audit_text(row:, field: 3, edit dst: file)
+				if src == -1: return 4
+				if src<0: return at_audit_send(code: 3, a: b"Cargo message lacks src_path", b: b"", edit reply:, edit dst:)
+				let normalized=at_audit_normalize(path: file.take(as_u32(src)), edit dst: source)
+				if normalized<0: return 4
+				source_len=as_u32(normalized)
+			var cursor: u32=0
+			var next: FixedArray[u32,1]=fixed_new()
+			for j in 0..<row.len:
+				var size: i64=0
+				if pass==1:
+					let n=at_audit_file(row:, cursor:, edit next: next.as_mut_slice(), edit dst: file)
+					if n == -4: break
+					if n == -1: return 4
+					if n == -2: return at_audit_send(code: 3, a: b"Cargo artifact lacks its files", b: b"", edit reply:, edit dst:)
+					if n<0: return at_audit_send(code: 3, a: b"Cargo artifact has a non-path file", b: b"", edit reply:, edit dst:)
+					cursor=next[0]
+					size=at_audit_record(file: file.take(as_u32(n)), edit dst: record)
+					if size<0:
+						let error=at_audit_record_error(code: size, edit dst:)
+						if error>as_i64(dst.len): return 4
+						reply[0]=as_u32(error)
+						return 3
+				else:
+					if j>0: break
+					let directory_size=at_audit_text(row:, field: 4, edit dst: file)
+					if directory_size == -1: return 4
+					if directory_size<0: return at_audit_send(code: 3, a: b"Cargo message lacks out_dir", b: b"", edit reply:, edit dst:)
+					size=at_audit_location(mode: 2, base: file.take(as_u32(directory_size)), name: b"", edit dst: record)
+					if size>as_i64(record.len): return 4
+					if obs==cuts.len-1: return at_audit_send(code: 2, a: record.take(as_u32(size)), b: b"", edit reply:, edit dst:)
+					if cuts[obs+1]==cuts[obs]: size=at_audit_location(mode: 3, base: file.take(as_u32(directory_size)), name: b"", edit dst: record)
+					obs+=1
+				if size>as_i64(record.len): return 4
+				let saved=record.take(as_u32(size))
+				let inserted=at_audit_key(edit rows: records, edit keys: record_keys, path: saved, edit buf: scratch)
+				if inserted==2: return 4
+				if inserted==0: continue
+				if obs==cuts.len-1: return at_audit_send(code: 1, a: saved, b: b"", edit reply:, edit dst:)
+				let value=data.tail(cuts[obs]).take(cuts[obs+1]-cuts[obs])
+				obs+=1
+				if pass==2:
+					let status=at_audit_script_paths(value:, dir:, edit paths:, edit path_keys:, edit spans:, edit bytes:, edit path:, edit scratch:, edit tape:, edit reply:, edit dst:)
+					if status!=0: return status
+					break
+				let answer=at_audit_compiler_paths(value:, dir:, workspace:, source: source.take(source_len), edit decoded:, edit paths:, edit path_keys:, edit spans:, edit bytes:, edit path:, edit scratch:, edit tape:, edit reply:, edit dst:)
+				if answer!=0: return answer
+	if obs!=cuts.len-1: return 5
+	return at_audit_publish(paths:, spans:, bytes:, records:, edit reply:, edit dst:)

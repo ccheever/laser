@@ -1,8 +1,9 @@
 # Exact3 core-engine routes
 
-The six assigned paths reached rung 2. Three production paths remain
-partial. The test files stayed in Rust. No shipping source, shared type,
-lead file or other group's implementation was modified by this lane.
+All three assigned production files are complete at rung 2, covering
+1,651 Rust lines. The three unchanged test files replay 3,041 lines.
+The contract failure still blocks rung 3. The full check records
+`passed=false` and `verified_rung=2` in evidence.json.
 
 | Highest verified rung | Files | Rust lines |
 |---|---:|---:|
@@ -12,70 +13,100 @@ lead file or other group's implementation was modified by this lane.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The three partial source files account for 1,651 lines. The three
-replayed test files account for 3,041 lines, including the 99-line
-heading module classified as src in the inventory. See coverage.csv
-in examples/exact3/engine/core-engine/routes for the per-file record.
+## Ownership
+
+- **routing.rs, 883 lines, partial to complete.** The shared CeRoutesVisit
+  prefix now supplies publication, state and native pushed status.
+  ce_visit_bind joins the row and inspector loans. ce_visit_read resolves
+  URL spans in tab order. There is no retained Rust route map or pushed
+  set. The host converts rows to exact_scene::Rows directly at the two
+  scene construction sites. ce_fence_store and ce_fence_read transfer
+  typed queue entries, preserving absent and zero-valued visits.
+- **covered.rs, 402 lines, remains complete.** CeCoverStore now controls
+  the cached prefix across calls. K saves and loads the words, retains
+  the selected interval on revision changes and drops it on movement.
+- **dialogs.rs, 366 lines, remains complete.** CeCommandFlight replaces
+  the local revision fields. K freezes and acknowledges the command
+  prefix. An active flag distinguishes an empty bound revision from
+  no flight. A short destination leaves the flight available for retry.
+- All three original test files remain replayed. heading.rs retains the
+  assignment's src classification.
 
 ## Verification
 
-* Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Rust 1.100.1,
-  Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. The group Lean
-  checks approved 216 sites with 136 residual on each target.
-* The joined engine at integration revision 549c1a092f plus this
-  group checked with 138 inputs, 28,832 lines and zero diagnostics.
-  The two base dependencies match snapshot 007.
-* All 104 tests passed on native optimized, native ASan/UBSan, Pilot
-  and wasm32. The K-only rerun with RUST_TREE unset passed too.
-  Inputs include 96 selector vectors and 550 distinct observations
-  from 91,643 captures. The two product-only cases are detailed in
-  research.md. Native differential tests also passed a million
-  navigation key cases, a million dialog and text cases, and a million
-  movement and cache cases.
-* The eight targeted changes failed as intended. The mutation sweeps
-  rejected 311 of 313 changes. Both survivors are equivalent at equality.
-  The four runtime bypass controls each broke its named test.
-* The unchanged assigned tests passed 23 routing cases, two heading
-  cases and nine scene cases across the portable and native builds.
-  The filters include two additional local_drag cases outside this
-  ledger. The dialog order and development diagnostic also passed.
-  All 41 exact-engine-worker tests passed.
-* The library and all integration targets except contract passed 248
-  tests with six ignored. This includes 89 library tests with four
-  ignored. The assigned-test and dependent counts are separate runs
-  and must not be added to the engine total.
-* The repository gate passed all four checks, including 22 caps tests.
-  A separate git diff --check against the integration branch flags
-  trailing blank lines in the byte copies of location/codec.lsrk and
-  location/model.lsrk. Both match their upstream files exactly.
-  The lane-authored files pass that whitespace check.
+The full run used compiler 3214567e49 and Rust 1.100.1 with the offline,
+locked reference fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The check
+preserves the full pins, host and command results in evidence.json.
+The full check from a clean local clone of d9e378a229 with a fresh
+scratch Rust copy and existing Cargo cache took 28 min 21 s. It
+finished above the reviewer's 15-minute target. See AUDIT-RESPONSE.md
+for the six findings and their checks.
 
-## Remaining blockers
+- 130 group tests and six provider tests passed under optimized
+  native, ASan/UBSan, Pilot and wasm32. The standalone run with
+  RUST_TREE unset passed. Lean approved 431 sites with 236 residual
+  checks on each architecture.
+- The reference reproduced 47,001 portable and 44,642 native
+  observations, with 550 distinct pairs and 96 additional selector
+  vectors. The two constructor-only cases use product probes.
+- Two million projections matched the Rust router, including visit
+  lookup, placeholders and URL spans. One million transitions included
+  305,063 refusals. The fence campaign compared a million queue edits
+  and replies to the pinned Rust methods.
+- One million cache operations and one million dialog steps matched
+  Rust. The latter included 71,443 refusals, 125,278 stale responses
+  and 17,140 consumptions. Geometry, spelling, display, selector,
+  key, command and movement comparisons also passed. See research.md.
+- All 18 targeted faults including m6, eight shared-call bypasses and
+  twelve runtime adapter controls failed as expected. The build
+  guard rejected 119 source substitutions including F1. K matched
+  the pinned Rust methods for six root lists and 111 guard inputs.
+  Four audit sweeps rejected 159 of 160 mutations. Nine files have
+  sweeps on 3214567e49 and eight retain the 335a4d4504 results.
+  Together the sweeps rejected 661 of 673 faults with 12 equivalent
+  changes explained in mutation-survivors.tsv and no timeouts.
+- All 34 assigned Rust cases passed across the two configurations,
+  comprising 23 routing, two heading and nine declarative scene cases.
+  The filters include two extra input-group cases. The native dialog
+  order and development diagnostic passed. All 41 worker tests passed.
+- The separate engine run excluding contract passed 248 tests with
+  six ignored. The 89 library passes and four library ignores are
+  included. The filtered runs overlap with those results.
+- The lead assembler joined routes, state and windows with 72 inputs,
+  9,664 lines and zero diagnostics. The merged inventory passes,
+  including local_drag.rs. Its fixed counts include one more line
+  per file than the brief's newline totals.
+- The selector baseline measured 60% more requested storage,
+  0.6% slower median time on shuffled rows and 24% faster on sorted
+  rows. It excludes the cache arena and read buffer. Reverse inputs
+  expose quadratic cost. K took 281 ms for 20,000 selector entries
+  and 5.94 seconds for 100,000 mounts. AUDIT-RESPONSE.md has the Rust
+  comparisons, build guard scope and compiler history.
+- Text rendering now handles byte chunks and the workspace sizing
+  arithmetic reaches u32::MAX. Whole provider graphs still require
+  u32 offsets. Multi-gigabyte provider inputs remain unverified.
 
-The full command `cargo test --offline --locked -p exact-core-engine`
-exits 101. The same issue occurs in the stock contract target.
+## Remaining failures and requests
+
+Both the stock contract build and the full adapted engine report
+the same failure at the pinned core-link fixture.
 
 ```
 error[E0063]: missing field `clipboard` in initializer of `Links`
  --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
 ```
 
-The fixture belongs to core-link. It was left unchanged. An earlier
-standalone stock attempt exited 101 during compilation without an error
-message in its log. Repeating it on a clean scratch copy reproduced the
-diagnostic above. The full command and the separate remaining-target
-command are both recorded in evidence.json.
+The all-group join at 03cc742837 stops before compilation.
 
-Rust still owns typed storage, parts of the scene and session handoff,
-route provider serialization and native flight transport. These cross
-group boundaries. See README.md and NOTES.md for the integration points.
-The resulting adapter is too substantial for a complete row. No compiler
-change is requested. The lead can join the K sources and reuse the three
-module transforms while those dependencies are being ported.
+```
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+```
 
-## Selector baseline
-
-Six alternating pairs per order timed 5,000 calls each. The K path
-requested 5,120,000 bytes versus Rust's 3,200,000. It ran about 8%
-slower on shuffled entries and 16% faster on sorted entries at the
-median. See oracle/bench.txt and research.md for scope and raw samples.
+NOTES.md requests that the lead wire route_consumers into the combined
+Rust bridge after installing the other transforms. The isolated check
+runs it on a disposable Rust copy. TurnLog.turns belongs to the engine
+recording service, and Projection.native belongs to the publication
+epoch. Routing receives no API turn handle and dialogs receive no
+generation-matched projection loan. The exact interface requests are in
+NOTES.md. No shipping Rust, test, shared declaration or other group's
+source was edited.

@@ -1,0 +1,13 @@
+pub fn test_gn_vk_refusal() -> bool:
+	var d: FixedArray[u8, 128]=fixed_new()
+	let e=b"the Vulkan executor refuses this system (a; b; ; fix:)"
+	let cause=b"a; fix: b; fix: ; fix:"
+	if gn_vk_refusal(cause:,edit dst: d.as_mut_slice().take_mut(e.len-1))!=as_u64(e.len) or d[0]!=0: return false
+	if gn_vk_refusal(cause:,edit dst: d.as_mut_slice())!=as_u64(e.len) or not d.as_slice().eq_at(0,e): return false
+	let empty=b"the Vulkan executor refuses this system ()"
+	return gn_vk_refusal(cause: b"",edit dst: d.as_mut_slice())==as_u64(empty.len) and d.as_slice().eq_at(0,empty)
+
+pub fn test_gn_trailing_fix() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let e=b"the Vulkan executor refuses this system (; )"
+	return gn_vk_refusal(cause: b"; fix: ",edit dst: d.as_mut_slice())==as_u64(e.len) and d.as_slice().eq_at(0,e)

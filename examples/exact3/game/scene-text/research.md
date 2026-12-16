@@ -340,7 +340,7 @@ is separate from the directed mutations in the normal full check.
 ## Independent review and follow-up
 
 The reviewer confirmed the five complete files. See the
-[audit response](AUDIT-RESPONSE.md) for the missing long-escape test,
+[audit response](AUDIT-RESPONSE-6.md) for the missing long-escape test,
 the new successful-answer control in the integrated bindings and the
 portable Wasm result hash. The changed lexer streams exercise a real
 consumer that continued to pass when an experimental adapter discarded
@@ -361,52 +361,280 @@ formatting tail of baked from the pinned source. Every transport input
 now also compares these two results. Probe cases cover every short output
 length for representative replies, including the final closing byte.
 
-The [seed-five sample](AUDIT-RESPONSE.md#additional-mutation-sample)
+The [seed-five sample](AUDIT-RESPONSE-6.md#additional-mutation-sample)
 records the changes caught by the new tests, the equivalent edits and
 two timed-out loops reproduced separately with an iteration limit.
 
-## Timing and outstanding costs
+## Update 6
 
-The [paired run](oracle/bench-final.csv) uses the joined library.
-For seven alternating pairs of 400,000 path operations the median time
-was 47.667 ms in K and 106.241 ms in Rust. Median process peaks were
-2,424,832 and 2,490,368 bytes respectively. Every checksum was 6,500,000.
-The workload includes result allocation and one refusal in four calls.
-The measurements reflect load on a shared machine.
+The synchronized provider tree was 549c1a092f. Four vendored game
+files had changed upstream. The first equality check stopped at disk.lsrk.
+I replaced all four with the corresponding upstream files before taking
+the baseline. The five prior base modules matched. The later table and
+order imports also come from base revision 007, unchanged.
 
-The [optimized tests](oracle/measurements.json) use the mixed tool with
-instrumented bindings. The times include the remaining Rust work.
+The prior implementation under compiler
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 passed the whole check before
+the new work. It had 1,695 approved sites and 1,080 residual checks.
+Wasm was 271,573 bytes and matched 903 paths. The comparison generated
+13 million inputs, replayed 9,991 records in 18 files across 72 tests
+per engine and refused 64 directed changes. The stock, dependent and
+release counts were 211, 11 and 2. All 77 entries failed both controls.
+The [earlier audit response](AUDIT-RESPONSE-6.md) belongs to that implementation.
 
-```text
-test checker_bars ... description: 7351 bytes, exported in 95.083µs, read in 35.25µs
-Lantern Field's file: 69.291µs (bar 50 ms)
-10,000 entities (527616 bytes): 20.798458ms (bar 150 ms); 1,250: 2.664708ms
-test resident_times ... check of 5290 bytes, 40 rows: cold 149.302208ms, warm median 200.083µs, warm 95th 283.209µs
-bake of 5290 bytes, 40 rows: cold 6.257916ms, warm median 1.23525ms, warm 95th 1.47625ms
+### Ownership and limits
+
+* The three-file import probe accepted shared scalar records, borrowed
+  record slices and a precondition in both native and Wasm builds.
+  [StKey](index.lsrk) carries ranges in a byte pool and two numeric sort
+  keys. The heap order has the input position as its final tie breaker.
+  Lower and upper bounds locate equal ranges. The ABI join checks direct
+  imports against earlier declarations and includes each definition once.
+  The full library still builds as a single joined module.
+* The scene checker now uses a K arena of collision chains. A rejected
+  declaration does not acquire the name. A row can own a spelling even
+  when its ID clashes. The expanded-path namespace retains the first ID.
+  K orders files, faults and assets. Rust still creates entity and part
+  payloads, checks references and resolves components.
+* The value checker uses the same key type to bind written fields and
+  report repeated, missing or unknown names. The table baker ranks FNV
+  keys, computes both permutations and offsets, and writes values in K.
+  The description indexes use the base table, offsets into one byte pool
+  and searches of sorted row permutations. The public description, input
+  trees, checked values and final bundle remain Rust types. Direct external
+  mutations of these types prevent treating a stale projection as the
+  current value.
+* Directory enumeration and inspection use tagged requests. Inspection
+  skips an unknown row when showing values and short circuits equality
+  when either lookup or checking fails. K charges work through StWork and
+  drives splice, check and bake through st_change_next. StDisplay and
+  StProperty rows describe reflected graphs. K walks them with a stack,
+  emits the shape JSON, and skips hint wrappers. The mixed implementation
+  still projects the whole graph per shape and retries with larger output
+  buffers. A large description with many small fields can be costly.
+* The remaining stand-ins are projections of authoring data, Checked
+  values, scene bundle payloads and asset preparation. The provider code
+  in this checkout does not supply the corresponding complete Rust-facing
+  codecs and transaction. The mixed tool still uses core's Reader, the
+  scene encoder and the asset-bake preparation API. Resident sessions
+  keep an owned Desc and the current byte buffer in Rust. OS calls include
+  std::fs directory, read, lock, write and rename operations and std::io
+  buffered input, output and flush. The CLI process uses std::env and
+  ExitCode. See [coverage.csv](coverage.csv) for each remaining owner.
+
+The new [key comparison](oracle/keyed.rs) uses the pinned grammar,
+FNV, standard Rust maps and stable tuple sorting, plus reference code
+for key ownership, slot placement and table bytes. It samples empty
+through twelve-row inputs and saves 144 ten-row cases. The graph check
+also compares the original recursive Rust shape formatter for every
+root of each accepted generated description. Inspection checks ordered
+visits and the first failure on either side against Rust iterator
+semantics. Some of these are models of private logic. They supplement
+the original suites and do not establish full-file equality. No new
+floating-point parameters were added. Type names for floats are strings.
+The arithmetic already checked by bits and the limits on its coverage
+are described above. Rotation math remains in Rust.
+
+The positive control for a baked table revealed that changing its first
+value byte did not fail a stock assertion. The work tests accept two zero
+counts for a metric. The [additional consumer](oracle/adapter/baked_columns.rs)
+checks those bytes, nonzero work, and the declared shape returned by
+the resident protocol. It lives only in the scratch tree while it runs.
+The harness requires a clean result, then a failed substitution for each
+of these three entries. Its positive result is recorded separately. All
+original test files, test counts and bypass requirements are unchanged.
+The edit request control substitutes a refusal after successful checking.
+Switching to another successful answer did not refute the stock test.
+
+### Per-file mutation samples
+
+The first ten rows used seed 6 on 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+The last seven retain the seed 5 sample on
+91ed8193ec878057442a32463ff2c33e4a7b57be. The columns show nonzero
+exits excluding runner timeouts, changes passing the sampled tests, and
+timeouts. Compilation refusals can contribute to nonzero exits. The
+earlier sample is shown before its follow-up probes.
+
+| File | Seed | Nonzero | Passed | Timeout |
+|---|---:|---:|---:|---:|
+| index | 6 | 36 | 4 | 0 |
+| scene | 6 | 40 | 0 | 0 |
+| value | 6 | 40 | 0 | 0 |
+| bake | 6 | 38 | 2 | 0 |
+| command | 6 | 40 | 0 | 0 |
+| desc | 6 | 40 | 0 | 0 |
+| lib | 6 | 40 | 0 | 0 |
+| resident | 6 | 39 | 1 | 0 |
+| describe | 6 | 40 | 0 | 0 |
+| inspect | 6 | 39 | 1 | 0 |
+| types | 5 | 24 | 0 | 0 |
+| parse | 5 | 39 | 1 | 0 |
+| edit | 5 | 40 | 0 | 0 |
+| lex | 5 | 36 | 4 | 0 |
+| near | 5 | 39 | 1 | 0 |
+| grammar | 5 | 34 | 5 | 1 |
+| development | 5 | 39 | 1 | 0 |
+
+The ten new samples produced 392 nonzero exits, eight equivalent changes
+and no final timeout. See [the equivalences](mutation-survivors.tsv).
+During development, removing the hint ordering guard at describe line
+168 caused a self-reference to loop. A forward reference to an in-bounds
+leaf now tests the same guard first. The exact change fails boundary
+check 5 and also runs as a directed mutation. Other additions test radix
+36, short buffers, equal keys and IDs, a limited traversal arena, trailing
+colons, exact shape bytes and zero and decimal indices. The seven earlier
+samples account for 251 ordinary exits, 12 initial survivors and the one
+grammar loop timeout. The [earlier follow-up](AUDIT-RESPONSE-6.md#additional-mutation-sample)
+documents the bounded experiment and the strengthened probes.
+
+To repeat one changed module in the crate directory, use its stem in
+both positions.
+
+```sh
+kmutate describe.lsrk --root . --run 'python3 -B oracle/mutate.py describe' --seed 6 --jobs 2 --timeout 65
 ```
 
-## Runtime evidence
+I separately compiled the additional consumer against Cargo's unmodified
+scene-text test dependencies. Its one positive case passed on Rust alone
+and in the mixed tool.
 
-The joined library on compiler 91ed8193 had 1,695 Lean-approved sites
-and 1,080 residual checks, including providers. Node ran 903 path
-records on the 271,573-byte Wasm module. Optimized native, sanitized
-native and Pilot each passed 72 tests with 9,991 records in 18 vector
-files. All 64 directed mutations failed their applicable replay suites.
-The generated native comparison covered one million inputs per
-family across paths, lexer, grammar, structure, numbers, durations and
-floats together, transport, colours, expansion budgets, controls, tuning
-projections, command catalogs and nearest-name queries. Generated grammar
-inputs also compare standalone identifier and key recognition.
+### Update 6 timing and outstanding costs
 
-The Rust control and integrated tests each passed 211 active cases.
-Lantern Isle passed 11 and reached 19 K entries in its build dependency.
-There is no ordinary game runtime dependency. The scene-text trace
-contained 77 K bindings, including five from core content. Interrupting
-each of the 77 separately made an otherwise passing test fail.
-Changing a successful answer for each entry separately also failed a test. Of 213
-cases including the separate measurements, 180 reached K directly
-on named test threads, 14 via isolated worker or child runs and 2
-in release measurements. The remaining 17 exercise independent metadata,
-export, hash and Cargo behavior. st_default has vector evidence only.
-st_is_ident, st_candidate and st_field_start run inside other K bodies.
-The inventory in the receipt lists missing cases by Rust source file.
+The paired run at b683e9d7a6 used the joined library.
+Seven alternating pairs each ran 400,000 path operations. Each process
+returned checksum 6,500,000. The workload includes result allocation and
+one refusal in four calls. These are measurements on a shared machine.
+
+| Engine | Median time in ms | Median peak process bytes |
+|---|---:|---:|
+| K | 21.326 | 2,375,680 |
+| Rust | 63.000 | 2,506,752 |
+
+The release measurements at b683e9d7a6 used the mixed tool
+with instrumented bindings. These times include the remaining Rust work.
+
+```text
+test checker_bars ... description: 7351 bytes, exported in 98.291µs, read in 30.791µs
+Lantern Field's file: 65.5µs (bar 50 ms)
+10,000 entities (527616 bytes): 23.88675ms (bar 150 ms); 1,250: 2.6595ms
+test resident_times ... check of 5290 bytes, 40 rows: cold 177.964833ms, warm median 238µs, warm 95th 468.666µs
+bake of 5290 bytes, 40 rows: cold 70.246958ms, warm median 1.167666ms, warm 95th 1.777458ms
+```
+
+### Update 6 runtime evidence
+
+The joined library had 1,946 approved sites and 1,260 residual checks
+including providers. The 296,268-byte Wasm module matched all 903 path
+answers under Node. The regenerated 19 vector files matched the committed
+10,135 records byte for byte. Optimized native, sanitized native and Pilot
+each passed 89 tests. All 77 directed changes failed an applicable test.
+No fuel was exhausted. All 96 failed assertions on the changed programs returned matching values across the three engines.
+
+The generated comparisons covered 14 million inputs across paths,
+lexing, grammar, structures, numbers, durations and floats together,
+transport, colours, expansions, controls, tuning projections, command
+catalogs, nearest-name queries and keyed rows. The existing families
+now include extra comparisons without counting the same input twice.
+
+The unmodified Rust control and integrated tests each passed 211 cases.
+Lantern Isle passed 11 and reached 25 bindings through its build
+dependency. It is the available build consumer. There is no ordinary
+game runtime dependent. Both ignored measurements passed separately
+in release mode. Each of 89 traced scene-text bindings had one failure
+on bypass and one on a changed successful result. Coverage assigns no
+test credit to the supplemental consumer. The inventory records missing
+cases by source file. Of 213 cases, 180 reached K on a named thread, 14 in isolated runs and two during release measurements. The other 17 exercise core, export, hash or Cargo behavior. At that revision st_default had vector evidence only. st_is_ident,
+st_candidate and st_field_start run within other K bodies.
+
+## Update 7
+
+The [second audit response](AUDIT-RESPONSE.md) describes the two
+reproduced panics and the fixes for F1 through F5. The integration base
+was aa4e82d684. The implementation and check ran from 4b59ac8dd4.
+The compiler was 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The joined source had SHA-256
+`e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee`.
+The native Lean build approved 1,966 of 3,223 sites including providers.
+The remaining 1,257 sites retain checks. Node compared all 903 Wasm
+path answers. The module occupied 297,668 bytes on this arm64 Mac.
+
+### Large inputs and replay
+
+The adapter can retry output capacity and extend input lookahead
+independently. A page stops at a lexical boundary after a goal of 65,536
+bytes. The largest tested file contained 65,536 full lines of comments
+and the single byte x. Each line was two slashes, 16,383 compass scalars,
+a lowercase a and a newline. Rust and the adapter both returned a word
+at line 65,537, column 1 with byte span [4,294,967,296, 4,294,967,297),
+a synthesized newline and End. Neither gave a fault. The test consumed
+8,592,998,400 peak resident bytes in a standalone run. The
+[optional comparison](oracle/limits/over4g.py) repeats it with the actual
+Rust source and production adapter. The default check uses the three
+[run-length cases](oracle/lex_limits.tsv) and the forced small pages.
+All four large inputs are distinct from the 10,135 saved records in 19
+hexadecimal vector files.
+
+The clean record run regenerated every hex file byte for byte. The full
+check compared the same outputs. In both runs the v2 report lists
+94 tests in one complete entry on optimized native, sanitized native
+and Pilot. No entry errors or exhausted fuel were reported.
+
+### Generated outcomes and faults
+
+The 15 seeded families produced a million inputs each. The new draft
+splice family used initial state 0xe42195a731 and rotated through the
+ordinary mode, FieldAnywhere, InsertBare, SpanShort and NulIgnored.
+The run produced 133,813 writes, including 43,793 insertions and 90,020
+replacements. Of these writes 26,834 targeted the second file. Refusals
+broke down as follows.
+
+| Path | Value | Missing | LeftOut | Grows | Variant | Step |
+|---:|---:|---:|---:|---:|---:|---:|
+| 181,496 | 355,450 | 156,123 | 46,431 | 18,817 | 36,103 | 71,767 |
+
+The small-page lexer comparison runs on the same generated inputs as
+the single-window comparison and adds no inputs to the total.
+
+The [directed native run](oracle/seeded.json) refused 82 changes with
+a named witness for each one. It shares unchanged declarations and
+duplicates the modified function and affected callers. It first checks
+the original path on the same data. The mutation run uses the first
+wrong answer as a witness. The three-arm totals above apply to clean K.
+The input hashes permit reuse of this result on identical inputs.
+The [separate sample](AUDIT-RESPONSE.md#additional-mutations) on seed 7
+covered lex, grammar and edit. The other fourteen files keep their
+earlier sample and corresponding compiler pin in the Update 6 table.
+
+### Integration and measurements
+
+The [run receipt](evidence.json) records 211 passes and two ignored
+measurements for the stock scene-text suite through K. The unmodified
+Rust control had the same result. Lantern Isle passed 11 cases and its
+build reached 25 entries. The two ignored cases passed in release mode
+on the first attempt. The inventory maps 196 of 213 cases to K. This
+includes the 14 isolated worker or process cases and both measurements.
+
+The stock scene-text trace reached 90 bindings. The three supplemental
+unit cases passed on both the original and mixed crate. Two bindings,
+st_default and st_is_ident, appeared only in that additional trace.
+The changed and blocked st_lex_page checks used the third supplemental
+case. The additional table consumer also passed. Every one of the 92
+bindings had an observed refusal for an early return and a test failure
+for a substituted answer. These counts exclude internal K calls.
+
+Seven [alternating pairs](oracle/bench-final.csv) of 400,000 canonical
+path operations each gave checksum 6,500,000. One quarter of calls
+were refusals. The table shows medians including result allocation.
+The process memory figures cover the whole executable.
+
+| Engine | Time in ms | Peak resident bytes |
+|---|---:|---:|
+| K | 22.836166 | 2,424,832 |
+| Rust | 67.020000 | 2,457,600 |
+
+The [mixed release run](oracle/measurements.json) measured 68.875 µs
+for the field file, 2.580292 ms for 1,250 entities and 27.835458 ms
+for 10,000. The resident warm median was 223 µs for checking and
+1.289458 ms for baking. These timings include Rust work. The one-minute
+load average at the end of the command was 149.76. Contention varies
+and these figures describe this machine and run only.

@@ -3,6 +3,73 @@
 use contract_lower::{dataset, editor_grammar, vocab, Profile};
 use std::{env, fs, path::Path};
 fn main() {
+    use contract_lower::part_colors;
+    use exact_kernel_style::{PropId, StyleId};
+    println!(
+        "word {:?} {} {}",
+        dataset::word("data-foo"),
+        dataset::is_word("a-9"),
+        dataset::reserved("exact-foo")
+    );
+    println!(
+        "word-ok {} {:?}",
+        dataset::is_word("hello"),
+        dataset::word("no")
+    );
+    println!(
+        "colors {:?} {:?}",
+        part_colors::property("exact-scrollbar-color"),
+        part_colors::components("scrollbar-color", "red blue")
+    );
+    println!(
+        "grammar {:?} {:?}",
+        editor_grammar::generate_textmate_grammar().to_string(),
+        editor_grammar::generate_treesitter_grammar()
+    );
+    println!(
+        "names {:?} {:?} {:?} {:?}",
+        vocab::tags().iter().map(|p| p.0).collect::<Vec<_>>(),
+        vocab::attrs().iter().map(|p| p.0).collect::<Vec<_>>(),
+        vocab::renamed(),
+        vocab::html_tags()
+    );
+    println!(
+        "fields {:?} {:?} {:?} {:?} {:?}",
+        vocab::compile_attr("unknown").map(|a| a.name),
+        vocab::screen_lock_note("wakelock"),
+        vocab::accepts(PropId::Target),
+        vocab::tag_note("iframe"),
+        vocab::collection_edge_refusal("reachstart")
+    );
+    println!(
+        "roles {:?} {:?} {}",
+        vocab::color_roles(),
+        vocab::transition_properties(),
+        vocab::detent_word("medium")
+    );
+    for id in StyleId::ALL {
+        println!(
+            "schema {:?} {:?} {:?} {:?} {:?} {}",
+            id,
+            vocab::default(id),
+            vocab::codec(id),
+            vocab::authored_names(id),
+            vocab::style_hosts(id),
+            vocab::takes_roles(id)
+        );
+    }
+    for body in [
+        "input type=\"text\" appearance=\"auto\" background-color=\"#ff0000\" aria-label=\"text\"",
+        "button background-color=\"#ff0000\" aria-label=\"red\"",
+        "column data-bad=\"ok\"",
+        "column data-exact=\"x\"",
+        "column\n      ::selection\n        color=\"red\"",
+    ] {
+        println!(
+            "control {body:?} {:?}",
+            editor_grammar::check_source(&format!("component App\n  view\n    {body}\n"), None)
+        );
+    }
     let path = env::var("RUST_TREE").unwrap() + "/contract/lower/src/dataset.rs";
     let src = fs::read_to_string(path).unwrap();
     for row in dataset::PAINT_PARTS {
@@ -33,7 +100,7 @@ fn main() {
         ("transition", "box-shadow 110ms ease"),
         ("transition", "all 1s"),
     ] {
-        let source = format!("component App\n  view\n    input type=\"range\"\n      ::slider-thumb\n        {name}=\"{value}\"\n");
+        let source = format!("component App\n  view\n    input type=\"range\" aria-label=\"Size\"\n      ::slider-thumb\n        {name}=\"{value}\"\n");
         println!(
             "slider {name} {value} {:?}",
             editor_grammar::check_source(&source, None)
@@ -134,6 +201,8 @@ fn main() {
         "column mix-blend-mode=\"multiply\"\n      column mix-blend-mode=\"screen\"",
         "column scrollbar-color=\"auto\"",
         "column scrollbar-color=\"red blue\"",
+        "column scrollbar-color=\"red notacolor\"",
+        "column scrollbar-color=\"notacolor blue\"",
         "column scrollbar-color=\"red\"",
     ] {
         let source = format!("component App\n  view\n    {body}\n");
@@ -156,7 +225,19 @@ fn main() {
         );
         println!(
             "lower {:?} {:?}",
-            result.map(|(plan, _)| plan.bindings.len()),
+            result.map(|(plan, _)| (0..plan.bindings.len())
+                .map(|i| {
+                    let b = plan.binding(exact_plan::BindingsId(u32::try_from(i).unwrap()));
+                    (
+                        b.kind,
+                        b.id,
+                        b.expr.offset,
+                        b.expr.len,
+                        b.written,
+                        plan.code(b.expr).to_vec(),
+                    )
+                })
+                .collect::<Vec<_>>()),
             warnings
         );
     }

@@ -311,3 +311,129 @@ To limit the cost of tracing, a test thread now holds its append
 descriptor until it exits. It still issues one write for each native
 call. The reader streams the trace without materializing millions
 of strings at once. No binding or test filter changed.
+
+### Matrix controls after the sanitizer merge
+
+The new full run again reported 2,693 accepted inputs. This time the
+one excess refusal was native-readonly+design-mode, at line 11,
+column 20, with the same TextColor error. The diagnostic moved to a
+different pair. The harness left both original source and checks intact.
+In oracle/matrix-controls.json the Rust and K-linked controls each run
+only the matrix test with RUST_TEST_THREADS=2. Both executables passed
+with MODULES_TRACE unset and with it set. Stock Rust ignores this
+variable. The linked run wrote a trace when enabled. Each isolated run
+accepted 2,694 of 2,701 and checked 6,486 documents. Neither tracing
+alone nor the isolated workload explains both full-run failures.
+
+The complete ten-test matrix binaries also passed when run separately
+with two test threads and no MODULES_TRACE. Their original outputs are
+in oracle/matrix-binaries.json. The linked suite's two BadColor failures
+remain unexplained. Neither the repeated standalone successes nor the
+matching failures elsewhere establish integrated parity.
+
+## Shared publication files on 3214567e
+
+The lead now supplies WebFile and the flat-list converters. All five
+publication operations call K. Rust packs and unpacks the host maps.
+The K owner loads, edits and stores its sorted index and owns its byte
+pool for the duration of a call. The wire format preserves empty values
+and arbitrary binary contents. UTF-8 validation applies to paths.
+A failed operation discards the scratch output. A failed *read* still
+publishes earlier reads, as the Rust caller can observe them on error.
+The K bundle writer emits that prefix separately from completed assets.
+The world builder merges it before returning the error.
+
+The new generated comparison runs all five operations on one stream
+of a million cases, seeded with 1241. It uses the actual adapter, the
+reference crate's canonical artifact digest, sha2 0.10 and the reference
+preview script. Rust performs the expected map edits in the probe.
+The comparison exercises map replacement and order, cached bridge
+bytes, empty files, truncated records, failed reads, absent late files
+and changing preview state. The probe supplies the rows the file API
+would receive. It does not exercise path resolution, schema production,
+plan lowering or a real filesystem. No operation differed. Both
+omission and replacement of each exported result failed the smaller
+control replay. The unmodified linked tests provide separate evidence.
+
+The first sample of 16 edits to publication.lsrk missed two checks on
+inconsistent read replies and one equivalent comparison. The additional
+cases distinguish a missing file with late loading disabled, an unknown
+status, bytes for a missing file and a surplus end offset. The older
+sample results remain attributed to 335a4d45. Their source, reference
+and fixed vector hashes are checked before reuse. The new private cases
+exercise only the added publication operations.
+
+The owner-only slice rule led to a separate validation pass at the map
+boundary. Splitting the bundle loops cleared a Lean cutpoint failure.
+Both functions use the owner's arenas directly. The existing language
+and map interface were sufficient. I propose no syntax change. A useful
+follow-up is to batch a walk's insertions in one K call while preserving
+the read prefix on failure. The present adapter reconstructs the whole
+map for each file. Retaining it across host requests would require a
+defined owner for handles and a release protocol.
+
+### Timing the replacement operation
+
+On 3214567e, oracle/publication_bench.rs times an overwrite of file-07
+among 16 files of 128 bytes each with a new body of 256 bytes. The
+packed comparison starts and ends with the shared flat representation.
+Rust unpacks, overwrites and repacks. K uses the generated binding.
+The integrated comparison starts with an identical cloned map and
+returns a map. The reference uses the shipping BTreeMap insertion.
+The other side includes all adapter conversions. Both pairs check
+the returned values first. The input construction cost in the second
+pair includes cloning on both paths. This measures one insertion,
+not a complete web build.
+
+The medians of the seven paired ratios were 4.40 and 15.07 respectively.
+The repeated Rust controls spanned 0.17–7.59 and 0.05–1.80. Large host
+variation makes the size of the gap uncertain. No pair showed parity.
+The Rust allocator observed fewer requests in bytes on the packed
+K path, but the counter excludes K's native arena allocations. The
+integrated K path requested 29,888,000 bytes per 2,000 calls through
+Rust alone, versus 8,302,000 for the reference. No memory advantage
+is established. The new pagehide and send samples are in REPORT.md.
+The older ratios in this study describe the earlier pin.
+
+## Audit response on 3214567e
+
+[observed] The audit's three surviving message faults (M7 dropped record
+array check, M8 space-only literal trim, M9 request-ID check before
+projection) are refused by the K replay itself on this compiler: M7 by
+four send vectors, M8 by eight, M9 by four (two when the check moves
+only before projection). They also stay as directed edits in
+oracle/controls.py.
+
+[observed] The two Unicode origins the audit reproduced (Arabic and
+Devanagari) came from a hand-limited UTS 46 subset: a mapping table that
+admitted only two scripts' marks and RTL letters, an ad hoc direction
+rule and composition limited to Latin plus combining marks. The grants
+lane had already published a complete port of the same Rust (url 2.5.9
+with idna 1.1.0 and idna_adapter 1.2.2): mapping, NFC, ContextJ, the
+RFC 5893 bidi rule and Punycode, compared with Rust over every scalar.
+preview.lsrk now calls its `gr_origin_of` and keeps only url_origin's
+policy. idna.lsrk (193 lines and 246 KB of tables) and its generator are
+deleted. All 13 probes match, and a new composed-host stream of one
+million URLs had 0 differences, 122,125 of them accepted.
+
+[observed] The grants join could not be vendored as nine files: the
+lead's join.py keys vendored modules by basename, and grants' types.lsrk
+and text.lsrk would collide with web's types.lsrk and base's text.lsrk.
+The committed file is the nine files joined in the grants order behind
+one base import, and stage.py verifies it against examples/exact3/grants.
+A module system that let two crates both name a file types.lsrk would
+remove this step.
+
+[inferred] `gr_origin_of` needs caller buffers but cannot report that
+they were too small: a full buffer and an invalid URL both return 0. The
+preview code therefore sizes both buffers at 40 bytes per input byte
+plus 64, the bound for UTS 46 expansion followed by Punycode, capped at
+the slice limit. A status that separated capacity from refusal would let
+it start small and grow.
+
+[observed] The sampled mutation runs (12 to 40 faults per file) are
+replaced by exhaustive kmutate sweeps of every fault in every
+implementation file. oracle/sweep.py keys each row to the file, the
+compiler pin, the vendored and shared inputs and the set of replay test
+bodies it ran under. A row stays valid while the current suite holds that
+set, so tests added for a survivor do not force a full rerun.

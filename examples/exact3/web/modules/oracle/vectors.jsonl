@@ -154,3 +154,103 @@
 {"answer":"const worldExact=globalThis.exact??=(globalThis.exact={});const worldViews=worldExact.views??=(new Map());let worldNextId=1,worldReady=false,worldBusy=false,worldDirty=false;const worldMounted=new Map();function worldNotify(id,name){if(worldExact.gpu?.surface){worldBusy=true;try{worldExact.gpu.surface(id,name,[]);}finally{worldBusy=false;}if(worldDirty){worldDirty=false;queueMicrotask(()=>{if(!hidden)turn(()=>{});});}}else{(worldExact.pendingSurfaces??=[]).push({id,name,values:[]});}}function worldStart(){worldReady=true;for(const [id,node] of [...worldMounted])if(worldMounted.has(id))worldNotify(id,node._worldName);}function worldCursor(canvas){let hold;const clear=()=>{hold?.abort();hold=null;canvas.removeAttribute('data-world-pressed');};const down=e=>{if(hold||!e.isPrimary||e.button!==0)return;hold=new AbortController();const options={capture:true,signal:hold.signal};const end=event=>{if(event.pointerId===e.pointerId)clear();};for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,end,options);window.addEventListener('blur',clear,{signal:hold.signal});window.addEventListener('pagehide',clear,options);canvas.setAttribute('data-world-pressed','');};canvas.addEventListener('pointerdown',down,true);return ()=>{canvas.removeEventListener('pointerdown',down,true);clear();};}function worldMount(node,name){let id=node._worldId;if(id&&node._worldName===name&&worldViews.get(id)===node)return;if(id)worldUnmount(node);do{id=worldNextId++;}while(worldViews.has(id));for(const post of worldExact.pendingPosts??[])if(post.name===name&&post.id===undefined)post.id=id;node._worldId=id;node._worldName=name;if(node.hasAttribute('data-world-cursor'))node._dropCursor=worldCursor(node);worldViews.set(id,node);worldMounted.set(id,node);if(worldReady)worldNotify(id,name);}function worldUnmount(node){if(node._worldId){const id=node._worldId;delete node._worldId;delete node._worldName;node._dropCursor?.();delete node._dropCursor;worldViews.delete(id);worldMounted.delete(id);if(worldExact.gpu?.destroy)worldExact.gpu.destroy(id);else {if(worldExact.pendingSurfaces)worldExact.pendingSurfaces=worldExact.pendingSurfaces.filter(s=>s.id!==id);if(worldExact.pendingPosts)worldExact.pendingPosts=worldExact.pendingPosts.filter(p=>p.id!==id);}}if(node.children)for(const child of node.children)worldUnmount(child);}function worldDestroyAll(){for(const node of [...worldMounted.values()])worldUnmount(node);}function worldPost(text,target){const body=String(text),name=String(target);if(worldExact.gpu?.post){worldExact.gpu.post(name,body,performance.now());return;}const queue=worldExact.pendingPosts??=[];let id;for(const [key,node] of worldMounted)if(node._worldName===name)id=key;if(queue.length<64)queue.push({id,name,text:body,at:performance.now()});}function worldApplyRecord(name,json){if(json==null){let any=false;for(const row of resources){if(row.world===name){row.value=row.zero();row.pending=false;row.failed=false;row.failure=null;any=true;}}if(any){if(worldBusy)worldDirty=true;else if(!hidden)turn(()=>{});}return;}const text=String(json);if(text.length>16777216)return;let parsed;try{parsed=JSON.parse(text);}catch{return;}if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return;let any=false;for(const row of resources){if(row.world!==name)continue;try{row.value=row.decode(parsed);row.failed=false;row.failure=null;any=true;}catch(e){row.failed=true;row.failure=['shape',e.message,''];any=true;}}if(any){if(worldBusy)worldDirty=true;else if(!hidden)turn(()=>{});}}worldExact.surfaceRecord=worldApplyRecord;","cursor":true,"op":"world"}
 {"answer":"const origins = new Set(document.querySelector('script[data-preview-origins]').dataset.previewOrigins.split(' '));\nconst frames = new Map();\nconst selector = 'exact-preview[data-exact-preview]';\n\nfunction unmount(host) {\n  const frame = frames.get(host);\n  if (!frame) return;\n  frames.delete(host);\n  frame.port?.close();\n  frame.element.remove();\n}\n\nfunction update(host) {\n  let source;\n  try { source = new URL(host.getAttribute('src')); } catch {}\n  const sandbox = host.getAttribute('sandbox');\n  const tokens = sandbox?.trim().split(/\\s+/).filter(Boolean);\n  const valid = tokens?.every(t => ['allow-scripts','allow-forms','allow-same-origin'].includes(t));\n  const isolated = tokens?.includes('allow-same-origin');\n  // CSP can upgrade an HTTP source to HTTPS. Use HTTP previews with an HTTP editor.\n  const sharedOrigin = source?.origin === location.origin ||\n    (source?.protocol === 'http:' && location.protocol !== 'http:');\n  if (!source || source.username || source.password || !origins.has(source.origin) ||\n      !valid || (isolated && sharedOrigin)) {\n    unmount(host);\n    return;\n  }\n  const previous = frames.get(host);\n  if (previous?.url === source.href && previous.sandbox === sandbox) {\n    previous.element.title = host.title;\n    return;\n  }\n  unmount(host);\n  const root = host.shadowRoot ?? host.attachShadow({mode:'open'});\n  const element = document.createElement('iframe');\n  const frame = {url:source.href, authored:host.getAttribute('src'), sandbox, element, port:null};\n  frames.set(host, frame);\n  const current = () => host.isConnected && frames.get(host) === frame &&\n    host.getAttribute('src') === frame.authored && host.getAttribute('sandbox') === sandbox;\n  element.setAttribute('sandbox', sandbox);\n  element.referrerPolicy = 'no-referrer';\n  element.title = host.title;\n  element.style.cssText = 'display:block;width:100%;height:100%;border:0';\n  element.addEventListener('load', () => {\n    if (!current()) return;\n    frame.port?.close();\n    if (isolated && element.sandbox.contains('allow-scripts')) {\n      const channel = new MessageChannel();\n      frame.port = channel.port1;\n      frame.port.onmessage = event => {\n        if (frame.port === channel.port1 && current() && typeof event.data === 'string') {\n          host.dispatchEvent(new MessageEvent('message', {data:event.data, origin:source.origin}));\n        }\n      };\n      element.contentWindow.postMessage('exact-preview-connect', source.origin, [channel.port2]);\n    }\n    host.dispatchEvent(new Event('load'));\n  });\n  element.src = source.href;\n  root.append(element);\n}\n\nfunction collect(node, into) {\n  if (node.nodeType !== 1) return;\n  if (node.matches(selector)) into.add(node);\n  for (const child of node.querySelectorAll(selector)) into.add(child);\n}\nconst observer = new MutationObserver(records => {\n  const touched = new Set();\n  for (const record of records) {\n    if (record.type === 'attributes') {\n      if (record.target.matches(selector)) touched.add(record.target);\n    } else {\n      for (const node of record.removedNodes) collect(node, touched);\n      for (const node of record.addedNodes) collect(node, touched);\n    }\n  }\n  for (const host of touched) {\n    if (host.isConnected) update(host);\n    else unmount(host);\n  }\n});\nfunction mount() {\n  observer.observe(document.body, {subtree:true, childList:true, attributes:true,\n    attributeFilter:['src','sandbox','title']});\n  for (const host of document.querySelectorAll(selector)) update(host);\n}\nfunction retire() {\n  observer.disconnect();\n  for (const host of frames.keys()) unmount(host);\n}\naddEventListener('pagehide', retire);\naddEventListener('pageshow', event => { if (event.persisted) mount(); });\nmount();\n","op":"asset"}
 {"answer":"e84f6095e462a14a727a841b5cba20bb60ad8bdee8048a730da76273058c5768","files":{"bridge.json":[123,34,102,105,108,101,115,34,58,91,34,101,109,98,101,100,46,109,106,115,34,44,34,99,104,117,110,107,115,47,103,97,109,101,46,109,106,115,34,44,34,98,114,105,100,103,101,46,106,115,111,110,34,93,125],"chunks/game.mjs":[102,105,114,115,116],"embed.mjs":[101,120,112,111,114,116,32,123,32,109,111,117,110,116,32,125,32,102,114,111,109,32,39,46,47,99,104,117,110,107,115,47,103,97,109,101,46,109,106,115,39]},"op":"digest"}
+{"answer":"game message w.go: Contract Record does not match game shape {\"record\":{}}","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":{}}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>(r=>({}))(v))(make(x))]]);","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":[]}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape {\"record\":null}","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":null}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape {\"record\":0}","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":0}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape {\"record\":\"x\"}","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":\"x\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: the game and Contract payloads declare different fields","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":{\"record\":[[\"x\",\"U8\"]]}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend, \"w\" ,[\"go\",(v=>v)(make(x))]]);","args":[" \"w\" ","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[ \"go\" ,(v=>v)(make(x))]]);","args":["\"w\""," \"go\" ","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\t\"w\"\t,[\"go\",(v=>v)(make(x))]]);","args":["\t\"w\"\t","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\t\"go\"\t,(v=>v)(make(x))]]);","args":["\"w\"","\t\"go\"\t","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\n\"w\"\n,[\"go\",(v=>v)(make(x))]]);","args":["\n\"w\"\n","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\n\"go\"\n,(v=>v)(make(x))]]);","args":["\"w\"","\n\"go\"\n","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\r\"w\"\r,[\"go\",(v=>v)(make(x))]]);","args":["\r\"w\"\r","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\r\"go\"\r,(v=>v)(make(x))]]);","args":["\"w\"","\r\"go\"\r","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\t\n\r \"w\"\t\n\r ,[\"go\",(v=>v)(make(x))]]);","args":["\t\n\r \"w\"\t\n\r ","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\t\n\r \"go\"\t\n\r ,(v=>v)(make(x))]]);","args":["\"w\"","\t\n\r \"go\"\t\n\r ","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"sendGameMessage needs literal surface and topic names","args":["\u000b\"w\"\u000b","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"sendGameMessage needs literal surface and topic names","args":["\"w\"","\u000b\"go\"\u000b","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"sendGameMessage needs literal surface and topic names","args":["\u0000\"w\"\u0000","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"sendGameMessage needs literal surface and topic names","args":["\"w\"","\u0000\"go\"\u0000","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x)),req]]);","args":["\"w\"","\"go\"","make(x)","0","req"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"sendGameMessage accepts at most one request ID","args":["\"w\"","\"go\"","make(x)","0","req","extra"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","1","req"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","1","req","extra"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","12"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","12","req"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Record does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","12","req","extra"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","invalid"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","invalid","req"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","invalid","req","extra"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","4294967296"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","4294967296","req"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","4294967296","req","extra"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"https://xn--mgbh0fb.example","op":"origin","source":"https://مثال.example"}
+{"answer":"https://xn--j2bd4cyah0f.example","op":"origin","source":"https://हिन्दी.example"}
+{"answer":"https://xn--ngbrx4e.example","op":"origin","source":"https://عربي.example"}
+{"answer":"https://xn--h2bhs4b8d8a.example","op":"origin","source":"https://नमस्ते.example"}
+{"answer":"https://xn--1-ymcl5hc.example","op":"origin","source":"https://مثال1.example"}
+{"answer":null,"op":"origin","source":"https://اa.example"}
+{"answer":null,"op":"origin","source":"https://aا.example"}
+{"answer":null,"op":"origin","source":"https://िह.example"}
+{"answer":null,"op":"origin","source":"https://1.مثال.example"}
+{"answer":"https://xn--11b.example","op":"origin","source":"https://क.example"}
+{"answer":"https://xn--j2bd4cyah0f.xn--h2brj9c","op":"origin","source":"https://हिन्दी.भारत"}
+{"answer":"https://xn--mgbh0fb.xn--ngbrx4e","op":"origin","source":"https://مثال.عربي"}
+{"answer":null,"op":"origin","source":"https://xn--z.example"}
+{"answer":null,"op":"origin","source":"https://ا-.example"}
+{"answer":null,"op":"origin","source":"https://ءa.example"}
+{"answer":"https://xn--bba.example","op":"origin","source":"https://¤.example"}
+{"answer":null,"op":"origin","source":"https://08"}
+{"answer":"https://0.0.0.7","op":"origin","source":"https://07"}
+{"answer":null,"op":"origin","source":"https://127.0.08.1"}
+{"answer":"https://127.0.7.1","op":"origin","source":"https://127.0.07.1"}
+{"answer":"https://a.test","op":"origin","source":"https://@a.test"}
+{"answer":"https://a.test","op":"origin","source":"https://:@a.test"}
+{"answer":null,"op":"origin","source":"https://u@a.test"}
+{"answer":null,"op":"origin","source":"https://:p@a.test"}
+{"answer":null,"op":"origin","source":"https://u:@a.test"}
+{"answer":null,"op":"origin","source":"https://::@a.test"}
+{"answer":null,"op":"origin","source":"https://@@a.test"}
+{"answer":"https://a.test","op":"origin","source":"https://a.test/x@y"}
+{"answer":"https://a.test","op":"origin","source":"https://a.test\\x@y"}
+{"answer":"https://a.test","op":"origin","source":"https://a.test?x@y"}
+{"answer":"https://a.test","op":"origin","source":"https://a.test#x@y"}
+{"answer":"https://a.test","op":"origin","source":"https:@a.test"}
+{"answer":"https://a.test","op":"origin","source":"https:///:@a.test"}
+{"answer":"http://localhost","op":"origin","source":"http://localhost"}
+{"answer":"http://localhost","op":"origin","source":"http://LOCALHOST:80"}
+{"answer":"http://localhost:81","op":"origin","source":"http://localhost:81"}
+{"answer":null,"op":"origin","source":"http://localhost.test"}
+{"answer":null,"op":"origin","source":"http://xlocalhost"}
+{"answer":"http://127.0.0.1","op":"origin","source":"http://127.0.0.1"}
+{"answer":"http://127.255.255.255:8080","op":"origin","source":"http://127.255.255.255:8080"}
+{"answer":null,"op":"origin","source":"http://126.255.255.255"}
+{"answer":null,"op":"origin","source":"http://128.0.0.1"}
+{"answer":"http://127.0.0.1","op":"origin","source":"http://2130706433"}
+{"answer":"http://127.0.0.1","op":"origin","source":"http://0x7f.1"}
+{"answer":null,"op":"origin","source":"http://1.127.0.0"}
+{"answer":null,"op":"origin","source":"http://a.test"}
+{"answer":"https://1.2.3.4","op":"origin","source":"https://1.2.3.4:443"}
+{"answer":"https://1.2.3.4:444","op":"origin","source":"https://1.2.3.4:444"}
+{"answer":null,"op":"origin","source":"https://a_b.test"}
+{"answer":"https://a-b.test","op":"origin","source":"https://a-b.test"}
+{"answer":null,"op":"origin","source":"https://a.test."}
+{"answer":null,"op":"origin","source":"https://a..test"}
+{"answer":null,"op":"origin","source":"https://[::1]"}
+{"answer":"https://xn--mgbh0fb.example","op":"origin","source":"https://xn--mgbh0fb.example"}
+{"answer":"https://xn--mgbh0fb.example","op":"origin","source":"https://XN--MGBH0FB.EXAMPLE"}
+{"answer":null,"op":"origin","source":"https://a‍b.test"}
+{"answer":"https://xn--11b6iy14e.test","op":"origin","source":"https://क्‍.test"}
+{"answer":null,"op":"origin","source":"https://ا‌ب.test"}
+{"answer":null,"op":"origin","source":"https://́a.test"}
+{"answer":null,"op":"origin","source":"https://ﷺ.test"}
+{"answer":"https://a.b","op":"origin","source":"https://Ａ．ｂ"}
+{"answer":"https://ab.test","op":"origin","source":"https://a­b.test"}
+{"answer":"https://xn--1-zhc.test","op":"origin","source":"https://א1.test"}
+{"answer":null,"op":"origin","source":"https://1א.test"}
+{"answer":null,"op":"origin","source":"https://א١۱.test"}

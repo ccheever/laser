@@ -1,7 +1,9 @@
 use exact_game_core::*;
-#[derive(Clone, Debug, PartialEq)]
-struct Token(u32);
-components! {looks:[Token],}
+#[cfg(reference)]
+#[path = "token.rs"]
+mod views_word;
+use views_word::{Token, list};
+include!("turns.rs");
 struct Scene;
 #[derive(Clone)]
 struct Counter(u32);
@@ -122,7 +124,9 @@ fn pages() {
 }
 
 thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
+mod resize;
 fn probe() {
+    resize::run();
     pages();
     let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
     let mut v = View::new(
@@ -162,11 +166,15 @@ fn probe() {
         .instances::<Token>()
         .map(|(_, x)| x.0)
         .collect::<Vec<_>>();
+    for (owner, token) in v.looks().instances::<Token>() {
+        assert_eq!(owner.ordered_ordinal("post"),Some(token.0-1));
+        assert_eq!(owner.ordered_ordinal("past"),None);
+    }
     tokens.sort_unstable();
     assert_eq!(tokens, [1, 2]);
     #[cfg(not(reference))]
     assert_ne!(kv::presented(&sim), 0);
-    sim.view(&mut v, &settings);
+    assert_eq!(sim.view(&mut v, &settings).kept, 2);
     let n = REFRAMES.get();
     sim.view(&mut v, &settings);
     assert_eq!(REFRAMES.get(), n);
@@ -215,6 +223,9 @@ fn probe() {
     v.cut_rig();
     assert!(v.camera().is_none());
     assert!(!sim.copy_audit().columns.is_empty());
+    sim.present(&settings);
+    assert_eq!(sim.looks().instances::<Token>().next().unwrap().1.0,9);
+    assert!(sim.present_all(&settings).is_ok());
     let error = sim
         .present_all(&Settings {
             dark: true,
@@ -241,6 +252,7 @@ mod retry {
 #[cfg(reference)]
 fn main() {
     probe();
+    generated_turns();
 }
 
 #[cfg(not(reference))]
@@ -264,6 +276,7 @@ fn decisions() {
 #[cfg(not(reference))]
 fn main() {
     let sites = include_str!(concat!(env!("TMPDIR"), "/call-sites"));
+    if std::env::args().nth(1).as_deref()==Some("turns") { return generated_turns(); }
     let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
     let result = std::panic::catch_unwind(|| {
@@ -279,7 +292,7 @@ fn main() {
                 println!("{label}");
             }
         }
-        decisions();
+        if mask == 0 { decisions(); }
     });
     if result.is_err() {
         println!("behavior failed");

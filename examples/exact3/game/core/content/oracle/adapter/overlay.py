@@ -74,7 +74,34 @@ sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
 sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T::NAME.as_bytes()).unwrap();')
 replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
 replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
-sub('content.rs','format!("offset 0 does not hold {what}")','refusal_text(121,"",0,0)')
+replace('content.rs','fn content_limit() -> Fragment {','\n}', """
+fn content_limit() -> Fragment {
+    let what = "at most 256 MiB of distinct active and pending content bytes; split content or reduce pending edits";
+    fragment(121, "E0121", 0, what, 0, 0)""")
+# Hand the sealed four-byte field to the game decoder before the
+# registered maker can observe it. Other layouts keep their own codec.
+sub('sim.rs','let args = data::decode::<G::Args>(&data::encode(&args)).map_err(|_| SimError::Shape {',"""
+        let encoded=data::encode(&args);
+        let mut sealed=[0u8;4];
+        let wire=if schema.registration.content_ops.is_some() && encoded.len()==4 {
+            assert!(crate::content_k::gc_content_setup_word(&encoded,&mut sealed).unwrap());
+            sealed.as_slice()
+        } else { encoded.as_slice() };
+        let args = data::decode::<G::Args>(wire).map_err(|_| SimError::Shape {""")
+# The load bridge lends the two canonical words before the stock game
+# decoders run. Keep both game callbacks, their order and the seeded fault.
+replace('save.rs','        let args = (calls.args)(p.args, &wire)?;', '        #[cfg(debug_assertions)]\n        let content_args =',"""
+        let mut words = [0u8; 8];
+        let (sealed, current) = if p.content_args.len()==4 && p.args.len()==4 {
+            assert!(crate::content_k::gc_content_argument_words(p.content_args,p.args,&mut words).unwrap());
+            words.split_at(4)
+        } else {
+            (p.content_args, p.args)
+        };
+        let args = (calls.args)(current, &wire)?;
+        let content_args = (calls.args)(sealed, &wire)?;
+""")
+sub('content.rs','    hash(bytes.as_bytes())','    k::gc_content_owned_digest(R::ID,bytes.as_bytes()).unwrap()')
 sub('content.rs','Hasher, OrderedMap','OrderedMap')
 sub('content.rs','Rc<RefCell<OrderedMap<u64, Rc<[u8]>>>>','Rc<RefCell<Source>>')
 sub('content.rs','RefCell::new(OrderedMap::new())','RefCell::new(Source::default())')
@@ -108,6 +135,15 @@ replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','        let reg = G::registration();',"""
+        build::<G,A>(check, G::registration(), None)
+    }
+""" + (here/'registered.rs').read_text() + """
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+sub('authoring.rs','            let node = d.node(&shape(), about());',"""
+            let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
+            let node = d.node(&shape, about());""")
 sub('authoring.rs','!self.tools.iter().any(|t| t.role == Role::Commands)',
     'crate::content_k::gc_authoring_description_commands(&self.tools.iter().map(|t|t.role as u32).collect::<Vec<_>>()).unwrap()')
 sub('authoring.rs','let at = 2 * (c.class != Class::Saved) as usize + (c.writer == By::Engine) as usize;',
@@ -226,49 +262,6 @@ sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
         if state.supplied {''')
 sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
 
-# Record each distinct entry reached by each test thread, including calls from the
-# saved-world tests. Record only this group's production bindings. The
-# trace is separate from the byte comparison against the native oracle.
-import re
-abi=Path(os.environ['CONTENT_ABI'])
-functions={'gc_history_apply_next','gc_history_restore_input'}
-for name in (group/'join').read_text().splitlines():
-    functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
-assert len(functions)<=128
-bits={name:i for i,name in enumerate(sorted(functions))}
-def observe(match):
-    if match[2] not in functions:
-        return match[1]
-    skip='\n    if super::skip_content_call("'+match[2]+'") { return Ok(Default::default()); }'
-    return match[1]+skip+'\n    super::observe_content_call("'+match[2]+'",'+str(bits[match[2]])+');'
-bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
-assert 'observe_content_call("gc_content_hash",' in bindings
-(src.parent/"traced.rs").write_text(bindings+r'''
-fn skip_content_call(name: &'static str) -> bool {
-    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    let skip=SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default());
-    if skip!="*" && skip!=name {return false;}
-    static MARK:std::sync::Once=std::sync::Once::new();
-    MARK.call_once(||eprintln!("skipped {name}"));
-    true
-}
-fn observe_content_call(name: &'static str, bit: u32) {
-    use std::io::Write;
-    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
-    let mask=1u128<<bit;
-    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
-    if let Some(test) = std::thread::current().name() {
-        let mut f=std::fs::OpenOptions::new().append(true).create(true)
-            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
-        let mut line=[0u8;1024];
-        let mut cursor=std::io::Cursor::new(&mut line[..]);
-        writeln!(cursor,"{test} {name}").unwrap();
-        let n=cursor.position() as usize;
-        f.write_all(&line[..n]).unwrap();
-    }
-}
-''')
-
 # K writes the initializer descriptor. In a dynamic Rust registration the
 # hook index is the position in the typed closure table, and the world
 # slot is still unknown. A closed K game supplies its actual codec instead.
@@ -308,6 +301,73 @@ replace('content.rs','                let source = source.ok_or_else','         
                 let bytes=bytes.unwrap();
 """)
 
+
+# Record each distinct entry reached by each test thread, including calls from the
+# saved-world tests. Record only this group's production bindings. The
+# trace is separate from the byte comparison against the native oracle.
+import re
+abi=Path(os.environ['CONTENT_ABI'])
+# Derive the inventory from the installed Rust code, including the
+# closed fixture and the Game Data binding. Check every named wrapper.
+functions=set()
+for file in [*src.rglob("*.rs"),group/"oracle/content.rs"]:
+    functions.update(re.findall(r"\b(?:k|content_k|closed_game)::((?:gc|gd)_\w+)\(",file.read_text()))
+assert 0<len(functions)<=128
+bits={name:i for i,name in enumerate(sorted(functions))}
+Path("adapter.entries").write_text("".join(name+"\n" for name in bits))
+# For a successful zero status, inject the corresponding refusal.
+faults=dict(gc_content_canonical="493",gc_content_check_bytes="1",
+            gc_content_check_source="1",gc_content_pending="496",
+            gc_content_part_header="752",gc_content_gate="490",
+            gc_content_readers="1",gc_content_lookup_hook="u32::MAX",
+            gc_content_sort="1",gc_content_find="u32::MAX")
+seen=set()
+def observe(match):
+    name=match[2]
+    if name not in functions:
+        return match[0]
+    seen.add(name)
+    answer=faults.get(name,'Default::default()')
+    skip=f'\n    if super::fault_content_call("{name}",false) {{ return Ok({answer}); }}'
+    mark=f'\n    super::observe_content_call("{name}",{bits[name]});'
+    replace=f'\n    if super::fault_content_call("{name}",true) {{ return Ok({answer}); }}'
+    assert match[3].count("LaserError::from_status(st)?;")==1, name
+    body=match[3].replace("LaserError::from_status(st)?;", "LaserError::from_status(st)?;"+mark+replace)
+    return match[1]+skip+body
+bindings=re.sub(r'^(pub fn ((?:gc|gd)_\w+)\(.*\{)(\n(?:    .*\n)+})', observe, abi.read_text(), flags=re.M)
+assert seen==functions, functions-seen
+assert 'observe_content_call("gc_content_hash",' in bindings
+(src.parent/"traced.rs").write_text(bindings+r'''
+fn fault_content_call(name: &'static str, replace: bool) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    static REPLACE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    let skip = if replace {
+        REPLACE.get_or_init(||std::env::var("GC_CONTENT_REPLACE").unwrap_or_default())
+    } else {
+        SKIP.get_or_init(||std::env::var("GC_CONTENT_SKIP").unwrap_or_default())
+    };
+    if skip!="*" && skip!=name {return false;}
+    static MARK:std::sync::Once=std::sync::Once::new();
+    MARK.call_once(||eprintln!("{} {name}",if replace {"replaced"} else {"skipped"}));
+    true
+}
+fn observe_content_call(name: &'static str, bit: u32) {
+    use std::io::Write;
+    thread_local! { static SEEN: std::cell::Cell<u128> = const {std::cell::Cell::new(0)}; }
+    let mask=1u128<<bit;
+    if SEEN.with(|b| b.replace(b.get()|mask)&mask!=0) { return; }
+    if std::env::var_os("GC_CONTENT_NEGATIVE").is_some() {return;}
+    if let Some(test) = std::thread::current().name() {
+        let mut f=std::fs::OpenOptions::new().append(true).create(true)
+            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
+        let mut line=[0u8;1024];
+        let mut cursor=std::io::Cursor::new(&mut line[..]);
+        writeln!(cursor,"{test} {name}").unwrap();
+        let n=cursor.position() as usize;
+        f.write_all(&line[..n]).unwrap();
+    }
+}
+''')
 
 def publish(file, out):
     if not out.is_file() or file.read_bytes()!=out.read_bytes():

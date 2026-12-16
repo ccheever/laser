@@ -1,8 +1,18 @@
 use exact_game_core::*;
 #[derive(Clone, Copy, Data)]
-struct Sample(u32);
+struct Sample([u8; 4]);
+impl AsRef<[u8]> for Sample {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
 #[derive(Clone, Copy, Data)]
-struct Source(u32);
+struct Source([u8; 4]);
+impl AsRef<[u8]> for Source {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
 #[derive(Clone, Copy, Data)]
 struct Calculated(u32);
 #[derive(Clone, Copy, Data)]
@@ -21,8 +31,9 @@ impl Game for Example {
         Registration::new().list(list())
     }
     fn setup(w: &mut World, _: &()) {
-        w.insert_resource(Source(1));
-        let e = w.spawn(Sample(2));
+        w.insert_resource(Source([1; 4]));
+        schema_digest::<Source>(w);
+        let e = w.spawn(Sample(2u32.to_le_bytes()));
         schema_marks::<Sample>(w, e);
     }
     fn tick(_: &mut World, _: &Input, _: &()) {}
@@ -32,7 +43,17 @@ impl engine::DerivedCapability for Local {
     const NAME: &'static str = "local";
     fn invalidate(&mut self) {}
 }
+struct Arguments;
+impl Game for Arguments {
+    type Args = u32;
+    fn registration() -> Registration {
+        Registration::new()
+    }
+    fn setup(_: &mut World, _: &u32) {}
+    fn tick(_: &mut World, _: &Input, _: &u32) {}
+}
 fn main() {
+    schema_args::<Arguments>();
     let r = Registration::new();
     println!("default {}", r.tick_rate());
     let r = r.hz(31);
@@ -42,7 +63,8 @@ fn main() {
     if r.lists().len() != 2 {
         return;
     }
-    let inputs = r.clone()
+    let inputs = r
+        .clone()
         .supplied::<Next>(|item, _| Ok(item))
         .computed::<Calculated, ()>(|_| Calculated(1))
         .supplied::<Source>(|item, _| Ok(item));
@@ -53,8 +75,25 @@ fn main() {
     println!("rows {result:?} {:?}", dst.as_bytes());
     println!("message {}", SimError::DuplicateList { name: "test" });
     println!("cost {:?}", Local.checkpoint_cost());
-    schema_observe(r, Sample::ID);
-    if let Err(e) = Sim::new::<Example>((), 1, Identity::default()) {
-        println!("setup {e:?}");
+    schema_observe(r, Sample::ID, Source([0, 255, 31, 1]));
+    if let Ok(mut sim) = Sim::new::<Example>((), 1, Identity::default()) {
+        let child = sim.edit(|world| {
+            let mut local = Transform::default();
+            local.0.translation.x = 1.;
+            let parent = world.spawn((local,));
+            let child = world.spawn((Transform::default(),));
+            world.set_parent(child, Some(parent)).unwrap();
+            child
+        });
+        sim.rebuild_derived();
+        let count = sim
+            .world()
+            .query::<&WorldPose>()
+            .iter()
+            .filter(|(e, pose)| *e == child && pose.0.translation.x == 1.)
+            .count();
+        println!("inherited {count}");
+    } else {
+        println!("setup refused");
     }
 }

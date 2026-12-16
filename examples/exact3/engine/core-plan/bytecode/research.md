@@ -128,7 +128,7 @@ The adapter projects admitted plans per call, so full session timing
 will include costs outside this scan baseline. Views and iterators
 returned to Rust can be materialized eagerly in a result loan.
 
-The standalone graph now uses the base 006 text implementation, core-eval
+The standalone graph now uses the base 007 text implementation, core-eval
 wire decoder and plan alias and source fragments. The standalone join
 selects whole declarations in oracle/join.py. The bytecode manifest
 provides the plan reader and base_compare in the combined library.
@@ -269,7 +269,8 @@ Selecting only the native definitions exposes the following errors.
 Restoring the decimal, layout and radix fragments as in NOTES.md
 cleared the errors. The corrected scratch build passed all seven
 steps on compiler 2f0700f0, with 4,246 approved and 4,251 residual
-sites at verification. See [join-probe-synced.json](join-probe-synced.json).
+sites at verification. That historical diagnostic is preserved as
+join-probe-synced.json at 45fefc1ec7.
 
 ## Earlier evidence at 2f0700f0
 
@@ -425,3 +426,111 @@ archived K files with RUST_TREE and EXACT3_BASE unset. The two
 source files matched the full run byte for byte. A release archive
 build in an empty cache compiled both modules with zero cache hits
 and reported LEAN 596/1600.
+
+## Confirmed files and follow-up checks
+
+The independent reviewer confirmed both coverage rows at rung 2 on
+Linux. That host ran 25 passed and six ignored in exact-core-cost.
+The previous macOS check had 35 passes and 17 ignored. The checker
+records the test names and statuses on the current host and compares
+stock with the overlay on that same host. Neither host passed the
+stock fixture census.
+
+The merged integration tree at e8e8008207 includes the compiler
+sources at 3214567e49. This is the installed successor to the
+335a4d45 build described in Update 6. I checked the compiler tree
+against the environment pin. A separate K-only archive build with
+RUST_TREE and EXACT3_BASE unset and an empty cache compiled both
+modules. Lean approved 597 sites and retained 1,003. The base text
+file in snapshot 007 equals 005 and 006 byte for byte.
+
+The two rows already use K for the storage algorithm and callback
+decisions. The adapter borrows the caller's read-only Plan and
+supplies result and scratch capacity. K chooses the live rows, visits,
+ordering and command batches. Caller-supplied closures can capture
+state, so they still execute at the Rust interface. A same-module
+noncapturing K function parameter cannot substitute for an arbitrary
+host callback. The lead retains the executable join for the combined
+owners and the standalone archive continues to import its records.
+
+I replayed the updated vectors in a frozen copy of 596efae0f3.
+Only the flow and resource tests changed. For those two files I ran
+the following with compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+```sh
+export CP_TYPES="$(cd .. && pwd)/types.lsrk"
+kmutate "$file" --root . --max 12 --jobs 3 --seed 73 --timeout 180 \
+  --out "$output" --run './check.sh sweep'
+```
+
+Both unchanged controls passed. All 12 flow and 12 query mutations
+were refused with zero timeouts. [The raw results](oracle/verified-sweep.tsv)
+include the edited lines. For branch, choices, clipboard, dispatch,
+domains, orders, scan and tables the unchanged tests retain their
+[seed-37 sample](oracle/audit-sweep.tsv) at compiler
+91ed8193ec878057442a32463ff2c33e4a7b57be. These samples and exact
+rechecks overlap.
+
+The linked generated comparison checks ordering and numeric IDs at
+power-of-two transitions. On the 4f0036e740 run it also produced the
+following raw observations for descending inputs. K times exclude
+the adapter projection and Rust uses test-profile dependencies.
+
+| Names | Rust ns | K ns |
+|---:|---:|---:|
+| 500 | 114417 | 40250 |
+| 1500 | 312583 | 115125 |
+| 3000 | 587416 | 234209 |
+| 6000 | 997667 | 472042 |
+
+The probe requires each adapter entry to produce the Rust result
+and reach its own K operation. Six low bits record the exported
+functions and higher bits identify dispatch operations. A direct
+stock substitution keeps the result identical but leaves the trace
+empty. The probe covers a representative input per entry. A fallback
+conditioned on some different input could escape this sample. The
+direct Rust/K replay and generated comparisons remain independent
+of adapter instrumentation.
+
+### Clean rerun on Update 7
+
+The Update 7 release notes identify 3214567e as the installed
+compiler. The group invokes laser test with one file per command.
+The text reporter only prints the three-arm count for a completed
+entry. A positive replay requires exit zero, a nonempty summary and
+all tests passing. A negative replay requires a nonzero exit and a
+summary with a lower pass count. No call in the run timed out.
+
+The full check from 4f0036e740 reproduced the committed vector
+digest cdf1e8b29499db9f656fa1104913eebc77dc26e07925bfc36a17f6673d66fe44.
+The main wasm32 build approved 1,942 sites and retained 1,096.
+The extended build approved 2,002 and retained 1,096. The 495
+main tests and the 499 expanded tests all passed across targets.
+The three new edits reduced the expanded control to 494, 497
+and 498 passes for A11, A1 and A12 respectively. See the
+[follow-up response](AUDIT-RESPONSE.md) for each distinguishing input.
+
+Stock Rust and the K overlay on macOS had identical outcomes by
+test name. Both commands exited 101, each with 492 passes, 17 ignored
+and just the fixture census failure. Both generated the same 16,499
+bytes. The full check exited 1 and preserved this diagnostic.
+
+```
+Rung 2 exit 0
+RuntimeError: [('integration', 'Integration did not pass. See rung 3.')]
+```
+
+The [release scan](baseline-verified.txt) retained the prior workload
+and alternating order. All seven pairs matched checksums. The medians
+were 5,816,833 ns in Rust and 12,981,292 ns in K. The median of
+individual K/Rust ratios was 1.414. Scheduling varied substantially
+on this shared host during the build. K used a 12,304-byte result
+buffer. Peak RSS for the combined process was 2,048,000 bytes.
+
+The lead's unedited `./check.sh joined` ran in a separate scratch
+archive of the core-plan and base directories from 4f0036e740. All
+27 checks passed, including the library, both native owners and
+the full link. The eleven-group library approved 9,157 sites and
+retained 6,692. [The joint build record](join-probe-synced.json)
+is separate from the two assigned files' coverage and the stock
+census result.

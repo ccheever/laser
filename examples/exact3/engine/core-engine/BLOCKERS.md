@@ -18,6 +18,25 @@ fixture in core-link lacks it. The lane cannot repair that pin. The diagnostic
 run calls exact_core_link::emit in scratch and replaces only the external
 fixture there. This is separate from results with the unmodified fixture.
 
+## Missing revisions in the expanded contract build
+
+`contracts/check.sh` first confirms the stock fixture error. Then the
+scratch link generator adds only `clipboard: None,` and the portable
+development run passes all 80 contract and column cases. Adding
+exact_native, exact_typography, exact_canvas_images and exact_select_control
+gives 69 passes and 16 failures. The same 16 names and panic occur
+in the reference, observed and adapted runs. All 16 pass in portable mode.
+
+```text
+engine/core-engine/tests/contract.rs:62:52
+called `Option::unwrap()` on a `None` value
+```
+
+The absent value is a revision in received. See
+[the roster](contracts/oracle/native-failures.txt) and
+[the comparison](contracts/evidence.json). This diagnostic cannot
+establish an integrated pass.
+
 ## Native reference also fails the mirror
 
 The combined group's stock cargo test --offline --locked -p
@@ -35,14 +54,34 @@ The affected tests were a_direct_action_matches_lean_after_commit_and_after_refu
 programs_match_ledger and seeded_observation. This is separate from the
 default product and the contract compilation error.
 
+## Other product selections
+
+The [data](data/BLOCKERS.md) and [drawing](drawing/research.md) runs
+record two native development failures at development/tests.rs lines
+84 and 137. The selected product refuses command.copyText and, for
+the package case, command.writeText and modules.send. The portable
+development cases pass. The data report also uses a top-level rung3
+string in place of a rungs object. The group aggregator retains the
+diagnostic and rejects that result.
+
+The drawing group's Apple canvas selection passed 16 tests and
+failed 24 in both stock and adapted runs. The two Canvas-specific
+cases pass. Other tests expect the generic constructor or a refusal
+to install a canvas. The [drawing evidence](drawing/evidence.json)
+records both diagnostics.
+
+```text
+a canvas is refused and nothing is applied
+create this product with its selected canvas constructor
+```
+
 ## Limits on full replacement
 
-The lead holds paint and engine. The coordinator owns assignment of
-the other eighteen groups, all now ready against the frozen interface or
-the partial runtime. By 49a000de2 state, windows, fields, native, snapshot and
-viewport had landed. Their requests need no shared declaration changes.
-The file assignments are frozen. Their boundaries
-are listed in PLAN.md and GROUPS.tsv.
+The lead opened paint and engine for new writers with their
+published interfaces. The sixteen production groups are represented
+in the combined build. Geometry is complete. GROUPS.tsv records the
+current lead assignment. The limitations below apply to the existing
+paint and engine contributions.
 
 * build.rs uses base_pull with serde_json's default depth limit.
   Panic payloads now match the host cases and the generated corpus.
@@ -90,7 +129,8 @@ are listed in PLAN.md and GROUPS.tsv.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, turn
   loans, typed SessionRecord projection and reply stamps. State and viewport provide
-  pieces of this path. Input, data and publication remain outstanding.
+  pieces of this path. See the input, data and publish ledgers for their
+  current coverage.
 * Of the five engine test rows, initial_tests.rs has separate comparisons
   for measurement and unnamed-control defaults. Its list case still
   needs projection and command publication.
@@ -106,6 +146,45 @@ of the integrated check. Publication, caller lifetimes and unported
 test subjects need their assigned writers before crate-wide replay.
 
 ## Friction
+
+### Shortening a record slice at 3214567e
+
+I wanted to exercise a zero-capacity ticket grant using the same
+fixed record array as the nonempty cases. With the following file,
+`laser check shorten.lsrk` reports LSR0107 at line 9 for as_mut_slice
+and an unsupported call target.
+
+```text
+record Item:
+	key: u64
+
+fn accept(edit rows: Slice[Item]) -> u32:
+	return rows.len
+
+pub fn shorten() -> u32:
+	var rows: FixedArray[Item,2]=fixed_new()
+	return accept(edit rows:rows.as_mut_slice().take_mut(0))
+```
+
+Removing just `.take_mut(0)` passes. Moving the slice operation
+into the callee still produces LSR0107, unknown method take_mut
+at line 8 of this file.
+
+```text
+record Item:
+	key: u64
+
+fn accept(edit rows: Slice[Item]) -> u32:
+	return rows.len
+
+pub fn shorter(edit rows: Slice[Item]) -> u32:
+	return accept(edit rows:rows.take_mut(0))
+```
+
+The K sibling lends the full fixed array. The joined Rust comparison
+supplies mutable slices of lengths zero through four to the same
+K functions. A scalar u64 array permits the shorter loan directly,
+as exercised by the header tests.
 
 ### Resolved at 2f0700f0
 
@@ -334,3 +413,75 @@ flattened source. The host calls ce_ring_post with numeric record rows.
 The same shared record cannot back a local mutable fixed array in the
 consumer. The in-process tests use a K arena and the ABI probes supply
 initialized rows. No compiler change is needed for either path.
+
+### Testing allocation refusal in shared tables
+
+The first growth loop in the catalogue loan used the equivalent of
+`while bytes.len<size` followed by `if not bytes.push(0): return false`.
+A seeded deletion of that condition removed the sole side effect.
+The resulting native mutant never advanced. The initial sweep was
+stopped by PID and is excluded from all counts. A counted range from
+the original length to size bounds the attempts even in a faulty copy.
+A four-page Wasm instance exercises actual allocator refusal. I would
+like a test-runner allocation limit that works identically on all arms.
+
+### Outstanding cross-crate dependencies at 549c1a092f
+
+See NEEDS.md for the requested interfaces and row counts. The new
+registration and table handles do not construct private API stamps,
+return an actual borrowed session slice, execute foreign evaluator
+steps or publish the owner's style and scene tables. An imported
+wire codec cannot grant any of those capabilities. The pinned fixture
+and stock native mirror failures above are independent of these gaps.
+
+### Resolved at 3214567e
+
+The local-array restriction reported by data and routes is lifted.
+oracle/records.py now passes a pair of each imported numeric record to
+a sibling for editing, checks all mutated fields and checks the other
+element stays empty. This also covers CeRoutesVisit and CeRouteFence.
+The large URL and header byte buffers remain separate from the numeric
+row descriptors. The private dependency example above still requires
+the combined build.
+
+The first canvas root mutation sweep dropped the growing push from
+a while condition and its native run hit the test timeout. The root
+and coverage cache reserve by counted deficit now. A bounded Wasm
+memory probe checks the result when growth fails. The original sweep
+was invalidated by that source change. Only the replacement sweep
+counts for the changed sources.
+
+### Web and joined owner names at 3214567e
+
+The private snapshot owner and public projection record both used
+CeProjection. Each file in isolation could name it. The joint manifest
+reported both declarations. The lead now emits CeSnapshotMount for
+the private session only and uses that owner for its native archive.
+A module-qualified private name in a multi-owner archive would avoid
+the scratch rename. The posted, projection, publisher and drawing
+session ABIs remain isolated with distinct symbol prefixes.
+
+The web entry exposes an ordered request and completion protocol.
+It still needs a live core-plan session to admit and open a plan,
+take work and deliver replies, the route provider to launch URLs,
+the evaluator to execute code, and the style and head providers to
+supply rows and apply a tree. The 2,295 consumer lines are recorded
+separately. No web source row receives coverage from this publication.
+
+## AppKit and the iOS sheet regression
+
+With development, exact_native, exact_typography, exact_canvas_images
+and exact_host_appkit, audit_p2p3_regressions.rs:925:56 unwraps an
+admission error for dialog_sheet_heights_and_grabber_follow_closed_bindings.
+Stock, observed and adapted runs all return Cargo exit 101 with
+`implement missing format-7 constructs: {"prop.navigationDetent": 1, "prop.navigationGrabber": 1}`.
+The standard native configuration passes the same iOS sheet case.
+The AppKit configuration passes both additional padded list cases.
+
+### Lean cutpoints in the scroll oracle
+
+A refresh site comparison with a nested binding scan and emission
+loop passed all 14 K tests but lost the entire function mask in Lean.
+Extracting the two loops as ce_refresh_errors and ce_refresh_emits
+certified both targets. A failing loop location would help distinguish
+an unproved loop entry from a rejected back edge.

@@ -1,0 +1,191 @@
+file	line	class	was	became	result	seconds	source
+sdk.lsrk	6	1	false	true	refused	1	var seen=false
+sdk.lsrk	7	1	<	<=	refused	0	for i in 0..<property.len:
+sdk.lsrk	9	1	c==0	false	refused	2	if c==0:
+sdk.lsrk	9	1	==	!=	refused	1	if c==0:
+sdk.lsrk	9	1	c==0	true	refused	1	if c==0:
+sdk.lsrk	9	3	0	1	refused	1	if c==0:
+sdk.lsrk	10	1	seen	true	refused	1	if seen: return value
+sdk.lsrk	10	1	seen	false	refused	1	if seen: return value
+sdk.lsrk	11	3	33	34	refused	2	return 33
+sdk.lsrk	11	3	33	32	refused	1	return 33
+sdk.lsrk	12	1	i==0 and c==43	false	refused	1	if i==0 and c==43: continue
+sdk.lsrk	12	1	and	or	refused	2	if i==0 and c==43: continue
+sdk.lsrk	12	1	==	!=	refused	1	if i==0 and c==43: continue
+sdk.lsrk	12	1	i==0 and c==43	true	refused	1	if i==0 and c==43: continue
+sdk.lsrk	12	1	==	!=	refused	1	if i==0 and c==43: continue
+sdk.lsrk	12	3	0	1	refused	1	if i==0 and c==43: continue
+sdk.lsrk	12	3	43	44	refused	1	if i==0 and c==43: continue
+sdk.lsrk	13	1	c<48 or c>57	true	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	13	1	<	<=	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	13	1	c<48 or c>57	false	refused	2	if c<48 or c>57: return 33
+sdk.lsrk	13	1	or	and	refused	2	if c<48 or c>57: return 33
+sdk.lsrk	13	1	>	>=	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	13	3	33	34	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	13	3	57	58	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	13	3	57	56	refused	1	if c<48 or c>57: return 33
+sdk.lsrk	14	2	-	+	refused	1	let digit=c-48
+sdk.lsrk	15	1	and	or	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	value>429496729 or (value==429496729 and digit>5)	false	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	value>429496729 or (value==429496729 and digit>5)	true	refused	2	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	>	>=	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	or	and	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	==	!=	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	1	>	>=	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	3	5	6	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	3	429496729	429496728	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	3	429496729	429496730	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	15	3	33	32	refused	1	if value>429496729 or (value==429496729 and digit>5): return 33
+sdk.lsrk	16	2	+	-	refused	2	value=value*10+digit
+sdk.lsrk	17	1	true	false	refused	1	seen=true
+sdk.lsrk	18	3	33	34	refused	1	return 33
+aaudio.lsrk	5	1	job.len<3	false	refused	1	if job.len<3: return 0
+aaudio.lsrk	7	1	op==0	true	refused	1	if op==0:
+aaudio.lsrk	7	1	==	!=	refused	1	if op==0:
+aaudio.lsrk	7	1	op==0	false	refused	1	if op==0:
+aaudio.lsrk	11	1	op==1	false	refused	1	else if op==1:
+aaudio.lsrk	12	1	!=	==	refused	1	if rc!=0 or not present:
+aaudio.lsrk	12	1	not	(removed)	refused	1	if rc!=0 or not present:
+aaudio.lsrk	12	1	or	and	refused	1	if rc!=0 or not present:
+aaudio.lsrk	17	1	==	!=	refused	2	else if op==2:
+aaudio.lsrk	17	1	op==2	false	refused	1	else if op==2:
+aaudio.lsrk	17	1	op==2	true	refused	1	else if op==2:
+aaudio.lsrk	18	1	!=	==	refused	1	if rc!=0 or not present: job[1]=2
+aaudio.lsrk	18	1	rc!=0 or not present	true	refused	1	if rc!=0 or not present: job[1]=2
+aaudio.lsrk	18	1	rc!=0 or not present	false	refused	1	if rc!=0 or not present: job[1]=2
+aaudio.lsrk	18	1	not	(removed)	refused	1	if rc!=0 or not present: job[1]=2
+aaudio.lsrk	20	1	==	!=	refused	1	else if op==3:
+aaudio.lsrk	20	1	op==3	false	refused	1	else if op==3:
+aaudio.lsrk	22	1	job[1]!=0	true	refused	1	if job[1]!=0: job[0]=7
+aaudio.lsrk	22	1	job[1]!=0	false	refused	1	if job[1]!=0: job[0]=7
+aaudio.lsrk	22	1	!=	==	refused	1	if job[1]!=0: job[0]=7
+aaudio.lsrk	23	1	op==4	true	refused	1	else if op==4:
+aaudio.lsrk	24	1	rc<0	false	refused	1	if rc<0:
+aaudio.lsrk	24	1	rc<0	true	refused	2	if rc<0:
+aaudio.lsrk	24	1	<	<=	refused	2	if rc<0:
+aaudio.lsrk	30	1	==	!=	refused	1	else if op==5:
+aaudio.lsrk	30	1	op==5	false	refused	1	else if op==5:
+aaudio.lsrk	30	1	op==5	true	refused	1	else if op==5:
+aaudio.lsrk	32	1	op==6	true	refused	1	else if op==6:
+aaudio.lsrk	32	1	op==6	false	refused	1	else if op==6:
+aaudio.lsrk	43	1	not	(removed)	refused	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	43	1	or	and	refused	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	43	1	not user or not data or frames<=0	true	refused	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	43	1	not	(removed)	refused	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	43	1	<=	<	SURVIVED	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	43	1	or	and	refused	1	if not user or not data or frames<=0: return 0
+aaudio.lsrk	48	1	not	(removed)	refused	1	if not user: return 0
+aaudio.lsrk	48	1	not user	true	refused	1	if not user: return 0
+aaudio.lsrk	49	1	error	false	refused	1	if error: return 2
+aaudio.lsrk	50	1	mismatch	false	refused	1	if mismatch: return 1
+aaudio.lsrk	50	1	mismatch	true	refused	1	if mismatch: return 1
+errors.lsrk	4	1	==	!=	refused	2	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	4	1	tag==1	true	refused	2	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	4	1	tag==1	false	refused	1	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	4	3	0	1	refused	1	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	4	3	1	0	refused	1	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	4	3	1	2	refused	1	"if tag==1: at=gd_copy(edit dst:,at:0,src:b""AAudio_createStreamBuilder failed ("")"
+errors.lsrk	5	1	tag==2	false	refused	2	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	5	1	==	!=	refused	2	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	5	1	tag==2	true	refused	2	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	5	3	2	1	refused	1	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	5	3	0	1	refused	1	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	5	3	2	3	refused	1	"if tag==2: at=gd_copy(edit dst:,at:0,src:b""AAudioStreamBuilder_openStream failed ("")"
+errors.lsrk	6	1	tag==3	true	refused	2	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	6	1	tag==3	false	refused	2	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	6	1	==	!=	refused	2	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	6	3	3	4	refused	2	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	6	3	3	2	refused	1	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	6	3	0	1	refused	1	"if tag==3: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_getSampleRate returned invalid rate ("")"
+errors.lsrk	7	1	==	!=	refused	2	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	7	1	tag==4	false	refused	1	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	7	1	tag==4	true	refused	1	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	7	3	0	1	refused	2	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	7	3	4	5	refused	2	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	7	3	4	3	refused	1	"if tag==4: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStart failed ("")"
+errors.lsrk	8	1	tag==5	false	refused	2	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	8	1	tag==5	true	refused	1	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	8	1	==	!=	refused	1	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	8	3	5	6	refused	1	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	8	3	5	4	refused	1	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	8	3	0	1	refused	1	"if tag==5: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestPause failed ("")"
+errors.lsrk	9	1	==	!=	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	9	1	tag==6	true	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	9	1	tag==6	false	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	9	3	0	1	refused	2	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	9	3	6	5	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	9	3	6	7	refused	1	"if tag==6: at=gd_copy(edit dst:,at:0,src:b""AAudioStream_requestStop failed ("")"
+errors.lsrk	10	3	11	12	SURVIVED	1	var buf:FixedArray[u8,11]=fixed_new()
+errors.lsrk	10	3	11	10	refused	1	var buf:FixedArray[u8,11]=fixed_new()
+stream.lsrk	6	1	<=	<	refused	1	requires job.pending<=8
+stream.lsrk	6	3	8	7	refused	1	requires job.pending<=8
+stream.lsrk	6	3	8	9	refused	1	requires job.pending<=8
+stream.lsrk	7	3	3	4	SURVIVED	2	var a:FixedArray[u32,3]=fixed_new()
+stream.lsrk	7	3	3	2	refused	1	var a:FixedArray[u32,3]=fixed_new()
+stream.lsrk	8	3	0	1	refused	1	a[0]=job.pending
+stream.lsrk	9	3	1	2	refused	1	a[1]=job.failure
+stream.lsrk	9	3	1	0	refused	1	a[1]=job.failure
+stream.lsrk	10	3	2	1	refused	2	a[2]=job.rate
+stream.lsrk	10	3	2	3	refused	1	a[2]=job.rate
+stream.lsrk	12	1	job.failure==0 and a[1]!=0	false	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	and	or	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	!=	==	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	==	!=	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	1	job.failure==0 and a[1]!=0	true	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	1	2	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	1	0	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	0	1	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	12	3	0	1	refused	1	if job.failure==0 and a[1]!=0: job.code=rc
+stream.lsrk	13	3	1	0	refused	1	job.failure=a[1]
+stream.lsrk	13	3	1	2	refused	1	job.failure=a[1]
+stream.lsrk	14	3	2	1	refused	1	job.rate=a[2]
+stream.lsrk	14	3	2	3	refused	1	job.rate=a[2]
+stream.lsrk	21	1	and	or	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	not	(removed)	refused	2	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	or	and	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	==	!=	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	1	==	!=	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	1	0	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	1	2	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	2	3	refused	1	return action==2 or (action==1 and not previous)
+stream.lsrk	21	3	2	1	refused	1	return action==2 or (action==1 and not previous)
+bridge.lsrk	6	1	job.step==0	true	refused	1	if job.step==0:
+bridge.lsrk	6	1	==	!=	refused	1	if job.step==0:
+bridge.lsrk	6	1	job.step==0	false	refused	1	if job.step==0:
+bridge.lsrk	6	3	0	1	refused	1	if job.step==0:
+bridge.lsrk	7	3	1	0	refused	1	job.step=1
+bridge.lsrk	7	3	1	2	refused	1	job.step=1
+bridge.lsrk	8	1	registration	true	refused	1	if registration: job.step=3
+bridge.lsrk	8	1	registration	false	refused	1	if registration: job.step=3
+bridge.lsrk	8	3	3	2	refused	2	if registration: job.step=3
+bridge.lsrk	8	3	3	4	refused	1	if registration: job.step=3
+bridge.lsrk	9	1	==	!=	refused	1	else if job.step==1:
+bridge.lsrk	9	1	job.step==1	true	refused	1	else if job.step==1:
+bridge.lsrk	9	1	job.step==1	false	refused	1	else if job.step==1:
+bridge.lsrk	9	3	1	2	refused	1	else if job.step==1:
+bridge.lsrk	9	3	1	0	refused	1	else if job.step==1:
+bridge.lsrk	10	3	2	3	refused	1	job.step=2
+bridge.lsrk	10	3	2	1	refused	1	job.step=2
+bridge.lsrk	12	1	job.step==3	false	refused	1	if job.step==3: job.result=code
+bridge.lsrk	12	1	job.step==3	true	refused	1	if job.step==3: job.result=code
+bridge.lsrk	12	1	==	!=	refused	1	if job.step==3: job.result=code
+bridge.lsrk	12	3	3	4	refused	2	if job.step==3: job.result=code
+bridge.lsrk	12	3	3	2	refused	1	if job.step==3: job.result=code
+bridge.lsrk	13	3	4	5	refused	1	job.step=4
+bridge.lsrk	13	3	4	3	refused	1	job.step=4
+bridge.lsrk	19	1	<	<=	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	1	name.len<21 or value.len<92	true	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	1	name.len<21 or value.len<92	false	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	1	or	and	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	1	false	true	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	1	<	<=	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	3	21	22	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	3	92	91	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	19	3	92	93	refused	1	if name.len<21 or value.len<92: return false
+bridge.lsrk	20	1	<	<=	refused	0	for i in 0..<92:
+bridge.lsrk	20	3	92	93	refused	1	for i in 0..<92:
+bridge.lsrk	20	3	92	91	refused	1	for i in 0..<92:
+bridge.lsrk	21	3	0	1	refused	2	value[i]=0
+bridge.lsrk	22	1	==	!=	refused	1	return gd_copy(edit dst:name,at:0,src:b"ro.build.version.sdk\x00")==21
+bridge.lsrk	22	3	0	1	refused	1	return gd_copy(edit dst:name,at:0,src:b"ro.build.version.sdk\x00")==21
+bridge.lsrk	22	3	21	22	refused	1	return gd_copy(edit dst:name,at:0,src:b"ro.build.version.sdk\x00")==21

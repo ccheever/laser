@@ -33,14 +33,12 @@ def install(src):
         let slices:Vec<_>=if flags&16!=0 {mapped.iter().map(|&i|strings[i as usize].clone()).collect()}else{Vec::new()};
         if flags==2 {
 '''+s[end:]
-    start=s.index('                let mut values = vec![e.value.clone()]')
-    end=s.index('                (e.name.clone(), e.kind, values)',start)
-    s=s[:start]+'''                let all:Vec<_>=std::iter::once(e.value.clone()).chain(e.slices.iter().cloned()).collect();
-                let (ids,_,_)=super::design_packet::css_ids(&all,None);
-                let mut indices=vec![0;ids.len()];
-                let count=crate::ffi::cl_theme_measure_distinct(&ids,&mut indices).unwrap();
-                let values=indices[..count as usize].iter().map(|&i|all[i as usize].clone()).collect();
-'''+s[end:]
+    start=s.index('        if let Some((_, row)) = &role {')
+    end=s.index('        entries.push(ThemeEntry {',start)
+    s=s[:start]+s[end:]
+    start=s.index('        cx.motion = entries')
+    end=s.index('        // The app',start)
+    s=s[:start]+Path(__file__).with_name('entries.inc').read_text()+s[end:]
     start=s.index('        for e in entries.iter().filter(|e| !e.inherited)')
     end=s.index('                let slices: Vec<&str>',start)
     s=s[:start]+'''        for e in entries {

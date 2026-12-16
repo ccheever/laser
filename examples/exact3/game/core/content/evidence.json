@@ -2,42 +2,49 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "native64": {
-      "approved": 2481,
-      "residual": 2012
+      "approved": 2887,
+      "residual": 2285
     },
     "wasm32": {
-      "approved": 2481,
-      "residual": 2012
+      "approved": 2887,
+      "residual": 2285
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk",
-    "passed": 483,
+    "passed": 560,
     "wasm_calls": 108,
-    "mutations": 167,
+    "mutations": 220,
     "delivery_wasm_calls": 68,
+    "root_wasm_calls": 41,
+    "ordinary_observations": 48,
     "native_decimal_calls": 16384,
-    "isolated_bounds_checks": 4,
-    "isolated_bounds_mutations": 5,
+    "isolated_bounds_checks": 6,
+    "isolated_bounds_mutations": 7,
     "additional_commands": [
       "node oracle/wasm.mjs",
       "node oracle/delivery.mjs",
+      "node oracle/roots.mjs",
       "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
       "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
       "oracle/generated.sh against the unmodified exact-game-core rlib",
-      "laser test bounds0.lsrk through bounds5.lsrk",
+      "laser test bounds0.lsrk through bounds7.lsrk",
       "oracle/boundaries.sh against the unmodified exact-game-core rlib",
+      "oracle/owned.rs against stock Data",
+      "oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration",
       "python3 oracle/history.py replay",
       "rustc oracle/session.rs with generated bindings",
+      "oracle/native.sh using GcLiveSeal with --owner",
       "python3 oracle/adapter/bake_probe.py",
       "python3 oracle/adapter/game.py",
       "cargo check --offline --locked --target wasm32-unknown-unknown --release -p exact-game-core --lib"
     ],
     "refusal_messages": 45056,
+    "fragment_comparisons": 90112,
     "float_endpoints": {
       "total": 6272,
       "accepted": 1036
@@ -46,8 +53,8 @@
     "generated": {
       "command_value": {
         "total": 1000000,
-        "accepted": 467613,
-        "refused": 532387
+        "accepted": 456930,
+        "refused": 543070
       },
       "look_read": {
         "total": 1000000,
@@ -68,13 +75,54 @@
         "total": 1000000,
         "accepted": 500269,
         "refused": 499731
+      },
+      "argument_words": {
+        "total": 1000000,
+        "accepted": 500000,
+        "refused": 500000
+      },
+      "blob_history": {
+        "total": 1000000,
+        "accepted": 857142,
+        "refused": 142858
+      },
+      "owned_digest": {
+        "total": 1000000,
+        "accepted": 1000000,
+        "refused": 0
       }
     },
+    "command_edges": 36,
+    "import_checks": 5,
     "checkpoint_cases": 3,
     "session_steps": 100000,
+    "native_owner": {
+      "steps": 100000,
+      "histories": 11,
+      "detected_skips": [
+        "new",
+        "create",
+        "admit",
+        "begin",
+        "capture",
+        "inspect",
+        "read",
+        "release",
+        "restore",
+        "seal"
+      ],
+      "wasm_histories": 11,
+      "three_arm_histories": 11
+    },
     "release_bake_requests": 3,
     "release_core_typechecked": true,
-    "release_game_scope_calls": 3
+    "release_game_scope_calls": 3,
+    "ordinary_registration": {
+      "name": "exact-game-core::reference::content",
+      "shape": "0fd8efe26fd0a3f189010000000000000003",
+      "hz": 60,
+      "description_digest": "5622215898583403911"
+    }
   },
   "rung3": {
     "bake_calls": {
@@ -85,6 +133,13 @@
       "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": [
         "gc_content_describe_request",
         "gc_authoring_look_bake"
+      ]
+    },
+    "sealed_calls": {
+      "a_save_rebuilds_content_from_the_arguments_that_sealed_it": [
+        "gc_content_setup_word",
+        "gc_content_owned_digest",
+        "gc_content_argument_words"
       ]
     },
     "checkpoint": {
@@ -172,41 +227,18 @@
     "negative_control": "python3 oracle/adapter/skip.py",
     "detected_skips": [
       "*",
-      "gc_history_apply_next",
-      "gc_authoring_description_check_command_value",
-      "gc_content_command_text",
-      "gc_authoring_description_unchecked",
-      "gc_content_setup_request",
-      "gc_content_part_unpack",
-      "gc_content_part_next",
-      "gc_content_provider",
-      "gc_content_scope",
-      "gc_content_read_request",
-      "gc_content_read_complete",
-      "gc_content_hash",
-      "gc_content_refusal",
-      "gc_content_resource_sort",
-      "gc_content_list_entry",
-      "gc_content_eligible",
-      "gc_content_offer",
-      "gc_content_latest",
-      "gc_content_take_due",
-      "gc_content_describe_request",
-      "gc_authoring_look_bake",
-      "gc_content_command_tool",
-      "gc_content_extent_text"
-    ],
-    "cargo_bindings": [
       "gc_authoring_description_check_command_extents",
       "gc_authoring_description_check_command_value",
       "gc_authoring_description_commands",
       "gc_authoring_description_digest",
       "gc_authoring_description_export",
+      "gc_authoring_description_numeric_kind",
       "gc_authoring_description_unchecked",
       "gc_authoring_look_bake",
       "gc_authoring_look_bake_description",
       "gc_authoring_look_bake_new",
       "gc_content_add_seeded",
+      "gc_content_argument_words",
       "gc_content_canonical",
       "gc_content_charge",
       "gc_content_check_bytes",
@@ -219,6 +251,7 @@
       "gc_content_eligible",
       "gc_content_extent_text",
       "gc_content_find",
+      "gc_content_fragment",
       "gc_content_gate",
       "gc_content_hash",
       "gc_content_install",
@@ -227,6 +260,135 @@
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
+      "gc_content_ordinary",
+      "gc_content_owned_digest",
+      "gc_content_part_header",
+      "gc_content_part_next",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_readers",
+      "gc_content_refusal",
+      "gc_content_registered",
+      "gc_content_resource_sort",
+      "gc_content_scope",
+      "gc_content_setup_request",
+      "gc_content_setup_word",
+      "gc_content_sort",
+      "gc_content_take_due",
+      "gc_content_tool_rows",
+      "gc_history_apply_next",
+      "gc_history_restore_input",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_registration_computed",
+      "gc_registration_content_seeded",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows",
+      "gd_fnv1a"
+    ],
+    "adapter_entries": 62,
+    "detected_replacements": [
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_commands",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_numeric_kind",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_argument_words",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_command_tool",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_eligible",
+      "gc_content_extent_text",
+      "gc_content_find",
+      "gc_content_fragment",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_latest",
+      "gc_content_list_entry",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_offer",
+      "gc_content_ordinary",
+      "gc_content_owned_digest",
+      "gc_content_part_header",
+      "gc_content_part_next",
+      "gc_content_part_pack",
+      "gc_content_part_unpack",
+      "gc_content_pending",
+      "gc_content_provider",
+      "gc_content_read_complete",
+      "gc_content_read_request",
+      "gc_content_readers",
+      "gc_content_refusal",
+      "gc_content_registered",
+      "gc_content_resource_sort",
+      "gc_content_scope",
+      "gc_content_setup_request",
+      "gc_content_setup_word",
+      "gc_content_sort",
+      "gc_content_take_due",
+      "gc_content_tool_rows",
+      "gc_history_apply_next",
+      "gc_history_restore_input",
+      "gc_look_part_digest",
+      "gc_look_rows_work",
+      "gc_registration_computed",
+      "gc_registration_content_seeded",
+      "gc_registration_supplied",
+      "gc_sim_lend_look_rows",
+      "gd_fnv1a"
+    ],
+    "cargo_bindings": [
+      "gc_authoring_description_check_command_extents",
+      "gc_authoring_description_check_command_value",
+      "gc_authoring_description_commands",
+      "gc_authoring_description_digest",
+      "gc_authoring_description_export",
+      "gc_authoring_description_unchecked",
+      "gc_authoring_look_bake",
+      "gc_authoring_look_bake_description",
+      "gc_authoring_look_bake_new",
+      "gc_content_add_seeded",
+      "gc_content_argument_words",
+      "gc_content_canonical",
+      "gc_content_charge",
+      "gc_content_check_bytes",
+      "gc_content_check_source",
+      "gc_content_command_text",
+      "gc_content_command_tool",
+      "gc_content_describe_request",
+      "gc_content_digest_matches",
+      "gc_content_each",
+      "gc_content_eligible",
+      "gc_content_extent_text",
+      "gc_content_find",
+      "gc_content_fragment",
+      "gc_content_gate",
+      "gc_content_hash",
+      "gc_content_install",
+      "gc_content_latest",
+      "gc_content_list_entry",
+      "gc_content_lookup_hook",
+      "gc_content_node_index",
+      "gc_content_offer",
+      "gc_content_owned_digest",
       "gc_content_part_header",
       "gc_content_part_next",
       "gc_content_part_pack",
@@ -240,6 +402,7 @@
       "gc_content_resource_sort",
       "gc_content_scope",
       "gc_content_setup_request",
+      "gc_content_setup_word",
       "gc_content_sort",
       "gc_content_take_due",
       "gc_content_tool_rows",
@@ -250,7 +413,8 @@
       "gc_registration_computed",
       "gc_registration_content_seeded",
       "gc_registration_supplied",
-      "gc_sim_lend_look_rows"
+      "gc_sim_lend_look_rows",
+      "gd_fnv1a"
     ],
     "harness_bindings": [
       "gc_authoring_description_check_command_extents",
@@ -263,6 +427,7 @@
       "gc_authoring_look_bake_description",
       "gc_authoring_look_bake_new",
       "gc_content_add_seeded",
+      "gc_content_argument_words",
       "gc_content_canonical",
       "gc_content_charge",
       "gc_content_check_bytes",
@@ -275,6 +440,7 @@
       "gc_content_eligible",
       "gc_content_extent_text",
       "gc_content_find",
+      "gc_content_fragment",
       "gc_content_gate",
       "gc_content_hash",
       "gc_content_install",
@@ -283,6 +449,8 @@
       "gc_content_lookup_hook",
       "gc_content_node_index",
       "gc_content_offer",
+      "gc_content_ordinary",
+      "gc_content_owned_digest",
       "gc_content_part_header",
       "gc_content_part_next",
       "gc_content_part_unpack",
@@ -292,9 +460,11 @@
       "gc_content_read_request",
       "gc_content_readers",
       "gc_content_refusal",
+      "gc_content_registered",
       "gc_content_resource_sort",
       "gc_content_scope",
       "gc_content_setup_request",
+      "gc_content_setup_word",
       "gc_content_sort",
       "gc_content_take_due",
       "gc_content_tool_rows",
@@ -303,7 +473,8 @@
       "gc_look_rows_work",
       "gc_registration_computed",
       "gc_registration_supplied",
-      "gc_sim_lend_look_rows"
+      "gc_sim_lend_look_rows",
+      "gd_fnv1a"
     ],
     "packages": {
       "exact-game-core": {
@@ -387,7 +558,7 @@
         "no_observed_call": [],
         "first_call": {
           "look_bake::two_games_with_the_same_type_and_key_draw_their_own_rows": "gc_content_node_index",
-          "look_bake::an_undeclared_written_key_is_a_typed_refusal_before_publication": "gc_content_install",
+          "look_bake::an_undeclared_written_key_is_a_typed_refusal_before_publication": "gd_fnv1a",
           "look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation": "gc_content_node_index",
           "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation": "gc_content_node_index"
         }
@@ -396,21 +567,21 @@
         "reached_k": 5,
         "no_observed_call": [],
         "first_call": {
-          "look_rows::one_changed_reader_and_no_row_walk_at_rest": "gc_content_install",
-          "look_rows::seeded_all_readers_and_steady_search_are_refused": "gc_content_install",
-          "look_rows::restore_retains_the_latest_session_rows_and_checkpoint_bytes": "gc_content_install",
-          "look_rows::forks_and_opened_checkpoints_share_rows_without_pending_changes": "gc_content_install",
-          "look_rows::colliding_value_keys_refuse_before_replacing_a_row": "gc_content_install"
+          "look_rows::one_changed_reader_and_no_row_walk_at_rest": "gd_fnv1a",
+          "look_rows::seeded_all_readers_and_steady_search_are_refused": "gd_fnv1a",
+          "look_rows::restore_retains_the_latest_session_rows_and_checkpoint_bytes": "gd_fnv1a",
+          "look_rows::forks_and_opened_checkpoints_share_rows_without_pending_changes": "gd_fnv1a",
+          "look_rows::colliding_value_keys_refuse_before_replacing_a_row": "gd_fnv1a"
         }
       }
     },
-    "adapter_vector_rows": 439,
+    "adapter_vector_rows": 503,
     "scope": "Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."
   },
   "sha256": {
-    "vectors": "5e4d3a7a491f92ed654c891b54d338bb2f30f4acee7c9cbdc2908df55a8b8ea6",
-    "content.lsrk": "406098e2379c025aebdc49d2270afbbf099ec7ea1a8c83a1fb627f3f3deab82d"
+    "vectors": "3851b04ee6758694ac76026bd3db640372d2e8a765e3711189c838b7b138fde6",
+    "content.lsrk": "1393077d7384441ca6c3b2610f0e3023bf680990ded0f4d096394672e5480b03"
   },
-  "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
 }

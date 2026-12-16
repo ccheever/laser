@@ -1,0 +1,324 @@
+from "number.lsrk" import base_digits, base_display
+from "text.lsrk" import base_scalar, base_validate
+
+// Count through a short loan. Callers publish only a complete result.
+fn ses_history_put(edit dst: Slice[u8], at: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len: dst[as_u32(at)+i]=s[i]
+	return end
+
+fn ses_history_byte(edit dst: Slice[u8], at: u64, b: u8) -> u64:
+	if at<as_u64(dst.len): dst[as_u32(at)]=b
+	return at+1
+
+fn ses_history_escape(cp: u32) -> bool:
+	facets no_gc, fuel
+	let edge=SES_HISTORY_ESCAPES
+	var lo: u32=0
+	var hi=edge.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if edge.read_u32_le(4*mid)<=cp: lo=mid+1
+		else: hi=mid
+	return lo%2==1
+
+fn ses_history_quote(edit dst: Slice[u8], at: u64, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=ses_history_byte(edit dst:,at:,b: 34)
+	var i: u32=0
+	let digits=b"0123456789abcdef"
+	while i<text.len:
+		let pair=base_scalar(s: text,at: i)
+		let cp=as_u32(pair)
+		let next=as_u32(pair>>32)
+		var esc: u8=0
+		if cp==34 or cp==92: esc=as_u8(cp)
+		else if cp==0: esc=48
+		else if cp==9: esc=116
+		else if cp==10: esc=110
+		else if cp==13: esc=114
+		if esc!=0:
+			n=ses_history_byte(edit dst:,at: n,b: 92)
+			n=ses_history_byte(edit dst:,at: n,b: esc)
+		else if ses_history_escape(cp):
+			n=ses_history_put(edit dst:,at: n,s: b"\x5cu{")
+			var shift: u32=20
+			while shift!=0 and (cp>>shift)==0:
+				shift-=4
+			while true:
+				n=ses_history_byte(edit dst:,at: n,b: digits[(cp>>shift)&15])
+				if shift==0: break
+				shift-=4
+			n=ses_history_byte(edit dst:,at: n,b: 125)
+		else:
+			n=ses_history_put(edit dst:,at: n,s: text.tail(i).take(next-i))
+		i=next
+	return ses_history_byte(edit dst:,at: n,b: 34)
+
+fn ses_history_decimal(edit dst: Slice[u8], at, value: u64) -> u64:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let used=base_digits(bits: value,is_signed: false,edit dst: digits.as_mut_slice())
+	return ses_history_put(edit dst:,at:,s: digits.as_slice().take(as_u32(used)))
+
+// 0..12 input text, 13..20 subjects, 21..27 settlements, 28..31
+// other inputs, 32..53 verdicts, 54..58 defaults, 59..67 diagnostics.
+@export_abi
+pub fn ses_history_message(kind: u32, value, generation: u64, a,b,c: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len) or base_validate(c)!=as_u64(c.len): return -2
+	var n: u64=0
+	if kind==0:
+		n=ses_history_put(edit dst:,at: n,s: b"node\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		return as_i64(n)
+	if kind==1:
+		n=ses_history_put(edit dst:,at: n,s: b"response\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		return as_i64(n)
+	if kind==2:
+		n=ses_history_put(edit dst:,at: n,s: b"called")
+		return as_i64(n)
+	if kind==3:
+		n=ses_history_put(edit dst:,at: n,s: b"reply absent")
+		return as_i64(n)
+	if kind==4:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Network\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==5:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Timeout\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==6:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Refused\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==7:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Status\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==8:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Decode\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==9:
+		n=ses_history_put(edit dst:,at: n,s: b"failed UnknownSource\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==10:
+		n=ses_history_put(edit dst:,at: n,s: b"failed BadArguments\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==11:
+		n=ses_history_put(edit dst:,at: n,s: b"failed Unavailable\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==12:
+		var rendered: FixedArray[u8,350]=fixed_new()
+		let count=base_display(bits: value,single: false,json: false,edit dst: rendered.as_mut_slice())
+		n=ses_history_put(edit dst:,at: n,s: rendered.as_slice().take(as_u32(count)))
+		return as_i64(n)
+	if kind==13:
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b" at turn\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		return as_i64(n)
+	if kind==14:
+		n=ses_history_put(edit dst:,at: n,s: b"abandoned generation\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		return as_i64(n)
+	if kind==15:
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b"/")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		n=ses_history_put(edit dst:,at: n,s: b"@")
+		n=ses_history_decimal(edit dst:,at: n,value: generation)
+		return as_i64(n)
+	if kind==16:
+		n=ses_history_put(edit dst:,at: n,s: b"request\x20")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b" is session\x20")
+		n=ses_history_put(edit dst:,at: n,s: b)
+		n=ses_history_put(edit dst:,at: n,s: b"'s, not this session's (")
+		n=ses_history_put(edit dst:,at: n,s: c)
+		n=ses_history_put(edit dst:,at: n,s: b"); ask `why` in that session's app")
+		return as_i64(n)
+	if kind==17:
+		n=ses_history_put(edit dst:,at: n,s: b"abandoned provenance spill for request\x20")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b" is unreadable")
+		return as_i64(n)
+	if kind==18:
+		n=ses_history_put(edit dst:,at: n,s: b"no request\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		n=ses_history_put(edit dst:,at: n,s: b" was issued in this session's record; `why` answers a request ticket (`<n>`, or `<session>/<n>`), a state path, or a node by test id or `node <n>`")
+		return as_i64(n)
+	if kind==19:
+		n=ses_history_put(edit dst:,at: n,s: b"no node\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		n=ses_history_put(edit dst:,at: n,s: b" is in the scene now; `why` answers a request ticket (`<n>`, or `<session>/<n>`), a state path, or a node by test id or `node <n>`")
+		return as_i64(n)
+	if kind==20:
+		n=ses_history_put(edit dst:,at: n,s: b"`")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b"` is no request, state path or test id of this session; `why` answers a request ticket (`<n>`, or `<session>/<n>`), a state path, or a node by test id or `node <n>`")
+		return as_i64(n)
+	if kind==21:
+		n=ses_history_put(edit dst:,at: n,s: b"a refused turn")
+		return as_i64(n)
+	if kind==22:
+		n=ses_history_put(edit dst:,at: n,s: b"superseded by request\x20")
+		n=ses_history_decimal(edit dst:,at: n,value: value)
+		return as_i64(n)
+	if kind==23:
+		n=ses_history_put(edit dst:,at: n,s: b"left the route\x20")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b" for\x20")
+		n=ses_history_put(edit dst:,at: n,s: b)
+		return as_i64(n)
+	if kind==24:
+		n=ses_history_put(edit dst:,at: n,s: b"its owner went")
+		return as_i64(n)
+	if kind==25:
+		n=ses_history_put(edit dst:,at: n,s: b"commit accepted")
+		return as_i64(n)
+	if kind==26:
+		n=ses_history_put(edit dst:,at: n,s: b"commit refused:\x20")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b"; nothing changed")
+		return as_i64(n)
+	if kind==27:
+		n=ses_history_put(edit dst:,at: n,s: b"reply refused as invalid:\x20")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b". Request settled as failed")
+		return as_i64(n)
+	if kind==28:
+		n=ses_history_put(edit dst:,at: n,s: b"observed")
+		return as_i64(n)
+	if kind==29:
+		n=ses_history_put(edit dst:,at: n,s: b"shown")
+		return as_i64(n)
+	if kind==30:
+		n=ses_history_put(edit dst:,at: n,s: b"native")
+		return as_i64(n)
+	if kind==31:
+		n=ses_history_put(edit dst:,at: n,s: b"submit")
+		return as_i64(n)
+	if kind==32:
+		n=ses_history_put(edit dst:,at: n,s: b"Accepted")
+		return as_i64(n)
+	if kind==33:
+		n=ses_history_put(edit dst:,at: n,s: b"Queued")
+		return as_i64(n)
+	if kind==34:
+		n=ses_history_put(edit dst:,at: n,s: b"Idle")
+		return as_i64(n)
+	if kind==35:
+		n=ses_history_put(edit dst:,at: n,s: b"Delayed")
+		return as_i64(n)
+	if kind==36:
+		n=ses_history_put(edit dst:,at: n,s: b"Dropped")
+		return as_i64(n)
+	if kind==37:
+		n=ses_history_put(edit dst:,at: n,s: b"WrongSession")
+		return as_i64(n)
+	if kind==38:
+		n=ses_history_put(edit dst:,at: n,s: b"StaleGeneration")
+		return as_i64(n)
+	if kind==39:
+		n=ses_history_put(edit dst:,at: n,s: b"Suspended")
+		return as_i64(n)
+	if kind==40:
+		n=ses_history_put(edit dst:,at: n,s: b"OwnerGone")
+		return as_i64(n)
+	if kind==41:
+		n=ses_history_put(edit dst:,at: n,s: b"OwnerPaused")
+		return as_i64(n)
+	if kind==42:
+		n=ses_history_put(edit dst:,at: n,s: b"OwnerInactive")
+		return as_i64(n)
+	if kind==43:
+		n=ses_history_put(edit dst:,at: n,s: b"UnknownCapability")
+		return as_i64(n)
+	if kind==44:
+		n=ses_history_put(edit dst:,at: n,s: b"Consumed")
+		return as_i64(n)
+	if kind==45:
+		n=ses_history_put(edit dst:,at: n,s: b"OutOfOrder")
+		return as_i64(n)
+	if kind==46:
+		n=ses_history_put(edit dst:,at: n,s: b"Cancelled")
+		return as_i64(n)
+	if kind==47:
+		n=ses_history_put(edit dst:,at: n,s: b"CommitRefused")
+		return as_i64(n)
+	if kind==48:
+		n=ses_history_put(edit dst:,at: n,s: b"AppRefused")
+		return as_i64(n)
+	if kind==49:
+		n=ses_history_put(edit dst:,at: n,s: b"Ended")
+		return as_i64(n)
+	if kind==50:
+		n=ses_history_put(edit dst:,at: n,s: b"NotEnded")
+		return as_i64(n)
+	if kind==51:
+		n=ses_history_put(edit dst:,at: n,s: b"InvalidOwner")
+		return as_i64(n)
+	if kind==52:
+		n=ses_history_put(edit dst:,at: n,s: b"QueueFull")
+		return as_i64(n)
+	if kind==53:
+		n=ses_history_put(edit dst:,at: n,s: b"ReplyRefused")
+		return as_i64(n)
+	if kind==54:
+		n=ses_history_put(edit dst:,at: n,s: b"Repair the commit and retry the input.")
+		return as_i64(n)
+	if kind==55:
+		n=ses_history_put(edit dst:,at: n,s: b"Repair the app input.")
+		return as_i64(n)
+	if kind==56:
+		n=ses_history_put(edit dst:,at: n,s: b"Use the declared reply kind and type for a new request.")
+		return as_i64(n)
+	if kind==57:
+		n=ses_history_put(edit dst:,at: n,s: b"restore")
+		return as_i64(n)
+	if kind==58:
+		n=ses_history_put(edit dst:,at: n,s: b"release without a recorded turn")
+		return as_i64(n)
+	if kind==59:
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==60:
+		n=ses_history_put(edit dst:,at: n,s: b"no node has test ID\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==61:
+		n=ses_history_put(edit dst:,at: n,s: b"could not resolve test ID\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==62:
+		n=ses_history_put(edit dst:,at: n,s: b"open the app before reading layout")
+		return as_i64(n)
+	if kind==63:
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		n=ses_history_put(edit dst:,at: n,s: b" has no layout box")
+		return as_i64(n)
+	if kind==64:
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		n=ses_history_put(edit dst:,at: n,s: b" is covered by another route")
+		return as_i64(n)
+	if kind==65:
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		n=ses_history_put(edit dst:,at: n,s: b" has no reported text baseline")
+		return as_i64(n)
+	if kind==66:
+		n=ses_history_put(edit dst:,at: n,s: b"unknown layout measurement\x20")
+		n=ses_history_quote(edit dst:,at: n,text: a)
+		return as_i64(n)
+	if kind==67:
+		n=ses_history_put(edit dst:,at: n,s: b"the door refused the test failure: Verdict(")
+		n=ses_history_put(edit dst:,at: n,s: a)
+		n=ses_history_put(edit dst:,at: n,s: b")")
+		return as_i64(n)
+	return -1

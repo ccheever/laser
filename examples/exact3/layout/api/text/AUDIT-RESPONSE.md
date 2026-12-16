@@ -1,8 +1,82 @@
 # Responses to the independent layout text audits
 
-The labels below distinguish the macOS report (AUDIT.md) and the Linux
-report (AUDIT-2.md). The rerun uses one set of production K files on
-both targets. The scope remains two sources and the line-record tests.
+## Confirmed review, December 15
+
+The current AUDIT.md confirms two partial sources and one replayed
+test file, all at rung 3. Those classifications remain unchanged.
+
+### G1. Discarding the K answer
+
+The release and debug adapters consume K results. The debug probe
+now tests that dependency directly. For every named operation,
+[dispatch.rs](oracle/dispatch.rs) compares stock and adapted results
+and records a successful return in the generated binding. The gate
+also starts a separate process for each operation. In that run,
+[perturb.py](oracle/perturb.py) changes one successful return value
+or output buffer inside the binding. The probe must observe the
+changed value or catch a panic after the injection finished. A failed
+injection, unchanged answer, crash or earlier difference fails the check.
+These faults include the generated persistent-owner methods.
+
+The stock substitution control covers Q1a. I also reinstalled the
+original accepts_glyph body with the audit's extra call to accepted.
+The new guard rejected Q1b with
+`AssertionError: ('discarded K answer', 'glyph')`. Counts and names
+are in evidence.json under rung3.suites.routes. The probes cover the
+listed operations on specific inputs. They do not prove every branch
+of a general Rust implementation calls K.
+
+### G2. The last ShapeInput endpoint
+
+The K test `test_la_text_context_order` keeps the first three endpoints
+equal. It compares 0xffffffff with 0x100000000 in both orders, then
+compares equal endpoints. The Wasm witness substitutes exactly N3,
+changing the four iterations in la_shape_range_cmp to three. The native
+context_cmp probe changes only context.end. The other sampled shaping
+survivors now have K tests for each direction of context containment,
+exact output capacities and the final byte of a complete UTF-8 loan.
+
+### G3. Debug and shaped output sizes
+
+I committed the 430,000,000-byte case before the fix. Stock wrote
+430,000,002 bytes. The old release overlay aborted at shaper.rs:315
+with `index exceeds K range`. [large.rs](oracle/large.rs) now checks
+the quotes, length and entire body with both release libraries.
+The K formatter selects complete UTF-8 windows with one lookahead
+byte. It emits the opening and closing quotes only once. The bridge
+uses at most 163,842 bytes of scratch output.
+
+The same window selector bounds deterministic shaping in either
+direction. K emits absolute clusters and the remaining range. Run
+validation carries the previous cluster from K across each window
+to catch inversions at the boundary. The 14 smaller cases split supplementary characters,
+escapes and combining marks, check both flag arrays and swap adjacent
+clusters at the validation boundary. Paragraph comparison borrows the
+two inputs separately. I did not allocate an 858 MB shaped run or
+exercise physical stores above 4 Gi units.
+
+### G4. Snapshot and evidence
+
+The vendored text.lsrk and snapshot 007 have identical bytes. The
+stale-base list outside this checkout still named 001 during review.
+The check compares the actual bytes and rejects any mismatch. The
+current evidence regenerates the joined digest, both Lean reports
+and reference comparisons with the compiler named in the file.
+
+## Further work on the two partial sources
+
+The native overlay now keeps the line blocks and both index trees
+in K arenas. K grows them, assigns view slots and owns their reuse.
+The Rust HashMap is gone. K also retains the paragraph bytes and
+rolling hash across calls. The stable Rust view is populated at
+construction and extended from K on append. Separate K tests cover arena
+growth, lookup, release, byte copies, overflow and hash continuity.
+The native refusal driver also checks detachment and a four-byte
+scalar across the paragraph import boundary.
+
+## Earlier macOS and Linux reviews
+
+The remaining F labels refer to the earlier macOS and Linux reports.
 
 ## Both F1, macOS F3 and Linux F4 • native ranges
 
@@ -51,9 +125,9 @@ toolchain to retest. Neither check is skipped by this group.
 ## macOS F5 and Linux F3 • cache and glyph hashing
 
 The cache keeps a K descriptor across callbacks. The K operations
-query presence, commit initialization, compare type tokens and clear
-the slot on close. Rust maps opaque TypeId values to tokens, owns the
-object and checks the concrete borrow after K chooses a match. The
+query presence, commit initialization, gate access to a projected
+borrow and clear the slot on close. Rust holds the object and uses one
+checked downcast for each projection. The TypeId registry is gone. The
 provider can project a different object per call. The cache counter
 test checks callback ordering and mismatch handling. A constructor
 that unwinds leaves the descriptor empty.
@@ -78,7 +152,7 @@ behavior, then runs the altered call path in fresh Wasm memory. See
 
 The check builds oracle/debug.rs with the pinned Rust compiler and
 compares its full scalar transition table with the first two lines of
-debug.lsrk. The updated text helper matches base snapshot 006.
+debug.lsrk. The updated text helper matches base snapshot 007.
 The check compares each vendored K file with the newest snapshot.
 Neither regeneration nor the Rust tree is needed to build K.
 The seeded direct differential in oracle/generated.rs exercises valid
@@ -95,18 +169,38 @@ appends, detachment and 300 one-byte runs in a MiB paragraph.
 The line allocator appends without a block scan while space remains.
 Freeing the tail rewinds the high-water mark. Under pressure it merges
 adjacent holes, including the free tail, and splits reusable remainders.
-The adapter grows its loan geometrically. The fragmentation test fits
+The retained owner grows its arena on demand. The fragmentation test fits
 a 36-word offer after freeing two 26-word blocks in 60 words. The split
 test holds a third live block across reuse. Fragmented scans still cost
 linear time, and separate holes around live blocks can require growth.
 
+## December 16 follow-up
+
+The owner now releases packed storage and decides when to retire
+typed records or leave them with external readers. It never schedules
+another graph release for the packed copy. The dispatch checks include
+four equality implementations and the K credit calculation. The
+validation entry takes all four native endpoints and carries cluster
+order between loans. Ordering uses a single K call for both the
+endpoint comparison and the tie break.
+
+An intermediate overlay missed the accepts_glyph substitution. The
+dispatch control rejected it with `AssertionError: ['glyph']`.
+Restoring that route fixed the failure. Bitwise generation also found
+the native font-size mismatch `0x7fc00000 != 0x7fc12345`. K now
+transports payloads through the integer representation and preserves
+the stock multiplication result for signaling NaNs.
+
 ## Remaining scope
 
 The shared layout records and physical loans still have u32 lengths.
-Native indices can be wider than their backing data. A single physical
-loan, expanded Debug destination or shaped output larger than the ABI
-limit still requires chunking. Rust owns the API's Rc and Weak views,
-String and Vec storage, type registry and checked borrows, generic
-trait callbacks, derived Rust value traits and original graph retirement.
-The source rows stay partial. The integration evidence applies to
-the runtime paths exercised by the unmodified suites and probes.
+In particular, line storage and paragraph data must fit the arena.
+The generated owner binding limits individual native slice arguments
+to i32::MAX elements. Paragraph import and export use smaller chunks.
+The adapter supplies each packed line offer as one argument. Rust
+retains Rc and Weak views, typed Vec and String values,
+checked downcasts, external provider and generic trait
+callbacks, derived value traits and graph retirement. The generated
+owner cannot lend a Rust reference that outlives a call. A named K
+function parameter cannot invoke an arbitrary captured Rust closure.
+Both source rows remain partial.

@@ -37,9 +37,30 @@ node fields and child boundaries. painted_text tracks depth and display
 phases, and writes through painted_line, debug.lsrk and paint.lsrk.
 No Debug or colour diagnostic strings cross the input boundary.
 
-The bridge reuses the public Rust type declarations. The command
-returns failure on the pinned hidden fixture. The original pixel
-assertion and ignored browser test are preserved.
+The bridge reuses the public Rust type declarations. The integration
+command checks the unmodified stock suite and the overlay separately.
+They must agree on counts, failure names and the hidden pixel assertion.
+The ignored browser test stays ignored.
+
+Paint order uses one K-owned Arena[u32] for a full projection. A stable
+bottom-up merge orders row indices by parent and signed rank. Root and
+tie order are structural. First-child and sibling links turn this result
+into one iterative preorder, reused by the three output passes. The
+scratch requirement is 3n + 1 words for n rows. An allocation failure
+returns -2. Ancestor queries still depend on tree depth. NaN clip operands
+follow Rust min and max. The low byte of the first row's flags carries
+the signed-zero tie mode in bit 1. The native adapter sets it on arm64.
+The x86-64 mode selects the right operand on a zero tie.
+oracle/zeros.rs probes the target at runtime. The separate translated
+Linux x86-64 run is recorded in oracle/linux-x86_64.json. Fixed fixtures have this bit
+clear and the private tests exercise both modes. A present font size with all bits set is carried
+as a quiet NaN because the transport reserves all ones for absence.
+
+The K interface uses u32 lengths for each loan. Growth and expanded
+output estimates saturate at u32::MAX so a doubling step cannot request
+2^32 elements. The bridge still requires each packed loan to fit.
+Oversized fields would need streaming across calls. A conversion or
+allocation can fail for such data.
 
 ## Independent audit
 
@@ -51,7 +72,7 @@ Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 007 supplies the vendored base files.
 
 Each check runs refresh.py against the checkout's shared base directory.
 For a standalone copy, set EXACT3_BASE_K to that directory. Each check
@@ -63,7 +84,9 @@ diverge or an original assertion must fail. See evidence.json for the
 individual probes. Generated data and compiler bindings are excluded
 from the following counts.
 
-The drivers leave the checkout unchanged. They print the path of each
+Use separate CARGO_TARGET_DIR values for simultaneous checks of
+different packages. Cargo can replace a dependency while rustdoc from
+another workspace still needs it. The drivers leave the checkout unchanged. They print the path of each
 new report under \`$CARGO_TARGET_DIR/exact3-proofs/painted/\`. The committed
 \`evidence.json\` and \`bench.json\` record the reviewed run. Without
 CARGO_TARGET_DIR the driver creates a private temporary directory.
@@ -82,28 +105,34 @@ The probe joins the copied sources, runs the committed vectors and private
 tests in Wasm and checks the number called. See oracle/kmutate for the
 raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
+The raw runs predate some guard tests. In oracle/rechecks.tsv each
+surviving change is paired with the test that subsequently caught it or
+a reference to mutation-survivors.tsv. A repeated operator can occur at
+several positions on one line. Each matching position was checked.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 547 |
+| Rust oracle and generator, excluding bench | 844 |
 | Benchmark | 52 |
-| Rust adapter | 413 |
-| Python adapter including embedded Rust | 58 |
-| Python harness, replay and entry probe | 400 |
+| Rust adapter | 426 |
+| Python adapter including embedded Rust | 126 |
+| Python harness, replay and entry probe | 447 |
 | Wasm runners | 27 |
-| K replay and private checks | 148 |
+| K replay and private checks | 281 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 173 Rust vectors and
-11 private cases through all three test arms
-and Wasm. All 39 hand-selected faults were refused.
-The separate kmutate runs refused 240 of 240 changes initially.
-The negative controls detected 5 adapter bypasses.
+The check replayed 176 Rust vectors and
+21 private cases through all three test arms
+and Wasm. All 48 hand-selected faults were refused.
+The separate kmutate runs refused 235 of 240 changes initially.
+Follow-up tests caught 3 more. The remaining 2 are equivalent.
+The negative controls detected 5 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
@@ -112,3 +141,15 @@ The negative controls detected 5 adapter bypasses.
 | accessibility_text | 1,000,000 |
 | display_text | 1,000,000 |
 | require_clips | 1,000,000 |
+
+The mutation samples for scene.lsrk and projection.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.
+The independent Wasm mutation replay also runs 2 supplemental checks in oracle/guards.lsrk. These are excluded from the three-arm count.
+
+| Children | Rust read ns | K painted_read ns |
+|---:|---:|---:|
+| 1,000 | 761,708 | 163,292 |
+| 4,000 | 3,745,833 | 515,208 |
+| 16,000 | 100,531,417 | 5,269,375 |

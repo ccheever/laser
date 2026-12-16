@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 import shutil
 import sys
-from plan import admission, plan
+from plan import admission, plan, evolution
 from report import report, slots
 from routes import adopt, replace, routes
 
@@ -71,6 +71,39 @@ s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves,
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
+s=replace(s,'        p.args_shape.evolved(&(calls.args_shape)()', '        #[cfg(debug_assertions)]', '''
+        let shape=active_shape(calls,&schema);
+        saved_wire(&p.args_shape,&shape,0,&mut wire)?;
+        let mut words=[0;16];
+        let (current,setup)=saved_words(&shape,p.args,p.content_args,&mut words);
+        let args=(calls.args)(current,&wire)?;
+        let content_args=(calls.args)(setup,&wire)?;
+''')
+s=replace(s,'        for queued in pending.arguments() {','        sim.input.pending = pending;', '''
+        sim.queued=saved_queue(&sim,calls,&shape,&wire,&mut pending,p.tick,keep)?;
+''')
+s=s.replace('Calls::of::<G>()','saved_calls::<G>()').replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
+s=s.replace('        sim.rebuild();','        rebuild_saved(&mut sim.world)?;')
+s=replace(s,'        let (mut pending, moves, anchors) = Pending::read(p.input, p.version)?;', '        input_gate(p.input,p.tick,p.version,false)?;', '''
+        let mut batch=Scratch::<u8,256>::new(p.input.len());
+        let mut candidate=Scratch::<u8,256>::new(p.input.len());
+        let n=crate::ks::gc_saves_events(p.input,p.version,cfg!(exact_game_two_contacts),false,&mut batch,&mut candidate).unwrap();
+        if n==u32::MAX {
+            // Recover the original typed diagnostic on a malformed batch.
+            Pending::read(p.input,p.version)?;
+            return Err(DecodeError::Invalid{at:0,what:"a pending event directory"}.into())
+        }
+        let (mut pending,moves,anchors)=Pending::read(&candidate[..n as usize],p.version)?;
+''')
+s=s.replace('sim.world.boundary();','saved_boundary(&mut sim.world);')
+s+=(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
-install(src/'save/migration.rs',report(plan(routes((stock/'save/migration.rs').read_text()))))
+migration=report(plan(routes((stock/'save/migration.rs').read_text())))
+# Only the destination uses the current registration. The source remains
+# the saved shape, followed by the declared steps in their original order.
+migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
+migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
+migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
+assert '(calls.args_shape)()' not in migration
+install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

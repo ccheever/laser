@@ -1,4 +1,284 @@
 file	line	class	was	became	result	source
+shared/axis.lsrk	8	1	<=	<	refused	requires p+4<=dst.len
+shared/axis.lsrk	8	2	+	-	refused	requires p+4<=dst.len
+shared/axis.lsrk	10	2	>>	<<	refused	dst[p+1]=as_u8(n>>8)
+shared/axis.lsrk	10	2	+	-	refused	dst[p+1]=as_u8(n>>8)
+shared/axis.lsrk	10	3	1	2	refused	dst[p+1]=as_u8(n>>8)
+shared/axis.lsrk	11	2	+	-	refused	dst[p+2]=as_u8(n>>16)
+shared/axis.lsrk	11	2	>>	<<	refused	dst[p+2]=as_u8(n>>16)
+shared/axis.lsrk	12	2	>>	<<	refused	dst[p+3]=as_u8(n>>24)
+shared/axis.lsrk	12	2	+	-	refused	dst[p+3]=as_u8(n>>24)
+shared/axis.lsrk	12	3	3	2	refused	dst[p+3]=as_u8(n>>24)
+shared/axis.lsrk	13	2	+	-	refused	return p+4
+shared/axis.lsrk	17	1	<=	<	refused	requires p+4+name.len<=dst.len
+shared/axis.lsrk	17	2	+	-	refused	requires p+4+name.len<=dst.len
+shared/axis.lsrk	17	2	+	-	refused	requires p+4+name.len<=dst.len
+shared/axis.lsrk	19	1	<	<=	refused	for i in 0..<name.len:
+shared/axis.lsrk	20	2	+	-	refused	dst[start+i]=name[i]
+shared/axis.lsrk	21	2	+	-	refused	return start+name.len
+shared/axis.lsrk	24	1	>=	>	refused	requires dst.len>=13
+shared/axis.lsrk	30	1	<=	<	refused	requires axis.end<=dst.len
+shared/axis.lsrk	32	2	+	-	refused	var size: u64=4+as_u64(name.len)
+shared/axis.lsrk	32	3	4	3	refused	var size: u64=4+as_u64(name.len)
+shared/axis.lsrk	33	1	==	!=	refused	if axis.values==0: size+=15
+shared/axis.lsrk	33	1	axis.values==0	false	refused	if axis.values==0: size+=15
+shared/axis.lsrk	33	1	axis.values==0	true	refused	if axis.values==0: size+=15
+shared/axis.lsrk	34	1	size>as_u64(dst.len-p)	false	refused	if size>as_u64(dst.len-p): return false
+shared/axis.lsrk	34	1	>	>=	refused	if size>as_u64(dst.len-p): return false
+shared/axis.lsrk	34	1	false	true	refused	if size>as_u64(dst.len-p): return false
+shared/axis.lsrk	34	1	size>as_u64(dst.len-p)	true	refused	if size>as_u64(dst.len-p): return false
+shared/axis.lsrk	34	2	-	+	refused	if size>as_u64(dst.len-p): return false
+shared/axis.lsrk	35	1	axis.values==0	true	refused	if axis.values==0:
+shared/axis.lsrk	35	1	==	!=	refused	if axis.values==0:
+shared/axis.lsrk	35	1	axis.values==0	false	refused	if axis.values==0:
+shared/axis.lsrk	37	2	+	-	refused	"p=forma_axis_put(edit dst:,p: first+4,name: b""default"")"
+shared/axis.lsrk	42	1	true	false	refused	return true
+shared/axis.lsrk	46	1	<=	<	refused	requires axis.end<=data.len
+shared/axis.lsrk	47	1	i>=axis.values	false	refused	if i>=axis.values: return 0
+shared/axis.lsrk	47	1	i>=axis.values	true	refused	if i>=axis.values: return 0
+shared/axis.lsrk	47	1	>=	>	refused	if i>=axis.values: return 0
+shared/axis.lsrk	49	1	<	<=	refused	for j in 0..<i:
+shared/axis.lsrk	50	2	+	-	refused	p+=4+data.read_u32_le(p)
+shared/design.lsrk	28	1	<	<=	refused	while p<end:
+shared/design.lsrk	29	1	and	or	refused	if data.read_u32_le(p+24)==tag and forma_design_match(data:,field: p+36,name:): return p
+shared/design.lsrk	44	1	!=	==	refused	if band==0 and book.sources!=0: return 3
+shared/design.lsrk	54	1	>	>=	refused	if n<16 or n>s.len-i or tag<1 or tag>11 or (i==0)!=(tag==1): return 3
+shared/design.lsrk	58	1	and	or	refused	if band!=0 and (tag==4 or tag==5):
+shared/design.lsrk	59	1	>	>=	SURVIVED	if n<20 or s.read_u32_le(start+16)>n-20: return 3
+shared/design.lsrk	61	1	forma_design_lookup(data: dst,end: book.app_end,tag:,name: key)!=0	false	refused	if forma_design_lookup(data: dst,end: book.app_end,tag:,name: key)!=0: continue
+shared/design.lsrk	62	1	and	or	refused	if (tag==11 or tag==9) and parent==0: continue
+shared/design.lsrk	62	1	(tag==11 or tag==9) and parent==0	true	refused	if (tag==11 or tag==9) and parent==0: continue
+shared/design.lsrk	62	1	==	!=	refused	if (tag==11 or tag==9) and parent==0: continue
+shared/design.lsrk	62	1	==	!=	refused	if (tag==11 or tag==9) and parent==0: continue
+shared/design.lsrk	64	1	==	!=	refused	if tag==1: size+=4+as_u64(home.len)
+shared/design.lsrk	75	1	==	!=	refused	if tag==1:
+shared/design.lsrk	79	1	==	!=	refused	if tag==4 or tag==5 or tag==6 or tag==8: parent=row
+shared/design.lsrk	79	1	tag==4 or tag==5 or tag==6 or tag==8	false	refused	if tag==4 or tag==5 or tag==6 or tag==8: parent=row
+shared/design.lsrk	80	1	==	!=	refused	if tag==6 or (tag==11 and dst.read_u32_le(parent+24)==6): probes+=1
+shared/design.lsrk	80	1	==	!=	refused	if tag==6 or (tag==11 and dst.read_u32_le(parent+24)==6): probes+=1
+shared/design.lsrk	99	1	row==0	false	refused	if row==0: return 0
+shared/design.lsrk	101	1	tag==11	false	refused	if tag==11: return row+36
+shared/design.lsrk	101	1	tag==11	true	refused	if tag==11: return row+36
+shared/design.lsrk	102	1	and	or	refused	if tag!=3 and tag!=4 and tag!=5 and tag!=6 and tag!=9: return 0
+shared/design.lsrk	102	1	tag!=3 and tag!=4 and tag!=5 and tag!=6 and tag!=9	true	refused	if tag!=3 and tag!=4 and tag!=5 and tag!=6 and tag!=9: return 0
+shared/design.lsrk	117	1	or	and	refused	if tag==6 or (tag==11 and data.read_u32_le(data.read_u32_le(p+12)+24)==6):
+shared/design.lsrk	118	1	index==i	true	refused	if index==i: return p
+shared/design.lsrk	128	1	==	!=	refused	if row==0: return 0
+shared/design.lsrk	131	1	==	!=	refused	if tag==11: parent=data.read_u32_le(row+12)
+shared/design.lsrk	131	1	tag==11	false	refused	if tag==11: parent=data.read_u32_le(row+12)
+shared/design.lsrk	135	1	==	!=	refused	if r==0: continue
+shared/design.lsrk	136	1	r==parent or data.read_u32_le(r+12)==parent	true	refused	if r==parent or data.read_u32_le(r+12)==parent:
+shared/design.lsrk	137	1	row!=parent	false	refused	if row!=parent: return 0
+shared/design.lsrk	143	1	or	and	refused	if n>=name.len-pos or name[pos+n]!=sep: return 0
+shared/design.lsrk	144	1	not name.eq_at(pos,data.tail(field+4).take(n))	true	refused	if not name.eq_at(pos,data.tail(field+4).take(n)): return 0
+shared/design.lsrk	158	1	p<book.end	false	refused	while p<book.end:
+shared/design.lsrk	160	1	==	!=	refused	if tag==8:
+shared/design.lsrk	166	1	offset!=0 and not full	true	refused	if offset!=0 and not full:
+shared/design.lsrk	167	1	==	!=	refused	if identity==0: identity=home
+shared/design.lsrk	168	1	not	(removed)	refused	else if not forma_design_match(data:,field: identity,name: data.tail(home+4).take(data.read_u32_le(home))): ambiguous=true
+shared/design.lsrk	169	1	and	or	refused	else if tag==9 and offset!=0 and forma_design_match(data:,field: p+36,name: name.tail(offset)):
+shared/design.lsrk	169	1	!=	==	refused	else if tag==9 and offset!=0 and forma_design_match(data:,field: p+36,name: name.tail(offset)):
+shared/design.lsrk	169	1	==	!=	refused	else if tag==9 and offset!=0 and forma_design_match(data:,field: p+36,name: name.tail(offset)):
+shared/drafts.lsrk	12	1	<=	<	refused	requires p+4<=s.len
+shared/drafts.lsrk	12	2	+	-	refused	requires p+4<=s.len
+shared/drafts.lsrk	13	2	+	-	refused	return p+4+s.read_u32_le(p)
+shared/drafts.lsrk	13	2	+	-	refused	return p+4+s.read_u32_le(p)
+shared/drafts.lsrk	13	3	4	5	refused	return p+4+s.read_u32_le(p)
+shared/drafts.lsrk	18	1	<	<=	refused	for i in 0..<n:
+shared/drafts.lsrk	27	1	<=	<	refused	requires book.field<=s.len
+shared/drafts.lsrk	29	1	p==s.len	true	refused	if p==s.len: return 0
+shared/drafts.lsrk	29	1	==	!=	refused	if p==s.len: return 0
+shared/drafts.lsrk	29	1	p==s.len	false	refused	if p==s.len: return 0
+shared/drafts.lsrk	30	1	p!=0	true	refused	if p!=0: p=forma_draft_after(s:,p:)
+shared/drafts.lsrk	30	1	p!=0	false	refused	if p!=0: p=forma_draft_after(s:,p:)
+shared/drafts.lsrk	30	1	!=	==	refused	if p!=0: p=forma_draft_after(s:,p:)
+shared/drafts.lsrk	31	1	failed	false	refused	if failed:
+shared/drafts.lsrk	31	1	failed	true	refused	if failed:
+shared/drafts.lsrk	34	1	==	!=	refused	while book.left==0:
+shared/drafts.lsrk	34	1	book.left==0	false	refused	while book.left==0:
+shared/drafts.lsrk	35	1	p==s.len	false	refused	if p==s.len:
+shared/drafts.lsrk	35	1	==	!=	refused	if p==s.len:
+shared/drafts.lsrk	35	1	p==s.len	true	refused	if p==s.len:
+shared/drafts.lsrk	38	2	+	-	refused	let why=p+4+4*s.read_u32_le(p)
+shared/drafts.lsrk	38	2	+	-	refused	let why=p+4+4*s.read_u32_le(p)
+shared/drafts.lsrk	38	3	4	3	refused	let why=p+4+4*s.read_u32_le(p)
+shared/drafts.lsrk	40	1	s.read_u32_le(why)!=0	false	refused	if s.read_u32_le(why)!=0: continue
+shared/drafts.lsrk	40	1	s.read_u32_le(why)!=0	true	refused	if s.read_u32_le(why)!=0: continue
+shared/drafts.lsrk	40	1	!=	==	refused	if s.read_u32_le(why)!=0: continue
+shared/drafts.lsrk	50	1	>=	>	refused	requires data.len>=8
+shared/drafts.lsrk	50	3	8	9	refused	requires data.len>=8
+shared/drafts.lsrk	51	3	4	5	refused	let rows=data.read_u32_le(4)
+shared/drafts.lsrk	51	3	4	3	refused	let rows=data.read_u32_le(4)
+shared/drafts.lsrk	52	1	group>=data.read_u32_le(rows)	false	refused	if group>=data.read_u32_le(rows): return 0xffffffff
+shared/drafts.lsrk	52	1	group>=data.read_u32_le(rows)	true	refused	if group>=data.read_u32_le(rows): return 0xffffffff
+shared/drafts.lsrk	52	1	>=	>	refused	if group>=data.read_u32_le(rows): return 0xffffffff
+shared/drafts.lsrk	53	2	+	-	refused	let row=data.read_u32_le(rows+4+4*group)
+shared/drafts.lsrk	53	2	+	-	refused	let row=data.read_u32_le(rows+4+4*group)
+shared/drafts.lsrk	55	1	index>=data.read_u32_le(own)	true	refused	if index>=data.read_u32_le(own): return 0xffffffff
+shared/drafts.lsrk	55	1	index>=data.read_u32_le(own)	false	refused	if index>=data.read_u32_le(own): return 0xffffffff
+shared/drafts.lsrk	55	1	>=	>	refused	if index>=data.read_u32_le(own): return 0xffffffff
+shared/drafts.lsrk	56	2	+	-	refused	return data.read_u32_le(own+4+4*index)
+shared/drafts.lsrk	56	2	+	-	refused	return data.read_u32_le(own+4+4*index)
+shared/folding.lsrk	19	1	<	<=	refused	if p==0 or dst.len-p<4 or text.len>dst.len-p-4: return 0
+shared/folding.lsrk	32	1	!=	==	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	32	1	book.active!=0 or dst.len-book.end<20	true	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	32	1	<	<=	refused	if book.active!=0 or dst.len-book.end<20: return 0
+shared/folding.lsrk	47	1	<	<=	SURVIVED	if book.active==0 or book.errors!=0 or kind>8 or dst.len-p<24: return false
+shared/folding.lsrk	48	1	false	true	refused	if tuple>=dst.read_u32_le(book.active+12): return false
+shared/folding.lsrk	48	1	tuple>=dst.read_u32_le(book.active+12)	false	refused	if tuple>=dst.read_u32_le(book.active+12): return false
+shared/folding.lsrk	51	1	end==0	true	refused	if end==0: return false
+shared/folding.lsrk	64	1	or	and	refused	if book.active==0 or book.errors!=0 or present>7 or dst.len-p<12: return false
+shared/folding.lsrk	64	1	!=	==	refused	if book.active==0 or book.errors!=0 or present>7 or dst.len-p<12: return false
+shared/folding.lsrk	69	1	==	!=	refused	if end==0: return false
+shared/folding.lsrk	69	1	end==0	false	refused	if end==0: return false
+shared/folding.lsrk	69	1	false	true	refused	if end==0: return false
+shared/folding.lsrk	80	1	==	!=	refused	if book.active==0: return false
+shared/folding.lsrk	82	1	book.errors==0	false	refused	if book.errors==0: p=book.active+20
+shared/folding.lsrk	82	1	==	!=	refused	if book.errors==0: p=book.active+20
+shared/folding.lsrk	83	1	as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len)	false	refused	if as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len): return false
+shared/folding.lsrk	83	1	<	<=	refused	if as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len): return false
+shared/folding.lsrk	96	1	h==0	false	refused	if h==0: return 0
+shared/folding.lsrk	108	1	<=	<	refused	requires book.end<=data.len
+shared/folding.lsrk	111	1	data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe	true	refused	if data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe: return p
+shared/folding.lsrk	111	1	==	!=	refused	if data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe: return p
+shared/folding.lsrk	118	1	h==0 or i>=data.read_u32_le(h+16)	true	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	118	1	==	!=	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	118	1	>=	>	refused	if h==0 or i>=data.read_u32_le(h+16): return 0
+shared/folding.lsrk	120	1	<	<=	refused	for j in 0..<i:
+shared/folding.lsrk	126	1	h==0 or data.read_u32_le(h+16)!=0	false	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	!=	==	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	126	1	h==0 or data.read_u32_le(h+16)!=0	true	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	130	1	and	or	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	icon==is_icon and (icon or tuple==data.read_u32_le(p+8))	false	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	==	!=	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	130	1	or	and	refused	if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+shared/folding.lsrk	133	1	and	or	refused	if data.read_u32_le(field)==name.len and data.eq_at(field+4,name): return p
+shared/folding.lsrk	141	1	h==0 or data.read_u32_le(h+16)!=0	false	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	141	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: return 0
+shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	false	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/folding.lsrk	146	1	and	or	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	true	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/generation.lsrk	25	1	row.generation==generation and row.source==source	true	refused	if row.generation==generation and row.source==source: return i
+shared/generation.lsrk	25	1	row.generation==generation and row.source==source	false	refused	if row.generation==generation and row.source==source: return i
+shared/generation.lsrk	32	1	or	and	refused	if design>=designs.len or forma_generation_find(rows:,generation:,source:)!=0xffffffff: return 0xffffffff
+shared/generation.lsrk	32	1	!=	==	refused	if design>=designs.len or forma_generation_find(rows:,generation:,source:)!=0xffffffff: return 0xffffffff
+shared/generation.lsrk	39	1	not	(removed)	refused	if not rows.push(row): return 0xffffffff
+shared/generation.lsrk	43	1	<	<=	refused	return index<rows.len and rows.at(index).generation==generation
+shared/generation.lsrk	46	1	not forma_generation_current(rows:,index:,generation:) or fold>=folds.len	false	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	46	1	not forma_generation_current(rows:,index:,generation:) or fold>=folds.len	true	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	46	1	false	true	refused	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+shared/generation.lsrk	50	1	false	true	refused	if row.fold!=0xffffffff or f.design!=row.design or f.icons!=h: return false
+shared/generation.lsrk	51	1	false	true	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	51	1	<	<=	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	51	1	<	<=	refused	if h<4 or h>results.len or results.len-h<20: return false
+shared/generation.lsrk	53	1	or	and	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	!=	==	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	or	and	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	53	1	end<h+20 or end>results.len or results.read_u32_le(h+16)!=0	false	refused	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+shared/generation.lsrk	54	1	!=	==	refused	if results.read_u32_le(h+4)!=row.design or results.read_u32_le(h+8)!=probe: return false
+shared/generation.lsrk	54	1	or	and	refused	if results.read_u32_le(h+4)!=row.design or results.read_u32_le(h+8)!=probe: return false
+shared/generation.lsrk	55	1	false	true	refused	if results.read_u32_le(h+12)!=f.tuples: return false
+shared/generation.lsrk	55	1	results.read_u32_le(h+12)!=f.tuples	false	refused	if results.read_u32_le(h+12)!=f.tuples: return false
+shared/generation.lsrk	60	1	true	false	refused	return true
+shared/generation.lsrk	69	1	dst.len<size	true	refused	if dst.len<size: return 0
+shared/generation.lsrk	69	1	<	<=	refused	if dst.len<size: return 0
+shared/generation.lsrk	72	1	<	<=	refused	for i in 0..<32:
+shared/generation.lsrk	74	1	i>=24	true	refused	if i>=24: word=row.fourth
+shared/generation.lsrk	75	1	>=	>	refused	else if i>=16: word=row.third
+shared/generation.lsrk	75	1	i>=16	true	refused	else if i>=16: word=row.third
+shared/generation.lsrk	76	1	i>=8	false	refused	else if i>=8: word=row.second
+shared/generation.lsrk	78	1	hex	true	refused	if hex:
+shared/generation.lsrk	89	1	not	(removed)	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	93	1	<	<=	refused	for j in 0..<ordinal:
+shared/generation.lsrk	94	1	p==0	true	refused	if p==0: return 0
+shared/generation.lsrk	94	1	p==0	false	refused	if p==0: return 0
+shared/generation.lsrk	101	1	not forma_generation_current(rows:,index:,generation:)	false	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	101	1	not forma_generation_current(rows:,index:,generation:)	true	refused	if not forma_generation_current(rows:,index:,generation:): return 0
+shared/generation.lsrk	103	1	==	!=	refused	if row.header==0: return 0
+shared/generation.lsrk	103	1	row.header==0	false	SURVIVED	if row.header==0: return 0
+shared/generation.lsrk	103	1	row.header==0	true	refused	if row.header==0: return 0
+shared/generation.lsrk	104	1	false	true	refused	return forma_folds_find(data: results,h: row.header,name:,tuple:,icon: false)
+shared/literal.lsrk	6	1	text.len>=dst.len	true	refused	if text.len>=dst.len: return 0xffffffff
+shared/literal.lsrk	6	1	>=	>	refused	if text.len>=dst.len: return 0xffffffff
+shared/literal.lsrk	6	1	text.len>=dst.len	false	refused	if text.len>=dst.len: return 0xffffffff
+shared/literal.lsrk	6	3	0xffffffff	0xfffffffe	refused	if text.len>=dst.len: return 0xffffffff
+shared/literal.lsrk	7	3	0	1	refused	dst[0]=tag
+shared/literal.lsrk	8	1	<	<=	refused	for i in 0..<text.len:
+shared/literal.lsrk	9	2	+	-	refused	dst[i+1]=text[i]
+shared/literal.lsrk	9	3	1	0	refused	dst[i+1]=text[i]
+shared/literal.lsrk	10	2	+	-	refused	return text.len+1
+shared/literal.lsrk	10	3	1	2	refused	return text.len+1
+shared/literal.lsrk	13	1	phase==0	true	refused	if phase==0: return forma_literal_packet(tag: 1,text: raw,edit dst:)
+shared/literal.lsrk	13	1	==	!=	refused	if phase==0: return forma_literal_packet(tag: 1,text: raw,edit dst:)
+shared/literal.lsrk	13	1	phase==0	false	refused	if phase==0: return forma_literal_packet(tag: 1,text: raw,edit dst:)
+shared/literal.lsrk	13	3	1	0	refused	if phase==0: return forma_literal_packet(tag: 1,text: raw,edit dst:)
+shared/literal.lsrk	14	1	phase==2	false	refused	if phase==2:
+shared/literal.lsrk	14	1	==	!=	refused	if phase==2:
+shared/literal.lsrk	14	1	phase==2	true	refused	if phase==2:
+shared/literal.lsrk	14	3	2	1	refused	if phase==2:
+shared/literal.lsrk	14	3	2	3	refused	if phase==2:
+shared/literal.lsrk	15	1	not	(removed)	refused	if not present or reply.len==0: return 0
+shared/literal.lsrk	15	1	or	and	refused	if not present or reply.len==0: return 0
+shared/literal.lsrk	15	1	not present or reply.len==0	true	refused	if not present or reply.len==0: return 0
+shared/literal.lsrk	15	1	==	!=	refused	if not present or reply.len==0: return 0
+shared/literal.lsrk	15	1	not present or reply.len==0	false	refused	if not present or reply.len==0: return 0
+shared/literal.lsrk	17	1	phase!=1 and phase!=3	false	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	1	!=	==	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	1	phase!=1 and phase!=3	true	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	1	and	or	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	1	!=	==	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	3	3	4	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	17	3	3	2	refused	if phase!=1 and phase!=3: return 0
+shared/literal.lsrk	18	1	present	true	refused	if present: return forma_literal_packet(tag: 4,text: reply,edit dst:)
+shared/literal.lsrk	18	1	present	false	refused	if present: return forma_literal_packet(tag: 4,text: reply,edit dst:)
+shared/literal.lsrk	18	3	4	3	refused	if present: return forma_literal_packet(tag: 4,text: reply,edit dst:)
+shared/literal.lsrk	19	1	phase==1	false	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/literal.lsrk	19	1	phase==1	true	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/literal.lsrk	19	1	==	!=	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/literal.lsrk	19	3	1	2	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/literal.lsrk	19	3	2	3	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/literal.lsrk	19	3	2	1	refused	if phase==1: return forma_literal_packet(tag: 2,text: raw,edit dst:)
+shared/materialize.lsrk	9	1	<=	<	refused	requires p+4<=dst.len
+shared/materialize.lsrk	40	1	!=	==	refused	if row!=value:
+shared/materialize.lsrk	40	1	row!=value	true	refused	if row!=value:
+shared/materialize.lsrk	46	1	n+20>as_u64(dst.len-p)	false	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	46	1	n+20>as_u64(dst.len-p)	true	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	49	1	band>0xffffffff-name_line or band>0xffffffff-value_line	false	refused	if band>0xffffffff-name_line or band>0xffffffff-value_line: return 0
+shared/materialize.lsrk	49	1	or	and	SURVIVED	if band>0xffffffff-name_line or band>0xffffffff-value_line: return 0
+shared/materialize.lsrk	62	1	<	<=	refused	for i in 0..<10:
+shared/materialize.lsrk	66	1	x==0	false	refused	if x==0: break
+shared/materialize.lsrk	66	1	x==0	true	refused	if x==0: break
+shared/materialize.lsrk	70	1	>	>=	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	87	1	or	and	refused	if at==0 or at>dst.len: return 0
+shared/materialize.lsrk	87	1	at==0 or at>dst.len	true	refused	if at==0 or at>dst.len: return 0
+shared/materialize.lsrk	97	1	band!=0 and tag!=4 and tag!=5	false	refused	if band!=0 and tag!=4 and tag!=5:
+shared/materialize.lsrk	97	1	!=	==	refused	if band!=0 and tag!=4 and tag!=5:
+shared/materialize.lsrk	100	1	!=	==	refused	if parent!=4 and parent!=5: continue
+shared/materialize.lsrk	102	1	value==0	false	refused	if value==0: continue
+shared/materialize.lsrk	105	1	==	!=	refused	if end==0: return 0
+shared/materialize.lsrk	105	1	end==0	true	refused	if end==0: return 0
+shared/materialize.lsrk	106	1	tag>8	true	refused	if tag>8: continue
+shared/materialize.lsrk	107	1	heads[tag]==0	false	refused	if heads[tag]==0: heads[tag]=p
+shared/materialize.lsrk	107	1	==	!=	refused	if heads[tag]==0: heads[tag]=p
+shared/materialize.lsrk	111	1	stem.len!=0	true	refused	if stem.len!=0:
+shared/materialize.lsrk	118	1	==	!=	refused	if end==0: return 0
+shared/materialize.lsrk	118	1	end==0	true	refused	if end==0: return 0
+shared/materialize.lsrk	119	1	heads[4]==0	true	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	119	1	heads[4]==0	false	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	119	1	==	!=	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	135	1	or	and	refused	if h==0 or design>=designs.len: return 0
+shared/materialize.lsrk	135	1	>=	>	refused	if h==0 or design>=designs.len: return 0
+shared/materialize.lsrk	136	1	!=	==	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	!=	==	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	or	and	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe	false	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	137	1	book.errors==0	false	refused	if book.errors==0:
+shared/materialize.lsrk	137	1	==	!=	refused	if book.errors==0:
+shared/materialize.lsrk	137	1	book.errors==0	true	refused	if book.errors==0:
+shared/materialize.lsrk	139	1	not folds.push(fold)	true	refused	if not folds.push(fold): return 0
+shared/materialize.lsrk	139	1	not folds.push(fold)	false	refused	if not folds.push(fold): return 0
+shared/materialize.lsrk	139	1	not	(removed)	refused	if not folds.push(fold): return 0
 shared/origins.lsrk	11	1	<=	<	refused	requires at+4<=dst.len
 shared/origins.lsrk	24	1	<=	<	refused	requires book.start+4+4*book.used<=data.len
 shared/origins.lsrk	25	1	>=	>	refused	if i>=book.used: return 0
@@ -39,3 +319,243 @@ shared/origins.lsrk	78	1	>	>=	refused	if a-at>dst.len-name: return 0
 shared/origins.lsrk	83	1	<	<=	refused	for i in at..<a:
 shared/origins.lsrk	89	1	next==0 or next-pos>dst.len-p	true	refused	if next==0 or next-pos>dst.len-p: return 0
 shared/origins.lsrk	91	1	<	<=	refused	for j in pos..<next:
+shared/probe.lsrk	14	1	h==0	true	refused	if h==0: return 0
+shared/probe.lsrk	14	1	==	!=	refused	if h==0: return 0
+shared/probe.lsrk	16	1	p<s.len	false	refused	while p<s.len:
+shared/probe.lsrk	16	1	<	<=	refused	while p<s.len:
+shared/probe.lsrk	18	1	tuples==0	true	refused	if tuples==0:
+shared/probe.lsrk	18	1	tuples==0	false	refused	if tuples==0:
+shared/probe.lsrk	18	1	==	!=	refused	if tuples==0:
+shared/probe.lsrk	20	1	not forma_folds_refuse(edit book: staged,line: kind,col: s.read_u32_le(p+4),id: s.tail(p+12).take(s.read_u32_le(p+8)),message: s.tail(m+4).take(s.read_u32_le(m)),edit dst:)	false	refused	if not forma_folds_refuse(edit book: staged,line: kind,col: s.read_u32_le(p+4),id: s.tail(p+12).take(s.read_u32_le(p+8)),message: s.tail(m+4).take(s.read_u32_le(m)),edit dst:): return 0
+shared/probe.lsrk	20	1	not	(removed)	refused	if not forma_folds_refuse(edit book: staged,line: kind,col: s.read_u32_le(p+4),id: s.tail(p+12).take(s.read_u32_le(p+8)),message: s.tail(m+4).take(s.read_u32_le(m)),edit dst:): return 0
+shared/probe.lsrk	22	1	==	!=	refused	else if kind==9:
+shared/probe.lsrk	26	1	not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:)	true	refused	if not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:): return 0
+shared/probe.lsrk	26	1	not	(removed)	refused	if not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:): return 0
+shared/probe.lsrk	26	1	not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:)	false	refused	if not forma_folds_icon(edit book: staged,name: s.tail(p+12).take(s.read_u32_le(p+8)),sf: s.tail(sf+4).take(s.read_u32_le(sf)),material: s.tail(mat+4).take(s.read_u32_le(mat)),svg: s.tail(svg+4).take(s.read_u32_le(svg)),present: s.read_u32_le(p+4),edit dst:): return 0
+shared/probe.lsrk	30	1	not	(removed)	refused	if not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:): return 0
+shared/probe.lsrk	30	1	not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:)	false	refused	if not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:): return 0
+shared/probe.lsrk	30	1	not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:)	true	refused	if not forma_folds_value(edit book: staged,name: s.tail(p+24).take(s.read_u32_le(p+20)),css: s.tail(v+4).take(s.read_u32_le(v)),kind:,tuple: s.read_u32_le(p+4),variant: s.read_u32_le(p+8),bits: s.read_u64_le(p+12),edit dst:): return 0
+shared/probe.lsrk	33	1	==	!=	refused	if done==0: return 0
+shared/probe.lsrk	33	1	done==0	false	refused	if done==0: return 0
+shared/probe.lsrk	42	1	design>=designs.len or book.end>dst.len or book.active!=0	true	refused	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+shared/probe.lsrk	42	1	or	and	refused	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+shared/probe.lsrk	42	1	or	and	refused	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+shared/probe.lsrk	42	1	design>=designs.len or book.end>dst.len or book.active!=0	false	refused	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+shared/probe.lsrk	42	1	>=	>	refused	if design>=designs.len or book.end>dst.len or book.active!=0: return 0
+shared/probe.lsrk	43	1	!=	==	refused	if forma_folds_probe(book:,data: dst,design:,probe:)!=0: return 0
+shared/probe.lsrk	43	1	forma_folds_probe(book:,data: dst,design:,probe:)!=0	true	refused	if forma_folds_probe(book:,data: dst,design:,probe:)!=0: return 0
+shared/probe.lsrk	45	1	probe!=0	false	refused	if probe!=0:
+shared/probe.lsrk	45	1	!=	==	refused	if probe!=0:
+shared/probe.lsrk	45	1	probe!=0	true	refused	if probe!=0:
+shared/probe.lsrk	47	1	!=	==	refused	while t!=0 and rows.read_u32_le(t+12)!=probe:
+shared/probe.lsrk	47	1	!=	==	refused	while t!=0 and rows.read_u32_le(t+12)!=probe:
+shared/probe.lsrk	47	1	t!=0 and rows.read_u32_le(t+12)!=probe	false	refused	while t!=0 and rows.read_u32_le(t+12)!=probe:
+shared/probe.lsrk	47	1	and	or	refused	while t!=0 and rows.read_u32_le(t+12)!=probe:
+shared/probe.lsrk	49	1	t==0	true	refused	if t==0: return 0
+shared/probe.lsrk	49	1	t==0	false	refused	if t==0: return 0
+shared/probe.lsrk	60	1	==	!=	refused	if n==0: return 0
+shared/probe.lsrk	60	1	n==0	true	refused	if n==0: return 0
+shared/probe.lsrk	62	1	r==0xfffffffe00000000	true	refused	if r==0xfffffffe00000000: return 0xffffffff
+shared/probe.lsrk	62	1	r==0xfffffffe00000000	false	refused	if r==0xfffffffe00000000: return 0xffffffff
+shared/probe.lsrk	63	1	r==0xffffffffffffffff	false	refused	if r==0xffffffffffffffff: return 0
+shared/probe.lsrk	63	1	r==0xffffffffffffffff	true	refused	if r==0xffffffffffffffff: return 0
+shared/sheet.lsrk	11	1	tail	false	refused	if tail: mode=1
+shared/sheet.lsrk	15	1	seq>=book.used	false	refused	if seq>=book.used: return 0
+shared/sheet.lsrk	15	1	seq>=book.used	true	refused	if seq>=book.used: return 0
+shared/sheet.lsrk	23	1	<	<=	SURVIVED	if book.used>=rows.len/5 or s.len-at<12: return 0
+shared/sheet.lsrk	23	1	book.used>=rows.len/5 or s.len-at<12	true	refused	if book.used>=rows.len/5 or s.len-at<12: return 0
+shared/sheet.lsrk	23	1	or	and	refused	if book.used>=rows.len/5 or s.len-at<12: return 0
+shared/sheet.lsrk	26	1	size<4 or size>s.len-at-12	false	refused	if size<4 or size>s.len-at-12: return 0
+shared/sheet.lsrk	31	1	>	>=	refused	if len>s.len-reply or op>4: return 0
+shared/sheet.lsrk	31	1	>	>=	refused	if len>s.len-reply or op>4: return 0
+shared/sheet.lsrk	31	1	len>s.len-reply or op>4	true	refused	if len>s.len-reply or op>4: return 0
+shared/sheet.lsrk	32	1	op==3	true	refused	if op==3:
+shared/sheet.lsrk	32	1	op==3	false	refused	if op==3:
+shared/sheet.lsrk	33	1	<	<=	refused	if len<4: return 0
+shared/sheet.lsrk	33	1	len<4	false	refused	if len<4: return 0
+shared/sheet.lsrk	34	1	len!=0	true	refused	else if len!=0: return 0
+shared/sheet.lsrk	34	1	!=	==	refused	else if len!=0: return 0
+shared/sheet.lsrk	34	1	len!=0	false	refused	else if len!=0: return 0
+shared/sheet.lsrk	38	1	op!=0	false	refused	if op!=0:
+shared/sheet.lsrk	39	1	<	<=	refused	if size<8 or s.read_u32_le(ctx+4)>size-8: return 0
+shared/sheet.lsrk	39	1	>	>=	refused	if size<8 or s.read_u32_le(ctx+4)>size-8: return 0
+shared/sheet.lsrk	39	1	or	and	refused	if size<8 or s.read_u32_le(ctx+4)>size-8: return 0
+shared/sheet.lsrk	39	1	size<8 or s.read_u32_le(ctx+4)>size-8	false	refused	if size<8 or s.read_u32_le(ctx+4)>size-8: return 0
+shared/sheet.lsrk	41	1	==	!=	refused	if op==1 or op==4:
+shared/sheet.lsrk	41	1	op==1 or op==4	true	refused	if op==1 or op==4:
+shared/sheet.lsrk	44	1	==	!=	refused	else if op==2:
+shared/sheet.lsrk	44	1	op==2	true	refused	else if op==2:
+shared/sheet.lsrk	45	1	!=	==	refused	if ctx+size-after!=4: return 0
+shared/sheet.lsrk	45	1	ctx+size-after!=4	false	refused	if ctx+size-after!=4: return 0
+shared/sheet.lsrk	45	1	ctx+size-after!=4	true	refused	if ctx+size-after!=4: return 0
+shared/sheet.lsrk	50	1	s.read_u32_le(reply)!=0	false	refused	if s.read_u32_le(reply)!=0: action=1
+shared/sheet.lsrk	50	1	!=	==	refused	if s.read_u32_le(reply)!=0: action=1
+shared/sheet.lsrk	51	1	book.tail!=0	true	refused	else if book.tail!=0:
+shared/sheet.lsrk	51	1	!=	==	refused	else if book.tail!=0:
+shared/sheet.lsrk	52	1	!=	==	refused	if len!=8: return 0
+shared/sheet.lsrk	56	1	n>0xffffffff-book.source	false	refused	if n>0xffffffff-book.source: return 0
+shared/sheet.lsrk	56	1	n>0xffffffff-book.source	true	refused	if n>0xffffffff-book.source: return 0
+shared/sheet.lsrk	58	1	book.first==0 and (op==2 or op==4)	true	refused	if book.first==0 and (op==2 or op==4): book.first=book.used+1
+shared/sheet.lsrk	58	1	==	!=	refused	if book.first==0 and (op==2 or op==4): book.first=book.used+1
+shared/sheet.lsrk	58	1	and	or	refused	if book.first==0 and (op==2 or op==4): book.first=book.used+1
+shared/sheet.lsrk	58	1	==	!=	refused	if book.first==0 and (op==2 or op==4): book.first=book.used+1
+shared/transfer.lsrk	36	1	forma_generation_current(rows:,index: revision,generation:)	true	refused	if forma_generation_current(rows:,index: revision,generation:):
+shared/transfer.lsrk	47	1	!=	==	refused	if job.phase!=0 or job.fold==0xffffffff: return false
+shared/transfer.lsrk	58	1	false	true	refused	if job.phase!=0 or incoming.file==0xffffffff: return false
+shared/transfer.lsrk	59	1	and	or	refused	if kept.len==0xffffffff or (explicit!=0xffffffff and explicit>=kept.len): return false
+shared/transfer.lsrk	62	1	!=	==	refused	if explicit!=0xffffffff:
+shared/transfer.lsrk	65	1	or	and	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes	true	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes	false	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	65	1	!=	==	refused	if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+shared/transfer.lsrk	70	1	<	<=	refused	for i in 0..<kept.len+1:
+shared/transfer.lsrk	73	1	incoming.digest!=0xffffffff	true	refused	if incoming.digest!=0xffffffff:
+shared/transfer.lsrk	73	1	!=	==	refused	if incoming.digest!=0xffffffff:
+shared/transfer.lsrk	74	1	!=	==	refused	if base.digest!=incoming.digest: continue
+shared/transfer.lsrk	77	1	base.keys!=incoming.keys	false	refused	if base.keys!=incoming.keys: continue
+shared/transfer.lsrk	77	1	!=	==	refused	if base.keys!=incoming.keys: continue
+shared/transfer.lsrk	78	1	==	!=	refused	if job.baseline==0xffffffff:
+shared/transfer.lsrk	81	1	base.digest!=digest	false	refused	else if base.digest!=digest:
+shared/transfer.lsrk	86	1	job.baseline==0xffffffff	true	refused	if job.baseline==0xffffffff: job.phase=6
+shared/transfer.lsrk	86	1	job.baseline==0xffffffff	false	refused	if job.baseline==0xffffffff: job.phase=6
+shared/transfer.lsrk	90	1	false	true	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	90	1	job.phase!=0 or files==0xffffffff	false	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	90	1	==	!=	refused	if job.phase!=0 or files==0xffffffff: return false
+shared/transfer.lsrk	99	1	not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:)	true	refused	if not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:): return false
+shared/transfer.lsrk	99	1	not	(removed)	refused	if not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:): return false
+shared/transfer.lsrk	106	1	generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff	false	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	106	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+shared/transfer.lsrk	112	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	generation!=job.generation or job.phase!=1 or job.op==1	false	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	or	and	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	112	1	generation!=job.generation or job.phase!=1 or job.op==1	true	refused	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+shared/transfer.lsrk	115	1	==	!=	refused	if job.op==4: job.phase=2
+shared/transfer.lsrk	119	1	generation!=job.generation or job.phase!=2	true	refused	if generation!=job.generation or job.phase!=2: return false
+shared/transfer.lsrk	129	1	false	true	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	129	1	!=	==	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	129	1	==	!=	refused	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+shared/transfer.lsrk	142	1	<	<=	refused	if job.phase<3 or job.phase>8 or job.phase==5: return 0xffffffff
+shared/transfer.lsrk	143	1	forma_transfer_find(rows:,generation: job.generation,serial: job.serial)!=0xffffffff	false	refused	if forma_transfer_find(rows:,generation: job.generation,serial: job.serial)!=0xffffffff: return 0xffffffff
+shared/transfer.lsrk	145	1	not rows.push(job)	true	refused	if not rows.push(job): return 0xffffffff
+shared/probe/checker.lsrk	5	1	all	false	refused	if all: count=forma_count(s:,field: 12)
+shared/probe/checker.lsrk	15	1	i<n	true	refused	if i<n:
+shared/probe/checker.lsrk	34	1	n==0	false	refused	if n==0: return FORMA_SHORT
+shared/probe/checker.lsrk	37	1	true	false	refused	let m=forma_pr_icon_input(s:,map: icons.take(aliases),all: true,edit dst: buf)
+shared/probe/checker.lsrk	38	1	==	!=	refused	if m==0: return FORMA_SHORT
+shared/probe/checker.lsrk	46	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return 0
+shared/probe/checker.lsrk	106	1	(result>>32)==1	true	refused	if (result>>32)==1:
+shared/probe/checker.lsrk	114	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return false
+shared/probe/checker.lsrk	119	1	or	and	refused	if used==FORMA_SHORT or p==FORMA_SHORT: return false
+shared/probe/checker.lsrk	119	1	false	true	refused	if used==FORMA_SHORT or p==FORMA_SHORT: return false
+shared/probe/checker.lsrk	128	1	tag>=4	false	refused	"if tag>=4: p=forma_pr_store(kind: tag-4,tag: 0,data: b"""",at: p,edit vals:)"
+shared/probe/checker.lsrk	129	1	>=	>	refused	else if tag>=2:
+shared/probe/checker.lsrk	134	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return false
+shared/probe/checker.lsrk	143	1	forma_pr_number(kind: x.read_u32_le(0),tag: x.read_u32_le(4)) and forma_pr_number(kind: y.read_u32_le(0),tag: y.read_u32_le(4))	false	refused	if forma_pr_number(kind: x.read_u32_le(0),tag: x.read_u32_le(4)) and forma_pr_number(kind: y.read_u32_le(0),tag: y.read_u32_le(4)):
+shared/probe/checker.lsrk	149	1	>	>=	refused	if forma_reverse(edit g:)>g.len: return 0
+shared/probe/checker.lsrk	163	1	==	!=	refused	if answer==FORMA_SHORT: return 0
+shared/probe/checker.lsrk	175	1	h==0 or h==FORMA_SHORT	true	refused	if h==0 or h==FORMA_SHORT: return h
+shared/probe/checker.lsrk	190	1	==	!=	refused	if n==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/checker.lsrk	195	1	not forma_pr_space(edit a: b,n: 8192)	true	refused	if not forma_pr_space(edit a: b,n: 8192): return FORMA_PR_SHORT
+shared/probe/checker.lsrk	197	1	(x>>32)!=0	false	refused	if (x>>32)!=0: return x
+shared/probe/checker.lsrk	217	1	hidden	false	refused	if hidden: mode=2
+shared/probe/checker.lsrk	221	1	not	(removed)	refused	if not resume:
+shared/probe/checker.lsrk	230	1	m==FORMA_SHORT	false	refused	if m==FORMA_SHORT: return 0
+shared/probe/checker.lsrk	232	1	==	!=	refused	if req[0]==5: return 1
+shared/probe/checker.lsrk	233	1	==	!=	refused	if req[0]==2:
+shared/probe/checker.lsrk	236	1	req[0]==0	true	refused	if req[0]==0: h=req[1]
+shared/probe/checker.lsrk	239	1	r==FORMA_PR_SHORT	false	refused	if r==FORMA_PR_SHORT: return 0
+shared/probe/checker.lsrk	257	1	==	!=	refused	if action==1:
+shared/probe/checker.lsrk	267	1	h>=2 and vals.read_u32_le(h)==1 and vals.read_u32_le(h+4)==5	true	refused	if h>=2 and vals.read_u32_le(h)==1 and vals.read_u32_le(h+4)==5:
+shared/probe/checker.lsrk	267	1	>=	>	SURVIVED	if h>=2 and vals.read_u32_le(h)==1 and vals.read_u32_le(h+4)==5:
+shared/probe/checker.lsrk	289	1	kind==0 and vals.read_u32_le(h+4)!=0	false	refused	if kind==0 and vals.read_u32_le(h+4)!=0: n=vals.read_u32_le(h+8)
+shared/probe/checker.lsrk	309	1	==	!=	refused	if h==0 or h==FORMA_SHORT: return h
+shared/probe/checker.lsrk	309	1	h==0 or h==FORMA_SHORT	true	refused	if h==0 or h==FORMA_SHORT: return h
+shared/probe/checker.lsrk	354	1	==	!=	refused	if other==FORMA_SHORT: return other
+shared/probe/checker.lsrk	383	1	forma_check_registry(s:,edit tab:)==FORMA_SHORT	true	refused	if forma_check_registry(s:,edit tab:)==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/checker.lsrk	384	1	not forma_pr_dials(s:,edit tab:,edit g:,edit state: state.as_mut_slice(),edit vals:,edit err:,edit tmp:,edit buf:)	false	refused	if not forma_pr_dials(s:,edit tab:,edit g:,edit state: state.as_mut_slice(),edit vals:,edit err:,edit tmp:,edit buf:): return FORMA_PR_SHORT
+shared/probe/checker.lsrk	397	1	status==0	true	refused	if status==0: return FORMA_PR_SHORT
+shared/probe/checker.lsrk	400	1	bad==FORMA_SHORT	true	refused	if bad==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/checker.lsrk	402	1	not forma_accepted(s:,tab:,errors: state[0])	false	refused	if not forma_accepted(s:,tab:,errors: state[0]): return FORMA_PR_SHORT
+shared/probe/checker.lsrk	402	1	not	(removed)	refused	if not forma_accepted(s:,tab:,errors: state[0]): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	5	1	<	<=	refused	for i in 0..<n:
+shared/probe/operands.lsrk	25	1	==	!=	refused	if tag==0 or tag==1 or tag==5 or tag==6: label=a+8
+shared/probe/operands.lsrk	60	1	tag>=10	true	refused	if tag>=10: forma_pr_put(edit dst:,i: stack[depth]+4,v: p)
+shared/probe/operands.lsrk	72	1	and	or	refused	if tag!=0 and tag!=2 and tag!=4 and tag!=6: tag=1
+shared/probe/operands.lsrk	92	1	<=	<	refused	return tag!=0 and ((kind==1 and tag<=4) or kind==2 or kind==5)
+shared/probe/operands.lsrk	95	1	tag==0	false	refused	"if tag==0: return forma_value(op: 40,tag: 0,aux: 0,bits: 0,child: b"""",edit dst:)"
+shared/probe/operands.lsrk	99	1	not	(removed)	refused	if not forma_pr_space(edit a: tmp,n: 8192): return FORMA_SHORT
+shared/probe/operands.lsrk	131	1	tag==2	false	refused	"if tag==2: return forma_pr_problem(s:,f:,id: b""forma-unknown-token"",text:,edit err:)"
+shared/probe/operands.lsrk	135	1	tag==10	true	refused	"if tag==10: return forma_pr_problem(s:,f:,id: b""forma-value-depth"",text:,edit err:)"
+shared/probe/operands.lsrk	151	1	kind==3 or kind==4	false	refused	if kind==3 or kind==4: return 5
+shared/probe/operands.lsrk	154	1	kind==5	true	refused	if kind==5: return 2
+shared/probe/operands.lsrk	160	1	kind>=3	true	refused	if kind>=3: return 9
+shared/probe/operands.lsrk	177	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/operands.lsrk	177	1	size==FORMA_SHORT	true	refused	if size==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/operands.lsrk	177	1	==	!=	refused	if size==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/operands.lsrk	191	1	op==4	true	refused	if op==4:
+shared/probe/operands.lsrk	232	1	mode==8 and (code==9 or code==11)	false	refused	if mode==8 and (code==9 or code==11): return forma_pr_reply(code:,text: payload,edit dst:)
+shared/probe/operands.lsrk	233	1	==	!=	refused	if (mode==7 and code<=8) or (mode==8 and code<=6): return forma_pr_reply(code:,text: payload,edit dst:)
+shared/probe/operands.lsrk	248	1	not forma_pr_space(edit a: answers,n: large)	false	refused	if not forma_pr_space(edit a: answers,n: large): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	253	1	not	(removed)	refused	if not forma_pr_space(edit a: pool,n: large): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	284	1	==	!=	refused	if kind==1 or kind==2: return forma_pr_success(kind:,tag: data.read_u32_le(4),body: data.tail(8),edit dst:)
+shared/probe/operands.lsrk	284	1	==	!=	refused	if kind==1 or kind==2: return forma_pr_success(kind:,tag: data.read_u32_le(4),body: data.tail(8),edit dst:)
+shared/probe/operands.lsrk	286	1	==	!=	refused	if tag==11 or tag==13:
+shared/probe/operands.lsrk	288	1	tag==11	false	refused	if tag==11:
+shared/probe/operands.lsrk	296	1	==	!=	refused	let ask=(kind==0 and tag==10) or (kind!=0 and tag>=3 and tag<=5)
+shared/probe/operands.lsrk	296	1	or	and	refused	let ask=(kind==0 and tag==10) or (kind!=0 and tag>=3 and tag<=5)
+shared/probe/operands.lsrk	309	1	kind==5 or kind==6	true	refused	if kind==5 or kind==6: mode=6
+shared/probe/operands.lsrk	311	1	!=	==	refused	if (r>>32)!=0: return r
+shared/probe/operands.lsrk	311	1	(r>>32)!=0	false	refused	if (r>>32)!=0: return r
+shared/probe/operands.lsrk	351	1	==	!=	refused	if n==FORMA_SHORT: return FORMA_PR_SHORT
+shared/probe/operands.lsrk	367	1	not forma_pr_space(edit a: item,n: 16384)	false	refused	if not forma_pr_space(edit a: item,n: 16384): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	374	1	false	true	refused	let code=forma_pr_atom(s:,items: item.as_slice().take(k),tab:,vals:,tuple:,f:,kind: which,literal: false,edit g:,edit dst: answer.as_mut_slice(),edit err:)
+shared/probe/operands.lsrk	395	1	view.len-p<8	false	refused	if view.len-p<8: return FORMA_PR_SHORT
+shared/probe/operands.lsrk	451	1	<	<=	refused	while cursor<data.len:
+shared/probe/operands.lsrk	490	1	packed==FORMA_PR_SHORT	false	refused	if packed==FORMA_PR_SHORT: return packed
+shared/probe/operands.lsrk	493	1	paint	false	refused	if paint:
+shared/probe/operands.lsrk	507	1	not forma_pr_space(edit a: data,n: 32768)	false	refused	if not forma_pr_space(edit a: data,n: 32768): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	509	1	not forma_pr_space(edit a: replies,n: 16384)	false	refused	if not forma_pr_space(edit a: replies,n: 16384): return FORMA_PR_SHORT
+shared/probe/operands.lsrk	523	1	==	!=	refused	if tag==0: return forma_pr_shadow_render(kind:,parts: part.tail(4),colors: palette.as_slice().take(c),edit dst:)
+shared/probe/operands.lsrk	535	1	or	and	refused	if (packed>>32)<3 or packed==FORMA_PR_SHORT: return packed
+shared/probe/packet.lsrk	22	1	i<s.len and s.read_u32_le(i+24)==tag	false	refused	while i<s.len and s.read_u32_le(i+24)==tag:
+shared/probe/packet.lsrk	22	1	and	or	refused	while i<s.len and s.read_u32_le(i+24)==tag:
+shared/probe/packet.lsrk	48	1	pairs	false	refused	if pairs: a=forma_pr_next(s:,i: a)
+shared/probe/packet.lsrk	51	1	p==0	false	refused	if p==0: return 0
+shared/probe/packet.lsrk	72	1	p==0	true	refused	if p==0: return 0
+shared/probe/packet.lsrk	108	1	!=	==	refused	if has!=0:
+shared/probe/packet.lsrk	130	1	p==0	false	refused	if p==0: return 0
+shared/probe/packet.lsrk	138	1	p==0	true	refused	if p==0: return 0
+shared/probe/packet.lsrk	138	1	==	!=	refused	if p==0: return 0
+shared/probe/packet.lsrk	142	1	==	!=	refused	if tag==8:
+shared/probe/packet.lsrk	142	1	tag==8	true	refused	if tag==8:
+shared/probe/packet.lsrk	147	1	==	!=	refused	if p==0: return 0
+shared/probe/packet.lsrk	157	1	!=	==	refused	if defs.len!=0:
+shared/probe/packet.lsrk	158	1	defs.len<8	true	refused	if defs.len<8: return 0
+shared/probe/packet.lsrk	158	1	<	<=	refused	if defs.len<8: return 0
+shared/probe/packet.lsrk	166	1	!=	==	refused	while comp!=0:
+shared/probe/packet.lsrk	170	1	>	>=	refused	if size+as_u64(defs.len)+as_u64(s.len)>as_u64(dst.len): return 0
+shared/probe/packet.lsrk	188	1	<	<=	refused	if defs.len-a<4 or defs.read_u32_le(a)>defs.len-a-4: return 0
+shared/probe/packet.lsrk	188	1	>	>=	refused	if defs.len-a<4 or defs.read_u32_le(a)>defs.len-a-4: return 0
+shared/probe/packet.lsrk	195	1	and	or	refused	if defs.len!=0 and a!=defs.len: return 0
+shared/probe/packet.lsrk	195	1	!=	==	refused	if defs.len!=0 and a!=defs.len: return 0
+shared/probe/packet.lsrk	195	1	defs.len!=0 and a!=defs.len	true	refused	if defs.len!=0 and a!=defs.len: return 0
+shared/probe/packet.lsrk	198	1	!=	==	refused	while t!=0:
+shared/probe/packet.lsrk	202	1	comp!=0	false	refused	while comp!=0:
+shared/probe/packet.lsrk	250	1	r<s.len	false	refused	while r<s.len:
+shared/probe/packet.lsrk	251	1	dst.len-p<40	true	refused	if dst.len-p<40: return 0
+shared/probe/packet.lsrk	292	1	p==0	false	refused	if p==0: return 0
+shared/probe/packet.lsrk	294	1	v.len-a<4 or v.read_u32_le(a)>v.len-a-4	false	refused	if v.len-a<4 or v.read_u32_le(a)>v.len-a-4: return 0
+shared/probe/packet.lsrk	294	1	v.len-a<4 or v.read_u32_le(a)>v.len-a-4	true	refused	if v.len-a<4 or v.read_u32_le(a)>v.len-a-4: return 0
+shared/probe/packet.lsrk	298	1	==	!=	refused	if i==1 or i==3:
+shared/probe/packet.lsrk	304	1	i==0	false	refused	if i==0:
+shared/probe/packet.lsrk	313	1	i==0	true	refused	if i==0:
+shared/probe/packet.lsrk	313	1	==	!=	refused	if i==0:
+shared/probe/packet.lsrk	314	1	<	<=	SURVIVED	if v.len-a<4: return 0
+shared/probe/packet.lsrk	314	1	v.len-a<4	true	refused	if v.len-a<4: return 0
+shared/probe/packet.lsrk	317	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return 0
+shared/probe/packet.lsrk	318	1	a!=v.len	false	refused	if a!=v.len: return 0
+shared/probe/packet.lsrk	335	1	p==0	false	refused	if p==0: return 0
+shared/probe/packet.lsrk	341	1	==	!=	refused	if p==0: return 0
+shared/probe/packet.lsrk	352	1	==	!=	refused	if n==FORMA_SHORT: return 0

@@ -16,26 +16,32 @@ def insert(path,start,end,value):
 
 groups=read('GROUPS.tsv','\t')
 rows=[]
-for g in groups:
+for g in [*groups, {'group': 'shared'}]:
     name=g['group']
     path=Path('.') if name=='frames' else Path(name)
-    if not (path/'coverage.csv').exists(): continue
+    if name == 'shared':
+        sources = [path/'check.sh', path/'mutate.sh', *(path/'tests').rglob('*.lsrk')]
+    elif (path/'coverage.csv').exists():
+        sources = [path/'check.sh', *(path/'oracle').rglob('*')]
+    else:
+        continue
     counts=Counter()
-    for source in [path/'check.sh',*(path/'oracle').rglob('*')]:
-        if source.suffix not in ['.sh','.js','.py','.rs','.lsrk']: continue
+    for source in sources:
+        if source.suffix not in ['.sh','.js','.mjs','.py','.rs','.lsrk']: continue
         cat='scripts'
         if source.suffix=='.lsrk': cat='replay'
         if source.suffix=='.rs':
             cat='Rust oracle'
-            if source.stem.endswith('_adapter') or 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree']:
+            if source.stem.endswith('_adapter') or 'adapter' in source.parts or source.stem in ['adapter','legacy_adapter','solve','project','pack','ranges','tree','viewport','gutter','margins']:
                 cat='Rust bridge'
         counts[cat]+=len(source.read_bytes().splitlines())
     rows.append(f"| {name} | {counts['Rust bridge']:,} | {counts['Rust oracle']:,} | {counts['replay']:,} | {counts['scripts']:,} |")
 insert('README.md','## Scaffolding','The full command also runs',"""## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
-frames scripts include the root driver. Shared Rust packing code is counted
-once with the bridge. Scripts include inline Rust probe strings. Generated
+frames scripts include the root driver. The shared row counts sibling
+tests and both shared launchers. Rust packing code is counted once with
+the bridge. Scripts include inline Rust probe strings. Generated
 bindings and vector data are excluded. No harness lines earn port credit.
 Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 

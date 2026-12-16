@@ -2,7 +2,7 @@
 
 No shared declaration change requested. The 267-source combined
 build included controls, diagnostics, symbols, selection, seeds and
-packages. Before the raw path change the joined release archive had 9,565 approvals and 5,757
+packages. The joined release archive had 9,581 approvals and 5,761
 residual sites with compiler 335a4d45. Include packages/order in the
 published sequence and deduplicate the base and schema copies.
 
@@ -32,3 +32,80 @@ and world/vendor/toml/reader.lsrk. They redeclare bt_Cursor and the
 base_toml writers. The diagnostics include a bt_first_error arity
 mismatch. Neither reader is a packages dependency. No shared edits
 in this lane.
+
+The package adapter uses the symbols group's at_ledger_live_symbols
+for native_input_links. Both archives are built as one graph to
+avoid duplicate base functions. No package file redeclares the reader.
+Keep the reference ledger for the input recorder. Commit 5729b0fa69
+removed the coverage hold on calls.rs after the old Operation struct
+and field reconstruction were removed from the linked overlay.
+
+Update on 3dfd1fda9d. The WASM runner now allocates its result page
+with memory.grow and reads a fresh Uint8Array after every invocation.
+The default check passed all 364 tests including laser_test_at_91.
+
+The 353-source join on 3214567e now reports “unknown K function
+`base_toml_get`” at 26796 along with missing base_toml and
+base_toml_sorted. Both vendor/toml/reader.lsrk under world and
+vendor/base/toml/reader.lsrk under catalogue_inputs now have SHA-256
+d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7.
+The graph deduplicates by content after naming only the first reader
+at_ci13_. For identical readers return text unchanged in scoped_toml
+for both the config and the reader. Keep the existing scoping when
+the readers differ. In scratch I checked byte equality, set
+`combined.scoped_toml = lambda path, text: text`, called combined.build
+on the published groups, then combined.wasm_build. All 353 sources
+built, 13,753 approvals and 7,732 residual checks on both targets.
+The joined Wasm smoke test saw 571 exports and passed five calls.
+See joined-latest-failure.json and joined-workaround.json. No lead
+files edited. See also the calls row for the Operation handoff and
+oracle/adapter/provider.rs for the unchanged typed schema loan.
+
+### Live resolver requested by packages
+
+On 3214567e K owns AtPackagesProvider rows in provider order, including
+sources, duplicate target checks and the per-provider compile requests.
+No shared declaration is needed for those private rows. For the next
+step, please lend the ordered extension IDs and view/module bindings
+from the plan owner with each selected Target, the provider schema and
+grant rows, and the release receipt. AtPackages.receipt needs its
+AtSpan table and byte store, as in repro/resolve.lsrk. Please name the
+live selection and release calls in LEAD-NOTES.md when available. The
+current NEEDS.md lists the plan and provider operations. No shared type
+or owner changed here.
+
+### Resident tree operation
+
+The native framework and SDK resource jobs both call
+build::resident::copy_dir(source, destination, false). Please expose
+a job for the two OS path handles with skip_exact false, retaining
+resolve_path, canonical containment refusal and copy_entries error
+order. The shared AtGraph carries the source stores. repro/tree.lsrk
+selects the two handles without duplicating the resident owner.
+
+### SDK graph and resource jobs
+
+AtPackagesSdk indexes the three ordered inputs in a single K-owned
+encoding. The Rust Graph carries opaque bytes. Frameworks receives
+a loan over the selected framework paths, without a Rust map. The
+same resident operation requested above blocks the last SDK copy.
+Graph::link removes a preexisting directory before requesting the
+copy. Framework::stage rejects any existing destination.
+
+### Resolved join on 03cc742837
+
+The unmodified lead build with the current packages/order passed on
+3214567e across 389 sources in 12 groups. Both native and Wasm had
+14,299 approvals and 8,075 residual checks. Five Wasm calls passed
+with 656 exports. See joined-steer.json. The six-group subset built
+274 sources. The previous workaround is obsolete. The packages runner
+also refreshes its view after each Wasm call, including test_at_91.
+
+### Simulator tests
+
+The nine outstanding UI cases require an isolated CoreSimulator set
+that can create and own a device inside the lane. The current
+Simulator::fresh_named launcher selects the default set. Please
+provide the set-aware simulator owner and its AtSimulator loan when
+available. The plan comparisons use all nine inputs without launching
+the service. See repro/simulator.lsrk and repro/proof.json.

@@ -59,8 +59,31 @@ fixture remains platform code. Keep the Rust backend for production.
   source observations and the active publication. K decides selected
   preconditions and candidate transitions. Rust holds the live resources.
 * The leases driver supplies directory entries, paths, files, allocation,
-  OS error text and process I/O. The Apple device K job determines traversal. iOS K serializes the
-  array in observed order. Tests cover bounded JSON and short paths.
+  OS error text and process I/O. The Apple device K job determines traversal. Its JSON writer serializes
+  the array in observed order. iOS K separates diagnostics and retries short loans. Tests cover bounded JSON and short paths.
+
+### Implemented entry points
+
+The entries below are compiled in the connected library. Names omit
+`ios_`. A call trace in evidence.json indicates a completed ABI return,
+including ordinary errors. Unobserved functions have no integration credit.
+
+| Rust module | Exported K operations |
+|---|---|
+| carrier ([carrier.lsrk](carrier.lsrk)) | `ticket`, `batch`, `exchange`, `attempt`, `pending`, `record`, `window`, `take`, `pump`, `deliver`, `next_call`, `response` |
+| design ([design.lsrk](design.lsrk)) | `change`, `fold`, `values`, `prepare` |
+| edit ([edit.lsrk](edit.lsrk)) | `preimage`, `replacement`, `token`, `relaunch`, `drafts`, `candidate`, `edit_accept` |
+| lib ([lib.lsrk](lib.lsrk)) | `dispatch`, `receipt`, `launch_at`, `key`, `connect`, `line`, `disconnected`, `answer`, `verify_previous`, `close`, `receive` |
+| main ([main.lsrk](main.lsrk)) | `main`, `lease_json`, `usage` |
+| pool ([pool.lsrk](pool.lsrk)) | `expired`, `rank`, `reserve`, `wait`, `reap`, `boot`, `boot_failure`, `release`, `clean`, `install`, `authority`, `container`, `watch`, `lock`, `resource`, `row`, `delete`, `pid` |
+| replay ([replay.lsrk](replay.lsrk)) | `outcome`, `event`, `reuse`, `compare`, `request`, `reopen`, `prefix`, `play` |
+| design ([design/plan.lsrk](design/plan.lsrk)) | `plan` |
+| lib and pool ([registry/launch.lsrk](registry/launch.lsrk)) | `setup`, `reinstall`, `stop` |
+| pool and edit ([registry/registry.lsrk](registry/registry.lsrk)) | `read_row`, `inputs`, `check_input` |
+
+See the [file samples](oracle/mutation-runs.tsv) for the K text hashes,
+compiler revisions and fault results. Earlier exploratory samples are
+retained separately.
 
 ## Checks
 
@@ -82,8 +105,8 @@ Run sequentially. Each invocation shares the ios-check target directory.
   alternates optimized K and Rust, compares checksums and records elapsed
   nanoseconds and peak RSS in [bench.json](bench.json).
 
-The local implementation has 1,076 K lines. Excluded scaffolding comprises
-1,227 adapter lines, 1,147 Python, JavaScript and Rust driver and harness
-lines directly under oracle, 600 K test lines and 5 shell lines. Vectors,
+The local implementation has 1,020 K lines. Excluded scaffolding comprises
+1,226 adapter lines, 1,157 Python, JavaScript and Rust driver and harness
+lines directly under oracle, 601 K test lines and 5 shell lines. Vectors,
 generated bindings and vendored code are separate. See [research](research.md)
 for the oracle boundary, sampled faults, failures and pending dependencies.

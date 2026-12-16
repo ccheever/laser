@@ -1,0 +1,53 @@
+// The same archive supplies rtLocation and the location text store.
+// Code zero joins a URL and fragment. Codes 1..11 are location reasons.
+// On a short workspace return zero without touching the result. A
+// successful count includes one extra unit so empty strings are distinct.
+@export_abi
+pub fn ce_routes_render(code: u32, left, right: Slice[u8], edit workspace: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if workspace.len<16 or code>11: return 0
+	if code==0:
+		if not rtInit(edit h: workspace): return 0
+		let url=rtStr(s: left, edit h: workspace)
+		let frag=rtStr(s: right, edit h: workspace)
+		let text=rtLocation(url:, frag:, edit h: workspace)
+		if workspace[5]!=0: return 0
+		let n=rtLen(a: text, h: workspace)
+		if n>dst.len: return 0
+		for i in 0..<n: dst[i]=as_u8(rtAt(a: text, i:, h: workspace))
+		return n+1
+	workspace[0]=16
+	workspace[1]=0
+	let name=loc_reason(edit a: workspace, code:)
+	let detail=loc_lit(edit a: workspace, b: left)
+	let fix=loc_lit(edit a: workspace, b: right)
+	let text=loc_display(edit a: workspace, name:, detail:, fix:)
+	if workspace[1]!=0: return 0
+	let n=loc_len(a: workspace, s: text)
+	if n>dst.len: return 0
+	for i in 0..<n: dst[i]=as_u8(loc_byte(a: workspace, s: text, i: i))
+	return n+1
+
+fn ce_routes_piece_room(prefix, bytes, space: u32) -> bool:
+	return prefix<=space and bytes<=space-prefix and bytes<4294967295-prefix
+
+// Emit a field in pieces. A NUL in each field of the empty template
+// marks the two insertion points. Payload bytes never enter the scan.
+@export_abi
+pub fn ce_routes_piece(code: u32, second, first: bool, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if first:
+		var workspace: FixedArray[u32,512]=fixed_new()
+		var format: FixedArray[u8,64]=fixed_new()
+		let size=ce_routes_render(code:, left:b"\x00", right:b"\x00", edit workspace:workspace.as_mut_slice(), edit dst:format.as_mut_slice())
+		if size==0: return 0
+		var right=false
+		for i in 0..<size-1:
+			if format[i]==0:
+				right=true
+			else if right==second and (code!=0 or data.len!=0):
+				if n>=dst.len: return 0
+				dst[n]=format[i]
+				n+=1
+	if not ce_routes_piece_room(prefix:n,bytes:data.len,space:dst.len): return 0
+	for i in 0..<data.len: dst[n+i]=data[i]
+	return n+data.len+1

@@ -321,3 +321,268 @@ The nine batches in oracle/update4.csv have median times of
 1,168,194 ns for Rust, 4,276 ns for K and 1,158,720 ns for the Rust
 control. The allocator still recorded 1,005,056 bytes per Rust batch
 and zero on the K path. These figures apply only to the closed Scene.
+
+## Shared payloads and arguments
+
+The unchanged Update 6 run in oracle/update6-baseline.json used an
+isolated checkout at 3dfd1fda9d and the archived 335a4d45 compiler.
+Its primary and edge replays passed 184 and 13 cases on each target.
+The native audit rejected 19 bypasses, Core passed 887 with 19 ignored
+and Drift passed 16. The group had 470 approved and 196 residual
+sites on each target. The shared binary changed during an earlier
+run. The receipt comes from a repeat under a stable executable.
+
+The new sources import five providers using oracle/imports.lsrk and
+the lead's manifest. The same declarations enter the aggregate through
+the lead's shared.py projection. The graph and aggregate builds have
+different visibility rules. The graph exercises cross-file loans of
+typed arenas. A loan lasts one invocation. The host cannot use an arena
+as persistent storage for an arbitrary Rust Game.
+
+Argument events occupy two ordered streams. The pending stream also
+contains unrelated inputs. Inserting a value at the absolute position
+in both would corrupt the decoded stream. K compares its rank with the
+argument-only rank returned by Queue before committing either change.
+A paused preview may set folded without draining the prefix. On a
+running tick a mismatched due count leaves both prefixes intact. A
+checkpoint stages a separate decoded root before acquiring the pins.
+Aliased setup and current references take two pins per owner.
+
+The Signed oracle uses the pinned game's own saved event bytes. The
+decoder also compares raw f32 bit patterns and refusals on a million
+seeded inputs. The save writer canonicalizes NaNs. The input decoder
+itself preserves their payloads. Keeper tests use the shared byte pool.
+A restored slot that already names the capture preserves its mark. A
+replacement receives the requested revision and the saved digest.
+The multi-slot driver tests a late kind mismatch with both a displaced
+first slot and an unchanged first slot. A failure releases only new
+claims. On success it installs all slots before releasing displaced
+claims, since release can compact the byte pool.
+
+Brittle stages five Shown values. A failed second entity clears only
+the new prefix. A failed view callback leaves the camera in place.
+A failed Touchy comparison consumes the latch and schedules a reset.
+The next successful empty view clears the overlay. K checks tokens,
+claims, anchors, serials and reset behavior. The recorder also checks
+the original Rust panic messages. The tests cover the explicit failure
+channel. Rust still owns stack unwinding and erased game components.
+
+The paired measurement in oracle/3214567e.csv uses the unchanged
+physics implementation at 36a2227070. The medians for nine batches
+of 128 fresh Scenes were 1,165,360 ns for Rust, 3,605 ns for K
+and 2,676,017 ns for the Rust control. The allocator saw 1,005,056
+bytes on the Rust path and zero on the K path. The spread between
+the Rust trials on the shared machine limits timing comparisons.
+
+## Mutation evidence for shared storage
+
+On 3214567e the sweep of the three changed implementations used
+the Pilot driver and both frozen vector sets. The first run exposed
+missing assertions about mixed suffix movement, terminal look values,
+capacity and the untouched prefix of a failed restore. After the new
+tests, all surviving edits matched mutation-survivors.tsv exactly.
+
+| Implementation | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| arguments.lsrk | 86 | 78 | 8 | 0 |
+| retries.lsrk | 82 | 77 | 5 | 0 |
+| resources.lsrk | 74 | 70 | 4 | 0 |
+
+The other seven implementation files retain their 9d7587d8 sweep.
+Their text is unchanged. The fixed regressions still run in every
+default check, with a named test failure required for each mutation.
+
+## Integrated build with the five shared modules
+
+The Linux group run on 3214567e generated the same 101,464-byte
+production source as an independent build from a tracked Core archive
+with an empty cache and both Rust tree variables unset. Each target
+had 549 approved and 292 residual sites. The direct-import graph
+tested 216 cases. The joined provider variant ran 193 primary and
+23 supplemental edge cases on native, sanitizers, Pilot and Wasm.
+The combined Core build joined 232 sources, certified 7,254 of
+13,065 sites on both targets and exported 872 functions on Wasm.
+
+## Update 7 callback and codec integration
+
+The direct-import replay stages the six new shared modules together
+with the five earlier ones. The aggregate uses the same declarations
+through the lead join. Registration and wire decoding need the same
+Game Data writer. The graph exposes it once in the codec module and
+imports it into the shape writer. The schema registration check uses
+the existing READS validator, including the empty callback case.
+
+The Rust recorder calls the original Scene, Field, Ordinary and Example
+game implementations in a scratch crate. Nine observations capture
+the registration id, list counts, shape bytes, initial values, queued
+changes, row totals before and after three ticks, and presentation
+counts. Each run takes a checkpoint, steps once more and restores.
+K retains the registration tag with the saved state. Ordinary's fixed
+single-field representation uses the u32 leaf for its bytes. The
+shape comparison still uses its full descriptor. An unknown tag
+or a mismatch between the restored game and live game is refused.
+
+The pending directory stores generation and slot in one word. An
+argument event is packed only after a successful decode. Publication
+requires both insertion into the shared pending directory and a
+matching decoded rank. The Signed replay resolves each token against
+the batch and compares the saved bytes, the decoded value and tick.
+A malformed value cannot become a queued argument.
+
+The registered callback tests cover the interrupted Field tick with
+one increment already visible, the external clock unchanged and the
+guard still armed. Resize has a separate view-only binding. Its failed
+update retains the last camera, leaves the simulation usable and allows
+a later successful view. The rebuild probe checks separate outputs,
+one epoch per pass, failure in each column and the posed revision.
+
+In the native adapter, TypeId identifies the six primitive argument
+types. K decodes and encodes the scalar. Rust converts the bits into
+the declared type or translates the status into DecodeError. The
+audit queues true for a bool game and reloads a save before calling
+the tick that requires true. A default word therefore cannot substitute
+for the native decode. The general Game implementation still supplies
+its own callbacks and non-scalar schema evolution.
+
+The seeded driver now checks six decoders and six encoders alongside
+the four older entries. It compares all float bits, status, failure
+offset, diagnostic bytes, output capacity and exact written bytes
+against Rust. A million rounds cover 16 million entry comparisons.
+The existing closed Scene timing baseline above is retained. It does
+not measure these new game dispatch paths.
+
+| Changed implementation | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| arguments.lsrk | 94 | 82 | 12 | 0 |
+| dispatch.lsrk | 163 | 155 | 8 | 0 |
+
+This replaces the earlier 86-trial result for arguments.lsrk. The
+other nine implementations retain their recorded sweeps. Reasons for
+all 42 surviving mutations are in mutation-survivors.tsv.
+
+The direct imports passed all 232 cases on the three test paths.
+The aggregate passed the same 208 primary and 24 edge cases there
+and on freestanding Wasm. Native64 and wasm32 each had 687 approved
+and 369 residual sites for the production group. An archived Core
+checkout with an empty cache and neither Rust tree variable set
+reproduced the exact 130,588 bytes of production K. The combined
+Core build on this revision joined 244 files and exported 884 Wasm
+functions. Both targets had 7,421 approved sites and 5,918 residual.
+
+## Second independent audit
+
+The tag 3 restore refusal initially compared only equal ticks. A
+permutation of the two operands passed the previous 208 primary
+tests. The recorder now adds 3 and 4, 4 and 3, and the reviewer's
+wide pair. The permutation failed test_gc_history_3 in Pilot.
+
+Fixed-width decode entries borrow their maximum meaningful input
+prefix and one trailing byte. The original bindings raised OverflowTrap
+on the conversion of a 2^32-byte loan to u32. A 64-bit regression
+checks both sides of that conversion and compares an actual 4 GiB
+action between Rust Display and the native formatter. The input is
+zero-filled and the comparison records all nonzero positions as well
+as total length. It matched exactly over 4,294,967,382 bytes. A
+separate test uses non-ASCII text that crosses the chunk boundary.
+
+For arithmetic the original unpaused_steps was copied verbatim into
+a probe with an observable backlog. In the case n=1, paused=false,
+backlog=u64::MAX the Rust value after the panic was zero. The initial
+K value was u64::MAX. K now returns the consumed backlog on this path,
+and the adapter writes it back before the panic. In the paused case
+the failed addition leaves the backlog intact. The generator pairs
+the original method and Rust additions with the K entries across the
+four combinations of overflow checking and debug assertions. All 96
+rows passed, including the tick and charge comparisons. Both pinned
+Cargo profiles check overflow.
+
+### Changed-file sweeps
+
+The receipt in oracle/audit-sweep.json includes hashes of the files,
+the joined K with its tests, both vector sets, the two wire files,
+the Pilot driver and the compiler pin. The check runs fresh trials.
+No cached count substitutes for a test.
+
+| File on 3214567e | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| types.lsrk | 193 | 185 | 8 | 0 |
+| control.lsrk | 116 | 116 | 0 | 0 |
+| sim.lsrk | 509 | 507 | 2 | 0 |
+
+The first run for types.lsrk found nine survivors. Testing code 2
+with a second operand of 2^32 caught a guard that would incorrectly
+narrow the unused operand. The remaining mutations are explained in
+mutation-survivors.tsv. Unedited files retain the previous results.
+Arguments, dispatch, resources and retries were swept on 3214567e.
+Checkpoints, delivery, loaded and physics retain the older 9d7587d8
+results. These older trials are historical, separate from this sweep.
+
+## Shared pages, capabilities and diagnostics
+
+The five rows now use seven further published interfaces. The History
+join projects the lead's declarations in dependency order. A second
+test compiles actual imports in scratch. The private symbols in the
+Data diagnostics module receive the lead's own data_module prefix
+so the module can coexist with the public codec's GDReader. No public
+name, field, or body changes in this projection.
+
+The edge recorder includes the crate's own Twins and Double fixtures.
+It compares the duplicate name diagnostic on construction and load.
+The load comparison includes the value before the reader, a truncated
+payload, an exact payload, and a decoded value followed by junk. The
+last case mutates a detached slot before Reader::finish fails. The
+live arena remains untouched. The six-slot test distinguishes both
+Counter makers even though their type lookup selects the first.
+
+The Boundary recorder uses the original Probe and log. The World
+iterator freezes the store while the hook runs. The K observation log
+is distinct from each checkpoint. Failed hooks retain their last
+observation. New worlds get their own logs. In the poison tests the
+snapshot retains an additional claim for each occupied look during
+a failed present or comparison. On success the new serial comes from
+the detached bank. The failed Tally callback stops restoration after
+the preceding slot and the original saved state still opens.
+
+The checkpoint recorder uses Brittle at ticks 0, 1 and 7. After a
+further tick it reads the sum of five Anchor values, opens the old
+checkpoint and restores it in place. Both reads of the snapshot also
+report Tally. The replay uses typed 64-row pages and separate links
+for live, saved, opened and outgoing directories. A denied pin and
+a mismatched schema leave the current directory and saved references
+intact. Releasing the replaced directory drops its last page claim.
+These observations do not cover Fragile ownership or arbitrary
+column layouts.
+
+The adapter passes a Content code and its private development text
+as separate UTF-8 windows. Fragment::fmt is a single write of that
+private string. K selects the published prefix. The release Rust
+target omits the string entirely. The Wasm probe forwards its three
+slice descriptors to the production K export. A custom code can be
+displayed without a five-byte receipt. Schema identifiers never pass
+through u32. DecodeError offsets and TooLong bounds through u32::MAX
+use owned notes. Larger values use the wide wire implementation.
+Tests exercise the last narrow and first wide values separately.
+
+### Changed K files on compiler 3214567e
+
+The final sweep used the same 269 tests in every copy. The receipt in
+oracle/seams-sweep.json fingerprints the production join with tests,
+the frozen inputs, the Pilot driver and each implementation file.
+
+| File | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| sections.lsrk | 72 | 70 | 2 | 0 |
+| hooks.lsrk | 24 | 21 | 3 | 0 |
+| interruptions.lsrk | 61 | 55 | 6 | 0 |
+| versions.lsrk | 66 | 64 | 2 | 0 |
+| fragments.lsrk | 61 | 59 | 2 | 0 |
+| types.lsrk | 193 | 185 | 8 | 0 |
+| Total | 477 | 454 | 23 | 0 |
+
+An exploratory pass exposed omitted checks on refusal positions,
+empty section offsets, failed writes to the directory, proof size,
+occupied output arenas, and metadata on narrow DecodeError values.
+The tests now assert those fields. The presentation candidate also
+uses the detached scope's serial until retirement succeeds. The final
+run started after these changes and matched mutation-survivors.tsv.
+The earlier audit receipt is a separate historical run.

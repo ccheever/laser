@@ -398,16 +398,16 @@ the proposed experiment in data/research.md. Neither blocks the port.
 ## Group integration
 
 The lead is working through the following groups in dependency
-order under the updated lane instructions. Group sizes are totals,
-including finished files. See each coverage table for progress.
+order under the updated lane instructions. Counts include only the remaining
+files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| lead | 3 | 139 | Move surface payloads, frame edits and the diagnostic stores to K |
-| driver | 3 | 2,343 | Check publication, scope and integration tests |
+| driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
-The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. Syntax now supplies the argument renderer and
+The driver still needs general syntax expansion and hygiene.
+The joined provider experiment now borrows route tables and reads
+Plan signatures. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
 See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
@@ -551,3 +551,90 @@ count, edit rows: rows.tail(4))` produced `LSR0105`, expected
 diagnostic. I want a mutable suffix whose borrow ends on return.
 For now the host can lend metadata and output separately. No
 compiler change is required for the surface reader.
+
+A public `accept: fn(u32) -> bool` argument to `ct_style_attr`
+in the catalog gave LSR0105. The language currently requires a
+private function and a concrete wrapper for a known K predicate.
+That works for lower's three style kinds. A file with a custom host
+callback would need a known replacement. I would like an imported
+generic operation specialized at the caller's known function, with
+the same effect and lifetime checks as a direct call.
+
+### Same name in a flat build
+
+The original `shared.lsrk` descriptor has two fields named `params`
+and `result`. A directory lookup in `signatures.lsrk` returns seven
+fields. Both modules publish `CtSignature`. The standalone import
+works, but flattening put them in the same namespace. The assembler
+now qualifies the reader's row only when flattening. I would like
+module-qualified imports in a joined build, checked against each
+defining record so the two layouts cannot be confused.
+
+### Update 7 adoption result
+
+The [joined measurements](oracle/bench-joined-update7.txt) for
+actions and typed holes both regress relative to the optimized
+shipping checker. See [research.md](research.md) for paired
+intervals and memory costs. These gaps block adoption. They do
+not block further experiments on the driver.
+
+### Checked publication and lexical projections
+
+The live checker can now publish a checked lease. General inference
+and expansion are still mixed. The local adapter borrows Rust
+syntax and checker types, and the caller must supply contextual
+bindings for callback operands. The pending upstream operations
+are in [NEEDS.md](NEEDS.md). These limits keep `lib.rs` partial.
+
+A parameter named `out` gave `LSR0002 expected parameter name`.
+The advice writer uses `answer`. Its five fields still travel
+through a word slice. A borrowed record result with the same
+length and generation checks would remove those positional reads.
+
+### Driver declaration and value checks
+
+A test cursor spelled `22u64<<32` got `K line 17: a number cannot
+touch a name`. The test now writes `as_u64(22)<<32`. A type-directed
+literal in a shift would make the width clearer. This is authoring
+friction only. The adapter projects the declaration cursor into the
+existing service calls. The [input list](NEEDS.md) tracks the remaining syntax operations.
+Rust materializers still hold recursive Ty objects and the checked
+syntax lifetime.
+
+### Checker inputs from aa4e82d684
+
+The source `component App:\n  view:\n    Unknown()\n` returns one
+ordered refusal and an empty root body in Rust. K returns status 4
+without sealing a root. A stateful child also returns 4 even when
+Rust can lift it and emits no error. Reproduce both with
+`./check.sh expansion` and [these sources](oracle/expansion.rs).
+A full checker needs partial expansion with diagnostics, lifting,
+substitution, slot and control children, same-component calls and
+hygiene. The adapter retains Rust for that traversal.
+
+The first K fixture needed explicit imports for `CsOwnerView` and
+the other records named in imported signatures (`LSR0203`). It now
+imports the full list in both files. I would like the compiler to
+identify the transitive layout once and allow the import of just
+the names written by the caller.
+
+A single function that normalized the file and traversed both
+output lists failed the Lean cutpoint check. Extracting
+`ct_check_root` kept the same assertions and passed. Increasing
+normalization space for repeated calls then produced `stack frame
+size (76256) exceeds limit (65536)` on Wasm. Splitting the frame
+alone still trapped with `memory access out of bounds`. The Wasm
+test now receives 4,096 u64 words through an exclusive slice from
+the host. I would like a compile-time stack budget for a chain of
+direct calls, including the target ABI and a largest-frame trace.
+
+### Recording branches
+
+The service overlay initially reported `error: missing documentation
+for a function` on `infer_recording_ternaries`. A doc comment before
+the include did not document the item inside the included file.
+Moving it onto that item fixed the build. The rejection and retry
+are part of the provider experiment. The K stack now owns the
+traversal and memo decisions. Rust still owns the pointer map and
+recursive materialization. The [measurements](oracle/bench-branches-update7.txt)
+show a regression for both the section and the integrated workloads.

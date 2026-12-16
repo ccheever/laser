@@ -3,6 +3,7 @@ fn main() {
     writer();
     payloads();
     errors();
+    components();
     println!("\n@export_abi\npub fn test_jp_languages() -> bool:\n\tfacets no_gc, fuel");
     for name in [
         "en-US",
@@ -162,6 +163,45 @@ fn errors() {
         "en-u-abc-İ",
         "en-x-aa-İ",
         "en-b-İ-İ",
+        "en-3-jM-s-h4",
+        "en-5-ab-u-kn",
+        "en-u-kn-5-ab",
+        "en-8-ab-x-cd",
+        "en-0-ab-p-cd",
+        "es-8-99qg-x-5V-2r5c",
+        "en-3-ab-r-cd",
+        "en-3-ab-t-cd",
+        "en-a-ab-b-cd",
+        "zh-9-2Qg-Y",
+        "en-3-jM-3-h4",
+        "en-s-ab-S-cd",
+        "en-0-ab-0-cd",
+        "en-z-ab-Z-cd",
+        "en-u-kn-U-ca",
+        "en-x-8-ab-x",
+        "en-9-ab-z-cd",
+        "en-9-ab-a-cd",
+        "en-0-aa-z-zz",
+        "en-0-ab-P-cd",
+        "en-p-cd-0-ab",
+        "en-1-ab-Q-cd",
+        "en-q-cd-1-ab",
+        "en-2-ab-R-cd",
+        "en-r-cd-2-ab",
+        "en-3-ab-S-cd",
+        "en-s-cd-3-ab",
+        "en-4-ab-T-en",
+        "en-t-en-4-ab",
+        "en-5-ab-U-kn",
+        "en-u-kn-5-ab",
+        "en-6-ab-V-cd",
+        "en-v-cd-6-ab",
+        "en-7-ab-W-cd",
+        "en-w-cd-7-ab",
+        "en-8-ab-X-cd",
+        "en-x-cd-8-ab",
+        "en-9-ab-Y-cd",
+        "en-y-cd-9-ab",
     ]
     .into_iter()
     .enumerate()
@@ -209,5 +249,66 @@ fn payloads() {
             lit(&fields),
             lit(&want)
         );
+    }
+}
+
+// A filter can select the same catalogue rows even when the parser loses a
+// subdivision. Inspect ICU's projection before looking up provider data.
+fn components() {
+    fn word(s: &str) -> u64 {
+        let mut bytes = [0; 8];
+        bytes[..s.len()].copy_from_slice(s.as_bytes());
+        u64::from_le_bytes(bytes)
+    }
+    for (i, tag) in [
+        "en-0abc",
+        "en-1abc",
+        "en-9abc",
+        "en-a1bc",
+        "en-0ab",
+        "en-0abcd",
+        "en-u-sd-ustx",
+        "en-u-sd-ustx-sd-ustx",
+        "en-u-sd-ustx-sd-gbsct",
+        "en-u-sd-gbsct-sd-ustx",
+        "en-u-sd-true",
+        "en-u-sd-true-ustx",
+        "en-u-sd-usx",
+        "en-u-sd-us",
+        "en-t-h0-k0-abc",
+        "en-t-h0-abc-k0-abc",
+        "en-x-ab",
+        "en-x-ab-İ",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let locale = tag.parse::<icu_locale_core::Locale>();
+        let actual = pack_collator(Some(&[tag]));
+        assert_eq!(locale.is_ok(), actual.is_ok());
+        println!("\n@export_abi\npub fn test_jp_components_{i}() -> bool:\n\tfacets no_gc, fuel");
+        println!("\tvar loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)");
+        println!(
+            "\tlet result=jp_parse(tag: {}, edit loc:)",
+            lit(tag.as_bytes())
+        );
+        if let Ok(loc) = locale {
+            let dl = icu_provider::DataLocale::from(&loc);
+            let sd = dl.subdivision.map_or(0, |v| word(v.as_str()));
+            let reg = dl.region.map_or(0, |v| word(v.as_str()));
+            let var = dl.variant.map_or(0, |v| word(v.as_str()));
+            println!(
+                "\treturn result==0 and loc.sd=={sd} and loc.region=={reg} and loc.variant=={var}"
+            );
+        } else {
+            let err = actual.unwrap_err();
+            let status = if err.ends_with("Invalid extension") {
+                3
+            } else {
+                assert!(err.ends_with("Invalid subtag"), "{err}");
+                2
+            };
+            println!("\treturn result=={status}");
+        }
     }
 }

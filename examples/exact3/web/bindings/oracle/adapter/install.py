@@ -73,6 +73,8 @@ def install(tree,rust):
     })
     from adapter.select import apply
     apply(src/'bindings.rs')
+    caller=src/'bindings.rs'
+    caller.write_text(caller.read_text().replace('RowPlan::new(', 'RowPlan::new(id,'))
     (src/'binding-constants.rs').write_text(Path('oracle/adapter/constants.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text())
     patch('binding-styles.rs',{
         'numeric':'''if crate::web_k::web_bindings_style(b.id.into(),false,false).unwrap()&2==0 { return None }
@@ -83,8 +85,9 @@ def install(tree,rust):
     from adapter.style import replace
     replace(src/"binding-styles.rs")
     old=(rust/'web/src/binding_elide.rs').read_text()
-    # Keep both original test modules, imports and the public row carrier.
-    (src/'binding_elide.rs').write_text(old[:old.index("impl RowPlan")]+
+    # Preserve both original test modules and imports.
+    (src/'binding_elide.rs').write_text(old[:old.index("pub(crate) struct RowPlan")]+
+        Path("oracle/adapter/rowplan.rs").read_text()+
         Path("oracle/adapter/elide.rs").read_text()+Path("oracle/adapter/rows.rs").read_text()+
         old[old.index("#[cfg(test)]"):old.index("/// True when")]+old[old.rindex("#[cfg(test)]"):])
     patch('binding-members.rs',{
@@ -96,9 +99,53 @@ def install(tree,rust):
     let routes=plan.routes.iter().map(|r|r.name.0).collect::<Vec<_>>();
     let word=crate::web_k::web_bindings_visit_name(plan.code(code),&frames,&routes,visit.0).unwrap();
     if word==0 { return None }
-    Some(((word>>32)-1,crate::resource::quote(plan.str(exact_plan::StrId(word as u32)))))''',
+    Some(((word>>32)-1,style_text(0,plan.str(exact_plan::StrId(word as u32)),"","")))''',
         'simple_guard':'''let owned=plan.slots.iter().map(|s|s.owner.is_some() as u8).collect::<Vec<_>>();
     crate::web_k::web_binding_members_read(plan.code(code),&owned).unwrap()'''})
+    member=src/'binding-members.rs'
+    s=member.read_text()
+    a=s.index('    let frame = |body:')
+    b=s.index('    for (id, region)',a)
+    c=s.index('        let fallback =',b)
+    d=s.index('\n    }\n    Ok((rows, observes))',c)
+    member.write_text(s[:a]+s[b:c]+Path('oracle/adapter/membership.rs').read_text()+s[d:])
+    s=member.read_text().replace("pub arms: BTreeMap<String, Vec<Code>>","pub arms: ArmLoans")
+    a=s.index('                let branch = membership.arms.entry(')
+    b=s.index('\n            }',a)
+    member.write_text(s[:a]+'''                let loan=&mut membership.arms;
+                loan.names.push_str(guard);
+                for c in membership.codes.drain(start..) {loan.codes.extend([c.offset,c.len]);}
+                loan.ends.extend([u32::try_from(loan.names.len()).unwrap(),loan.codes.len().try_into().unwrap()]);'''+s[b:]+Path('oracle/adapter/arms.rs').read_text()+Path('oracle/adapter/style_text.rs').read_text())
+    s=caller.read_text().replace('    let mut all = membership.codes.clone();','    let mut arms=membership.take_arms();\n    let mut all = membership.codes.clone();')
+    s=s.replace('membership.arms.values().flatten()', 'arms.iter().flat_map(|(_,codes)|codes)')
+    s=s.replace('std::mem::take(&mut membership.arms)', 'std::mem::take(&mut arms)').replace('membership.arms.', 'arms.')
+    a=s.index('    let local = |codes| {')
+    b=s.index('    let mut arms=membership.take_arms();',a)
+    s=s[:a]+s[b:]
+    a=s.index('    let wide = membership.collection')
+    b=s.index('    let mut flags = ",m";',a)
+    s=s[:a]+"""    let policy=members::member_policy(plan,membership.collection as u32 | ((membership.deeper as u32)<<1),
+        membership.codes.len(),arms.len(),&all);
+    let wide=policy&1!=0;
+    let partitioned=policy&2!=0;
+"""+s[b:]
+    caller.write_text(s)
+    s=member.read_text()
+    a=s.index('pub(super) fn tree(')
+    b=s.index('    let mut rows = Vec::new();',a)
+    signature=s[a:b]
+    inner=signature.replace('pub(super) fn tree(', 'fn tree_inner(reached: &[u32],')
+    tail=s[b:].replace('tree(plan,','tree_inner(reached,plan,').replace('crate::resource::slots(plan).iter()', 'reached.iter()')
+    member.write_text(s[:b]+"""    let owned;
+    let reached=if let Some(cold)=&plan.facts.cold_region {
+        &cold.slots
+    } else {
+        owned=member_reached(plan);
+        &owned
+    };
+    tree_inner(reached,plan,parent,arm,scope,membership)
+}
+"""+inner+tail+'\n'+Path('oracle/adapter/observe.rs').read_text())
     patch('binding-stops.rs',{
         'print':'''let slot=crate::expr::lower(plan,code,scope)?;
     let bits=stops.iter().map(|n|n.to_bits()).collect::<Vec<_>>();
@@ -124,6 +171,12 @@ def install(tree,rust):
     })
     stops=src/'binding-stops.rs'
     body=stops.read_text()
+    body=body.replace('use serde::Deserialize;','')
+    body=body[:body.index('#[derive(Deserialize, Ord')]+body[body.index('#[derive(Default)]\nstruct File'):]
+    body=body[:body.index('    callees: OnceCell')]+'''    symbols: OnceCell<Option<String>>,
+'''+body[body.index('\n}',body.index('    callees: OnceCell')):]
+    body=body.replace('callees: OnceCell::new(),\n            definitions: Vec::new(),','symbols: OnceCell::new(),')
+    body=body[:body.index('        let site = Location {')]+Path('oracle/adapter/symbols.rs').read_text()
     start=body.index('    fn message(self)')
     end=body.index('\n    }',start)
     body=body[:start]+'''    fn message(self) -> String {
@@ -131,13 +184,10 @@ def install(tree,rust):
         let n=crate::web_k::web_bindings_stop_message(1+self as u32,false,&mut text).unwrap();
         text.truncate(usize::try_from(n).unwrap());
         String::from_utf8(text).unwrap()'''+body[end:]
-    start=body.index('.filter(|proof| {')
-    end=body.index('.cloned()',start)
-    stops.write_text(body[:start]+'''.filter(|proof| match proof {
-                    Ok(_)=>true,
-                    Err(e)=>crate::web_k::web_bindings_stop_filter(-1-*e as i32,continuous).unwrap()!=0,
-                })
-                '''+body[end:])
+    start=body.index('pub(crate) struct Stops(')
+    end=body.index('pub(crate) fn binds_numeric_state',start)
+    body=body[:start]+Path('oracle/adapter/collect.rs').read_text()+Path('oracle/adapter/writers.rs').read_text()+body[end:]
+    stops.write_text(body.replace('delivered: &BTreeSet<SlotsId>', 'delivered: bool'))
     (src/'expr.rs').write_text((rust/'web/src/expr.rs').read_text()+"""
 impl Scope {
     pub(crate) fn binding_frames(&self)->Vec<u32>{
@@ -150,7 +200,8 @@ impl Scope {
 def link(tree,rust):
     src=tree/'web/src'
     lib=src/'lib.rs'
-    lib.write_text((rust/'web/src/lib.rs').read_text()+'\nextern crate web_bindings_adapter as web_k;\n')
+    provider=Path('../shared/adapter/plan_view.rs').resolve()
+    lib.write_text((rust/'web/src/lib.rs').read_text()+f'\n#[path="{provider}"] mod bindings_plan_view;\n'+'\nextern crate web_bindings_adapter as web_k;\n')
     build=tree/'web/build.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_LIB_DIR"));

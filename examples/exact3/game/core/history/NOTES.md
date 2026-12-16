@@ -5,13 +5,39 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-No shared declaration changes requested. History supplies wire once
-before Saves. The six group rows are unique after the lead cleanup.
+The aggregate provider check at aa4e82d684 stops on shared/records.lsrk.
+Game Data appends GdsSort, GdsOrder, GdsField and GdsFields to the
+122-line Core snapshot. Please synchronize the provider copy. The
+GdsNotes and GdsFragment layouts used here match byte for byte.
 
-With compiler 9d7587d8, oracle/ledger.py --groups --newlines stops at
-Delivery's 2f0700f0 receipt. Please allow the previous pin in individual
-mode while groups regenerate. The same command accepted all 166 rows
-under the archived Update 3 compiler before the receipt refresh.
+
+History supplies wire once before Saves. The tracked Game Data copy
+is vendor/game/data/current/wire.lsrk. The old path remains a generated
+bridge because oracle/base/wire_provider.py extracts gd_number and
+gd_describe there, shared/argwire.lsrk passes GDReader without separate
+offsets and Saves still calls gd_error_text and gd_number with u32.
+To retire the bridge update those three consumers together to the
+wide gd_describe signature and load the diagnostics once. The six group rows are unique after the lead cleanup.
+
+Edges — Double and Twins now exercise the shared name-ordered save,
+duplicate registration and detached load, including the final length
+check. The six closed capability bodies cannot encode the custom Drift
+and Bell game schemas, resource destructors or revision migrations.
+Keep a validated name-to-body mapping for any new callback.
+
+Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
+
+Simulation — The registered Probe observes setup, ticks, edits, rebuild, load and restore in K. Open boundary hooks still need a registration-to-body mapping, typed World borrows and a callback for each user-defined capability. World owns the actual read-only store loan and Rust unwind guard.
+
+Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
+
+Poison — Tally restore now uses the shared callback and proof attempts hold a detached claim per live Shown token. The live Rust callback still unwinds through the erased World. A complete row requires the typed Fragile page operations, previous overlay buffers, independent comparison latches and the original panic payloads.
+
+Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
+
+Checkpoints — Shared pages now hold typed Anchor values and generations through pin, open and restore. Shared capability slots are charged before capture and restored in registration order. Door, Follow and Stranger need Pages accounting and Follow must release its retained reader on restore. The typed journal also needs a game-specific owner for Fragile strings and unwind-aware clone and drop completions for erased pages. Keep the revision and sealed digest with each installed resource.
+
+Simulation types — K builds GdsFragment for canonical Content and DecodeError text, with the original wide wire formatter for offsets or lengths above u32. A full handoff needs a reference to the producer's GdsNotes and GdsFragment through Refused. The Rust Fragment exposes its development String only through Display. Its public constructor admits arbitrary code lengths, whereas gds_fragment_new requires five bytes. The ABI passes text and code separately and K supplies display-only handling for noncanonical codes. Keep schema evolution, column statistics and generated traits with their providers.
 
 ### Saves
 
@@ -52,10 +78,29 @@ This is a History observation only. Content owns the test file.
 ## Joining History
 
 Read join after the base and dependency manifests. The group driver
-selects unchanged declarations from base, World, Delivery, Events and Queue
+selects unchanged declarations from base, World, Delivery, Events, Queue and shared
 for isolated builds. No local declaration of a shared record is needed.
 Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
+
+History consumes shared/arguments.lsrk, look_buffer.lsrk, equality.lsrk,
+boxes.lsrk, payload.lsrk, pending.lsrk, argwire.lsrk, calls.lsrk,
+registration.lsrk, rebuild.lsrk and presentation.lsrk through the graph
+test in oracle/imports.lsrk and through the lead projection in the aggregate. Use disjoint
+arenas for the live queue, staging and retained snapshot. A snapshot
+requires a vacant checkpoint and empty target. Restore slots in schema
+order with gc_history_restore_slots. A replacement owns its own claim
+until commit. A failed suffix leaves all live roots unchanged. On success
+the old claims retire after the last installation.
+
+For the four closed registrations keep the list, world and argument
+arenas with the registration that created them. Admission uses an
+Events batch, a pending directory and a distinct decoded prefix. Only
+the commitment of both prefixes publishes a new token. Keep the
+generation alive until every referencing directory has drained.
+On a tick result of 2 the world may have partially changed. Reject
+future loans and leave the visible clock unchanged. Presentation and
+view failures leave the guard alone. Resize tag 4 is for views only.
 
 A session owns the exclusive serial and the slot table. Transfer one
 reference per populated field at construction, including each alias.
@@ -74,10 +119,8 @@ specialized owner. A complete join still needs closed games that wire
 the world, input and frame calls to the same roots and service the
 release and advance protocols.
 
-The assigned six files contain 3,004 newline-terminated lines,
-matching BRIEF and wc -l. PLAN and the aggregate ledger count the
-terminal empty line in each file too, giving 3,010. Preserve the
-aggregate convention when importing the group statuses.
+The six files contain 3,004 newline-terminated lines. The ledger run
+with --groups --newlines matches every path in coverage.csv.
 
-History now uses game/data/wire.lsrk unchanged for typed diagnostic
-details. Its reader, codec and shape inputs come from base/data.join.
+History routes wide offsets through the current Game Data formatter.
+The lead supplies the reader, codec, shape and traversal definitions.

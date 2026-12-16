@@ -1,0 +1,58 @@
+from "frames.lsrk" import LaFramePayload, LaChildResult, LaFrameCall, la_frame_blank
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+
+// jobs.rs TextFrame and its inverted-range wrapper. The provider's
+// state is independent of the call ticket. A yielded shape stores the
+// exact byte ranges, font, revision and node until the host replies.
+fn la_text_step(call: LaFrameCall, edit state: Slice[u64], size: u64, inverted: bool, status: u32, advances: Slice[f32], px: f64) -> LaSolverReply:
+	facets fuel
+	let stage=state[0]
+	if stage==0:
+		state[0]=1
+		return la_solver_reply(0)
+	if stage==1:
+		state[0]=2
+		state[1]=call.frame.node
+		state[2]=0
+		state[3]=size
+		if inverted:
+			state[2]=1
+			state[3]=0
+		state[4]=size
+		state[5]=4
+		state[6]=1
+		var ask=la_solver_reply(2)
+		ask.shape=1
+		return ask
+	if stage!=2 or state[1]!=call.frame.node or status==0 or (status>2 and status!=4): return la_solver_reply(5)
+	if inverted and status!=2: return la_solver_reply(5)
+	var width: f64=0.0
+	// Status 4 lends a non-final chunk. Preserve the full accumulator
+	// so a split never changes rounding or forces a single u32 slice.
+	if status==1 or status==4:
+		width=f64_from_bits(state[7])
+		for i in 0..<advances.len:
+			width+=f32_to_f64(advances[i])
+		if status==4:
+			state[7]=f64_to_bits(width)
+			return la_solver_reply(0)
+	let w=lu_quantize(px: width, mode: LU_CEIL)
+	let h=lu_quantize(px:, mode: LU_TRUNC)
+	if w.diagnostic!=0 or h.diagnostic!=0: return la_solver_reply(5)
+	state[0]=3
+	state[7]=as_u64(as_u32(w.raw))
+	state[8]=as_u64(as_u32(h.raw))
+	state[9]=0
+	if status==2: state[9]=1
+	var done=la_solver_reply(3)
+	done.answer.tag=1
+	done.answer.proof=2
+	return done
+
+fn la_text_invoke(edit state: Slice[u64], node,size: u64, inverted: bool, status: u32, advances: Slice[f32], px: f64) -> u32:
+	facets fuel
+	var call=la_frame_blank()
+	call.frame.node=node
+	let result=la_text_step(call:, edit state:, size:, inverted:, status:, advances:, px:)
+	state[10]=as_u64(result.answer.proof)
+	return result.tag+1

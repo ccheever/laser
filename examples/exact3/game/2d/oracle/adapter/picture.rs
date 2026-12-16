@@ -1,7 +1,6 @@
-use crate::k;
 use exact_game_2d::{Sprite, Sprites};
 use exact_game_asset::{
-    catalogue, record, Arrival, Cells, Entry, Kind, Picture, Place, Sampling, Shelf, START,
+    Arrival, Picture, Shelf,
 };
 use exact_game_core::{
     math::{Pose, Vec2},
@@ -37,60 +36,70 @@ impl Game for Stage {
         ));
     }
 }
-pub fn run() -> u32 {
-    let (s, rgba, _) = spec();
-    let size = [s[3]; 2];
-    let bytes = record::write_picture(
-        size,
-        Sampling::Nearest,
-        s[7] as u8,
-        record::Cut::Grid {
-            cols: s[4],
-            rows: s[4],
-        },
-        &rgba,
-    );
-    let mut hash = data::Hasher::new();
-    hash.bytes(&bytes);
-    let digest = hash.finish();
-    let entry = Entry {
-        handle: s[0].into(),
-        digest,
-        group: START,
-        bytes: u32::try_from(bytes.len()).expect("record length exceeds u32"),
-        kind: Kind::Picture,
-        place: Place::Nearest,
-        sampling: Sampling::Nearest,
-        border: s[7],
-        layer: s[7],
-        origin: [s[7]; 2],
-        size,
-        cells: Cells::Grid([s[4]; 2]),
-        keepers: s[7],
-    };
-    let shelf = Shelf::default();
-    let mut arrival = Arrival::begin(
-        &shelf,
-        catalogue::write(s[10], [s[4], s[7]], &[entry], &[]),
-        s[5],
-    )
-    .unwrap();
-    let mut renderer = Renderer::new(Default::default(), s[8], s[8].into());
-    renderer.add(Sprites::without_atlas().pictures_with::<{ cfg!(exact_picture_wait) }>(&shelf));
-    let mut sim = Sim::new::<Stage>((), s[8].into(), Identity::default()).unwrap();
-    let span = f32::from_bits(s[6]);
-    let mut view = View::new(
-        ViewId(s[7].into()),
-        Size {
-            width: span,
-            height: span,
-        },
-        f32::from_bits(s[1]),
-    );
+#[no_mangle]
+pub extern "C" fn picture_arrived() -> u32 {
+    let mut s=[0;11];
+    let mut bytes=vec![0;40];
+    let mut catalogue=vec![0;92];
+    let mut hash=[0;1];
+    assert!(k::g2_picture_assets(&mut s,&mut bytes,&mut catalogue,&mut hash).unwrap());
+    let digest=hash[0];
+    let mut catalogue=Some(catalogue);
+    let waiting = cfg!(exact_picture_wait);
+    let mut shelf = None;
+    let mut arrival = None;
+    let mut renderer = None;
+    let mut sim = None;
+    let mut view = None;
+    let mut request = 0;
+    let mut created = true;
+    loop {
+        request = k::g2_picture_boot(waiting, request, created).unwrap();
+        match request {
+            1 => shelf = Some(Shelf::default()),
+            2 => {
+                let catalogue=catalogue.take().unwrap();
+                arrival = Arrival::begin(shelf.as_ref().unwrap(), catalogue, s[5]).ok();
+                created = arrival.is_some();
+            }
+            3 => renderer = Some(Renderer::new(Default::default(), s[8], s[8].into())),
+            4 | 5 => {
+                let shelf = shelf.as_ref().unwrap();
+                let producer = Sprites::without_atlas();
+                let registered = match request {
+                    4 => producer.pictures_with::<false>(shelf),
+                    5 => producer.pictures_with::<true>(shelf),
+                    _ => unreachable!(),
+                };
+                renderer.as_mut().unwrap().add(registered);
+            }
+            6 => {
+                sim = Sim::new::<Stage>((), s[8].into(), Identity::default()).ok();
+                created = sim.is_some();
+            }
+            7 => {
+                let span = f32::from_bits(s[6]);
+                view = Some(View::new(
+                    ViewId(s[7].into()),
+                    Size {
+                        width: span,
+                        height: span,
+                    },
+                    f32::from_bits(s[1]),
+                ));
+            }
+            8 => break,
+            _ => panic!("picture startup failed"),
+        }
+    }
+    let mut arrival = arrival.unwrap();
+    let mut renderer = renderer.unwrap();
+    let mut sim = sim.unwrap();
+    let mut view = view.unwrap();
     let mut bytes = Some(bytes);
     let (mut op, mut result, mut ok) = (0, 0, true);
     loop {
-        op = k::g2_picture_next(cfg!(exact_picture_wait), op, ok).unwrap();
+        op = k::g2_picture_next(waiting, op, ok).unwrap();
         match op {
             1 => {
                 sim.present(&Settings::default());

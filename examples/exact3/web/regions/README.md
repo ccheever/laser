@@ -41,7 +41,8 @@ the beginning. Publication alone commits files and census changes.
 ## Actual boundary
 
 Use [coverage.csv](coverage.csv) for the implemented extent of each row.
-Only production files at the top level enter the combined web build.
+The combined build includes base pull and JSON before group sources,
+so the active peer’s Markdown JSON module cannot shadow base JSON.
 [NOTES.md](NOTES.md) lists the dependency imports. Concatenate the
 production bodies in lexical order. Staging copies shared types without
 modification. K owns temporary buffers, the ordering of edits, route
@@ -51,9 +52,13 @@ hashing and import map and boot splices. The region group does not hold
 pointers between calls.
 
 The scratch Rust workspace still compiles the contract and plan, supplies
-the active code walk, performs VM settlement, expression lowering, query
-rewrites, control and route helper generation, omitted-identifier checks,
-policy recording and publication. It owns the file map and plan caches.
+the shared view columns, performs VM settlement, expression lowering,
+control and route helper generation, omitted-identifier checks, policy
+recording and final publication. It owns the outer file map and plan
+caches. Within drafts and chunk insertion K owns file operations.
+[access.lsrk](access.lsrk) imports the shared plan view, active walk,
+file map, base JSON and route implementation. It also encodes settled
+plan values, which have different escape and number rules from serde.
 Individual Rust bodies and sections are replaced under
 [oracle/integrate.py](oracle/integrate.py). This is a partial build.
 No file is eligible to replace its shipping counterpart on this evidence.
@@ -90,7 +95,7 @@ builds, the reference copy, phase logs and comparison checkpoints.
 | `./check.sh` | Reharvest stock observations, verify builds and replay, compare the adapter against live Rust, seed a K fault and check every skipped binding. Write evidence.json and bypass.json. See the exit conditions below. |
 | `./check.sh strict` | Run the same checks and require every broad suite to pass for rung 3. |
 | `./check.sh verify` | Use committed private observations. Recreate loader vectors from Rust, build native and wasm32, run the generator, replay and seeded faults. Writes verify.json without replacing integration results. |
-| `./check.sh combined` | Assemble embed, chunks, sanitize, routing, pages and regions with the lead harness in GROUPS order. Write combined.json. |
+| `./check.sh combined` | Assemble embed, chunks, sanitize, routing, pages, hooks, controls, events, active and regions with the lead harness in GROUPS order. Write combined.json. |
 | `./check.sh replay` | Run the three laser test arms without a Rust tree. |
 | `./check.sh harvest` | Intentionally regenerate both vector sets from the pinned Rust tree. |
 | `./oracle/mutate.sh` | Sample up to 12 faults per file with seed 41. No arguments selects all implementation files. Set REGIONS_REPLAY_ENV to a shell environment file when copies need to source it. |
@@ -103,7 +108,9 @@ builds, the reference copy, phase logs and comparison checkpoints.
 The default exit status measures regressions. The scoped suite, adapter
 observations and ignored loading publication must pass. For every broad
 suite, stock and adapter must run the same command and agree on exit code,
-suite count, passed, ignored, failed and the sorted failing test names.
+top-level Cargo target count, passed, ignored, failed and the sorted
+failing test names. Captured output may include nested server tests.
+Each target's final summary must match its announced test count.
 An empty or incomplete run, a missing call, an undetected seed or an
 unmatched failure fails the check. Equal failing names do not establish
 that the failures have the same cause. They leave rung3_passed false.
@@ -129,20 +136,19 @@ The pinned compiler checks calls during both Lean builds. Staging
 rejects duplicate top-level declarations, dynamic eq_at in group
 bodies, f32, i64 slices and fixed local arrays. The escape and loader
 buffers are arenas. The immutable script constants stay literal.
-The sibling dependencies are copied unchanged. See [mutation samples](oracle/mutation)
+The group imports sibling bodies from their owning modules. See [mutation samples](oracle/mutation)
 and [equivalent changes](mutation-survivors.tsv). Replay runs with
-only its vectors, shared types and vendored sources, including in a
+its vectors, peer K sources, shared types and vendored sources, including in a
 kmutate copy. The full check compares private adapter observations with
 stock Rust, then tests each skipped binding. For paths outside that
 harvest it compares a literal form publication, alias, guard, stack and
-timer fixtures with stock Rust and runs untouched region tests. The
-covering decision uses the original statement extracted in each build.
+timer fixtures with stock Rust and runs untouched region tests. Cover, path and query cases use statements extracted in each build.
 An unchanged or unreached binding keeps that check red.
 [The probe record](bypass.json) comes from the same invocation as the
 full evidence and includes the additional fixtures and value stream.
 
 Scaffolding excludes K production, generated bindings and data files.
-There are 487 Rust oracle and generator lines, 32 Rust benchmark lines,
-558 Rust adapter lines, 1,138 Python lines including the adapter installer,
-27 shell and JavaScript lines in oracle, 761 K test lines and 65 K
+There are 515 Rust oracle and generator lines, 32 Rust benchmark lines,
+753 Rust adapter lines, 1,381 Python lines including the adapter installer,
+28 shell and JavaScript lines in oracle, 972 K test lines and 71 K
 reproduction lines including the standalone compiler case. See [research.md](research.md) for limitations.

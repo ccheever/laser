@@ -1,0 +1,26 @@
+{
+  "ready": {
+    "join_sha256": "2ba761ef31f78da680b7d18c1ce2a905540fdaf13f1ed51dd12be3e29838240e",
+    "defined_in": "images/paths.lsrk",
+    "local": true
+  },
+  "all": {
+    "join_sha256": "2ba761ef31f78da680b7d18c1ce2a905540fdaf13f1ed51dd12be3e29838240e",
+    "defined_in": "images/paths.lsrk",
+    "local": true
+  },
+  "without_events": {
+    "join_sha256": "612e3ddc6b4beadb166e05957623d993d9d58d2149e38dc7797c4e3e2528f1bc",
+    "defined_in": "images/paths.lsrk",
+    "local": true
+  },
+  "isolated": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exit": 0,
+    "resolved": [
+      "ready",
+      "all",
+      "without_events"
+    ]
+  }
+}

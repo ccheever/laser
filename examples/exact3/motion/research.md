@@ -295,7 +295,7 @@ The run used `./check.sh` on macOS-27.0.1-arm64-arm-64bit with rustc 1.100.1 (20
 
 [observed] A second run used `./foundation/check.sh resume` from a clean archive of 2e1538c81 including the published snapshots. It used RUST_TREE and the regular compiler environment. The only previous test results supplied to the checker were content-addressed mutation receipts. It reused all 626 after checking the input and tool digests. The 12 group reports, generated module hashes, declaration checks, Lean counts, reference records, failed mutations, wasm results, stock and integrated suites and adapter checks agree with the fresh run. Both runs used the same macOS arm64 host.
 
-[observed] The [nine-round drag benchmark](baseline.json) matched every checksum. Median time per drag was 122.74 ns in stock Rust, 126.74 ns for its duplicate control and 213.33 ns through K. The paired median increases were 73.81% for K and 4.32% for the control. Ranks three and seven were +55.85% and +91.30% for K and +2.50% and +9.38% for the control. Median process peak RSS was 2,097,152 bytes for stock, 2,113,536 for the duplicate and 1,982,464 for K. The K tracker occupied 392 inline bytes. The Rust header occupied 24 bytes plus a separate allocation. The workload includes the adapter and the host was shared.
+[observed] The [nine-round drag benchmark](oracle/baseline-2f0700f0.json) matched every checksum. Median time per drag was 122.74 ns in stock Rust, 126.74 ns for its duplicate control and 213.33 ns through K. The paired median increases were 73.81% for K and 4.32% for the control. Ranks three and seven were +55.85% and +91.30% for K and +2.50% and +9.38% for the control. Median process peak RSS was 2,097,152 bytes for stock, 2,113,536 for the duplicate and 1,982,464 for K. The K tracker occupied 392 inline bytes. The Rust header occupied 24 bytes plus a separate allocation. The workload includes the adapter and the host was shared.
 
 [observed] The 5,272 gesture math triples matched pinned libm. Platform calls on this host differed as follows. The last column is included in the difference count.
 
@@ -358,3 +358,220 @@ All 53 tests passed on each native arm and Node wasm32. The run compared
 1,024 wide products. Stock and integrated passed 273 motion and 13
 web-motion tests each. All 408 binding omissions, 37 module omissions
 and five wrong answers were detected. No mutation receipts were reused.
+
+## Shared clock origins on 335a4d45
+
+[observed] The [clock sibling](shared/clock_rows.lsrk) maintains sorted
+byte names and the associated origins and pending times across calls.
+No Rust origin tuples or rebuilt offset vectors survive. K checks the
+full capacity of both buffers before moving suffixes for insertion. The
+standalone clock tests passed optimized native, ASan/UBSan, Pilot and
+Node wasm32. The [initial scratch benchmark](oracle/clock-preflight.log)
+could not find ../base/snapshot. After copying the published snapshots
+into the isolated tree, all 14 vendor comparisons and all nine benchmark
+rounds passed.
+
+[observed] Two of four [initial samples](oracle/kmutate-clock-first.tsv)
+survived. The empty clock start returned the wrong status. The private
+name comparator accepted a span beyond the end if its start was valid.
+A zero-length fixed array failed with `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. A mutable prefix
+obtained with take_mut(0) allowed a direct empty call. The revised check
+also appends three [misuse probes](oracle/clock_contracts.lsrk) to a
+scratch copy of the sibling. Both native executables and wasm32 must
+report status 4. Pilot must name the failing precondition. I verified
+that changing the range guard to a disjunction made the past-end probe
+succeed, which the checker rejects. Both survivors were refused on
+repeating the same seed and budget.
+
+[observed] The [current sample](oracle/kmutate-335a4d45.tsv) covers
+only the four changed implementation files. All eight faults were
+refused with zero timeouts. The [previous sample](oracle/kmutate.tsv)
+remains the record for unchanged implementations under 2f0700f0.
+
+[observed] The repository gate hit its 60-second limit on 3 attempts. All four components passed individually. The unchanged gate then passed in 46.06s. The [gate log](oracle/repo-check.log) includes
+all attempts. The passing run checked 22 budget tests, issue format and
+2,169 references across 328 LLP documents.
+
+[observed] The clock adoption passed `./check.sh resume` on
+`335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. The library and replay use
+78 inputs and 4 linked modules. The joined SHA-256 digest is
+`19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff`. All 12 groups passed.
+
+| Check | Result |
+| --- | --- |
+| Lean library on native64 | 5,715 approved and 4,016 residual |
+| Lean library on wasm32 | 5,715 approved and 4,016 residual |
+| Lean replay on wasm32 | 7,218 approved and 5,603 residual |
+| Reference data | 89,453 records from 29 captures |
+| Joined tests | 55 each on optimized native, ASan/UBSan, Pilot and Node wasm32 |
+| Contract refusals | 3 on each of the same four modes |
+| Wide products on wasm32 | 1,024 |
+| Permanent mutations | 29 controls and 656 refused, including 609 identical receipts from the timeline run |
+| Mutations rebuilt for the clock replay | 47 |
+| Stock and integrated | 273 motion and 13 web-motion tests each |
+| Generated comparisons | 21,000,000 |
+| Adapter observers | 42,542 public records and 299 additional observations |
+| Omitted calls | 37 modules and 410 individual bindings rejected |
+| Replaced answers | 10 substitutions rejected by the original motion suite |
+
+[observed] Nine rounds of the [drag benchmark](oracle/baseline-335a4d45.json) in an isolated copy agreed
+on checksums. The median per operation and median process peak RSS were
+173.65 ns and 2,113,536 bytes peak RSS for stock Rust,
+172.88 ns and 2,146,304 bytes peak RSS for a duplicate stock control
+and 302.34 ns and 1,982,464 bytes peak RSS for the integrated adapter.
+The median paired time increase for K was 69.32%. Work ran on a shared
+machine. All 78 inputs, generated module hashes and adapter sources were
+compared with the benchmark copy. This workload measures velocity
+tracking. It does not measure the cost of a timeline edit or clock join.
+
+## Contract parser publication on 3214567e
+
+[observed] The merge at 03cc742837 brought the two consumer requests
+and compiler update 7. All 14 base dependencies match snapshot 007
+byte for byte. [SEAMS.tsv](SEAMS.tsv) records the 761-line dataset.rs
+request and the 156-line scope/motion.rs request. These belong to the
+consumers. Motion has no remaining partial row of its own.
+
+[observed] I published the style API in c92d2e78ca and the typed slot
+edits in 0c79edf329. The [vendor instructions](EXPORTS.md) give the
+import paths. Both examples compiled on native64 and wasm32 with just
+the listed dependencies. The style graph used four modules including
+its consumer. The syntax graph used two. The animation parser emits a
+name span. Property IDs come from matching that span against the
+caller's named keyframe property rows. Lower retains its own checks on
+control characters and other unsafe characters in literals.
+
+[observed] The [first extraction](oracle/parser-preflight.log) cut off
+num_inverse at a blank line. The generator now retains interior blank
+lines. The first style tests assumed spring() was an accepted timing
+value. The Rust grammar recognizes the bare prefix during slot analysis
+and accepts -exact-spring() as the transition timing. The tests now
+check both forms and their different diagnostic codes in an animation.
+An unparenthesized shift failed with LSR0010. The first capture link
+used a single library path and failed with E0463. I now read all library
+directories from Cargo's locked offline artifact report. A scratch
+attempt to decode the compressed captures as lines raised UnicodeDecodeError.
+The [projection](oracle/parser_vectors.py) reads their length-prefixed
+binary format and preserves the original floating-point bits.
+
+[observed] The [first sample](oracle/kmutate-3214567e-first.tsv) used
+seed 1 and two faults per new K implementation. Four survived. I added
+checks for a malformed linear stop suffix and a third stop position,
+the Unicode maximum and the first scalar above it, and binary64 inputs
+that leave the decimal fast path. A [private spring test](oracle/parser_private.lsrk)
+uses an extreme displacement and zero initial velocity. The validation
+calls use equal magnitudes and cannot distinguish which magnitude wins.
+The new test compares the result with a unit displacement on the same
+overdamped curve. It failed for the substituted scale and passed on
+the original.
+
+[observed] The [repeat sample](oracle/kmutate-3214567e.tsv) rejected
+all eight substitutions under the same seed. The sample ran the K
+consumer tests without comparing the implementation text. A separate
+standalone check verified the generated files, reproduced the 2,467
+slot and number observations with the stock Rust library, and replayed
+them with 365 projections from the motion captures. All ten tests
+passed under native optimization, ASan and UBSan, Pilot and Node wasm32.
+The two published consumer examples covered seven of those tests.
+The other three checked the vectors and the private spring calculation.
+
+[observed] On 3214567e the [nine paired rounds](baseline.json) of
+drag_60hz agreed on both output words. Each sample measured 100,000
+seven-sample drags. The table gives medians. Relative times compare
+each run with the stock run in its round. The middle half spans the
+third through seventh values after sorting the nine paired changes.
+
+| Build | ns per drag | Peak RSS in bytes | Tracker bytes | Paired change | Middle half |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock Rust | 461.30 | 2,129,920 | 24 | — | — |
+| Duplicate stock control | 236.75 | 2,129,920 | 24 | −45.25% | −65.45% to −37.18% |
+| Integrated K | 518.06 | 1,998,848 | 392 | +13.50% | −30.74% to +35.65% |
+
+[inferred] The control varied more than the median difference between
+implementations. The shared machine measurements do not establish
+timing parity. The workload uses velocity tracking and gives no parser
+timing estimate.
+
+## Combined check on 3214567e
+
+[observed] A fresh `./check.sh` passed all twelve groups on
+`3214567e49a7c269f30b969994aa3e2fde1541a2`. Stock and integrated runs used
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and rustc 1.100.1 (20ddd0171 2026-11-25).
+The four generated library modules matched the benchmark build.
+The digest of the 78 joined sources was unchanged at
+`19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff`.
+
+| Check | Result |
+| --- | --- |
+| Native64 library Lean sites | 5,717 approved and 4,014 residual |
+| Wasm32 library Lean sites | 5,717 approved and 4,014 residual |
+| Wasm32 replay Lean sites | 7,220 approved and 5,601 residual |
+| Rust data | 89,453 records from 29 captures |
+| Joined tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 | 55 passed and 3 preconditions rejected as expected |
+| Separate contract imports on each of the same four modes | 10 passed with 2,832 comparisons |
+| Wasm32 wide products | 1,024 passed |
+| Permanent mutations | 29 clean controls, 656 rejected and no reused receipts |
+| Sample of new parser implementations | 8 of 8 rejected after adding tests for 4 misses |
+| Unmodified tests in both stock and integrated builds | 273 motion and 13 web-motion passed in each |
+| Generated grammar comparisons | 21,000,000 |
+| Adapter observations | 42,542 public records and 299 other observations |
+| Rejected adapter omissions | 37 modules and 410 individual bindings |
+| Rejected answer substitutions | 10 |
+
+The first two runs of `npm run check` timed out during reference
+validation at the repository's 60-second limit. All four components
+passed individually. The unchanged command then passed in 38.72 seconds
+with all 22 budget tests, issue validation and 2,305 references across
+337 LLP documents. The [gate output](oracle/repo-check-3214567e.log)
+includes both timeouts.
+
+I ran `./check.sh layout` before the combined check wrote its reports.
+The [pin assertion](oracle/parser-layout-preflight.log) rejected the previous
+335a4d45 evidence. The same command passed once all twelve reports
+were regenerated on 3214567e.
+
+## Joined build without a Rust workspace
+
+[observed] A clean checkout of aa4e82d684f rejected `./check.sh build`
+at the argument assertion in oracle/check.py. All twelve groups already
+had fixed ownership, complete coverage and no pending requests. No K
+source, test or vector changed in this follow-up.
+
+[observed] The [build trace](oracle/joined-build.log) records the failure
+and a 20.62 second run after applying 45883f8aca to that checkout. The
+working tree was clean before and after. The run used an empty compiler
+cache, a new output directory and no lane or Rust workspace variables.
+A command recorder allowed only Laser builds with Lean and rejected
+Cargo, rustc, rustup, rustdoc and Node. It recorded two Laser invocations.
+In separate negative controls, forcing the native compiler command to
+exit 42 stopped the build immediately. Forcing the wasm32 command to
+exit 42 also made the script fail.
+
+[observed] The [shared assembly code](oracle/library.py) reproduced the
+78 inputs, 34 imported record names and four module hashes from the
+combined check. The native archive and wasm32 module were produced in
+a temporary directory. Each release build reported Lean approval for
+5,789 of 9,903 sites. These numbers come from `laser build`. The combined
+check records the counts from `laser verify` separately.
+
+[observed] The full run on 3214567e before this change had no reused
+mutation results. For each of its 656 negative reports I checked the
+original command key, source digest, a single specified change from
+the corresponding unmodified control, the test count and complete
+per-test statuses. I replaced the scratch path with its filename in the
+[portable reports](oracle/refusals.json.gz). The [new keys](oracle/refusals.py)
+also cover the clean input and shared dependencies. Changing the input,
+tool identity, command, Rust pin or dependency list prevented reuse.
+An invalidated entry was rejected. The separate sampled mutation
+measurements remain historical results for their recorded compiler pins.
+
+[observed] The combined check passed all twelve groups. The 188 records passed
+sibling probes on both targets. The 58 sums still require the existing
+join. All 89,453 records matched, 55 joined tests and ten import tests
+passed in each of four modes, and the import tests included 2,832
+comparisons. All 29 clean controls ran again and the 656 saved
+negative reports matched. No K file or vector changed, so the checker
+launched no new mutation runs. Stock and integrated builds each passed
+273 motion and 13 web-motion tests. The adapter passed 21 million
+generated comparisons. The check rejected omissions in 37 modules,
+410 individual missing bindings and ten answer substitutions.

@@ -13,6 +13,28 @@
             }
             field(out,tag,first,None);
         }
+        fn nested(out:&mut String,tag:u32,values:&[u64],name:&str) {
+            let mut buf=[0;320];
+            let mut large;
+            let buf=if name.len()>44 {large=vec![0;64+6*name.len()];&mut large[..]}else{&mut buf[..]};
+            let n=tree_k::la_tree_state_nested(buf,tag,values,name.as_bytes()).unwrap();
+            assert!(n>0);
+            out.push_str(core::str::from_utf8(&buf[..n as usize]).unwrap());
+        }
+        fn string(out:&mut String,mut s:&str) {
+            let mut buf=[0;3074];
+            let mut first=true;
+            loop {
+                let end=s.floor_char_boundary(512);
+                let last=end==s.len();
+                let n=tree_k::la_tree_state_string(&mut buf,&s.as_bytes()[..end],first,last).unwrap();
+                assert!(n>0);
+                out.push_str(core::str::from_utf8(&buf[..n as usize]).unwrap());
+                if last {break}
+                s=&s[end..];
+                first=false;
+            }
+        }
         let pair=|k:NodeKey|(u64::from(k.index),k.generation);
         let mut cursor=[0u32;2];
         let mut bytes=[0u8;80];
@@ -35,20 +57,30 @@
                 4=>list(out,tag,n.unwrap().children.iter().copied().map(pair)),
                 5=>field(out,tag,true,Some((n.unwrap().epoch.0,0))),
                 6=>field(out,tag,true,Some((n.unwrap().style_epoch.0,0))),
-                7=>write!(out,"{:?}",n.unwrap().deps).unwrap(),
-                8=>write!(out,"{:?}",n.unwrap().keyword_children).unwrap(),
-                9=>write!(out,"{:?}",n.unwrap().refusal).unwrap(),
+                7=>{
+                    let d=&n.unwrap().deps;
+                    nested(out,7,&[d.percentage[0],d.percentage[1],d.calc[0],d.calc[1],
+                        d.available_block,d.viewport,d.clearance,d.nan_lengths],"")
+                }
+                8=>{
+                    let v=&n.unwrap().keyword_children;
+                    nested(out,8,&[v.items.into(),v.unread.into()],"")
+                }
+                9=>{
+                    let (kind,code,name)=refusal_parts(n.unwrap().refusal.as_deref());
+                    nested(out,kind,&[code],name)
+                }
                 10=>list(out,tag,n.unwrap().refusing_children.indices().map(|i|(i as u64,0))),
                 11=>{
                     let leaf=self.leaves.as_ref().and_then(|t|t.get(key));
                     let address=leaf.map(|s|(s.map_or(0,|r|alloc::rc::Rc::as_ptr(r).addr() as u64),0));
                     field(out,tag,true,address)
                 }
-                12=>write!(out,"{:?}",n.unwrap().text()).unwrap(),
+                12=>string(out,n.unwrap().text()),
                 13=>field(out,tag,true,n.unwrap().paragraph_limit.map(|v|(u64::from(v.get()),0))),
-                14=>write!(out,"{:?}",n.unwrap().style).unwrap(),
-                15=>write!(out,"{:?}",n.unwrap().text_style).unwrap(),
-                16=>list(out,tag,self.free.iter().map(|&i|(u64::from(i),0))),
+                14=>box_debug(out,&n.unwrap().style),
+                15=>text_debug(out,&n.unwrap().text_style),
+                16=>list(out,tag,self.free_keys().iter().map(|&i|(u64::from(i),0))),
                 _=>unreachable!()
             }
         }

@@ -1,21 +1,31 @@
-// Inputs are UTF-8 Rust str. C0, DEL and two-byte C1 are controls.
+// Rust str loans can end between UTF-8 bytes. Keep the current part as
+// empty, dot, dot-dot, ordinary, or an unfinished C2 control prefix.
 @export_abi
-pub fn del_path(name: Slice[u8]) -> bool:
+pub fn del_path_window(edit state: Slice[u32],name: Slice[u8],last: bool) -> bool:
   facets no_gc, fuel
-  var start: u32=0
+  if state.len!=1: return false
+  var part=state[0]
   for i in 0..<name.len:
     let ch=name[i]
     if ch<32 or ch==127 or ch==92 or ch==58: return false
-    if i>0 and name[i-1]==194 and ch>=128 and ch<160: return false
+    if part==4 and ch>=128 and ch<160: return false
     if ch==47:
-      if start==i: return false
-      if i-start==1 and name[start]==46: return false
-      if i-start==2 and name.eq_at(start,b".."): return false
-      start=i+1
-  if start==name.len: return false
-  if name.len-start==1 and name[start]==46: return false
-  if name.len-start==2 and name.eq_at(start,b".."): return false
-  return true
+      if part<3: return false
+      part=0
+    else:
+      if ch==46 and part<2:
+        part+=1
+      else:
+        part=3
+        if ch==194: part=4
+  state[0]=part
+  return not last or part==3
+
+@export_abi
+pub fn del_path(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,1]=fixed_new()
+  return del_path_window(edit state: state.as_mut_slice(),name:,last: true)
 
 @export_abi
 pub fn del_seek(edit position: Slice[u64],length: u64,mode: u32,distance: u64,negative: bool) -> bool:
@@ -250,3 +260,35 @@ pub fn del_asset_chunk(edit pos: Slice[u64],src: Slice[u8],edit dst: Slice[u8]) 
   let n=del_read_asset(edit position: local.as_mut_slice(),data: src,edit dst:)
   pos[0]+=as_u64(n)
   return n
+
+// When the receipt exceeds a single ABI loan, borrow one pair of byte
+// windows at a time. State holds lo, hi, requested row and byte offset.
+// 1 requests another loan, 2 found the row, 0 exhausted the search.
+@export_abi
+pub fn del_wide_lookup(edit state: Slice[u64],start: bool,count: u64,left,right: Slice[u8],more: bool) -> u32:
+  facets no_gc, fuel
+  if start:
+    state[0]=0
+    state[1]=count
+  else:
+    let n=left.len
+    var less=n<right.len
+    var equal=n==right.len
+    for i in 0..<n:
+      if i==right.len: break
+      if left[i]!=right[i]:
+        equal=false
+        less=left[i]<right[i]
+        break
+    if equal:
+      if not more: return 2
+      state[3]+=as_u64(n)
+      return 1
+    if less:
+      state[0]=state[2]+1
+    else:
+      state[1]=state[2]
+  if state[0]>=state[1]: return 0
+  state[2]=state[0]+(state[1]-state[0])/2
+  state[3]=0
+  return 1

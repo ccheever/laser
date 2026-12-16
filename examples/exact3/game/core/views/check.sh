@@ -21,9 +21,11 @@ for target in native64 wasm32; do
 done
 "$LASER" build views.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libviews.a > build.log
 "$LASER" build views.lsrk --lean --release --target=wasm32 -o views.wasm
+python3 "$VIEWS/oracle/owners.py"
 python3 "$VIEWS/oracle/toolchain.py" verify
 if [[ ${1:-check} == build ]]; then exit; fi
 export CARGO_PROFILE_RELEASE_LTO=false
+python3 "$VIEWS/oracle/lens_wasm.py" | tee lens-wasm.log
 python3 "$VIEWS/oracle/workspace.py"
 if [[ ${1:-check} == adapter ]]; then source "$VIEWS/oracle/adapter/test.sh"; exit; fi
 cd "$VIEWS"
@@ -32,6 +34,7 @@ if [[ ${1:-check} == record ]]; then echo "Recorded $TMPDIR/vectors"; exit; fi
 cmp vectors "$VIEWS/oracle/vectors"
 source "$VIEWS/oracle/parity.sh"
 source "$VIEWS/oracle/modules.sh"
+(source "$VIEWS/oracle/graph.sh" layer snapshot scene)
 source "$VIEWS/oracle/bytes.sh"
 if [[ ${1:-check} == replay ]]; then exit; fi
 (source "$VIEWS/oracle/adapter/test.sh")

@@ -1,0 +1,143 @@
+// Signed and Keeper fixtures in tests/edges.rs. The loader consumes
+// a real save from the pinned Rust binary, including the pending events.
+fn gc_history_signed_event(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], edit batch: GcEventsStore, edit data: Slice[u8], edit dir: Slice[u32], at: u64, raw: Slice[u8]) -> bool:
+	facets fuel
+	let value=gc_history_signed_arg(raw)
+	if value==GC_HISTORY_NONE: return false
+	var frame: FixedArray[u8, 21]=fixed_new()
+	if gc_sim_set_args(edit dst: frame.as_mut_slice(), now: at, same_type: true, encoded: raw)!=21: return false
+	var next=batch
+	let packed=gc_events_pack(edit store: next, edit data:, edit directory: dir, event: frame.as_slice(), slots: true)
+	if packed.status!=0: return false
+	let token=(as_u64(next.generation)<<32)|as_u64(packed.at)
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now: 0, at:, value:, paused: false, token:): return false
+	batch=next
+	return true
+
+fn gc_history_signs(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], edit batch: GcEventsStore, edit data: Slice[u8], edit dir: Slice[u32]) -> u32:
+	facets fuel
+	for i in 0..<queue.count:
+		let row=events.at(i)
+		let handle=GcHandle(slot: as_u32(row.payload&4294967295), generation: as_u32(row.payload>>32))
+		var event=GcInputEvent(at: GcTick(value: 0), player: GcPlayer(value: 0), kind: GcInputKind.Arguments, payload: handle)
+		if not gc_events_resolve(store: batch, data:, directory: dir, handle:, edit event:): return GD_NONE
+		if event.at.value!=row.tick or rows.at(i).value!=as_u64(data.read_u32_le(dir[handle.slot]+17)): return GD_NONE
+	var mask: u32=0
+	for i in 0..<4:
+		var folded=false
+		if not gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: as_u64(i), edit folded:): return GD_NONE
+		mask=mask*2+as_u32(args.current.value>>31)
+	if args.count!=0 or queue.count!=0 or args.setup.value!=1065353216: return GD_NONE
+	return mask
+
+fn gc_history_changes(bits, live, twin: u32, save: Slice[u8]) -> bool:
+	facets fuel
+	var args=gc_args_new(value: 1065353216, paused: false, limit: 3)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var queue=gc_pending_new(3)
+	var batch=gc_events_store()
+	var payloads: FixedArray[u8, 63]=fixed_new()
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	let data=payloads.as_mut_slice()
+	let dir=offsets.as_mut_slice()
+	if gc_history_signed_event(edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, at: 1, raw: b"\x07"): return false
+	if gc_history_signed_event(edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, at: 1, raw: b"extra"): return false
+	if args.count!=0 or queue.count!=0 or rows.len!=0 or batch.used!=0: return false
+	if gc_history_signed_arg(b"extra")!=GC_HISTORY_NONE or gc_history_signed_arg(b"x")!=GC_HISTORY_NONE: return false
+	var raw: FixedArray[u8, 4]=fixed_new()
+	for i in 0..<3:
+		var at: u64=1
+		var value=bits
+		if i==0:
+			at=3
+			value=3212836864
+		if i==1: value=2147483648
+		if gc_history_encode(tag: 4, bits: as_u64(value), edit dst: raw.as_mut_slice())!=4: return false
+		if not gc_history_signed_event(edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, at:, raw: raw.as_slice()): return false
+	if gc_history_signs(edit args:, edit rows:, edit queue:, edit events:, edit batch:, edit data:, edit dir:)!=live: return false
+	if not gc_events_release(edit store: batch): return false
+	var parts: FixedArray[u32, 64]=fixed_new()
+	var nodes: FixedArray[u64, 512]=fixed_new()
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	let parsed=gc_saves_inspect(src: save, capsule: false, delivery: false, slots: true, edit rows: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if parsed.code!=0 or parsed.tick!=0 or save.read_u32_le(parsed.args)!=4: return false
+	let setup=gc_history_signed_arg(save.tail(parsed.args+4).take(4))
+	if setup==GC_HISTORY_NONE: return false
+	var other=gc_args_new(value: setup, paused: false, limit: 3)
+	var reload: Arena[GcQueuedArgs]=arena_new(0)
+	let section=save.tail(parsed.input+4)
+	let input=section.take(save.read_u32_le(parsed.input))
+	var reader=gc_events_start()
+	let layout=gc_events_parse_pending(src: input, version: parsed.version, slots: true, edit r: reader)
+	reader.pos=layout.queue
+	let n=gc_events_count(src: input, edit r: reader)
+	if n!=3: return false
+	for i in 0..<n:
+		let p=reader.pos
+		if not gc_events_event(src: input, edit r: reader, slots: true): return false
+		if input.read_u32_le(p+9)!=4: return false
+		let tail=input.tail(p+17)
+		if not gc_history_signed_event(edit args: other, edit rows: reload, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, at: input.read_u64_le(p), raw: tail.take(input.read_u32_le(p+13))): return false
+	if gc_history_signs(edit args: other, edit rows: reload, edit queue:, edit events:, edit batch:, edit data:, edit dir:)!=twin: return false
+	return gc_events_release(edit store: batch)
+
+fn gc_history_ledger(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], slot: GcHistoryResource, expected: u32) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if not gc_payload_read(edit cells:, edit bytes:, root: slot.root, edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().read_u32_le(0)==expected
+
+fn gc_history_ledger_write(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit slot: GcHistoryResource, value: u32) -> bool:
+	facets fuel
+	var root=slot.root
+	for i in 0..<4:
+		if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: i, value: as_u8((value>>(8*i))&255)): return false
+	slot.root=root
+	slot.revision+=1
+	slot.digest=0
+	return true
+
+fn gc_history_resource_case(a, b, forked, written, first, second, opened, again: u32) -> bool:
+	facets fuel
+	var pool=gc_payload_pool(12)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slot=gc_history_resource(47)
+	var capture=gc_history_resource(47)
+	var other=gc_history_resource(47)
+	var root=slot.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b"\x01\x00\x00\x00"): return false
+	slot.root=root
+	slot.digest=19
+	if not gc_history_resource_share(edit cells:, source: slot, edit dst: capture): return false
+	if not gc_history_resource_share(edit cells:, source: capture, edit dst: other): return false
+	if gc_history_resource_share(edit cells:, source: capture, edit dst: other): return false
+	if other.revision!=0 or other.digest!=19 or gc_payload_find(edit cells:, root: root).claims!=3: return false
+	if not gc_history_ledger_write(edit pool:, edit cells:, edit bytes:, edit slot:, value: a): return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot: other, expected: forked): return false
+	if not gc_history_ledger_write(edit pool:, edit cells:, edit bytes:, edit slot: other, value: b): return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot:, expected: written): return false
+	var held=gc_payload_empty(47)
+	let wrong=gc_history_resource(48)
+	if gc_history_resource_restore(edit cells:, saved: wrong, edit slot:, edit held:, revision: 6): return false
+	if slot.revision!=1 or slot.digest!=0 or held.generation!=0: return false
+	if not gc_history_resource_restore(edit cells:, saved: capture, edit slot:, edit held:, revision: 7): return false
+	if slot.revision!=7 or slot.digest!=19 or held.generation==0: return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot:, expected: first): return false
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: held): return false
+	if not gc_history_resource_restore(edit cells:, saved: capture, edit slot:, edit held:, revision: 8): return false
+	if slot.revision!=7 or slot.digest!=19 or held.generation!=0: return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot:, expected: second): return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot: other, expected: opened): return false
+	var last=gc_history_resource(47)
+	if not gc_history_resource_share(edit cells:, source: capture, edit dst: last): return false
+	if not gc_history_ledger(edit cells:, edit bytes:, slot: last, expected: again): return false
+	for i in 0..<4:
+		var old=slot.root
+		if i==1: old=other.root
+		if i==2: old=capture.root
+		if i==3: old=last.root
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: old): return false
+	return pool.used==0

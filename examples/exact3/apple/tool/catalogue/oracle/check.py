@@ -14,12 +14,28 @@ import tempfile
 root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
+import native_report
 from projections import selected
 import recipe_tests
 import store_tests
 import prune_tests
 import machine_tests
+import lifecycle_tests
 import io_tests
+import audit_tests
+import rule_tests
+import normalize_tests
+import record_tests
+import hourly_tests
+import tier_tests
+import configuration_tests
+import plan_tests
+import fresh_tests
+import audit_generated
+import location_tests
+import directive_tests
+import visit_tests
+import walk_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -42,11 +58,16 @@ def stage_store(folder):
 def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
-    parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()
-             if not x.startswith("../shared/")]
+    parts = [selected(Path(x).read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
+             if not x.startswith("../shared/") and x not in ("audit_plan.lsrk","fresh.lsrk")]
+    parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
+    parts.insert(0,(root/"shared/publication.lsrk").read_text())
+    parts.insert(0,(root/"shared/restore.lsrk").read_text())
+    parts.insert(0,selected((root/"shared/building.lsrk").read_text(),"at_building_new at_building_release"))
     parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
                             "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
     parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
+    parts.insert(1,selected((root/"catalogue_inputs/loader.lsrk").read_text(),"at_ci_part at_ci_path"))
     body="\n".join(parts)
     pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
     imports=sorted({k.strip() for group in re.findall(pattern,body,re.M) for k in group.split(',')})
@@ -112,6 +133,20 @@ def cases():
     result.extend(prune_tests.boundaries())
     result.extend(machine_tests.boundaries())
     result.extend(io_tests.boundaries())
+    result.extend(lifecycle_tests.stream())
+    result.extend(lifecycle_tests.policy())
+    result.extend(lifecycle_tests.messages())
+    result.extend(audit_tests.cases())
+    result.extend(rule_tests.cases())
+    result.extend(normalize_tests.cases())
+    result.extend(record_tests.cases())
+    result.extend(hourly_tests.cases())
+    result.extend(tier_tests.cases())
+    result.extend(configuration_tests.cases())
+    result.extend(location_tests.cases())
+    result.extend(directive_tests.cases())
+    result.extend(visit_tests.cases())
+    result.extend(walk_tests.cases())
     return "\n".join(result), len(result)
 
 
@@ -120,13 +155,9 @@ def native(folder, strict=True):
     shutil.copyfile(root / "types.lsrk", folder / "types.lsrk")
     stage_store(folder)
     (folder/"catalogue_test.lsrk").write_text(source()+"\n"+tests)
-    proc = subprocess.run([env["LASER"], "test", "catalogue_test.lsrk"], cwd=folder, env=env,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    native_report.run(folder, env, "catalogue_test.lsrk", n)
     if strict:
-        (folder/"native.log").write_text(proc.stdout)
-        print(proc.stdout[:700], flush=True)
-    if proc.returncode or f"{n}/{n} passed" not in proc.stdout or "3-arm parity" not in proc.stdout:
-        raise SystemExit(1)
+        print("catalogue_test.lsrk", n, "passed on all three arms", flush=True)
     return n
 
 
@@ -263,13 +294,38 @@ def trial(folder):
 
 
 def fingerprint(unit):
+    if unit in ("audit_plan.lsrk","fresh.lsrk"):
+        # The audit is a separate module because it imports arena readers.
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            folder=Path(tmp)
+            suite,name=(fresh_tests,"fresh_test.lsrk") if unit=="fresh.lsrk" else (plan_tests,"plan_test.lsrk")
+            n=suite.stage(folder)
+            staged=(folder/name).read_text()
+            body=Path(unit).read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
+            assert staged.count(body)==1
+            deps={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.lsrk") if p.name!=name}
+            return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                        providers=deps, **compiler_guard.identity(),
+                        tests_sha256=hashlib.sha256(staged.replace(body,"").encode()).hexdigest(),
+                        comparisons=n)
     tests, n = cases()
     blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
     assert len(blocks)==n+1
     calls = re.findall(r"^pub fn (at_\w+)\(",Path(unit).read_text(),re.M)
     bodies = [b for b in blocks if any(c+"(" in b for c in calls)]
     assert bodies,unit
+    deps = ["../types.lsrk", "../shared/store_rows.lsrk", "../shared/publication.lsrk",
+            "../shared/restore.lsrk", "../shared/building.lsrk", "../shared/lock.lsrk",
+            "../catalogue_inputs/recipe.lsrk"]
+    deps.extend(p for p in Path("order").read_text().splitlines() if p.startswith("../vendor/"))
+    if unit=="configuration.lsrk": deps.extend(["hourly.lsrk","dependency_path.lsrk"])
+    if unit=="tier.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
+    if unit=="audit_walk.lsrk": deps.extend(["audit_visit.lsrk","../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
+    if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
+    if unit=="audit_location.lsrk": deps.append("dependency_path.lsrk")
+    inputs = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in deps}
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                providers=inputs, **compiler_guard.identity(),
                 tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
                 comparisons=len(bodies))
 
@@ -289,8 +345,8 @@ def mutations():
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
-        check = "check.py once"
-        if unit in ("machine.lsrk","store_io.lsrk"):
+        check = "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
+        if unit in ("configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -311,7 +367,7 @@ def mutations():
         if actual != allowed:
             raise RuntimeError((actual-allowed,allowed-actual))
         results[unit] = dict(seeded=len(rows), refused=len(rows)-sum(actual.values()),
-                             equivalent=sum(actual.values()),**identity,**compiler_guard.identity())
+                             equivalent=sum(actual.values()),**identity)
     ledger.write_text(json.dumps(results,indent=2)+"\n")
     return results
 
@@ -321,11 +377,26 @@ def main():
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             trial(Path(tmp))
         return
-    if sys.argv[1:] not in ([], ["build"], ["harvest"]):
-        raise SystemExit("usage: ./check.sh [build|harvest]")
+    if sys.argv[1:] not in ([], ["build"], ["harvest"], ["generated"]):
+        raise SystemExit("usage: ./check.sh [build|harvest|generated]")
     pin = compiler_guard.identity()
-    if sys.argv[1:]!=["build"]:
+    if sys.argv[1:] not in (["build"], ["generated"]):
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
+        audit_ref=work/"plan-reference"
+        audit_ref.mkdir(exist_ok=True)
+        assert fresh_tests.harvest(audit_ref,tree)==fresh_tests.vectors.read_text()
+        assert plan_tests.harvest(audit_ref,tree)==plan_tests.vectors.read_text()
+        assert walk_tests.harvest(work) == walk_tests.vectors.read_text()
+        assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
+        assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
+        assert location_tests.harvest(work) == location_tests.vectors.read_text()
+        assert configuration_tests.harvest(work) == configuration_tests.vectors.read_text()
+        assert tier_tests.harvest(work) == tier_tests.vectors.read_text()
+        assert hourly_tests.harvest(work) == hourly_tests.vectors.read_text()
+        assert record_tests.harvest(work) == record_tests.vectors.read_text()
+        assert normalize_tests.harvest(work) == normalize_tests.vectors.read_text()
+        assert rule_tests.harvest(work) == rule_tests.vectors.read_text()
+        assert audit_tests.harvest(work) == audit_tests.vectors.read_text()
         data, ref = rust(False)
         if sys.argv[1:]==["harvest"]:
             print(work/"at_catalogue_reference.jsonl")
@@ -335,7 +406,16 @@ def main():
     stage_store(work)
     (work/"catalogue.lsrk").write_text(source())
     lib = build("catalogue.lsrk", ["--static-lib", "libcatalogue.a","--emit-abi", "abi"])
+    if sys.argv[1:] != ["build"]:
+        comparisons = audit_generated.compare(work)
+        compiler_guard.verify(pin)
+        if sys.argv[1:] == ["generated"]:
+            record = dict(**pin, exact3_pin=env["EXACT3_PIN"], **comparisons)
+            (work/"generated.json").write_text(json.dumps(record,indent=2)+"\n")
+            return
     n = native(work)
+    fresh=fresh_tests.replay(work/"fresh",env,True)
+    plans=plan_tests.replay(work/"plan",env,True)
     tests, _ = cases()
     (work/"catalogue_wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     wasm = build("catalogue_wasm.lsrk", ["--target=wasm32","--wasm-ld-arg=-zstack-size=262144","-o","catalogue.wasm"])
@@ -345,16 +425,17 @@ def main():
         return
     actual, adapter = rust(True)
     assert actual == data, "linked result does not match Rust"
-    import store_overlay
+    import store_overlay, store_controls
+    controls = store_controls.probe(work,tree)
     store_tests_run = store_overlay.check()
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction machine cache resolution and file operations. No application build.",
-                   library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
+                   library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
-                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
-                   linked=len(actual.splitlines()), store_overlay=store_tests_run, kmutate=matrix, rung3=False)
+                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, fresh_native=fresh, fresh_wasm=fresh, audit_plans_native=plans, audit_plans_wasm=plans,
+                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

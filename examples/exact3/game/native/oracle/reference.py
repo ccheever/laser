@@ -215,3 +215,35 @@ def text_stress(src):
         +Path('oracle/adapter/script.rs').read_text()
         +Path('oracle/adapter/reload.rs').read_text().replace('fn json_', 'pub fn json_')+'}\n'
         +Path('oracle/text_stress.rs').read_text())
+
+def group_stress(src):
+    code=span((src/'held.rs').read_text(),'    let mut counts = BTreeMap::new();','    let join =')
+    body='struct Picture<\'a> {picture:Option<&\'a [u8]>}\nfn rust_colours(bytes:&[u8])->BTreeMap<[u8;4],u64>{let drawn=Picture{picture:Some(bytes)};\n'+code+'counts}\n'
+    return Path('oracle/group_stress.rs').read_text().replace('// ADAPTER',Path('oracle/adapter/groups.rs').read_text()+body)
+
+def keys_stress(src):
+    w=(src/'window.rs').read_text()
+    return Path('oracle/keys_stress.rs').read_text().replace('// METHODS',span(w,'    fn key(&mut self,','    fn world(&mut self,')+span(w,'    pub fn focus(', '    /// Asks the world to close'))
+
+def float_stress(src):
+    original=span((src/'lib.rs').read_text(),'        all.sort_by(f64::total_cmp);','        println!("{name}: 5%')
+    visible=span((src/'held.rs').read_text(),'        let on_screen = l.is_finite()', '        format!(')
+    return pointer(src).split('fn main(){')[0]+Path('oracle/float_stress.rs').read_text().replace('// QUANTILES',original).replace('// VISIBLE',visible)
+
+def actions_stress(src):
+    s=(src/'reload.rs').read_text()
+    source=span(s,'fn json_str(', 'fn json_bool(')+span(s,'fn parse_held_list(', '/// Runs the `O14`')
+    adapter=Path('oracle/adapter/actions.rs').read_text().replace('fn ', 'pub(super) fn ')
+    return Path('oracle/actions_stress.rs').read_text().replace('// SOURCE',source).replace('// ADAPTER',adapter)
+
+def admission_stress(src):
+    keys=(src.parents[1]/'render-core/src/keys.rs').read_text()
+    sha=(src.parents[2]/'gpu/manifest/src/hash.rs').read_text()
+    wharf=(src.parent/'examples/wharf-metal.rs').read_text()
+    code='mod exact_game_render_core {\nuse std::collections::BTreeMap;\n#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub struct ShaderKey(pub [u8;32]);\n'
+    code+=span(keys,'#[derive(Clone, Debug, PartialEq, Eq, PartialOrd','/// The pixel clear')
+    code+=span(keys,'const MAGIC:', 'impl Row {')
+    code+=span(keys,'#[derive(Clone, Debug, Default, PartialEq, Eq)]\npub struct ShaderKeys','    /// The key of `selection`')+'}\n}\n'
+    code+='mod exact_gpu_manifest {\n'+span(sha,'pub fn sha256(', '/// Versioned, little-endian')+'}\n'
+    code+=span(wharf,'fn admit_bundle(', '/// The Metal screen is Apple')
+    return code+Path('oracle/admission_stress.rs').read_text()

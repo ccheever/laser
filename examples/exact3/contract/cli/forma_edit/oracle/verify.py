@@ -9,7 +9,7 @@ def wasm(source,tests,run):
     count,driver=wasm_driver(tests)
     (work/'wasm_tests.lsrk').write_text(source+'\n'+tests+driver)
     shutil.copy(here/'wasm.js',work)
-    run(1,[os.environ['LASER'],'build','wasm_tests.lsrk','--target=wasm32','--lean','--release','--wasm-export','laser_cli_fe_wasm','--wasm-ld-arg','-zstack-size=1048576','-o','tests.wasm'])
+    run(1,[os.environ['LASER'],'build','wasm_tests.lsrk','--target=wasm32','--lean','--release','--wasm-export','laser_cli_fe_wasm','-o','tests.wasm'])
     run(2,['node','wasm.js'])
     return count
 def mutations(source,tests,run):
@@ -30,11 +30,11 @@ def mutations(source,tests,run):
         ('overlap','x==0 or y==0 or x==y','x==0 or y==0 or x!=y'),
         ('range','s[close]!=41','s[close]!=42'),
         ('param','if section==2 and indent==members','if section==3 and indent==members'),
-        ('word','s[0]!=95','s[0]!=96'),
+        ('word','not cli_param_word(s.tail(name+5)','false and not cli_param_word(s.tail(name+5)'),
         ('split','b"unset-state"): tag=2','b"unset-state"): tag=1'),
         ('state','if not setting: return -8','if setting: return -8'),
-        ('order','if stale:', 'if not stale:'),
-        ('compare','if p<split: left=p/9','if p>=split: left=p/9'),
+        ('order','if result.status==6: return -4', 'if result.status!=6: return -4'),
+        ('compare','x: left): return -1','x: right): return -1'),
         ('row','if have.len==0: return 4','if have.len==0: return 5'),
         ('diff','s: fresh, sign: 43','s: fresh, sign: 45'),
         ('file_map','ids[mid]=p','ids[mid]=ids.at(mid)'),
@@ -42,10 +42,16 @@ def mutations(source,tests,run):
         ('selection','if matches.len==1:', 'if matches.len==0:'),
         ('comments','if header==0: return 0','if header==0: return 1'),
     ]
+    # Use the same production set as the sampled sweep, captured before
+    # the background process can refresh the ledger.
+    changed=os.environ.get('FE_MUTATION_FILES')
+    if changed is not None:
+        selected=[Path(n).read_text() for n in changed.split()]
+        faults=[f for f in faults if any(f[1] in body for body in selected)]
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))
         path=work/('fault_'+label+'.lsrk')
-        section={'plan':'plan','m2':'param','m11':'state','m12':'state','m13':'state','quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param',
+        section={'plan':'plan','m2':'param','m11':'state','m12':'state','m13':'state','quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param','word':'param',
                  'split':'split','state':'state','order':'row','compare':'history','row':'row',
                  'comments':'comments','selection':'selection','file_map':'request','pair':'request'}.get(label,'small')
         cases=[item for item in tests.split('pub fn test_cli_fe_') if item.startswith(section+'_')]

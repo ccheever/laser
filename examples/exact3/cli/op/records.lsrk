@@ -46,3 +46,20 @@ fn op_visits(b: Slice[u8], t: Slice[u32], edit order: Slice[u32]) -> u32:
 fn op_exit(rank: u32) -> i32:
 	if rank>4: return -1
 	return as_i32(rank)
+
+// Ordered borrowed rows at the Request boundary. A tag of zero means
+// declared but absent. Strings and paths are byte ranges, never pointers.
+pub record OpBinding:
+	lo: u32
+	hi: u32
+	tag: u32
+	start: u32
+	end: u32
+	number: i64
+
+pub record OpSelection:
+	index: u32
+	tag: u32
+	number: i64
+	size: u32
+	error: u32

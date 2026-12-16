@@ -1,0 +1,68 @@
+from "types.lsrk" import AtDeviceWrapper
+from "render.lsrk" import base_toml_render
+from "text.lsrk" import base_validate
+
+// The four selectors come directly from at_catalogue_arguments:
+// limit, package, target, target-dir. Paths and strings are job handles.
+pub record AtArchiveCommand:
+	recipe: u32
+	wrapper: AtDeviceWrapper
+	key: u32
+	position: u32
+	directory: u32
+	launcher: u32
+
+// Launcher 0 is the directory error, 1 plain Cargo and 2 xcrun.
+pub fn at_archive_command_new(recipe, key: u32, wrapper: AtDeviceWrapper, selectors: Slice[u32], target: Slice[u8], mac: bool) -> AtArchiveCommand:
+	requires selectors.len>=4
+	var launcher: u32=1
+	if selectors[3]==4294967295: launcher=0
+	else if mac and selectors[2]!=4294967295 and target.len>=13 and target.eq_at(target.len-13,b"-apple-darwin"): launcher=2
+	return AtArchiveCommand(recipe:, wrapper:, key:, position: selectors[0], directory: selectors[3], launcher:)
+
+pub fn at_archive_command_find(commands: Arena[AtArchiveCommand], recipe: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<commands.len:
+		if commands.at(i).recipe==recipe: return i
+	return 4294967295
+
+pub fn at_archive_command_add(edit commands: Arena[AtArchiveCommand], command: AtArchiveCommand) -> bool:
+	facets fuel
+	if command.launcher==0 or command.launcher>2: return false
+	return commands.push(command)
+
+// Directory formatting uses a literal slash even after a trailing slash.
+@export_abi
+pub fn at_archive_build_directory(directory, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let middle=b"/inputs-"
+	let n=as_i64(directory.len)+as_i64(middle.len)+as_i64(key.len)
+	if n>as_i64(dst.len): return -n
+	for i in 0..<directory.len: dst[i]=directory[i]
+	for i in 0..<middle.len: dst[directory.len+i]=middle[i]
+	let start=directory.len+middle.len
+	for i in 0..<key.len: dst[start+i]=key[i]
+	return n
+
+fn at_archive_assignment(prefix, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var event: FixedArray[u32, 16]=fixed_new()
+	event[0]=14
+	event[7]=value.len
+	var offset=prefix.len
+	if offset>dst.len: offset=dst.len
+	let size=base_toml_render(events: event.as_slice(), text: value, node: 0, document: false, edit dst: dst.tail_mut(offset))
+	let n=as_i64(prefix.len)+size
+	if n>as_i64(dst.len): return -n
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	return n
+
+// Insert "--config" and the build assignment at position, then
+// "--config" and the wrapper assignment. Discard output on retry.
+// A non-UTF-8 wrapper is refused after the first insertion.
+@export_abi
+pub fn at_archive_config(wrapper: bool, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s: value)!=as_u64(value.len): return 0
+	if wrapper: return at_archive_assignment(prefix: b"build.rustc-wrapper=", value:, edit dst:)
+	return at_archive_assignment(prefix: b"build.build-dir=", value:, edit dst:)

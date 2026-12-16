@@ -7,14 +7,86 @@ schedule.lsrk	24	1	==	!=	refused	4	if jobs==1: group=0
 schedule.lsrk	40	1	j>0	false	refused	2	while j>0:
 schedule.lsrk	69	1	item==0	false	refused	2	if item==0:
 schedule.lsrk	71	1	>=	>	refused	2	if group>=n: return 0
+recipe.lsrk	8	1	c.write	false	refused	1	if c.write:
+recipe.lsrk	8	1	c.write	true	refused	2	if c.write:
+recipe.lsrk	10	1	<	<=	refused	0	for i in 0..<s.len: dst[pos+i]=s[i]
+recipe.lsrk	10	2	+	-	refused	1	for i in 0..<s.len: dst[pos+i]=s[i]
+recipe.lsrk	15	1	>	>=	refused	2	if s.len>dst.len: return -as_i64(s.len)
+recipe.lsrk	15	1	s.len>dst.len	true	refused	2	if s.len>dst.len: return -as_i64(s.len)
+recipe.lsrk	15	1	s.len>dst.len	false	refused	4	if s.len>dst.len: return -as_i64(s.len)
+recipe.lsrk	15	2	-	+	refused	0	if s.len>dst.len: return -as_i64(s.len)
+recipe.lsrk	16	1	<	<=	refused	0	for i in 0..<s.len: dst[i]=s[i]
+recipe.lsrk	20	1	==	!=	refused	2	return a.len==b.len and a.eq_at(0,b)
+recipe.lsrk	20	1	and	or	refused	2	return a.len==b.len and a.eq_at(0,b)
 recipe.lsrk	23	1	and	or	refused	2	return a.len>=b.len and a.eq_at(0,b)
-recipe.lsrk	33	1	index==0	true	refused	1	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+recipe.lsrk	23	1	>=	>	refused	3	return a.len>=b.len and a.eq_at(0,b)
+recipe.lsrk	33	1	index==0	false	refused	2	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+recipe.lsrk	33	1	index==0	true	refused	3	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+recipe.lsrk	33	1	==	!=	refused	2	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+recipe.lsrk	34	1	index==1	false	refused	2	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
 recipe.lsrk	34	1	==	!=	refused	2	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
-recipe.lsrk	35	1	index==2	false	refused	1	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
-archive.lsrk	9	1	"at_ci_prefix(a: s,b: b""rust-vectors"")"	true	refused	4	"if at_ci_prefix(a: s,b: b""rust-vectors""): bits=1"
-archive.lsrk	89	1	<	<=	SURVIVED	5	if i>=24 and i<31: level=2
-archive.lsrk	104	1	simulator	false	refused	5	if simulator: at_ci_add(edit c:,edit dst:,s: AT_CI_SIM)
-archive.lsrk	137	1	==	!=	refused	7	if index==next: return 1
+recipe.lsrk	34	1	index==1	true	refused	2	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
+recipe.lsrk	34	3	1	0	refused	2	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
+recipe.lsrk	35	1	index==2	false	refused	2	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+recipe.lsrk	35	1	index==2	true	refused	3	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+recipe.lsrk	35	1	==	!=	refused	2	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+recipe.lsrk	35	3	2	3	refused	2	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+recipe.lsrk	35	3	2	1	refused	2	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+recipe.lsrk	36	1	==	!=	refused	1	"if index==3: return at_ci_copy(b""set CARGO_BUILD_JOBS to a nonzero integer or default"", edit dst:)"
+recipe.lsrk	36	1	index==3	true	refused	5	"if index==3: return at_ci_copy(b""set CARGO_BUILD_JOBS to a nonzero integer or default"", edit dst:)"
+recipe.lsrk	36	1	index==3	false	refused	2	"if index==3: return at_ci_copy(b""set CARGO_BUILD_JOBS to a nonzero integer or default"", edit dst:)"
+recipe.lsrk	36	3	3	2	refused	2	"if index==3: return at_ci_copy(b""set CARGO_BUILD_JOBS to a nonzero integer or default"", edit dst:)"
+recipe.lsrk	41	1	simulator	false	refused	2	if simulator: return at_ci_copy(AT_CI_SIM, edit dst:)
+recipe.lsrk	41	1	simulator	true	refused	2	if simulator: return at_ci_copy(AT_CI_SIM, edit dst:)
+recipe.lsrk	46	1	"at_ci_equal(a: name,b: b""ICU4X_DATA_DIR"")"	true	refused	4	"if at_ci_equal(a: name,b: b""ICU4X_DATA_DIR""): return true"
+recipe.lsrk	46	1	"at_ci_equal(a: name,b: b""ICU4X_DATA_DIR"")"	false	refused	2	"if at_ci_equal(a: name,b: b""ICU4X_DATA_DIR""): return true"
+recipe.lsrk	46	1	true	false	refused	2	"if at_ci_equal(a: name,b: b""ICU4X_DATA_DIR""): return true"
+recipe.lsrk	47	1	true	false	refused	2	"if at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE""): return true"
+recipe.lsrk	47	1	"at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE"")"	true	refused	2	"if at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE""): return true"
+recipe.lsrk	47	1	"at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE"")"	false	refused	2	"if at_ci_equal(a: name,b: b""LIBC_BUILD_VERBOSE""): return true"
+recipe.lsrk	48	1	"at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP"")"	true	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
+recipe.lsrk	48	1	true	false	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
+recipe.lsrk	48	1	"at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP"")"	false	refused	2	"if at_ci_equal(a: name,b: b""RUSTC_BOOTSTRAP""): return true"
+archive.lsrk	8	1	>	>=	refused	5	if offset<32 or prior>63: return 4294967295
+archive.lsrk	17	1	"at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native"")"	false	refused	5	"if at_ci_equal(a: s,b: b""rust-native"") or at_ci_equal(a: s,b: b""rust-vectors-native""):"
+archive.lsrk	19	1	"at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography"")"	true	refused	5	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
+archive.lsrk	19	1	or	and	refused	4	"if at_ci_equal(a: s,b: b""rust-typography"") or at_ci_equal(a: s,b: b""rust-vectors-typography""):"
+archive.lsrk	21	1	images	true	refused	4	if images:
+archive.lsrk	60	1	ends.len==0	true	refused	5	if ends.len==0:
+archive.lsrk	63	1	false	true	refused	4	var c=AtCiCursor(n: 0,write: false)
+archive.lsrk	66	1	first	false	refused	3	"if first: at_ci_word(edit c:,edit dst:,s: b""--config"")"
+archive.lsrk	73	1	or	and	refused	4	"if i>0 or separate: at_ci_add(edit c:,edit dst:,s: b""','"")"
+archive.lsrk	77	1	last	true	refused	3	"if last: at_ci_add(edit c:,edit dst:,s: b""']"")"
+archive.lsrk	84	1	i<24	true	refused	6	if i<24:
+archive.lsrk	88	1	i<38	false	refused	5	if i<38: return (i-24)%7
+archive.lsrk	93	1	==	!=	refused	4	if i==44: return 3
+archive.lsrk	94	1	i<47	false	refused	4	if i<47: return i-45
+archive.lsrk	101	1	==	!=	refused	4	"if id==2: at_ci_add(edit c:,edit dst:,s: b""images"")"
+archive.lsrk	102	1	id==3	false	refused	5	"if id==3: at_ci_add(edit c:,edit dst:,s: b""inputs"")"
+archive.lsrk	103	1	id==4	true	refused	5	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
+archive.lsrk	103	1	id==4	false	refused	4	"if id==4: at_ci_add(edit c:,edit dst:,s: b""image-reports"")"
+archive.lsrk	104	1	id==5	false	refused	3	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
+archive.lsrk	104	1	id==5	true	refused	4	"if id==5: at_ci_add(edit c:,edit dst:,s: b""shown"")"
+archive.lsrk	105	1	id==6	false	refused	3	"if id==6: at_ci_add(edit c:,edit dst:,s: b""images-shown"")"
+archive.lsrk	109	1	not vectors and level==0	true	refused	5	if not vectors and level==0: return
+archive.lsrk	128	1	i>51	true	refused	4	if i>51: return 0
+archive.lsrk	128	1	>	>=	refused	4	if i>51: return 0
+archive.lsrk	130	1	>=	>	refused	5	let images=vectors and i%6>=3
+archive.lsrk	133	1	and	or	refused	5	if i>=24 and i<31: level=2
+archive.lsrk	134	1	i>=31 and i<38	true	refused	5	if i>=31 and i<38: level=3
+archive.lsrk	134	1	>=	>	refused	5	if i>=31 and i<38: level=3
+archive.lsrk	134	1	and	or	refused	5	if i>=31 and i<38: level=3
+archive.lsrk	135	1	i>=38 and i<43	false	refused	3	if i>=38 and i<43: level=1
+archive.lsrk	143	1	>=	>	refused	3	if i>=50:
+archive.lsrk	158	1	not simulator	true	refused	8	if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
+archive.lsrk	158	1	not simulator	false	refused	3	if not simulator: at_ci_word(edit c:,edit dst:,s: AT_CI_DEVICE)
+archive.lsrk	163	1	i!=50	true	refused	5	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
+archive.lsrk	163	1	i!=50	false	refused	4	"if i!=50: at_ci_add(edit c:,edit dst:,s: b""target/skelios/"")"
+archive.lsrk	164	1	i>=50	true	refused	3	if i>=50:
+archive.lsrk	194	1	!=	==	refused	4	if (bits&(1<<i))!=0:
+archive.lsrk	195	1	index==next	false	refused	5	if index==next: return 1
+archive.lsrk	196	1	index==next+1	false	refused	3	if index==next+1: return i+2
+archive.lsrk	205	1	id==4	false	refused	4	"if id==4: return at_ci_copy(b""exact_native"",edit dst:)"
 output.lsrk	21	1	>	>=	refused	6	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
 output.lsrk	21	1	not white or c.n>0	false	refused	5	if not white or c.n>0: at_ci_add(edit c:,edit dst:,s: s.tail(i).take(next-i))
 output.lsrk	42	1	==	!=	refused	6	if outcome==0: return at_catalogue_output(data: stdout,edit dst:)
@@ -35,18 +107,18 @@ scope.lsrk	18	1	>	>=	refused	3	if stop<pos or stop>paths.len: return 0
 scope.lsrk	47	1	or	and	refused	3	"if at_ci_equal(a: s,b: b""tests"") or at_ci_equal(a: s,b: b""benches"") or at_ci_equal(a: s,b: b""target""): return 0"
 scope.lsrk	56	1	!=	==	refused	3	if dev.len!=edges.len or root>=ends.len: return 0
 scope.lsrk	77	1	top<pending.len	true	refused	2	if top<pending.len:
-config.lsrk	25	1	"mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags="")"	false	refused	9	"if mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags=""): return 0"
-config.lsrk	33	1	==	!=	refused	5	if mode==2:
-config.lsrk	42	1	release	false	refused	5	if release:
-config.lsrk	51	1	!=	==	refused	5	"if at_ci_get(events:,text:,parent: build,key: b""build-dir"")!=0: return 5"
+cargo_config.lsrk	25	1	"mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags="")"	false	refused	7	"if mode==2 and not at_ci_prefix(a: data,b: b""build.rustflags=""): return 0"
+cargo_config.lsrk	33	1	==	!=	refused	7	if mode==2:
+cargo_config.lsrk	42	1	release	false	refused	7	if release:
+cargo_config.lsrk	51	1	!=	==	refused	8	"if at_ci_get(events:,text:,parent: build,key: b""build-dir"")!=0: return 5"
 stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64: return false
 stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
 stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
 stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
-watch.lsrk	11	1	and	or	refused	3	if s.len==1 and s[0]==46: return 2
-watch.lsrk	54	1	<	<=	refused	2	while lo<hi:
-watch.lsrk	59	1	==	!=	refused	2	if direction==1: return as_i64(mid)+1
-watch.lsrk	84	1	index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0)	false	refused	8	if index<count and not at_ci_ordered(path:,names: names.take(start),row: rows[index],expected: 0): return 0
+watch.lsrk	15	1	s.len==1 and s[0]==46	false	refused	3	if s.len==1 and s[0]==46: return 2
+watch.lsrk	42	1	u.len==v.len and u.eq_at(0,v)	false	refused	3	if u.len==v.len and u.eq_at(0,v): continue
+watch.lsrk	92	1	index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2)	true	refused	4	if index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2): return 0
+watch.lsrk	96	1	width==0	true	refused	6	if width==0: state=4294967295
 graph.lsrk	44	1	begin>0	true	refused	58	if begin>0: pos=ends[begin-1]
 graph.lsrk	71	1	prev!=deps.len	true	refused	199	if prev!=deps.len: return 0
 graph.lsrk	104	1	j>0	true	refused	175	if j>0: begin=deps[j-1].end
@@ -59,3 +131,27 @@ command.lsrk	8	1	launched and accepted	false	refused	2	if launched and accepted:
 command.lsrk	12	1	launched	false	refused	2	if launched: outcome=2
 command.lsrk	12	1	launched	true	refused	3	if launched: outcome=2
 command.lsrk	14	1	size>=0	false	refused	2	if size>=0: kind[0]=outcome+1
+batch.lsrk	16	1	length>raw.len-start	false	refused	8	if length>raw.len-start: return false
+batch.lsrk	24	1	==	!=	refused	11	if i==4294967295: return AtSpan(start: 4294967295,length: 0)
+batch.lsrk	24	1	i==4294967295	true	refused	12	if i==4294967295: return AtSpan(start: 4294967295,length: 0)
+batch.lsrk	43	1	<	<=	refused	3	for i in 0..<recipes.len:
+handoff.lsrk	27	1	rows.len!=1	false	refused	6	if rows.len!=1: return false
+handoff.lsrk	57	1	!=	==	refused	9	if rows.len!=1 or path==4294967295: return false
+handoff.lsrk	63	1	rows.len!=1	true	refused	7	if rows.len!=1: return false
+handoff.lsrk	66	1	not at_recipe_read_complete(edit read:,done:)	false	refused	0	if not at_recipe_read_complete(edit read:,done:): return false
+payload.lsrk	56	1	n.id==4294967295	false	refused	11	if n.id==4294967295: return false
+payload.lsrk	209	1	at_covered_matches(rows:,path:,present:,roots:,package: range)	false	refused	0	if at_covered_matches(rows:,path:,present:,roots:,package: range): n+=4294967296
+payload.lsrk	216	1	and	or	refused	9	if digest.len!=0 and (stat.len==0 or digest.len!=4): return -1
+payload.lsrk	271	1	not	(removed)	refused	9	if not at_cargo_target_append(edit rows: ts,target:,kinds: labels.len): return false
+execution.lsrk	21	1	>=	>	refused	21	if n>=cuts.len-first: return 3
+execution.lsrk	36	1	dir.name.length==0	true	refused	18	if dir.name.length==0: return 2
+execution.lsrk	56	1	task.request.flags>1	false	refused	13	if task.request.flags>1: return 0
+execution.lsrk	101	1	not at_outcome_ready(totals:,expected:)	false	refused	2	if not at_outcome_ready(totals:,expected:): return false
+host.lsrk	19	1	or	and	refused	6	if job.len!=1 or stream==0 or stream>3 or ends.len>4294967295-base: return false
+host.lsrk	19	1	>	>=	refused	6	if job.len!=1 or stream==0 or stream>3 or ends.len>4294967295-base: return false
+host.lsrk	24	1	or	and	refused	8	if stop<start or stop>paths.len: return false
+host.lsrk	24	1	stop<start or stop>paths.len	true	refused	5	if stop<start or stop>paths.len: return false
+storage.lsrk	167	1	path.start>bytes.len or path.length>bytes.len-path.start	false	SURVIVED	6	if path.start>bytes.len or path.length>bytes.len-path.start: return 0
+storage.lsrk	205	1	selected>=rows.len	true	refused	12	if selected>=rows.len: return 0
+storage.lsrk	219	1	i<split	true	refused	11	if i<split:
+storage.lsrk	259	1	dst.len!=1	true	refused	9	if dst.len!=1: return false

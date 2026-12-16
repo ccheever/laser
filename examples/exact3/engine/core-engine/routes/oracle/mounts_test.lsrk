@@ -1,0 +1,77 @@
+pub fn test_ce_routes_live_set() -> bool:
+	var a: FixedArray[u64,8]=fixed_new()
+	if ce_routes_mounts(edit slots: a.as_mut_slice().take_mut(0))!=0: return false
+	a[0]=9
+	a[1]=7
+	a[2]=9
+	a[3]=0
+	a[4]=4294967303
+	a[5]=7
+	a[6]=0
+	a[7]=3
+	let n=ce_routes_mounts(edit slots: a.as_mut_slice())
+	if n!=5 or a[0]!=0 or a[1]!=3 or a[2]!=7 or a[3]!=9 or a[4]!=4294967303: return false
+	return ce_routes_mounts(edit slots: a.as_mut_slice().take_mut(n))==n
+
+pub fn test_ce_routes_cached_path() -> bool:
+	var h: FixedArray[u64,8]=fixed_new()
+	var cache=CeCoverStore(count:0)
+	var loaded: FixedArray[u64,8]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	var path: FixedArray[u64,3]=fixed_new()
+	var delta: FixedArray[u64,2]=fixed_new()
+	var nodes: FixedArray[u64,3]=fixed_new()
+	for i in 0..<3:
+		let code=ce_routes_interval(fresh: true, start: 5, end: 9, edit cache:, edit held: h.as_mut_slice().take_mut(i), edit pair: p.as_mut_slice())
+		if (i<2 and code!=0) or (i==2 and code!=1): return false
+		let read=ce_routes_interval(fresh: false, start: 0, end: 0, edit cache:, edit held: h.as_mut_slice(), edit pair: p.as_mut_slice().take_mut(i))
+		if (i<2 and read!=2) or (i==2 and read!=1): return false
+	if p[0]!=5 or p[1]!=9 or h[0]!=5 or h[1]!=9: return false
+	if ce_routes_interval(fresh: false, start: 0, end: 0, edit cache:, edit held: h.as_mut_slice(), edit pair: p.as_mut_slice().take_mut(1))!=2: return false
+	nodes[0]=8
+	nodes[1]=1
+	nodes[2]=3
+	delta[0]=3
+	delta[1]=6
+	path[0]=11
+	path[1]=12
+	path[2]=1
+	if ce_routes_cover(path: path.as_slice(), moved: delta.as_slice(), nodes: nodes.as_slice().take(2), fresh: true, available: true, edit cache:, edit held: h.as_mut_slice(), edit loaded: loaded.as_mut_slice())!=3: return false
+	for i in 0..<9:
+		let code=ce_routes_cover(path: path.as_slice(), moved: delta.as_slice(), nodes: nodes.as_slice(), fresh: true, available: true, edit cache:, edit held: h.as_mut_slice().take_mut(i), edit loaded: loaded.as_mut_slice())
+		if i<8 and code!=3: return false
+		if i==8 and code!=1: return false
+	if h[0]!=5 or h[1]!=9 or h[2]!=2 or h[3]!=3 or h[4]!=6 or h[5]!=1 or h[6]!=3 or h[7]!=8: return false
+	for i in 0..<4:
+		let code=ce_routes_cover(path: path.as_slice().take(i), moved: delta.as_slice(), nodes: nodes.as_slice(), fresh: false, available: false, edit cache:, edit held: h.as_mut_slice(), edit loaded: loaded.as_mut_slice())
+		if (i==3 and code!=1) or (i!=3 and code!=0): return false
+	delta[0]=4
+	if ce_routes_cover(path: path.as_slice(), moved: delta.as_slice(), nodes: nodes.as_slice(), fresh: false, available: true, edit cache:, edit held: h.as_mut_slice(), edit loaded: loaded.as_mut_slice())!=2: return false
+	if ce_routes_cover(path: path.as_slice().take(0), moved: delta.as_slice(), nodes: nodes.as_slice(), fresh: true, available: false, edit cache:, edit held: h.as_mut_slice(), edit loaded: loaded.as_mut_slice())!=1: return false
+	if cache.count!=8 or loaded[7]!=8: return false
+	if ce_routes_cover(path:path.as_slice(),moved:delta.as_slice(),nodes:nodes.as_slice(),fresh:false,available:true,edit cache:,edit held:h.as_mut_slice().take_mut(7),edit loaded:loaded.as_mut_slice())!=3: return false
+	if ce_routes_cover(path:path.as_slice(),moved:delta.as_slice(),nodes:nodes.as_slice(),fresh:false,available:true,edit cache:,edit held:h.as_mut_slice(),edit loaded:loaded.as_mut_slice().take_mut(7))!=3: return false
+	cache.count=1
+	if ce_routes_cover(path:path.as_slice(),moved:delta.as_slice(),nodes:nodes.as_slice(),fresh:false,available:true,edit cache:,edit held:h.as_mut_slice(),edit loaded:loaded.as_mut_slice())!=3: return false
+	cache.count=8
+	delta[0]=3
+	ce_routes_invalidate(moved:false,edit cache:)
+	if ce_routes_cover(path:path.as_slice(),moved:delta.as_slice(),nodes:nodes.as_slice(),fresh:false,available:true,edit cache:,edit held:h.as_mut_slice(),edit loaded:loaded.as_mut_slice())!=2: return false
+	ce_routes_invalidate(moved:true,edit cache:)
+	if ce_routes_interval(fresh:false,start:0,end:0,edit cache:,edit held:h.as_mut_slice(),edit pair:p.as_mut_slice())!=0: return false
+	return h[3]==3
+
+pub fn test_ce_routes_fallback_path() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	a[0]=12
+	a[2]=13
+	a[3]=1
+	a[4]=14
+	a[5]=1
+	for i in 0..<7:
+		let target=ce_routes_target(node: 7, mounted: false, session: true, path: a.as_slice().take(i))
+		if i<4 and target!=7: return false
+		if i>=4 and target!=13: return false
+		if ce_routes_target(node: 7, mounted: true, session: true, path: a.as_slice().take(i))!=7: return false
+		if ce_routes_target(node: 7, mounted: false, session: false, path: a.as_slice().take(i))!=7: return false
+	return true

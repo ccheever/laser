@@ -1,0 +1,99 @@
+// Length-prefixed byte strings preserve non-Unicode OS paths. A path ID
+// is its length offset. The app directory is always the first string.
+fn cli_fe_blob_ok(data: Slice[u8], id: u32) -> bool:
+	return id<=data.len and data.len-id>=4 and cli_fe_read(s: data,i: id)<=data.len-id-4
+
+fn cli_fe_under(path,root: Slice[u8]) -> bool:
+	if root.len==0 or path.len<root.len: return false
+	if path.len>root.len and root[root.len-1]!=47 and path[root.len]!=47: return false
+	return cli_fe_same(a: path.take(root.len),b: root)
+
+fn cli_fe_writable(path: Slice[u8]) -> bool:
+	if path.len<=9 or not cli_fe_same(a: path.tail(path.len-9),b: b".contract"): return false
+	if path[path.len-10]==47 or cli_fe_same(a: path.take(6),b: b".exact"): return false
+	var start: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			if cli_fe_same(a: path.tail(start).take(i-start),b: b"node_modules"): return false
+			start=i+1
+	return base_validate(path)==as_u64(path.len)
+
+// input triples are path, origin (0 = App), named ancestor. Package
+// and owner quadruples are name, version, root and manifest IDs.
+@export_abi
+pub fn cli_fe_graph(data: Slice[u8], input,pkg,watch,own,failures: Slice[u32], changed: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if not cli_fe_blob_ok(data:,id: 0) or input.len%3!=0 or pkg.len%4!=0 or own.len%4!=0: return -2
+	let app=data.tail(4).take(cli_fe_read(s: data,i: 0))
+	if app.len==0: return -2
+	if dst.len<3 or dst.len-3<input.len/3: return -1
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var sources: Arena[CliSource]=arena_new(0)
+	var packages: Arena[CliPackage]=arena_new(0)
+	var consulted: Arena[u32]=arena_new(0)
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var owners: Arena[CliPackage]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	let start=cli_graph_begin(sources:,packages:,consulted:,errors:,owners:)
+	if not cli_fe_sources(data:,input:,edit units:,edit table:,edit sources:): return -2
+	if not cli_fe_packages(data:,pkg:,watch:,own:,failures:,start:,edit packages:,edit consulted:,edit errors:,edit owners:): return -2
+	var graph=CliSourceGraph(sources: 0,packages: 0,consulted: 0,errors: 0,owners: 0)
+	if not cli_graph_seal(start:,sources:,packages:,consulted:,errors:,owners:,edit lists:,edit graph:): return -3
+	let span=lists.at(graph.sources)
+	let roots=lists.at(graph.packages)
+	let bad=lists.at(graph.errors)
+	dst[0]=bad.end-bad.start
+	dst[1]=cli_graph_find(sources:,span:,path: changed)
+	if dst[1]!=cli_source_find(units:,table:,path: changed): return -2
+	return cli_fe_approved(data:,app:,input:,sources:,packages:,span:,roots:,edit dst:)
+
+fn cli_fe_sources(data: Slice[u8],input: Slice[u32],edit units: Arena[CliSourceUnit],edit table: CliSourceTable,edit sources: Arena[CliSource]) -> bool:
+	facets fuel
+	for i in 0..<input.len/3:
+		let p=input[3*i]
+		if not cli_fe_blob_ok(data:,id: p) or input[3*i+1]==CLI_FE_NONE: return false
+		if not cli_source_append(edit units:,edit table:,unit: CliSourceUnit(path: p,origin: input[3*i+1],home: 0,digest: i,text: i)): return false
+		let unit=cli_source_unit(units:,table:,id: i)
+		if not sources.push(CliSource(path: unit.path,origin: unit.origin)): return false
+	return true
+
+fn cli_fe_packages(data: Slice[u8],pkg,watch,own,failures: Slice[u32],start: CliGraphStart,edit packages: Arena[CliPackage],edit consulted: Arena[u32],edit errors: Arena[CliCompileError],edit owners: Arena[CliPackage]) -> bool:
+	facets fuel
+	for j in 0..<pkg.len/4:
+		let i=j*4
+		if not cli_fe_blob_ok(data:,id: pkg[i+2]): return false
+		if not packages.push(CliPackage(name: pkg[i],version: pkg[i+1],root: pkg[i+2],manifest: pkg[i+3])): return false
+	for j in 0..<own.len/4:
+		let i=j*4
+		if own[i+2]==CLI_FE_NONE or own[i+3]==CLI_FE_NONE: return false
+		if not cli_graph_owner(edit owners:,start:,package: CliPackage(name: own[i],version: own[i+1],root: own[i+2],manifest: own[i+3])): return false
+	for i in 0..<watch.len:
+		if not consulted.push(watch[i]): return false
+	for i in 0..<failures.len:
+		if failures[i]==CLI_FE_NONE: return false
+		if not errors.push(cli_diagnostic(phase: 0,id: failures[i],message: i,span: i,file: CLI_FE_NONE,related: i)): return false
+	return true
+
+fn cli_fe_approved(data,app: Slice[u8],input: Slice[u32],sources: Arena[CliSource],packages: Arena[CliPackage],span,roots: CliRange,edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var cut=app.len
+	if app[cut-1]!=47: cut+=1
+	dst[2]=cut
+	var ids: Arena[u32]=arena_new(0)
+	for i in span.start..<span.end:
+		let src=sources.at(i)
+		if src.origin!=0 or input[3*i+2]!=0: continue
+		let path=data.tail(src.path+4).take(cli_fe_read(s: data,i: src.path))
+		if path.len<=cut or not cli_fe_under(path:,root: app): continue
+		if not cli_fe_writable(path.tail(cut)): continue
+		var excluded=false
+		for j in roots.start..<roots.end:
+			let p=packages.at(j).root
+			let root=data.tail(p+4).take(cli_fe_read(s: data,i: p))
+			if not cli_fe_under(path: app,root:) and cli_fe_under(path:,root:):
+				excluded=true
+				break
+		if not excluded and not cli_fe_file_index(s: data,p: src.path,edit ids:): return -3
+	for i in 0..<ids.len: dst[3+i]=ids.at(i)
+	return as_i64(ids.len)+3

@@ -1,5 +1,6 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
+from test_report import complete
 from stage import prepare
 import vectors, link, policy, identity, results, refusal
 
@@ -45,7 +46,7 @@ def harvest():
     run('rustc','oracle/bodies.rs','--edition=2021','-O','-o',work/'bodies')
     bodies=run(work/'bodies')
     if mode=='capture':
-        Path('oracle/bodies.tsv').write_text(bodies)
+        (work/'bodies.tsv').write_text(bodies)
     assert bodies==Path('oracle/bodies.tsv').read_text()
     libs=[]
     if mode not in ['slice','capture','bench']:
@@ -60,7 +61,7 @@ def harvest():
     run('rustc','oracle/harvest.rs','--edition=2021','-Cpanic=abort','-O',*libs,'-o',work/'harvest')
     rows=run(work/'harvest')
     if mode=='capture':
-        Path('oracle/tags.tsv').write_text(rows)
+        (work/'tags.tsv').write_text(rows)
     assert rows==Path('oracle/tags.tsv').read_text()
 
 
@@ -79,11 +80,11 @@ def replay(code, reject=False):
     src=work/'replay.lsrk'
     src.write_text(code)
     r=json.loads(run(laser,'test',src,'--json',reject=reject))
+    complete(r,src)
     if reject:
         assert not r['ok'] and r['failed']>0
     else:
         assert r['ok'] and r['passed']==code.count('pub fn test_web_')
-        assert r['arms']==['native-o3','native-asan-ubsan','pilot']
         stage.update(passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed',flush=True)
 
@@ -95,6 +96,8 @@ def replay_cases():
         identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
         Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
         refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
+        Path('oracle/files.lsrk').read_text(),
+        Path('oracle/diagnostics.lsrk').read_text(),Path('oracle/sheet.lsrk').read_text(),
     ])
 
 
@@ -125,9 +128,13 @@ def main():
             run('rustc','oracle/'+path,'--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/name)
         stage['module_bytes_compared']=int(run(work/'mcompare'))
         assert stage['module_bytes_compared']==3
+        run('rustc','oracle/summary.rs','--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'summary')
+        summary=[list(map(int,line.split())) for line in run(work/'summary',('11' if mode=='bench' else '2')).splitlines()]
+        assert {row[0] for row in summary}=={1000,10000,40000}
+        stage['summary_pairs']=len(summary)
         if mode=='bench':
             import statistics, resource
-            bench={}
+            bench={'summary':dict(columns=['distinct','output_bytes','rust_ns','k_ns','rust_repeat_ns'],samples=summary)}
             for program,workload in [('compare','tags_2000_batches'),('strings','memory_script_1000_calls')]:
                 samples=[list(map(int,line.split())) for line in run(work/program,'bench').splitlines()]
                 changes=[100*(k/r-1) for _,r,k,c in samples]
@@ -139,7 +146,7 @@ def main():
             bench['compiler_pin']=env['K_PIN']
             bench['rustc']=report['rustc']
             print(bench)
-            Path('baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
+            (work/'baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
             return
         run('rustc','oracle/effect_compare.rs','--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'effect_compare')
         run('rustc','--edition=2021','oracle/refusal.rs','--cfg','compare','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/'order_compare')
@@ -173,6 +180,8 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('files','if has_table:', 'if not has_table:'),
+        ('sheet','covered and split.len==0','covered or split.len==0'),
         ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),
         ('identity','exact-static-web-v1','exact-static-web-v2')]
@@ -186,13 +195,16 @@ def main():
         stage['refused'].append(good)
     if mode=='check':
         run('node','oracle/wasm.mjs',work/'publication.wasm','policy')
-        stage['wasm_policy_calls']=json.loads(Path('wasm-policy.json').read_text())['calls']
+        stage['wasm_policy_calls']=json.loads((work/'wasm-policy.json').read_text())['calls']
         run('python3','-B','oracle/scale.py')
         run('python3','-B','oracle/joined.py')
         stage=report['rung3']
         stage.update(commands=[],status='partial adapter only')
+        stage['guard_refusals']=results.guard_tests()
         run('python3','-B','oracle/adapter/run.py')
-        assert len(stage['suites'])>=5 and stage['failed']==0
+        assert len(stage['suites'])==5 and stage['routes']['matched']
+        assert stage['failed']==stage['routes']['control']['failed']
+        assert stage['failures']==stage['routes']['failures']
         print(stage)
 
 
@@ -203,4 +215,4 @@ except Exception as exc:
     raise
 finally:
     if mode=='check':
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

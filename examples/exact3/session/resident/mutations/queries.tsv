@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queries.lsrk	9	1	false	true	refused	5	let n=as_u32(base_digits(bits: ticket, is_signed: false, edit dst: digits.as_mut_slice()))
+queries.lsrk	10	1	outstanding	false	refused	4	if outstanding:
+queries.lsrk	10	1	outstanding	true	refused	3	if outstanding:
+queries.lsrk	11	1	false	true	refused	4	return ses_resident_sentence(first: b"request ", digits: digits.as_slice().take(n), last: b" outstanding", met: false, edit dst:)
+queries.lsrk	12	1	held	false	refused	4	if held:
+queries.lsrk	12	1	held	true	refused	4	if held:
+queries.lsrk	13	1	true	false	refused	2	return ses_resident_sentence(first: b"request ", digits: digits.as_slice().take(n), last: b" settled", met: true, edit dst:)
+queries.lsrk	14	1	false	true	refused	4	return ses_resident_sentence(first: b"no request ", digits: digits.as_slice().take(n), last: b" was released", met: false, edit dst:)
+queries.lsrk	17	2	+	-	refused	4	let n=as_u64(first.len)+as_u64(digits.len)+as_u64(last.len)
+queries.lsrk	17	2	+	-	refused	3	let n=as_u64(first.len)+as_u64(digits.len)+as_u64(last.len)
+queries.lsrk	18	1	>	>=	refused	3	if n>as_u64(dst.len): return 4294967296+n
+queries.lsrk	18	1	n>as_u64(dst.len)	false	refused	5	if n>as_u64(dst.len): return 4294967296+n
+queries.lsrk	18	1	n>as_u64(dst.len)	true	refused	3	if n>as_u64(dst.len): return 4294967296+n
+queries.lsrk	18	2	+	-	refused	4	if n>as_u64(dst.len): return 4294967296+n
+queries.lsrk	19	1	<	<=	refused	1	for i in 0..<first.len:
+queries.lsrk	21	1	<	<=	refused	1	for i in 0..<digits.len:
+queries.lsrk	22	2	+	-	refused	4	dst[first.len+i]=digits[i]
+queries.lsrk	23	2	+	-	refused	3	let at=first.len+digits.len
+queries.lsrk	24	1	<	<=	refused	1	for i in 0..<last.len:
+queries.lsrk	25	2	+	-	refused	4	dst[at+i]=last[i]
+queries.lsrk	26	1	met	true	refused	5	if met: return n
+queries.lsrk	26	1	met	false	refused	4	if met: return n
+queries.lsrk	27	2	+	-	refused	3	return 21474836480+n
+queries.lsrk	33	1	!=	==	refused	3	if base_validate(target)!=as_u64(target.len): return 4294967297
+queries.lsrk	33	1	base_validate(target)!=as_u64(target.len)	true	refused	5	if base_validate(target)!=as_u64(target.len): return 4294967297
+queries.lsrk	33	1	base_validate(target)!=as_u64(target.len)	false	refused	4	if base_validate(target)!=as_u64(target.len): return 4294967297
+queries.lsrk	35	1	target.len>=5 and target.eq_at(0,b"node ")	true	refused	3	if target.len>=5 and target.eq_at(0,b"node "): start=5
+queries.lsrk	35	1	and	or	refused	4	if target.len>=5 and target.eq_at(0,b"node "): start=5
+queries.lsrk	35	1	>=	>	SURVIVED	5	if target.len>=5 and target.eq_at(0,b"node "): start=5
+queries.lsrk	35	1	target.len>=5 and target.eq_at(0,b"node ")	false	refused	4	if target.len>=5 and target.eq_at(0,b"node "): start=5
+queries.lsrk	35	3	5	6	SURVIVED	3	if target.len>=5 and target.eq_at(0,b"node "): start=5
+queries.lsrk	37	1	base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0	true	refused	3	if base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0: return 4294967296
+queries.lsrk	37	1	base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0	false	refused	4	if base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0: return 4294967296
+queries.lsrk	37	1	false	true	refused	5	if base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0: return 4294967296
+queries.lsrk	37	1	!=	==	refused	4	if base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0: return 4294967296
+queries.lsrk	38	1	node[0]>4294967295	true	refused	5	if node[0]>4294967295: return 4294967296
+queries.lsrk	38	1	node[0]>4294967295	false	refused	4	if node[0]>4294967295: return 4294967296
+queries.lsrk	38	1	>	>=	refused	4	if node[0]>4294967295: return 4294967296
+queries.lsrk	44	1	and	or	refused	3	return property.len==7 and property.eq_at(0,b"row_gap")
+queries.lsrk	44	1	==	!=	refused	5	return property.len==7 and property.eq_at(0,b"row_gap")

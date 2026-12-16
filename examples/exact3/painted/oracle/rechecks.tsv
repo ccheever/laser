@@ -1,0 +1,6 @@
+file	line	was	became	test_or_equivalence
+scene.lsrk	54	pa!=pb	false	test_painted_parent_precedes_rank
+scene.lsrk	69	<	<=	equivalent
+scene.lsrk	130	<	<=	test_painted_ordered_zero_both_ways
+scene.lsrk	136	>	>=	test_painted_ordered_zero_both_ways
+projection.lsrk	221	pass==0	false	equivalent

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/build.rs,311,build,partial,2,build.lsrk tables.lsrk vocab.lsrk,Seven declarations match. Static schema and K scan. Rust renders Rust syntax
-contract/lower/src/dataset.rs,761,src,partial,2,dataset.lsrk bindings.lsrk motion.lsrk,Walk and ordered requests. External color and expression checks and plan writer
-contract/lower/src/editor_grammar.rs,310,src,partial,2,editor_grammar.lsrk tables.lsrk,Grammar writers and stage order. Rust provides parse type analyze and lower
-contract/lower/src/part_colors.rs,80,src,partial,2,part_colors.lsrk,Checked color spans and diagnostic selection. Values supplies style checks
-contract/lower/src/style_hosts.rs,155,src,partial,2,style_hosts.lsrk,Groups and formats warnings. Caller supplies ordered expanded rows and target descriptions
-contract/lower/src/vocab.rs,538,src,partial,2,vocab.lsrk tables.lsrk editor_grammar.lsrk,Live ordered names and schema vocabulary. Diagnostic hints and module tag are borrowed
+contract/lower/build.rs,311,build,partial,3,build.lsrk tables.lsrk vocab.lsrk,Seven declarations match. Pinned K schema image. Cargo rendering and file errors remain in Rust
+contract/lower/src/dataset.rs,761,src,partial,3,dataset.lsrk bindings.lsrk motion.lsrk,K syntax file visits and checked scalar types and stable sort and admitted binding batch. Rust supplies typed code and interning and numeric and color replies and final Plan attachment
+contract/lower/src/editor_grammar.rs,310,src,partial,3,editor_grammar.lsrk tables.lsrk,Grammar bytes and stage order. Entry retains parse type analysis and lower handles plus error display
+contract/lower/src/part_colors.rs,80,src,complete,3,part_colors.lsrk dataset.lsrk,K selects literal components and drives ClStyleCheck through first refusal. Values supplies TextColor validation
+contract/lower/src/style_hosts.rs,155,src,partial,3,style_hosts.lsrk dataset.lsrk,K derives parents through cl_view_next and compares full spans and groups warnings. Caller projects class-expanded nodes and target descriptions
+contract/lower/src/vocab.rs,538,src,partial,3,vocab.lsrk tables.lsrk editor_grammar.lsrk,K owns names and schema queries and syntax and message batches for hints. Rust caches typed descriptors and supplies native and lint replies

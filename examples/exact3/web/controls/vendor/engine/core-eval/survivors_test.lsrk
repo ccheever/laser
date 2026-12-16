@@ -160,10 +160,10 @@ pub fn test_ce_lexical_edges() -> bool:
 
 pub fn test_ce_branch_edges() -> bool:
 	var f=ce_frame(n: 3, limit: 2, depth: 0)
-	var mem: FixedArray[u32, 17]=fixed_new()
+	var mem: FixedArray[u32, 19]=fixed_new()
 	var steps: FixedArray[u64, 6]=fixed_new()
 	steps[4]=0x0000002a00000000
-	f.cp=17
+	f.cp=19
 	mem[4]=2
 	f.next=1
 	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 0)!=9: return false
@@ -225,3 +225,302 @@ pub fn test_ce_codec_edges() -> bool:
 	if rtLen(a: t, h: h.as_slice())!=3 or rtAt(a: t, i: 1, h: h.as_slice())!=194 or rtAt(a: t, i: 2, h: h.as_slice())!=128: return false
 	let n=rtParse(src: b"17", edit h: h.as_mut_slice())
 	return n!=0 and rtU(a: n, h: h.as_slice())==17
+
+// ce_begin accepts a loan that leaves exactly two local words and refuses
+// one word less. A full stack check precedes the Collect pop.
+pub fn test_ce_callback_exact_words() -> bool:
+	var h: FixedArray[u8, 64]=fixed_new()
+	var mem: FixedArray[u32, 32]=fixed_new()
+	var w=ce_writer(64)
+	var f=ce_frame(n: 0, limit: 5, depth: 0)
+	f.cp=25
+	f.lp=8
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=0 or f.lp!=10: return false
+	f.lp=9
+	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=CE_WORDS or f.lp!=9: return false
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var g=ce_frame(n: 1, limit: 2, depth: 0)
+	g.op=37
+	if ce_callback(edit f: g, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=2: return false
+	return g.sp==0 and g.lp==2
+
+// A suspension needs exactly CE_CALLBACK_WORDS above the cursor.
+pub fn test_ce_callback_exact_frame() -> bool:
+	var h: FixedArray[u8, 64]=fixed_new()
+	h[0]=14
+	h[1]=1
+	h[5]=3
+	var fit: FixedArray[u32, 19]=fixed_new()
+	var short: FixedArray[u32, 18]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(64)
+	w.pos=8
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	f.op=48
+	f.sp=1
+	if ce_callback(edit f:, edit mem: short.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=CE_WORDS: return false
+	if f.sp!=1 or f.cp!=4: return false
+	if ce_callback(edit f:, edit mem: fit.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
+	return f.cp==19 and f.sp==0 and f.lp==4 and fit[4]==0 and fit[9]==0 and fit[13]==48
+
+// Value::same decides containers and heap strings by identity, which the
+// host passes as shared, and every other value by bits.
+pub fn test_ce_same_identity() -> bool:
+	let some=b"\x05\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	let rec=b"\x0d\x00\x00\x00\x00"
+	let list=b"\x0e\x00\x00\x00\x00"
+	let long=b"\x02\x0f\x00\x00\x00abcdefghijklmno"
+	let short=b"\x02\x0e\x00\x00\x00abcdefghijklmn"
+	let one=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	let two=b"\x00\x00\x00\x00\x00\x00\x00\x00\x40"
+	if ce_same(a: some, b: some, shared: false) or not ce_same(a: some, b: some, shared: true): return false
+	if ce_same(a: rec, b: rec, shared: false) or not ce_same(a: rec, b: rec, shared: true): return false
+	if ce_same(a: list, b: list, shared: false) or not ce_same(a: list, b: list, shared: true): return false
+	if ce_same(a: long, b: long, shared: false) or not ce_same(a: long, b: long, shared: true): return false
+	if not ce_same(a: short, b: short, shared: false) or not ce_same(a: one, b: one, shared: false): return false
+	return not ce_same(a: one, b: two, shared: true) and not ce_same(a: one, b: some, shared: true)
+
+// An empty copy succeeds at any position; a copy that exactly fills the
+// rest of the buffer succeeds and one byte more is CE_SPACE.
+pub fn test_ce_dup_bounds() -> bool:
+	var h: FixedArray[u8, 8]=fixed_new()
+	h[0]=7
+	h[1]=9
+	var w=ce_writer(8)
+	w.pos=8
+	if not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 1, z: 1) or w.pos!=8 or w.err!=0: return false
+	w.pos=6
+	if not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 0, z: 2) or w.pos!=8 or h[6]!=7 or h[7]!=9: return false
+	w.pos=7
+	if ce_dup(edit h: h.as_mut_slice(), edit w:, a: 0, z: 2) or w.err!=CE_SPACE or w.pos!=7: return false
+	w.err=0
+	return not ce_dup(edit h: h.as_mut_slice(), edit w:, a: 2, z: 1) and w.err==CE_SPACE
+
+// A resumed job with no steps left: limit 16 words, empty stack.
+fn ce_test_resume(edit state: Slice[u64], request: u64) -> bool:
+	for i in 0..<state.len: state[i]=0
+	state[0]=1
+	state[5]=16
+	state[6]=32
+	state[8]=8
+	state[16]=request
+	return true
+
+// Only the PathParameter reply (163) may be empty. A slot reply (162)
+// selects a number from the list by the instruction's operand.
+pub fn test_ce_drive_replies() -> bool:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 163): return false
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=1: return false
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 164): return false
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=20: return false
+	let list=b"\x0e\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf8\x3f"
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: list, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=20: return false
+	if state[3]!=1 or h[mem[0]]!=0 or h.read_u64_le(mem[0]+1)!=0x3ff8000000000000: return false
+	steps[1]=1
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: list, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=1: return false
+	steps[1]=0
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 162): return false
+	state[1]=1
+	state[7]=1
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"\x0e\x01\x00\x00\x00\x04", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())==1
+
+// A delegated route verb that needs its redirect resolved reports the
+// borrowed frame as still active (state[17]=1), not as spent.
+pub fn test_ce_drive_delegated_redirect() -> bool:
+	var plan: FixedArray[u8, 29]=fixed_new()
+	plan[25]=5
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 20]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	h[0]=2
+	h[1]=1
+	h[5]=47
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return false
+	let arity=ce_roster(8)
+	state[3]=as_u64(arity)
+	state[17]=1
+	state[18]=0x0000000700000821
+	state[19]=as_u64(arity)
+	let status=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	return status==167 and state[17]==1 and state[0]==1 and state[10]==7
+
+// The Debug name itself must fit, and state transfer honours each bound.
+pub fn test_ce_rebase_bounds() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(5)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 1, pc: 0, op: 0, detail: 0) or w.err!=CE_LONG: return false
+	var short: FixedArray[u64, 16]=fixed_new()
+	var src: FixedArray[u32, 8]=fixed_new()
+	var big: FixedArray[u32, 16]=fixed_new()
+	if ce_rebase(edit state: short.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	var state: FixedArray[u64, 21]=fixed_new()
+	if ce_rebase(edit state: state.as_mut_slice(), src: big.as_slice(), edit dst: src.as_mut_slice()): return false
+	for i in 0..<8: src[i]=i+10
+	state[0]=1
+	state[3]=2
+	state[5]=3
+	state[6]=4
+	state[20]=5
+	if ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	state[20]=4
+	if not ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	if big[0]!=10 or big[1]!=11 or big[4]!=12 or big[12]!=14 or big[15]!=17: return false
+	if state[5]!=5 or state[6]!=8: return false
+	// Full locals partition and callback words up to the end of the loan.
+	var full: FixedArray[u64, 17]=fixed_new()
+	full[0]=1
+	full[3]=2
+	full[5]=4
+	full[6]=8
+	var moved: FixedArray[u32, 16]=fixed_new()
+	if not ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: moved.as_mut_slice()): return false
+	if moved[4]!=12 or moved[5]!=13 or moved[8]!=14 or moved[11]!=17: return false
+	if full[5]!=6 or full[6]!=12: return false
+	full[5]=4
+	full[6]=8
+	full[3]=2
+	full[0]=1
+	var tight: FixedArray[u32, 8]=fixed_new()
+	return ce_rebase(edit state: full.as_mut_slice(), src: src.as_slice(), edit dst: tight.as_mut_slice()) and tight[4]==14 and full[6]==8
+
+// str Debug writes the six short escapes; no other scalar uses them.
+pub fn test_ce_debug_short_escapes() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_debug_string(s: b"\x00\t\n\r\"\\a", edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"\"\\0\\t\\n\\r\\\"\\\\a\""
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+// A request message stops when "Trap(" does not fit. Only a resource
+// question whose site carries a field index prints a nested context.
+pub fn test_ce_request_prefix_and_context() -> bool:
+	var e: FixedArray[u64, 12]=fixed_new()
+	e[4]=1
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(3)
+	if ce_request_message(e: e.as_slice(), name: b"d", text: b"", question: 0, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.err!=CE_LONG: return false
+	e[4]=2
+	e[8]=5
+	if ce_debug_context(e: e.as_slice(), request: true): return false
+	e[4]=3
+	if not ce_debug_context(e: e.as_slice(), request: true): return false
+	e[8]=4
+	return not ce_debug_context(e: e.as_slice(), request: true)
+
+// Link errors print Malformed with its closing brace; jumps have none.
+pub fn test_ce_link_error_text() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000100000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	let want=b"Malformed { pc: 7 }"
+	if w.pos!=want.len: return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	w=ce_writer(32)
+	if not ce_link_error(result: 0x0000000500000007, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.pos==18 and dst[17]==55
+
+fn ce_test_text(dst: Slice[u8], n: u32, want: Slice[u8]) -> bool:
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+// Demand::merge for every pair, printed by the pinned Rust crate.
+pub fn test_ce_merge_table() -> bool:
+	let want=b"0123411334232343333444444"
+	for a in 0..<5:
+		for b in 0..<5:
+			if ce_merge(a:, b:)!=as_u32(want[a*5+b])-48: return false
+	return true
+
+// Equality refuses a malformed value on either side.
+pub fn test_ce_equal_validates_both() -> bool:
+	let good=b"\x04"
+	let bad=b"\x02\x05\x00\x00\x00a"
+	return ce_equal(a: good, b: bad, bits: true)==CE_BAD and ce_equal(a: bad, b: good, bits: true)==CE_BAD and ce_equal(a: good, b: good, bits: true)==1
+
+// A finished job (state 2) cannot be resumed.
+pub fn test_ce_drive_finished() -> bool:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return false
+	state[0]=2
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())==CE_BAD
+
+// Every write of the Debug and request forms reports a short writer.
+pub fn test_ce_short_writers() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var w=ce_writer(20)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 15, pc: 1, op: 0, detail: 0) or w.err!=CE_LONG: return false
+	w=ce_writer(64)
+	if not ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 15, pc: 1, op: 0, detail: 0): return false
+	if not ce_test_text(dst: dst.as_slice(), n: w.pos, want: b"RangeCount { pc: 1, non_finite: false }"): return false
+	w=ce_writer(0)
+	if ce_debug_string(s: b"a", edit dst: dst.as_mut_slice(), edit w:) or w.err!=CE_LONG: return false
+	var e: FixedArray[u64, 12]=fixed_new()
+	e[0]=20
+	e[4]=3
+	e[7]=4
+	e[8]=5
+	w=ce_writer(15)
+	if ce_request_message(e: e.as_slice(), name: b"feed", text: b"", question: 1, edit dst: dst.as_mut_slice(), edit w:) or w.err!=CE_LONG: return false
+	w=ce_writer(128)
+	if not ce_request_message(e: e.as_slice(), name: b"feed", text: b"", question: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	return ce_test_text(dst: dst.as_slice(), n: w.pos, want: b"Trap(NoResult) in resource \"feed\" gate")
+
+// A binding nested under a question prints both closing parentheses.
+pub fn test_ce_nested_binding_debug() -> bool:
+	var e: FixedArray[u64, 16]=fixed_new()
+	e[0]=20
+	e[4]=1
+	e[7]=1
+	e[8]=5
+	e[12]=2
+	e[13]=7
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let n=ce_chain(e: e.as_slice(), names: b"d", text: b"", request: true, edit dst: dst.as_mut_slice())
+	return ce_test_text(dst: dst.as_slice(), n:, want: b"Trap(Question { site: Gate, cause: Reader { site: Binding(BindingsId(7)), cause: NoResult } }) in derive \"d\"")
+
+// Sites outside 1..4 and short tuples are refused; a constraint key ends
+// at the first ". " and only valid UTF-8 from tag 22 has one.
+pub fn test_ce_site_and_constraint() -> bool:
+	var err: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	if ce_at(edit err: err.as_mut_slice(), reader: 0, id: 3) or ce_at(edit err: err.as_mut_slice(), reader: 5, id: 3): return false
+	if ce_at(edit err: short.as_mut_slice(), reader: 1, id: 3) or err[4]!=0 or err[5]!=0: return false
+	if not ce_at(edit err: err.as_mut_slice(), reader: 4, id: 3) or err[4]!=4 or err[5]!=3: return false
+	if ce_constraint(code: 22, text: b"key. x")!=3 or ce_constraint(code: 22, text: b"key")!=3: return false
+	if ce_constraint(code: 22, text: b"a. b. c")!=1 or ce_constraint(code: 22, text: b". lead")!=0: return false
+	return ce_constraint(code: 21, text: b"key")==CE_BAD and ce_constraint(code: 22, text: b"\xff")==CE_BAD

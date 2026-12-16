@@ -13,13 +13,28 @@ ports have separate inventories.
 
 ## Current boundary
 
-All ten groups have landed. Of 46 Rust files, 28 production files are
-partial and 14 test files have been replayed at rung 2. Four test and
+All ten groups have directories. Payload stays with the lead, rotation
+is done and eight groups are open for handoff in [GROUPS.tsv](GROUPS.tsv).
+Each open group starts with the existing implementation and tests. At rung 2 the 88-line
+[origin stage](publish/coverage.csv) is complete, 27 production
+files are partial and 14 test files have been replayed. Four test and
 support files need a Windows host. No file is at rung 3. The Unix suite
 passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
-and [stock comparison](oracle/cli-diagnostics.json).
+and [current stock comparisons](evidence.json). The 25 missing calls
+keep the integration check red. The CLI failure set matches stock.
+An additional run missed the first part's cache publication in the
+[shared deadline test](oracle/deadline-failure.txt). Five isolated
+pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
+
+[SEAMS.tsv](SEAMS.tsv) ranks the Rust types and callbacks by the total
+size of their waiting files. These counts overlap. An adopted interface
+has a production caller. A published interface has passed its own tests
+and still awaits adoption. Neither state makes an entire file complete.
+[EXPORTS.md](EXPORTS.md) gives the stable K functions and loan rules.
+[LEAD-NOTES.md](LEAD-NOTES.md) lists imports and call sites by group.
+[NEEDS.md](NEEDS.md) identifies types that other crates own.
 
 The table below fixes the design and includes planned functions.
 The individual coverage rows give the implemented subset. K owns
@@ -99,22 +114,46 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
 | `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
-| `./oracle/sweep.sh` | Sample six faults per implementation file with kmutate and one worker |
+| `./oracle/sweep.sh walk` | Sample up to 40 faults on the named changed payload source with two workers |
+| `python3 -B oracle/review_sweeps.py` | Check the saved samples, K source hashes and explanations for surviving changes |
 | `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
+Run `python3 -B oracle/test_baseline.py` to check nested libtest
+failures and incomplete runs. The parent failure stays in the case
+count even when its captured child prints another test summary.
 Run `python3 -B oracle/preflight.py` to check that every mutation
 selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
+It checks the ranking against the pinned inventory and runs the
+[standalone interfaces](shared/published.tsv) on native and Wasm.
+Adopted interfaces run with the group that consumes them.
 It requires a fresh report for each successful check, compares the
 toolchain pins and records the hash of every group ledger. The
 [payload check](payload/README.md) also compares the exact diagnostic
 for every Unicode scalar with Target::parse.
 It checks the compiler and Lean checker digests between groups and
 after linking. A deployment during the run invalidates that result.
-From storage through publish the fault runner uses up to two workers,
-bounded by CARGO_BUILD_JOBS. Each edits its own copy of the input
-graph and compiles a fresh Wasm module. The reports keep seed order.
+The runner checks saved Wasm refusals against the assembled source,
+all reachable modules, vendor copies, test drivers, vectors, both pins
+and tool hashes. It verifies the ordered build and refusal commands
+and reports the reused count as `cached_mutations`. A cache miss runs
+the affected replay again. The runner processes at most 40 edits per
+batch using at most two workers, bounded by CARGO_BUILD_JOBS. Each
+edits its own copy and compiles a fresh Wasm module. Rotation includes
+freshly generated keys and runs its seven edits against the live cases.
+Set `XTC_REFRESH_SEEDS=1` for the coordinator's freeze run.
+
+For a changed payload source, `oracle/sweep.sh` uses the isolated
+fixed-vector Wasm check first. Only accepted edits need the joined
+replay. [The walker sample](oracle/sweep-inputs.json) pins this recipe,
+its vectors, both assemblies and the saved results. The root check
+verifies these digests without repeating the sample. The older
+samples in `oracle/sweep-pins.tsv` remain historical. Run
+`python3 -B oracle/cache_controls.py` to test stale input detection.
+Run `python3 -B oracle/bench_walk.py` after the standalone payload
+check to compare the live directory walk with Rust. Its optional
+argument is the previous standalone build directory.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
@@ -127,10 +166,33 @@ Run `./payload/check.sh`, `./storage/check.sh`, `./transport/check.sh`, `./signi
 `./rotation/check.sh` or `./publish/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
+The default `./check.sh` runs open groups in disposable copies. Where
+their results differ from the reports in the source tree, the lead
+saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
+The linked report names the exact file used. A missing report or
+mismatched hash fails review. Joined case reports also live under
+`oracle/rechecks/` so the lead never has to overwrite a group report.
 The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
+The integration gate runs stock and overlay suites separately. Each
+uses a scratch copy with a Git index for the packaging test. A private
+stock target directory prevents Cargo from reusing binaries with the
+wrong compile-time manifest path. The
+stock executable must emit no K binding log. Both runs must have the
+same test names, suite counts, results and failure names. A command
+failure with no complete test output fails that comparison. Stock
+failures stay visible in evidence.json. Missing K calls independently
+fail integration.
+
+The [payload answer check](oracle/impact.py) reads all public entries
+from the actual adapter. A temporary binding changes a genuine K
+refusal to success. First the live adapter must transmit the changed
+answer. Then a separate build for each entry calls K and discards its
+answer in favor of stock Rust. The guard must identify that entry.
+Other groups still have binding omission controls only.
+
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
@@ -141,21 +203,21 @@ payload, local and HTTP unit tests. The collector compares the test
 files with the pin, including the complete test module where a file
 also contains an adapted implementation. The separate case count
 must equal the number of original tests that passed.
-[Recorded call counts](archive/oracle/case-replay.json) cover all
+[Recorded call counts](oracle/rechecks/archive/case-replay.json) cover all
 39 archive and target cases, including 15 K calls from the Python
 retention suite.
-The [origin audit](origin/oracle/case-replay.json) covers both unit
+The [origin audit](oracle/rechecks/origin/case-replay.json) covers both unit
 tests and all eight recovery cases. See [origin](origin/README.md)
 for staging, rename and recovery, directory cleanup, signer and timestamp bounds, sequence and time ownership. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
-The [client audit](client/oracle/case-replay.json) covers the six HTTP
+The [client audit](oracle/rechecks/client/case-replay.json) covers the six HTTP
 and confined-read cases and two trust-path cases. See [client](client/README.md)
 for pending exchanges, cache rollback, clocks and saved trust metadata.
-The [catalog audit](catalog/oracle/case-replay.json) includes all eleven
+The [catalog audit](oracle/rechecks/catalog/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
 anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
 replays each of the seven rotation and crash cases through the same graph.
-The [publisher audit](publish/oracle/case-replay.json) includes the ledger
+The [publisher audit](oracle/rechecks/publish/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
 [publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
 
@@ -173,13 +235,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,454 | 547 |
-| storage/oracle | 2,946 | 1,274 |
-| transport/oracle | 3,583 | 1,317 |
+| oracle | 3,704 | 694 |
+| storage/oracle | 2,998 | 1,305 |
+| transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |
-| archive/oracle | 2,863 | 784 |
-| origin/oracle | 1,630 | 529 |
-| client/oracle | 1,384 | 348 |
-| catalog/oracle | 986 | 253 |
+| archive/oracle | 2,903 | 798 |
+| origin/oracle | 1,675 | 542 |
+| client/oracle | 1,474 | 388 |
+| catalog/oracle | 1,141 | 321 |
 | rotation/oracle | 297 | 0 |
-| publish/oracle | 2,047 | 583 |
+| publish/oracle | 3,098 | 953 |

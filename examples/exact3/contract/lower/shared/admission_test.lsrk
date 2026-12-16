@@ -1,0 +1,166 @@
+from "types.lsrk" import ClJob, ClTyping
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_resolve
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit
+from "records.lsrk" import PlanBytes, PlanCode, PlanText, PlanTable, PlanRange, PlanBindingsRow, PlanBindingKind, PlanBuilder, PlanHeader
+from "builder.lsrk" import plan_builder_empty, plan_builder_new, plan_codec_empty_header
+from "tables.lsrk" import plan_bindings_of, plan_bindings_read
+from "typed.lsrk" import ClTypedBody, cl_typed_emit
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+from "admission.lsrk" import cl_admit_code, cl_admit_pending, cl_admit_bindings
+
+pub fn test_cl_admit_checked_code() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=3
+  let none: u32=4294967295
+  if not code.push(40): return false
+  for i in 0..<3:
+    let id=cl_occ_add(edit rows: visits, generation: 1, node: 0, parent: none, scope: 2)
+    let body=cl_typed_emit(visits:, generation: 1, scope: 2, id:, type_id: 0, locals: 0, fragment: i==2, rows: rows.as_slice(), edges: rows.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+    if body!=i: return false
+    let stale=cl_admit_code(edit bodies:, bytes:, generation: 2, scope: 2, id:, body:, edit code:, edit index:, edit links:)
+    if stale.offset!=none or bodies.at(i).code_id!=none: return false
+    let admitted=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 2, id:, body:, edit code:, edit index:, edit links:)
+    if i==2:
+      if admitted.offset!=none or bodies.at(i).code_id!=none: return false
+    else:
+      if admitted.offset!=1 or admitted.len!=bodies.at(i).length or bodies.at(i).code_id!=1: return false
+    let repeat=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 2, id:, body:, edit code:, edit index:, edit links:)
+    if repeat.offset!=none: return false
+  return index.len==1 and code.len==1+bodies.at(0).length and code.at(code.len-1)==40
+
+pub fn test_cl_admit_binding_range() -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var source: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 8)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 1, compiler_identity: 2): return false
+  let none: u32=4294967295
+  for i in 0..<2:
+    if not cl_bind_push(edit batch:, edit cells: source, generation: 8, kind: i, id: 21+i, offset: i, length: 1, written: i==0, limit: 32): return false
+    let short=cl_admit_bindings(batch:, source:, generation: 8, code:, edit tables:, edit cells:, edit capacity:)
+    if short.start!=none or plan_bindings_of(tables:).rows!=0: return false
+    if not code.push(40): return false
+  let stale=cl_admit_bindings(batch:, source:, generation: 7, code:, edit tables:, edit cells:, edit capacity:)
+  if stale.start!=none: return false
+  for i in 0..<2:
+    let part=cl_admit_bindings(batch:, source:, generation: 8, code:, edit tables:, edit cells:, edit capacity:)
+    if part.start!=2*i or part.len!=2: return false
+    let table=plan_bindings_of(tables:)
+    for j in 0..<2:
+      let item=plan_bindings_read(t: table, cells:, data: b"", id: part.start+j)
+      if item.id!=21+j or item.kind.wire!=as_u8(j) or item.written!=(j==0) or item.expr.offset!=j or item.expr.len!=1: return false
+  return plan_bindings_of(tables:).rows==4
+
+pub fn test_cl_admit_malformed() -> bool:
+  facets fuel
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  let none: u32=4294967295
+  if not bytes.push(1): return false
+  for i in 0..<4:
+    var start: u32=0
+    var length: u32=1
+    if i==1: length=0
+    if i==2: start=none
+    if i==3: length=none
+    if not bodies.push(ClTypedBody(generation: 1, scope: 2, occurrence: 0, type_id: 1, start:, length:, fragment: 0, code_id: none)): return false
+    let bad=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 2, id: 0, body: i, edit code:, edit index:, edit links:)
+    if bad.offset!=none or bad.len!=0 or bodies.at(i).code_id!=none: return false
+  return code.len==0 and index.len==0 and links.len==0
+
+pub fn test_cl_admit_region() -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 4, checked: 1, syntax: 2, shapes: 3, lowerer: 4, builder: 5, sites: 6, options: 7)
+  let none: u32=4294967295
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=7
+  rows[4]=10
+  var pairs: FixedArray[u32,2]=fixed_new()
+  if cl_locals_push(edit frames:, edit names:, generation: 4, parent: none, scope: 2, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: 1, assembler: 2, frame: 0)!=0: return false
+  if cl_occ_add(edit rows: visits, generation: 4, node: 0, parent: none, scope: 2)!=0: return false
+  if not cl_locals_resolve(frames:, names:, edit visits:, generation: 4, frame: 0, name: 0, visit: 0): return false
+  if cl_checked_emit(edit state:, regions:, visits:, generation: 4, region: 0, visit: 0, type_id: 0, rows: rows.as_slice(), edges: pairs.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=0: return false
+  for i in 0..<6:
+    var builder: u32=5
+    var region: u32=0
+    var body: u32=0
+    var visit: u32=0
+    var generation: u64=4
+    if i==0: builder=6
+    if i==1: region=1
+    if i==2: body=1
+    if i==3: visit=1
+    if i==4: generation=3
+    let result=cl_admit_pending(edit state:, regions:, edit bodies:, bytes:, generation:, builder:, region:, visit:, body:, edit code:, edit index:, edit links:)
+    if i<5:
+      if result.offset!=none or state.job.pending!=0 or code.len!=0: return false
+    else:
+      if result.offset!=0 or result.len!=4 or state.job.pending!=none: return false
+  if code.at(0)!=38 or code.at(3)!=40 or bodies.at(0).code_id!=0: return false
+  return cl_checked_leave(edit state:, regions:, generation: 4, region: 0)
+
+fn cl_admit_bad_batch_case(test: u32) -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var source: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 8)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 1, compiler_identity: 2): return false
+  let none: u32=4294967295
+  if not code.push(40) or not code.push(1): return false
+  var offset: u32=0
+  var length: u32=1
+  if test==0: offset=3
+  if test==1: length=0
+  if test==2: length=3
+  if test==3: offset=1
+  if test<5 and not cl_bind_push(edit batch:, edit cells: source, generation: 8, kind: 1, id: 21, offset:, length:, written: true, limit: 32): return false
+  if test==4: batch.first=none
+  if test==5: capacity.pop()
+  if test==6:
+    while tables.len>30:
+      tables.pop()
+      capacity.pop()
+  if test==7: batch.generation=9
+  let before=cells.len
+  let part=cl_admit_bindings(batch:, source:, generation: 8, code:, edit tables:, edit cells:, edit capacity:)
+  if test==8: return part.start==0 and part.len==0
+  return part.start==none and part.len==0 and cells.len==before
+
+pub fn test_cl_admit_bad_batch() -> bool:
+  facets fuel
+  for i in 0..<9:
+    if not cl_admit_bad_batch_case(test: i): return false
+  return true

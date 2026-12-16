@@ -1,25 +1,49 @@
 ## For the lead
 
-Use the eight production sources in `join` order. The Content records
-`GcContentWindow`, `GcContentQueued` and `GcContentLoan` have their sole
-definition in session.lsrk. No sibling needs them. Current dependencies
-are the base data hash, FNV and UTF-8 helpers, schema's `gc_schema_compare`,
-`GcContentEdit`, `gc_world_new` and the world resource pool. The isolated
-adapter check also uses History's apply and restore-input definitions.
-The aggregate already includes them. Do not duplicate those declarations.
+The lead's oracle/providers.py currently reports that shared/records.lsrk
+differs from game/data/shared/records.lsrk. The latter appends sort,
+order and field records. Content uses the existing fragment layouts.
+Please synchronize the additional records at the provider boundary.
 
-To remove the remaining typed loans, expose per-game operations over
-`GcHandle(slot, generation)` for retaining, releasing, decoding, cloning
-and publishing a registered resource. These need a game-specific codec
-and maker table with the same lifetime as the schema. Keep the local
-loan functions private until this exists. No frozen declaration change
-is needed for the current interfaces.
+Content consumes the argument and payload interfaces from shared/join.
+The independent module check links the published files as sibling
+inodes and imports each public type and operation from its owner.
+The aggregate uses the same bodies through oracle/shared.py. Include
+the local production files in join order. History supplies the
+apply and restore-input declarations in the standalone adapter check.
 
-Update 6 at b6a8643bd7 stops `../check.sh build` in oracle/imports.py.
-The probe emits GcProgress without its GcStatus sum, reporting LSR0101
-and LSR0203. Its expected rejection text is from an older compiler.
-Please emit the field dependencies and distinguish an unsupported
-sum from an invalid probe. The generated join is independently buildable.
+The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
+an immutable root across capture, open, restore, fork and release in
+a separate native owner. The portable replay uses a detached pool.
+The live Cargo adapter still needs the original type to satisfy
+World::resource and retain pointer identity. Please supply a binding
+between the World pool and the slot in each ResourceCapture,
+a typed projection from a GcPayload to a game resource, and a release
+operation tied to ResourceCapture retirement. For open resources we
+also need a registered type's Clone, drop, codec and maker operations
+with the resource ID and schema lifetime. A packed root token on its
+own does not expose a borrowed Rust value.
+
+The closed Ordinary game uses tag 2, the shared setup and tick bodies
+and the u32 wire codec for Args.bytes. The live adapter passes the
+four-byte argument through K before invoking the typed maker and
+again on load. The registered game decoder still converts to its
+concrete type. NoContentSetup and the computed games have different
+setup and tick bodies. The supplied calls provider cannot dispatch
+them. Please expose a stable registration binding to each concrete
+body and to its argument codec, including non-scalar shapes, Wire
+evolution and captured setup state. A list ID cannot distinguish
+Ordinary from a computed game that uses the same Blob declaration.
+Keep pending input and argument ranks paired in History.
+
+The authoring bridge now binds Ordinary using the originating list
+module including its package prefix. K verifies the compiled IDs
+and member counts and writes the Args wire shape. Wire omits names.
+We still need the registration to expose the record and field names,
+units, defaults, hints, resource Shape and About, tool entries and
+asset finalization for each compiled game. The typed bridge supplies
+the Ordinary spellings from Named and its compiled field. Other games
+still need an explicit binding to their own lists and game tag.
 
 ## Lending the stores
 
@@ -162,3 +186,33 @@ with compiler 335a4d45. Each approved 6,908 of 12,535 checks. The group
 ledger passed for 166 rows. The aggregate import probe still fails as
 described above. The Content check guards the pin and both binary
 hashes, recorded as laser_sha256 and lean_checker_sha256.
+
+
+## Shared provider validation
+
+The aggregate at e8e8008207 with the Content join passed on 3214567e49
+without RUST_TREE. The change to oracle/imports.py in 1c8318c03b
+resolved the earlier GcStatus probe failure. The 230-source join
+approved 7,255 of 13,035 checks per target and exported all 873 Wasm
+functions. The native GcLiveSeal specialization builds separately.
+Use shared/join once and leave native_owner.lsrk out of the flat join.
+
+## Setup, codec and registration integration
+
+At 03cc742837 the aggregate build used 245 sources with all 884
+Wasm exports and 7,426 of 13,363 checks approved on each target.
+The group join places ordinary.lsrk before registered.lsrk to share
+the game tag. The aggregate already has the Game Data wire operations
+through History. Only the standalone group needs to append the lead's
+wire error projection. The two sibling Game Data modules both provide
+GDReader, so our import check uses two separate test entries.
+
+## Diagnostic integration at aa4e82d684
+
+The Content join now ends with fragment.lsrk. It consumes GdsNotes,
+GdsFragment and their constructors from records.lsrk and diagnostics.lsrk
+through the lead's shared projection. The storage contains the sentence
+followed by the body of Refusal::write. Pairs are valid only on a
+nonzero return. Their text tag borrows the static name supplied by the
+caller. Delivery passes an empty development sentence. A byte-short
+attempt publishes no argument slots.

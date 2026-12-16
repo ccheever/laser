@@ -1,0 +1,171 @@
+from "source_index.lsrk" import ses_component
+from "target_name.lsrk" import ses_name_display
+from "text.lsrk" import base_compare, base_find
+
+// Match Path components, retaining the two byte cursors at the first
+// difference. The original spelling between components remains available.
+fn ses_edit_common(root, path: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while i<root.len and j<path.len:
+		let a=ses_component(path: root,cursor: i)
+		let b=ses_component(path:,cursor: j)
+		let x=as_u32(a>>32)
+		let y=as_u32(b>>32)
+		let end=as_u32(a)
+		if end==x or end-x!=as_u32(b)-y: break
+		if not path.eq_at(y,root.tail(x).take(end-x)): break
+		i=end
+		j=as_u32(b)
+	return (as_u64(i)<<32)|as_u64(j)
+
+fn ses_edit_display(path: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if at>dst.len: return 4294967295
+	let wrote=ses_name_display(raw: path,edit dst: dst.tail_mut(at))
+	if wrote<0: return 4294967295
+	return at+as_u32(wrote)
+
+// PathBuf::join resets the base on an absolute child. Otherwise count
+// each unmatched root component once and normalize the destination.
+fn ses_edit_outside(root, path: Slice[u8], common: u64, at: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=at
+	var i=as_u32(common>>32)
+	var j=as_u32(common)
+	if j==0:
+		n=ses_edit_copy(s: b"/",at: n,edit dst:)
+		j=1
+	else:
+		while i<root.len:
+			let a=ses_component(path: root,cursor: i)
+			i=as_u32(a)
+			if i==as_u32(a>>32): break
+			if n!=at: n=ses_edit_copy(s: b"/",at: n,edit dst:)
+			n=ses_edit_copy(s: b"..",at: n,edit dst:)
+		// Even an empty child adds a separator to a nonempty base.
+		if n!=at: n=ses_edit_copy(s: b"/",at: n,edit dst:)
+	var slash=false
+	while j<path.len:
+		let b=ses_component(path:,cursor: j)
+		let start=as_u32(b>>32)
+		j=as_u32(b)
+		if j==start: break
+		if slash: n=ses_edit_copy(s: b"/",at: n,edit dst:)
+		n=ses_edit_display(path: path.tail(start).take(j-start),at: n,edit dst:)
+		slash=true
+	return n
+
+// Strip a matched prefix in the same manner as Components::as_path.
+// Interior separators survive. Leading and trailing separators do not.
+fn ses_edit_relative_name(path: Slice[u8], start: u32, edit dst: Slice[u8], at: u32, captured: bool) -> u32:
+	facets fuel
+	var lo=start
+	var hi=path.len
+	if path.len>0 and path[0]==47:
+		lo=as_u32(ses_component(path:,cursor: start)>>32)
+		hi=lo
+		while hi<path.len:
+			let next=ses_component(path:,cursor: hi)
+			if as_u32(next)==as_u32(next>>32): break
+			hi=as_u32(next)
+	if lo==hi and captured: return ses_edit_copy(s: b".",at:,edit dst:)
+	return ses_edit_display(path: path.tail(lo).take(hi-lo),at:,edit dst:)
+
+@export_abi
+pub fn ses_edit_input_refusal(app, root, host, path, reason: Slice[u8], captured, resolved: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not resolved: return -2
+	var relative=true
+	var common: u64=0
+	if path.len>0 and path[0]==47:
+		common=ses_edit_common(root: app,path:)
+		if as_u32(ses_component(path: app,cursor: as_u32(common>>32))>>32)!=app.len:
+			common=ses_edit_common(root:,path:)
+			relative=as_u32(ses_component(path: root,cursor: as_u32(common>>32))>>32)==root.len
+	var n: u32=0
+	if captured and relative:
+		n=ses_edit_copy(s: b"captured compiler input ",at: 0,edit dst:)
+		n=ses_edit_relative_name(path:,start: as_u32(common),edit dst:,at: n,captured: true)
+		n=ses_edit_copy(s: b": ",at: n,edit dst:)
+		n=ses_edit_copy(s: reason,at: n,edit dst:)
+		n=ses_edit_copy(s: b"; restore it or close and reopen the ",at: n,edit dst:)
+		n=ses_edit_copy(s: host,at: n,edit dst:)
+		n=ses_edit_copy(s: b" host",at: n,edit dst:)
+	else:
+		n=ses_edit_copy(s: b"the edited app does not compile: ",at: 0,edit dst:)
+		if relative:
+			n=ses_edit_relative_name(path:,start: as_u32(common),edit dst:,at: n,captured: false)
+		else:
+			n=ses_edit_outside(root:,path:,common:,at: n,edit dst:)
+		n=ses_edit_copy(s: b": ",at: n,edit dst:)
+		n=ses_edit_copy(s: reason,at: n,edit dst:)
+		n=ses_edit_copy(s: b". Restore the named source file or make it readable.",at: n,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)
+
+fn ses_edit_last(s, needle: Slice[u8]) -> i64:
+	facets fuel
+	if needle.len>s.len or needle.len==0: return -1
+	var i=s.len-needle.len+1
+	while i!=0:
+		i-=1
+		if s.eq_at(i,needle): return as_i64(i)
+	return -1
+
+fn ses_edit_font_reason(tail: Slice[u8], app, root, host, path: Slice[u8], captured, resolved: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	while i<tail.len:
+		let next=base_scalar(s: tail,at: i)
+		if not base_whitespace(as_u32(next)): break
+		i=as_u32(next>>32)
+	if tail.len-i>=15 and tail.eq_at(i,b"is unreadable: "):
+		return ses_edit_input_refusal(app:,root:,host:,path:,reason: tail.tail(i+15),captured:,resolved:,edit dst:)
+	return ses_edit_input_refusal(app:,root:,host:,path:,reason: b"cannot read the font",captured:,resolved:,edit dst:)
+
+// Related files are a sequence of little-endian lengths and raw Unix
+// bytes. All ones means no file. An empty path is a present file.
+@export_abi
+pub fn ses_edit_compile_refusal(app, root, host, id, message, file, related: Slice[u8], captured, resolved, named: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(message)!=as_u64(message.len): return -3
+	if base_compare(a: id,b: b"contract-use-unreadable")==0 or base_compare(a: id,b: b"contract-unreadable")==0:
+		let sep=ses_edit_last(s: message,needle: b": ")
+		var end: u32=0
+		var why: u32=0
+		if sep>=0:
+			end=as_u32(sep)
+			why=end+2
+		var i: u32=0
+		while i<related.len:
+			if related.len-i<4: return -3
+			let n=related.read_u32_le(i)
+			i+=4
+			if n==4294967295: continue
+			if n>related.len-i: return -3
+			return ses_edit_input_refusal(app:,root:,host:,path: related.tail(i).take(n),reason: message.tail(why),captured:,resolved:,edit dst:)
+		let split=ses_edit_last(s: message.take(end),needle: b": /")
+		var at: u32=0
+		if split>=0: at=as_u32(split)+2
+		if at<end and message[at]==47:
+			return ses_edit_input_refusal(app:,root:,host:,path: message.tail(at).take(end-at),reason: message.tail(why),captured:,resolved:,edit dst:)
+		if named:
+			return ses_edit_input_refusal(app:,root:,host:,path: file,reason: message,captured:,resolved:,edit dst:)
+	if named and base_compare(a: id,b: b"forma-unreadable")==0:
+		let sep=ses_edit_last(s: message,needle: b"`: ")
+		if sep>=0:
+			return ses_edit_input_refusal(app:,root:,host:,path: file,reason: message.tail(as_u32(sep)+3),captured:,resolved:,edit dst:)
+		return ses_edit_input_refusal(app:,root:,host:,path: file,reason: b"cannot read the design",captured:,resolved:,edit dst:)
+	if base_compare(a: id,b: b"lower-font-unreadable")==0:
+		let left=base_find(s: message,needle: b"`",start: 0)
+		if left>=0:
+			let start=as_u32(left)+1
+			let right=base_find(s: message,needle: b"`",start: start)
+			if right>=0:
+				return ses_edit_font_reason(tail: message.tail(as_u32(right)+1),app:,root:,host:,path: message.tail(start).take(as_u32(right)-start),captured:,resolved:,edit dst:)
+	let pos=ses_edit_copy(s: b"the edited app does not compile: ",at: 0,edit dst:)
+	let n=ses_edit_copy(s: message,at: pos,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)

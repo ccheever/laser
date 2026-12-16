@@ -1,16 +1,22 @@
-from "copies.lsrk" import GcFramesPayload, GcFramesCell, GcFramesBatch, GcFramesFaults, gc_frames_apply, gc_frames_dispose
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, GcOwnerKey, gc_owner_empty, gc_owner_instance, gc_owner_clone, gc_owner_key, gc_owner_release
+from "banks.lsrk" import GsPreparedBanks, GsMapEdit, GsMapKey, GsMapValue, gs_banks_new, gs_banks_find, gs_banks_settle, gs_banks_reserve, gs_banks_batch, gs_banks_commit, gs_banks_abort
+from "until.lsrk" import GcUntil, GcUntilRule, GcLookTrack, gc_until_new, gc_look_until
+from "proof.lsrk" import GcProofSnapshot, gc_proof_empty
+from "typed.lsrk" import GcTypedLook, gc_look_typed
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_life, gc_box_fill, gc_box_clone, gc_box_clear
+from "copies.lsrk" import GcFramesCell, GcFramesBatch, gc_frames_apply, gc_frames_dispose, gc_frames_indexed, GcFramesProof, gc_frames_snapshot, gc_frames_proof_finish
 
 fn gc_frames_new_cell(key, value: u32, live: bool) -> GcFramesCell:
-	let item=GcFramesPayload(value:, version: 0)
-	return GcFramesCell(key:, live:, current: item, previous: item, has_previous: false, changed: 0)
+	let item=gc_box_empty(1193046)
+	return GcFramesCell(key:, live:, value:, current: item, previous: item, changed: 0)
 
 fn gc_frames_first_batch() -> GcFramesBatch:
-	return GcFramesBatch(serial: 0, breaks: 0, deadline: 18446744073709551615, changes: 0, cursor: 0)
+	return GcFramesBatch(serial: 0, breaks: 0, deadline: 18446744073709551615, changes: 0, cursor: 0, timers: 0)
 
-fn gc_frames_faults() -> GcFramesFaults:
-	return GcFramesFaults(clones: 0, timers: 0, armed: false, victim: GcFramesPayload(value: 0, version: 0))
-
-fn gc_frames_verify_copies(edit live: Arena[GcFramesCell], state: GcFramesBatch, trace: Slice[u8]) -> bool:
+fn gc_frames_verify_copies(edit rows: Arena[GcLookBuffer], edit live: Arena[GcFramesCell], state: GcFramesBatch, trace: Slice[u8]) -> bool:
 	facets fuel
 	if state.serial!=as_u64(trace[1]) or state.breaks!=as_u32(trace[2]) or state.changes!=as_u64(trace[4]): return false
 	var deadline=as_u64(trace[3])
@@ -21,34 +27,47 @@ fn gc_frames_verify_copies(edit live: Arena[GcFramesCell], state: GcFramesBatch,
 		let p=5+6*i
 		if row.live!=(trace[p]==1): return false
 		if not row.live: continue
-		if row.current.value!=as_u32(trace[p+1]) or row.current.version!=as_u32(trace[p+2]): return false
-		let before=row.has_previous and row.changed==state.serial
+		if gc_buffer_find(edit rows:, token: row.current.token).value!=as_u64(trace[p+1]) or row.current.serial!=as_u64(trace[p+2]): return false
+		let before=row.previous.token!=0 and row.changed==state.serial
 		if before!=(trace[p+3]==1): return false
-		if before and (row.previous.value!=as_u32(trace[p+4]) or row.previous.version!=as_u32(trace[p+5])): return false
+		if before and (gc_buffer_find(edit rows:, token: row.previous.token).value!=as_u64(trace[p+4]) or row.previous.serial!=as_u64(trace[p+5])): return false
 	return true
+
+fn gc_frames_copy_edit(row: GcFramesCell, slot: u32, remove: bool) -> GsMapEdit:
+	let key=GsMapKey(tag: 1, first: as_u64(slot), second: as_u64(row.key), start: 0, length: 0, member: 1193046)
+	return GsMapEdit(key:, value: GsMapValue(slot: as_u64(slot), version: as_u64(row.value)), remove: as_u32(remove))
 
 fn gc_frames_try_copies(kind, at, base: u32, trace: Slice[u8]) -> bool:
 	facets fuel
 	var live: Arena[GcFramesCell]=arena_new(0)
 	var staged: Arena[GcFramesCell]=arena_new(0)
-	var releases: Arena[GcFramesPayload]=arena_new(0)
+	var releases: Arena[GcLookBox]=arena_new(0)
 	var state=gc_frames_first_batch()
-	var control=gc_frames_faults()
+	var life=gc_box_life(2)
+	var pool=gc_buffer_new(9)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
 	for i in 0..<3:
 		if not live.push(gc_frames_new_cell(key: 0, value: 0, live: false)): return false
+	var directory=gs_banks_new()
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var edits: Arena[GsMapEdit]=arena_new(0)
 	let frames=trace.len/23
 	for j in 0..<frames:
 		let step=trace.tail(j*23)
 		var value=base+j*10
 		if j==frames-1: value=value-10
 		if j==frames-2:
-			if kind==1: control.clones=at
-			if kind==2: control.timers=at
+			if kind==1: life.remaining=at
+			if kind==2: state.timers=at
 			if kind>=3:
-				control.armed=true
-				if kind==3: control.victim=GcFramesPayload(value: base+at, version: 1)
-				if kind==4: control.victim=GcFramesPayload(value: base+10+at, version: 0)
-		if j==frames-1: control=gc_frames_faults()
+				life.armed=true
+				if kind==3:
+					life.value=base+at
+					life.serial=1
+				if kind==4: life.value=base+10+at
+		if j==frames-1:
+			state.timers=0
+			life=gc_box_life(2)
 		staged.clear()
 		for i in 0..<3:
 			var key: u32=0
@@ -60,88 +79,327 @@ fn gc_frames_try_copies(kind, at, base: u32, trace: Slice[u8]) -> bool:
 			if not staged.push(gc_frames_new_cell(key:, value: payload, live: not remove)): return false
 		var breaks: u32=1
 		if j==0: breaks=3
-		let status=gc_frames_apply(edit batch: state, edit live:, edit staged:, edit releases:, edit control:, breaks:, tracked: kind==2)
-		if status!=as_u32(step[0]): return false
-		if not gc_frames_verify_copies(edit live:, state:, trace: step): return false
+		edits.clear()
+		for i in 0..<3:
+			let prior=live.at(i)
+			if prior.live and not edits.push(gc_frames_copy_edit(row: prior, slot: i, remove: true)): return false
+		for i in 0..<3:
+			let incoming=staged.at(i)
+			if incoming.live and not edits.push(gc_frames_copy_edit(row: incoming, slot: i, remove: false)): return false
+		let status=gc_frames_indexed(edit directory:, edit cells:, edit edits:, keys: b"", limit: 3, edit batch: state, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks:, tracked: kind==2)
+		if status!=as_u32(step[0]) or directory.editing!=0: return false
+		if status==2 and state.timers!=0: return false
+		if not gs_banks_settle(edit state: directory, edit cells:, pool: b""): return false
+		var held: u32=0
+		for i in 0..<3:
+			let row=live.at(i)
+			if not row.live: continue
+			held+=1
+			let op=gc_frames_copy_edit(row:, slot: i, remove: false)
+			let at=gs_banks_find(state: directory, edit cells:, pool: b"", key: op.key, epoch: state.serial, planned: false)
+			if at>=cells.len or cells.at(at).value.version!=as_u64(row.value): return false
+		if directory.held!=held: return false
+		if not gc_frames_verify_copies(edit rows:, edit live:, state:, trace: step): return false
+		if status!=3:
+			var claims: u64=0
+			var owned: u64=0
+			for i in 0..<rows.len: claims+=rows.at(i).claims
+			for i in 0..<live.len:
+				if live.at(i).current.token!=0: owned+=1
+				if live.at(i).previous.token!=0: owned+=1
+			if claims!=owned: return false
 		if status==3:
-			if control.armed or state.cursor==0: return false
+			if life.armed or state.cursor==0: return false
 		else:
 			if releases.len!=0 or state.cursor!=0: return false
 	return true
 
+
 pub fn test_gc_frames_copy_resume() -> bool:
 	facets fuel
 	var batch=gc_frames_first_batch()
-	var releases: Arena[GcFramesPayload]=arena_new(0)
-	var control=gc_frames_faults()
+	var releases: Arena[GcLookBox]=arena_new(0)
+	var life=gc_box_life(2)
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
 	for i in 0..<3:
-		if not releases.push(GcFramesPayload(value: 0, version: i)): return false
-	control.armed=true
-	control.victim=GcFramesPayload(value: 0, version: 1)
-	if gc_frames_dispose(edit batch:, edit releases:, edit control:): return false
-	if batch.cursor!=2 or control.armed: return false
-	control.armed=true
-	if not gc_frames_dispose(edit batch:, edit releases:, edit control:): return false
-	return control.armed and releases.len==0 and batch.cursor==0
+		var box=gc_box_empty(1193046)
+		if not gc_box_fill(edit pool:, edit rows:, edit box:, value: as_u64(i)): return false
+		if not releases.push(box): return false
+	life.armed=true
+	life.value=1
+	if gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return false
+	if batch.cursor!=2 or life.armed or releases.at(1).token!=0: return false
+	life.armed=true
+	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return false
+	return life.armed and releases.len==0 and batch.cursor==0 and rows.at(2).claims==0
 
-pub fn test_gc_frames_copy_budget() -> bool:
+fn gc_frames_budget(limit, size: u32) -> bool:
 	facets fuel
 	var live: Arena[GcFramesCell]=arena_new(0)
 	var staged: Arena[GcFramesCell]=arena_new(0)
-	var releases: Arena[GcFramesPayload]=arena_new(8)
+	var releases: Arena[GcLookBox]=arena_new(size)
 	var batch=gc_frames_first_batch()
-	var control=gc_frames_faults()
+	var life=gc_box_life(2)
+	var pool=gc_buffer_new(limit)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
 	let old=gc_frames_new_cell(key: 0, value: 8, live: false)
 	let add=gc_frames_new_cell(key: 1, value: 3, live: true)
 	for i in 0..<2:
 		if not live.push(old) or not staged.push(add): return false
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 2, tracked: true)!=4: return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 2, tracked: true)!=4: return false
 	if batch.serial!=0 or live.at(0).live or releases.len!=0: return false
-	staged.clear()
-	if not staged.push(add) or not staged.push(old): return false
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 2, tracked: true)!=0: return false
-	if batch.serial!=1 or batch.deadline!=3 or batch.changes!=1: return false
-	staged[0]=gc_frames_new_cell(key: 1, value: 2, live: true)
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=0: return false
-	if batch.deadline!=2 or live.at(0).previous.value!=3: return false
-	staged[0]=old
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=4: return false
-	return batch.serial==2 and live.at(0).live and releases.len==0
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	return true
+
+pub fn test_gc_frames_copy_budget() -> bool:
+	facets fuel
+	return gc_frames_budget(limit: 3, size: 24) and gc_frames_budget(limit: 1, size: 0) and gc_frames_budget(limit: 3, size: 23)
 
 pub fn test_gc_frames_copy_full() -> bool:
 	facets fuel
 	var live: Arena[GcFramesCell]=arena_new(0)
 	var staged: Arena[GcFramesCell]=arena_new(0)
-	var releases: Arena[GcFramesPayload]=arena_new(7)
+	var releases: Arena[GcLookBox]=arena_new(24)
 	var batch=gc_frames_first_batch()
-	var control=gc_frames_faults()
+	var life=gc_box_life(2)
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
 	let empty=gc_frames_new_cell(key: 0, value: 0, live: false)
-	var old=gc_frames_new_cell(key: 1, value: 7, live: true)
-	old.has_previous=true
-	if not live.push(old) or not staged.push(empty): return false
-	for i in 0..<4:
-		if i==1: staged[0]=old
-		if i==2: staged[0]=gc_frames_new_cell(key: 1, value: 9, live: true)
-		if i==3: live[0]=empty
-		if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 1, tracked: true)!=4: return false
-		if batch.serial!=0 or releases.len!=0: return false
-	return true
+	if not live.push(empty) or not staged.push(empty): return false
+	for i in 0..<3:
+		staged[0]=gc_frames_new_cell(key: 1, value: 3-i, live: true)
+		if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=0: return false
+		if batch.deadline!=as_u64(3-i): return false
+	staged[0]=empty
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=4: return false
+	return batch.serial==3 and live.at(0).live and releases.len==0
 
 pub fn test_gc_frames_copy_redrop() -> bool:
 	facets fuel
 	var live: Arena[GcFramesCell]=arena_new(0)
 	var staged: Arena[GcFramesCell]=arena_new(0)
-	var releases: Arena[GcFramesPayload]=arena_new(0)
+	var releases: Arena[GcLookBox]=arena_new(0)
 	var batch=gc_frames_first_batch()
-	var control=gc_frames_faults()
-	control.armed=true
-	control.victim=GcFramesPayload(value: 2, version: 1)
-	if not releases.push(control.victim): return false
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 1, tracked: false)!=3: return false
-	if batch.serial!=0 or batch.cursor!=1 or control.armed: return false
-	control.timers=1
+	var life=gc_box_life(2)
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var box=gc_box_empty(1193046)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 2): return false
+	life.armed=true
+	life.value=2
+	if not releases.push(box): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 1, tracked: false)!=3: return false
+	if batch.serial!=0 or batch.cursor!=1 or life.armed: return false
 	for i in 0..<2:
-		var old=gc_frames_new_cell(key: 0, value: 9-i, live: true)
-		if not live.push(old) or not staged.push(old): return false
-	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit control:, breaks: 0, tracked: true)!=0: return false
-	return batch.deadline==9 and batch.changes==0 and control.timers==1
+		if not live.push(gc_frames_new_cell(key: 0, value: 0, live: false)): return false
+		if not staged.push(gc_frames_new_cell(key: 0, value: 9-i, live: true)): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=0: return false
+	batch.timers=1
+	for i in 0..<2: staged[i]=gc_frames_new_cell(key: 0, value: 9-i, live: true)
+	pool.limit=4
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=0: return false
+	return batch.deadline==9 and batch.changes==0 and batch.timers==1
+
+fn gc_frames_brittle(prepared, leak: bool) -> bool:
+	facets fuel
+	var pool=gc_buffer_new(2)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var held=gc_box_empty(8)
+	var spare=gc_box_empty(8)
+	var life=gc_box_life(0)
+	if not gc_box_fill(edit pool:, edit rows:, edit box: held, value: 10): return false
+	let token=held.token
+	if prepared:
+		if gc_box_clone(edit life:, edit rows:, source: held, edit dst: spare)!=1: return false
+		var brittle=gc_box_empty(9)
+		var dst=brittle
+		var reject=gc_box_life(1)
+		if not gc_box_fill(edit pool:, edit rows:, edit box: brittle, value: 0): return false
+		if gc_box_clone(edit life: reject, edit rows:, source: brittle, edit dst:)!=2 or dst.token!=0: return false
+		if gc_box_clear(edit life: reject, edit pool:, edit rows:, edit box: brittle, edit trace:)!=1: return false
+	if prepared or not leak:
+		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: held, edit trace:)!=1: return false
+	if not leak:
+		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: spare, edit trace:)!=1: return false
+	return (gc_buffer_find(edit rows:, token:).claims!=0)==leak
+
+pub fn test_gc_frames_retry_boxes() -> bool:
+	facets fuel
+	return gc_frames_brittle(prepared: true, leak: false) and gc_frames_brittle(prepared: false, leak: false) and gc_frames_brittle(prepared: true, leak: true) and gc_frames_brittle(prepared: false, leak: true)
+
+pub fn test_gc_frames_copy_exhaustion() -> bool:
+	facets fuel
+	var live: Arena[GcFramesCell]=arena_new(0)
+	var staged: Arena[GcFramesCell]=arena_new(0)
+	var releases: Arena[GcLookBox]=arena_new(0)
+	var batch=gc_frames_first_batch()
+	var life=gc_box_life(3)
+	life.next=18446744073709551615
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	let empty=gc_frames_new_cell(key: 0, value: 0, live: false)
+	if not live.push(empty) or not staged.push(gc_frames_new_cell(key: 0, value: 1, live: true)): return false
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=4: return false
+	if rows.at(0).claims!=0 or live.at(0).live: return false
+	staged[0]=empty
+	if gc_frames_apply(edit batch:, edit live:, edit staged:, edit releases:, edit life:, edit pool:, edit rows:, breaks: 0, tracked: true)!=0: return false
+	if batch.deadline!=18446744073709551615: return false
+	var box=gc_box_empty(42)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 5): return false
+	if not releases.push(box) or not releases.push(box): return false
+	if gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return false
+	return batch.cursor==1 and releases.at(0).token==0 and releases.at(1).token!=0
+
+pub fn test_gc_frames_deadline_retry() -> bool:
+	facets fuel
+	var rule=gc_until_new(body: 2, remaining: 1)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(1)
+	var box=gc_box_empty(1193046)
+	if gc_look_until(edit rule:, edit rows: cells, box:, edit tracks:, n: 0).status!=0 or rule.remaining!=1: return false
+	if not gc_box_fill(edit pool:, edit rows: cells, edit box:, value: 0): return false
+	let token=box.token
+	if gc_look_until(edit rule:, edit rows: cells, box:, edit tracks:, n: 0).status!=2 or rule.remaining!=0: return false
+	let again=gc_look_until(edit rule:, edit rows: cells, box:, edit tracks:, n: 0)
+	return again.status==1 and again.tick==0 and gc_buffer_find(edit rows: cells, token:).claims==1
+
+pub fn test_gc_frames_snapshot_retry() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(2)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var now=gc_box_empty(1193046)
+	var old=now
+	if not gc_box_fill(edit pool:, edit rows: cells, edit box: now, value: 11): return false
+	if not gc_box_fill(edit pool:, edit rows: cells, edit box: old, value: 0): return false
+	var live: FixedArray[u64, 30]=fixed_new()
+	live[3]=now.look
+	live[4]=1
+	live[5]=2
+	live[7]=now.token
+	live[8]=old.token
+	live[9]=1
+	live[13]=now.look
+	live[14]=2
+	live[17]=old.token
+	live[18]=4294967295
+	live[19]=1
+	live[27]=123
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	scopes[3]=1234
+	var pending: FixedArray[u64, 1]=fixed_new()
+	pending[0]=27
+	var proof=GcFramesProof(image: gc_proof_empty(), published: false)
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	if gc_frames_snapshot(edit proof:, published: true, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: pending.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	if proof.published or proof.image.active or cells.at(0).claims!=1 or cells.at(1).claims!=1: return false
+	live[18]=0
+	live[19]=0
+	var state=gc_looks_default()
+	state.slots=3
+	state.live=2
+	state.free_count=1
+	state.serial=3
+	state.logged=1
+	var copy=gc_looks_default()
+	var dup: FixedArray[u64, 30]=fixed_new()
+	var log: FixedArray[u64, 8]=fixed_new()
+	var events: FixedArray[u64, 8]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var sorted: FixedArray[u32, 2]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var free: FixedArray[u32, 1]=fixed_new()
+	log[7]=77
+	order[0]=1
+	holes[0]=2
+	if not gc_looks_clone(s: state, rows: live.as_slice(), log: log.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit dst: copy, edit values: dup.as_mut_slice(), edit events: events.as_mut_slice(), edit sorted: sorted.as_mut_slice(), edit free_slots: free.as_mut_slice()): return false
+	if not gc_frames_snapshot(edit proof:, published: true, edit pool:, edit cells:, live: dup.as_slice(), scopes: scopes.as_slice(), pending: pending.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	live[7]=0
+	scopes[3]=0
+	pending[0]=0
+	if not proof.published or proof.image.settings!=32 or proof.image.faults!=0 or breaks.at(0)!=27 or bank.at(3)!=1234: return false
+	if sorted[0]!=1 or free[0]!=2 or events[7]!=77 or rows.at(27)!=123 or rows.at(7)!=now.token: return false
+	let view=gc_look_typed(edit rows: cells, current: now, prior: old, visible: rows.at(5)==copy.serial, wanted: now.look)
+	if view.status!=1 or view.value!=11 or view.has_before or cells.at(1).claims!=3: return false
+	if not gc_frames_proof_finish(edit proof:, edit pool:, edit cells:, edit rows:): return false
+	return cells.at(0).claims==1 and cells.at(1).claims==1 and not proof.image.active
+
+// The journal borrows the frozen writer bytes. Two directory owners
+// hold independent claims through cancellation and publication.
+pub fn test_gc_frames_retained_owner() -> bool:
+	facets fuel
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var owner=gc_owner_empty()
+	var held=gc_owner_empty()
+	let key=b"\x04\x00\x00\x00same"
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 3, index: 4, value: key): return false
+	if not gc_owner_clone(edit cells:, source: owner, edit dst: held): return false
+	let id=gc_owner_key(edit cells:, owner: held, view: false, id: 0)
+	if id.token==0 or id.scope!=12884901892: return false
+	var directory=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var edits: Arena[GsMapEdit]=arena_new(0)
+	let k=GsMapKey(tag: id.tag, first: id.scope, second: 0, start: 0, length: key.len, member: 1193046)
+	let row=GsMapEdit(key: k, value: GsMapValue(slot: id.token, version: 7), remove: 0)
+	if not edits.push(row) or not gs_banks_reserve(edit cells: bank, count: 1, limit: 1): return false
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 7, edit batch: edits): return false
+	if not gs_banks_commit(edit state: directory, epoch: 7): return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: key): return false
+	let slot=gs_banks_find(state: directory, edit cells: bank, pool: key, key: k, epoch: 7, planned: false)
+	if slot>=bank.len or bank.at(slot).value.slot!=gc_owner_key(edit cells:, owner: held, view: false, id: 0).token: return false
+	var cut=row
+	cut.remove=1
+	edits[0]=cut
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 8, edit batch: edits): return false
+	if not gs_banks_abort(edit state: directory, epoch: 8) or directory.held!=1: return false
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 9, edit batch: edits): return false
+	if not gs_banks_commit(edit state: directory, epoch: 9) or directory.held!=0: return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: key): return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: held): return false
+	return pool.used==0
+
+// A tracked declaration must have a valid deadline before the directory
+// can become active. A failed stage leaves both the previous deadline
+// and its slot usable on the next epoch.
+pub fn test_gc_frames_tracked_directory() -> bool:
+	facets fuel
+	var rule=gc_until_new(body: 1, remaining: 0)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(1)
+	var box=gc_box_empty(42)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 7): return false
+	var state=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
+	let key=GsMapKey(tag: 1, first: 7, second: 0, start: 0, length: 0, member: 42)
+	if not gs_banks_reserve(edit cells: bank, count: 1, limit: 1): return false
+	var tick: u64=0
+	if not tracks.push(GcLookTrack(start: 0, ticks: 2, phase: 0)): return false
+	for i in 0..<3:
+		let epoch=as_u64(i)+1
+		ops.clear()
+		let value=GsMapValue(slot: box.token, version: epoch)
+		if not ops.push(GsMapEdit(key:, value:, remove: 0)): return false
+		if not gs_banks_batch(edit state:, edit cells: bank, pool: b"", epoch:, edit batch: ops): return false
+		if i==1: tracks[0]=GcLookTrack(start: 1, ticks: 2, phase: 65536)
+		if i==2: tracks[0]=GcLookTrack(start: 1, ticks: 2, phase: 1)
+		let deadline=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: tracks.len)
+		if deadline.status==1:
+			if not gs_banks_commit(edit state:, epoch:): return false
+			tick=deadline.tick
+		else:
+			if deadline.status!=3 or not gs_banks_abort(edit state:, epoch:): return false
+		let at=gs_banks_find(state:, edit cells: bank, pool: b"", key:, epoch:, planned: false)
+		if at>=bank.len: return false
+		if i<2 and (tick!=2 or bank.at(at).value.version!=1): return false
+	if not gs_banks_settle(edit state:, edit cells: bank, pool: b""): return false
+	return tick==4 and bank.at(state.active).value.version==3

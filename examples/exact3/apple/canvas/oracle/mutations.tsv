@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-replay.lsrk	9	1	>	>=	refused	1	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
-replay.lsrk	9	1	and	or	refused	1	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
-replay.lsrk	23	1	not	(removed)	refused	1	if not apple_canvas_finite(c/det) or not apple_canvas_finite(a/det): return 3
-replay.lsrk	25	1	or	and	refused	1	if op==10 or op==12:
-replay.lsrk	30	1	>	>=	refused	1	if alpha<0.0 or alpha>1.0: return 4
-replay.lsrk	47	1	==	!=	refused	1	return b==32 or b==9 or b==10 or b==13
-replay.lsrk	47	1	==	!=	refused	1	return b==32 or b==9 or b==10 or b==13
-replay.lsrk	57	1	>	>=	refused	1	while end>0 and s[end-1]==10: end-=1
-replay.lsrk	59	1	"more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad"")"	true	refused	1	"if more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad""): return 1"
-replay.lsrk	64	1	start<end and apple_canvas_space(s[start])	false	refused	1	while start<end and apple_canvas_space(s[start]): start+=1
-replay.lsrk	67	1	"end-start>=2 and s.eq_at(end-2,b""\xc2\xad"")"	false	refused	1	"if end-start>=2 and s.eq_at(end-2,b""\xc2\xad""): end-=2"
-replay.lsrk	76	1	or	and	refused	1	if verdict==2 or verdict==3: return 1
+replay.lsrk	9	1	<	<=	refused	2	if op!=4 and op!=10 and op!=12 and op!=14 and (op<40 or op>45) and op!=50 and op!=51 and (op<53 or op>55): return 1
+replay.lsrk	11	1	<	<=	refused	1	for i in 0..<args.len:
+replay.lsrk	12	1	not	(removed)	refused	2	if not apple_canvas_finite(f64_from_bits(args[i])): return 2
+replay.lsrk	22	1	or	and	refused	2	if not apple_canvas_finite(d/det) or not apple_canvas_finite(b/det): return 3
+replay.lsrk	25	1	op==10 or op==12	false	refused	2	if op==10 or op==12:
+replay.lsrk	28	1	<	<=	refused	2	if channel<0.0 or channel>255.0: return 4
+replay.lsrk	41	1	area>67108864	false	refused	2	if area>67108864: return 2
+replay.lsrk	47	1	==	!=	refused	2	return b==32 or b==9 or b==10 or b==13
+replay.lsrk	59	1	"more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad"")"	false	refused	2	"if more and end==s.len and end>=2 and s.eq_at(end-2,b""\xc2\xad""): return 1"
+replay.lsrk	65	1	field==0	false	refused	1	if field==0: return start
+replay.lsrk	89	1	verdict==6	false	refused	2	if verdict==6: return 12
+replay.lsrk	90	1	verdict==0 or verdict==2 or verdict==3	true	refused	2	if verdict==0 or verdict==2 or verdict==3: return 1

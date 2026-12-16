@@ -65,3 +65,78 @@ pub(super) fn install_cases(){
         }
     }
 }''')
+
+    body=(crate/'src/particles.rs').read_text()
+    patch=body[body.index('        source.push_str(exact_game_fx::LOCAL_WGSL)'):body.index('    fn sync(&mut self, sprites:')]
+    add('particles', """
+fn original_patch<const REGIONS:bool>(mut source:String)->String {
+""" + patch + """
+pub(super) fn particle_shaders(){
+    use exact_game_fx::{LOCAL_WGSL,REGION_VERTEX,REGION_PICTURE};
+    let mut tested=0;
+    for base in ["","if particle.frame!=0xffffffffu{if in.meta_word==0u","if in.meta_word==0u; if in.meta_word==0u"] {
+        for regions in [false,true] {
+            let expected=if regions{original_patch::<true>(base.into())}else{original_patch::<false>(base.into())};
+            let mut bytes=vec![0;expected.len()];
+            let emit=|dst:&mut [u8]| k::g2_particle_shader(base.as_bytes(),LOCAL_WGSL.as_bytes(),REGION_VERTEX.as_bytes(),REGION_PICTURE.as_bytes(),regions,dst).unwrap() as usize;
+            assert_eq!(emit(&mut []),expected.len());
+            assert_eq!(emit(&mut bytes),expected.len());
+            assert_eq!(bytes,expected.as_bytes());
+            tested+=1;
+            if base.is_empty(){
+                let h=bytes.iter().fold(0u64,|h,&b|(h^b as u64).wrapping_mul(0x100000001b3));
+                let mut words=vec![regions as u32,bytes.len() as u32,h as u32,(h>>32) as u32];
+                let mut input=Vec::new();
+                for part in [LOCAL_WGSL,REGION_VERTEX,REGION_PICTURE] {
+                    words.push(part.len() as u32);
+                    input.extend_from_slice(part.as_bytes());
+                }
+                input.extend([0;3]);
+                words.extend(input.chunks_exact(4).map(|v|u32::from_le_bytes(v.try_into().unwrap())));
+                crate::row("fxshader",&words);
+            }
+        }
+    }
+    std::fs::write("particle-count",tested.to_string()).unwrap();
+}
+""")
+
+    cache=(crate/'src/sync.rs').read_text().split('use super::*;',1)[1].split('#[derive(Clone, Copy)]',1)[0]
+    # Replace only the private key type. A u32 rank stands in for its Ord relation.
+    cache=cache.replace('PayloadId','u32').replace('id.index()', 'id')
+    add('sync',"""
+mod ranked {
+    use super::PAYLOAD;
+""" + cache + """
+    pub(super) fn cases(){
+        let mut cache=GlyphCache::default();
+        let mut trace=vec![];
+        for (id,byte) in [(8,2),(3,5),(5,6),(3,8),(8,0),(1,1),(3,0),(5,0),(1,0)] {
+            let pos=cache.slots.binary_search_by_key(&id,|s|s.0);
+            let action=match (byte==0,pos.is_ok(),cache.slots.len()){
+                (false,false,_)=>4,(false,true,_)=>5,(true,true,1)=>7,(true,true,_)=>6,_=>unreachable!()
+            };
+            let index=pos.unwrap_or_else(|i|i);
+            if byte==0{cache.remove(id);}else{cache.insert(id,std::array::from_fn(|j|byte+j as u8),false);}
+            let h=cache.slots.iter().flat_map(|s|s.1).fold(0u64,|h,b|(h^b as u64).wrapping_mul(0x100000001b3));
+            trace.extend([action,index as u32,byte.into(),cache.slots.len() as u32,h as u32,(h>>32) as u32]);
+        }
+        crate::row("cacheedit",&trace);
+    }
+}
+pub(super) fn cache_cases(){ranked::cases();}
+""")
+    page=(crate/'examples/picture_wait_wasm.rs').read_text()
+    writer=page[page.index('    let bytes = record::write_picture'):page.index('    let shelf = Shelf::default()')]
+    add('pictures', """
+pub(super) fn page_assets(){
+    use exact_game_asset::{catalogue,record,Cells,Entry,Kind,Place,Sampling,START};
+    use exact_game_core::data;
+""" + writer + """
+    let book=catalogue::write(2,[1,0],&[entry],&[]);
+    let mut words=vec![digest as u32,(digest>>32) as u32];
+    assert_eq!((bytes.len(),book.len()),(40,92));
+    words.extend(bytes.chunks_exact(4).chain(book.chunks_exact(4)).map(|c|u32::from_le_bytes(c.try_into().unwrap())));
+    crate::row("pageassets",&words);
+}
+""")

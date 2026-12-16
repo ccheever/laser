@@ -3,7 +3,8 @@
 // Supply the same single literal pair to lower, the field collector and
 // NativeProps. The assembler supplies the wire encoding and string ids.
 #[cfg(test)]
-pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize) {
+pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize)->[usize;2] {
+    let mut compared=[0;2];
     use exact_plan::{asm::Asm,builder::PlanBuilder};
     use expr_k as k;
     let mut builder=PlanBuilder::new(0,1);
@@ -89,7 +90,49 @@ pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize) {
                 let p=pair[0]as usize;
                 assert_eq!(&css[p..p+pair[1]as usize],rule.as_bytes(),"{index} {program} {key} {value:?}");
             }
+            compared[usize::from(program)]+=1;
         }
     }
     plan.facts.part_rules.borrow_mut().clear();
+    compared
+}
+
+#[cfg(test)]
+pub(super) fn compare_folded_width() {
+    use exact_plan::{asm::Asm,builder::PlanBuilder};
+    use expr_k as k;
+    for word in ["A", "é", "🙂", "𐐀a"] {
+        let mut builder=PlanBuilder::new(0,1);
+        let mut asm=Asm::new();
+        let key="exact-slider-thumb-size";
+        asm.str(builder.str(key));
+        asm.str(builder.str(word));
+        asm.call(Stdlib::Length);
+        asm.native_props(1);
+        let code=builder.code(asm);
+        let compiled=builder.finish().unwrap();
+        let plan=Plan::new(&compiled);
+        let scope=super::Scope{authored_data:Scope::Live,..Default::default()};
+        let result=lower_checked(&plan,code,&scope,None,&mut false,None).unwrap();
+        let rules=plan.facts.part_rules.borrow();
+        assert_eq!(rules.len(),2);
+        let mut facts=vec![];
+        for s in [key,word] {
+            facts.extend_from_slice(&(s.len() as u32).to_le_bytes());
+            facts.extend_from_slice(s.as_bytes());
+        }
+        let mut css=[0;4096];
+        let mut spans=[0;8];
+        let mut meta=[0;4];
+        let mut dst=[0;256];
+        let size=k::web_dataset_program(plan.code(code),&facts,&[],0,0,&[0],&mut [0;512],
+            &mut [0;512],&mut css,&mut spans,&mut meta,&mut dst).unwrap();
+        assert_eq!(size,result.js.len() as i64,"{word:?}");
+        assert_eq!(&dst[..size as usize],result.js.as_bytes(),"{word:?}");
+        assert_eq!(meta[2] as usize,rules.len());
+        for (rule,pair) in rules.iter().zip(spans.chunks_exact(2)) {
+            let base=pair[0] as usize;
+            assert_eq!(&css[base..base+pair[1] as usize],rule.as_bytes(),"{word:?}");
+        }
+    }
 }

@@ -29,7 +29,7 @@ impl LayoutJob {
                 (4,Some(key))
             }
             Remove{removed,observed,accepted_root} => {
-                let key=removed.key;
+                let key=removed.key();
                 removed_slot=Some(removed); observation=observed; root=accepted_root;
                 (5,Some(key))
             }
@@ -48,7 +48,7 @@ impl LayoutJob {
             program>>=8;
             match op {
                 1 => self.tree.undo_insert(key.unwrap(),insert.take().unwrap(),walk),
-                2 => self.state.bookmarks.remove(&self.state.arena,&key.unwrap()),
+                2 => self.state.bookmarks.txn_unmark(&self.state.arena,&key.unwrap()),
                 3 => {
                     let (p,e)=parent.unwrap();
                     // A successful reattachment has already resolved its former parent.
@@ -92,7 +92,7 @@ impl LayoutJob {
         let (tag,now,former,dest)=match item {
             TxnUndo::Insert{key,..} => (1,tree.parent(*key),None,None),
             TxnUndo::Reparent{key,old_parent,new_parent,..} => (4,tree.parent(*key),*old_parent,Some(*new_parent)),
-            TxnUndo::Remove{removed,..} => (5,None,removed.parent,None),
+            TxnUndo::Remove{removed,..} => (5,None,removed.parent(),None),
             _ => (0,None,None,None),
         };
         let action=txn_k::la_txn_order_parent(tag,now.is_some(),former.is_some()).unwrap();
@@ -104,15 +104,14 @@ impl LayoutJob {
         let (key,saved)=match self.state.txn.undo.last_mut() {
             Some(TxnUndo::PatchedLive{key,old}) => (*key,old.is_some()),
             Some(TxnUndo::PatchedChain{key,chain}) => {
-                let live=&mut self.state.patched_live.get_mut(key).unwrap().1;
+                let (fragment,live)=self.state.patched_live.get_mut(key).unwrap();
                 let request=txn_k::la_txn_patch_request(10,live.len().try_into().unwrap(),
                     chain.len().try_into().unwrap(),true).unwrap();
                 if request==0 {return true;}
                 assert_eq!(request as u32,4);
-                for &id in &chain[live.len()..(request>>32) as usize] {
-                    *self.state.patched_above.get_or_insert_with(id,||0)+=1;
-                    live.push(id);
-                }
+                let prefix=&chain[live.len()..(request>>32) as usize];
+                let moved=self.state.patched_above.txn_links(*key,*fragment,true,prefix);
+                live.extend_from_slice(&prefix[..moved]);
                 return txn_k::la_txn_patch_request(10,live.len().try_into().unwrap(),
                     chain.len().try_into().unwrap(),true).unwrap()==0;
             }

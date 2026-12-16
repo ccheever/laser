@@ -7,7 +7,7 @@ An initial mutation replacing division by three with division by two survived. A
 
 The stock capture uses the three shelf models and five visible frames. A separate triangle puts each minimum at the first index and exercises a tint product close to a rounding boundary. It compares counters, record words, draw ranges, bounding rectangles, depth and tint. K-only cases observe the private owner pool, high scope word, a conflicting claim followed by transfer, update order and release compaction. All 13 original tests, including their fault seeds and the 8,000-owner run, use the runtime adapter. Only the small frames run through all three differential builds. Easel uses mesh in the mixed producer test. No graphics device is needed for either suite.
 
-One set of disjoint initialized loans holds the producer header, model and part rows, vertex records, indices and owner bytes. Reserve returns the four storage requirements before append publishes anything. Base snapshot 006 compares canonical bytes. The renderer retains handles indexed by K payload slot. K preflights all tint claims, logs updates, releases before reassigning, removes obsolete records and supplies command words. Collection moves only retained tokens. A stable merge sort orders variable-length keys and keeps the first token of each group. K indexes the final change per owner, plans claims and releases, then compacts marked names in one pass. The separate stress run assigns, transfers and releases up to 2,048 owners in dense batches. The incoming matrix and viewport are renderer data. After merging render-core values, K packs those inputs for rc_view_project and passes all nine transformed points through the shared projection. The local projection was removed. The renderer files are unchanged. The join resolves the import of RcExtent and RcPassTarget after checking that each declaration occurs once.
+One set of disjoint initialized loans holds the producer header, model and part rows, vertex records, indices and owner bytes. Reserve returns the four storage requirements before append publishes anything. Base snapshot 007 compares canonical bytes. The renderer retains handles indexed by K payload slot. K preflights all tint claims, logs updates, releases before reassigning, removes obsolete records and supplies command words. Collection moves only retained tokens. A stable merge sort orders variable-length keys and keeps the first token of each group. K indexes the final change per owner, plans claims and releases, then compacts marked names in one pass. The separate stress run assigns, transfers and releases up to 2,048 owners in dense batches. The incoming matrix and viewport are renderer data. After merging render-core values, K packs those inputs for rc_view_project and passes all nine transformed points through the shared projection. The local projection was removed. The renderer files are unchanged. The join resolves the import of RcExtent and RcPassTarget after checking that each declaration occurs once.
 
 Math operations and types were copied unchanged. The join includes the complete upstream game/math/shaders/definitions.lsrk. The fixed join also supplies private helpers. Compiler 335a4d45 supports shared public floating-point records. An inlined variable-size byte compaction loop failed Lean cutpoint checking. Moving that loop to gmsh_move and isolating relocation let Lean check the same forward move.
 
@@ -27,12 +27,12 @@ The workload is 2,000 producers admitting 16 cloned models each, summing assigne
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 12.55 | 10.91–23.95 | 9984–10752 |
-| K | 32.92 | 25.99–62.77 | 9984–10752 |
+| Rust | 12.03 | 11.28–17.46 | 9984–11520 |
+| K | 31.44 | 29.64–43.15 | 10752–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 55 Rust comparisons in 5 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 5 WebAssembly groups. The suite rejected 58 source mutations. Lean approved 705 sites with 503 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
+[Evidence](evidence.json) records 55 Rust comparisons in 5 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 5 WebAssembly groups. The suite rejected 58 source mutations. Lean approved 706 sites with 502 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
 
 ## Generated comparisons
 

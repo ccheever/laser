@@ -1,12 +1,29 @@
 # exact-motion in Laser K
 
-This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
+This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [original run](research.md#combined-check-on-3214567e) on 3214567e generated all 656 permanent mutation reports. The [latest run](research.md#joined-build-without-a-rust-workspace) verifies them against the same inputs. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
-From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 12411 lines of harness and 7159 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+Run `./check.sh build` for the [joined K build](research.md#joined-build-without-a-rust-workspace). It compiles the native64
+static library and wasm32 module with Lean, checks both outputs and
+prints their sizes, verification counts and source hashes as JSON.
+It needs the pinned Laser tools and no Rust workspace. The temporary
+outputs are discarded. This command runs no tests and leaves the
+combined evidence unchanged.
 
-[join](join) is the crate root. It includes unchanged number and color dependencies from the starting Laser tree. [Base snapshot 006](vendor/base/INDEX.md) supplies text and all twelve shared libm files. K uses the raw binary64 functions for motion's profile, gesture powers, distances, angles and pan thresholds. The clock uses base_rem_euclid to preserve signed zero. The checker compares all 14 files with the published snapshots in ../base/snapshot, requires the newest version, verifies their SHA-256 digests and reports platform differences separately from the pinned Rust libm comparison.
+From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 13235 lines of harness and 7172 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+
+[join](join) is the crate root. It includes unchanged number and color dependencies from the starting Laser tree. [Base snapshot 007](vendor/base/INDEX.md) supplies text and all twelve shared libm files. K uses the raw binary64 functions for motion's profile, gesture powers, distances, angles and pan thresholds. The clock uses base_rem_euclid to preserve signed zero. The checker compares all 14 files with the published snapshots in ../base/snapshot, requires the newest version, verifies their SHA-256 digests and reports platform differences separately from the pinned Rust libm comparison.
 
 The [build recipe](PLAN.md#shared-record-build) reads these files once in order. It publishes all 188 frozen records in one generated sibling and imports 34 referenced records. The 58 sums stay in the entry module. The [storage APIs](EXPORTS.md) are imported from separate K siblings. The [audit](SEAMS.tsv) tracks adoption. The [group manifest](GROUPS.tsv) covers all 66 Rust paths. The combined checker validates the manifest and runs landed group checks before the library. The [lead notes](LEAD-NOTES.md) track integration decisions. The checker compares the public re-export list with the aliases in this document and the symbols in the joined sources. Rust retains only the module declarations and re-export paths at the root.
+
+The [style value parser](EXPORTS.md#style-values-for-contractlower)
+and [animation role helpers](EXPORTS.md#animation-roles-for-contractsyntax)
+can be vendored without the full library. The combined check verifies
+the checked-in K dependencies and exercises these imports in an isolated
+directory. It compares results to the original parser captures and
+[additional slot observations](oracle/contract_slots.rs) made against
+stock Rust. For a local check using the saved vectors, run
+`python3 -B oracle/public_parser.py --quick`. This command tests the
+copied files directly, including when used by kmutate.
 
 ## Group ledgers
 
@@ -29,9 +46,38 @@ Each directory owns its K files and coverage rows. The root CSV is header-only. 
 
 ## Replay
 
-The default invocation repeats every mutation in [the permanent suite](oracle/mutations.tsv). Each negative build includes every declaration and every function called from its matching replay, in original order. The checker first requires the same focused source to pass without the change. All clean library and combined replay builds use the complete join. For interrupted development runs, `./check.sh resume` can reuse a previously rejected standalone mutant only when its complete joined K file (including its replay vectors), command, host, pins, compiler, verifier and LLVM tool hashes match. The report names reused cases and their scratch keys. This option always regenerates the oracle, verifies the library, replays the clean joined tests, builds wasm32 and runs both integrated suites.
+Laser test reports must be version 2. Each named entry must be complete
+and contain tests. [The report check](oracle/test_report.py) checks
+the path list, statuses and totals, including for negative controls.
+The native executables have a one-hour timeout.
 
-The separate [mutation audit](research.md#additional-mutation-audit) samples each implementation file with kmutate. For example, run `kmutate engine/engine.lsrk --root . --run 'python3 -B oracle/quick.py engine' --max 2 --jobs 1 --seed 1` in the pinned environment. The focused command works from the copied source with no Rust workspace.
+The default check reruns the clean controls for [the permanent
+suite](oracle/mutations.tsv) and checks the [saved negative
+reports](oracle/refusals.json.gz). Each focused source contains the
+declarations and reached functions in their original order. The
+[report keys](oracle/refusals.py) cover the clean and changed source
+including the tests and vectors, the original K file, the substitution,
+the compiler and Rust pins, host, tool binaries, command, selection
+scripts and shared and vendored K. Each report must be complete and
+show a real test failure. Missing results run on the focused K source
+in batches of at most 40 with two workers. The report lists every reused
+key. Both `./check.sh` and `./check.sh resume` can reuse matching results
+after interruption. The joined replay, wasm32 and integrated tests
+always run again.
+
+The separate [sampled audit](research.md#additional-mutation-audit)
+uses kmutate only when the implementation or its vectors change.
+Use `--fast 'python3 -B oracle/quick.py engine'` for the engine, or
+`--fast 'python3 -B oracle/public_parser.py --quick'` for the parser
+imports. Use `--root .` and give `--run` the relevant broader checks
+using paths in that copy. For example, a shared engine change can run
+the engine replay and then the playback replay with
+`--run 'python3 -B oracle/quick.py engine && python3 -B oracle/quick.py engine_animate'`.
+Limit each file to `--max 40 --jobs 2` and use separate scratch space
+for each copy.
+The [update 7 sample](oracle/kmutate-3214567e.tsv) covers the four standalone parser files. The [update 6 sample](oracle/kmutate-335a4d45.tsv) covers the four changed implementation files. The [original sample](oracle/kmutate.tsv) retains the measurements for unchanged files on 2f0700f0.
+
+The timeline and clock tests live beside their implementations in [shared](shared/). Run `laser test shared/test_timeline_rows.lsrk` and `laser test shared/test_clock_rows.lsrk` to test their standalone imports. The joined check runs the same test bodies on three native modes and Node wasm32. An additional [contract check](oracle/contracts.py) verifies that invalid comparator bounds and an empty direct advance call fail at their preconditions on all four modes.
 
 The checker recreates a four-package workspace with the original source trees, package metadata, release profile and pinned libm checksum. Cargo uses `--offline --locked`. The full workspace attempted to fetch an unrelated Git dependency offline. The test runner links the checked K library through generated bindings in the integrated workspace only. The original workspace and stock oracle stay unchanged.
 
@@ -40,6 +86,8 @@ The Rust grammar generator compares 21 public text operations on one million inp
 The omission check inserts an early failure in a scratch copy of the generated bindings. It runs the motion suite once with all calls enabled, then disables one module at a time and requires the suite to report that specific failure. It traces the calls made by the original motion tests, then [replays 14 public harnesses](oracle/adapter_probes.py) through the intercepted bindings against the committed answers. A separate [edge probe](oracle/adapter_edges.rs) runs on copies of the original and integrated sources so it can call crate-private methods. The checker rejects missing calls against both [the measured inventory](oracle/required-bindings.txt) and references in the integrated Rust source. It disables every reached binding separately. For the new storage calls it also substitutes wrong answers after K has run and records which original tests detect each change.
 
 The velocity recorder compiles the original engine integration module with a forwarding tracker. It records new, reset, push and estimate in sequence and asks stock Rust for the slope after every operation. The adapter carries a private inline K value across calls. The same library now includes number and time grammar, easing, the math profile, physical springs, UIKit resolution, absolute paths, property values, color, transition shorthand, running transitions, keyframe sampling, step scheduling CSS animation grammar, sparse engine slots, links engine transactions, first-frame releases, animation clocks, timelines and playback. The compiler cannot export Rust const functions. Value::scalar, new and four are runtime calls in the adapter. PlatformFeel constructors and TouchAction methods likewise use runtime bindings. Gesture validation, touch-action masks, CSS, diagnostics and swipe displacement now use K. The host provides atomic storage for the process link flags and calls the user's name or rule lookup on request. K assigns each kept and dropped rule its destination. The spring and UIKit recorders observe public calls from a separate scratch copy of the original cases. The integrated build runs the original tests unchanged. Large vector files use gzip over little-endian records. The checker regenerates and compares the bytes before replay. [Evidence](evidence.json) lists bypassed bodies and the exact commands. Only those bodies have integration evidence.
+
+The three timeline tables have independent opaque word buffers. K stores the full row and retains declaration order through replacement and removal. Named clock origins use sorted key bytes and one pending flag per origin. K moves the name suffix and its associated rows together, then publishes the new count. No allocation request publishes an edit. The adapter retries after extending the backing buffers.
 
 K decides sparse slot expansion, index growth, node removal, changes, frame publication and retirement. The adapter supplies backing memory, applies K edit requests and keeps borrowed Rust views for the Rust API. An ordered index can shift later entries on each insertion. See [research](research.md) for limits and failure logs.
 

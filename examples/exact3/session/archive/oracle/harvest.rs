@@ -93,6 +93,12 @@ fn bench() {
 }
 
 pub fn run() {
+    if std::env::args().nth(1).as_deref() == Some("queries") {
+        return queries();
+    }
+    if std::env::args().nth(1).as_deref() == Some("pages") {
+        return page_comparison();
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated();
     }
@@ -104,6 +110,7 @@ pub fn run() {
     }
     traces();
     audit_boundaries();
+    resident_vectors();
     codec_vectors();
     for (i, c) in keys().iter().take(6).enumerate() {
         let pair = expired_pair_key(c.ticket, c.generation);

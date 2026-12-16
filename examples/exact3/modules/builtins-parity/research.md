@@ -33,3 +33,27 @@
 [observed] On compiler 91ed8193 the clean archive passed 63 reference and 11 supplemental cases on each native arm, Pilot and Wasm. Lean approved 350 sites and retained checks at 170 per target. The full run refused 21 fixed edits, matched 5,000,000 generated comparisons and rejected all 8 Rust bypasses. The adapter passed 2 crate, 10 registry and 2 supplemental tests.
 
 [observed] Seven release pairs for 100,000 share validations gave median Rust and K times of 8.205 and 24.832 ms. Median peak RSS was 2,129,920 and 2,113,536 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.
+
+## Round 4 on compiler 3214567e (Update 7)
+
+[observed] The two label functions take tag and editable destination arguments. Giving bi_lookup a named function parameter allows it to call either one while preserving the edit in the type. A runtime FnOnce can capture a caller's resources and cannot be passed as such a target. K evaluates the grant and the completion. The host invokes the closure. The SharePayload map visitor shares K field selection and duplicate detection with the codec. The first public comparison found the three-element sequence diagnostic at input 4. The fixed visitor includes the four-element expectation. Every generated payload checks the public result and the auxiliary codec separately. Generic visitors and diagnostic construction stay in Rust.
+
+[observed] The clean archive of 743cf4f7d2 passed 63 reference and 13 supplemental cases on each native arm, Pilot and Wasm. Lean approved 366 sites with 165 residual checks per target. The full run rejected 22 fixed edits and matched 5,000,000 generated inputs. The adapter passed 2 original, 10 registry and 2 supplemental tests. All 11 probes detected a missing K call on Rust and observed a changed answer or effect on the instrumented adapter. The ignored-result control failed as required in calls::share.
+
+[observed] The per-file sweep totals were 90 seeded, 72 refused immediately, 16 after added tests and 2 equivalent. Each file retains the compiler recorded in mutation-sweep.tsv. Base snapshot 007 matched. The driver in 4a4282029b adds a completion and path check on the single joined file in every laser test call. The K-only run and the fixed fault loop were checked again with this validation.
+
+[observed] Seven alternating release pairs for 100,000 share validations gave median Rust and K times of 11.712 and 37.855 ms. Median peak RSS was 2,162,688 and 2,146,304 bytes respectively. The host was shared.
+
+## Updated ownership checks
+
+[observed] The last partial row concerned Rust handling field order, expectation strings, variant indices and storage. bi_transfer now uses the map visitor's K seen-mask operation to choose fields for both directions of ordered transfer. The static Serde field tokens are checked against K. A test serializer observes the tokens when one K choice changes. The host still calls the concrete typed Serde methods and the user-supplied FnOnce. The adapter has no derives for Serde, no label cache and no algorithm for ordering keys.
+
+[observed] A native slice may have a length above 2^32. The K ABI takes u32 lengths. K now inspects only a UTF-8-safe prefix for share validation and selects grants with 64-bit remaining lengths and bounded byte windows. The caller supplies the original URL on success. Tests include 4,095, 4,096, 4,097 and 8,192 byte schemes, an empty rest, and a split UTF-8 scalar. The one-loan bi_open and the auxiliary JSON codec retain their original contracts.
+
+[observed] K chooses when to grow, rehash, seal and reclaim wake tables. The physical host allocations are opaque loans. A directory of upper token bounds controls binary search and supplies the slot to lend. For each generated wake input the comparison checks ordinary and 2,048-word pages against the same Rust operation. A separate eight-word test crosses the u32 token boundary, deletes a middle page, probes stale tokens, releases all tokens and destroys a session with outstanding pages. The production full-page allocation was not exercised at its maximum size.
+
+[observed] The first visitor sweep accepted three weakened preconditions. Explicit short-loan status checks now cover those cases. The final visitor and window sweeps each refused all 40 faults. The page sweep refused 38 immediately. An exact four-word test caught the short-header mutation, and one threshold change yields identical arithmetic. Each unchanged file retains its previous sweep pin.
+
+[observed] Archive 5bcbdb2670 on 3214567e passed 63 reference and 20 supplemental K cases per arm. Lean approved 411 sites and kept checks at 204 per target. The full check rejected 34 fixed changes, matched 5,000,000 generated cases and passed 2 original, 10 registry and 4 supplemental tests. All 20 operation probes rejected the original Rust bypass and detected an altered K result. The ignored-result control failed as required.
+
+[observed] Seven alternating release pairs for 100,000 share validations had median times of Rust 5.708 ms and K 14.758 ms. Median peak RSS was 2,129,920 and 2,146,304 bytes. The host was shared.

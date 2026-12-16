@@ -4,6 +4,7 @@ if [ -n "${LANE_ROOT:-}" ]; then
     source "$LANE_ROOT/lane-env.sh"
 fi
 cd "$(dirname "$0")/.."
+export FE_SHARED="$(cd .. && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/emit-audit"
 mkdir -p "$TMPDIR"
 # Bound a divergent mutated loop on each arm, including native children.
@@ -34,6 +35,10 @@ cascade css
 cascade_rows css
 wire css
 sources plan
+sort plan
+walk plan
 commit export
+app_design seams
+admission seams
 CASES
 exit "$status"

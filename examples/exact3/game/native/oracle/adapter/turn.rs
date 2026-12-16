@@ -1,7 +1,7 @@
     fn observe(&mut self, shown: &Shown, frame: bool) -> Result<(), String> {
         let outcome=match shown { Shown::Done(_)=>1, Shown::Again=>2, Shown::Lost(_)=>3 };
         let next=gn::gn_observe(self.losses_without_frame.into(),outcome,frame).unwrap();
-        self.losses_without_frame=next as u8;
+        self.losses_without_frame=u8::try_from(next & 255).unwrap();
         if next>255 {
             return Err("the device was lost five times with no frame shown between; fix: restart the game".into());
         }
@@ -13,7 +13,7 @@
         s[0]=self.on.closed.into();
         s[1]=self.on.suspended.into();
         s[7]=[Seed::AlwaysDraws,Seed::CoveredDraws,Seed::StaleAcquire,Seed::DrawsArriving,
-              Seed::PresentAssumed,Seed::RestsOwed].into_iter().position(|t|self.is(t)).map_or(0,|i|1+i as u32);
+              Seed::PresentAssumed,Seed::RestsOwed].into_iter().position(|t|self.is(t)).map_or(0,|i|1+u32::try_from(i).unwrap());
         let (mut request,mut reply)=(0,0);
         let (mut start,mut read,mut started,mut encoded)=(now,0,None,Duration::ZERO);
         loop {
@@ -28,7 +28,7 @@
                     0
                 }
                 2=>{
-                    self.summary.turns+=s[8] as u64;
+                    gn::gn_account(&mut self.counts,request,&s,self.timing).unwrap();
                     let ready=self.display.ready()?;
                     if let Some((outcome,at))=self.on.acquired.take() {
                         s[5]=match outcome { Presented::Shown=>0,Presented::Again=>1,Presented::Lost=>2,Presented::Device=>3 };
@@ -67,18 +67,13 @@
                 }
                 11..=15=>{
                     if request==15 {return Ok(Next::Stop)}
-                    if s[1]!=0 {self.summary.turns+=s[8]as u64;}
                     self.on.owed=s[4]!=0;
-                    self.summary.idle+=s[9]as u64;
-                    self.summary.frames+=s[10]as u64;
-                    self.summary.resting+=s[11]as u64;
-                    if s[10]!=0 {
-                        if self.timing {
-                            self.summary.times.push(Timed {start,read:now,presented:now,encode:encoded,
-                                ticks:[read,self.sim().tick().0],phase:self.turned.unwrap().phase});
-                        }
-                        self.summary.first=self.summary.first.or(Some(Instant::now()));
+                    let action=gn::gn_account(&mut self.counts,request,&s,self.timing).unwrap();
+                    if action&2!=0 {
+                        self.summary.times.push(Timed {start,read:now,presented:now,encode:encoded,
+                            ticks:[read,self.sim().tick().0],phase:self.turned.unwrap().phase});
                     }
+                    if action&1!=0 {self.summary.first=Some(Instant::now());}
                     return Ok(match request {
                         11=>Next::Wait,12=>Next::Sleep(self.on.period),
                         13=>Next::Sleep(self.session.clock().until_next()),14=>Next::Frame,

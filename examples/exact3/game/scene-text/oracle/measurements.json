@@ -1,15 +1,15 @@
 {
-  "source_sha256": "52fd420ba57080cc38216219b5b8b271f4f89d65a5dad0a58e67ca61521891be",
+  "source_sha256": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "passed": 2,
   "output": [
-    "test checker_bars ... description: 7351 bytes, exported in 142.166\u00b5s, read in 27.833\u00b5s",
-    "Lantern Field's file: 57.542\u00b5s (bar 50 ms)",
-    "10,000 entities (527616 bytes): 16.503959ms (bar 150 ms); 1,250: 2.001584ms",
-    "test resident_times ... check of 5290 bytes, 40 rows: cold 247.919584ms, warm median 256.333\u00b5s, warm 95th 354\u00b5s",
-    "bake of 5290 bytes, 40 rows: cold 208.666166ms, warm median 992.667\u00b5s, warm 95th 1.685833ms"
+    "test checker_bars ... description: 7351 bytes, exported in 96.792\u00b5s, read in 38.292\u00b5s",
+    "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
+    "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms",
+    "test resident_times ... check of 5290 bytes, 40 rows: cold 202.5745ms, warm median 223\u00b5s, warm 95th 362\u00b5s",
+    "bake of 5290 bytes, 40 rows: cold 64.841167ms, warm median 1.289458ms, warm 95th 2.318041ms"
   ],
   "reached": {
     "measure": [
@@ -19,6 +19,21 @@
       "resident_times"
     ]
   },
+  "trials": [
+    {
+      "exit": 0,
+      "load": [
+        149.75732421875,
+        253.47412109375,
+        270.18310546875
+      ],
+      "log": "71.log",
+      "bars": [
+        "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
+        "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms"
+      ]
+    }
+  ],
   "runtime_entries": [
     "gc_content_command_tool",
     "st_account",
@@ -27,6 +42,7 @@
     "st_args",
     "st_bake_charge",
     "st_baked_fields",
+    "st_bind",
     "st_canonical",
     "st_cycles",
     "st_decimal",
@@ -43,25 +59,33 @@
     "st_inline",
     "st_is_key",
     "st_lex",
+    "st_lex_page",
     "st_listed_path",
     "st_member",
     "st_names",
     "st_near_init",
+    "st_order",
     "st_parse",
     "st_path_charge",
     "st_payload",
     "st_projection",
+    "st_range",
     "st_refresh",
+    "st_register",
     "st_response",
+    "st_scan",
+    "st_scene_keys",
     "st_session",
     "st_shape_size",
     "st_span",
     "st_structure",
     "st_subpath",
+    "st_table",
     "st_ticks",
     "st_transparent",
     "st_tuning",
     "st_verb",
-    "st_visit"
+    "st_visit",
+    "st_work"
   ]
 }

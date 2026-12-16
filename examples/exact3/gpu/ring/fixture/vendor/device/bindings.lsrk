@@ -1,0 +1,107 @@
+fn gd_layout(edit w: Slice[u32], c: u32) -> u32:
+	facets no_gc, fuel
+	let entries=w[c+2]
+	let n=w[entries]
+	let m=gd_map(edit w: w, buckets: n+1)
+	if m==0: return 112
+	for i in 0..<n:
+		let e=w[entries+1+i]
+		let kind=w[e+2]
+		if kind>=7 and kind<=10 and w[e+1]!=3: return 89
+		if gd_find(w: w, m: m, kind: 0, key: w[e])!=0: return 12
+		if gd_insert(edit w: w, m: m, kind: 0, key: w[e], value: e, aux: 0)!=0: return 112
+	return gd_add(edit w: w, c: c, aux: m)
+
+fn gd_binding(edit w: Slice[u32], r, kind: u32) -> u32:
+	facets no_gc, fuel
+	let h=w[r+1]
+	if w[r]==0 and (kind==0 or kind==1 or kind==7):
+		let offset=gd_long(w: w, p: w[r+2])
+		let size=gd_long(w: w, p: w[r+3])
+		if kind==7:
+			if size<4 or offset%4!=0: return 90
+		else if size==0: return 52
+		var usage: u32=32
+		if kind==0: usage=16
+		return gd_buffer(edit w: w, h: h, usage: usage, off: offset, size: size)
+	if w[r]==1 and (kind==2 or kind==4 or kind==6 or kind>=8):
+		let v=gd_view(edit w: w, h: h)
+		if v==0: return w[15]
+		let d=gd_texture(edit w: w, h: w[v+2])
+		if d==0: return w[15]
+		if kind<=6:
+			if (w[d+2]&4)==0: return 53
+			if (w[d+4]>0)!=(kind==6): return 54
+		else if kind<=10:
+			var want: u32=0
+			if kind==8: want=6
+			if kind==9: want=9
+			if (w[d+2]&32)==0 or w[d+1]!=want or w[d+3]!=1 or w[d+4]!=0 or gd_count(w: w, v: v)!=1: return 91
+		else:
+			if (w[d+2]&4)==0 or w[d+4]!=0: return 92
+			if kind==12 and w[d+1]!=8: return 93
+			if kind==11 and (w[d+1]==8 or w[d+1]==4): return 94
+		return 0
+	if w[r]==2 and (kind==3 or kind==5):
+		let sampler=gd_get(edit w: w, kind: 3, h: h)
+		return w[15]
+	return 95
+
+fn gd_group(edit w: Slice[u32], c: u32) -> u32:
+	facets no_gc, fuel
+	let layout=gd_get(edit w: w, kind: 5, h: w[c+2])
+	if layout==0: return w[15]
+	let m=w[gd_entry(w: w, kind: 5, key: w[w[c+2]])+3]
+	let entries=w[c+3]
+	let n=w[entries]
+	if w[w[layout+2]]!=n: return 49
+	let scratch=w[0]
+	let seen=gd_map(edit w: w, buckets: n+1)
+	if seen==0: return 112
+	for i in 0..<n:
+		let e=w[entries+1+i]
+		if gd_find(w: w, m: seen, kind: 0, key: w[e])!=0: return 50
+		if gd_insert(edit w: w, m: seen, kind: 0, key: w[e], value: e, aux: 0)!=0: return 112
+		let expected=gd_lookup(w: w, m: m, kind: 0, key: w[e])
+		if expected==0: return 51
+		let err=gd_binding(edit w: w, r: w[e+1], kind: w[expected+2])
+		if err!=0: return err
+	w[0]=scratch
+	return gd_add(edit w: w, c: c, aux: 0)
+
+fn gd_layouts(edit w: Slice[u32], c: u32) -> u32:
+	facets no_gc, fuel
+	let groups=w[c+2]
+	let n=w[groups]
+	for i in 0..<n:
+		if gd_get(edit w: w, kind: 5, h: w[groups+1+i])==0: return w[15]
+	return gd_add(edit w: w, c: c, aux: 0)
+
+// The pipeline, groups, pass and index format are the only changes that
+// can invalidate a previously successful draw for its kind.
+fn gd_forget(edit w: Slice[u32], change: u32) -> bool:
+	facets no_gc, fuel
+	w[30]=0
+	w[31]=0
+	w[32]=0
+	w[33]=0
+	return true
+
+fn gd_pass_init(edit w: Slice[u32], desc: u32, compute: bool) -> u32:
+	facets no_gc, fuel
+	for j in 23..<40:
+		w[j]=0
+	if compute:
+		w[24]=desc
+	else:
+		w[23]=desc
+	let groups=gd_map(edit w: w, buckets: 16)
+	let vertices=gd_map(edit w: w, buckets: 16)
+	let reads=gd_map(edit w: w, buckets: 64)
+	let writes=gd_map(edit w: w, buckets: 64)
+	if groups==0 or vertices==0 or reads==0 or writes==0: return 112
+	w[26]=groups
+	w[27]=vertices
+	w[37]=reads
+	w[38]=writes
+	return 0

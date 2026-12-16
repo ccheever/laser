@@ -1,6 +1,8 @@
 file	line	was	became	reason
 unfinished.lsrk	10	32	33	Commit bit is necessarily zero after the first return.
-index.lsrk	159	>	>=	When end equals len the cursor already contains len. Assigning len again has no effect.
+index.lsrk	12	<	<=	A valid four-word radix loan contains only the header. Its root is zero because a first leaf requires eight words. The unmodified descent therefore returns zero too.
+index.lsrk	160	>	>=	When end equals len the cursor already contains len. Assigning len again has no effect.
 state.lsrk	83	<	<=	The enclosing comparison already established that the two row tags differ.
 state.lsrk	111	>	>=	The extra iteration at end 1 swaps order[0] with itself and sifts a heap of size zero. Neither operation changes a value.
 state.lsrk	163	<	<=	The second comparison chooses the owner ID over the count ID. On equality it assigns the identical ID. The first comparison protects a slice read and its mutation fails.
+saved.lsrk	40	<	<=	A two-word image has zero slot capacity. A nonzero handle must exceed issued or issued must exceed capacity. The other comparison rejects a valid five-word reply when mutated and fails replay.

@@ -14,3 +14,56 @@ admission/admit.lsrk	23	>	>=	The single selected cp_lists_repair literal is at m
 admission/admit.lsrk	109	<	<=	The enclosing condition requires unequal byte starts. Equality cannot reach this return.
 admission/overlays.lsrk	21	top!=1	false	A complete scalar sets phase 1 at depth zero. Another pull then returns EOF or trailing input. Parse failures latch in state[7]. Neither can yield the array opener required on the next line.
 admission/overlays.lsrk	38	or	and	Two recognized strings with a repeated key leave one offset zero. A successful root has whitespace, an object or an array at byte zero. Unquoting there fails and returns zero with no published packet.
+admission/context.lsrk	63	ctx.route==6	true	An unconditional pure clipboard lookup on valid provider rows changes no output. xcli_context_call uses its result only for route 6 where the guard is already true. Keep the guard to avoid the extra scan.
+shared/receipt.lsrk	61	<	<=	At header capacity the validated first payload has positive length. The next term already rejects that case before any store.
+shared/receipt.lsrk	61	>	>=	At equality only the first payload fits. The required positive second length already rejects the request before any store.
+release/host_pack_client.lsrk	20	<	<=	Apple stamp IDs 2 and 3 each return 12 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	20	len<0	false	Apple stamp IDs 2 and 3 each return 12 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	28	<	<=	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/host_pack_client.lsrk	28	len<0	false	Apple stamp ID 16 returns 19 bytes in a 32-byte loan. Neither zero nor negative can reach this guard.
+release/build.lsrk	11	false	true	tc_ReleasePlatform indices 0 through 4 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
+release/build.lsrk	20	false	true	tc_tag indices 0 through 3 contain only letters, digits, underscores and hyphens. tc_char never escapes any of these bytes.
+shared/step_output.lsrk	24	<	<=	The caller already guarantees field < 8. Relaxing the precondition has no effect on legal calls.
+shared/step_output.lsrk	24	8	9	The caller already guarantees field < 8. Relaxing the precondition has no effect on legal calls.
+shared/step_output.lsrk	27	<	<=	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	27	8	9	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	27	8	7	Every selector accepts 7 and 8. Whether the predicate runs at either index cannot change the returned field.
+shared/step_output.lsrk	31	<	<=	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
+shared/step_output.lsrk	31	8	9	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
+release/step.lsrk	12	6	7	At most five fields precede the line request. That request always returns from the function by iteration six.
+shared/android_staging.lsrk	22	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+release/android.lsrk	17	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+shared/admission_sites.lsrk	29	<	<=	The enclosing if requires the row field to differ from tag. The two comparisons agree for every such input.
+shared/admission_sites.lsrk	32	<	<=	The enclosing if requires the row field to differ from a. The two comparisons agree for every such input.
+admission/guidance.lsrk	9	512	513	The longest possible mac_guidance output is 194 bytes. It fits all three capacities.
+admission/guidance.lsrk	9	512	511	The longest possible mac_guidance output is 194 bytes. It fits all three capacities.
+admission/guidance.lsrk	11	>	>=	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	11	512	511	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	11	512	513	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	12	2	3	mac_guidance returns no bytes or one of ten valid key and hint pairs. An invalid UTF-8 loan is rejected before this branch.
+admission/guidance.lsrk	12	2	1	mac_guidance returns no bytes or one of ten valid key and hint pairs. An invalid UTF-8 loan is rejected before this branch.
+admission/guidance.lsrk	13	s.request==0	false	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
+admission/guidance.lsrk	13	0	1	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
+shared/fix_file.lsrk	36	>	>=	At equality the remaining size is zero. The next disjunct already rejects every suffix shorter than eight bytes.
+shared/fix_asked.lsrk	35	<	<=	At four bytes the quotient is zero and every unsigned index fails the second condition.
+shared/fix_asked.lsrk	53	<	<=	A validated identity contains at least its four-byte length. With four bytes free for the level the second condition already refuses the edit.
+shared/fix_item.lsrk	41	>	>=	At used there are no remaining bytes. The adjacent check already rejects all suffixes shorter than four.
+shared/fix_outcome.lsrk	49	>	>=	At the end of the tail no length prefix fits. The next guard already rejects fewer than four remaining bytes.
+shared/fix_rows.lsrk	16	16	15	The public client requires 16 bytes. On a direct 15-byte call the fourth checked word read still traps before returning.
+shared/fix_rows.lsrk	21	>	>=	At the end of the source the remaining length is zero. The following guard rejects it.
+shared/fix_rows.lsrk	21	<	<=	With only four bytes left the member list is empty or short. Both cases already return none.
+shared/fix_rows.lsrk	21	4	5	With only four bytes left the member list is empty or short. Both cases already return none.
+fix/projection.lsrk	24	>=	>	base_pull emits value tags 1 through 12 and errors from 16 upward. Tag 13 is unreachable.
+shared/fix_controller.lsrk	18	>=	>	Equal boundaries give a zero length. The same guard rejects a length below two.
+fix/normalize.lsrk	49	<	<=	Required fields have codes below 100 and optional codes start at 101. There is no field with code 100.
+fix/shape.lsrk	114	>	>=	At exact exhaustion ms_debug must append the opening quote first. That write fails before any store and returns the same short-output result.
+fix/shape.lsrk	122	false	true	The only caller passes the already oversized p to xc_error after a true result. Both branches return -1 without another store.
+process/fields.lsrk	12	<	<=	base_quote emits at least the two enclosing quotes or returns a negative status. Zero cannot reach this comparison.
+process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a complete serialized Value. Even an empty string needs two bytes.
+process/envelope.lsrk	14	<	<=	Base quoting always emits at least two bytes or a negative status. It cannot return zero.
+process/envelope.lsrk	109	<	<=	Even the empty findings forest requires both array delimiters. The other results are negative statuses.
+process/finish.lsrk	37	and	or	Request flags contain only bool. true is exactly four bytes and matches the literal. false is five and has a different prefix. For missing keys op_lookup leaves the original array prefix and returns OP_BAD-2. The two predicates always agree.
+launch/publish.lsrk	68	<	<=	The diagnostics array is at least two bytes even when empty. A serialization error returns a negative status.
+launch/entry.lsrk	12	>	>=	For n=1 both ends of word 1 equal line.len by xcli_p_start and xcli_p_end. No special entry name is empty.
+feedback/redact.lsrk	56	<	<=	The footer search starts after the opening label and five dashes. base_find returns an absolute offset at least that large or -1. It cannot return zero.
+feedback/surface.lsrk	40	>	>=	When n is zero xf_host sees an empty word. Every known host has at least three bytes. OR with zero preserves the current mask.

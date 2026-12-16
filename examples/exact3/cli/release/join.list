@@ -2,6 +2,14 @@ verify.lsrk
 update.lsrk
 why.lsrk
 setup.lsrk
+receipt_client.lsrk
 push.lsrk
 symbols.lsrk
 migrate.lsrk
+host_pack_client.lsrk
+build.lsrk
+step.lsrk
+sign.lsrk
+android.lsrk
+stderr.lsrk
+files.lsrk

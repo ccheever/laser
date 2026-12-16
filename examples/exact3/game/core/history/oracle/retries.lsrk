@@ -1,0 +1,199 @@
+
+// Advance the same two anchors as Brittle::tick and let the K Sim
+// own the clock throughout the interrupted present and view sequence.
+fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed, reset, empty: bool, now: u64) -> bool:
+	facets fuel
+	var serial: u64=0
+	var clock: u64=0
+	var sim=gc_history_vacant()
+	if not gc_sim_new(edit serial: clock, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s: sim): return false
+	if gc_sim_step(edit s: sim, n: ticks).completed!=ticks: return false
+	var anchors: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<5:
+		anchors[i]=i
+		if i<2: anchors[i]+=as_u32(ticks)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(12)
+	var batch: Arena[GcLookBox]=arena_new(0)
+	var prior: Arena[GcLookBox]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	if gc_history_present(edit pool:, edit rows:, edit batch: prior, edit previous: batch, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
+	let before=serial
+	var rule=gc_look_rule(kind: 5, armed: false)
+	var view=GcHistoryOverlay(camera: 0, touchy: gc_box_empty(2), steady: gc_box_empty(3), reset: false, serial: 0, emptied: 0)
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: ticks, callback: true, steady: false, touchy: true)!=0: return false
+	let camera=view.camera
+	let token=view.touchy.token
+	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
+	for i in 0..<2: anchors[i]+=1
+	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 1)!=2: return false
+	if serial!=before or batch.len!=1 or batch.at(0).token!=0: return false
+	let first=gc_buffer_find(edit rows:, token: prior.at(0).token)
+	if first.claims!=1 or first.value!=ticks: return false
+	let tick=sim.state.clock.tick
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick:, callback: false, steady: false, touchy: true)!=1: return false
+	if (view.camera==camera)!=held or view.reset: return false
+	var proof=gc_proof_empty()
+	var copy: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	var deps: FixedArray[u64, 4]=fixed_new()
+	deps[0]=tick
+	if not gc_history_begin_proof(edit root: proof, edit pool:, edit cells: rows, edit live: prior, edit rows: copy, edit bank:, edit breaks:, scopes: deps.as_slice(), pending: deps.as_slice().take(1)): return false
+	if proof.row_words!=50 or proof.entries!=1 or proof.breaks!=1 or breaks.at(0)!=tick or bank.at(0)!=tick: return false
+	if gc_buffer_find(edit rows:, token: prior.at(0).token).claims!=2: return false
+	rule.armed=true
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick:, callback: true, steady: true, touchy: true)!=2: return false
+	if not gc_proof_retire(edit root: proof, edit pool:, edit cells: rows, edit rows: copy): return false
+	if proof.active or gc_buffer_find(edit rows:, token: prior.at(0).token).claims!=1: return false
+	if rule.armed!=armed or token!=view.touchy.token or view.steady.token!=0 or not view.reset: return false
+	let read=view.serial
+	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
+	for i in 0..<2: anchors[i]+=1
+	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
+	if serial-before!=delta or as_u64(batch.len)!=rerun: return false
+	var hash: u64=0
+	for i in 0..<batch.len:
+		let row=gc_buffer_find(edit rows:, token: batch.at(i).token)
+		if row.claims!=1 or row.look!=1: return false
+		hash=hash*31+row.value
+	if hash!=shown or sim.state.clock.tick!=now or not gc_history_valid(sim): return false
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: sim.state.clock.tick, callback: true, steady: false, touchy: false)!=0: return false
+	if (view.camera!=camera)!=changed or (view.emptied>read)!=reset or view.reset: return false
+	if (view.touchy.token==0 and view.steady.token==0)!=empty: return false
+	if not gc_history_clear_batch(edit pool:, edit rows:, edit batch:, edit trace:): return false
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	return true
+
+// Failed scratch allocation must release only the unpublished prefix.
+pub fn test_gc_history_retry_capacity() -> bool:
+	facets fuel
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(1)
+	var batch: Arena[GcLookBox]=arena_new(0)
+	var thin: Arena[GcLookBox]=arena_new(1)
+	var prior: Arena[GcLookBox]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var serial: u64=4
+	var anchors: FixedArray[u32, 2]=fixed_new()
+	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
+	if batch.len!=2 or batch.at(0).token!=0 or rows.at(0).claims!=0: return false
+	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
+	var bad=gc_box_empty(1)
+	bad.token=4294967296
+	if not prior.push(bad): return false
+	if gc_history_clear_batch(edit pool:, edit rows:, edit batch: prior, edit trace:): return false
+	prior[0]=gc_box_empty(1)
+	pool.limit=2
+	if gc_history_present(edit pool:, edit rows:, edit batch: thin, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=3: return false
+	if serial!=4 or thin.len!=0 or rows.at(0).claims!=0: return false
+	var rule=gc_look_rule(kind: 5, armed: false)
+	var view=GcHistoryOverlay(camera: 3, touchy: gc_box_empty(2), steady: gc_box_empty(3), reset: false, serial: 8, emptied: 0)
+	pool.limit=1
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 5, callback: true, steady: true, touchy: true)!=3: return false
+	if view.camera!=3 or view.serial!=8 or rows.at(0).claims!=0: return false
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 6, callback: true, steady: true, touchy: false)!=0: return false
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 7, callback: true, steady: true, touchy: false)!=3: return false
+	if view.camera!=6 or view.steady.token==0 or view.touchy.token!=0 or view.serial!=9: return false
+	let steady=gc_buffer_find(edit rows:, token: view.steady.token)
+	if steady.look!=3 or steady.value!=1 or view.emptied!=0: return false
+	pool.limit=3
+	for i in 0..<2:
+		if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 8+as_u64(i), callback: true, steady: false, touchy: true)!=0: return false
+	let touchy=gc_buffer_find(edit rows:, token: view.touchy.token)
+	if touchy.look!=2 or touchy.value!=1 or view.emptied!=0: return false
+	if view.camera!=9 or view.steady.token!=0 or view.touchy.token==0 or view.serial!=11: return false
+	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: 10, callback: true, steady: false, touchy: false)!=0: return false
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	return true
+
+// The shared callback can write part of a column before failing.
+// The enclosing change guard must stay armed on that return.
+pub fn test_gc_history_call_poison() -> bool:
+	facets fuel
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var state=gc_calls_new(game: 1, limit: 2)
+	var args=gc_args_new(value: 2, paused: false, limit: 1)
+	var world: Arena[u64]=arena_new(0)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var queue=gc_pending_new(0)
+	var events: Arena[GcPendingRow]=arena_new(0)
+	if gc_calls_setup(edit state:, edit rows: world, args: args.setup)!=1: return false
+	state.tick=2
+	world[1]=4294967295
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=2: return false
+	if gc_history_valid(sim) or sim.poison!=1 or sim.state.clock.tick!=2 or state.tick!=2: return false
+	if world.at(0)!=1 or world.at(1)!=4294967295: return false
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=3: return false
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	var frame=gc_field_empty()
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=3: return false
+	var view=gc_resize_empty()
+	if gc_history_game_view(sim:, game: 4, anchor: true, edge: 3.0, top: 4.0, edit view:)!=3: return false
+	return not view.ready and frame.count==0 and world.at(0)==1
+
+// View-only dispatch has its own tags. No callback can publish
+// another view's camera or poison the underlying simulation.
+pub fn test_gc_history_call_retry() -> bool:
+	facets fuel
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var first=gc_resize_empty()
+	var other=gc_resize_empty()
+	if gc_history_game_view(sim:, game: 4, anchor: true, edge: 3.0, top: 4.0, edit view: first)!=1: return false
+	if gc_history_game_view(sim:, game: 4, anchor: false, edge: 3.0, top: 4.0, edit view: first)!=2: return false
+	if not first.ready or first.kept or first.overlay!=7 or first.height!=12.0: return false
+	if gc_history_game_view(sim:, game: 4, anchor: true, edge: 3.0, top: 3.0, edit view: other)!=2: return false
+	if other.ready or not gc_history_valid(sim): return false
+	if gc_history_game_view(sim:, game: 9, anchor: true, edge: 3.0, top: 4.0, edit view: other)!=3: return false
+	if gc_history_game_view(sim:, game: 4, anchor: true, edge: 3.0, top: 4.0, edit view: first)!=1: return false
+	if not first.kept or other.ready: return false
+	var world: Arena[u64]=arena_new(0)
+	var state=gc_calls_new(game: 1, limit: 2)
+	let args=gc_args_new(value: 2, paused: false, limit: 0)
+	if gc_calls_setup(edit state:, edit rows: world, args: args.setup)!=1: return false
+	state.tick=2
+	var tiny: Arena[GcFieldSeen]=arena_new(1)
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	var frame=gc_field_empty()
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen: tiny)!=4: return false
+	if frame.count!=0 or not gc_history_valid(sim): return false
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=1: return false
+	return frame.added==2 and gc_sim_step(edit s: sim, n: 1).completed==1
+
+pub fn test_gc_history_proof_limits() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var live: Arena[GcLookBox]=arena_new(0)
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	var empty: FixedArray[u64, 1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	var root=gc_proof_empty()
+	var item=gc_box_empty(3)
+	if not gc_box_fill(edit pool:, edit rows: cells, edit box: item, value: 55): return false
+	if not live.push(item): return false
+	if not live.push(gc_box_empty(4)): return false
+	if not gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	if rows.at(3)!=3 or rows.at(4)!=1 or rows.at(7)!=item.token or rows.at(13)!=4 or rows.at(14)!=0: return false
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	var stale=item
+	stale.token=1
+	live[1]=stale
+	if gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	if root.active or cells.at(0).claims!=1: return false
+	for i in 0..<4:
+		if not live.push(gc_box_empty(1)): return false
+	live[1]=gc_box_empty(1)
+	if gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
+	var batch: Arena[GcLookBox]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var serial: u64=0
+	var anchors: FixedArray[u32, 1]=fixed_new()
+	let status=gc_history_prove_present(edit pool:, edit cells:, edit batch:, edit live:, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 0)
+	return status==3 and serial==0 and cells.at(0).claims==1

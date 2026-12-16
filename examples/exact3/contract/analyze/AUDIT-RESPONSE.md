@@ -1,5 +1,215 @@
 # Response to the contract-analyze audits
 
+## Round 5
+
+The independent audit of 03cc742837 confirmed F-1 through F-7 and
+all eleven coverage rows. Its remaining finding was F-8. The reviewer
+saw no differing result from unmodified K in the cases they tried.
+The counts below use zero-based vector indices.
+
+### F-8. Two edits passed all 1,699 answers
+
+I reproduced both passing edits before adding any cases. The control
+and both mutants passed the old stream. I added 62 answers from the
+unmodified Rust library. In that 1,761-case stream, N18 failed at
+1701 and N21 at 1737. Both edits are now permanent members of
+[the seeded checks](oracle/reviewer.py).
+
+* **N18, format.lsrk.** Treating a range end as inclusive quotes
+  `¡` as an escape. The new locality cases include `¡`, `x®` and
+  `Ͱ`, their neighbors and batches spanning both sides of all 1,824
+  changes in the non-ASCII Rust Debug escape predicate. That includes
+  912 printable end points. Independent suggestion cases use the
+  same characters in a rejected string literal. The mutation fails
+  both operations when their cases run separately. This exercises the
+  binary search as well as the generated table.
+* **N21, url.lsrk.** Comparing a longer permission against the raw
+  URL prefix makes `https://a.com:4` allow `https://a.com:443/x`
+  and `http://h:8` allow `http://h:80`. The normalized origins omit
+  the default ports. Rust returns `analyze-undeclared-capability`.
+  Both check_all and check now refuse N21 independently. The cases
+  include equal, shorter and longer origins, an equal-length mismatch,
+  a matching non-default port and explicit default ports.
+
+### Further work on the partial rows
+
+* **lib.rs.** A checked view with `let x = [1, 2]` and `press=go(x)`
+  failed at 1699. Rust suggested `number[]` and K printed `<type>`.
+  K now follows lexical aliases at every descent and saves pending
+  list and option suffixes at the far end of the output buffer.
+  Fourteen answers cover both APIs, nested constructors, addition
+  and conditional initializers. General inference, including pattern
+  scopes, still needs the type provider and a common input representation.
+* **suggestions.rs.** A caller-built File with a source and a send
+  named nativeCall failed at 1778. Rust kept the candidate while K
+  called the command unknown. The wire now preserves Source, Send
+  and Event. K examines every matching declaration. Seven answers
+  cover kind, order, absence and an unrelated send. Rust still supplies
+  expanded, scoped syntax and pattern bindings.
+* **rereads.rs.** The dependency still lacks a K equivalent of
+  `inline::calls::expand_file` on the authored tree. The syntax
+  walk provider consumes separate row, cell, range and edge tables.
+  The adapter continues to supply retained component bodies and
+  lexical bindings. No additional completion credit is claimed.
+
+### Verification safeguards
+
+* The ordinary harness compares 24 operations. In addition to the
+  operation skip checks, [the control driver](oracle/entries.py)
+  discovers 22 adapter entries and builds a separate executable for
+  each. The result of each K call must affect the comparison. Returning
+  the corresponding unmodified Rust answer after calling K must fail
+  that dependency check. Twenty property inputs are also harvested
+  with the component-only span table used by the public adapter.
+* Workspace growth reaches the last u32 word count. Output reserves
+  three status values. Negation no longer consumes an input offset bit.
+  Private K and Rust tests cover width and retry arithmetic. The
+  aggregate document must still fit a single u32 slice. No segmented
+  transport or multi-gigabyte allocation test is claimed.
+* All four base files match snapshot 007. I also refreshed the unused
+  type frame provider and copied its type row dependency. All 30
+  vendored K files match their respective owners at the merge.
+* The checker validates compiler report version 2, exit status, entry
+  path, completion and named test outcomes. It rejects invalidation
+  and entry errors. The list/set mutation must fail exactly
+  test_list_not_literal_set. The stock suite has no failing tests.
+  The analyzer uses no serde, target-dependent float min/max or
+  profile-dependent wrapping arithmetic. The public API has no
+  caller-owned mutable state to restore after a panic.
+* See [research.md](research.md) for the mutation ledgers and
+  [evidence.json](evidence.json) for the actual commands and counts.
+
+### Final results on 3214567e
+
+The clean full clone and standalone K archive at ee8c8a0280 both
+passed. The 1,784-vector stream rejects N18 at 1715 and N21 at 1751
+after the composite advice additions. Both targets approved 3,313
+of 4,551 Lean sites. All 1,926 three-arm tests and 5,235 loan probes
+passed. All 58 required mutations were refused. Both analyzer tests
+passed and contract-lower passed 205 with three ignored. The adapter
+matched all 1,784 answers, 20 additional component-only property
+projections and one million inputs each for chords and URLs. All 223
+analyzer functions ran. All 24 operation skips and 22 separate Rust
+answer substitutions failed their dependency checks.
+
+## Round 4
+
+The independent review at 549c1a092f confirmed all eleven coverage
+rows. It found no wrong answer in 40 cases and one million generated
+origin and URL pairs. The three new findings concern checkout
+reproducibility, a missing test and the cost of two set operations.
+The original M5 reproduction used 335a4d45. The compiler pin advanced
+before the changed K was built. The mutation sweep and both verification
+runs used 3214567e. Merging e8e8008207 after 3dfd1fda9d brought in the
+new compiler without changing this crate or its inputs.
+Earlier sections describe earlier trees and counts.
+
+### F-5. Base snapshot label stopped a clean checkout
+
+The audited check required the newest directory name to equal the
+copy's recorded origin, even when the files were identical. Commit
+73e92a0072 replaces this rule in [snapshot.py](oracle/snapshot.py).
+It checks the manifest and SHA-256 digests even in an archive. Where
+the snapshots are present it selects the numerically latest directory,
+compares each file byte for byte, prints the matching version and
+records it. The copy's origin remains in vendor/base/SNAPSHOT.
+
+I refreshed fields, number, text and radix from 007 along with the
+syntax and type providers. The URL normalizer and Windows shortcut
+code now use base_whitespace. The syntax provider uses base_nibble
+and the current is_signed label directly. In a scratch test, copies
+of the same four files under a later label passed. Replacing just
+number.lsrk in that directory failed with the targeted refresh error.
+The full check runs in a clean local clone with the complete snapshot
+directory. The K-only archive has neither the published tree nor a
+Rust source setting.
+
+### F-6. Raw NUL in a displayed identifier escaped detection
+
+I reproduced M5 with the earlier 1,603 vectors. All passed with raw
+output in ca_shown. The [new cases](oracle/round4.rs) rename the
+action and handler in a caller-built Checked and exercise both press
+and navigate through check_all and check. They cover plain names,
+NUL, a combining mark and NUL on either side of the suffix delimiter.
+The correct K already agreed with Rust. M5 now fails at vector 1605,
+operation 7. Vectors 1603 and 1604 give the plain-name control.
+[reviewer.py](oracle/reviewer.py) keeps M5 as a required public
+byte mismatch. The adapter comparison also checks reconstructed text.
+
+### F-7. Quadratic frame and locality lookups
+
+[frame.lsrk](frame.lsrk) walks each component's ordered owned keys
+alongside the ordered reads. A missing key stops the merge as soon
+as the owner passes it. The frame operation indexes the selected
+action's ordered writes with a row handle and a mark per key. Each
+allowed name marks its write by binary search. A final pass returns
+the first unmarked write with its original chain, or the complete
+ordered set. No caller-side sorting or filtering was added.
+
+The frame bound is O(W + A log(W+1)) key operations for W writes
+and A allowed names. Locality uses O(R + C + S) key operations for
+R reads, C components and S total owned slots. Each successful read
+advance consumes an owned slot, and a failed component stops at the
+first missing read. Comparison cost also depends on name length.
+The input already reserves at least 25 workspace words per row.
+The index takes two per write and needs no further allocation.
+
+Vectors 1623–1680 cover these paths, including repeated allowlist
+entries, reversed keys, UTF-8 prefixes, empty and NUL names, gaps,
+multiple matches and shared state. The equality mutation in ca_subset
+now fails on equal-size sets at 1672. The scale check compares stock
+and integrated results at 10,000, 20,000 and 40,000 slots. The
+[trace](oracle/entries.py) measures key comparisons separately from
+timing. Returning to either nested scan exceeds its bound.
+
+The following measurements are from a single macOS arm64 debug
+run with the public Rust API. K times include the adapter. The trace
+counts come from a separate run. The stock and K verdicts agreed at
+each size.
+
+| Slots | Stock frame ms | K frame ms | Stock locality ms | K locality ms | Frame comparisons | Locality comparisons |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 5.755 | 16.631 | 0.641 | 12.342 | 237,262 | 10,000 |
+| 20,000 | 11.603 | 31.339 | 1.380 | 25.740 | 514,496 | 20,000 |
+| 40,000 | 25.319 | 64.214 | 2.772 | 52.659 | 1,108,962 | 40,000 |
+
+### Verification
+
+The full clone and standalone K checks passed on compiler 3214567e.
+Both targets certified 3,288 of 4,543 sites. The current bounds
+reflect 47 additional certified sites and 26 additional residual
+checks after the changes to K and its dependencies. The checks
+refused 52 public mutations and one internal mutation. The integration
+entered all 221 analyzer functions and refused all 24 bypasses.
+See [evidence.json](evidence.json) for the commands and counts.
+
+### Additional work on lib.rs
+
+For pick(pair).b, the previous K suggested a generic parameter type
+where stock Rust said string. I captured the discrepancy before
+changing K. Vectors 1681–1698 exercise function-result fields, a
+conditional receiver, local aliases, chained aliases and literal
+values. [members.lsrk](members.lsrk) follows lexical binding markers
+and declared return types. The identifier and initializer stay in
+different scopes. The row remains partial for general inference,
+type display inputs and public reexports. The other partial rows
+still need the expanded syntax and scope inputs in [coverage.csv](coverage.csv).
+
+See the [round 4 mutation ledger](oracle/round4-sweep.tsv),
+[equivalent changes](mutation-survivors.tsv) and
+[reproduction notes](research.md) for the five edited K files.
+All 200 sampled edits have an outcome. Timeouts are recorded
+separately from observed wrong answers.
+
+## Follow-up on the checked wrapper
+
+The results below describe the earlier commits. The new checked
+wrapper export and regression cases are documented in [research.md](research.md).
+Declared fields, including nested paths rooted at component bindings,
+now have type lookup in K. Computed receivers and local scopes still
+need general inference. The current [evidence](evidence.json) tracks
+the compiler and comparison counts for the updated tree.
+
 ## Rounds 2 and 3
 
 The two reports cover the same analyzer tree at aa1a78cb and 513a16a27.

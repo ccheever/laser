@@ -25,9 +25,41 @@ Alternate order and check each answer. Report elapsed ns and backing bytes.
   Readers can outlive the last ID reference. Graph drains returned lines.
 * The cache slot owns a typed handle until close. Its client supplies
   construction, payload operations and close through explicit actions.
-  No table loan crosses a callback. The Rust adapter supplies ABI storage,
-  Rust type identities, trait dispatch and the representations required
-  by stock callers. A trap discards unpublished state and exact charge.
+  The adapter downcasts the current projection and passes its availability
+  to K. It holds the Rust borrow through the caller’s callback. The graph retains its own Steps queue. A trap discards unpublished state and exact charge.
+
+The native overlay builds a second archive with `--owner LaTextStorage`.
+K retains the paragraph bytes and rolling hash, the line blocks and
+both radix indexes across calls. It grows arenas and assigns slots for
+the typed Rust views. The Rust API requires Rc and Weak identities,
+borrowed strings and Rc<Vec<LineRecord>> values. A paragraph supplies a stable
+String view at construction, reusing an owned input allocation.
+Only the suffix returned by K is appended to this view. [NOTES.md](NOTES.md) describes
+the owner build and the portable slice-based interface.
+
+### Shared services in the runtime build
+
+The gate uses the lead's modules and consumer helpers to construct
+exchange.lsrk and imports postings.lsrk beside it. Both files have
+digests in evidence.json. Private entry services come directly from
+the lead's shared directory. The lead join and the public SOURCES
+manifest keep their original order.
+
+| Rust operation | K service used by the adapter |
+|---|---|
+| LineTable poll, retain, records and release | la_line_hold_poll, la_line_hold_share, la_line_hold_current, la_line_hold_release and la_line_view_begin/end |
+| LineGlyph::hash | la_glyph_hash_with and a named writer that captures six typed calls |
+| InlineCacheSlot operations | la_inline_new, la_inline_with and la_inline_close over the retained K descriptor |
+| DeterministicShaper::shape | la_text_shape_window, la_shape_issue, la_shape_collect, la_shape_batch_with and la_shape_poll_with |
+| Run transfer | la_post_receive, la_post_finish and la_shape_dispose on LaPostedShape rows |
+
+Each synchronous window borrows one paragraph and separate glyph
+and flag buffers. The K collector acknowledges the row ID. K checks
+the reply and retires the post before Rust reads the returned words.
+The direct K operation remains available when the stock shape method
+permits an input the posting checker would reject. The lead's separate
+dispatch test covers pending, malformed replies, sharing and disposal.
+See NOTES.md for the open provider and Rust lifetime limits.
 
 ## Public interface
 
@@ -116,6 +148,7 @@ record denotes the corresponding shared field. Numeric IDs are values.
 | Rust item and public members | K interface |
 |---|---|
 | `LineRecord { bytes, source, origin, height, baseline, used, forced, glyphs, text_ranges, selection_extension, inline_extent, atomics }` | `LaLineRecord` |
+| `PartialEq` for LineRecord, LineSelectionExtension, LineTextRange and LineAtomic | `la_text_equal` on canonical words |
 | `LineRecord::bounds` | `la_line_record_bounds` |
 | `LineSelectionExtension { source, advance }` | `LaLineSelectionExtension` |
 | `LineTextRange { character, source, position, width }` | `LaLineTextRange` |
@@ -167,11 +200,15 @@ and tests private state. Inspect each TSV even when kmutate exits 1.
 
 ```bash
 cd ..
-for file in index debug paragraph shaper lines intern
+for file in index debug paragraph shaper lines intern oracle/shape_abi oracle/line_abi oracle/adapter_ops
 do
   kmutate "text/$file.lsrk" --root . --run 'cd text && python3 -B oracle/fault.py' \
-    --out "$CARGO_TARGET_DIR/text/$file.tsv"
+    --out "$CARGO_TARGET_DIR/text/${file##*/}.tsv"
 done
+kmutate text/oracle/owner.lsrk --root . --run 'cd text && python3 -B oracle/owner_test.py' \
+  --out "$CARGO_TARGET_DIR/text/owner.tsv"
+kmutate text/oracle/delivery.lsrk --root . --run 'cd text && python3 -B oracle/fault.py --delivery' \
+  --out "$CARGO_TARGET_DIR/text/delivery.tsv"
 ```
 
 The normal gate replays the changed call paths in
@@ -181,17 +218,22 @@ violation and require the loosened version to expose the adjacent
 record. The other tests require the original to succeed and the
 mutation to fail. Equivalent mutations
 are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
-The unchanged UTF-8 snapshot and shared core are dependencies. The
-search covers the six local implementations listed in SOURCES.
+The unchanged UTF-8 snapshot and the lead's sources are dependencies.
+The search covers the six local implementations listed in SOURCES,
+four ABI bridges and the retained owner. Both Wasm fault builds run
+all stock vectors. The delivery build uses the default Wasm stack for
+cross-module arena loans. The separate large line fixtures use 1 MiB.
 
 K accepts UTF-8 through paragraph construction. Requests borrow validated
 bytes. Line glyph storage and equality preserve raw u32 float payloads.
 Source indices in the native API retain all 64 bits. K uses paired
 words for packed line ranges, and u64 for request bounds. Physical
-loans, record counts, shared LaSpan and LaRange still use u32. A
-buffer exceeding that limit, including an expanded Debug or glyph
-buffer, needs chunking before the source rows can be called complete. Rust's usize part budget can exceed u32. The bridge
-lends up to one packed record's word count and returns all unused credit.
+loans, record counts, shared LaSpan and LaRange still use u32. K selects UTF-8 windows for Debug and shaping.
+RTL windows start at the high end. K commits the last accepted cluster in a
+two-word cursor. Adjacent glyph windows have no overlap.
+Paragraph comparison takes two independent loans. Rust's usize part
+budget can exceed u32. The K entry `la_text_credit` limits work to one
+packed record and returns all unused credit as u64.
 A byte range is relative to the paragraph, while line storage uses offsets
 in u32 words. Exact3's native hash has 64-bit length and discriminant
 fields. K uses that same stream on both targets. A hash hit is only a
@@ -213,28 +255,37 @@ the entire table. It checks vendored text against the newest published
 base snapshot. A detached API copy can set BASE_SNAPSHOTS to the same
 snapshot directory. The generator compares Rust with the native K
 exports on every scalar, surrogates, and seeded mixtures of valid and
-malformed UTF-8. It compares NaN arithmetic results by class. All other
-float results, including the sign of zero, compare by bits.
+malformed UTF-8. Both paragraph constructors see each generated string.
+All float results compare by bits. The focused cases use both zeros,
+both infinities, positive and negative subnormals, quiet and signaling
+NaNs and a finite control. They vary each glyph component independently.
+The native Rust oracle copies NaN payloads on assignment and quiets
+signaling NaNs during metric multiplication. The K ABI preserves the
+input bits before conversion to K f32, which can canonicalize NaNs.
 
 The wide fixture uses the same program in the reference and the
 overlay. The dispatch probe records the result of each API operation
 and which generated K bindings returned successfully during that
 operation. It compares the answers before substituting each Rust-only
-execution in turn and requiring rejection. The dispatch counters are
-test instrumentation and do not enter the benchmark.
+execution in turn and requiring rejection. It also reruns each entry
+with one K result changed after the generated binding checked its
+status. Unchanged observations fail. Only a completed perturbation
+allows a caught Rust panic to count. The benchmark omits these hooks.
 
-### Scaffolding line counts
+### Implementation and scaffolding line counts
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1403 |
-| Rust adapter bodies | 592 |
-| Adapter installer and suite runner | 192 |
-| Python gate, replay generator and mutations | 447 |
-| K ABI bridges | 418 |
-| K differential helpers and graph tests | 962 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1803 |
+| Rust adapter bodies | 733 |
+| Adapter installer and suite runner | 197 |
+| Python gate, replay generator, owner join and mutations | 750 |
+| K ABI bridges | 645 |
+| K persistent owner | 129 |
+| K differential helpers and graph tests | 1561 |
 | Node Wasm replay and mutation checks | 101 |
 
-The counts exclude generated bindings, vectors, the shell entry point,
-and the unchanged snapshot 006 base text helper. Scaffolding earns
-no source credit. The six local production K files total 1,209 lines.
+Counts exclude generated bindings, vectors, the shell entry point
+and the unchanged snapshot 007 helper and lead-owned services. The six local K files in
+SOURCES total 1,223 lines. The persistent owner is specific to the
+native overlay. Scaffolding earns no source credit.

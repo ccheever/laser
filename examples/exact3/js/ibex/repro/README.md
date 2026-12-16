@@ -80,7 +80,22 @@ the actual UTF-8 cell from the cross-writer test. That test calls
 ibex_seam and exact-js-value directly and never enters the Ibex adapter.
 The value lane's existing K slab code does not supply this native consumer.
 
-## Friction during the storage pass
+## Update 7 on 3214567e49
+
+The fixed-record loan now compiles with one of one checks deleted.
+The original label_rows.lsrk passes one test in all three arms of
+`python3 repro/check.py`. The 15 earlier witnesses also pass.
+The first attempt still called ibx_local_ticket with the old flat
+storage and produced `ibx_local_ticket mutates rows. Use edit rows:`.
+The revised local witness lends one initialized IbxPending row and
+checks both the live bit and ticket before waiting for the guest.
+
+The two other small programs below still produce the quoted errors.
+An immutable view of an editable slice of records and a stored operation
+remain distinct from the local fixed array loan. Typed row storage
+does not provide the guest promise or its collector roots.
+
+## Friction during the storage pass on update 6
 
 The following are three intentionally rejected inputs on compiler
 `335a4d45`. Run `$LASER check repro/limits/label_rows.lsrk` and the

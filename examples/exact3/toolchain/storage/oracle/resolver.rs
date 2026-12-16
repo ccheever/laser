@@ -81,6 +81,9 @@ pub(crate) fn resolve(input: &Path) -> Result<(PathBuf, PathBuf)> {
 }
 
 pub(crate) fn entered(input: &Path) -> Result<Vec<(u64, u64)>> {
+    Ok(entered_words(input)?.chunks_exact(2).map(|p| (p[0],p[1])).collect())
+}
+fn entered_words(input: &Path) -> Result<Vec<u64>> {
     let mut source = input.to_owned();
     let mut at = vec![];
     let mut stack = vec![];
@@ -135,18 +138,46 @@ pub(crate) fn entered(input: &Path) -> Result<Vec<(u64, u64)>> {
     if j[2] != 0 {
         return Err(refused(j[2], status));
     }
-    Ok(ids[..j[5] as usize]
-        .chunks_exact(2)
-        .map(|p| (p[0], p[1]))
-        .collect())
+    ids.truncate(j[5] as usize);
+    Ok(ids)
 }
 
-type Place = (PathBuf, Option<(u64, u64)>);
+// Capacity belongs to the host. K alone publishes resolved rows and
+// maps a checked ordinal to the original path bytes and identity.
+#[derive(Default)]
+pub(crate) struct Locations {
+    header: [u32; 2],
+    bytes: Vec<u8>,
+    ends: Vec<u32>,
+    pub(crate) seen: Vec<u64>,
+}
+impl Locations {
+    pub(crate) fn push(&mut self, value: &Path, present: bool, dev: u64, ino: u64) {
+        let data = raw(value);
+        self.bytes.resize(self.bytes.len() + data.len(), 0);
+        self.ends.push(0);
+        self.seen.extend([0; 3]);
+        assert!(xtc::xtc_place_add(
+            &mut self.header, &mut self.bytes, &mut self.ends, &mut self.seen,
+            data, present, dev, ino,
+        ).unwrap());
+    }
+
+    pub(crate) fn path(&self, index: usize) -> &Path {
+        let mut span = [0; 2];
+        let id = xtc::xtc_place_get(
+            &self.header, &self.ends, &self.seen, index as u64, &mut span,
+        ).unwrap();
+        assert_ne!(id, u32::MAX);
+        path(&self.bytes[span[0] as usize..span[1] as usize])
+    }
+}
+
 fn io_error(e: std::io::Error) -> Refusal {
     Refusal::new("toolchain.io", e)
 }
-pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result<Vec<Place>> {
-    let mut locations = Vec::new();
+pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result<Locations> {
+    let mut locations = Locations::default();
     let mut rows = Vec::new();
     let mut pairs = Vec::new();
     let mut spelling = Path::new("");
@@ -179,7 +210,7 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
             1 => spelling = dirs[j[3] as usize],
             2 => (resolved, existing) = resolve(spelling)?,
             3 => absolute = std::path::absolute(spelling).map_err(io_error)?,
-            4 => way = entered(&absolute)?,
+            4 => way = entered_words(&absolute)?,
             5 => {
                 own = match fs::metadata(&existing) {
                     Ok(m) => Some((m.dev(), m.ino())),
@@ -188,17 +219,16 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
                 };
                 r[1] = own.is_some() as u64;
             }
-            6 => line = entered(&existing)?,
+            6 => line = entered_words(&existing)?,
             7 => {
                 let (d, i) = own.unwrap_or_default();
-                rows.extend([j[5], d, i, 0]);
-                for path in [&line, &way] {
-                    rows.extend([pairs.len() as u64, path.len() as u64]);
-                    for &(v, n) in path {
-                        pairs.extend([v, n]);
-                    }
-                }
-                locations.push((resolved.clone(), [None, own][j[5] as usize]));
+                let start = pairs.len();
+                pairs.resize(start + line.len() + way.len(), 0);
+                let mut row = [0; 8];
+                assert!(xtc::xtc_place_chain(j[5] != 0, d, i, start.try_into().unwrap(),
+                    &line, &way, &mut row, &mut pairs[start..]).unwrap());
+                rows.extend(row);
+                locations.push(&resolved, j[5] != 0, d, i);
             }
             8 => {
                 let (a, b) = nested.unwrap_or((usize::MAX, usize::MAX));
@@ -220,8 +250,8 @@ pub(crate) fn separate(dirs: &[&Path], nested: Option<(usize, usize)>) -> Result
 }
 pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Result<[PathBuf; 2]> {
     let mut first = PathBuf::from(origin);
-    let mut failures = std::collections::BTreeMap::new();
-    let mut places = vec![];
+    let mut failure = None;
+    let mut places = Locations::default();
     let mut j = [0; 14];
     let mut r = [0; 2];
     let mut action = 0;
@@ -239,16 +269,13 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
             },
             2 => {
                 let inputs = [first.as_path(), at[0], at[1], app];
-                let dirs: Vec<_> = j[5..5 + j[8] as usize]
-                    .iter()
-                    .map(|&n| inputs[n as usize])
-                    .collect();
+                let dirs = [j[5],j[6],j[7]].map(|n| inputs[n as usize]);
                 let outer = j[9] as usize;
                 let nested = (outer != 0).then(|| (outer, outer - 1));
-                match separate(&dirs, nested) {
+                match separate(&dirs[..j[8] as usize], nested) {
                     Ok(v) => places = v,
                     Err(e) => {
-                        failures.insert(j[1], e);
+                        if j[10] == 0 { failure = Some((j[1], e)); }
                         r[1] = 1;
                     }
                 }
@@ -257,34 +284,33 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
         }
     }
     if j[10] != 0 {
-        return Err(failures.remove(&j[10]).unwrap());
+        let (ticket, error) = failure.unwrap();
+        assert_eq!(ticket, j[10]);
+        return Err(error);
     }
     if j[2] != 0 {
         return Err(refused(j[2], String::new()));
     }
     Ok([
-        [first, places[0].0.clone()][j[3] as usize].clone(),
-        places[j[11] as usize].0.clone(),
+        [first, places.path(0).to_owned()][j[3] as usize].clone(),
+        places.path(j[11] as usize).to_owned(),
     ])
 }
 
-pub(crate) fn recheck(places: &[Place], held: Option<&fs::File>) -> Result<()> {
-    let seen: Vec<u64> = places
-        .iter()
-        .flat_map(|(_, id)| {
-            let (d, i) = id.unwrap_or_default();
-            [id.is_some() as u64, d, i]
-        })
-        .collect();
+pub(crate) fn recheck(places: &Locations, held: Option<(usize, &fs::File)>) -> Result<()> {
+    let seen = match held {
+        Some((i, _)) => &places.seen[3*i..3*i+3],
+        None => places.seen.as_slice(),
+    };
     let mut j = [0; 5];
     let mut r = [0; 4];
     let mut action = 0;
     loop {
-        let op = xtc::xtc_recheck_step(action, held.is_some(), &seen, &mut j, &r).unwrap();
+        let op = xtc::xtc_recheck_step(action, held.is_some(), seen, &mut j, &r).unwrap();
         let result = match op {
             0 => break,
-            1 => fs::metadata(&places[j[3] as usize].0),
-            2 => held.unwrap().metadata(),
+            1 => fs::metadata(places.path(j[3] as usize)),
+            2 => held.unwrap().1.metadata(),
             _ => panic!("bad recheck request {op}"),
         };
         action = 1;

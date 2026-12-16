@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-host_commands.lsrk	11	1	ce_input_eq(s:name,word:b"focus")	false	refused	2	if ce_input_eq(s:name,word:b"focus"):
-host_commands.lsrk	11	1	ce_input_eq(s:name,word:b"focus")	true	refused	1	if ce_input_eq(s:name,word:b"focus"):
-host_commands.lsrk	12	1	arity>0	true	refused	1	if arity>0: return 2
-host_commands.lsrk	13	1	appkit	true	refused	2	if appkit: return 4
-host_commands.lsrk	13	1	appkit	false	refused	2	if appkit: return 4
-host_commands.lsrk	16	1	or	and	refused	2	if (ios or appkit) and ce_input_eq(s:name,word:b"share"): return 10
-host_commands.lsrk	17	1	and	or	refused	2	if ios and arity==3 and ce_input_eq(s:name,word:b"scrollBy"): return 11
-host_commands.lsrk	18	1	ios and arity==1 and ce_input_eq(s:name,word:b"openURL")	true	refused	2	if ios and arity==1 and ce_input_eq(s:name,word:b"openURL"): return 12
-host_commands.lsrk	22	1	appkit	true	refused	2	if appkit:
-host_commands.lsrk	22	1	appkit	false	refused	2	if appkit:
-host_commands.lsrk	24	1	arity==0	true	refused	2	if arity==0: return 5
-host_commands.lsrk	24	1	==	!=	refused	2	if arity==0: return 5
-host_commands.lsrk	30	1	==	!=	refused	2	if arity==0: return 7
-host_commands.lsrk	30	1	arity==0	true	refused	2	if arity==0: return 7
-host_commands.lsrk	41	1	i>=raw.len	true	refused	4	if i>=raw.len: break
-host_commands.lsrk	41	1	i>=raw.len	false	refused	3	if i>=raw.len: break
-host_commands.lsrk	44	1	==	!=	refused	3	if x==4294967295: return 255
-host_commands.lsrk	44	1	x==4294967295	false	refused	3	if x==4294967295: return 255
-host_commands.lsrk	44	1	x==4294967295	true	refused	3	if x==4294967295: return 255
-host_commands.lsrk	46	1	not	(removed)	refused	4	if not base_whitespace(x):
-host_commands.lsrk	59	1	ce_input_eq(s:word,word:b"light")	true	refused	4	if ce_input_eq(s:word,word:b"light"): return 1
-host_commands.lsrk	61	1	or	and	refused	4	if ce_input_eq(s:word,word:b"system") or ce_input_eq(s:word,word:b"auto"): return 0
-host_commands.lsrk	67	1	and	or	refused	1	if x>=0.0 and x<=1.0: return f32_to_bits(f64_to_f32(x))
-host_commands.lsrk	67	1	x>=0.0 and x<=1.0	false	refused	1	if x>=0.0 and x<=1.0: return f32_to_bits(f64_to_f32(x))
-host_commands.lsrk	76	1	!=	==	refused	1	return arity==4 and (kind==0 or (kind==1 and count!=0))
-host_commands.lsrk	76	1	or	and	refused	1	return arity==4 and (kind==0 or (kind==1 and count!=0))
-host_commands.lsrk	79	1	ce_input_eq(s:,word:b"start")	false	refused	2	if ce_input_eq(s:,word:b"start"): return 0
-host_commands.lsrk	80	1	ce_input_eq(s:,word:b"center")	true	refused	2	if ce_input_eq(s:,word:b"center"): return 1
-host_commands.lsrk	80	1	ce_input_eq(s:,word:b"center")	false	refused	1	if ce_input_eq(s:,word:b"center"): return 1
-host_commands.lsrk	81	1	ce_input_eq(s:,word:b"end")	true	refused	2	if ce_input_eq(s:,word:b"end"): return 2
-host_commands.lsrk	82	1	ce_input_eq(s:,word:b"nearest")	false	refused	2	if ce_input_eq(s:,word:b"nearest"): return 3
-host_commands.lsrk	82	1	ce_input_eq(s:,word:b"nearest")	true	refused	2	if ce_input_eq(s:,word:b"nearest"): return 3
-host_commands.lsrk	87	1	==	!=	refused	2	if offset==1 and ce_input_pixel(bits): return 0x100000000|as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
-host_commands.lsrk	92	1	ce_input_eq(s:behavior,word:b"smooth")	true	refused	2	if ce_input_eq(s:behavior,word:b"smooth"): packed=packed|65536
-host_commands.lsrk	97	1	!=	==	refused	2	return (target or scroll) and held and (t!=0 or r!=0 or b!=0 or l!=0)
-host_commands.lsrk	97	1	or	and	refused	1	return (target or scroll) and held and (t!=0 or r!=0 or b!=0 or l!=0)
-host_commands.lsrk	104	1	<	<=	refused	0	for i in 0..<ids.len:
-host_commands.lsrk	106	1	found!=0	false	refused	1	if found!=0: return 0
-host_commands.lsrk	116	1	take_flight	false	refused	2	if take_flight: n=flight.len
-host_commands.lsrk	117	1	>	>=	refused	2	if n>dst.len or resolved.len>dst.len-n: return 1
+host_commands.lsrk	13	1	arity==0	false	refused	3	if arity==0: return 255
+host_commands.lsrk	20	1	and	or	refused	4	if (ios or appkit) and ce_input_eq(s:name,word:b"share"): return 10
+host_commands.lsrk	20	1	(ios or appkit) and ce_input_eq(s:name,word:b"share")	true	refused	4	if (ios or appkit) and ce_input_eq(s:name,word:b"share"): return 10
+host_commands.lsrk	26	1	appkit	false	refused	3	if appkit:
+host_commands.lsrk	28	1	arity==0	false	refused	4	if arity==0: return 5
+host_commands.lsrk	45	1	i>=raw.len	false	refused	5	if i>=raw.len: break
+host_commands.lsrk	54	1	start==raw.len	false	refused	6	if start==raw.len: return 0
+host_commands.lsrk	62	1	ce_input_eq(s:word,word:b"light")	false	refused	5	if ce_input_eq(s:word,word:b"light"): return 1
+host_commands.lsrk	63	1	ce_input_eq(s:word,word:b"dark")	false	refused	4	if ce_input_eq(s:word,word:b"dark"): return 2
+host_commands.lsrk	70	1	<=	<	refused	3	if x>=0.0 and x<=1.0: return f32_to_bits(f64_to_f32(x))
+host_commands.lsrk	75	1	==	!=	refused	2	return id.len>1 and id[0]==35 and base_validate(id)==as_u64(id.len)
+host_commands.lsrk	75	1	>	>=	refused	3	return id.len>1 and id[0]==35 and base_validate(id)==as_u64(id.len)
+host_commands.lsrk	75	1	==	!=	refused	2	return id.len>1 and id[0]==35 and base_validate(id)==as_u64(id.len)
+host_commands.lsrk	79	1	==	!=	refused	3	return arity==4 and (kind==0 or (kind==1 and count!=0))
+host_commands.lsrk	79	1	==	!=	refused	2	return arity==4 and (kind==0 or (kind==1 and count!=0))
+host_commands.lsrk	79	1	!=	==	refused	3	return arity==4 and (kind==0 or (kind==1 and count!=0))
+host_commands.lsrk	84	1	ce_input_eq(s:,word:b"end")	true	refused	3	if ce_input_eq(s:,word:b"end"): return 2
+host_commands.lsrk	85	1	ce_input_eq(s:,word:b"nearest")	true	refused	3	if ce_input_eq(s:,word:b"nearest"): return 3
+host_commands.lsrk	106	1	or	and	refused	3	return (target or scroll) and held and (t!=0 or r!=0 or b!=0 or l!=0)
+host_commands.lsrk	114	1	!=	==	refused	3	if ids[i]!=id: continue
+host_commands.lsrk	126	1	n>dst.len or resolved.len>dst.len-n	true	refused	2	if n>dst.len or resolved.len>dst.len-n: return 1
+host_commands.lsrk	133	1	id.len==0 or dst.len<2	false	refused	3	if id.len==0 or dst.len<2: return false
+host_commands.lsrk	133	1	<	<=	refused	2	if id.len==0 or dst.len<2: return false
+host_commands.lsrk	133	1	or	and	refused	3	if id.len==0 or dst.len<2: return false
+host_commands.lsrk	139	1	true	false	refused	2	return true
+host_commands.lsrk	150	1	ce_input_name_match(names:,ends:,a:row.first,b:h)	false	refused	3	if ce_input_name_match(names:,ends:,a:row.first,b:h): break
+host_commands.lsrk	164	1	n>65536 or stops.len!=n or live.len!=n or dst.len<pictures.len	false	refused	3	if n>65536 or stops.len!=n or live.len!=n or dst.len<pictures.len: return false
+host_commands.lsrk	165	1	ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:)	true	refused	2	if ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:): return false
+host_commands.lsrk	165	1	not	(removed)	refused	4	if ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:): return false
+host_commands.lsrk	167	1	not	(removed)	refused	4	if not ce_input_build_index(ids:,edit index:): return false
+host_commands.lsrk	173	1	not ce_children_append(edit ranges:,first:,count:stop-first,size:children.len)	false	refused	3	if not ce_children_append(edit ranges:,first:,count:stop-first,size:children.len): return false
+host_commands.lsrk	177	1	not	(removed)	refused	3	if not table.push(CeInputSymbol(first:0,duplicate:0)): return false
+host_commands.lsrk	179	1	pos>0	false	refused	4	while pos>0:
+host_commands.lsrk	191	1	==	!=	refused	4	if h==0: continue
+host_commands.lsrk	192	1	!=	==	refused	3	if live[h-1]!=0:
+host_commands.lsrk	192	1	live[h-1]!=0	false	refused	3	if live[h-1]!=0:
+host_commands.lsrk	203	1	false	true	refused	4	if not stack.push(children[pos]): return false
+host_commands.lsrk	204	1	!=	==	refused	3	if stack.len!=0: return false
+host_commands.lsrk	209	1	pictures[i]!=0 and row.duplicate!=0	true	refused	3	if pictures[i]!=0 and row.duplicate!=0: dst[i]=0
+host_commands.lsrk	209	1	!=	==	refused	3	if pictures[i]!=0 and row.duplicate!=0: dst[i]=0

@@ -1,7 +1,9 @@
 file	line	column	change	reason
 carried.lsrk	59	11	< to <=	end is positive. pos starts at zero and advances only to plus+1 when plus is strictly below end-1. The loop can never enter with pos equal to end.
-effects.lsrk	197	11	< to <=	base_digits returns a positive length even for node zero. Failure returns -1. A zero length is unreachable.
+effects.lsrk	202	12	< to <=	At length five there is no space after "node " for a digit. Even if the diagnostic fits, base_digits refuses the empty tail before writing and the result stays -1.
+effects.lsrk	204	11	< to <=	base_digits returns a positive length even for node zero. Failure returns -1. A zero length is unreachable.
 sides.lsrk	39	17	(w-1)/3 to w/3	w starts at one and advances by three per retained row. Integer division by three therefore yields the same count.
 publication_helpers.lsrk	109	10	>= to >	At start equal to n the key scan is empty. The node search returns an offset below the starting offset or the end sentinel. Both return 0.
 publication_helpers.lsrk	261	5	descending to false	This disables only a fast path. Strictly descending rows have no ties. Stable radix order and direct reversal give identical output.
 markdown.lsrk	70	35	b>=128 to b>128	Only b equal to 128 can pass the changed guard. The next guard permits ASCII letters, * and # only. It rejects 128 before the cut can change.
+controls.lsrk	71	5	x!=x to false	For a valid x both paths keep it. For a missing or invalid x the replacement leaves NaN through clamp, division and scaling. The final saturating conversion of NaN gives the same zero as substituting zero before clamping.

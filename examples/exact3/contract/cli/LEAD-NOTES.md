@@ -1,8 +1,8 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. At 549c1a092f the 43 partial rows
-span 24,630 assigned lines. The coordinator can still track the adopted
+lists the providers outside this crate. At 03cc742837 the 40 partial rows
+span 22,425 assigned lines. The coordinator can still track the adopted
 402-line grant row. Projection's tests_decl and profiles' control_roles
 are now replayed and have left the waiting list. The original 26 partial
 rows covered 17,387 lines. The assignment
@@ -13,6 +13,28 @@ relevant seam, so adding the seam totals would double count work.
 a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
+
+## Group handoff
+
+The lead is working on paths. All other rows are ready to start.
+Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
+for the interface and release rules. A directory containing only
+coverage.csv has no implementation yet. Keep ownership of the
+listed Rust rows in that ledger. A missing dependency can use a
+documented stand-in until its owner publishes it.
+
+Import the [frozen records](EXPORTS.md#frozen-records-for-every-group)
+from the contents of shared/shared.lsrk. The file is the same schema
+the earlier groups imported from the root. Use [SEAMS.tsv](SEAMS.tsv)
+for cross-group operations still holding up concrete coverage rows.
+The index counts each row once per operation, regardless of how many
+layouts that operation uses. Most bindings are described below.
+
+For render, keep using render/check.sh. Its driver and Rust adapter
+are in the crate-level oracle directory. Coordinate any edits there
+with the lead. The agent and grants drivers remain in their group
+directories. All three join paths in the aggregate adapter. Each
+group can run its standalone check before joining.
 
 For every diagnostic producer, stage `shared.lsrk` and
 `shared/diagnostics.lsrk` as siblings. Import `CliCompileError` from
@@ -25,6 +47,24 @@ in encounter order and return capacity failure before publication if
 it fails. Use `cli_diagnostic_write` only at the host boundary.
 The Rust comparison must reject both an omitted operation and a changed
 ID, independently of any function-entry bypass.
+
+For consumers of parsed files, stage
+`vendor/contract/syntax/shared/document.lsrk`. Use `cs_ast_open`,
+`cs_file_add` and `cs_file_collect` when assembling the parser results.
+For existing rows, publish with `cs_file_publish`. Read the root via
+`cs_file_read`, obtain diagnostics with `cs_file_error` and traverse
+`cs_statement_children` in authored order. Use the same live document
+for expansion. The producer still needs the remaining grammar and
+normalization from arbitrary source.
+
+For the matching check, stage `vendor/contract/types/shared/checked.lsrk`.
+Use `ct_checked_create` with that generation and root. Keep the
+expansion and inferred types alive. Record occurrences and scope via
+`ct_checked_edit`, preserve reporting order with `ct_checked_refuse`,
+then `ct_checked_seal`. Read only after `ct_checked_find` returns the
+expected generation and root. A success has status 2. Use
+`ct_checked_release` after the last borrower. The checker still has to
+produce the facts for these calls.
 
 ## grants
 
@@ -41,6 +81,42 @@ handles are indexed by K's depth. Rust executes the requested host
 operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
+
+Use the lower provider selection at 03cc742837 for src/assert_scenarios.rs
+and src/route_pages.rs. Stage vendor/contract/lower/types.lsrk, the
+cli_plan and cli_app files in its shared directory, consumer/lower_ops.lsrk
+and vendor/base/fields.lsrk. Use `cl_cli_plan_begin`, `cl_cli_plan_reply`,
+`cl_cli_plan_finish` and `cl_cli_plan_find` for wrapper compilation.
+Use `cl_cli_eval_begin` for the preset and `cl_cli_routes` for page fields.
+Use exact-plan's shared/records.lsrk with shared/values.lsrk for values.
+
+The group already resolves page owner collisions in
+`assertions/route_pages.lsrk` through `cli_page_claim`. Retain slug
+lists via `cli_page_list` and `cli_page_lease` in the page pass,
+leases and payload modules. Both entries mark existing K ownership
+in src/route_pages.rs. Scope and evaluated Plan payloads still gate it.
+
+For src/vnext.rs import `shared/providers.lsrk` with
+`shared/injectors.lsrk`. Use a separate bucket table populated with
+`cli_link_key`. Replace providers_of.entry and push with
+`cli_provide` for each component. For providedBy initialize a cursor
+with `cli_provided_by`, then consume `cli_provider_next` until left
+is zero. A missing row before that point invalidates the response.
+
+For src/vnext.rs import `shared/injectors.lsrk`. Replace the
+injectors_of BTreeMap with `cli_link_key` and `cli_link_bind` over
+the syntax owner's interned names in declaration order. Start a
+blast-radius walk at `cli_link_first` and follow next. For injectedBy
+emit the component IDs returned by `cli_injected_by` directly,
+including repeated declarations. Keep the existing cli_link_index and
+cli_link_query for byte loans that have no interned IDs.
+
+For src/vnext.rs stage `shared/provenance.lsrk` with
+shared/source_table.lsrk, paths/workspace_policy.lsrk and
+vendor/base/text.lsrk. Replace ProvenanceCtx construction and
+attach_span with `cli_provenance_begin` and `cli_provenance_attach`.
+Replace file_for with `cli_provenance_name` on the two resolved path
+loans. Emit no file member when the location has an absent path.
 
 For src/assert_scenarios.rs import `shared/scenario_scope.lsrk`.
 Replace PureScope's slot, derive, executable, cut, param and store with
@@ -95,6 +171,39 @@ and query data are still required.
 
 ## publish
 
+For src/reach.rs the Plan owner now supplies
+`vendor/plan/shared/records.lsrk`, `tables.lsrk` and `plan.lsrk`.
+Use `plan_open` on the leased plan, apply `plan_edit_add_hatch` and
+the face and module edits before `plan_admit` and `plan_save`.
+Do not release the text, code or byte pools before encoding.
+
+For src/publication.rs import `shared/transaction.lsrk` with
+publication_steps from shared/oracle/stage_publish.py. Replace the
+Rust Transaction and cursor loop with `cli_transaction_begin` on a
+session-private cursor and `cli_transaction_step` on each completion.
+Pass the private artifact arena and the sorted lock count. Keep the
+existing operation numbers and filesystem requests. Use
+tx.recovery_failed to append recovery diagnostics and tx.committed
+to distinguish cleanup from rollback. Keep the slot arena alive until
+the final release. The OS shim still executes the requested I/O.
+
+For src/publication.rs import `shared/publication_slots.lsrk`.
+Replace Transaction::slot with `cli_slot_path` and resolve beside=true
+by replacing the output's last component. Store the two directory
+leases returned by open_slots via `cli_slot_open`. Use both absent
+sentinels only for NotFound. For restoration use `cli_slot_find`
+and a borrowed row. At removal call `cli_slot_take` once before
+returning the directory handles to the filesystem owner.
+
+For src/publication.rs stage the unchanged publish functions using
+shared/oracle/stage_publish.py and import `shared/artifacts.lsrk`.
+Convert cli_publish_decode output directly through `cli_artifact_add`
+with absolute_file's canonical result and the slot spelling. Use
+`cli_artifact_metadata` on operation 26, `cli_artifact_find` for
+a path lookup and `cli_artifact_flags` wherever the Rust flags
+helper feeds cli_publish_journal or cli_publish_restore. This
+replaces Vec<Artifact>. Preserve the separate sorted lock table.
+
 For src/surface.rs import `shared/declarations.lsrk` and replace the
 declaration conversion with `cli_declarations_get` on a completed
 turn. Read replay and widget_sources from the committed
@@ -123,6 +232,13 @@ Keep the first failure while continuing the rollback requests. Typed
 journal failures and auth and hatch providers remain open.
 
 ## proof
+
+For src/lean.rs replace list and its eight call sites with
+`cli_list_begin` in `shared/lean_list.lsrk`. Match
+`cli_list_request` to the expr, stmt or node writer on turn.next.
+Return the writer's fragment or CompileError ID via `cli_list_supply`
+and finish with operation 4. Propagate turn.failure without appending
+a partial list. The outer emitter owns all brackets and separators.
 
 For src/lean.rs, src/lean/components.rs and src/lean/sharing.rs import
 `shared/lean_emitter.lsrk`. Replace Emitter initialization and its String
@@ -161,6 +277,45 @@ use phase. Preserve the first-error selection when resolving checked
 input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
+
+For src/forma_rows.rs and the four row tests, stage
+`vendor/contract/lower/shared/cli_rows.lsrk` with consumer/rows_ops.lsrk,
+types.lsrk and the base table and fields modules. Use `cl_cli_row_add`,
+`cl_cli_row_find`, `cl_cli_row_styles` and `cl_cli_row_controls` on a
+single generation. For src/forma_ops.rs and the set_param test stage
+cli_params.lsrk with consumer/params_ops.lsrk and use
+`cl_cli_params_resolve` and `cl_cli_params_fold`. The provider check is
+`python3 -B oracle/lower_snapshot.py --check` from the CLI root.
+
+For src/forma_history.rs import `shared/history_edits.lsrk`.
+Replace the Rust state_edits Vec and the compare-to-revert JSON
+round trip with `cli_state_edits` over the two CliHistoryRead ranges.
+Keep cli_fe_order for common-border sequences. Pass their literal IDs
+to `cli_state_order` with the synthetic border-*-color order key.
+Use `cli_state_find` for current-state requests. Resolve before and
+after only at JSON serialization or cli_revert_plan.
+
+For src/forma_history.rs import `shared/history_read.lsrk`. In
+read begin each file with `cli_history_read`. Call
+`cli_history_note` for literals from the syntax owner and each
+spread key. Use `cli_history_find` with spread=true for edit
+refusals and false for the first literal. Reuse cli_fe_border for the
+border bit and intern both zero spellings to the same numeric value.
+Retain each read's rest handle for the code comparison.
+
+For src/forma_param_lines.rs and src/forma_contract.rs import
+`shared/param_lines.lsrk`. Replace word and ParamLine construction
+with `cli_param_word` and `cli_param_line_add`. Build attrs via
+`cli_attributes_new` and `cli_attribute_insert` from the exact syntax
+ordinals. Store that list ID on the line. Use `cli_param_line_find`
+for remove and the appended row ID for ContractOp::AddParam.
+
+For src/forma_rows.rs and src/forma_contract.rs put each AtRow into
+`cli_at_row_add` from `shared/at_rows.lsrk`. Use the returned arena
+position as the SetRowAt payload. Replace splice's digest walk and
+duplicate test and sort with `cli_at_row_order`. Use `cli_at_row_find`
+for a single coordinate. Apply edits by the returned permutation
+without changing operation IDs.
 
 For src/forma_contract.rs, src/forma_rows.rs and
 src/forma_param_lines.rs import `shared/contract_op.lsrk`.
@@ -226,6 +381,21 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+The group completed src/typescript.rs and src/rust.rs independently
+at this merge. The node callback below remains available to other
+consumers. Its historical row is retained in the seam ledger. The
+integration test in tests/it/typescript.rs remains partial.
+
+For src/typescript.rs import `shared/ts_nodes.lsrk`. Replace
+write_node's two Table callbacks by `cli_ts_plan_node` on Plan rows
+and `cli_ts_checked_node` on type-owner rows. Bind the field range
+and both names before calling. For tagged enums use the enum record
+fields and emit empty field labels when anonymous. Store results via
+`cli_ts_note`. Have cli_emit_editor read `cli_ts_lookup` in place
+of serializing borrowed nodes through Rust. Use the existing -5-id
+and -4 returns on output tags 7 and 8. The provider still has to
+supply the checked shapes and aliases.
+
 In src/rust.rs import
 `shared/compile_call.lsrk`. Replace the compiler callback selection with
 `cli_compile_begin`, using 1 for a file and 3 when collecting all diagnostics.
@@ -265,6 +435,44 @@ original order. Keep warning and fatal lists separate when calling
 12 inputs once the design-row producer is available.
 
 ## session
+
+For src/retained.rs and src/session.rs import
+`shared/kept_rows.lsrk`. In keep form `cli_kept_capture` from the
+checked type and expansion leases and capture.design_scan.
+Pass the cleared file and strings IDs to `cli_kept_save`. Reuse via
+`cli_kept_reuse` after the design parse loop. Return its types and
+expansion handles directly and lend the scan through offered_scan.
+Keep the earlier lease on a save refusal. Structural equality and
+clearing still require the syntax owner's full file.
+
+Use `cli_kept_checked` before save to borrow the sealed result of
+`ct_checked_find` for the live `cs_file_read` root. Stage the two
+owner modules as document.lsrk and checked.lsrk. Allocate a common
+fresh generation per parse and check, including after any edit.
+
+For src/cache.rs, src/cx.rs and src/session.rs import
+`shared/cache_tables.lsrk`. Put `cli_cache_owner` in the session and
+lend its ID through CompileCx. Call `cli_cache_reserve` per table
+before the first lookup. Preserve cache_loan's content lookup and
+`cli_cache_transfer`. For files apply its returned slot and spill to
+`cli_cache_apply` with promote=true for a hit with a swap. On a
+clean miss use `cli_cache_file` with the syntax owner's two handles.
+For designs and data use `cli_cache_handle` on publication. Read hits
+via `cli_cache_find`, then remap a borrowed file copy. Pair table clear
+with `cli_cache_release`. This replaces the three Rust Arc vectors.
+File, summary and design owners still have to supply those leases.
+
+For src/session.rs import `shared/with_context.lsrk`. Use
+`cli_call_new` to allocate a call, `cli_call_open` for the
+with_cx entry and `cli_call_resume` for its return. The staged session
+callbacks come from session/callbacks.lsrk. In a combined join keep a
+single copy of cli_session_resume. Do not separately copy the design
+overlay on return. The active row stays live across graph continuation.
+
+For src/cx.rs and src/session.rs use `cli_policy_find` from
+`shared/policy_config.lsrk` to resolve a verified root and both
+limits to the policy ID expected by `cli_session_policy`. Pass
+the same policy arena to `cli_session_enter`.
 
 For src/session.rs use `cli_overlays_replace` in
 `shared/overlays.lsrk` for set_contract_overlays and pass an empty
@@ -342,6 +550,62 @@ first matching captured or canonical prefix must still come from the
 relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
+
+The 03cc742837 import adds the exact-plan compound store. Use
+`vendor/plan/shared/records.lsrk` with `values.lsrk` for the
+`plan_value_retain` and `plan_value_release` calls behind memo, cache
+and frame IDs. Keep the slots and cells beside the plan. Read
+`PlanCode` ranges with the table owner. For src/bake/tree.rs import
+`vendor/kernel/style/shared/linked/theme.lsrk` and call `ks_theme_new`,
+`ks_theme_bind`, `ks_theme_find` and `ks_theme_restore`. Restore on
+failure as well as success and retain both tables through restore.
+
+For src/bake/tree.rs and src/bake/mod.rs, replace the Rust Vec of
+operations with a K arena of `KsStyleOp` from the style owner's
+`style_tree.lsrk` module. Import `shared/builder_ops.lsrk`. Put
+`cli_ops_begin` on the builder.ops handle. Use `cli_ops_push` for
+CreateView, SetProp, SetStyle, SetChildren and AttachRoot, retaining
+the child and patch loans. `cli_ops_last` searches by view. Pass the
+prefix returned by `cli_ops_write` and the matching children to
+`ks_style_tree_apply`. Publish the resulting columns only on status
+zero. See the joined builder_ops_test.lsrk for the call order.
+
+For src/bake/mod.rs import `shared/bake_catalog.lsrk` with the bake
+wire module used below. Store a `CliCatalogSession` at the revised kind
+9 boundary. `cli_catalog_session` preserves resources and eval and takes
+a single catalog ID. Replace construction of the four flag arrays with
+`cli_catalog_publish` into a fresh kind 0 binary loan. On success retain
+only the returned prefix, then use `cli_catalog_find` for the session
+and `cli_catalog_flags` by resource ID. No changes to the v1 layouts.
+
+For src/bake/mod.rs and src/bake/tree.rs, stage bake_wire.lsrk and
+text.lsrk as in shared/oracle/stage_bake.py and import
+`shared/bake_memo.lsrk`. Put `cli_memo_pair(table:,values:)` on the
+existing evaluator's cached_derives row. The first ID identifies a
+binary row with an eight-byte header and four bytes per derive. The second ID identifies a private list of
+owner Value row IDs. Use `cli_memo_reset` at boot and round changes,
+`cli_memo_find` for lookups and `cli_memo_save` only after successful
+evaluation. This replaces the Rust payload vector indexed by handles.
+
+The e8e8008207 join already uses the group’s K indexes in
+`bake/members.lsrk` for children and slots and `bake/view_index.lsrk`
+for key lookup. Keep those implementations and the fixed and text
+callbacks in `bake/layout.lsrk` and `bake/text_leaf.lsrk`. The latter
+uses `ks_pt_measure`. The inherited style read remains in NEEDS.
+These adoptions cover operations in tree.rs and layout.rs. Neither
+enclosing row is complete.
+
+For mod.rs and tree.rs import `KsStyleOp` from `vendor/kernel/style/types.lsrk`
+and stage the owner's `shared/linked/tree.lsrk` for
+`KsTreeBatch`, `ks_style_op_set` and `ks_style_tree_apply`.
+Use `vendor/data/seam/shared/data.lsrk` for `seam_data_store`,
+`seam_data_seed`, `seam_data_read`, `seam_data_dispatch` and
+`seam_data_complete` in boot and refresh. For layout.rs use
+`vendor/layout/api/shared/layout_job.lsrk` and `layout_walk.lsrk`
+to start, poll, reply and publish the job, then traverse with
+`la_layout_walk` and `la_layout_next`. The sibling frames and solvers
+modules retain the call stack. Keep the existing K leaf measurements
+as callbacks. Typed Plan Value and Code leases remain outstanding.
 
 For `src/bake/mod.rs` import `shared/baked_session.lsrk`. Put the
 session in `cli_baked_add` and locate it with `cli_baked_find`.
@@ -452,6 +716,52 @@ batch above for the first three paths.
 
 ## paths
 
+The paths driver also uses `shared/active_policy.lsrk` for credit
+requests and charges and `shared/policy_config.lsrk` for canonical
+directory validation and publication. The two entries record this
+adoption for src/workspace_policy.rs (520 lines). The session writer
+owns the remaining call sites in src/cx.rs and src/session.rs.
+The adapter still selects the diagnostic source and supplies the
+directory handles. The workspace row remains partial.
+
+The paths driver now imports `shared/resolve_inputs.lsrk` for the
+overlay membership branch of src/resolve.rs. It uses cli_resolve_open,
+cli_resolve_borrow and cli_resolve_held in paths/overlay_lookup.lsrk.
+The shared overlay and ResolveInputs entries mark this adoption on
+the 872-line source. The session writer still owns its adoption in
+src/cx.rs and src/session.rs.
+
+The paths driver now uses the shared missing-file key callback in
+src/resolve.rs (872 lines). All 1,801 cases and 41 rejection controls
+passed on 3214567e. Rust still builds schema values on return.
+
+For src/resolve.rs the schema owner publishes `schema_lease`,
+`schema_lease_field` and `schema_lease_replace` under
+`vendor/modules/schema/shared/module_schema.lsrk`. Stage it via the
+owner’s oracle/order. Keep materialized declarations on this lease
+through the lookup and release it after the last borrowed node.
+
+For src/resolve.rs stage `shared/missing_key.lsrk` as missing.lsrk
+with `session_keys.lsrk` from shared/oracle/stage_session.py. Replace
+the prior standalone key traversal with `cli_missing` from this join.
+The session group's cli_cx_key_step decides whether the leaf is
+absent and joins its canonical parent. Retain the old paths module only
+for the independent session comparison until its writer retires it.
+
+For src/resolve.rs replace ResolveInputs construction and policy
+borrowing with `cli_resolve_open` and `cli_resolve_borrow` in
+`shared/resolve_inputs.lsrk`. In the relative branch call
+`cli_resolve_probe` with the basename. Compute missing_file_key on a
+true request and pass its key and canonical path to `cli_resolve_held`
+before treating the relative source as present.
+
+For src/workspace_policy.rs import `shared/policy_config.lsrk`.
+Replace WorkspacePolicy::new's control flow with `cli_policy_begin`,
+`cli_policy_canonical`, `cli_policy_directory` and `cli_policy_opened`.
+Supply the host responses in the order requested by setup.stage.
+Consume setup.index on success. Use `cli_policy_find` to resolve
+a configuration on a leased canonical root.
+
 For src/resolve.rs import `shared/overlays.lsrk`. Replace the
 nonempty BTreeMap test with `cli_overlays_present` before computing
 a missing-file key. Replace contains_key with `cli_overlays_contains`
@@ -471,6 +781,28 @@ for a single overlay lookup or `cli_contract_text` for canonical and
 raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
+
+For src/forma_import.rs import `shared/import_sources.lsrk` with
+source_steps from shared/oracle/stage_sources.py. Replace read_source's
+stack and output Vec with the two arenas. Call `cli_import_begin`
+after metadata. Send entry kind, path and name to `cli_import_entry`
+and lend the completed relative name and UTF-8 text via
+`cli_import_supply`. Retain the current directory iterator across
+file reads. Use cli_fe_sources to sort the completed pairs. Keep
+the single-file basename and the directory slash normalization.
+
+For src/forma_import_css.rs replace the whole-app predicate and
+admission_with_overlay choice with `shared/css_admission.lsrk`.
+Start `cli_css_admit` after folding succeeds. On op 0 request file
+metadata and call `cli_css_file`. Use `cli_css_dispatch` on a fresh
+session to choose admission(text, svgs, None) or compile_path_all
+on the app with false. Return its diagnostics in order, then
+`cli_css_finish` and retire the session with its design overlay.
+
+For src/forma_import_css.rs create the session's op 34 request for a
+staged overlay check. Use `cli_call_open` and `cli_call_resume` from
+`shared/with_context.lsrk` for each attempt, including a refusal. Cache
+and observation updates use the same arena leases until the call closes.
 
 For src/forma_gen.rs use `cli_app_params_set` and
 `cli_app_params_find` from `shared/app_params.lsrk` for params_of
@@ -504,6 +836,52 @@ are still required. See EXPORTS.md for every stage.
 Use the diagnostic batch above for the first or all compile errors in
 tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs. Keep
 the file and span of each error on the same lease as the compiled text.
+
+## agent
+
+The 849-line src/agent_manifest.rs now consumes both interfaces below.
+The agent/commit.lsrk driver checks each full tool tuple before
+committing the cursor. The public web tuple is produced in
+agent/web_rows.lsrk. The group passed 377 native cases, 60 wasm32
+cases and all 22 controls, including a skipped commit, a replaced
+commit and a substituted tool. This closes the source row at rung 2.
+
+For src/agent_manifest.rs import `shared/tool_entry.lsrk` and run
+`cli_tool_extract` on each successful append before committing the
+transport cursor. Replace Rust tool tuple selection in K consumers
+with the resulting typed row. Retain the immutable six-word tree
+while any of its schema, annotation or text offsets are in use.
+
+For src/agent_manifest.rs import `shared/manifest_tools.lsrk`.
+Use `cli_tools_begin`, `cli_tools_add` and `cli_tools_find` for the
+manifest tools field. Wrap cli_append_tool with `cli_tools_stage`
+and `cli_tools_commit`. Remove the Rust checkpoint and reset in
+agent/oracle/adapter/build.rs. A -1 now requires only larger loans
+and a retry. The original published row and byte counts remain intact.
+
+## web
+
+For web/src/binding-stops.rs, drawing_layout.rs, app_data_types.rs,
+app_data.rs, list_hint.rs and admission.rs, use the Web file list
+in [EXPORTS.md](EXPORTS.md). Use `shared/source_symbols.lsrk` for
+`cli_source_location` on both span IDs from the locations group's
+`cli_source_map_write`, `cli_source_map_node` or `cli_source_map_region`.
+Use `cli_symbol_define`, `cli_symbol_checked`, `cli_symbol_refer` and
+`cli_symbol_target` for definitions and authored fn references.
+Keep the mapped plan and symbol spans on the same captured revision.
+The web owner still has to connect its calls and replay those rows.
+
+The contract-session entry in web/SEAMS.tsv and web/NEEDS.md lists six
+source files and 2,281 lines. Use the consumer's measured count here.
+The steering table truncated the description and gave zero. The web
+and terminal entries in our index use the consumers' own line totals.
+They are outside the 372 CLI rows.
+
+## host/tui-stub
+
+The two callers of compile_path_terminal account for 1,889 lines in
+host/tui-stub/NEEDS.md. Keep the terminal entry path alive until the
+last diagnostic has been consumed.
 
 ## Verification
 
@@ -612,4 +990,82 @@ The `overlays.lsrk` join on 335a4d45 passed 56 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `contract_op.lsrk` join on 335a4d45 passed 58 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `lean_list.lsrk` join on 335a4d45 passed 61 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `provenance.lsrk` join on 335a4d45 passed 63 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `injectors.lsrk` join on 335a4d45 passed 65 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `providers.lsrk` join on 335a4d45 passed 66 cases on each target.
+The audit rejected 33 of 33 changes with no timeouts.
+
+The `at_rows.lsrk` join on 335a4d45 passed 68 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `policy_config.lsrk` join on 335a4d45 passed 69 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `param_lines.lsrk` join on 335a4d45 passed 71 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `with_context.lsrk` join on 335a4d45 passed 74 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `resolve_inputs.lsrk` join on 335a4d45 passed 76 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `missing_key.lsrk` join on 335a4d45 passed 78 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `manifest_tools.lsrk` join on 335a4d45 passed 81 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `tool_entry.lsrk` join on 335a4d45 passed 84 cases on each target.
+The audit rejected 37 of 40 changes with no timeouts. See the shared ledger.
+
+The `cache_tables.lsrk` join on 3214567e passed 86 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `ts_nodes.lsrk` join on 3214567e passed 88 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `bake_memo.lsrk` join on 3214567e passed 90 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `bake_catalog.lsrk` join on 3214567e passed 92 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `builder_ops.lsrk` join on 3214567e passed 94 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `history_read.lsrk` join on 3214567e passed 95 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `history_edits.lsrk` join on 3214567e passed 97 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `kept_rows.lsrk` join on 3214567e passed 100 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `css_admission.lsrk` join on 3214567e passed 103 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `artifacts.lsrk` join on 3214567e passed 105 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `publication_slots.lsrk` join on 3214567e passed 107 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `transaction.lsrk` join on 3214567e passed 109 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `import_sources.lsrk` join on 3214567e passed 111 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `source_symbols.lsrk` join on 3214567e passed 113 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

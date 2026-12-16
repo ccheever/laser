@@ -9,7 +9,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | Rust entry | K counterpart | Owner and result |
 | --- | --- | --- |
 | root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
-| declared, read, prepare | at_catalogue_declared, at_catalogue_read, at_catalogue_prepare | The job selects a reader, private build or publication. Only the verified directory escapes. |
+| declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_reads, at_catalogue_prepare, at_catalogue_verify | The job selects a reader, private build or publication. Only the verified directory escapes. |
 | force_build_directory, archive_command, device_cargo | at_catalogue_force_directory, at_catalogue_archive_command, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
 | compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile, at_catalogue_configuration, at_catalogue_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |
@@ -19,20 +19,20 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_device_wrapper_read, at_device_wrapper_publish | The job owns input bytes, path and digest through rename or cleanup. |
 | requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
-| MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publication, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
-| Publication, restore, commit | AtCataloguePublication, at_publication_restore, at_publication_commit | The publication owns the builder lock and candidate until verification, commit or refusal. |
-| activate_catalogue, build_into | at_catalogue_activate, at_catalogue_build_into | Only the job moves the verified pending tree to its public name. |
-| build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_lock, at_store_remove, at_store_transfer | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
-| check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_catalogue_check_environment, at_catalogue_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
+| MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publish, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
+| Publication, restore, commit | AtCataloguePublication, at_store_restore, at_store_commit, at_store_release | The publication owns the builder lock and candidate until verification, commit or refusal. |
+| activate_catalogue, build_into | at_store_io, at_store_restore, at_store_message | Only the job moves the verified pending tree to its public name. |
+| build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_io | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
+| check_compiler_inputs, check_build_environment, normalize | at_audit_plan, at_audit_environment, at_audit_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
 | hourly::catalogue | at_catalogue_prepare through the products prebuild entry | The unchanged test helper remains Rust. Its caller owns the test product. |
 
-All shared records are imported from ../types.lsrk. Job-local handles
+The original records come from ../types.lsrk. Extended owners live in ../shared/. Job-local handles
 index the owning job's stores. The caller borrows successful byte windows
 until it releases the job. Per-call operations use byte slices and word
 columns with exclusive ends. Names and arguments are text, filesystem
 paths are bytes. Absent handles use 0xffffffff. Empty text is present.
 
-A host operation publishes exactly one AtRequest. The adapter may perform
+The file and environment drivers publish one AtRequest at a time. The adapter may perform
 that operation once, return its AtCompletion and provide the requested
 bytes. The job checks identity and byte counts before it advances. It
 decides which errors permit retry, whether to bypass the store and when
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The harness has 240 Rust reference lines, 155 Rust adapter lines and 587 Python and shell lines.
+The catalogue harness has 853 Rust reference and probe lines, 918 Rust adapter lines and 3,232 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -116,3 +116,111 @@ and non-UTF-8 paths. One copy of the Rust method uses the host platform.
 The other inverts only the platform constant. It does not exercise a
 second operating system. The check runs the full arena API separately
 because the large streamed digest fixture needs a custom Wasm stack.
+
+## Store lifecycle
+
+The adapter replaces the entire store file in a private workspace.
+`at_store_publish` requests directory creation and builder locking.
+`at_store_release` returns the file to close. The three store words
+and two publication words are K's private state. The Rust mutex
+serializes access to the store row. K sets the disable bit and decides
+whether to emit the diagnostic. A disabled store still permits a local
+build. The caller supplies the actual one-shot callback behind token 0.
+
+`at_store_restore` consumes the read, build and transfer completions.
+`at_store_read` orders the locked existence check, verification, copy and
+corruption warning. `at_store_commit` compares the borrowed digest bytes
+and directs removal, size checks, staging, pruning, rename and cleanup.
+Only `at_store_cleanup` releases a pending directory. The Rust drop
+hooks invoke K during an early return as well as on the success path.
+The synchronous operations echo their last step and status. The file
+driver also matches the job, sequence, operation and handle.
+
+`at_store_stream` requests the open and sets the 128 KiB buffer size.
+It selects initialization, read, absorb and finish. `at_store_key`
+validates OS bytes through the vendored scalar decoder before
+`at_store_message` writes checksum records and diagnostic text.
+Rust converts path display and OS error bytes, performs I/O, retains
+opaque file handles, and lends storage for K outputs.
+
+The check compares the unmodified store and the linked driver on fresh
+directories. It compares output, diagnostics, file names and content
+hashes and tests non-UTF-8 components without relying on the host
+filesystem to admit them. A probe-only bridge skips each call and
+independently substitutes a result after executing it. A marker must
+show that the selected call ran. Markers are excluded from comparison.
+No change is made to the generated bridge used by the original tests.
+
+## Original provider tests
+
+From the crate root run `./check.sh targets` in a sourced environment,
+then `python3 -B catalogue/oracle/input_overlay.py "$AT_WORK/joined" manifest host audit rule normalize record read visit`.
+Use a dedicated scratch AT_WORK. The script checks source identity,
+installs the adapters in a disposable tree and runs four original cases
+through eight entries. Each entry gets a separate invocation to isolate
+skip and replacement controls. Two error writers get their own controls.
+A probe version calls K and returns Rust's answer. It must remove the
+observable effect of each control. Ordinary adapters contain no fallback.
+
+Manifest projections and the three Cargo streams use u32 byte offsets.
+Larger single JSON tapes and combined streams need chunking.
+
+## Compiler input checks
+
+K checks the build environment, reads the first make rule, normalizes Unix
+paths and maps artifacts to dependency records. `at_audit_visit` requests
+canonicalization, a coverage lookup, directory metadata or link metadata
+only when needed. The record path must resolve inside the build tree.
+An input with a parent component must resolve to its normalized path.
+An uncovered symlink cannot trigger recursive enumeration. The Rust shim
+executes each operation and supplies OS display bytes and errors. The linked planner handles both Cargo passes and the ordered collections. The K walker chooses each descent, next sibling and return.
+
+The visit oracle uses the pinned functions in a private filesystem tree.
+It records real paths and symlinks relative to a fixed fixture prefix.
+The standalone vectors check visit outcomes, request order and all six
+error forms. See oracle/visit-check.json for the current targeted run.
+Earlier audit-check.json and evidence.json describe older snapshots.
+
+## Build-script paths
+
+Use `at_audit_directives` on a UTF-8 build-script record. The output
+is a list of start and end offsets into the original bytes. A negative
+word count requests a larger loan. On retry discard the partial prefix.
+Use `at_audit_location` mode 0 for the join, mode 1 for the manifest
+parent, mode 2 for run/stdout and mode 3 for output. A positive
+size beyond the buffer asks for more space. The standalone harness
+replays the pinned loop and Unix path operations. The planner calls these operations directly. See oracle/location-check.json for the earlier isolated replay.
+
+## Generated audit checks
+
+Run ./check.sh generated after ./check.sh build in the same scratch directory. The full checker also runs the generator. The driver compares the release ABI with the original Rust audit functions and Unix Path operations. The fixed seed and digests are in oracle/generated.json. It covers normalization, dependency record naming, location derivation, visit conditions, environment checks, rerun paths and dependency rules. It does not simulate a full Cargo build.
+
+## Hourly reader
+
+Lend the original Unix bytes of EXACT_HOURLY_PREBUILT to at_catalogue_hourly_declared. A missing variable lends an empty slice. K validates the whole value before matching tokens with the snapshot Unicode whitespace table. The 54 fixed cases include every Unicode whitespace scalar and malformed suffixes after a match.
+
+The generated driver now also checks hourly declarations, Cargo argument spans, directory and archive bytes against pinned Rust. It uses separate seeds for the two input streams and changes only its own process environment. The current oracle/generated.json covers both streams. The single-variant Failure used by the recipe reference makes its catch-all arm unreachable in this standalone executable.
+
+## Compiler input planner
+
+Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 57 traces from the pinned compiler audit and 21 private capacity and framing checks.
+
+at_audit_plan accepts the original stream, workspace and an append-only list of successful observations. A read request receives record bytes. A file probe receives one byte for true or no bytes for false. The K job rebuilds its private maps on each resume and requests only the first missing observation. The host must preserve prior completions, grow private loans on status 4 and discard them on failure. No completed operation repeats. Status 0 publishes the path bytes, record count and ordered path ends. A malformed filename is inspected only after any earlier record has been processed.
+
+The generated oracle compares a million streams against the original control flow with deterministic read, is_file and visit completions. Its independent live test builds a small local Cargo fixture. See oracle/plan-check.json. The current replay strategy repeats parsing work and needs a single u32-addressable observation pool. Large jobs need a persistent cursor or segmented storage.
+
+## Directory traversal and the hourly tier
+
+The host retains a stack of ReadDir handles while at_audit_walk owns its depth. Request 20 normalizes a selected input. Request 8 opens a directory, 21 requests the next item and 22 closes the top handle. Errors stop dispatch and drop the outstanding handles. The trace fixture compares the pinned check_path on nested directories, an empty directory, an uncovered symlink, an early coverage hit and an unkeyed file.
+
+at_catalogue_prepare selects the read or publish route from the raw publisher observation, declaration and platform. at_catalogue_tier derives the run-relative handoff from two parent operations. at_catalogue_verify requests directory metadata followed by a stamp read and distinguishes missing private directories from invalid ones. The fixture substitutes named outcomes for expensive publishing and loading in the route oracle. The linked tests exercise real stamp files and private publication through the original crate. Full publication still has Rust bodies.
+
+## Cargo configuration records
+
+at_catalogue_configuration borrows stderr as UTF-8. Each pair of returned words selects a path in the original log. Preserve duplicates and order. A return of -1 requests more scratch. Any smaller result encodes the negative error length minus one. The occurrence of the exact why_load=Cli word is required even if the log mentions a valid discovered file. The generated driver compares configuration entries and Unix hourly products paths in addition to the earlier readers.
+
+## Archive freshness
+
+`at_catalogue_fresh` consumes the archive's Unix bytes and Cargo JSON lines. K chooses the first compiler artifact with a matching string in its filenames array. A missing or nonboolean fresh field on that row ends the search. Codes 0, 1 and 2 report no boolean, compiled and fresh. Code 3 requests larger scratch buffers. The tape has at least one word per input byte. The caller discards canonical JSON and decoded names after each call.
+
+The standalone build replays 59 original answers and a capacity check. The joined audit compares another million generated receipts and a million planner streams. The complete_module pass replaces catalogue_audit.rs in full with forwarding adapters. The other passes retain original bodies only for negative controls. See oracle/fresh-check.json and ../joined-archive-fresh.json.

@@ -119,9 +119,11 @@ To reproduce the automatic mutation sample, run this from the crate.
 Each unchanged copy must pass first. The probe joins the copy's K and
 replays every committed vector group that reaches the mutated file,
 with the private tests. mutation-results.tsv holds the last full run
-(532 faults over the 23 files). Files from activation to types ran under
-compiler 91ed8193. wake, writer, json and schema ran under 335a4d45, and
-uses ran while the binary changed. Each of the 71 faults the run accepted
+(532 faults over the 23 files). Thirteen files ran under compiler
+91ed8193. wake, writer, json and schema ran under 335a4d45, as did a
+second sweep of activation, decorations, design, head and paint after
+they changed; uses ran while the binary changed. Each of the 66 faults
+the run accepted
 now has a vector or test, recorded as a row of oracle/mutations.tsv
 that the check must refuse, or a line in mutation-survivors.tsv giving
 why the changed program is the same program. One, debug.lsrk 22
@@ -149,7 +151,7 @@ assemble or build the K library (`./check.sh k-only`).
 Rust fixture generation, generated comparisons, Unicode verification
 and benchmarks total 3,260 lines. The adapter totals 1,870 lines,
 including 164 copied unchanged from plan/analysis. Python scripts total
-995 lines, the Node runner 11, comparison K under oracle 363 and the two
+996 lines, the Node runner 11, comparison K under oracle 363 and the two
 K reproducers 18. These counts exclude vector and mutation data,
 generated bindings, the shell entry point and vendor. The 23 top-level
 K fragments total 3,201 lines. Coverage counts the source lines of the

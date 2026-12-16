@@ -1,95 +1,108 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "entry": "./check.sh",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
-  "base_snapshot": "006",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "base_snapshot": "007",
   "setup": [
     "python3 ../../base/refresh.py vendor/base",
     "rustc --version",
     "clang -dumpversion"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f6421c4268d999b481d8694ffeb9e4e6c174842f71be39abc72e1ad6a74360cc",
+  "source_sha256": "d0f87162e2b30b1ad68884567b14a48c19b6dde5b73354cff1135b6c07053090",
   "rung1": [
-    "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
-    "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
+    "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a --json",
+    "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm --json",
+    "$LASER build $WORK/export.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libexport.a --json"
   ],
   "native64": {
-    "approved": 569,
-    "residual": 561
+    "approved": 572,
+    "residual": 560
   },
+  "wasm32": {
+    "approved": 572,
+    "residual": 560,
+    "passed": 147,
+    "full_assets": 6
+  },
+  "provider_layout": {
+    "approved": 340,
+    "residual": 277
+  },
+  "layout_sha256": "71b7a8918d4c215821c867992ee9d1c78482ea9f7c47ecb85b5c1a2eaf241d58",
   "rung2": [
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_generated",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_native",
+    "$WORK/cargo/release/examples/jp_native",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_vectors",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_generated",
+    "$WORK/cargo/release/examples/jp_generated",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_entry",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=6 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=7 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=8 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=9 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=10 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=11 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=12 $WORK/cargo/release/examples/jp_entry",
     "python3 oracle/freeze.py $WORK/ref/js/intl-pack",
+    "ENTRY_CASE=0 rustc --edition=2021 oracle/layout.rs -L $WORK -l static=export -o $WORK/export",
+    "$WORK/export",
     "python3 $CRATE/oracle/data.py $WORK/ref/js/intl-pack",
     "$LASER test $WORK/jp_tests.lsrk --json",
-    "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
-    "node $RUNNER/wasm.js $WORK/jp.wasm",
-    "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
+    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_tests.wasm --json",
+    "node $RUNNER/wasm.js $WORK/jp_tests.wasm",
     "node oracle/full.js $WORK/jp.wasm $WORK/ref/js/intl-pack",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json"
+    "$LASER test $WORK/jp_mutations.lsrk --json"
   ],
-  "native_sha256": "c09d59b2df7e155c773b30ed0971b9b4f165616315963f73f0888bda9478548c",
-  "native_differential": 148,
+  "native_sha256": "4a2be05dfe8ec4799a6b1fbf05c4dd92eedb5b8aba8b33ff9e87e22230b6289f",
+  "native_differential": 226,
+  "stock_outputs": {
+    "vectors": {
+      "key": "c4c12cf619d481e0245baf2f8e1d2cef4378afb426f3b5ad7c7df3dd373e93d0",
+      "sha256": "ef2c09a0ff8682cb80b7b74e0ba7a67c11ac747f2e9c3161953d9fc3ed84a734",
+      "cached": false
+    },
+    "entry": {
+      "key": "7cacb2de94621dc1b7c91cd3d1ae92088157906d7b82cc1c208f9008c88b81a6",
+      "sha256": "5db7b40af0c6941d8244c1b4eb31670da9be17ab495496641e449f188878671b",
+      "cached": false
+    }
+  },
   "generated": {
     "locale": {
-      "compared": 2000000,
-      "accepted": 801946
+      "compared": 4000000,
+      "accepted": 1555515
     },
     "pack_base": {
-      "compared": 2000784,
-      "accepted": 1328
+      "compared": 4001524,
+      "accepted": 2447
     },
     "pack_collator": {
-      "compared": 2000784,
-      "accepted": 1328
+      "compared": 4001524,
+      "accepted": 2447
     }
   },
   "provider_export": {
     "tables.lsrk": "34b5141f71ce8a2d9ec971d8726c2236a3a89e1e57e6fcd3c20323d068f15e1a",
     "baked.lsrk": "5d06d4dd46ea0bcce087adc214d99ffdd19ff4cfcccec788fee337df91704862"
   },
-  "tests": 87,
+  "tests": 144,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "b52cfebe87a548a95ff0aaad40464cda1e381dd1d01dc92b861df0d1c39f4b85",
-  "assertions": 96,
+  "vectors_sha256": "003701e5b8c701c8780d3d5123bd464252152bad738638dc6b7f9b894847dc04",
+  "assertions": 102,
   "rejected": [
     "n>=2\tn>2",
     "i>=3\ti>3",
@@ -116,192 +129,61 @@
     "if base_compare(a:, b:)==0: return ids[entry-1]\tif true: return ids[entry-1]",
     "*%16777619\t*16777619",
     "key<best\tkey<=best",
-    "ext==120 or n<2 or n>8\text==120 or n<3 or n>8"
+    "ext==120 or n<2 or n>8\text==120 or n<3 or n>8",
+    "let bit=as_u64(1)<<singleton\tlet bit=as_u64(1)<<(first&63)",
+    "if end==tag.len: break\tpending=false\\n\\t\\t\\tif end==tag.len: break",
+    "ext==117 or ext==120 or n<2\text==117 or n<2",
+    "collecting=word==0x6473 and not sd_seen\tcollecting=word==0x6473",
+    "if collecting and word!=0x65757274:\tif collecting:",
+    "n==4 and first>=48\tn==4 and first>48",
+    "if stage==4 and pending: return 3\tif false: return 3"
   ],
-  "wasm32": {
-    "approved": 569,
-    "residual": 561,
-    "passed": 87,
-    "full_assets": 6
-  },
-  "boundaries": [
-    "$LASER test $WORK/jp_boundary.lsrk --json",
-    "$LASER build $WORK/jp_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_boundary.wasm",
-    "node $RUNNER/wasm.js $WORK/jp_boundary.wasm"
+  "witnesses": [
+    "test_jp_pack_1",
+    "test_jp_languages",
+    "test_jp_pack_1",
+    "test_jp_short",
+    "test_jp_pack_0",
+    "test_jp_pack_marker",
+    "test_jp_pack_0",
+    "test_jp_calendar_1",
+    "test_jp_calendar_8",
+    "test_jp_accept_17",
+    "test_jp_error_7",
+    "test_jp_error_0",
+    "test_jp_error_20",
+    "test_jp_pack_0",
+    "test_jp_payload_0",
+    "test_jp_payload_0",
+    "test_jp_payload_10",
+    "test_jp_payload_0",
+    "test_jp_payload_3",
+    "test_jp_pack_marker",
+    "test_jp_filters",
+    "test_jp_pack_marker",
+    "test_jp_pack_collisions",
+    "test_jp_short",
+    "test_jp_pack_tie",
+    "test_jp_accept_24",
+    "test_jp_accept_50",
+    "test_jp_error_28",
+    "test_jp_error_48",
+    "test_jp_components_7",
+    "test_jp_components_10",
+    "test_jp_components_0",
+    "test_jp_error_7"
   ],
   "extra_cases": 3,
   "boundary_sha256": "aea306e1806e0bfd13045f35cb5540d525e7c41f6e471ec7d012989d39016e51",
-  "rung3": [
-    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
-    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
-  ],
-  "exact-js-intl-pack": {
-    "passed": 3,
-    "ignored": 0
-  },
-  "exact-js-ibex": {
-    "passed": 170,
-    "ignored": 1
-  },
-  "entry_checks": [
-    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry"
-  ],
-  "entry_cases": [
-    {
-      "entry_trace_sha256": "9d15fd82bcc58e5b2276f0cfa45b05b6b3eebc2d525bf02f834ab1ca82d1c983",
-      "binding_calls": {
-        "jp_workspace": 6,
-        "from_status": 12,
-        "jp_start": 2,
-        "jp_add": 2,
-        "jp_build": 2
-      },
-      "bypasses": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "1a4bcc6e9ceb616bf87317f24d796ebbd915f189da8ad563a5b5d8584aebc0dc"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "d5929ab28db4cff97158869827356d48cd4e20ad470c548213f5d767f11d0306"
-        }
-      },
-      "changed_results": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "sha256": "4fbd79e700ad8be2cd96a8b151c6449f7f38021c9dd251b8e2c58af101e0e8ed"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "sha256": "1e7f182e04d52209178fd274db7551dc7b3c048d98e1aa62a7500196e74c4296"
-        }
-      }
-    },
-    {
-      "entry_trace_sha256": "4c9286ac80ead7d622471ef24ba889a4dace5fd229366a16033243ea2a96cf31",
-      "binding_calls": {
-        "jp_workspace": 6,
-        "from_status": 12,
-        "jp_start": 2,
-        "jp_add": 2,
-        "jp_build": 2
-      },
-      "bypasses": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "9efac826721136963e0d7d98ff88750ef700623b0de66662d867298375a9070e"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "664cc48b365143e3864e0c2ef4533f0453c633c44461f9ac3f756e33eb419ff7"
-        }
-      },
-      "changed_results": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "sha256": "112be266a8a41966dd5670487e95a9880a180a9c84f8fa631bbb33f737c10838"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "sha256": "d7c1d348a664678f5f59d4a636a12937209815eed11ddb6ac4140f05da173d50"
-        }
-      }
-    },
-    {
-      "entry_trace_sha256": "84d15a25505c21c69e2f51f600605e1425ca94ee3628d96f97c6f1d2fdd4c3cb",
-      "binding_calls": {
-        "jp_workspace": 6,
-        "from_status": 12,
-        "jp_start": 2,
-        "jp_add": 2,
-        "jp_build": 2
-      },
-      "bypasses": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "90f81cf62bcdfb0ecb87e06aaf8ca6c531815a49079e59911c718143ce59ecde"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "remaining": 1,
-          "sha256": "d08d96b526f3ebc7c2d3c66ad80bc3190a95c07a7e8b080a89774a98bd3cbb79"
-        }
-      },
-      "changed_results": {
-        "pack_base": {
-          "symbol": "jp_build",
-          "sha256": "1e410d7539620dae27a3fdf000e80883ed586b2cff4dfbf017bcf07864c5ba6d"
-        },
-        "pack_collator": {
-          "symbol": "jp_build",
-          "sha256": "df39060a2fccffe82bba4668dce5a3914ba777c5d216ef116a5990a827ee513b"
-        }
-      }
-    }
-  ],
-  "entry_trace_sha256": "9d15fd82bcc58e5b2276f0cfa45b05b6b3eebc2d525bf02f834ab1ca82d1c983",
-  "binding_calls": {
-    "jp_workspace": 6,
-    "from_status": 12,
-    "jp_start": 2,
-    "jp_add": 2,
-    "jp_build": 2
-  },
-  "bypasses": {
-    "pack_base": {
-      "symbol": "jp_build",
-      "remaining": 1,
-      "sha256": "1a4bcc6e9ceb616bf87317f24d796ebbd915f189da8ad563a5b5d8584aebc0dc"
-    },
-    "pack_collator": {
-      "symbol": "jp_build",
-      "remaining": 1,
-      "sha256": "d5929ab28db4cff97158869827356d48cd4e20ad470c548213f5d767f11d0306"
-    }
-  },
-  "changed_results": {
-    "pack_base": {
-      "symbol": "jp_build",
-      "sha256": "4fbd79e700ad8be2cd96a8b151c6449f7f38021c9dd251b8e2c58af101e0e8ed"
-    },
-    "pack_collator": {
-      "symbol": "jp_build",
-      "sha256": "1e7f182e04d52209178fd274db7551dc7b3c048d98e1aa62a7500196e74c4296"
-    }
-  },
   "asset_checks": [
-    "python3 $RUNNER/assets.py $WORK 6"
+    "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm --json",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit0_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit1_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit2_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit3_"
   ],
   "rung2_assets": {
-    "commands": [
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
-    ],
     "refused": [
       {
         "mutation": "marker==3 or marker==44\tmarker==3 or marker==45",
@@ -320,5 +202,785 @@
         "witness": "4 60641"
       }
     ]
+  },
+  "rung3": [
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
+  ],
+  "exact-js-intl-pack": {
+    "passed": 3,
+    "ignored": 0
+  },
+  "exact-js-ibex": {
+    "passed": 170,
+    "ignored": 1
+  },
+  "adapter_entries": [
+    "pack_base",
+    "pack_collator"
+  ],
+  "entry_checks": [
+    "ENTRY_CASE=0 cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry"
+  ],
+  "entry_cases": [
+    {
+      "entry_trace_sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "0738d7a9edda09c16358614eb735f9ed3719b432832288333ffd7d9c1bd00bb7"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "46e2e87acb052c1f8b81a88baf02384796e7a5e69c77d532dd5831c4df2f1c15"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "3e2b9b19a6ae6ab32d46d962d88b9abd610dc8368c98237ab4fffb06f998ea4f"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "e0c10a1cc355c628f32dfef0477e2bca96cb36bfc3cebe68751b2e8101a2e181"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "605625d56561c383810c732b17def03886d85008733d0311a65a33e83ea59208"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "85630cfda0a843a08e4d5f1498581dc54a0a68a268fda6903ee98655a3e94f7a",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "d3fb1c21daef43647e7efe5a5e138082046e394d3973773921008d98be447098"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "df76148b98748738fb489891c231e6bec1647a22641eab8b0d96079fc3224d8a"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "5b7269489f230eb128bc93e9cd0fa7701d6e49468895edd4fbcf88913122a86b"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "914a975276a544a5d71be525496301400355358d1d6b559e23e2a70732a77cd0"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "b71189f14695e565091e56e0b908d534d167b9309ef3783a686d8a865bb5e1b2"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "85630cfda0a843a08e4d5f1498581dc54a0a68a268fda6903ee98655a3e94f7a"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "85630cfda0a843a08e4d5f1498581dc54a0a68a268fda6903ee98655a3e94f7a"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "49fc5695cda3089d791567ca78a4e03844ab7d151cb80fa846ddc1363f0578bf",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "c41d39fc195b0dbbb9c463fdc55a3c5a097b1c3b08f9d4e6e1566f90eb6ac168"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "5765ce5833bd6c75f61ea9d548114c9782fdb8591bb8bb513f76c2527be4dbb1"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "62ed89b6b990d0243086a8e1947c37507b237d5fb6428a2acfb33634ead79c66"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "814d272ac51b4a776902a8c3b7812b9c4126306bd84ad02b42563166b85f7ed3"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "0d7ad51ec8caa96e74988790f128fd006a01cbad81b034b8f6c5deea29b5d93f"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "49fc5695cda3089d791567ca78a4e03844ab7d151cb80fa846ddc1363f0578bf"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "49fc5695cda3089d791567ca78a4e03844ab7d151cb80fa846ddc1363f0578bf"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "96a34d46fd274e5c4a9748c29b394244c37a29f8db0f477d077dad4dd4bd6226",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "481ad060bc9b3e0d6013da33b0f0977581ac2749467d95bf348890c78da68551"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "256efef0523799ad8f237043a77d560e1f21de205d724ea53a7b8b28fa2172fd"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "fb2e111338280d32c39540f381de44a9cc7ddbf2339c780708154d270af6f461"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "0a6b4c15a1b40cbeeda98be1d416576da979e7fa34001e4609864fc0694c6df4"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "204840fe3db8ea8f08c584e2d943dd9048dd25ade366fbf697a031b68a6da861"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "96a34d46fd274e5c4a9748c29b394244c37a29f8db0f477d077dad4dd4bd6226"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "96a34d46fd274e5c4a9748c29b394244c37a29f8db0f477d077dad4dd4bd6226"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "a62885e325f2e79e7ccd751ee1b52f60a24425f316b554ca95558c7e9cd10047",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "fc1703a8fc59906a7d9f92d7a32e0d41255f58f90d2b476c876d31c43ef41f3c"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "d19731f4edce9cee9d21be1168b7696bb11ee7c30a1f5129e7d06d0c07fdd43b"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "673b91d80fd7037b3f12e048b6e12d2c6f823dc525357dcb1ab72a80d11a79c0"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "2f38607c186f6660938510f011e6deeea8c8b2d55aadaada41a4f8545743f2b9"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "c0e88c81c299133d9fa14c4d4597c477df13a95138ced313096c22a88b9423c8"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a62885e325f2e79e7ccd751ee1b52f60a24425f316b554ca95558c7e9cd10047"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a62885e325f2e79e7ccd751ee1b52f60a24425f316b554ca95558c7e9cd10047"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "c951174de8f2045239bcd03a8ab07c2670c526ce3d3e6c4b3424b1333c0629f1",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "2cf1a7b8aa527590cf7896fcdd5b7d72f7eaea45baeb8dd7576b955b6a7407f3"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "cb436e37364152dd87c5d39ae77953d47ccea818ded58fd778456c0572a0ba2b"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "a62699cd94f326064ff29a365d2ea35fc89d0deb02d4f88266aecf144293db51"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a406bc40917e183c2572a096b47a555a854849d6fdfb31a49d862a9dbdb179a2"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "7d53737c068e15f991311ddb80f63869f4af120af47c5e2fc06723f6ec0f8555"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "c951174de8f2045239bcd03a8ab07c2670c526ce3d3e6c4b3424b1333c0629f1"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "c951174de8f2045239bcd03a8ab07c2670c526ce3d3e6c4b3424b1333c0629f1"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "cbdeb5c4f3daaff60b26b1156176ff09d42dc571cbacfdf2a13c5bbbd6d4e0a8",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "a8c62a9bf975766603a6a40f22bb2a39b4e970ccae9229b894e0419a4d88b458"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "0e4c60f04f6a03f1cd2a15ae8e17bf2e0eb492c12a35d08b75110e32a5ded168"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "1bde60c40471ddbeecaa32c89dbdfa8d2e8274c6a5570ac147a373a89dc5bc7d"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "34fda9d9f045b7673176758d9230c0b0996d0c1c3adef38bc6b3fd19ab142c07"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "4303e087d8d79b0e83f8f9aeef784533e01bc4623a29688c34016155362ffb5a"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "cbdeb5c4f3daaff60b26b1156176ff09d42dc571cbacfdf2a13c5bbbd6d4e0a8"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "cbdeb5c4f3daaff60b26b1156176ff09d42dc571cbacfdf2a13c5bbbd6d4e0a8"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "a5a867f11278e91241ce298359d98212eba9c5b0edee6934ebae6791f74d32e4",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "9761ff72bf47449104b80ac5cf4aead8bca19fbc2c1df4f8aa8c30da570eeb56"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "21262984ff72fe0af7c072ea1d3b36fbc9dbfa1c331bfd29175c17398083068b"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "096aa2dfc4c8df4127ff4d2d40e662bea3121bd6309038a835b59ecacb68eec7"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "c4073c8ee36fdfe3e46ae51ede5decf6d0f237bdf7d067df0c3ede724c8e39e6"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "d700193e1f926a897d82b7dff5202dbc1b90e002e112b8136bbe8ffa2f6a1053"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a5a867f11278e91241ce298359d98212eba9c5b0edee6934ebae6791f74d32e4"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a5a867f11278e91241ce298359d98212eba9c5b0edee6934ebae6791f74d32e4"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "28bf272a2f64fb44923c63260e308baecb1a9c6f73726ea387b78e7eb3b7373a",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "93d2008400859304a530a9847462766747235aa7f7c05ae679d59f9cd8414510"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "b920127cf56eaf1fe1f241ac9a7ed6fd85d8bb38e33b45f021dba88b76176b32"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "43e3798c6e8bfa99ec4fbeaacd0b8bf3d6770bbc748491c410a26ceb549160a3"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "e6e50f2e66fd3d0be46618e0bc78290eb30b415c56184786ab05a31b29bee1a5"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "46873685f0b009fb80fd41c26282f557a7d9a9c9e6daaa8bc0bd957ce0b76d81"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "28bf272a2f64fb44923c63260e308baecb1a9c6f73726ea387b78e7eb3b7373a"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "28bf272a2f64fb44923c63260e308baecb1a9c6f73726ea387b78e7eb3b7373a"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "5ebe6cd5ef13db33a5c33b741173ac963567913d0c6fabfba811856d233f9b94",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "d9fd6ee11e26a3320a797f680c120b69cc7a1c87432a7ad25cf8ec99a76cc7b3"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "5dc82b82c3c8325010b3ac1f5dcc879130e73075dfcfac95af469733756f40fc"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "2b879ce8f99aa5f2ee47218468886b70ff6461d742d68c7e07f14076658076e1"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "fb4f98035e75c48078a9517d409e3ae07825e8fc2d8bad2e95d198e03427bc0c"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "377b3cb9546403463c9aa0ff7c5ab7155e84bbe2fcf010ef8375ea28891feea6"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "5ebe6cd5ef13db33a5c33b741173ac963567913d0c6fabfba811856d233f9b94"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "5ebe6cd5ef13db33a5c33b741173ac963567913d0c6fabfba811856d233f9b94"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "a8ebc59b89551dda3397386f3655b692e4db9a118f86bc43dd13ac1589573f53",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "678203e5bbbd3161c42aae3f9dc7191f065feaec27f47301bf4ad172cb4474e2"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "48c03540663a6dabe5e3d3a6af758cbb250130f280d27fb75f7f42a1f0353848"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "7aac5e7706a85ccbf1def8ec4a0e911c0c3f35ba76fca0b98df1a4f67b3cef29"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "9a488309028f9681263b3236e6477690c8c73177d64e6f5fca2dc759f887997e"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "abfa1093355aea0800160896ab00cdded38929a6079049fef4f9367ee42f49bf"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a8ebc59b89551dda3397386f3655b692e4db9a118f86bc43dd13ac1589573f53"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a8ebc59b89551dda3397386f3655b692e4db9a118f86bc43dd13ac1589573f53"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "b2bc9be8eb160d8c851b2054f46723ae490c8718d20a778dd068fbf7b662398d",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "482086975e6dee1a6bbf759e44ba921ed7aedf25dc59011a19598663b9979d2c"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "c49c468a07d79145b956c7926cc6e5a8fccf0b22670dac64bbb5f8d7432f5260"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "acaf72a2e4177256b4b69741965b71cb66446be394be59025421e4575f784ee1"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "866bd2b025b09728c159a97e5d95fa2fa094276ea4539f2c263d71a80202fa3d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "fbbfc6f181efaad95ed92c2b078e6f31fe47092cd3ad50b362742773053b71f9"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "b2bc9be8eb160d8c851b2054f46723ae490c8718d20a778dd068fbf7b662398d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "b2bc9be8eb160d8c851b2054f46723ae490c8718d20a778dd068fbf7b662398d"
+        }
+      }
+    },
+    {
+      "entry_trace_sha256": "776b549b6cd46e343cbe208e2c916537a541d2386bf9e9d91ba5e598112f3e0d",
+      "binding_calls": {
+        "jp_workspace": 8,
+        "from_status": 20,
+        "jp_start": 4,
+        "jp_add": 4,
+        "jp_build": 2,
+        "jp_locale_error": 2
+      },
+      "bypasses": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "4a933f7e0bc2aaae2eeb3dae4de4dc3f36643b2cca5ee52f52951bbd4938180f"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "remaining": 1,
+          "sha256": "e93e34ad15bb41f82c9f79eb7e1433384d53978b4d0317fd64a77869fbd60536"
+        }
+      },
+      "changed_results": {
+        "refusal": {
+          "symbol": "jp_locale_error",
+          "sha256": "5bc73c0c6c6d8c5c94a06563c090df671053711212dba8597dfe7df0ca9d2925"
+        },
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "be309678b18b7835dc017f5b42681ce379e95666f0e9f14a67dbadf58de4191f"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "0abe60edaa6b75e482cbc8a3e30af07b5dedce51d82304ebb98cbc478c6f6dba"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "776b549b6cd46e343cbe208e2c916537a541d2386bf9e9d91ba5e598112f3e0d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "776b549b6cd46e343cbe208e2c916537a541d2386bf9e9d91ba5e598112f3e0d"
+        }
+      }
+    }
+  ],
+  "entry_trace_sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241",
+  "binding_calls": {
+    "jp_workspace": 8,
+    "from_status": 20,
+    "jp_start": 4,
+    "jp_add": 4,
+    "jp_build": 2,
+    "jp_locale_error": 2
+  },
+  "bypasses": {
+    "pack_base": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "0738d7a9edda09c16358614eb735f9ed3719b432832288333ffd7d9c1bd00bb7"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "46e2e87acb052c1f8b81a88baf02384796e7a5e69c77d532dd5831c4df2f1c15"
+    }
+  },
+  "changed_results": {
+    "refusal": {
+      "symbol": "jp_locale_error",
+      "sha256": "3e2b9b19a6ae6ab32d46d962d88b9abd610dc8368c98237ab4fffb06f998ea4f"
+    },
+    "pack_base": {
+      "symbol": "jp_build",
+      "sha256": "e0c10a1cc355c628f32dfef0477e2bca96cb36bfc3cebe68751b2e8101a2e181"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "sha256": "605625d56561c383810c732b17def03886d85008733d0311a65a33e83ea59208"
+    }
+  },
+  "stock_substitutions": {
+    "pack_base": {
+      "symbol": "jp_build",
+      "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+    }
   }
 }

@@ -1,0 +1,52 @@
+{
+  "resources": {
+    "filter": "--include-ignored resource::resource_tests::",
+    "matched": 61,
+    "failed_both": [
+      "resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine",
+      "resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine"
+    ]
+  },
+  "feed": {
+    "driver": "oracle/feed.rs",
+    "app": "apps/web-fixture/feed",
+    "libraries": {
+      "stock": {
+        "bytes": 17901,
+        "sha256": "03096a41fd7e28172e3c4cc81e93069e02dc5e21e894f44ebd84eedd1a518c5f",
+        "test_output": [
+          "test feed_bounded_engine_schedules ... feed blocking: 12 schedules, 23 steps, 3.752346167s",
+          "assertion failed: start.elapsed().as_secs_f64() < 1.",
+          "feed.brotli = 5052",
+          "feed.script = 16812",
+          "feed.script_brotli = 4777",
+          "feed.raw = 17901: growth needs a recorded exception",
+          "feed.brotli = 5052: growth needs a recorded exception",
+          "feed.script = 16812: growth needs a recorded exception",
+          "feed.script_brotli = 4777: growth needs a recorded exception",
+          "test seeded_feed_hostless_forced_refresh ... {\"schedules\":1,\"checkpoints\":0,\"failures\":[{\"name\":\"keys0-gate0-nest0-style0-gated1-word0\",\"error\":\"ReferenceError: structuredClone is not defined\"}]}",
+          "feed hostless batches: [1]",
+          "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 9 filtered out; finished in 11.32s"
+        ]
+      },
+      "adapter": {
+        "bytes": 17901,
+        "sha256": "03096a41fd7e28172e3c4cc81e93069e02dc5e21e894f44ebd84eedd1a518c5f",
+        "test_output": [
+          "test feed_bounded_engine_schedules ... feed blocking: 12 schedules, 23 steps, 2.362263291s",
+          "assertion failed: start.elapsed().as_secs_f64() < 1.",
+          "feed.brotli = 5052",
+          "feed.script = 16812",
+          "feed.script_brotli = 4777",
+          "feed.raw = 17901: growth needs a recorded exception",
+          "feed.brotli = 5052: growth needs a recorded exception",
+          "feed.script = 16812: growth needs a recorded exception",
+          "feed.script_brotli = 4777: growth needs a recorded exception",
+          "test seeded_feed_hostless_forced_refresh ... {\"schedules\":1,\"checkpoints\":0,\"failures\":[{\"name\":\"keys0-gate0-nest0-style0-gated1-word0\",\"error\":\"ReferenceError: structuredClone is not defined\"}]}",
+          "feed hostless batches: [1]",
+          "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 9 filtered out; finished in 13.55s"
+        ]
+      }
+    }
+  }
+}

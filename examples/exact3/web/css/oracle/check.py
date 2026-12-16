@@ -34,7 +34,7 @@ def source():
         shutil.copyfile(f, work/f.name)
     import providers
     providers.stage(work)
-    imports, body = {}, []
+    imports, body = {}, [providers.plan()]
     for path in sorted(P(".").glob("*.lsrk")):
         for line in path.read_text().splitlines():
             if line.startswith("from "):
@@ -66,8 +66,8 @@ def harvest():
         site_cases.harvest(css,work,run,vectors)
         exports.harvest(P(env["RUST_TREE"]),work,run,vectors)
         motion.harvest(P(env["RUST_TREE"]),work,run,vectors)
-        sheet.normal(css, work, run, vectors, mode in ("check","differential","scoped"))
-        if mode in ("check","differential","scoped"): stage["generated_normalizations"]=1000000
+        count=sheet.normal(css, work, run, vectors, mode in ("check","differential","scoped"))
+        if count is not None: stage["generated_normalizations"]=count
     num = re.search(r"pub\(crate\) fn fmt_css_num.*?\n}", css, re.S)[0]
     inputs = re.findall(r'assert_eq!\(fmt_css_num\((.*?)\), "', css)
     assert inputs
@@ -92,9 +92,11 @@ def replay():
         lines.append(f'pub fn test_web_css_num_{i}() -> bool:\n\tfacets fuel\n\treturn web_css_test_number(bits: {bits}, want: b"{want}")')
     lines.append(P("oracle/motion.lsrk").read_text())
     lines.append(P("oracle/traces.lsrk").read_text())
+    lines.append(P("oracle/seams.lsrk").read_text())
     traces.tests(lines)
     site_cases.tests(lines)
     exports.tests(lines)
+    lines.append(P("oracle/motion_files.lsrk").read_text())
     motion.tests(lines)
     sheet.tests(lines)
     return "\n".join(lines)+"\n"
@@ -104,11 +106,20 @@ def test(src, reject=False):
     path = work/"replay.lsrk"
     tests = replay()
     path.write_text(src+"\n"+tests)
-    t = json.loads(run(laser, "test", path, "--json", "--pilot-fuel", "200000000", reject=reject))
+    t = json.loads(run(laser, "test", path, "--json", "--pilot-fuel", "200000000",
+                       "--native-timeout-ms", "3600000", reject=reject))
     if reject:
         assert t["failed"] > 0
     else:
         assert t["ok"] and t["passed"] == tests.count("pub fn test_web_")
+        assert t["test_report_version"] == 2 and not t["entry_errors"]
+        entry, = t["entries"]
+        assert P(entry["path"]) == path and entry["status"] == "complete"
+        expected = re.findall(r"pub fn (test_web_\w+)\(", tests)
+        assert sorted(row["name"] for row in entry["tests"]) == sorted(expected)
+        assert all(row["status"] == "passed" for row in entry["tests"])
+        stage["test_report_version"] = t["test_report_version"]
+        stage["complete_entries"] = [path.name]
         assert t["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
         stage.update(passed=t["passed"], arms=t["arms"])
         print(t["passed"],t["arms"],flush=True)
@@ -116,6 +127,10 @@ def test(src, reject=False):
 
 assert mode in ("check", "differential", "scoped", "k", "harvest", "audit", "bench")
 evidence["rustc"] = run("rustc", "--version").strip()
+version=run(laser,"--version")
+compiler=re.search(r"git=([0-9a-f]{40})",version)[1]
+assert compiler==env["K_PIN"]
+evidence["compiler_pin"]=compiler
 src = source()
 if mode not in ("k", "harvest", "audit"):
     verify(src)
@@ -130,6 +145,9 @@ if mode == "harvest":
     sys.exit()
 if mode != "audit":
     test(src)
+if mode in ("check","differential","scoped"):
+    from gates import gates
+    stage["adapter_bypasses_refused"]=gates(work,run)
 if mode == "k":
     sys.exit()
 evidence["source_sha256"]=hashlib.sha256(src.encode()).hexdigest()
@@ -144,6 +162,7 @@ findings=audit.audit(stage,work,replay())
 assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
 if mode=="audit":
     sys.exit()
+(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 out=P("evidence.json")
 out.write_text(json.dumps(evidence,indent=2)+"\n")
 if mode in ("check","scoped"):

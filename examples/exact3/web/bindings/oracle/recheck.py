@@ -45,9 +45,11 @@ def recheck(root,paths):
     return report
 
 if __name__=='__main__':
+    os.environ['WEB_BINDINGS_TYPES']=str(Path('../types.lsrk').resolve())
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
         root=Path(tmp)/'bindings'
         shutil.copytree('.',root)
+        shutil.copyfile('../types.lsrk',root.parent/'types.lsrk')
         result=recheck(root,sorted(Path('oracle/audits').glob('*.tsv')))
         Path('oracle/recheck.json').write_text(json.dumps(result,indent=2)+'\n')
         def key(r): return (r['file'],int(r['line']),r['was'],r['became'])

@@ -275,3 +275,139 @@ The integration run in progress began with the preceding script provider
 (SHA-256 6646e7a9a2c2c8a966fd27b6e0289f891541c085241c91fddad3c389d8cc6dbe).
 The K sources in this group did not change. All seven base dependencies
 also match snapshot 007 byte for byte.
+
+[Independent stock controls](control.json) reproduced all five remaining
+route failures and all four library failures. Stock Rust had 86 passes
+and 21 ignored in the dependent, 451 passes and 117 ignored in the library.
+See [route output](oracle/reference-dependent-failure.txt) and
+[library output](oracle/reference-lib-failure.txt).
+
+The dimensions target runs a filtered copy of itself in a child process.
+Counting every result line would add one spurious pass. The collector
+now takes the outer summary of each Cargo target. The original and
+corrected counts agree on the scoped, module, route and library logs.
+The additional seeded_web_delivery_mutations_are_refused failure starts
+before any mutation. Four tests of the unmodified delivery.js copy
+exceeded Bun's 5,000 ms deadline.
+
+The updated escaper passed the same 332 tests on all three builds,
+the generated and Wasm comparisons, and all the sampled mutations.
+The new Wasm size was 231,305 bytes. The lead CSS assembly passed
+laser check with 1,046 of 2,406 checks deleted, seven modules, no
+diagnostics. This check ran under 335a4d45 before the compiler rollout.
+
+## Compiler 3214567e
+
+The 14-value shorthand array now uses the lead's WebSpan directly.
+The former local duplicate had exactly the same two u32 fields.
+The standalone source passed laser check after this change. Both
+retained arena experiments still failed with LSR0107 and LSR1003.
+The harness now requires version 2 of the test report, checks the
+one expected file with status complete and matches every passing
+name against the generated tests. A one-hour native limit accommodates
+the load on the shared machine.
+
+Lean approved 400 sites on each target with 370 residual checks.
+The version 2 report confirmed all 332 tests on native-o3,
+native-asan-ubsan and Pilot. All four million generated comparisons,
+2,033 vectors and 1,884 Wasm comparisons passed. The release Wasm
+was 231,367 bytes. The first attempt at reusing a sweep stopped
+with `TypeError: string indices must be integers` because the name
+of the report was also a loop variable for the replaced expression.
+After fixing this, the run resumed from comparisons.json with the two
+pins, source hash and complete replay file checked. Normalize, properties,
+JavaScript and attributes needed new mutation runs because their closed
+test programs changed. The six unchanged programs retain their results
+from 335a4d45. The combined results reject 19 deliberate and 18 executable
+sampled changes, with the malformed range still separate.
+
+A direct single-thread retry ran the linked delivery executable with
+`seeded_web_delivery_mutations_are_refused --exact`. The unmutated
+JavaScript copy again failed before the Rust test reached its seed loop.
+Several Bun cases exceeded their deadlines and other assertions also
+failed. See [the retry output](oracle/delivery-retry-failure.txt).
+
+## Shared plan view and sheet publication
+
+The plan view is a table of words. The shared K functions count nodes
+and step to a parent. The sheet requests only non-pin style bindings
+on the selected node. It queries nodes and resources for retention and
+link disposition, and reads literal expressions with the unchanged
+plan bytecode walker. The isolated check selects that walker's closure.
+Joining all six vendor files without the lead's text join produced
+“plan_utf8 failed certify no_alloc, plan_reader_str failed certify no_alloc”.
+Neither function is reachable here. The integration order keeps the
+whole files so the lead can coalesce identical declarations.
+
+K owns both file arenas and metadata matching. The caller lends the
+output as temporary rendering room before K stores all files in order.
+An insufficient buffer discards the private map. The adapter still
+projects the plan afresh per call, which can cost quadratic work across
+many sites. It also lends the retained sheet buffers and obtains pointer,
+lowering, tuple and mode facts from Rust. No parity or complete row claim.
+
+The focused three-arm run passed five tests. Three deliberate changes
+and four kmutate faults were refused, including the exact output size
+boundary. The first integrated build failed at the new adapter's direct
+index of Rows<BindingsRow> (E0608). It now calls Plan::binding with
+BindingsId. The original module and scoped Rust results in reference.json
+are earlier controls with the same Rust pin. The fresh differential adds
+one million comparisons of file bytes and remapped metadata.
+
+## Motion assets and inputs
+
+A second root owns two independent WebFile indexes and their byte pools.
+The existing JS writer uses the output loan until the asset arena has
+copied the bytes. A short hash buffer or asset buffer publishes neither
+result. The root replaces an existing path and preserves unrelated rows.
+Two focused manual faults and two sampled mutations were rejected.
+
+oracle/gates.py links the adapter methods with small host fixtures and
+the same native library. It checks the nonliteral binding in site.txt,
+the first snapshot trace in traces.txt and the photo runtime vector in
+motion.txt, with the digest of the three test bytes. The ordinary run
+matched. Returning zero without calling each new entry made each of
+six comparisons fail. This evidence concerns the new crossings alone.
+It does not cover every earlier adapter entry. The fixture gives the
+motion publisher admitted bytes. It cannot show validation equivalence.
+
+The lead assembler accepted the 42 unheld top-level groups including
+these changes (690 source files, 93,167 lines). This is an assembly
+check. Verification counts refer to the standalone CSS group. The
+linked CSS-only build passed four original module tests with four
+direct observations. The three-arm CSS-only check passed 337 tests
+and 1,884 Wasm calls, with 512 approved and 439 residual sites on each
+target. The publication generator compared one million additional maps
+against the original finalize_files, including range and file bytes.
+
+## Combined evidence on 3214567e
+
+Both native64 and wasm32 passed Lean with 526 approved sites and 440
+residual sites. All 340 tests passed on native-o3, native-asan-ubsan and
+Pilot. The six vector sets have 2,033 lines. The release Wasm comparison
+passed 1,884 calls. Five generators each completed a million comparisons.
+The normalizer now reports the count after the last comparison. The
+mutation run exercised only plan, publication and motion_files. It refused
+five deliberate changes and six samples. Identical closures carry earlier
+results for 24 deliberate and 24 executable sampled rejections in total,
+plus one parser rejection. This was a sample, not an exhaustive sweep.
+
+The differential ran in a scratch checkout of the group. The outer shell
+failed when it tried to save the exit code to zsh's read-only status
+variable after the audit wrote evidence. The six bypass comparisons and
+the measured normalization count ran separately against the same release
+library. Before collecting evidence I compared the joined source and
+generated replay byte for byte, checked the compiler and rustc versions,
+and compared the linked library, generated bindings and adapter texts.
+check.sh differential includes these two additional checks on a fresh
+run. The four original module tests passed with four direct observations.
+The CSS-only revision also passed 19 shadow tests. The broader failures
+recorded earlier still block rung 3. The full suite did not finish in
+the earlier session. Its last log was in paint_edits.
+
+The adapters still retain the physical sheet buffers, call viewport,
+lowering and mode providers, and obtain gesture and validated module
+facts in Rust. Testing every adapter entry for bypass, generating
+malformed module comparisons and proving matching refusal behavior at
+all allocation limits remain open. Neither file is complete. The earlier
+number benchmark measures no part of the new map overhead.

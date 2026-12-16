@@ -476,20 +476,32 @@ pub fn test_sh_projection_keys() -> bool:
 	sh_assign(cur: cur.as_slice(),edit map: map.as_mut_slice(),edit ids: slots.as_mut_slice())
 	return slots[0]==0xfffffffe00000004 and slots[1]==3 and slots[2]==slots[0]
 
-// Narrow local core stand-in for the one fixture which calls SubArenaTurn
-// itself. Slot creation and property charging are provisional until both
-// requests succeed. The integrated run still exercises real rollback.
+// Drive the merged core accounting operations with the direct Rust
+// fixture's turn. The owner comes from the slot created by arena one.
 fn sh_scope_turn(arena,owner,slots,bytes: u32,create: bool,text,label: Slice[u8],edit state: Slice[u32]) -> u32:
-	var n=state[0]
-	var used=state[1]
+	var table: FixedArray[u64,4]=fixed_new()
+	var entry: FixedArray[u64,7]=fixed_new()
+	var res: FixedArray[u64,1]=fixed_new()
+	if core_sub_register(edit state: table.as_mut_slice(),edit entry: entry.as_mut_slice(),id: arena,exists: false,profile: 1,max_slots: as_u64(slots),max_bytes: as_u64(bytes))!=CORE_OK: return 3
+	entry[CORE_SE_LIVE]=as_u64(state[0])
+	entry[CORE_SE_BYTES]=as_u64(state[1])
+	table[CORE_ST_AGGREGATE]=as_u64(state[0])
 	if create:
-		if n>=slots or text.len>bytes-used: return 2
-		n+=1
-		used+=text.len
-	if arena!=owner: return 1
-	if label.len>bytes-used: return 2
-	state[0]=n
-	state[1]=used+label.len
+		let admit=core_sub_admit(entry: entry.as_slice(),state: table.as_slice(),bytes: as_u64(text.len))
+		if admit==CORE_BUDGET_EXCEEDED: return 2
+		if admit!=CORE_OK: return 3
+		if core_sub_created(edit entry: entry.as_mut_slice(),edit state: table.as_mut_slice(),bytes: as_u64(text.len))!=CORE_OK: return 3
+	let rc=core_sub_replace(entry: entry.as_slice(),owned: arena==owner,prev: 0,next: as_u64(label.len),edit res: res.as_mut_slice())
+	if rc==CORE_OK:
+		if core_sub_set_bytes(edit entry: entry.as_mut_slice(),bytes: res[0])!=CORE_OK: return 3
+	else if create:
+		if core_sub_uncreate(edit entry: entry.as_mut_slice(),edit state: table.as_mut_slice(),bytes: as_u64(text.len))!=CORE_OK: return 3
+	state[0]=as_u32(entry[CORE_SE_LIVE])
+	state[1]=as_u32(entry[CORE_SE_BYTES])
+	if table[CORE_ST_AGGREGATE]!=entry[CORE_SE_LIVE]: return 3
+	if rc==CORE_STALE_SCOPE: return 1
+	if rc==CORE_BUDGET_EXCEEDED: return 2
+	if rc!=CORE_OK: return 3
 	return 0
 
 fn sh_quota_fixture(owner,wrong,create,label: Slice[u8],slots,bytes,cross,over,live,used: u32) -> bool:
@@ -748,3 +760,311 @@ pub fn test_sh_label_limit() -> bool:
 			let error=b"accessible label is 65536 bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes"
 			if sh_chart_error(status: result,edit b: b.as_mut_slice())!=error.len or not b.as_slice().eq_at(0,error): return false
 	return true
+
+// PRJ1 requires a matching previous revision and stable node topology.
+// A current revision request is always an empty delta.
+fn sh_expect_frame(cur,old: Slice[u64],since,kind,count,first: u32) -> bool:
+	var b: FixedArray[u8,12288]=fixed_new()
+	let r=sh_prj_encode(cur:,old:,data: b"xy",since:,edit b: b.as_mut_slice())
+	if as_u32(r)!=0 or as_u32(b[5])!=kind: return false
+	if as_u32(b[23])+256*as_u32(b[24])!=count: return false
+	if count==0: return sw_len(r)==25
+	return sw_len(r)>25 and as_u32(b[25])+256*as_u32(b[26])==first
+
+pub fn test_sh_delta_topology() -> bool:
+	var a: FixedArray[u64,14852]=fixed_new()
+	var p: FixedArray[u64,14852]=fixed_new()
+	a[3]=8
+	for i in 0..<512:
+		let j=4+29*i
+		for k in 0..<29:
+			a[j+k]=SH_ABSENT
+		a[j]=as_u64(i)
+		a[j+2]=as_u64(i)
+		a[j+3]=1
+		a[j+4]=4
+		a[j+5]=0
+		a[j+6]=0
+		a[j+7]=sw_span(p: 0,n: 1)
+		a[j+25]=0
+		a[j+28]=0
+	for i in 0..<14852:
+		p[i]=a[i]
+	p[3]=6
+	p[40]=sw_span(p: 1,n: 1)
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 5,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 2,count: 1,first: 1): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 7,kind: 1,count: 2,first: 0): return false
+	p[40]=a[40]
+	p[8]=5
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 8,kind: 2,count: 0,first: 0): return false
+	p[8]=4
+	if not sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 2,count: 0,first: 0): return false
+	p[8708]=5
+	return sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 1,count: 512,first: 0)
+
+pub fn test_sh_island_tags() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if sh_tag(kind: 127,edit dst: dst.as_mut_slice())!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice().take_mut(15))!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"component-island"): return false
+	if sh_tag(kind: 129,edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"deferred-slot"): return false
+	return sh_tag(kind: 130,edit dst: dst.as_mut_slice())==0
+
+pub fn test_sh_plot_bounds() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=f64_to_bits(1.0)
+	raw[2]=f64_to_bits(5.0e-13)
+	raw[3]=f64_to_bits(2.0)
+	let tiny=sh_domain(mark: 0,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if tiny.dx!=1.0 or tiny.ymin!=1.0: return false
+	raw[2]=f64_to_bits(1.0e-12)
+	let edge=sh_domain(mark: 1,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if edge.dx!=1.0e-12 or f64_to_bits(edge.ymin)!=0: return false
+	let area=sh_domain(mark: 2,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	return f64_to_bits(area.ymin)==0
+
+pub fn test_sh_jni() -> bool:
+	if sh_jni_handle(raw: 8,alignment: 0) or sh_jni_handle(raw: 0,alignment: 8): return false
+	if sh_jni_handle(raw: 3,alignment: 8): return false
+	if sh_jni_handle(raw: 0xffffffffffffffff,alignment: 8): return false
+	if not sh_jni_handle(raw: 0xb400007000000010,alignment: 8): return false
+	if not sh_jni_handle(raw: 4,alignment: 4) or sh_jni_handle(raw: 4,alignment: 8): return false
+	if sh_jni_index(value: -2,cell: false)!=-1 or sh_jni_index(value: 0,cell: false)!=0: return false
+	if sh_jni_index(value: 65535,cell: true)!=65535 or sh_jni_index(value: 65536,cell: true)!=-1: return false
+	if sh_jni_index(value: 2147483647,cell: false)!=2147483647: return false
+	if sh_jni_copy(probe: true,status: 0,size: 0)!=2 or sh_jni_copy(probe: true,status: 0,size: 1)!=1: return false
+	if sh_jni_copy(probe: true,status: -5,size: 0)!=1 or sh_jni_copy(probe: true,status: -4,size: 1)!=0: return false
+	if sh_jni_copy(probe: false,status: -5,size: 1)!=0 or sh_jni_copy(probe: false,status: 0,size: 1)!=2: return false
+	return sh_jni_copy(probe: false,status: -1,size: 0)==0
+
+pub fn test_sh_cell_snapshot() -> bool:
+	var t: FixedArray[u64,12]=fixed_new()
+	t[1]=2
+	t[2]=sw_span(p: 0,n: 1)
+	t[7]=2
+	t[8]=sw_span(p: 1,n: 1)
+	t[11]=0x8000000000000000
+	if sh_cells_changed(t: t.as_slice(),before: 2,data: b"aa"): return false
+	if not sh_cells_changed(t: t.as_slice(),before: 2,data: b"ab"): return false
+	t[5]=0x7ff8000000000001
+	t[11]=0xfff8000000000002
+	if sh_cells_changed(t: t.as_slice(),before: 2,data: b"aa"): return false
+	t[10]=1
+	if not sh_cells_changed(t: t.as_slice(),before: 2,data: b"aa"): return false
+	if not sh_cells_changed(t: t.as_slice(),before: 1,data: b"aa"): return false
+	return sh_cells_changed(t: t.as_slice(),before: 5,data: b"aa")
+
+pub fn test_sh_stage_slots() -> bool:
+	var t: FixedArray[u64,18]=fixed_new()
+	var idx: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u64,18]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	// Retain 0 and 9, insert 1 and compact two writes to 3.
+	t[1]=2
+	t[2]=sw_span(p: 2,n: 1)
+	t[3]=3
+	t[4]=2
+	t[5]=sw_span(p: 0,n: 2)
+	t[6]=9
+	t[7]=2
+	t[8]=sw_span(p: 5,n: 1)
+	t[9]=3
+	t[10]=1
+	t[12]=1
+	t[13]=1
+	t[14]=1
+	t[15]=3
+	t[16]=2
+	t[17]=sw_span(p: 3,n: 2)
+	let src=b"--abcd"
+	// With no changes, all input rows belong to the old prefix.
+	let same=sh_stage_slots(t: t.as_slice().take(9),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if same!=0x400000009 or not data.as_slice().eq_at(0,b"a--d"): return false
+	if sh_stage_slots(t: t.as_slice().take(0),old: 0,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())!=0: return false
+	idx[1]=2
+	idx[3]=3
+	let got=sh_stage_slots(t: t.as_slice(),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if got!=0x40000000c or not data.as_slice().eq_at(0,b"abcd"): return false
+	if rows[0]!=0 or rows[1]!=2 or rows[2]!=0x100000000: return false
+	if rows[3]!=1 or rows[4]!=1 or rows[5]!=1: return false
+	if rows[6]!=3 or rows[7]!=2 or rows[8]!=0x200000001: return false
+	if rows[9]!=9 or rows[10]!=2 or rows[11]!=0x100000003: return false
+	if sh_stage_slots(t: t.as_slice(),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice().take_mut(3))!=SH_ABSENT: return false
+	if sh_stage_slots(t: t.as_slice(),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice().take_mut(17),edit bytes: data.as_mut_slice())!=SH_ABSENT: return false
+	if sh_stage_slots(t: t.as_slice(),old: 7,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())!=SH_ABSENT: return false
+	idx[3]=4
+	if sh_stage_slots(t: t.as_slice(),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())!=SH_ABSENT: return false
+	idx[3]=2
+	return sh_stage_slots(t: t.as_slice(),old: 3,index: idx.as_slice(),data: src,edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())==SH_ABSENT
+
+pub fn test_sh_pending() -> bool:
+	var state: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u8,9]=fixed_new()
+	if sh_pending(op: 1,action: b"a",payload: b"{}",capacity: 0,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=0: return false
+	if state[0]!=9 or not b.as_slice().eq_at(0,b"\x01\x00a\x02\x00\x00\x00{}"): return false
+	if sh_pending(op: 1,action: b"ab",payload: b"{}",capacity: 0,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=-3: return false
+	if sh_pending(op: 1,action: b"\xff",payload: b"{}",capacity: 0,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=-4: return false
+	if sh_pending(op: 2,action: b"",payload: b"",capacity: 8,null_dst: false,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=-5: return false
+	if state[0]!=9 or state[1]!=9: return false
+	if sh_pending(op: 2,action: b"",payload: b"",capacity: 9,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=-5: return false
+	if sh_pending(op: 2,action: b"",payload: b"",capacity: 9,null_dst: false,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=0: return false
+	if state[0]!=0 or state[1]!=9 or b[2]!=97: return false
+	if sh_pending(op: 2,action: b"",payload: b"",capacity: 0,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())!=0 or state[1]!=0: return false
+	state[0]=9
+	return sh_pending(op: 0,action: b"",payload: b"",capacity: 0,null_dst: true,edit len: state.as_mut_slice(),edit bytes: b.as_mut_slice())==0 and state[0]==0
+
+pub fn test_sh_publish() -> bool:
+	var h=ShHistory(words: 0,bytes: 0,capacity: 2)
+	var cur: FixedArray[u64,33]=fixed_new()
+	var t: FixedArray[u64,66]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,384]=fixed_new()
+	if sh_export(state: h,tape: t.as_slice(),data: data.as_slice(),binary: false,since: 0,edit dst: dst.as_mut_slice().take_mut(1))!=5: return false
+	if sh_export(state: h,tape: t.as_slice(),data: data.as_slice(),binary: false,since: 0,edit dst: dst.as_mut_slice())!=0x200000000 or dst[0]!=123 or dst[1]!=125: return false
+	for i in 0..<33:
+		cur[i]=as_u64(i)
+	cur[1]=0x400000000
+	cur[12]=SH_ABSENT
+	if sh_publish(edit state: h,cur: cur.as_slice().take(3),src: b"",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=3: return false
+	if sh_publish(edit state: h,cur: cur.as_slice().take(5),src: b"",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=3: return false
+	if sh_publish(edit state: h,cur: cur.as_slice(),src: b"abcd",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	if h.words!=33 or h.bytes!=4 or h.capacity!=824: return false
+	if sh_publish(edit state: h,cur: cur.as_slice(),src: b"abcde",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=5: return false
+	if sh_publish(edit state: h,cur: cur.as_slice(),src: b"x",edit tape: t.as_mut_slice().take_mut(65),edit data: data.as_mut_slice())!=5: return false
+	if h.words!=33 or h.bytes!=4 or data[0]!=97: return false
+	if sh_publish(edit state: h,cur: cur.as_slice(),src: b"xyzw",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	for i in 0..<33:
+		var want=cur[i]
+		if i==1 or i==9 or i==11 or i==13 or i==16 or i==17 or i==22 or i==23 or i==31: want+=4
+		if t[i]!=cur[i] or t[i+33]!=want: return false
+	if data[0]!=120 or data[4]!=97 or data[7]!=100: return false
+	cur[1]=0x100000000
+	if sh_publish(edit state: h,cur: cur.as_slice().take(4),src: b"z",edit tape: t.as_mut_slice(),edit data: data.as_mut_slice())!=0: return false
+	if h.words!=4 or h.bytes!=1 or h.capacity!=166 or data[0]!=122 or data[1]!=120 or t[5]!=0x400000001: return false
+	let json=sh_export(state: h,tape: t.as_slice().take(37),data: data.as_slice().take(5),binary: false,since: 0,edit dst: dst.as_mut_slice())
+	if as_u32(json)!=0 or dst[0]!=123 or dst[1]!=34: return false
+	let bin=sh_export(state: h,tape: t.as_slice().take(37),data: data.as_slice().take(5),binary: true,since: 3,edit dst: dst.as_mut_slice())
+	return as_u32(bin)==0 and dst[0]==80 and dst[5]==2
+
+pub fn test_sh_receive() -> bool:
+	var p=ShPush(active: 1,generation: 0,closed: 0,rejected: 0,refused: 0,epoch: 0,staged: 0,reset: 0)
+	var s: FixedArray[u64,15]=fixed_new()
+	s[13]=12
+	if sh_receive(mode: 2,op: 1,gen: 9,id: 11,arg: 0,count: 0,edit p:,edit s: s.as_mut_slice())!=1: return false
+	if p.rejected!=1 or p.refused!=9: return false
+	if sh_connect(op: 4,id: 9,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=1: return false
+	if sh_receive(mode: 0,op: 1,gen: 10,id: 12,arg: 0,count: 0,edit p:,edit s: s.as_mut_slice())!=20: return false
+	if p.rejected!=0 or p.refused!=9: return false
+	var t: FixedArray[u64,3]=fixed_new()
+	var ix: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	t[1]=2
+	t[2]=0x200000000
+	let a=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if a.status!=256 or a.words!=3 or a.bytes!=2 or rows[2]!=t[2] or data[1]!=118: return false
+	ix[0]=0
+	let b=sh_apply(t: t.as_slice(),old: 1,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	if b.status!=0 or b.words!=3 or b.bytes!=2: return false
+	ix[0]=0
+	let c=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(2),edit bytes: data.as_mut_slice())
+	if c.status!=5 or c.words!=0 or c.bytes!=0: return false
+	ix[0]=0
+	let d=sh_apply(t: t.as_slice(),old: 0,kinds: b"\x03",data: b"uv",edit index: ix.as_mut_slice(),edit rows: rows.as_mut_slice(),edit bytes: data.as_mut_slice())
+	return d.status==4 and d.words==0 and d.bytes==0 and ix[0]==0
+
+pub fn test_sh_reply() -> bool:
+	var b: FixedArray[u8,18]=fixed_new()
+	if sh_reply(action: false,probe: true,status: 0,size: 0,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0x400000000 or b[0]!=0: return false
+	if sh_reply(action: true,probe: true,status: 0,size: 0,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: false,probe: true,status: 0,size: 1,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: true,probe: true,status: -5,size: 2,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0: return false
+	if sh_reply(action: true,probe: true,status: -2,size: 2,digest: 0,src: b"",edit dst: b.as_mut_slice())!=0x400000000: return false
+	if b.as_slice().read_u32_le(0)!=0xfffffffe: return false
+	if sh_reply(action: false,probe: false,status: -4,size: 3,digest: 0,src: b"bad",edit dst: b.as_mut_slice())!=0x400000000 or b[0]!=252: return false
+	if sh_reply(action: false,probe: false,status: 0,size: 2,digest: 0,src: b"xyz",edit dst: b.as_mut_slice())!=0x600000000 or b[4]!=120 or b[5]!=121: return false
+	if sh_reply(action: true,probe: false,status: 0,size: 9,digest: 0x1234567800abcdef,src: b"name",edit dst: b.as_mut_slice())!=0x1200000000: return false
+	if b.as_slice().read_u64_le(4)!=0x1234567800abcdef or b[12]!=4 or b[13]!=0 or b[14]!=110 or b[17]!=101: return false
+	if sh_reply(action: true,probe: false,status: 0,size: 4,digest: 0,src: b"name",edit dst: b.as_mut_slice().take_mut(17))!=5: return false
+	var src: FixedArray[u8,65536]=fixed_new()
+	var dst: FixedArray[u8,65549]=fixed_new()
+	for i in 65534..<65537:
+		var n=i
+		if i==65536: n=65535
+		let r=sh_reply(action: true,probe: false,status: 0,size: as_u64(i),digest: 9,src: src.as_slice(),edit dst: dst.as_mut_slice())
+		if r!=(as_u64(n+14)<<32) or dst[12]!=as_u8(n) or dst[13]!=255: return false
+	return true
+
+pub fn test_sh_checkpoint() -> bool:
+	var state: FixedArray[u64,7]=fixed_new()
+	var words: FixedArray[u64,7]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	state[0]=33
+	state[2]=0x8000000000000000
+	state[3]=2
+	state[4]=0x200000000
+	state[5]=1
+	state[6]=1
+	rows[0]=5
+	rows[3]=6
+	let a=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if a.err!=0 or a.changed or a.bytes!=2 or a.words!=7 or data[1]!=121: return false
+	for i in 0..<7:
+		if words[i]!=state[i]: return false
+	if rows[0]!=0 or rows[1]!=0 or rows[2]!=state[2] or rows[3]!=0 or rows[4]!=2 or rows[5]!=state[4]: return false
+	let b=sh_checkpoint(cells: 2,state: state.as_slice().take(4),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if b.err!=3: return false
+	let c=sh_checkpoint(cells: 2,state: state.as_slice().take(5),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if c.err!=0: return false
+	let d=sh_checkpoint(cells: 0,state: state.as_slice().take(0),live: b"",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if d.err!=3: return false
+	let e=sh_checkpoint(cells: 0,state: state.as_slice().take(1),live: b"",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if e.err!=0: return false
+	let f=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice().take_mut(6),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if f.err!=5: return false
+	let g=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice().take_mut(1),edit rows: rows.as_mut_slice())
+	return g.err==5
+
+pub fn test_sh_stream_limits() -> bool:
+	var p=ShPush(active: 9,generation: 9,closed: 8,rejected: 0,refused: 0,epoch: 0,staged: 0,reset: 0)
+	if sh_connect(op: 4,id: 9,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=0: return false
+	if sh_connect(op: 4,id: 8,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=17: return false
+	var t: FixedArray[u64,3]=fixed_new()
+	var ix: FixedArray[u32,1]=fixed_new()
+	t[0]=1
+	if sh_patches(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"",edit index: ix.as_mut_slice())!=4: return false
+	var labels: FixedArray[u64,2]=fixed_new()
+	labels[1]=77
+	if sh_child(kind: 4,slot: 32,labels: labels.as_slice())!=32: return false
+	if sh_child(kind: 4,slot: SH_ABSENT,labels: labels.as_slice())!=77: return false
+	return sh_child(kind: 3,slot: 32,labels: labels.as_slice())==77
+
+pub fn test_sh_runtime_limits() -> bool:
+	var t: FixedArray[u32,2]=fixed_new()
+	var j: FixedArray[u32,9]=fixed_new()
+	var flags: FixedArray[u8,1]=fixed_new()
+	t[0]=65535
+	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=0: return false
+	if flags[0]!=3 or j[4]!=256: return false
+	var entries: FixedArray[u64,4100]=fixed_new()
+	var dst: FixedArray[u8,18459]=fixed_new()
+	entries[4092]=456
+	entries[4096]=789
+	for count in 1023..<1026:
+		let status=sh_ledger_write(t: entries.as_slice().take(count*4),edit b: dst.as_mut_slice())
+		var n=count
+		if n==1025: n=1024
+		if status!=(as_u64(9+18*n)<<32) or dst.as_slice().read_u32_le(5)!=n: return false
+	return dst.as_slice().read_u64_le(18423)==456 and dst.as_slice().read_u64_le(18441)==0
+
+// The driver expects a contract violation when just one loan is short.
+// An empty input reaches the ordinary malformed-header result otherwise.
+pub fn probe_sh_publish(words,bytes: u32) -> u32:
+	var h=ShHistory(words:,bytes:,capacity: 0)
+	var cur: FixedArray[u64,1]=fixed_new()
+	var tape: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	return sh_publish(edit state: h,cur: cur.as_slice().take(0),src: b"",edit tape: tape.as_mut_slice(),edit data: data.as_mut_slice())

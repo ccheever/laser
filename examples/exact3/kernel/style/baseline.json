@@ -3,9 +3,9 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "setup": {
     "base": {
-      "snapshot": "006",
+      "snapshot": "007",
       "files": {
-        "INDEX.md": "fa5c236b8b0a980f8f3cab8951407a7101977a015a74a2a7d6df5be3da1487f5",
+        "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
         "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
         "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
         "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
@@ -40,10 +40,15 @@
       }
     },
     "commands": [
-      "git rev-parse --verify '335a4d4504eec71fe52b2eec6c4cfcbad0c7b039^{commit}'",
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
       "rustc --version",
       "rustc --edition=2021 -O oracle/debug_data.rs -o $CARGO_TARGET_DIR/ks-build/debug_data",
       "$CARGO_TARGET_DIR/ks-build/debug_data",
+      "$LASER build shared/color_tests.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/color_tests.wasm --json",
+      "$LASER build shared/comparison_tests.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/comparison_tests.wasm --json",
+      "$LASER build shared/props_tests.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/props_tests.wasm --json",
+      "$LASER build shared/color_contracts.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/color_contracts.wasm --json",
+      "$LASER build shared/props_contracts.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/props_contracts.wasm --json",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example harvest",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example errors",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example mask_cases",
@@ -55,6 +60,38 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "debug_table_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
+    "seams": {
+      "states": {
+        "published": 13,
+        "open": 192
+      },
+      "partial": 61,
+      "lines": 22769,
+      "consumer_files": 14,
+      "consumer_lines": 9504
+    },
+    "shared_imports": {
+      "color_tests": {
+        "approved": 5,
+        "residual": 5
+      },
+      "comparison_tests": {
+        "approved": 27,
+        "residual": 30
+      },
+      "props_tests": {
+        "approved": 14,
+        "residual": 36
+      },
+      "color_contracts": {
+        "approved": 4,
+        "residual": 3
+      },
+      "props_contracts": {
+        "approved": 6,
+        "residual": 36
+      }
+    },
     "vector_sha256": "395101821d193cfd030e07d457ca5236a925766b6d62163d1b80bbeb6f587b5c",
     "schema_vector_sha256": "b4a75cd3ef7c47252eb6ce4799f34b1dbe8825b12c6ba80bb47fd071d7a79b7a",
     "host_sha256": "3552cf93768271de2b70a1cbb94aa9a47bede10286d63c5038fe965e162df3fe",
@@ -84,8 +121,8 @@
     }
   },
   "rung1": {
-    "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
-    "sha256": "35922b114d2687f9e3cbaddbfc895f8448169bda807b38949488db2d78ecd01a",
+    "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "sha256": "d6073e6d59961f0c08519a7e83867ccdedd04826e64255a7cd21706bf9a69b0b",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
@@ -95,15 +132,15 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 5666,
-      "residual": 2538,
-      "functions": 995,
-      "verified": 575
+      "approved": 7057,
+      "residual": 3043,
+      "functions": 1261,
+      "verified": 718
     },
     "native_imports": {
       "modules": 4,
-      "approved": 114,
-      "residual": 58
+      "approved": 115,
+      "residual": 57
     },
     "layouts": {
       "records": 125,
@@ -122,13 +159,15 @@
   "wasm32": {},
   "crate_rung3": false,
   "failures": [],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "groups": {
     "environment": {
       "sources": [
         "environment/env.lsrk",
-        "environment/cells.lsrk"
+        "environment/cells.lsrk",
+        "environment/comparison.lsrk",
+        "environment/units.lsrk"
       ],
       "check": "pending"
     },
@@ -195,7 +234,8 @@
         "svg/paint.lsrk",
         "svg/filter.lsrk",
         "svg/shape.lsrk",
-        "svg/path.lsrk"
+        "svg/path.lsrk",
+        "svg/viewport.lsrk"
       ],
       "check": "pending"
     },
@@ -205,7 +245,8 @@
         "gradients/ramp.lsrk",
         "gradients/placed.lsrk",
         "gradients/grammar.lsrk",
-        "gradients/prelude.lsrk"
+        "gradients/prelude.lsrk",
+        "gradients/publish.lsrk"
       ],
       "check": "pending"
     },
@@ -246,6 +287,24 @@
         "wire/row_json.lsrk"
       ],
       "check": "pending"
+    },
+    "rows": {
+      "sources": [
+        "rows/sides.lsrk",
+        "rows/finite.lsrk",
+        "rows/style.lsrk",
+        "rows/css.lsrk",
+        "rows/projection.lsrk"
+      ],
+      "check": "pending"
+    },
+    "tree": {
+      "sources": [
+        "tree/topology.lsrk",
+        "tree/walk.lsrk",
+        "tree/cascade.lsrk"
+      ],
+      "check": "pending"
     }
   },
   "workload": "position-try parse, canonical CSS and drop",
@@ -254,128 +313,128 @@
   "samples": [
     {
       "stock": {
-        "ns": 18795583,
-        "peak_rss_bytes": 2342912
+        "ns": 44121167,
+        "peak_rss_bytes": 2441216
       },
       "integrated": {
-        "ns": 14569709,
-        "peak_rss_bytes": 2277376
+        "ns": 27654208,
+        "peak_rss_bytes": 2211840
       },
       "control": {
-        "ns": 19443333,
-        "peak_rss_bytes": 2342912
+        "ns": 76211917,
+        "peak_rss_bytes": 2441216
       }
     },
     {
       "stock": {
-        "ns": 19178833,
-        "peak_rss_bytes": 2359296
+        "ns": 57590542,
+        "peak_rss_bytes": 2392064
       },
       "control": {
-        "ns": 19833458,
-        "peak_rss_bytes": 2326528
-      },
-      "integrated": {
-        "ns": 14763292,
-        "peak_rss_bytes": 2310144
-      }
-    },
-    {
-      "control": {
-        "ns": 19531792,
-        "peak_rss_bytes": 2277376
-      },
-      "stock": {
-        "ns": 21408833,
-        "peak_rss_bytes": 2310144
-      },
-      "integrated": {
-        "ns": 14580084,
-        "peak_rss_bytes": 2277376
-      }
-    },
-    {
-      "control": {
-        "ns": 20445375,
-        "peak_rss_bytes": 2326528
-      },
-      "integrated": {
-        "ns": 14598083,
-        "peak_rss_bytes": 2277376
-      },
-      "stock": {
-        "ns": 19766917,
-        "peak_rss_bytes": 2310144
-      }
-    },
-    {
-      "integrated": {
-        "ns": 14279625,
-        "peak_rss_bytes": 2293760
-      },
-      "control": {
-        "ns": 18778625,
-        "peak_rss_bytes": 2293760
-      },
-      "stock": {
-        "ns": 20006667,
-        "peak_rss_bytes": 2326528
-      }
-    },
-    {
-      "integrated": {
-        "ns": 14701334,
-        "peak_rss_bytes": 2260992
-      },
-      "stock": {
-        "ns": 19863084,
-        "peak_rss_bytes": 2342912
-      },
-      "control": {
-        "ns": 19673458,
-        "peak_rss_bytes": 2326528
-      }
-    },
-    {
-      "stock": {
-        "ns": 21520500,
+        "ns": 108658291,
         "peak_rss_bytes": 2408448
       },
       "integrated": {
-        "ns": 14225250,
-        "peak_rss_bytes": 2260992
-      },
-      "control": {
-        "ns": 20087375,
-        "peak_rss_bytes": 2375680
-      }
-    },
-    {
-      "stock": {
-        "ns": 19477417,
-        "peak_rss_bytes": 2342912
-      },
-      "control": {
-        "ns": 19781083,
-        "peak_rss_bytes": 2326528
-      },
-      "integrated": {
-        "ns": 14271583,
-        "peak_rss_bytes": 2310144
-      }
-    },
-    {
-      "control": {
-        "ns": 21303416,
-        "peak_rss_bytes": 2375680
-      },
-      "stock": {
-        "ns": 19331125,
-        "peak_rss_bytes": 2359296
-      },
-      "integrated": {
-        "ns": 14430958,
+        "ns": 26267916,
         "peak_rss_bytes": 2228224
+      }
+    },
+    {
+      "control": {
+        "ns": 82890000,
+        "peak_rss_bytes": 2392064
+      },
+      "stock": {
+        "ns": 43787834,
+        "peak_rss_bytes": 2408448
+      },
+      "integrated": {
+        "ns": 21337416,
+        "peak_rss_bytes": 2244608
+      }
+    },
+    {
+      "control": {
+        "ns": 51842334,
+        "peak_rss_bytes": 2441216
+      },
+      "integrated": {
+        "ns": 20241000,
+        "peak_rss_bytes": 2293760
+      },
+      "stock": {
+        "ns": 47776416,
+        "peak_rss_bytes": 2441216
+      }
+    },
+    {
+      "integrated": {
+        "ns": 29515375,
+        "peak_rss_bytes": 2244608
+      },
+      "control": {
+        "ns": 65277333,
+        "peak_rss_bytes": 2441216
+      },
+      "stock": {
+        "ns": 45412583,
+        "peak_rss_bytes": 2424832
+      }
+    },
+    {
+      "integrated": {
+        "ns": 81389166,
+        "peak_rss_bytes": 2277376
+      },
+      "stock": {
+        "ns": 29865542,
+        "peak_rss_bytes": 2408448
+      },
+      "control": {
+        "ns": 89757791,
+        "peak_rss_bytes": 2359296
+      }
+    },
+    {
+      "stock": {
+        "ns": 73866834,
+        "peak_rss_bytes": 2408448
+      },
+      "integrated": {
+        "ns": 97922459,
+        "peak_rss_bytes": 2293760
+      },
+      "control": {
+        "ns": 56612417,
+        "peak_rss_bytes": 2392064
+      }
+    },
+    {
+      "stock": {
+        "ns": 41302292,
+        "peak_rss_bytes": 2392064
+      },
+      "control": {
+        "ns": 92966875,
+        "peak_rss_bytes": 2392064
+      },
+      "integrated": {
+        "ns": 41663875,
+        "peak_rss_bytes": 2228224
+      }
+    },
+    {
+      "control": {
+        "ns": 23624250,
+        "peak_rss_bytes": 2375680
+      },
+      "stock": {
+        "ns": 18542500,
+        "peak_rss_bytes": 2375680
+      },
+      "integrated": {
+        "ns": 35505916,
+        "peak_rss_bytes": 2260992
       }
     }
   ],
@@ -391,5 +450,5 @@
     ],
     4200000
   ],
-  "paired_change_pct": -26.14891335861834
+  "paired_change_pct": -35.00617439003635
 }

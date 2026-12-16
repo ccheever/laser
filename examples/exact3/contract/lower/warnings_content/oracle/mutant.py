@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 operations={
     'states':[1],'svg':[2],'parts':[3,4,5],'names':[6],'roles':[6,7,8,9,10,15],
     'sound_walk':[11],'sounds':[11,16,20],'contrast':[12,13,14],
-    'wire_names':[16,17,20],'miswiring':[16,17,18,19],'counts':[21],'text_styles':[22]
+    'wire_names':[16,17,20],'miswiring':[16,17,18,19],'count_walk':[21],'count_syntax':[21],'counts':[21],'text_styles':[22]
 }
 
 def closure(program):
@@ -20,7 +20,8 @@ def closure(program):
         body=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',sections[name])
         pending.extend(set(re.findall(r'\b\w+\b',body)).intersection(sections)-seen)
     selected='\n'.join(s for name,s in sections.items() if name in seen)
-    imports=''.join(m[0] for m in re.finditer(r'^from "types.lsrk" import (Cl\w+)\n',program,re.M) if m[1] in selected)
+    imports=''.join(m[0] for m in re.finditer(r'^from "[^"]+" import (.+)\n',program,re.M)
+                    if any(name in selected for name in m[1].split(', ')))
     return imports+selected
 
 def check(name):

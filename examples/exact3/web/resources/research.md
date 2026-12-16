@@ -85,7 +85,7 @@ events with independent flags.
 
 In the 335a4d45 paired run the medians per thousand calls were
 309,013,625 ns for Rust and 2,817,226,667 ns for K, about 9 times
-as long. See baseline.txt. Each input is 4,557 bytes and the outputs
+as long. See oracle/baseline-335.txt. Each input is 4,557 bytes and the outputs
 match at 4,637 bytes. Rust retained 7,234 bytes of output capacity,
 K used a 4,685-byte destination, and the joint benchmark reached
 2,128 KiB RSS. Output capacity does not measure intermediate allocation,
@@ -164,3 +164,165 @@ An in-flight run using the earlier empty-field reader reported
 A fresh run read all 80 cases and passed them. Escaping only that last
 empty field is reversible. The recorded bytes matched the Rust output
 after reversing the escape.
+
+The feed ratchet tracked four totals in both runs. Raw HTML was 17,901
+bytes, compressed HTML 5,052, inline script 16,812 and compressed script
+4,777. The limits are 8,980, 2,641, 7,823 and 2,401 respectively. On
+a separate run of the three failing default feed tests the original
+engine schedule took 3.752346167 seconds for 12 schedules and 23 steps.
+The overlay took 2.362263291 seconds. Both failed the one-second limit.
+The schedule never calls the web publisher. Both forced-refresh runs
+reported "ReferenceError: structuredClone is not defined" before their
+first checkpoint. See oracle/controls.json for the two outputs. These
+are comparisons with the same lane's Rust build, independent of the
+lead's failure lists.
+
+The four missing library traces have concrete reasons. The two item
+tests inspect compiled mount counts and compress sources-keyed.js
+directly. The GraphQL integer test runs the engine. The session-origin
+test expects compilation to fail before projection. The resource group
+has no K replacement for these inputs. Counting the containing file
+as a successful replay would hide these gaps.
+
+## All assigned fixture targets
+
+The four integration binaries ran with ignored tests enabled and
+reported 33 passes, four failures and no ignored cases. The adapter
+observed 28 of 37 test threads. Bar was 3/3. Reuse passed five of
+five, including both publication fixtures. The other three test engine
+ticket lifetimes directly. Source state passed 17 of 17 with 15 threads
+observed. The two unobserved cases match the item tests above.
+
+Feed passed eight of twelve. The three default failures are described
+in the controls above. The original fixture run took 1.621862917 s
+in the schedule test, also above its limit. The fourth failure is the
+ignored hourly product. The harness compiled 90 distinct source texts,
+then compared 42,034 schedules across 329 batches. It reported 4,608
+checkpoints and 40,738 failures, all with the same missing structuredClone
+error in Bun 1.3.12. That count excludes the separately seeded one-row
+test. Only the seeded error was independently reproduced with the
+original library. An HTML match on one fixture does not establish
+equivalence across this product.
+
+## Compiler refresh
+
+The 3214567e check stages the same webresources.lsrk as the 335a4d45
+run. The version 2 test report must contain one complete entry for the
+expected path and a status for every test, including each negative
+case in the mutation file. Both builds had 374 approvals and 142
+residual checks per target. On the new compiler 405 of 405 tests
+passed on all three arms, 529 Wasm calls passed and all twelve
+selected cases caught the seeded edits. The separately scheduled
+Cargo runs linked the earlier native archive. The pins distinguish
+the two runs. The mutation sample was retained for unchanged K,
+tests and vectors, following the compiler update guidance.
+
+
+For 3214567e the medians from baseline.txt were 279,662,958 ns in
+Rust and 2,630,961,709 ns in K per thousand calls, about 9.4 times
+as long. The byte lengths and capacities were unchanged. The two
+implementations together reached 2,080 KiB peak RSS. The variation
+among the five pairs on each pin limits comparisons across pins.
+
+## Resource slot queries
+
+The Rust resource module calls active indirectly for writable, reached
+and changing regions. The direct instruction walk belongs to pane_inputs.
+closure.lsrk imports the active owner, builds each resource's arguments,
+gate, each and matching page pair in a shared prefix and keeps cumulative
+ends. Query 2 uses the same prefix as unconditional roots. The active
+owner handles revisits, initializer closure, router removal and ordering.
+For changing regions the union of reads on baked paths suffices because
+the predicate depends only on the slot and the same immutable plan.
+
+Rust still gathers expression roots, timer and component seeds, baked
+paths and fixed-slot facts. The shared Code table omits those inputs.
+The slot cache can be populated elsewhere. The new isolated tests check
+ordered ranges, short scratch, high invalid offsets, seeded initializers,
+router exclusion and a resource never named by a root. The first combined
+run staged an earlier source before the changing test was added and
+rejected that test with LSR0102. The rerun uses a frozen copy.
+
+## Shared plan queries
+
+The heading reader imports shared/plan_view.lsrk. The adapter uses the
+lead's view, code and baked conversions. It no longer materializes
+per-parent child rows, expands binding tags, calls Plan::children, tests
+baked arms individually or maps instructions to operand flags. K checks
+binding slices before selecting a lowering, searches only the first
+back node for an outlet key and indexes regions by containing arm.
+A queue starts at (site, outer arm). Every admitted region arm has a
+separate frame. A final node scan requires a nonempty set of visit rows
+and rejects any direct child without a key. The index costs one head and
+one seen byte per arm plus a link per region and a u32 per queued frame.
+It avoids rescanning the plan at every depth. The caller still converts
+the full view per invocation. No performance claim follows.
+
+The bridge still accepts lowered values and formats errors in Rust.
+Kernel helpers has kh_prop_value for encoded values. The shared view
+does not provide a lowered operand in that representation or a finite
+visitor. The split owner supplies pane membership. Plan supplies route
+ordinals including unmatched guards, components, baked ordinals and
+the lifetime of cached outlet values. The navigation tests exercise
+non-properties, hidden arms, missing keys, handler rejection, malformed
+ranges, both selected ordinals and deep nesting. The two updated kmutate
+samples are query 2 forced off and dynamic role handling forced off.
+
+The generated comparison calls the compiled resource walk with one
+empty derive and one empty resource. It compares all six words for
+each instruction and the pane predicate against Rust opcode metadata.
+It does not model all possible root graphs or lower Contract expressions.
+Case 325 first showed a gap in the generator. A truncation followed by
+255 completed a u32 index of 4278190080. Rust's decoder produced the
+integer but active::visit would index outside the one-row table. K
+returned -3. The check retains these cases as separate invalid-reference
+tests and requires -3. They earn no differential credit. The decoder's
+own refusals are compared separately. Negative controls skip the walk,
+corrupt an instruction, skip pane selection and invert its answer. Each
+must fail at an actual mismatch. These controls cover those two entry
+points only. Neither source qualifies for complete status.
+
+### Integrated sample after the two imports
+
+The direct rustc test build used the cached dependency arguments of
+the offline locked Cargo build, the generated ABI and a scratch overlay.
+oracle/adapter/seams.rs compares separate plan instances with the
+unmodified private heading module and the original active functions.
+Seven compiled fixtures produced 12 written slots, 14 reached slots,
+three outlet keys and one positive shell. Seven additional plans
+exercised the default and all six explicit heading levels. The test
+compares pane decisions on every node. A positive pane count was not
+collected. oracle/seam-results.json records that run and the 61
+original resource tests. Two joined visits failed at the missing
+playwright-core module, matching the stored baseline. The ABI trace
+reached 57 test threads. The historical integration.json results use
+the earlier library and cannot prove the new overlay.
+
+The lead's join.assemble with expressions, routing, active and resources
+included events, shared and sanitize and assembled 118 sources. This
+checks name resolution and uniqueness only. The isolated group builds
+still provide the compiler and runtime evidence. Active and expressions
+both declare a file named walk.lsrk. The partial join must include
+active explicitly.
+
+The consistent final check compared the 391 stored rows plus 18 private
+cases on all three arms. All 409 passed. Both targets approved 378
+root sites and retained 204 checks. The active-only intermediate build
+approved 387 of 542. Replacing the private navigation encoding removed
+its old sites, so that intermediate approval count does not describe
+the same program. The Wasm probe made 529 calls. The combined mutation
+run rejected 17 selected faults. Each changed implementation refused one
+independently sampled fault. The native decoder comparison accepted
+1,000,000 streams, refused 218,148 malformed ones and separately
+rejected 3,972 dangling references. All 1,000,000 pane predicates
+agreed. The deep-arm test exercised 16,384 levels and a dead middle arm.
+The previous hook benchmark stands for unchanged each.lsrk only.
+No timing or allocation parity is established for the new queries.
+
+The first Cargo artifact lookup expected a hash in the exact-plan rlib
+name and failed with ValueError before compiling the generator. The
+corrected lookup accepts the top-level libexact_plan.rlib reported by
+Cargo too. The final run used a frozen scratch copy and the lead's
+providers from the checkout. The checked implementation and harness
+match the committed files. oracle/record.py subsequently adds the
+separately measured audit and integration receipts.

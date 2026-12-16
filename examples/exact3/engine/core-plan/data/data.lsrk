@@ -1,0 +1,217 @@
+// Even cells carry pending. The adjacent odd cell carries failure.
+// Widen before doubling so admission can reject an oversized graph.
+@export_abi
+pub fn cp_data_mutation_cell(start, index: u32, failed: bool) -> u64:
+	facets no_gc
+	let cell=as_u64(start)+as_u64(index)*2
+	if failed: return cell+1
+	return cell
+
+// Book linkage and the evaluator are independent loans. Site 1 has
+// a required evaluator and absence maps to Malformed at pc zero.
+@export_abi
+pub fn cp_data_ask(book: bool, provider: u32) -> u64:
+	facets no_gc
+	if not book: return 8
+	return cp_run_resolve(link: cp_run_link(provider), site: 1)
+
+// 0 unrelated, 1 resource, 2 derive, 3 derive after alias.
+@export_abi
+pub fn cp_data_root_reads(target, slots, clock: u32, reads: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if target!=2:
+		if target==1: return 1
+		return 0
+	if slots<clock and cp_data_preimage(slots: reads, slot: clock-1)<reads.len: return 3
+	return 2
+
+@export_abi
+pub fn cp_data_failure_cell(start, index: u32, readers: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if start<readers.len: return CP_DATA_NONE
+	var lo: u32=0
+	var hi=readers.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let v=readers[mid]
+		if v==index: return start-readers.len+mid
+		if v<index: lo=mid+1
+		else: hi=mid
+	return CP_DATA_NONE
+
+// Build a source request by ordinal. Zero ends the stream. Request 1
+// borrows the stand-in in the upper word, 2 is false, 3 is None.
+@export_abi
+pub fn cp_data_sources(book: bool, select, standins, pages, failures, mutations: u32, ordinal: u64) -> u64:
+	facets no_gc
+	var at=ordinal
+	if book:
+		let cells=as_u64(standins)*4
+		if at<cells:
+			if at%4==0: return ((at/4)<<32)|1
+			return 2
+		at-=cells
+		if (select&524288)!=0:
+			let tail=as_u64(pages)*5
+			if at<tail:
+				if at%5==4: return 3
+				return 2
+			at-=tail
+		if at<as_u64(failures): return 3
+		at-=as_u64(failures)
+	if at>=as_u64(mutations)*2: return 0
+	if at%2==0: return 2
+	return 3
+
+// Question declaration order: Sample, Baked, Family, Pages, Close,
+// Unmount, Reuse, Rejected, Ask. Return a mask of required effects.
+// Bits 0..5 select value, guard latch, page flags, seed, lengths and
+// list toggle. The provider lends each payload only when requested.
+@export_abi
+pub fn cp_data_question(kind, select: u32, boot, tail, current, seed, changed, lengths: bool) -> u32:
+	facets no_gc
+	if kind>8: return CP_DATA_NONE
+	var effects: u32=0
+	if kind==0 or kind==1 or kind==5: effects=1
+	if boot and (kind==0 or kind==1 or kind==7): effects=effects|2
+	let page=(select&524288)!=0
+	if page and tail: effects=effects|4
+	if boot: return effects
+	if kind==8 and not current and seed: effects=effects|8
+	if changed:
+		if page and lengths: return effects|16
+		return effects|32
+	return effects
+
+// A failed reply can retain a previous current value. The low three
+// bits encode pending, failed and current. Bit 3 stages a value.
+@export_abi
+pub fn cp_data_stage_reply(success, current: bool) -> u32:
+	facets no_gc
+	if success: return 12
+	if current: return 6
+	return 2
+
+// Book requests without a live book have empty or unknown results.
+// Query 1 family, 2 type, 3 page budget, 4 queued, 5 HTTP, 6 events.
+// Other queries transfer their inputs directly to the provider.
+@export_abi
+pub fn cp_session_data_book(query, select: u32, book, failed, target, http, valid_index: bool) -> bool:
+	facets no_gc
+	if not book: return false
+	if query==1: return not failed
+	if query==2: return target and not http
+	if query==3: return (select&524288)!=0
+	if query==4: return valid_index
+	if query==5: return target and http
+	return true
+
+@export_abi
+pub fn cp_session_data_publish(resource, live, module_live, conforms: bool, package: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not resource or not live or not module_live or not conforms: return false
+	return package.len>=6 and package.eq_at(0,b"local/") and base_validate(package)==as_u64(package.len)
+
+@export_abi
+pub fn cp_session_data_delivery(select: u32, schedule, unlanded: bool) -> bool:
+	facets no_gc
+	return not unlanded and (select&2)!=0 and schedule
+
+// 0 return original error, 1 committed, 2 request empty settlement,
+// 3 publish its writes with original refusal and uncommitted answer.
+@export_abi
+pub fn cp_session_data_receipt(ok, outcome, consumed, attempted, recovered: bool) -> u32:
+	facets no_gc
+	if ok: return 1
+	if not outcome or not consumed: return 0
+	if not attempted: return 2
+	if recovered: return 3
+	return 0
+
+@export_abi
+pub fn cp_session_data_value(data, state, valid, aggregate: bool) -> u32:
+	facets no_gc
+	if not data or not state or not valid: return 0
+	if aggregate: return 1
+	return 2
+
+// Map the raw IEEE payload to the unsigned key of Rust total_cmp.
+// Distinguish signed zero and all NaN payloads even though NaNs
+// cannot fire under the ordinary <= comparison in visit_due.
+fn cp_data_total(bits: u64) -> u64:
+	facets no_gc
+	if (bits>>63)!=0: return bits^0xffffffffffffffff
+	return bits^0x8000000000000000
+
+@export_abi
+pub fn cp_session_data_due(at: u64, due, index: u32, prior_at: u64, prior, prior_index: u32) -> bool:
+	facets no_gc
+	if due>4: return false
+	if prior>4: return true
+	let a=cp_data_total(at)
+	let b=cp_data_total(prior_at)
+	if a!=b: return a<b
+	if due!=prior: return due<prior
+	return due!=4 and index<prior_index
+
+// Zero stops. 1..4096 are spent credit, 4097 reports exhaustion.
+@export_abi
+pub fn cp_session_data_visit(at, through, last: u64, total: bool, fires: u32) -> u32:
+	facets no_gc
+	if not (f64_from_bits(at)<=f64_from_bits(through)): return 0
+	if not total and at!=last: return 1
+	if fires>=4096: return 4097
+	return fires+1
+
+@export_abi
+pub fn cp_session_data_defer(data: bool, due: u32) -> bool:
+	facets no_gc
+	return data and (due==0 or due==1)
+
+// 0 invalid plan, 1 live tick, 2 timer, 3 poll with temporary key,
+// 4 scheduled dispatch. The poll completion always restores the key.
+@export_abi
+pub fn cp_session_data_run_due(data: bool, select, due: u32, schedule: bool) -> u32:
+	facets no_gc
+	if due==4: return 1
+	if due==2 and (select&262144)!=0: return 2
+	if due==3 and data: return 3
+	if data and (select&2)!=0 and schedule and due<=4: return 4
+	return 0
+
+// Ticket kinds are resource, family member and mutation. The plan
+// lends the source at the requested resource or family, if any.
+// High word is the optional single resource. Reject stale descriptors.
+@export_abi
+pub fn cp_session_data_source(kind, index, count, resource_source, mutation_source: u32) -> u64:
+	facets no_gc
+	if kind==2: return (as_u64(CP_DATA_NONE)<<32)|as_u64(mutation_source)
+	if index>=count or kind>1: return 0xffffffffffffffff
+	if kind==1: return (as_u64(CP_DATA_NONE)<<32)|as_u64(resource_source)
+	return (as_u64(index)<<32)|as_u64(resource_source)
+
+// Order of value loans for a stalled queue. Skip absent slots and
+// derives when the provider replies. Resource loans use aggregate
+// first, falling back to the graph. No writes on a bad descriptor.
+@export_abi
+pub fn cp_session_data_basis(owned: Slice[u8], derives, resources: u32, data, book: bool, edit order: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var count=as_u64(derives)
+	if data and book: count+=as_u64(resources)
+	for i in 0..<owned.len:
+		if owned[i]>1: return CP_DATA_NONE
+		if owned[i]==0: count+=1
+	if count>as_u64(order.len) or count>=as_u64(CP_DATA_NONE): return CP_DATA_NONE
+	var n: u32=0
+	for i in 0..<owned.len:
+		if owned[i]==0:
+			order[n]=as_u64(i)
+			n+=1
+	for i in 0..<derives:
+		order[n]=(as_u64(1)<<32)|as_u64(i)
+		n+=1
+	if data and book:
+		for i in 0..<resources:
+			order[n]=(as_u64(2)<<32)|as_u64(i)
+			n+=1
+	return n

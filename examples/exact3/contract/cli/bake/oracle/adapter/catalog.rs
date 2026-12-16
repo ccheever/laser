@@ -1,7 +1,7 @@
     fn catalog_request(&self,op:u8,name:&str) -> Vec<u8> {
         let input=crate::catalog_loan::request(&self.catalog,op,name);
         let mut d=vec![0;7.max(self.plan.resources.len()*4)];
-        let n=cli_k::cli_bake_catalog(&input,&mut d).unwrap();
+        let n=cli_k::cli_bake_catalog_entry(&input,&mut d).unwrap();
         d.truncate(usize::try_from(n).expect("invalid resource table"));
         d
     }
@@ -9,7 +9,11 @@
     fn entry(&self,name:&str) -> Option<(usize,[u8;3])> {
         let d=self.catalog_request(2,name);
         if d.is_empty(){return None;}
-        Some((u32::from_le_bytes(d[..4].try_into().unwrap()) as usize,d[4..].try_into().unwrap()))
+        let key=word(&d,0);
+        let mut query=words([2,key]);
+        query.extend_from_slice(&self.catalog);
+        let flags=invoke(cli_k::cli_bake_flags,&query,3);
+        Some((key as usize,flags.try_into().unwrap()))
     }
 
     pub(crate) fn pending(&self) -> Vec<String> {
@@ -19,7 +23,7 @@
         }).collect()
     }
     pub(crate) fn resource(&self,name:&str) -> Option<&Value> {
-        self.eval.resources[self.entry(name)?.0].as_ref()
+        self.eval.resource_at(self.entry(name)?.0)
     }
     pub(crate) fn resource_args(&self,name:&str) -> Option<&[Value]> {
         self.resource_args[self.entry(name)?.0].as_deref()

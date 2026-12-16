@@ -26,9 +26,9 @@ fn cam_noise3(seed, ch, ph: u64, strength: f32, scale: GMV3) -> GMV3:
 	let z=cam_noise(seed:, ch: ch+%2, ph:, strength:)
 	return gm_v3_mul(a: GMV3(x:, y:, z:), b: scale)
 
-fn cam_shaken(s: CamState, tick: u64) -> CamShot:
+fn cam_shaken(s: CamState, tick: u64, level: f32) -> CamShot:
 	let phase=tick*%s.freq
-	let trauma=cam_clamp(x: s.trauma, lo: 0.0, hi: 1.0)
+	let trauma=cam_clamp(x: level, lo: 0.0, hi: 1.0)
 	let delta=cam_noise3(seed: s.seed, ch: 0, ph: phase, strength: trauma*trauma, scale: s.mt)
 	let angles=cam_noise3(seed: s.seed, ch: 3, ph: phase, strength: trauma*trauma, scale: s.mr)
 	let yaw=gm_axis(axis: gm_v3_y(), angle: angles.y)
@@ -50,23 +50,41 @@ fn cam_shake(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, values: Slice
 		if a[15]==0: return 1
 		if a[14]!=0: return 28
 		s.first=cam_input(a)
-		if op==1: s.steps=s.steps+%1
+		if op==1:
+			// Rust takes the pending cut right after stepping the child; it
+			// joins the child's cut, which every published shot carries.
+			if s.pending:
+				var first=s.first
+				first.cut=true
+				s.first=first
+				s.pending=false
+			s.steps=s.steps+%1
 		if op==1 or not cam_matches(s:, t:, tick: t.tick):
 			return cam_ask(edit s:, phase: 2, slot: 0, request: 14)
-	else:
+	var level=s.trauma
+	var fresh=false
+	if s.phase!=1:
 		var trauma: f32=0.0
 		if s.maximum:
 			for i in 0..<values.len:
 				let v=f32_from_bits(values[i])
 				if gm_finite(v): trauma=gm_max(a: trauma, b: v)
 		else if a[15]!=0: trauma=f32_from_bits(a[16])
-		s.trauma=trauma
-		let _=cam_sample(edit s:, t:, tick: t.tick)
+		level=trauma
+		fresh=true
+		// A projection caches the trauma as it reads it; a step only once
+		// its camera is built.
+		if op!=1:
+			s.trauma=trauma
+			let _=cam_sample(edit s:, t:, tick: t.tick)
 	var tick=t.tick
 	if op==1 and s.fault==10: tick=s.steps
 	var shot=s.first
-	if not t.reduced and cam_pos(s.trauma):
-		shot=cam_shaken(s:, tick:)
+	if not t.reduced and cam_pos(level):
+		shot=cam_shaken(s:, tick:, level:)
 		let status=cam_check_lens(edit s:, l: shot.lens)
 		if status!=0: return status
+	if fresh and op==1:
+		s.trauma=level
+		let _=cam_sample(edit s:, t:, tick: t.tick)
 	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

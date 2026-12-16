@@ -12,7 +12,7 @@ import sys
 env = os.environ
 mode = sys.argv[1]
 w = Path(env['TMPDIR'])
-root = Path(env['RUST_TREE'])
+root = Path(env.get('RUST_TREE',w/'no-rust')).resolve()
 laser = env['LASER']
 k = w/'webderives.lsrk'
 abi = w/'webderives.rs'
@@ -31,18 +31,20 @@ def run(*args, refuse=False, **kwargs):
     return p.stdout
 
 
-def build():
+def build(checkout=Path.cwd(), wasm_only=False, native_only=False):
     for f in Path('vendor/base').glob('*/*.lsrk'):
-        latest = max(Path('../../base/snapshot').glob('[0-9]*'))
+        latest = max((checkout/'../../base/snapshot').glob('[0-9]*'))
         assert f.read_bytes() == (latest/f.name).read_bytes()
         print(f.name, 'matches base', latest.name, flush=True)
         shutil.copyfile(f, w/f.name)
-    shutil.copyfile('../types.lsrk', w/'types.lsrk')
+    shutil.copyfile(checkout/'../types.lsrk', w/'types.lsrk')
     lines = [line for f in sorted(Path('.').glob('*.lsrk')) for line in f.read_text().splitlines()]
     k.write_text('\n'.join(sorted(lines, key=lambda x: not x.startswith('from ')))+'\n')
     stage['sha256'] = hashlib.sha256(k.read_bytes()).hexdigest()
     for target, flags in [('native', ['--emit-abi', w, '--static-lib', w/'libwebderives.a']),
                           ('wasm32', ['--target=wasm32', '-o', w/'webderives.wasm'])]:
+        if (wasm_only and target=='native') or (native_only and target=='wasm32'):
+            continue
         log = run(laser, 'build', k, '--release', '--lean', *flags)
         a, n = map(int, re.search(r'LEAN (\d+)/(\d+)', log).groups())
         stage[target] = dict(approved=a, residual=n-a)
@@ -91,6 +93,9 @@ def harvest():
     print(stage['generated'],flush=True)
     result = run(w/'oracle')
     result+=writers(derive)
+    (w/'audit.rs').write_text(extract.audit(src))
+    run('rustc','--edition=2021','-O',w/'audit.rs','-o',w/'audit')
+    result+=run(w/'audit')
     structures()
     path = Path('oracle/vectors.tsv')
     if mode == 'harvest':
@@ -147,13 +152,13 @@ def cases():
             import leaf_vectors
             yield leaf_vectors.case(i, args, result, literal)
             continue
-        if op in ('validation','project','call','definition'):
+        if op in ('validation','project','call','definition','resource'):
             import visit_vectors
             yield visit_vectors.writer(i,op,args,result,literal)
             continue
-        if op in ('field','graph'):
+        if op in ('field','graph','order','sensitive'):
             import visit_vectors
-            yield visit_vectors.case(i, op, args, result)
+            yield visit_vectors.case(i, op, args, result, literal)
             continue
         a, b = args
         yield f"""pub fn test_web_derives_{i}() -> bool:
@@ -169,7 +174,7 @@ def cases():
 """
 
 
-def replay():
+def replay(negative=True):
     tests = list(cases())
     for t in Path('oracle/bounds.lsrk').read_text().split('pub fn ')[1:]:
         tests.append('pub fn '+t)
@@ -177,10 +182,16 @@ def replay():
     path = w/'replay.lsrk'
     path.write_text(source+'\n'+'\n'.join(tests))
     r = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json'))
-    print(r, flush=True)
+    print({k:v for k,v in r.items() if k!='entries'}, flush=True)
+    assert r['entry_errors']==0 and len(r['entries'])==1
+    entry=r['entries'][0]
+    assert entry['status']=='complete' and Path(entry['path'])==path
+    assert len(entry['tests'])==len(tests) and all(t['status']=='passed' for t in entry['tests'])
+    stage['test_report_version']=r['test_report_version']
     assert r['ok'] and r['passed'] == len(tests)
     assert r['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot']
     stage.update(passed=r['passed'], arms=r['arms'], refused=[])
+    if not negative:return
     for old, new, group in [
         ('if scoped==1:', 'if scoped==0:', 'derives_3'),
         ('if journal==1:', 'if journal==0:', 'derives_3'),
@@ -194,34 +205,61 @@ def replay():
         ('if mode==2 and not boot:', 'if mode==2 and boot:', 'derives_validation'),
         ('b"routeTop()"','b"routeBot()"','derives_project'),
         ('b"=routeLocal("','b"=wrongLocal("','derives_definition'),
+        ('while j>lo:', 'while false:', 'derives_order'),
+        ('if op==43 or op==44:', 'if false:', 'derives_resource'),
+        ('if not address: value=frame', 'if true: value=frame', 'derives_graph'),
+        ('if not address: value=frame', 'if false: value=frame', 'derives_graph'),
+        ('if prop>=2:', 'if prop>2:', 'derives_sensitive'),
         ('if src==clean:', 'if src!=clean:', 'derives_graph'),
     ]:
         assert source.count(old) == 1
         path.write_text(source.replace(old, new)+'\n'+'\n'.join(t for t in tests if 'test_web_'+group in t))
         result = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json', refuse=True))
-        assert result['failed'] > 0
+        assert result['failed'] > 0 and result['entry_errors']==0
+        assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
         stage['refused'].append(old)
 
 
 def mutations():
-    run('python3','-B','oracle/mutate.py','3',env=dict(env,DERIVES_ROOT=str(Path.cwd())))
+    run('python3','-B','oracle/mutate.py','25',env=dict(env,DERIVES_ROOT=str(Path.cwd())))
     import csv
     with open('mutation-results.tsv') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    assert all(r['result']=='refused' for r in rows), 'review mutation-results.tsv'
-    stage.update(kmutate=dict(refused=len(rows),report='mutation-results.tsv'))
+    equivalents=set()
+    report=Path('mutation-survivors.tsv')
+    if report.exists():
+        with report.open() as f:
+            for row in csv.DictReader(f,delimiter='\t'):
+                assert row['reason'].strip()
+                equivalents.add(tuple(row[k] for k in ('file','line','was','became','source')))
+    kept=[r for r in rows if r['result']!='refused']
+    for r in kept:
+        assert r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became','source')) in equivalents,r
+    stage.update(kmutate=dict(refused=len(rows)-len(kept),equivalent=len(kept),
+                              report='mutation-results.tsv',equivalences=report.name))
 
 
 def joined():
     import join
     path=join.combined(w)
-    for name,flags in [('native',['--static-lib',path.with_suffix('.a')]),
+    for name,flags in [('native',['--emit-abi',path.parent,'--static-lib',path.parent/'libwebjoined.a']),
                        ('wasm32',['--target=wasm32','-o',path.with_suffix('.wasm')])]:
         log=run(laser,'build',path,'--release','--lean',*flags)
         a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[name]=dict(approved=a,residual=n-a)
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',path.with_suffix('.wasm')))
+    stage['shared_calls']=json.loads(run('node','oracle/linked.mjs',path.with_suffix('.wasm')))
+
+
+def shared_trials():
+    lib=w/'combined'
+    run('rustc','--edition=2021','-O','oracle/shared.rs','-L',lib,'-lstatic=webjoined',
+        '-o',w/'shared-test',env=dict(env,JOINED_ABI=str(lib/'webjoined.rs')))
+    missing,literal,dynamic,short=map(int,run(w/'shared-test').split())
+    assert missing+literal+dynamic==1_000_000 and min(missing,literal,dynamic,short)>0
+    stage['shared_generated']=dict(missing=missing,literal=literal,dynamic=dynamic,short_frames=short,
+        per_entry=1_000_000,entries=['property','handler','frames','resources','children'])
 
 
 def main():
@@ -232,6 +270,7 @@ def main():
         return
     build()
     if mode=='publication':
+        joined()
         import integrate,compare,publication
         integrate.install()
         compare.collect('stock-pages')
@@ -246,16 +285,23 @@ def main():
         harvest()
     if mode == 'bench':
         return
+    import refusal
+    stage["refusal_calls"]=refusal.exercise(w,run)
     replay()
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',w/'webderives.wasm'))
     from collections import Counter
     stage['vectors']=dict(Counter(row.split('\t')[0] for row in Path('oracle/vectors.tsv').read_text().splitlines()))
     stage['wasm_bypasses_refused']=json.loads(run('node','oracle/wasm.mjs',w/'webderives.wasm','skip'))
     assert set(stage['wasm_bypasses_refused'])==set(re.findall(r'(?m)^pub fn (web_\w+)',k.read_text()))
-    if mode=='k':return
+    if mode=='k':
+        stage=data['joined']=dict(commands=[])
+        joined()
+        Path('oracle/k-replay.json').write_text(json.dumps(data,indent=2)+'\n')
+        return
     mutations()
     stage=data['joined']=dict(commands=[])
     joined()
+    shared_trials()
     failures=[]
     if mode=='check':
         (w/'stages.json').write_text(json.dumps(data,indent=2)+'\n')

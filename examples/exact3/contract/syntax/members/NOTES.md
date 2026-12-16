@@ -3,7 +3,10 @@
 The lead's R6 cleanup is present. All nine rows now occur only in
 members/coverage.csv. No shared record changes are needed. Callers of
 cs_argument must pass the argument number as a u64. The byte and row
-indices used to access document storage remain u32.
+indices used to access document storage remain u32. CS_NONE reserves
+the last length, so a text result per loan may use at most 2^32−2 bytes.
+All four vendor files already match snapshot 007. The label also
+matches. The group checks the actual bytes.
 
 ## Calls for parser and expansion
 
@@ -46,3 +49,15 @@ from one document. Release all scratch after the synchronous call.
   least 640 bytes for a fixed refusal to distinguish an absent match
   from a short buffer. The fallback method message needs room for two
   copies of the name. Writers return the byte length or CS_NONE.
+
+## Large fields and arithmetic
+
+Use cs_mem_window(total, offset, stride) for a u64 byte total. Its
+result bounds the input length so the widened output still has a
+non-sentinel u32 length. It returns CS_NONE on invalid offset or stride.
+End text loans at UTF-8 boundaries. cs_failure_fragment appends escaped
+text at a supplied byte offset. It emits no prefix or suffix.
+cs_argument keeps release wrapping. In checked builds first query
+cs_argument_overflows(name, i, true). K callers that stage a splice
+still publish only on success. The Rust compatibility probe observes
+completed list ends before an out-of-range panic.

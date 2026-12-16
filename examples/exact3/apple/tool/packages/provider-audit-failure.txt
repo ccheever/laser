@@ -1,0 +1,5 @@
+./check.sh on 3214567e after replacing the provider table, before
+recording the fixture plans. All 146 linked cases passed but the
+new ABI return check failed.
+Observed 33 ABI returns; unobserved: ['at_packages_local_views', 'at_packages_pump']
+AssertionError: ['at_packages_local_views', 'at_packages_pump']

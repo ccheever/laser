@@ -7,7 +7,10 @@ include!(env!("SELECT"));
 mod kept {include!(env!("WIRE"));}
 mod active {pub mod events {include!(env!("EVENT"));}}
 
-type Writer=fn(&[u32],&[u8],&mut [u8])->Result<i64,ffi::LaserError>;
+mod history_ffi { pub use crate::ffi; }
+#[derive(Default)]
+struct Input {m:Vec<u32>,data:Vec<u8>}
+include!("adapter/forward.rs");
 fn check(name:&str,f:Writer,m:&[u32],data:&[u8],want:Option<&[u8]>,i:u32) {
     let len=want.map_or(-2,|v|v.len() as i64);
     let mut buf=vec![0xa5;want.map_or(32,|v|v.len())];
@@ -53,6 +56,21 @@ fn main() {
             out.extend(result.unwrap_or_else(|e|e).bytes());out
         });
         check("fragment_href",ffi::web_fragment_href,&[],&bytes,result.as_deref(),i);
+        // Feed every UTF-8 input through small loans. The hook, marker and
+        // scalars can straddle any boundary. Invalid text must fail in K.
+        if let Some(value)=s {
+            let part=32+(i%73) as usize;
+            assert_eq!(Input::replace_parts(value,from,to,true,part),code_replace(value,from,to),"code {i} {value:?}");
+            assert_eq!(Input::hook_parts(value.into(),from,i%2!=0,part),kept::wire(value.into(),from,i%2!=0),"wire {i} {value:?}");
+            let mut src=Input{m:vec![i%2],data:bytes.clone()};
+            assert_eq!(src.parts(0,part),commit.unwrap().into_bytes(),"commit {i} {value:?}");
+            src.m=vec![index,slot];
+            assert_eq!(src.parts(1,part),init.unwrap().into_bytes(),"init {i} {value:?}");
+            src.m.clear();
+            assert_eq!(src.parts(2,part),result.unwrap(),"fragment {i} {value:?}");
+        } else {
+            assert_eq!(ffi::web_history_part(&[0,1,1,0,1],&bytes,&mut [0;8]),Ok(-2),"invalid part {i} {bytes:?}");
+        }
         let mut wire=from.as_bytes().to_vec();wire.extend(&bytes);
         let answer=s.map(|s|{
             let result=kept::wire(s.into(),from,i%2!=0);
@@ -62,6 +80,10 @@ fn main() {
         check("kept_wire",ffi::web_kept_wire,&[i%2,from.len() as u32],&wire,answer.as_deref(),i);
         let edited=s.map(|v|v.replace("e=>{e.stopPropagation();","e=>{e.stopPropagation();turn(()=>{").replace("gates();render()}","})}"));
         check("instance_edit",ffi::web_instance_edit,&[2,0],&bytes,edited.as_ref().map(|s|s.as_bytes()),i);
+        if let Some(ref want)=edited {
+            let a=Input{m:vec![2,0],data:bytes.clone()};
+            assert_eq!(a.apply_passes(3,32+(i%73) as usize),want.as_bytes(),"edit {i} {bytes:?}");
+        }
         let own=i%2==0;
         let dev=i%3==1;
         let prefix="/*owner-kept{*//*kept-prune{*/a/*}else{*/b/*}kept-prune*//*}else{*/c/*}owner-kept*//*app.key*//*kept-work{*/yes/*}else{*/no/*}kept-work*/";

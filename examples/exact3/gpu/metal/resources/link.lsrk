@@ -1,3 +1,17 @@
+from "gm_resource_registry.lsrk" import gm_resources_digest
+from "gm_resource_effects.lsrk" import gm_flight_commands
+from "gm_resource_flight.lsrk" import GmResourceScan, gm_flight_scan
+from "gm_resource_tables.lsrk" import gm_resources_collect
 from "gm_resources.lsrk" import gm_resources_limit
+from "gm_resource_plan.lsrk" import gm_resources_charge
+
 pub fn gm_resources_link() -> bool:
-	return gm_resources_limit(wide: true, size: 12)==3
+	facets fuel
+	var seal: FixedArray[u8,104]=fixed_new()
+	if gm_resources_digest(edit state: seal.as_mut_slice(),tag: 0,value: 0,code: 0,extra: 0)!=104: return false
+	var packet: FixedArray[u32,6]=fixed_new()
+	if gm_flight_commands(draw: true,edit packet: packet.as_mut_slice())!=6: return false
+	var scan=GmResourceScan(draws: 0,commands: 0,base: 0,position: 0,next: 0)
+	if gm_flight_scan(edit scan:,tags: b"\x16")!=1: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	return gm_resources_collect(keys: b"",offsets: ends.as_slice())==0 and gm_resources_limit(wide: true, size: 12)==3 and gm_resources_charge(1)==1

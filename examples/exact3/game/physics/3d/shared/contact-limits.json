@@ -1,0 +1,36 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build limits.lsrk --lean --target=wasm32 --dev -o limits.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/contact_limits.mjs",
+      "exit": 0
+    }
+  ],
+  "limits": {
+    "sha256": "dfa8c74f4847f7cf139d66ee2613e69e84b03fcde4e24473f24c5554c1e52bf4",
+    "calls": 104,
+    "mutations": 19,
+    "rejected": 15,
+    "equivalent": [
+      "ordinary contact also checks p3_scratch_create",
+      "part contact also checks p3_owned_contact",
+      "p3_patch_point checks the count on the first read",
+      "at most four keys can be read"
+    ]
+  }
+}

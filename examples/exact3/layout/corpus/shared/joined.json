@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "groups": {
     "frames": [
@@ -9,6 +9,7 @@
       "shared.lsrk",
       "shared/properties.lsrk",
       "shared/cases.lsrk",
+      "shared/keys.lsrk",
       "frames/geometry.lsrk",
       "vendor/base/text.lsrk",
       "vendor/base/radix.lsrk",
@@ -33,7 +34,8 @@
       "generator/generate.lsrk",
       "generator/probe.lsrk",
       "generator/vendor/base/table.lsrk",
-      "generator/variety.lsrk"
+      "generator/variety.lsrk",
+      "generator/population.lsrk"
     ],
     "engine": [
       "engine/engine.lsrk",
@@ -91,7 +93,8 @@
       "inline/compare.lsrk",
       "inline/jobs.lsrk",
       "inline/seeds.lsrk",
-      "inline/tree.lsrk"
+      "inline/tree.lsrk",
+      "inline/selector.lsrk"
     ],
     "blocks": [
       "blocks/aligned_collapse.lsrk",
@@ -171,112 +174,136 @@
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/digest.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/json.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/pull.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "captures/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "computed/vendor/base/cursor.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "computed/vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "computed/vendor/base/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "computed/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "engine/vendor/base/libm/integral.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "engine/vendor/base/order.lsrk": [
       "002",
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "engine/vendor/base/table.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "engine/vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "generator/vendor/base/table.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "inline/vendor/base/digest.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/cursor.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/fields.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/pull.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "seams": {
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+    "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
     "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
     "sources": {
       "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
@@ -310,7 +337,7 @@
       "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
     },
     "commands": [
-      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
       "laser build $TMPDIR/consumer.lsrk --release --lean --static-lib $TMPDIR/libconsumer.a --json",
       "laser build $TMPDIR/consumer.lsrk --release --lean --target=wasm32 -o $TMPDIR/consumer.wasm --json",
       "node oracle/wasm.js $TMPDIR/consumer.wasm"
@@ -339,6 +366,7 @@
   "shared_modules": [
     "shared/properties.lsrk",
     "shared/cases.lsrk",
+    "shared/keys.lsrk",
     "shared/builders.lsrk",
     "shared/captures.lsrk",
     "shared/case_index.lsrk",
@@ -352,7 +380,6 @@
     "shared/hooks.lsrk",
     "shared/html.lsrk",
     "shared/jobs.lsrk",
-    "shared/keys.lsrk",
     "shared/messages.lsrk",
     "shared/nodes.lsrk",
     "shared/paragraphs.lsrk",
@@ -364,8 +391,8 @@
     "shared/visitors.lsrk",
     "shared/witnesses.lsrk"
   ],
-  "joined_sources": 151,
-  "sha256": "451d1dbce1cd157eca774c83ef05f3fae7278503d53c85cbf5f6cef2ead0406f",
+  "joined_sources": 153,
+  "sha256": "2aaed0fe5511efbb95e100c60fd1395de7213f4f27f0455f51f51cca24106e37",
   "shared": {
     "records": [
       "LcSpan",
@@ -395,30 +422,72 @@
       "LcExtra",
       "LcPart",
       "LcCase",
-      "LcTurn"
+      "LcTurn",
+      "LcCluster",
+      "LcFeatures",
+      "LcHtmlReader",
+      "LcDraw",
+      "LcRewrite",
+      "LcCounts"
     ],
-    "fields": 159,
+    "owners": {
+      "LcSpan": "shared.lsrk",
+      "LcProgress": "shared.lsrk",
+      "LcCorpus": "shared.lsrk",
+      "LcGenerator": "shared.lsrk",
+      "LcNode": "shared.lsrk",
+      "LcProperty": "shared.lsrk",
+      "LcValue": "shared.lsrk",
+      "LcFrame": "shared.lsrk",
+      "LcDifference": "shared.lsrk",
+      "LcComparison": "shared.lsrk",
+      "LcPublication": "shared.lsrk",
+      "LcParagraph": "shared.lsrk",
+      "LcSegment": "shared.lsrk",
+      "LcSourceControl": "shared.lsrk",
+      "LcSeeds": "shared.lsrk",
+      "LcReading": "shared.lsrk",
+      "LcCapture": "shared.lsrk",
+      "LcOutcome": "shared.lsrk",
+      "LcReduced": "shared.lsrk",
+      "LcWitness": "shared.lsrk",
+      "LcRequest": "shared.lsrk",
+      "LcCompletion": "shared.lsrk",
+      "LcControl": "shared.lsrk",
+      "LcBox": "shared.lsrk",
+      "LcExtra": "shared.lsrk",
+      "LcPart": "shared.lsrk",
+      "LcCase": "shared.lsrk",
+      "LcTurn": "shared.lsrk",
+      "LcCluster": "shared/clusters.lsrk",
+      "LcFeatures": "shared/features.lsrk",
+      "LcHtmlReader": "shared/html.lsrk",
+      "LcDraw": "shared/messages.lsrk",
+      "LcRewrite": "shared/rewrites.lsrk",
+      "LcCounts": "shared/summaries.lsrk"
+    },
+    "fields": 195,
     "native": {
-      "approved": 0,
-      "total": 0,
-      "residual": 0
+      "approved": 73,
+      "total": 129,
+      "residual": 56
     },
     "wasm32": {
-      "approved": 0,
-      "total": 0,
-      "residual": 0
+      "approved": 73,
+      "total": 129,
+      "residual": 56
     },
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8590,
-    "total": 11405,
-    "residual": 2815
+    "approved": 8773,
+    "total": 11666,
+    "residual": 2893
   },
   "wasm32": {
-    "approved": 8590,
-    "total": 11405,
-    "residual": 2815
+    "approved": 8773,
+    "total": 11666,
+    "residual": 2893
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -457,12 +526,12 @@
     },
     "status": {
       "complete": {
-        "files": 18,
-        "lines": 3932
+        "files": 21,
+        "lines": 5002
       },
       "partial": {
-        "files": 82,
-        "lines": 25710
+        "files": 79,
+        "lines": 24640
       },
       "replayed": {
         "files": 2,

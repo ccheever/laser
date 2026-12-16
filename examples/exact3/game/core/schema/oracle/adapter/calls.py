@@ -4,12 +4,14 @@ import re
 import os
 import subprocess
 
+
 registry = set("""gc_registration_new gc_registration_append gc_registration_settings
-gc_schema_new gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
+gc_schema_new gc_schema_decode_args gc_schema_encode_args gc_schema_rebuild gc_schema_resource_slot gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
 gc_schema_check_layouts gc_schema_message gc_registration_supplied_ids""".split())
-engine = set("""gc_engine_write gc_engine_denial gc_engine_marks_changed
+engine = set("""gc_engine_window gc_engine_resource_chunk gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
-rows = {"gc_registration_saved_slot", "gc_registration_plan_rows"}
+closed = {"gc_schema_resource_value", "gc_engine_fetch"}
+rows = {"gc_schema_kind", "gc_registration_saved_slot", "gc_registration_plan_rows"}
 
 
 # Faults are injected only into the scratch ABI, after checking the actual
@@ -20,8 +22,14 @@ faults = {
     "gc_registration_append": ("lists", "out_ret.list = u32::MAX;"),
     "gc_registration_supplied_ids": ("supplied", "out_ret = u32::MAX;"),
     "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
+    "gc_schema_kind": ("rows", "out_ret.size = 1 << 40;"),
     "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
     "gc_schema_message": ("message", "out_ret = 0;"),
+    "gc_schema_decode_args": ("decoded", "out_ret.bits ^= 1;"),
+    "gc_schema_encode_args": ("encoded", "out_ret = 0;"),
+    "gc_schema_rebuild": ("inherited", "out_ret = 0;"),
+    "gc_schema_resource_slot": ("schema", "out_ret.kind ^= 1;"),
+    "gc_schema_resource_value": ("resource", "out_ret = !out_ret;"),
     "gc_schema_new": ("schema", "out_ret.code = 1;"),
     "gc_schema_check_layouts": ("layout", "out_ret.code = 4; out_ret.first = 0; out_ret.second = 0;"),
     "gc_schema_owner": ("owner", "out_ret = u32::MAX;"),
@@ -29,18 +37,21 @@ faults = {
     "gc_schema_name": ("name", "out_ret = u32::MAX;"),
     "gc_schema_kinds": ("kinds", "out_ret.id ^= 1;"),
     "gc_engine_derived_capability_invalidate": ("cost", "out_ret.bytes = 19;"),
+    "gc_engine_window": ("change", "out_ret.present = 0;"),
+    "gc_engine_fetch": ("fetch", "out_ret = 0;"),
     "gc_engine_marks_changed": ("change", "out_ret = !out_ret;"),
     "gc_engine_marks_changed_pages": ("pages", "out_ret.code = 1; out_ret.end = 7;"),
     "gc_engine_activity_step": ("activity", "out_ret = 0;"),
+    "gc_engine_resource_chunk": ("digest", "out_ret ^= 1;"),
     "gc_engine_write": ("door", "out_ret = !out_ret;"),
     "gc_engine_denial": ("door", "out_ret = 1;"),
 }
-assert set(faults) == registry | engine | rows
+assert set(faults) == registry | engine | rows | closed
 
 
 def instrument():
     abi = Path("abi/schema.rs").read_text()
-    hooks = registry | engine | rows
+    hooks = registry | engine | rows | closed
     # A single direct stderr write per process per binding. This avoids
     # thread-local test capture and the allocation-counted hot paths.
     for name in sorted(hooks):
@@ -141,7 +152,14 @@ def result_controls(game):
     with example.open("xb") as out:
         out.write((here.parent / "effects.rs").read_bytes())
     try:
-        lib.write_bytes(original + (here / "observe.rs").read_bytes())
+        lib.write_bytes(original + (here / "observe.rs").read_bytes() + b"""
+fn schema_fetch(id: u64, i: u32, rows: u32, mask: &[u64], bytes: &[u8], dst: &mut [u8]) -> u32 {
+    crate::gc::gc_engine_fetch(i,i+1,rows,bytes.len() as u32,id,mask,bytes,dst).unwrap()
+}
+fn schema_bytes<R: Resource + AsRef<[u8]>>(kind: u64, value: &R, dst: &mut [u8]) -> bool {
+    crate::gc::gc_schema_resource_value(kind, R::ID, true, value.as_ref(), u32::MAX, dst).unwrap()
+}
+""")
         return compare_effects(game)
     finally:
         lib.write_bytes(original)
@@ -157,13 +175,15 @@ def compare_effects(game):
         if name:
             env["SCHEMA_ALTER"] = name
         if discard:
-            env["SCHEMA_TEST_DISCARD_ROWS"] = "1"
+            env["SCHEMA_DISCARD"] = name
         probe = subprocess.run(command, cwd=game, env=env, text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         log = "effects-" + ("discard-" if discard else "") + (name or "normal") + ".log"
         Path(log).write_text(probe.stderr+probe.stdout)
         if probe.returncode:
             raise RuntimeError((log, probe.stderr[-1600:]))
+        if discard:
+            assert f"[schema-discard {name}]" in probe.stderr, log
         if name:
             require(probe.stderr, {name})
             assert f"[schema-altered {name}]" in probe.stderr, log
@@ -182,18 +202,26 @@ def compare_effects(game):
 
     normal = run()
     assert normal == stock, (normal, stock)
+    skipped = skip_entries(Path("effects-normal.log").read_text(), closed, command, game)
     changed = {name: result(name, run(name)) for name in sorted(faults)}
-    # Reproduce the audit's call-and-discard fault: normal outputs and
-    # successful return markers alone pass, but the altered result vanishes.
-    row = "gc_registration_plan_rows"
-    assert run(discard=True) == stock
-    ignored = run(row, discard=True)
-    assert ignored == stock
-    try:
-        result(row, ignored)
-    except RuntimeError as err:
-        return {"changed": changed, "discard_refused": str(err)}
-    raise RuntimeError("The discarded row answer passed the result check")
+    # In a second build each fault invokes K, discards the changed
+    # value and returns the pinned Rust body. The result check must
+    # reject it even with a genuine successful K return marker.
+    refused = {}
+    from fallback import fallbacks
+    with fallbacks(game, faults):
+        for name in sorted(faults):
+            ignored = run(name, discard=True)
+            assert ignored == stock, (name,ignored,stock)
+            try:
+                result(name, ignored)
+            except RuntimeError as err:
+                refused[name] = str(err)
+            else:
+                raise RuntimeError(f"Unused {name} passed the result check")
+    assert set(refused)==set(faults)
+    return dict(changed=changed,closed_skipped=skipped,discard_refused=refused,
+                entries=len(faults),fallbacks_refused=len(refused))
 
 
 def compare_readers(command, game):

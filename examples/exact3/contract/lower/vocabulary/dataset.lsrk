@@ -1,3 +1,8 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+from "document.lsrk" import CsFileView, CsFileVisit, CsExprView, CsAttrView, CsAstEntry, CsAstEdge, CsAstLease, CsVisitStep, cs_ast_open, cs_file_publish, cs_file_read, cs_file_declaration, cs_component_view, cs_visit_begin, cs_visit_next, cs_attr_at, cs_attr_read, cs_expr_read, cs_ast_text
+from "inferred.lsrk" import CtInferred, ct_ty_find
+
 // ASCII grammar over UTF-8. Every dash must start another segment.
 @export_abi
 pub fn cl_dataset_is_word(word: Slice[u8]) -> bool:
@@ -25,6 +30,7 @@ fn cl_dataset_under(word, prefix: Slice[u8]) -> bool:
 @export_abi
 pub fn cl_dataset_reserved(word: Slice[u8]) -> bool:
   facets no_gc, fuel
+  if not cl_text(word): return false
   if cl_dataset_under(word:, prefix: b"exact"): return true
   if cl_dataset_under(word:, prefix: b"bitmap"): return true
   if cl_dataset_under(word:, prefix: b"symbol"): return true
@@ -76,6 +82,7 @@ fn cl_dataset_walk(hatch: bool, text: Slice[u8], roots, edges, nodes, attrs: Sli
       var end=attrs[p+1]
       if start>end or end>text.len: return CL_NONE
       let name=text.tail(start).take(end-start)
+      if not cl_text(name): return CL_NONE
       if hatch:
         if attrs[p+4]!=1 or not cl_same(a: name, b: b"hatch"): continue
         start=attrs[p+2]
@@ -187,3 +194,144 @@ pub fn cl_dataset_part_value(property, value: Slice[u8], shadow_ok, transition_o
   if cl_same(a: property, b: b"border-width") or cl_same(a: property, b: b"border-radius"): return cl_dataset_pixels(value)
   if cl_same(a: property, b: b"height") or cl_same(a: property, b: b"width"): return cl_dataset_pixels(value)
   return false
+
+// Dataset is property 219 at this pin. The builder admits a code range
+// before publication. Only a successful read lends a complete Plan row.
+fn cl_dataset_attach(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, offset, length: u32, written: bool, limit: u32) -> bool:
+  facets fuel
+  if length>CL_NONE-offset: return false
+  return cl_bind_push(edit batch:, edit cells:, generation:, kind: 0, id: 219, offset:, length:, written:, limit:)
+
+@export_abi
+pub fn cl_dataset_publish(offset, length, written, limit: u32, edit row: Slice[u32]) -> bool:
+  facets fuel
+  if written>1 or row.len<5: return false
+  var cells: Arena[u64]=arena_new(0)
+  let generation=as_u64(offset)<<32|as_u64(length)
+  var batch=cl_bind_begin(generation:)
+  if not cl_dataset_attach(edit batch:, edit cells:, generation:, offset:, length:, written: written==1, limit:): return false
+  return cl_bind_read(batch:, cells:, generation:, index: 0, edit row:)
+
+// Preserve the checked type ID until after peeling one optional layer.
+// A failed lookup is a stale job, never Ty::Unknown.
+@export_abi
+pub fn cl_dataset_typed_resume(order, types: Slice[u32], generation, ty: u32, edit meta: Slice[u32]) -> u32:
+  facets fuel
+  if types.len<3: return 5
+  let outer=ct_ty_find(types:, generation:, ty:)
+  if outer.status!=2: return 5
+  var tag=outer.tag
+  var delta: u32=0
+  if tag==7:
+    let inner=ct_ty_find(types:, generation:, ty: outer.first)
+    if inner.status!=2: return 5
+    tag=inner.tag
+    delta=5
+  var reply: u32=11
+  if tag==4: reply=1+delta
+  if tag==0: reply=2+delta
+  if tag==3: reply=3+delta
+  if tag==5: reply=4+delta
+  if tag==12: reply=5+delta
+  return cl_dataset_binding_resume(order:, reply:, edit meta:)
+
+// Traverse only component views. Declaration attributes outside the
+// view never declare application words. Keep repeated visits in order.
+fn cl_dataset_view_words(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], root, count: u32, hatch: bool, edit scratch: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets fuel
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var walk=cs_visit_begin(lease:, edit frames:, node: root)
+  var n=count
+  while walk.failed==0:
+    let node=cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit: walk)
+    if node==CL_NONE:
+      if walk.failed==0: return n
+      break
+    let row=entries.at(entries.at(node).body)
+    if row.kind!=54 or row.tag!=0: continue
+    for j in 0..<row.count:
+      let id=cs_attr_at(lease:, edit entries:, edit links:, parent: node, index: j)
+      if id==CL_NONE: break
+      let attr=cs_attr_read(lease:, edit entries:, cells:, node: id)
+      let length=cs_ast_text(lease:, id: attr.name, ranges:, kinds:, text:, edit dst: scratch)
+      if length==CL_NONE: return CL_NONE
+      let name=scratch.take(length)
+      var a=ranges[attr.name*2]
+      var b=a+length
+      if hatch:
+        if not cl_same(a: name, b: b"hatch"): continue
+        let expr=cs_expr_read(lease:, edit entries:, cells:, node: attr.value)
+        if expr.tag!=1: continue
+        if expr.name>=lease.ranges: return CL_NONE
+        a=ranges[expr.name*2]
+        b=ranges[expr.name*2+1]
+        if not cl_text(text.take(b).tail(a)): return CL_NONE
+      else:
+        if cl_dataset_word(name)==CL_NONE: continue
+        a+=5
+      if n>=result.len/3: return CL_NONE
+      result[3*n]=a
+      result[3*n+1]=b
+      result[3*n+2]=attr.span
+      n+=1
+  return CL_NONE
+
+@export_abi
+pub fn cl_dataset_file_words(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], root: u32, hatch: bool, edit scratch: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_text(text) or root==CL_NONE: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells:, root:, diagnostics: rows.take(0)): return CL_NONE
+  let file=cs_file_read(lease:, edit entries:, edit links:)
+  if file.root!=root: return CL_NONE
+  var count: u32=0
+  for i in 0..<file.components:
+    let component=cs_file_declaration(lease:, edit entries:, edit links:, field: 26, index: i)
+    var index: u32=0
+    while index<lease.edges:
+      let node=cs_component_view(lease:, edit entries:, edit links:, node: component, index:)
+      if node==CL_NONE: break
+      count=cl_dataset_view_words(lease:, edit entries:, edit links:, cells:, ranges:, kinds:, text:, root: node, count:, hatch:, edit scratch:, edit result:)
+      if count==CL_NONE: return CL_NONE
+      index+=1
+  return count
+
+// Project a borrowed Attr slice only after validating its syntax rows.
+// Each triple supplies the attribute ID and an optional number spelling.
+@export_abi
+pub fn cl_dataset_project(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], ids: Slice[u32], edit scratch: Slice[u8], edit attrs: Slice[u32]) -> bool:
+  facets fuel
+  if ids.len%3!=0 or attrs.len/7<ids.len/3 or not cl_text(text): return false
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges: ids.take(0), text:)
+  if lease.generation==0: return false
+  for i in 0..<ids.len/3:
+    let attr=cs_attr_read(lease:, edit entries:, cells:, node: ids[3*i])
+    if attr.body==CL_NONE: return false
+    let length=cs_ast_text(lease:, id: attr.name, ranges:, kinds:, text:, edit dst: scratch)
+    if length==CL_NONE or not cl_text(scratch.take(length)): return false
+    let expr=cs_expr_read(lease:, edit entries:, cells:, node: attr.value)
+    if expr.body==CL_NONE: return false
+    let p=i*7
+    attrs[p]=ranges[attr.name*2]
+    attrs[p+1]=attrs[p]+length
+    attrs[p+2]=attrs[p+1]
+    attrs[p+3]=attrs[p+1]
+    attrs[p+4]=0
+    if expr.tag==1:
+      if expr.name>=lease.ranges: return false
+      attrs[p+2]=ranges[expr.name*2]
+      attrs[p+3]=ranges[expr.name*2+1]
+      attrs[p+4]=1
+    else if expr.tag==0:
+      attrs[p+2]=ids[3*i+1]
+      attrs[p+3]=ids[3*i+2]
+      attrs[p+4]=2
+    if attrs[p+2]>attrs[p+3] or attrs[p+3]>text.len: return false
+    if not cl_text(text.take(attrs[p+3]).tail(attrs[p+2])): return false
+    attrs[p+5]=attr.written
+    attrs[p+6]=2
+  return true

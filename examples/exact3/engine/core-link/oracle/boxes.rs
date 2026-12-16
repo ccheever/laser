@@ -57,6 +57,10 @@ pub fn cases() {
         for (u, v) in [
             (Unit::Hairline, 1.),
             (Unit::Em, -1.),
+            (Unit::Em, f32::MAX),
+            (Unit::Em, f32::INFINITY),
+            (Unit::Em, f32::MIN),
+            (Unit::Em, f32::NEG_INFINITY),
             (Unit::Em, f32::NAN),
             (Unit::Rem, 1.),
         ] {

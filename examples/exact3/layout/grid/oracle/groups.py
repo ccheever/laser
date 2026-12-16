@@ -204,6 +204,44 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def validate_staged_tests(folder):
+    # All provider invocations currently name one entry. Keep each runner's
+    # exit-status and result checks, and check version 2's entry list too.
+    helper=Path('oracle/test_entries.py').read_text()
+    pattern=r"""\b((?:c\.)?run)\(((?:c\.)?laser), *['"]test['"], *(\w+), *['"]--json['"](, *reject=\w+)?\)"""
+    for file in (folder/'oracle').rglob('*.py'):
+        source=file.read_text()
+        edited,n=re.subn(pattern,r'grid_json_test(\1,\2,\3\4)',source)
+        if n:
+            before,sep,after=edited.partition('\ndef ')
+            assert sep,file
+            edited=before+'\n'+helper+'\n'+sep+after
+            compile(edited,str(file),'exec')
+            file.write_text(edited)
+
+
+def sizing_fixture(folder):
+    """Adapt only the disposable runner to the already integrated frame."""
+    script=folder/'oracle/check.py'
+    runner=script.read_text()
+    runner=runner.replace('output=run(laser,"test",src,reject=True)',
+                          'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
+    script.write_text(runner)
+    # The placement overlay now also performs the two frame replacements
+    # formerly done by sizing. Check its output before running the controls.
+    script=folder/'oracle/integration.py'
+    runner=script.read_text()
+    if 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text():
+        start=runner.index('    replace(grid/"src/lib.rs",SEAM_FLAGS,')
+        end=runner.index('    for name in ("lib","placement","sizing"):',start)
+        runner=runner[:start]+'''    frame=(grid/"src/lib.rs").read_text()
+    assert "placement.repeat_flags |= 4 << axis;" in frame
+    assert "let coverage = self.placement.as_ref().unwrap();" in frame
+'''+runner[end:]
+        compile(runner,str(script),'exec')
+        script.write_text(runner)
+
+
 def group_directory(group, work):
     # Stage each writer's sources and imports without changing its checkout.
     if group.name not in ('tracks','sizing'):
@@ -215,6 +253,12 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        for sibling in ('shared','place'):
+            shutil.copytree(sibling,stage/sibling)
+        (stage/'oracle').mkdir()
+        for src in Path('oracle').glob('*.py'):
+            shutil.copyfile(src,stage/src)
+        sizing_fixture(stage/group.name)
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
@@ -226,17 +270,33 @@ def group_directory(group, work):
 def track_inputs():
     return [Path('tracks/math.lsrk'),Path('tracks/stages.lsrk')]
 
+def placement_capture(data):
+    # The stock suite embeds its scratch path in the v2 per-test report.
+    # Keep every test and use the same path as its recorded command.
+    stock=data['fixtures']['stock']
+    if 'entries' in stock:
+        from test_entries import validate_grid_report
+        entry,=stock['entries']
+        assert Path(entry['path']).name=='stock.lsrk'
+        validate_grid_report(json.dumps(stock),[entry['path']],False)
+        entry['path']='$WORK/stock.lsrk'
+    return data
+
+
 def summary(group, artifact, staged):
     data=json.loads(artifact.read_text())
+    if group.name=='place':
+        placement_capture(data)
     fields=('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest',
             'abi_guards','owner_traces','additional_ignored_block','owner_cycles',
-            'edge_probes','release_sweep','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
+            'edge_probes','release_sweep','owner_cases','owner_allocation_refusal','targets','full','fixtures','adapter','retirement','supplemental','adapter_rows','audit_edges','skipped_calls_refused','trace_coverage','transactions_sha256')
     info={k:data[k] for k in fields if k in data}
     info['command']='cd '+str(group)+' && bash ./check.sh'
     info['staged']=staged
     return info
 
-def checks(groups,work,details=None):
+def checks(groups,work,details,cache):
+    import fixed
     # The production archive already built in dependency order. Independent
     # replays write to disjoint directories. Collect them in manifest order.
     # Some group runners write vectors and evidence alongside their inputs.
@@ -244,7 +304,7 @@ def checks(groups,work,details=None):
     replay=work/'replays'
     replay.mkdir()
     shutil.copyfile(schema,replay/schema)
-    for folder in [Path('oracle'),Path('vendor'),Path('names'),*groups]:
+    for folder in [Path('oracle'),Path('vendor'),Path('shared'),Path('names'),*groups]:
         shutil.copytree(folder,replay/folder)
     for filename in ('GROUPS.tsv','coverage.csv'):
         shutil.copyfile(filename,replay/filename)
@@ -262,6 +322,8 @@ def checks(groups,work,details=None):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
+        validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):
             target=work/('cargo-'+group.name)
@@ -281,7 +343,11 @@ def checks(groups,work,details=None):
             outputs=list(target.glob('*/evidence.json'))
             if artifact.exists(): outputs.append(artifact)
             (artifact,)=outputs
-        return status,summary(group,artifact,adapted)
+        if group.name == 'place' and group.name in cache.hits:
+            assert (directory/'oracle/vectors.txt').read_bytes() == (group/'oracle/vectors.txt').read_bytes()
+        report=summary(group,artifact,adapted)
+        cache.check_replay(group.name, report)
+        return status,report
 
     workers=int(os.environ.get('GRID_CHECK_JOBS','1'))
     assert workers in (1,2)

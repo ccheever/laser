@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-tags.lsrk	3	1	and	or	refused	1	return c>=97 and c<=122
-tags.lsrk	9	1	<	<=	refused	0	for i in 0..<tag.len:
+tags.lsrk	9	1	<	<=	refused	1	for i in 0..<tag.len:
 tags.lsrk	12	1	not jp_alpha(ch) or i>=3	true	refused	1	if not jp_alpha(ch) or i>=3: return false
-tags.lsrk	35	1	false	true	refused	1	return false
-tags.lsrk	46	1	word<65536	true	refused	1	if word<65536: return false
-tags.lsrk	49	1	not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0	true	refused	1	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
-tags.lsrk	49	1	not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0	false	refused	1	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
-tags.lsrk	56	1	loc.region!=0 and loc.region!=region	false	refused	1	if loc.region!=0 and loc.region!=region: return false
-tags.lsrk	83	1	and	or	refused	1	let digit=c>=48 and c<=57
-tags.lsrk	84	1	false	true	refused	1	if not jp_alpha(c): letters=false
-tags.lsrk	85	1	not digit	true	refused	1	if not digit: numbers=false
-tags.lsrk	87	1	or	and	refused	1	if n==0 or n>8 or not valid:
+tags.lsrk	46	1	word<65536	false	refused	2	if word<65536: return false
+tags.lsrk	49	1	false	true	refused	3	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
+tags.lsrk	51	1	false	true	refused	2	if (word>>24)==0 or (word>>56)!=0: return false
+tags.lsrk	56	1	false	true	refused	2	if loc.region!=0 and loc.region!=region: return false
+tags.lsrk	86	1	not jp_alpha(c) and not digit	true	refused	1	if not jp_alpha(c) and not digit: valid=false
+tags.lsrk	86	1	not jp_alpha(c) and not digit	false	refused	2	if not jp_alpha(c) and not digit: valid=false
+tags.lsrk	90	1	ext==0	true	refused	1	if ext==0:
 tags.lsrk	91	1	==	!=	refused	1	if n==1: return 3
-tags.lsrk	93	1	or	and	refused	1	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
-tags.lsrk	93	1	or	and	refused	1	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
-tags.lsrk	93	1	or	and	refused	1	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
-tags.lsrk	94	1	end==tag.len	true	refused	1	if end==tag.len: break
-tags.lsrk	94	1	end==tag.len	false	refused	1	if end==tag.len: break
-tags.lsrk	109	1	==	!=	refused	1	if ext==117:
-tags.lsrk	113	1	true	false	refused	1	if collecting: sd_seen=true
-tags.lsrk	115	1	and	or	refused	1	if collecting and word!=0x65757274:
-tags.lsrk	122	1	==	!=	refused	2	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
-tags.lsrk	122	1	ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57	false	refused	1	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
-tags.lsrk	128	1	<	<=	refused	1	if ext==0 or (ext==116 and stage<4):
-tags.lsrk	131	1	stage==0	false	refused	1	if stage==0:
-tags.lsrk	132	1	n<2 or n>3 or not letters	false	refused	1	if n<2 or n>3 or not letters: return error
-tags.lsrk	132	1	>	>=	refused	1	if n<2 or n>3 or not letters: return error
-tags.lsrk	136	1	n==4 and letters and stage==1	false	refused	1	if n==4 and letters and stage==1:
-tags.lsrk	137	1	ext==0	true	refused	1	if ext==0: loc.script=word&0xffffffdf
-tags.lsrk	140	1	and	or	refused	1	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
-tags.lsrk	140	1	==	!=	refused	1	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
-tags.lsrk	143	1	letters	false	refused	1	if letters: loc.region=word&0xdfdf
-tags.lsrk	146	1	and	or	refused	1	if n<5 and not (n==4 and first>=48 and first<=57): return error
-tags.lsrk	154	1	pending	false	refused	1	if pending: return 3
-tags.lsrk	161	1	base_validate(tag)!=as_u64(tag.len)	true	refused	1	if base_validate(tag)!=as_u64(tag.len): return 0
-tags.lsrk	163	1	collator	false	refused	1	if collator:
-tags.lsrk	164	1	not intl_copy(edit dst:, edit w:, data: b"invalid BCP 47 locale `")	true	refused	1	if not intl_copy(edit dst:, edit w:, data: b"invalid BCP 47 locale `"): return 0
-tags.lsrk	166	1	not	(removed)	refused	1	if not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `"): return 0
-tags.lsrk	170	1	status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag")	true	refused	1	if status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag"): return w.at
-tags.lsrk	170	1	==	!=	refused	1	if status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag"): return w.at
+tags.lsrk	93	1	==	!=	refused	5	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
+tags.lsrk	93	1	or	and	refused	3	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
+tags.lsrk	93	1	<	<=	refused	1	if ext==116 or ext==117 or ext==120 or n<2 or n>8: return 3
+tags.lsrk	100	1	pending	false	refused	1	if pending: return 3
+tags.lsrk	100	1	pending	true	refused	2	if pending: return 3
+tags.lsrk	113	1	==	!=	refused	2	if ext==117:
+tags.lsrk	116	1	not	(removed)	refused	1	collecting=word==0x6473 and not sd_seen
+tags.lsrk	116	1	and	or	refused	1	collecting=word==0x6473 and not sd_seen
+tags.lsrk	120	1	sd==0	false	refused	2	if sd==0:
+tags.lsrk	124	1	false	true	refused	1	pending=false
+tags.lsrk	126	1	==	!=	refused	1	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
+tags.lsrk	126	1	and	or	refused	2	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
+tags.lsrk	131	1	ext==116 and stage==4 and n<3	false	refused	1	if ext==116 and stage==4 and n<3: return 3
+tags.lsrk	131	1	ext==116 and stage==4 and n<3	true	refused	1	if ext==116 and stage==4 and n<3: return 3
+tags.lsrk	135	1	stage==0	true	refused	1	if stage==0:
+tags.lsrk	136	1	n<2 or n>3 or not letters	true	refused	2	if n<2 or n>3 or not letters: return error
+tags.lsrk	136	1	>	>=	refused	4	if n<2 or n>3 or not letters: return error
+tags.lsrk	140	1	n==4 and letters and stage==1	false	refused	1	if n==4 and letters and stage==1:
+tags.lsrk	140	1	n==4 and letters and stage==1	true	refused	2	if n==4 and letters and stage==1:
+tags.lsrk	141	1	ext==0	true	refused	1	if ext==0: loc.script=word&0xffffffdf
+tags.lsrk	144	1	and	or	refused	1	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
+tags.lsrk	144	1	==	!=	refused	2	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
+tags.lsrk	150	1	<	<=	refused	2	if n<5 and not (n==4 and first>=48 and first<=57): return error
+tags.lsrk	151	1	variants==tag.len	false	refused	1	if variants==tag.len: variants=begin
+tags.lsrk	153	1	ext==0 and (loc.variant==0 or jp_before(a: word, b: loc.variant))	false	refused	2	if ext==0 and (loc.variant==0 or jp_before(a: word, b: loc.variant)): loc.variant=word
+tags.lsrk	158	1	pending	false	refused	2	if pending: return 3
+tags.lsrk	168	1	not intl_copy(edit dst:, edit w:, data: b"invalid BCP 47 locale `")	true	refused	2	if not intl_copy(edit dst:, edit w:, data: b"invalid BCP 47 locale `"): return 0
+tags.lsrk	171	1	not	(removed)	refused	1	if not intl_copy(edit dst:, edit w:, data: tag): return 0
+tags.lsrk	174	1	status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag")	true	refused	1	if status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag"): return w.at
+tags.lsrk	174	1	==	!=	refused	2	if status==2 and intl_copy(edit dst:, edit w:, data: b"Invalid subtag"): return w.at

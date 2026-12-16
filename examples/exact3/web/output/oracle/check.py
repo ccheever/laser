@@ -18,7 +18,7 @@ def run(*cmd,cwd=None):
     print(line,flush=True)
     r=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE)
     if r.returncode:
-        print(r.stdout[-2000:])
+        print(r.stdout[:1500],r.stdout[-2000:])
         r.check_returncode()
     return r.stdout
 report['rustc']=run('rustc','--version').strip()
@@ -28,9 +28,14 @@ if mode in ('record','check','bench'):
     report['unicode']='all scalar mappings compared'
 src=stage(work,parent)
 (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests(report)))
-r=json.loads(run(laser,'test',work/'replay.lsrk','--json'))
+r=json.loads(run(laser,'test',work/'replay.lsrk','--native-timeout-ms','3600000','--json'))
 print(str(r)[:650],flush=True)
 assert r['ok'] and r['passed']>=report['vectors'] and not r['fuel_exhausted']
+assert r['test_report_version']==2 and len(r['entries'])==1
+entry=r['entries'][0]
+assert entry['status']=='complete' and P(entry['path']).name=='replay.lsrk'
+assert len(entry['tests'])==r['passed'] and all(t['status']=='passed' for t in entry['tests'])
+entry['path']='$TMPDIR/replay.lsrk'
 report['test']=r
 if mode=='replay':sys.exit()
 for target in ['native64','wasm32']:
@@ -73,8 +78,13 @@ elif mode=='check':
         integrate(tree,work,report)
         report['mutations']=mutations.result()
     prior(report)
-    passed=verify_trace(report)
-    report["rung3"]=passed
+    traced=verify_trace(report)
+    import gate
+    same_failures=gate.gate(P(env['RUST_TREE']),work,report)
+    passed=traced and same_failures
+    report['trace_ok']=traced
+    # Rung 3 needs every suite to pass outright; the gate only proves K adds no failure.
+    report["rung3"]=passed and all(r['exit']==0 for r in report['integrated'].values())
     report['commands'].append('python3 -B oracle/sweep.py')
 destination=P('evidence.json') if mode=='check' else work/'standalone.json'
 destination.write_text(json.dumps(report,indent=2)+'\n')

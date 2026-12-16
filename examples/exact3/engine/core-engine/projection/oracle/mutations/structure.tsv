@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+structure.lsrk	15	1	!=	==	refused	24	if old[old.len-1-last]!=new[new.len-1-last]: break
+structure.lsrk	24	1	!=	==	refused	10	if slots.len%3!=0 or parts.len<slots.len or held.len<slots.len: return 18446744073709551615
+structure.lsrk	24	1	slots.len%3!=0 or parts.len<slots.len or held.len<slots.len	true	refused	10	if slots.len%3!=0 or parts.len<slots.len or held.len<slots.len: return 18446744073709551615
+structure.lsrk	24	1	slots.len%3!=0 or parts.len<slots.len or held.len<slots.len	false	refused	11	if slots.len%3!=0 or parts.len<slots.len or held.len<slots.len: return 18446744073709551615
+structure.lsrk	33	1	>	>=	refused	13	if tag>1 or b<a or b-a>4294967295-offset: return 18446744073709551615
+structure.lsrk	36	1	j>0	false	refused	14	while j>0:
+structure.lsrk	37	1	held[j-3]<a or (held[j-3]==a and held[j-2]<=b)	true	refused	4	if held[j-3]<a or (held[j-3]==a and held[j-2]<=b): break
+structure.lsrk	47	1	and	or	refused	19	if tag==1 and p>0 and parts[p-3]==1 and parts[p-1]==a:
+structure.lsrk	65	1	index[4*m]<=i	false	refused	8	if index[4*m]<=i:
+structure.lsrk	71	1	>=	>	refused	21	if i>=index[j+1]: return 0
+structure.lsrk	73	1	>	>=	refused	10	if index[j+3]>4294967295-delta or index[j+2]==4294967295: return 0
+structure.lsrk	85	1	!=	==	refused	10	if a.position!=b.position: return a.position<b.position
+structure.lsrk	94	1	fresh.len%4!=0 or index.len%4!=0	true	refused	3	if fresh.len%4!=0 or index.len%4!=0: return 2
+structure.lsrk	94	1	fresh.len%4!=0 or index.len%4!=0	false	refused	8	if fresh.len%4!=0 or index.len%4!=0: return 2
+structure.lsrk	95	1	<	<=	refused	8	if order.len<updates.len or order.len-updates.len<count: return 1
+structure.lsrk	102	1	loc!=0	true	refused	14	if loc!=0:
+structure.lsrk	104	1	run>=starts.len	true	refused	7	if run>=starts.len: return 2
+structure.lsrk	104	1	run>=starts.len	false	refused	14	if run>=starts.len: return 2
+structure.lsrk	118	1	run>=starts.len or b<a or b>count	true	refused	13	if run>=starts.len or b<a or b>count: return 2
+structure.lsrk	123	1	or	and	refused	8	if item.major>position or (item.major==position and item.minor>=minor): break
+structure.lsrk	127	1	b-a>count-(written-next)	true	refused	26	if b-a>count-(written-next): return 2
+structure.lsrk	150	1	j>0	true	refused	9	if j>0:
+structure.lsrk	151	1	false	true	refused	13	if spans[j-1]>start: return false
+structure.lsrk	151	1	spans[j-1]>start	false	refused	10	if spans[j-1]>start: return false
+structure.lsrk	159	1	spans[mid*3]<=p	true	refused	9	if spans[mid*3]<=p:
+structure.lsrk	163	1	<	<=	refused	7	if lo>0 and p<spans[lo*3-1]: return false
+structure.lsrk	163	1	lo>0 and p<spans[lo*3-1]	true	refused	6	if lo>0 and p<spans[lo*3-1]: return false
+structure.lsrk	173	1	or	and	refused	6	if regions.len/4<count or visits.len/4<count: return 18446744073709551615
+structure.lsrk	183	1	>	>=	refused	9	if a<old or b<a or b>size or a-old>4294967295-pos: return 18446744073709551615
+structure.lsrk	183	1	<	<=	refused	8	if a<old or b<a or b>size or a-old>4294967295-pos: return 18446744073709551615
+structure.lsrk	186	1	width>4294967295-pos	false	refused	6	if width>4294967295-pos: return 18446744073709551615
+structure.lsrk	194	1	i+1<count	true	refused	7	if i+1<count: limit=runs[i*3+3]
+structure.lsrk	195	1	<	<=	refused	12	if limit<old or limit-old>4294967295-pos: return 18446744073709551615
+structure.lsrk	222	1	a>=b	true	refused	5	if a>=b: return false
+structure.lsrk	222	1	a>=b	false	refused	9	if a>=b: return false
+structure.lsrk	222	1	>=	>	refused	14	if a>=b: return false
+structure.lsrk	231	1	p<i*4 and b>ranges[p+4]	false	refused	10	if p<i*4 and b>ranges[p+4]: return false
+structure.lsrk	251	1	seen	false	refused	5	if seen: continue
+structure.lsrk	266	1	base_validate(back)!=as_u64(back.len)	true	refused	6	if base_validate(back)!=as_u64(back.len): return false
+structure.lsrk	271	1	==	!=	refused	4	return (visit>>63)==0

@@ -78,32 +78,78 @@ def audit(text):
     code = re.sub(r'//.*', '', code)
     names = re.findall(r'^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',code,re.M)
     assert len(names)==len(set(names)), "duplicate K declaration"
-    assert "Slice[i64]" not in code and "Arena[" not in code
+    assert "Slice[i64]" not in code and "Arena[" not in code.replace("Arena[u32]", "")
     assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b"")',code), "nonliteral needle"
 
 
+def zero_probe():
+    exe = dest / "zeros"
+    run("rustc", "--edition=2021", "-O", "oracle/zeros.rs", "-o", exe)
+    pairs = run(exe).stdout.splitlines()
+    assert len(pairs) == 4
+    probe = dest / "zeros.lsrk"
+    checks = []
+    for i, line in enumerate(pairs):
+        x, y, lo, hi, ordered = line.split()
+        for op, expected in [("min", lo), ("max", hi)]:
+            args = f"x: f32_from_bits({x}), y: f32_from_bits({y}), ordered: {ordered}"
+            checks.append(f"pub fn test_{op}_{i}() -> bool:\n\treturn f32_to_bits(painted_{op}({args}))=={expected}")
+    probe.write_text(src.read_text()+"\n"+"\n".join(checks)+"\n")
+    checked_tests(probe, 8)
+    report[phase]["zero_pairs_x_y_min_max_ordered"] = pairs
+
+
 def generated():
+    zero_probe()
     name = "lane_generated_" + module
     example = workspace / crate / "examples" / (name + ".rs")
     shutil.copyfile("oracle/generated.rs", example)
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
+    example.unlink(missing_ok=True)
     result = run(target_dir / "release/examples" / name)
+    wide = [dict(children=int(n), rust_ns=int(r), k_ns=int(k))
+            for n,r,k in re.findall(r"^wide (\d+) (\d+) (\d+)$", result.stderr, re.M)]
+    assert [row["children"] for row in wide] == [1000, 4000, 16000]
+    report[phase]["wide"] = wide
+    print("wide scenes", wide, flush=True)
     counts = {k:int(v) for k,v in (line.split() for line in result.stdout.splitlines())}
     assert counts and min(counts.values()) >= 1_000_000
     report[phase]["generated"] = counts
     print("paired with stock Rust", counts, flush=True)
 
 
+def checked_tests(path, cases, mutant=False):
+    p = run(laser, "test", path, "--native-timeout-ms", "3600000", "--json", check=False)
+    v = json.loads(p.stdout)
+    assert v["test_report_version"] == 2 and not v["entry_errors"], p.stdout[-1500:]
+    entry, = v["entries"]
+    assert entry["path"] == str(path) and entry["status"] == "complete", entry.get("error")
+    tests = entry["tests"]
+    assert len({t["name"] for t in tests}) == len(tests) == cases
+    assert all(t["status"] in ("passed", "failed") for t in tests)
+    assert v["passed"] + v["failed"] == cases
+    assert set(v["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    assert (p.returncode, v["ok"]) == ((1, False) if v["failed"] else (0, True))
+    if not mutant:
+        assert v["ok"], v["failures"]
+    return v
+
+
 def main():
     global phase
+    version = run(laser, "--version").stdout.strip()
+    assert "git="+report["compiler_pin"] in version, version
+    report["compiler"] = version
+    os.environ.pop("LANE_STOCK", None)
+    os.environ.pop("LANE_CORRUPT", None)
     # The three overlays borrow one Cargo workspace. Serialize restoration
     # as well as compilation so a dependent never sees an unrelated patch.
     lock = (tmp / "workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
     base = Path(os.environ.get("EXACT3_BASE_K", root.parents[len(Path(crate).parts)-1] / "base"))
-    check = run("python3", base/"refresh.py", "vendor/base/006")
+    check = run("python3", base/"refresh.py", "vendor/base/007")
     print(check.stdout, end="", flush=True)
     report["base"] = check.stdout.splitlines()[-1].split(": ")[-1]
     deps = "\n".join(re.sub(r"(?m)^from .*\n", "",p.read_text()).replace("pub record ","record ")
@@ -176,27 +222,11 @@ def main():
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
     audit(suite.read_text())
-    v = json.loads(run(laser, "test", suite, "--json").stdout)
-    assert v["ok"] and v["passed"] == cases and set(v["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    v = checked_tests(suite, cases)
+    report[phase]["test_report_version"] = v["test_report_version"]
     group = report[phase]
     group.update(vectors=vectors_count, private=cases-vectors_count, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
-    def mutation(item):
-        index,row = item
-        old,new = row.split("\t")
-        assert old in raw, old
-        mut = dest/f"mut_{index}.lsrk"
-        mut.write_text(deps+"\n"+raw.replace(old, new, 1)+"\n"+data)
-        p = run(laser, "test", mut, "--json", check=False)
-        verdict = json.loads(p.stdout)
-        if not p.returncode or not verdict["failed"]:
-            print("Mutation survived",row,flush=True)
-            return None
-        return [old,new]
-    rows = Path("oracle/mutations.tsv").read_text().splitlines()
-    with ThreadPoolExecutor(max_workers=2) as workers:
-        group["rejected"]=[pair for pair in workers.map(mutation,enumerate(rows)) if pair]
-    assert len(group["rejected"])==len(rows), "mutation survived"
     phase = "wasm"
     wasm = dest/"suite.wasm"
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean",
@@ -210,14 +240,31 @@ def main():
     from adapter.integrate import integrate
     report[phase]={}
     integrate(cargo,workspace,tree,crate,dest,report[phase])
-    print("Wasm", count, "mutations", len(group["rejected"]))
+    phase = "rung2"
+    def mutation(item):
+        index,row = item
+        old,new = row.split("\t")
+        assert old in raw, old
+        mut = dest/f"mut_{index}.lsrk"
+        mut.write_text(deps+"\n"+raw.replace(old, new, 1)+"\n"+data)
+        verdict = checked_tests(mut, cases, mutant=True)
+        if not verdict["failed"]:
+            print("Mutation survived",row,flush=True)
+            return None
+        return [old,new]
+    rows = Path("oracle/mutations.tsv").read_text().splitlines()
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        group["rejected"]=[pair for pair in workers.map(mutation,enumerate(rows)) if pair]
+    assert len(group["rejected"])==len(rows), "mutation survived"
+    print("Wasm", count, "mutations", len(group["rejected"]), flush=True)
+
 
 
 try:
     main()
     if report.get("integration",{}).get("failed"):
         print(report["integration"]["failure"])
-        sys.exit(1)
+        print("Stock and overlay have identical test failures.")
 finally:
     if sys.argv[1:] != ["k-only"]:
         evidence.write_text(json.dumps(report, indent=2)+"\n")

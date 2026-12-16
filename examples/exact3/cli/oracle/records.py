@@ -7,11 +7,11 @@ import subprocess
 import tempfile
 
 
-def probe(root, work):
+def probe(root, work, module="shared.lsrk"):
     work.mkdir(exist_ok=True,parents=True)
-    shutil.copy(root / 'shared.lsrk', work / 'shared.lsrk')
+    shutil.copy(root / module, work / module)
     records = {}
-    for line in (work / 'shared.lsrk').read_text().splitlines():
+    for line in (work / module).read_text().splitlines():
         if line.startswith('pub record '):
             name = line.split()[2].rstrip(':')
             records[name] = []
@@ -19,7 +19,7 @@ def probe(root, work):
             field, kind = line.strip().split(': ')
             records[name].append((field, kind))
     assert records
-    imports = 'from "shared.lsrk" import ' + ', '.join(records)
+    imports = f'from "{module}" import ' + ', '.join(records)
     defs = [imports]
     calls = []
     functions = []
@@ -50,7 +50,11 @@ def probe(root, work):
                       f'\tvar a: Arena[{rec}]=arena_new(1024)',
                       f'\tif not {store}(edit a:,r:): return false','\tif a.len!=1: return false',
                       f'\tif not {edit}(edit r:): return false',
-                      f'\treturn {read}(a.at(0)) and {changed}'])
+                      f'\tvar src: FixedArray[{rec},1]=fixed_new()',
+                      f'\tvar dst: FixedArray[{rec},1]=fixed_new()',
+                      '\tsrc[0]=a.at(0)',
+                      f'\tif not xcli_copy_{i}(src: src.as_slice(), edit dst: dst.as_mut_slice()): return false',
+                      f'\treturn {read}(dst[0]) and {changed}'])
     (work / 'provider.lsrk').write_text('\n'.join(defs)+'\n')
     use = 'from "provider.lsrk" import ' + ', '.join(functions)
     (work / 'client.lsrk').write_text('\n'.join([imports,use]+calls)+'\n')
@@ -63,6 +67,9 @@ def probe(root, work):
         assert output['ok']
         return output
     test = check('test','client.lsrk')
+    assert test['test_report_version']==2 and not test['entry_errors']
+    assert [(e['path'],e['status']) for e in test['entries']]==[('client.lsrk','complete')]
+    assert len(test['entries'][0]['tests'])==test['passed']+test['failed']
     assert test['passed'] == len(records) and not test['fuel_exhausted']
     return dict(records=list(records), fields=sum(map(len, records.values())),
                 tests=test['passed'], arms=test['arms'])

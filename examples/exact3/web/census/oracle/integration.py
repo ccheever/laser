@@ -90,9 +90,11 @@ def record(label, package, log, code, traces, stage, clean):
     entry['exits'][label] = code
     sections = re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',log)
     failures = []
+    completed=0
     for part in sections:
         summaries = re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
         if summaries:
+            completed+=1
             values = list(map(int,summaries[-1]))
             for name,value in zip(['passed','failed','ignored'],values):
                 entry[name] += value
@@ -100,6 +102,8 @@ def record(label, package, log, code, traces, stage, clean):
             assert target not in entry['targets'], target
             entry['targets'][target] = values
             if values[1]: failures.append(part)
+    if not completed or code!=(101 if failures else 0):
+        entry.setdefault('incomplete',[]).append(label)
     counts = collections.Counter(entry['observed'])
     counts.update(row.split('\t')[-1] for row in traces.split('\n') if '\tweb_' in row)
     entry['observed'] = dict(sorted(counts.items()))
@@ -142,9 +146,11 @@ def finish(stage):
                     ('admit','claims','finish','handler_count','record','plan','repeated','static','surface')}
         if name == 'exact-static-web':
             required.update('web_census_'+suffix for suffix in
-                            ('site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
+                            ('issue','apply','change','site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
         suite['missing_bindings'] = sorted(required-set(suite['observed']))
-        if (suite['missing_bindings'] or any(suite['exits'].values()) or suite['failed'] or not suite['passed']
+        comparison=suite['stock_comparison']
+        if (suite['missing_bindings'] or suite.get('incomplete') or not suite['passed']
+                or comparison['unmatched'] or len(comparison['mixed'])!=suite['failed']
                 or not suite['observed'].get('web_census_finish')):
             failed.append(name)
     failed.extend(case for case,row in stage.get('opt_in',{}).items() if 'failure_output' in row)
@@ -157,15 +163,11 @@ def finish(stage):
 
 
 def integrate(work, rust, stage, run, clean):
-    live_count = int((work/'actual.live').read_text())
-    assert live_count >= 1_000_000
-    stage['native_live_comparisons'] = dict.fromkeys(['delta','entries','events'],live_count)
     from repro import check
     stage['missing_inputs'] = check(work)
     tree = work/'reference'
-    if tree.exists():
-        shutil.rmtree(tree)
-    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
+    from scratch import refresh
+    refresh(rust,tree)
     (tree/'target').mkdir(exist_ok=True)
     trace = overlay(work,tree,rust,run)
     for label,package,extra in suites(tree,run):
@@ -175,6 +177,12 @@ def integrate(work, rust, stage, run, clean):
         print(stage['commands'][-1],flush=True)
         log,code = execute(work,tree,label,cmd)
         record(label,package,log,code,trace.read_text(),stage,clean)
+        if extra:
+            wanted=set('Running tests/'+extra[i+1]+'.rs' for i,v in enumerate(extra) if v=='--test')
+            if '--lib' in extra: wanted.add('Running unittests src/lib.rs')
+            missing=wanted-stage[package]['targets'].keys()
+            if missing: stage[package].setdefault('incomplete',[]).extend(sorted(missing))
+        (work/'integration-progress.json').write_text(json.dumps(stage,indent=2)+'\n')
         if label == 'assigned' and stage[package]['passed']:
             from assigned import cases
             stage['assigned'] = cases(log,trace.read_text())
@@ -194,4 +202,6 @@ def integrate(work, rust, stage, run, clean):
         # Preserve the package results even when the separate probe fails.
         for package in ['exact-static-web','exact-web-routes-check']:
             stage[package]['bindings_seen'] = len(stage[package]['observed'])
+    from stock import compare as compare_stock
+    compare_stock(work,stage,clean)
     finish(stage)

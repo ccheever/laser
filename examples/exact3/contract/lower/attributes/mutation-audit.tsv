@@ -7,14 +7,14 @@ shared.lsrk	11	1	a[p]==5	false	refused	2	if a[p]==5: return -n
 shared.lsrk	15	1	and	or	refused	2	return k>=4 and k<=6
 shared.lsrk	15	1	>=	>	refused	2	return k>=4 and k<=6
 shared.lsrk	15	1	<=	<	refused	1	return k>=4 and k<=6
-tables.lsrk	15	1	"cl_same(a:name,b:b""tfoot"")"	false	refused	1	"if cl_same(a:name,b:b""tfoot""): return 4"
-tables.lsrk	45	1	>	>=	refused	1	"if p==8 and (t<9 or t>11): return cl_attributes_diag(p:CL_NONE,fmt:b""lower-dl-content\x00a `dl` holds groups of `dt` then `dd`, or a `view`, `column` or `row` around each group, not `\x01`"",a:tag,b:b"""",c:b"""",edit dst:)"
-tables.lsrk	51	1	t!=6	false	refused	1	"if t!=6: return cl_attributes_error(p:,msg:b""lower-attr-tag\x00`scope` belongs to `th`"",edit dst:)"
-tables.lsrk	52	1	>=	>	refused	1	"if (k==1 and not cl_tags_is(a:,p:,word:b""col"") and not cl_tags_is(a:,p:,word:b""row"")) or (k>=2 and k<=4):"
-tables.lsrk	79	1	cl_tables_is_div(name)	true	refused	1	if cl_tables_is_div(name): divided=true
-tables.lsrk	87	1	and	or	refused	1	"if children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd""):"
-tables.lsrk	87	1	"children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd"")"	true	refused	1	"if children[0]==1 and cl_tags_named(a:children,p:0,name:b""dd""):"
-tables.lsrk	151	1	<	<=	refused	1	if index<skip: continue
+tables.lsrk	12	1	"cl_same(a:name,b:b""caption"")"	true	refused	1	"if cl_same(a:name,b:b""caption""): return 257"
+tables.lsrk	38	1	<	<=	refused	1	"if t==5 and p!=0 and (p<2 or p>4): return cl_attributes_diag(p:CL_NONE,fmt:,a:tag,b:b""a `table`, `thead`, `tbody` or `tfoot`"",c:b"""",edit dst:)"
+tables.lsrk	45	1	p==8 and (t<9 or t>11)	true	refused	1	"if p==8 and (t<9 or t>11): return cl_attributes_diag(p:CL_NONE,fmt:b""lower-dl-content\x00a `dl` holds groups of `dt` then `dd`, or a `view`, `column` or `row` around each group, not `\x01`"",a:tag,b:b"""",c:b"""",edit dst:)"
+tables.lsrk	66	1	col	false	refused	1	"if col: return cl_attributes_diag(p:,fmt:,a:name,b:b""columns from 1 to 1000"",c:b"""",edit dst:)"
+tables.lsrk	83	1	and	or	refused	1	if split and divided and bare!=CL_NONE:
+tables.lsrk	102	1	check!=0	false	refused	1	if check!=0: return check
+tables.lsrk	102	1	check!=0	true	refused	1	if check!=0: return check
+tables.lsrk	149	1	<	<=	refused	0	for index in 0..<count:
 scroll_bounds.lsrk	25	1	p!=CL_NONE	false	refused	1	if p!=CL_NONE: return cl_attributes_stack_word(a:,p:,direction:,fold:true)
 scroll_bounds.lsrk	26	1	false	true	refused	1	"if direction: return cl_attributes_stack_word(a:fixed,p:cl_tags_get(a:fixed,name:b""flex_direction"",last:false),direction:,fold:false)"
 scroll_bounds.lsrk	31	1	not	(removed)	refused	1	if not cl_text(tag) or not cl_tags_valid(fixed) or not cl_tags_valid(a): return false
@@ -23,35 +23,35 @@ scroll_bounds.lsrk	98	1	not bounded or (flex&4)==0	false	refused	1	if not bounde
 scroll_bounds.lsrk	133	1	not	(removed)	refused	1	if not cl_tags_valid(a): return CL_TAGS_BAD
 scroll_bounds.lsrk	137	1	"cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden"")"	false	refused	1	"if cl_tags_named(a:,p:,name:b""overflow-y"") and cl_attributes_word(a:,p:,word:b""hidden""): return 0"
 scroll_bounds.lsrk	141	1	or	and	refused	1	if (flex&3)!=0 or cl_attributes_insets(a:,inline:false): return 0
-attrs.lsrk	24	1	p<a.len	false	refused	0	while p<a.len:
-attrs.lsrk	34	1	"cl_same(a:name,b:b""decorations"")"	false	refused	0	"if cl_same(a:name,b:b""decorations""): return 1"
-attrs.lsrk	62	1	!=	==	refused	1	if (seen&96)!=0: return seen==96
-attrs.lsrk	63	1	false	true	refused	1	if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
-attrs.lsrk	79	1	and	or	refused	0	"let special=(message and cl_same(a:tag,b:b""canvas"")) or (load and image)"
-attrs.lsrk	91	1	"not svg and not module and cl_same(a:name,b:b""mask"")"	false	refused	0	"if not svg and not module and cl_same(a:name,b:b""mask""):"
-attrs.lsrk	110	1	and	or	refused	0	"if not input and cl_same(a:name,b:b""selectionchange""):"
-attrs.lsrk	112	1	not	(removed)	refused	0	"if not area and cl_same(a:name,b:b""markup""):"
-handlers.lsrk	17	1	and	or	refused	1	"let selection=cl_same(a:event,b:b""selectionchange"") and not cl_tags_paragraph(tag)"
-handlers.lsrk	35	1	pan or release or transform	false	refused	1	if pan or release or transform:
-handlers.lsrk	65	1	completed>=count	true	refused	4	if completed>=count: return CL_NONE
-handlers.lsrk	74	1	ordinal==CL_NONE	true	refused	1	if ordinal==CL_NONE:
-handlers.lsrk	78	1	!=	==	refused	1	if ordinal!=row[0] or ordinal>=count or row[1]!=CL_NONE: return CL_NONE-1
-handlers.lsrk	84	1	==	!=	refused	1	if next==CL_NONE: row[1]=action
-handlers.lsrk	92	1	not cl_text(last)	false	refused	1	if not cl_text(last): return CL_NONE
-handlers.lsrk	104	1	r==0x100000000	false	refused	1	if r==0x100000000: return 0
-routes.lsrk	42	1	not cl_attributes_route_field(name)	false	refused	1	else if not cl_attributes_route_field(name):
-routes.lsrk	50	1	and	or	refused	1	if paint==1 and render<2:
-routes.lsrk	90	1	false	true	refused	1	if not cl_tags_valid(a): return false
-routes.lsrk	95	1	"not cl_routes_is_route(place:,a:) or cl_attributes_has(a:,name:b""background-color"")"	true	refused	1	"if not cl_routes_is_route(place:,a:) or cl_attributes_has(a:,name:b""background-color""): return false"
-routes.lsrk	110	1	and	or	refused	1	if not string and not id_string: ops=1
-routes.lsrk	137	1	targets[old]==targets[at] and codes[old]==codes[at]	false	refused	1	if targets[old]==targets[at] and codes[old]==codes[at]: dup=true
-routes.lsrk	137	1	targets[old]==targets[at] and codes[old]==codes[at]	true	refused	1	if targets[old]==targets[at] and codes[old]==codes[at]: dup=true
-routes.lsrk	154	1	or	and	refused	1	"var active=selected[0]!=CL_NONE or cl_attributes_has(a:header,name:b""shell"")"
-match_view.lsrk	13	1	"cl_same(a:name,b:b""text-align"")"	false	refused	1	"if cl_same(a:name,b:b""text-align""): return 512"
-match_view.lsrk	25	1	or	and	refused	1	"if cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress""): return 2047"
-match_view.lsrk	93	1	arms==1	false	refused	1	if arms==1: n=1
-match_view.lsrk	104	1	i==0	true	refused	1	if i==0: rows[p+4]=order
-match_view.lsrk	115	1	ends[i]<=i or ends[i]>reads.len	false	refused	1	if ends[i]<=i or ends[i]>reads.len: return CL_NONE
-match_view.lsrk	136	1	==	!=	refused	1	"if literals==0: return cl_put(edit dst:,pos:0,part:b""F"")"
-match_view.lsrk	159	1	idle	false	refused	1	"if idle: return cl_put(edit dst:,pos:0,part:b""M!?R!:S~-T5e-Ff!3cFd1aFb"")"
-match_view.lsrk	170	1	source==4	false	refused	1	"if source==4: return cl_put(edit dst:,pos:0,part:b""si"")"
+attrs.lsrk	46	1	"cl_same(a:name,b:b""keep-mounted"")"	true	refused	5	"if cl_same(a:name,b:b""keep-mounted""): return 4"
+attrs.lsrk	72	1	==	!=	refused	5	if (seen&1)==0 or ((seen&16)!=0 and (seen&2)==0): return false
+attrs.lsrk	104	1	or	and	refused	4	"let field=meta or status or cl_same(a:name,b:b""robots"") or cl_same(a:name,b:b""edited"") or (head and cl_same(a:name,b:b""title""))"
+attrs.lsrk	156	1	==	!=	refused	5	if part==CL_NONE: return false
+attrs.lsrk	247	1	"cl_same(a:word,b:b""auto"")"	true	refused	5	"if cl_same(a:word,b:b""auto""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_auto""))"
+attrs.lsrk	249	1	"cl_same(a:word,b:b""new"")"	true	refused	8	"if cl_same(a:word,b:b""new""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_new""))"
+attrs.lsrk	329	1	or	and	refused	4	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
+attrs.lsrk	379	1	rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1	false	refused	4	if rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1: return CL_NONE
+handlers.lsrk	14	1	or	and	refused	3	if not cl_text(tag) or not cl_text(name) or not cl_tags_valid(a): return CL_TAGS_BAD
+handlers.lsrk	28	1	and	or	refused	3	"if (input or selection) and not cl_same(a:control,b:b""field"") and not cl_same(a:control,b:b""markdown""):"
+handlers.lsrk	66	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
+handlers.lsrk	139	1	==	!=	refused	4	if hit.inference==2:
+handlers.lsrk	155	1	not	(removed)	refused	4	if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+handlers.lsrk	201	1	slot==CL_NONE or table[slot]!=0	false	refused	4	if slot==CL_NONE or table[slot]!=0: return CL_TAGS_BAD
+handlers.lsrk	226	1	params.len%2!=0	true	refused	3	if params.len%2!=0: return CL_TAGS_BAD
+handlers.lsrk	233	1	arity==1	false	refused	4	if arity==1: return 1
+routes.lsrk	105	1	or	and	refused	3	if place!=5 or not known or not cl_text(name) or not cl_tags_valid(a): return false
+routes.lsrk	106	1	true	false	refused	2	"return cl_attributes_word(a:,p:cl_tags_get(a:,name:b""id"",last:true),word:name)"
+routes.lsrk	190	1	or	and	refused	2	if not equal or not cl_text(a) or not cl_text(b): return 0
+routes.lsrk	412	1	==	!=	refused	2	if n==CL_NONE: return CL_TAGS_BAD
+routes.lsrk	473	1	>	>=	refused	2	if ledger.len==0 or ledger[0]>(ledger.len-1)/3 or result.len<4 or form>2 or not cl_text(ident): return CL_NONE
+routes.lsrk	480	1	not	(removed)	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
+routes.lsrk	480	1	or	and	refused	2	if not cl_tags_valid(available) or not cl_tags_valid(requested) or not cl_tags_valid(slots) or not cl_tags_valid(defaults) or not cl_tags_valid(fields): return CL_NONE
+routes.lsrk	526	1	carrier!=CL_NONE	false	refused	2	if carrier!=CL_NONE: return CL_NONE
+match_view.lsrk	35	1	"cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress"")"	true	refused	2	"if cl_same(a:tag,b:b""input"") or cl_same(a:tag,b:b""textarea"") or cl_same(a:tag,b:b""select"") or cl_same(a:tag,b:b""progress""): return 2047"
+match_view.lsrk	164	1	ok	true	refused	1	if ok:
+match_view.lsrk	194	1	>	>=	refused	1	if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
+match_view.lsrk	199	1	==	!=	refused	2	if outcome==0:
+match_view.lsrk	279	1	not ct_ty_create(edit types:types.as_mut_slice(),generation:1)	true	refused	1	if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_NONE
+match_view.lsrk	305	1	not	(removed)	refused	1	if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op:,pairs:pair.as_slice().take(size)): return CL_NONE
+match_view.lsrk	322	1	op==77	false	refused	1	if op==77: return plan_asm_pending_mutation(state:,edit dst:,value:operand)
+match_view.lsrk	337	1	not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:)	false	refused	2	if not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:): return CL_NONE

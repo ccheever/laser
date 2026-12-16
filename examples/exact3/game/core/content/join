@@ -1,3 +1,6 @@
+ordinary.lsrk
+registered.lsrk
+roots.lsrk
 content.lsrk
 display.lsrk
 command_value.lsrk
@@ -6,3 +9,4 @@ look_rows.lsrk
 look_read.lsrk
 session.lsrk
 refusals.lsrk
+fragment.lsrk

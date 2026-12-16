@@ -31,7 +31,9 @@ def main(files):
             shutil.copy(p,d)
         from stage import stage
         stage(d)
+        from fingerprint import digest
         (d/'private.txt').write_text(tests())
+        (d/'inputs.sha256').write_text(digest(d,tests())+'\n')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$VP_ROOT/oracle/audit.py" trial'
         args=['kmutate',src/f,'--root',src,'--run',cmd,'--out',d/'faults.tsv']
         env=dict(os.environ,VP_ROOT=str(Path.cwd()),VP_AUDIT=str(d),TMPDIR=str(d))
@@ -48,4 +50,4 @@ def main(files):
 
 if __name__=='__main__':
     if sys.argv[1:]==['trial']: trial()
-    else: sys.exit(main(sys.argv[1:] or Path('order').read_text().splitlines()))
+    else: sys.exit(main(sys.argv[1:] or Path('round2.order').read_text().splitlines()))

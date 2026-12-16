@@ -12,7 +12,12 @@ Use [join](join) for the exact order. Read the vendored sources once, then types
 
 ## Shared record build
 
-The [join](join) manifest fixes the input order for [the build](oracle/check.py).
+The [join](join) manifest fixes the input order. Both `./check.sh build`
+and the [full check](oracle/check.py) use [one assembler](oracle/library.py).
+The build command runs only the two release builds with Lean. It requires
+a native64 archive containing the complete module graph and a wasm32
+module from the same sources. The full check also generates Rust bindings
+and runs the tests.
 [The splitter](oracle/schemas.py) publishes the 188 frozen records from
 types.lsrk as schema.lsrk. The 58 sums stay in the entry module.
 Motion imports the 34 referenced records including nested types. Each
@@ -27,6 +32,15 @@ controls use the original declarations and reached implementations inline.
 Sibling storage tests also run in the linked replay.
 
 The root check validates [GROUPS.tsv](GROUPS.tsv), runs each landed group’s check in its own directory in table order, then checks the full library and dependent. Every group has a [separate ledger](README.md#group-ledgers). The shared check verifies the Rust path inventory against the reference tree, the group allocation, source sizes, K inputs and test ownership. The root ledger has no file rows. Group requests and decisions are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
+
+### Standalone consumers
+
+The contract parsers are independent imports. Keep the [published
+files](EXPORTS.md) out of the main join so each graph has one copy of
+the parser. Run `python3 -B oracle/publish_parser.py --write` to
+republish the reachable K declarations after a source change. Check any
+change to a published name or layout before committing. A different
+layout requires a new name.
 
 ## State and lifetime
 
@@ -45,7 +59,7 @@ The root check validates [GROUPS.tsv](GROUPS.tsv), runs each landed group’s ch
 
 [GROUPS.tsv](GROUPS.tsv) fixes ownership of every Rust path for the launcher. The groups are listed in build order. All were completed by the lead before publication. Each group now owns its K implementations and its coverage, check and evidence files in its named directory. The lead maintains shared types, the wasm runtime, the common oracle and adapter, this plan and the combined build. The original source order is preserved across the directories.
 
-The dependency column names earlier groups that supply operations or integration targets. The foundation uses vendored num, color and base 006. Engine dispatch to later methods is bound at final integration. Each test stays with its original source assignment, including cases that exercise later operations. Paths here are relative to motion/. Each group has one writer.
+The dependency column names earlier groups that supply operations or integration targets. The foundation uses vendored num, color and base 007. Engine dispatch to later methods is bound at final integration. Each test stays with its original source assignment, including cases that exercise later operations. Paths here are relative to motion/. Each group has one writer.
 
 | Group | Needs | Rust lines | Rust sources and test inputs | Interface |
 |---|---|---:|---|---|

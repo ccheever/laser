@@ -18,3 +18,13 @@ shared/clock_source.lsrk	29	1	0	The assigned serial and the last serial are equa
 shared/clock_source.lsrk	37	0	1	The subsequent write of request.serial to row one precedes the call. ce_state_read_complete never reads row zero.
 shared/clock_source.lsrk	45	status==0	true	The result loan starts with the previous reading and ce_state_read_complete writes it only on success. A failure copies the previous reading back unchanged.
 shared/views.lsrk	110	<	<=	The branch is reached only for distinct optional-presence values. Strict and non-strict comparison give the same order there.
+shared/scope_cache.lsrk	34	false	true	Parts 4 through 8 select the tail branch of ce_snapshot_scope_resource. It reads only part and tail. No ordinary resource flag is consulted.
+shared/scope_cache.lsrk	40	tag==5	true	When pos is nonzero the group selector returns part plus one. For tags 6 through 9 the following assignments always overwrite this first value before it can escape.
+shared/build_store.lsrk	49	>=	>	At equality the fallback runs the empty half-open range size..<size and returns true without touching the arena.
+shared/build_store.lsrk	49	bytes.len>=size	false	The counted range starts at bytes.len and stops before size. If bytes.len is at least size it executes zero times, giving the same success as the fast path.
+shared/shown.lsrk	50	held.len<words.len	true	When storage already has enough words the half-open growth range held.len..<words.len executes zero times. Both versions then replace the occupied prefix.
+shared/shown.lsrk	59	>	>=	At equality the retained interval already has length two. Assigning two leaves the same count.
+shared/commands.lsrk	64	n==0	false	With no acknowledged rows, subtracting zero preserves the resolved count and the loop writes every row back at its own index. Both paths return the empty span.
+shared/canvas_store.lsrk	66	roots.len<count	true	The reserve loop runs from roots.len up to but excluding count. If enough rows exist its range is empty. The same prefix is then copied.
+shared/canvas_store.lsrk	66	<	<=	At equality the reserve range starts at count and stops before count. Both paths reuse exactly the occupied rows.
+shared/loans.lsrk	67	<	<=	At the byte comparison both words still have data. The loop already consumed their equal prefix, so the two bytes are distinct.

@@ -9,29 +9,118 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
-Please add theme/rows.rs (1,211 lines) to the inventory of consumers of
-the retained ClDesignScan generation. This group uses the landed
-cl_theme_scan_words and cl_theme_leaves directly. The reuse decision,
-synthetic survivor compaction and CSS tuples in design do not yet
-produce a bound ClLowerCx. We need the following loans under one
-ClLowerCapture generation, with IDs valid until the last preview.
+After aa4e82d684 the published Design and Folding records both have
+runtime consumers in the retained query. The checked job and scan
+owners are still available only to K tests. Two entries for this row
+remain open in SEAMS.tsv, the diagnostic and font checks and declared
+icon and font identities. The row stays partial at rung 3.
 
-* Supply ClDesignSaid.attr and ClFonts.attrs as indices into the same
-  Attr and Expr tables used by class expansion, values and styles.
-  Preserve source spans, the declared font and file tables, enclosing
-  font lists and the identity of each scope and shapes pair in ClTyping.
-* On profile, fold and bind, return the bound context, dial entries,
-  synthetic names and parameter mapping for that generation. Provide
-  the matching scope lookup, let push, member and unify operations,
-  font reads, tokens_named and check_style_value on those IDs. Return
-  the diagnostic span and shown error under the same context. A before
-  request must be able to obtain its own binding lazily.
+* **File, Attr and Expr.** Fonts::of lends the complete styles
+  namespace, including each style's span, parameters, reduced-motion
+  list and expression trees. cl_rows_document opens the shared lease,
+  reads field 7 declarations, indexes the authored uses and returns
+  the paired attribute and value IDs from field 3. Rust borrows the
+  original objects by node ID. The projection omits unrelated File
+  fields and private parser occurrence numbers. grouped(Vec<Said>)
+  and the later query receive detached rows. Please pass the producing
+  lease and revision, the authored use ID and the expanded Attr for
+  each ClDesignSaid.attr and ClFonts.attrs element. Preserve these in
+  the capture until its last query. A repeated use needs its own visit.
+* **Ty, Scope and locals.** cl_rows_types interns all Ty forms in
+  postorder for grouping. cl_rows_lexical uses the checked scope walk
+  and ct_scope_resolve to push and resolve let bindings, restore the parent
+  and return misses. Pass the root checked file, frame and member
+  tables, inferred type IDs and shape store for each retained ClTyping.
+  The scan's Typing::pushed takes an opaque Rust closure. Supply its
+  ordered binding edits and their type IDs for each external push.
+  Detached operands have no checked visit for cl_facts_coercion.
+  cl_rows_unify now calls ct_ag_unify from contract/types/algebra
+  on the two detached operands and returns Unknown on a mismatch.
+  The same three unchanged vendor files are in expressions and
+  attributes. The join can deduplicate them by vendor-relative path.
+  Typing a let needs no VM slot. The native stress test resolves
+  the innermost binding at depths up to 65,536.
+* **Checked job and retained scan.** Call cl_rows_lend after a
+  publishing cl_scan_bind, with the live ClCheckedJob, active region,
+  ClScanOwner, scans, capture, generation, ticket and bound context.
+  The helper returns the checked grouped-row handle. The owner must
+  supply its actual row, Left, font and file tables. Keep an independent
+  job and binding for the lazy before request. The public Rust query
+  takes a row slice, a Design and a Folding. It exposes no job, builder,
+  capture, scan ticket or revision. The K-only lifecycle test exercises
+  rebind, scope mismatch, stale ticket and release. It earns no runtime
+  credit for that owner path.
+* **Class filtering.** cl_filter_class suppresses all explicitly
+  named attributes on direct pre-bind reads. The existing partition
+  handles inherited dials for active lowering. Fonts::of must read
+  raw rows. Supply the paired conditional class expansion with side
+  defaults and generated shorthand attributes on the same lease.
+  cl_filter_class by itself handles a single named declaration.
+* **Measures and fonts.** cl_rows_measure and cl_rows_declared
+  project the live measures, folded family names and face tuples for
+  the font_uses callbacks. A stack ID borrows the original declared
+  font. Bind those stores to ClDesignScan.declared with the actual
+  StacksId and file observations (authored and resolved paths, u64
+  length and optional modification time). The family parser and
+  tokens_named still require FontUse and a map of DeclaredFont.
+  Expose their candidate face requests including requested weight
+  and italic mode for cl_font_store_face. The row callback receives
+  only the final result of the bundled check.
+* **Styles and errors.** cl_rows_style uses ClStyleCheck for a single
+  check_style_value root. The row query never asks for the additional
+  Lowerer::check_style gap loop. The design must resolve mode pins and
+  measure alternatives. Supply a callable value check over the returned
+  syntax and task masks, including token_error. The only public Rust
+  provider for that request reruns the root dispatch before its private
+  style_value. cl_rows_messages owns selected ID and message bytes and
+  source coordinates through publication. The last word borrows the
+  original syntax span. Supply the shown_errors substitution against
+  the bound context and its persistent expression ID.
+* **Design and Folding.** cl_rows_preview uses the shared Forma
+  grammar, source book, materializer, checked candidate and refusal
+  tables. It owns the synthetic overlay, numbering and retries.
+  cl_rows_folded attaches the borrowed name and base ranges to the
+  checked design, admits the completed fold and reads the cached
+  dependency table. The two projections are invocation-local.
+  Provide a retained source book ID and the original merged design ID
+  for both snapshots. The query receives a typed Design and a
+  Folding, or a closure returning a Design. It has no application
+  bytes, package home, source IDs, alias table, line bands or prior
+  probe sequence. Those cannot be reconstructed from merged tokens.
+  It borrows the unchanged declarations and materializes additions
+  against the application's name. No package is reparsed.
+* **Checker and binding.** Please expose check_design over the source
+  and selected token and parameter handles plus the vocabulary and
+  return the checked token names, roles, kinds, values by tuple,
+  names and bases in order, fallbacks and dial IDs or full diagnostics.
+  forma_probe_fold accepts explicit replies. It cannot evaluate an
+  override. The published value rows have no dependency list for
+  Left::reaches. Forma's private fallbacks and dials are inaccessible
+  on a detached Rust Folding. The existing external check supplies
+  the admitted value object and the failed attempt's diagnostics.
+  Also expose profile replacements and bind on that same generation,
+  including the synthetic names, ordered parameter tokens, quiet
+  refusal sink and bound LowerCx. Keep the prior context independent
+  and lazy. See the Folding entry in ../NEEDS.md.
 
-The existing records in types.lsrk suffice for handles. No second
-declaration is needed here. Until that producer exists, the scratch
-overlay lends the live Rust payloads and an isolated Quiet sink.
+For the combined runner at aa4e82d684, please stage
+assets/oracle/document.rs as src/asset_document.rs and declare
+`mod asset_document;` in the scratch lib.rs. The group runner
+does this until the parent assets installer includes the module.
+The original parent run failed with E0432 and E0433 in bundled,
+fonts, color_profile, images and sounds.
 
 ## Calling convention
+
+The control node has eight u32 words. Two tag bounds and two attribute
+bounds precede the line, positional start, parent and positional end.
+The positional range indexes shallow expression triples. K requires a
+bare identifier equal to `switch` for the input checkbox shorthand.
+cl_control_roles_needs_styles lets a classless Rows::of borrow just
+its own attributes. Class-bearing calls still project the style table
+once per call because style_hosts has no shared per-view projection.
+The full view path projects that table once and interns spans by their
+syntax equality in first-use order.
 
 All row and span IDs are generation-local u32. Use CL_NONE for absence.
 Text is validated UTF-8 from syntax. All edited buffers are disjoint.
@@ -55,6 +144,58 @@ Discard tentative outputs after any failed call.
   formatted numeric identity. Strings include byte lengths. The result
   is the first matching ordinal. cl_rows_capture resolves the name,
   font context, type and expression ordinals before grouping.
+* cl_rows_folded takes touched names followed by groups containing one
+  owner and its names and bases, then literal spellings. Pass exclusive
+  string ordinals for the ends of names and bases in each group. K admits the table, builds the reverse
+  edges and visits all candidates in the same invocation. Supply two
+  edge words per reference. The other work sizes match cl_rows_select.
+* cl_rows_preview takes the application name, expression bytes,
+  exclusive ends, strict flags and optional rejected checker diagnostics
+  (line, column, ID end, message end). It returns the retry length, or
+  CL_NONE-1 for an invalid base design. CL_NONE rejects a bad projection
+  or a short loan. Each plan row is a synthetic line and two byte ranges
+  into the materialized loan. keep holds original expression ordinals.
+  oracle/adapter/preview.rs gives all scratch bounds.
+* cl_rows_document consumes the shared syntax postorder rows, cells,
+  ranges, range kinds, edges and bytes. Allocate three declaration
+  words per style and two output words per raw attribute. Success
+  returns one plus the attribute count. Names use exclusive byte ends.
+* cl_rows_lexical takes five-word calls and a name stream delimited by
+  one end per call. Reserve seven root words, four scope words and
+  four binding words per push. Each local hit returns a type result
+  slot. CL_NONE requests lookup in the caller's root scope.
+* cl_rows_unify accepts two closed type trees encoded by the
+  contract/types/algebra tape. Split counts u32 words in the first
+  tree. The destination must hold the full input length. A successful
+  call publishes one tree and its word count, including Unknown.
+* cl_rows_types takes tag, first, auxiliary word and exclusive item end
+  per type. Reserve three header words plus four per type, an edge
+  and scratch word per item and one output ID per type.
+* cl_rows_measure takes name, kind and exclusive value end. The first
+  output word is one plus the matching input ordinal or zero for a
+  miss. Distinct CSS IDs follow. cl_rows_declared takes original and
+  folded names and the exclusive face word end. One means absent.
+  Two plus the declaration ordinal selects the borrowed stack.
+* cl_rows_style returns one plus the values action in the high word.
+  Keep the values low word and the two reserved errors unchanged.
+  cl_rows_messages uses three byte offsets per representative. Reserve
+  nine words and one origin per selected pair. Repeated selections
+  copy their ID and message bytes independently.
+
+* cl_rows_class takes concatenated declaration names and triples of
+  name end, span ID and attribute end. Give it three index words per
+  declaration plus three, and four pool bytes per name plus the name
+  bytes. CL_NONE as the source requests current lookup. A span selects
+  the first original declaration. Zero means missing, one plus the
+  attribute count means found, CL_NONE means invalid or short. The File
+  view includes parameterized styles because Fonts::of searches all
+  declarations. It uses no inherited omissions. Supply names indexed
+  by raw handle and explicit names in the same spelling pool. Empty
+  names request the original unfiltered source.
+* cl_rows_theme reads inherited, name, optional role, default, kind,
+  span and tuple end. It returns one inherited byte and one text ID
+  per row. The Quiet sink requests the default with mode CL_NONE.
+  Other modes use the selected tuple or fall back to the default.
 * cl_rows_select takes touched names, reference and owner pairs, then
   literal spellings in one byte slice. Give each string an exclusive
   byte end. Each row has flags, style end and text ordinal end. Reserve
@@ -102,12 +243,17 @@ Discard tentative outputs after any failed call.
 
 ## Aggregate observations for the lead
 
-At 549c1a092f the shared inventory stops at bundled.rs. GROUPS.tsv
-marks assets done and its ledger lists bundled.rs as partial. The
-design_rows projection covers all three paths and counts 2,340 newline
-segments, or 2,337 physical lines.
+The parent audit passed for 186 paths at 03cc742837. It counts
+2,340 newline segments here, or 2,337 physical lines. The earlier
+controls vendor disagreement has cleared. For the joined overlay,
+include expressions/visits.lsrk and the expressions oracle import
+path. Use the current params installer, retain required.tsv, share
+the Plan body interner and adapt the checked Functions value-return
+convention for collections, sources, states and values. The group
+driver demonstrates this in scratch. See BLOCKERS.md for the errors
+on the unadapted join.
 
-The joined parent rejects different copies of vendor/color/common.lsrk
-under groups and warnings_content during assembly. See joined.json.
-The scratch installer still accommodates the two empty map spellings
-in the expressions template when assembly reaches that stage.
+The staged join passed the parent gates with the adaptations above.
+The 205 lower tests reached 22 bindings here and 177 engine-origin
+tests reached three. The standalone supplemental query supplies
+additional row coverage. See joined.json and oracle/joined-suites.tsv.

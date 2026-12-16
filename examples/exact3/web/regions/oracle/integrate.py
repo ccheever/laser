@@ -12,7 +12,7 @@ def check_bindings(used):
         raise RuntimeError(f"Region bindings missing {sorted(required-used)}, unexpected {sorted(used-required)}")
 
 def source_bindings():
-    files=[*adapter.glob("*.rs"),Path(__file__),adapter/"decisions.py"]
+    files=[*adapter.glob("*.rs"),Path(__file__),*adapter.glob("*.py")]
     return set().union(*(set(re.findall(r"regions_k::(web_\w+)\(",p.read_text())) for p in files))
 
 def prepare():
@@ -33,17 +33,34 @@ def suite(label,opts,**extra):
     with log.open("w") as f:
         r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="1" if label=="scoped" else "2",**extra),stdout=f,stderr=sp.STDOUT)
     data=log.read_text()
-    nums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",data)
-    result=dict(command=" ".join(cmd),code=r.returncode,suites=len(nums),
-                **{k:sum(int(x[i]) for x in nums) for i,k in enumerate(("passed","failed","ignored"))})
-    if result["failed"]:
-        # Test progress can be interrupted by output from child processes.
-        failures=re.findall(r"^    ([a-zA-Z0-9_:]+)$",data,re.M)
-        if len(failures)!=result["failed"]:
-            failures=re.findall(r"^test (\S+) \.\.\. FAILED$",data,re.M)
-        result["failed_tests"]=sorted(failures)
+    result=summarize(data," ".join(cmd),r.returncode)
     print(label,result,flush=True)
     if r.returncode: print(data[-1800:])
+    return result
+
+def summarize(data,command,code):
+    # browser_fixture can embed a child libtest report inside a panic.
+    # Only Cargo starts a new target. Match its initial count against
+    # the last summary before the next target, including ignored cases.
+    groups=re.split(r"^ +(?:Running |Doc-tests )[^\n]*$",data,flags=re.M)[1:]
+    result=dict(command=command,code=code,suites=len(groups),passed=0,failed=0,ignored=0)
+    failures=[]
+    for group in groups:
+        initial=re.search(r"^running (\d+) tests?$",group,re.M)
+        reports=re.findall(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored",group,re.M)
+        if not initial or not reports or sum(map(int,reports[-1]))!=int(initial[1]):
+            raise RuntimeError(f"Incomplete Cargo target in {command}: {group[-300:]}")
+        passed,failed,ignored=map(int,reports[-1])
+        result["passed"]+=passed
+        result["failed"]+=failed
+        result["ignored"]+=ignored
+        if failed:
+            # Use libtest's own list after all captured failure output.
+            names=re.findall(r"^    ([^\s]+)$",group.rsplit("\nfailures:\n",1)[-1],re.M)
+            if len(names)!=failed:
+                raise RuntimeError(f"Missing failure names in {command}: {group[-300:]}")
+            failures.extend(names)
+    if failures: result["failed_tests"]=sorted(failures)
     return result
 
 def harvest():
@@ -80,6 +97,9 @@ def install(d):
         path.write_text(s[:i+1]+"\n"+body+s[j:])
     patch("regions/loader.rs","    crate::sanitize::escape_inline_script", "\n}",(adapter/"values.rs").read_text())
     with (tree/"web/src/regions.rs").open("a") as f:
+        for module in ("plan_view","file_map"):
+            path=Path("../shared/adapter",module+".rs").resolve()
+            f.write(f'\n#[path = "{path}"] mod {module};\n')
         f.write("\n"+(adapter/"bridge.rs").read_text())
     patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
@@ -104,12 +124,12 @@ def install(d):
     patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
             let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
 ''')
-    patch("region_drafts.rs","    let hrefs: BTreeSet", "    let fallback =", "")
+    patch("region_drafts.rs","    let hrefs: BTreeSet", "    let mut samples =", "    let patterns=super::RegionPatterns::new(plan);\n    let fallback=patterns.fallback;\n")
     patch("region_drafts.rs","    let targets:", "    for (row, sample)", (adapter/"route_table.rs").read_text())
     patch("region_drafts.rs","    let mut samples =","    let mut route_names=",'''
-    let matches=documents.iter().map(|(url,_)|plan.route_pattern(url).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
+    let matches=documents.iter().map(|(url,_)|patterns.lookup(plan,url).unwrap_or(u32::MAX)).collect::<Vec<_>>();
     let mut result=vec![0;plan.routes.len()];
-    let n=regions_k::web_regions_samples(&matches,fallback.map_or(u32::MAX,|i|i as u32),&mut result).unwrap();
+    let n=regions_k::web_regions_samples(&matches,fallback.unwrap_or(u32::MAX),&mut result).unwrap();
     assert_eq!(n,result.len() as i64);
     let samples=result.into_iter().map(|v|v.checked_sub(1).map(|i|(&documents[i as usize].0,&documents[i as usize].1)));
 ''')
@@ -117,7 +137,12 @@ def install(d):
         let offset=usize::try_from(regions_k::web_regions_template(template.as_bytes(),source.as_bytes()).unwrap())
             .map_err(|_|format!("Continuation template needs one {source:?} point"))?;
 ''')
-    patch("literal_regions.rs","    let path_segment =", "    let table = plan.route_table", (adapter/"literal.rs").read_text())
+    patch("literal_regions.rs","    let path_segment =", "        if !link && !markdown", (adapter/"literal.rs").read_text())
+    patch("literal_regions.rs","table.matches_pattern(href)",".is_some()", "table.lookup(plan,href)")
+    patch("literal_regions.rs",'        ("actions",','        ("nodes",',"""
+        ("actions",plan.actions.iter().enumerate().all(|(i,_)|action(i,u32::MAX))),
+        ("handlers",plan.handlers.iter().enumerate().all(|(i,h)|action(h.action.0 as usize,i.try_into().unwrap()))),
+""")
     patch("literal_regions.rs","    let region = |r:", "    // The table is closed",'''
     let region=|r:&exact_plan::RegionsRow|regions_k::web_regions_literal_arm(router.0,r.kind as u32,
         &opcodes(r.subject),&opcodes(r.key),literal(r.key)).unwrap();
@@ -130,7 +155,7 @@ def install(d):
         let Ok(runner)=projection::boot(exact_plan::Plan::clone(plan),url) else{return false;};
         let mut selected=Plan::new(plan);
         selected.facts.route_arms=Some(selection(plan,&runner));
-        for op in active::walk(&selected,codes_for(&selected,false,&BTreeSet::new())) {
+        for op in super::region_walk(&selected,codes_for(&selected,false,&BTreeSet::new())) {
             events.extend([index as u32+1,op.op as u32,op.args[0] as u32]);
         }
     }
@@ -160,8 +185,20 @@ def install(d):
           "fn new<K:AsRef<str>,V:AsRef<str>>(integrity: impl IntoIterator<Item=(K,V)>")
     patch("region_cold.rs","        let mut imports =", "\n    }\n\n    pub(super) fn attach(",(adapter/"map.rs").read_text())
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
+    patch("region_cold.rs","        let mut entry = String::new();", "        let entry = crate::sanitize", """
+        let entry=super::region_settled(&top(runner.ok_or("Missing cold route settlement")?)?)?;
+""")
     from adapter import decisions
     decisions.install(patch)
+    from adapter import publication
+    publication.install(patch)
+    # Keep the root, resource and derivative walks on one decoder.
+    for source,count,prefix in [("regions.rs",2,""),("regions/eligibility.rs",1,""),
+                                ("region_drafts.rs",1,"super::"),("region_cold.rs",1,"super::")]:
+        file=tree/"web/src"/source
+        before=file.read_text()
+        assert before.count("active::walk(")==count,source
+        file.write_text(before.replace("active::walk(",prefix+"region_walk("))
     return dict(RUSTC_WRAPPER=str(adapter/"wrapper.py"),REGION_LIBRARY=str(d),RUSTDOCFLAGS=f"-L dependency={d} --extern regions_k={d}/libregions_k.rlib")
 
 def broad(args,prefix=""):

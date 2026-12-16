@@ -229,3 +229,87 @@ LSR0102 and LSR0203. A scratch filename with a hyphen was also rejected
 as an invalid native K module name. Calling the file resolved.lsrk and
 removing the redundant import gave zero diagnostics on 10 modules.
 See NOTES.md for the proposed change. No sibling source changed.
+
+The post-merge gate on 335a4d45 with snapshot 007 passed the same 29
+tests on all three arms and the 11 named mutation witnesses. Both
+Lean counts, the native and Wasm comparisons and the four linked title
+checks were unchanged. Repeating check.sh stage produced byte-identical
+replay, projection, webnodes, images, sanitize and text modules. The
+recorded mixed failures keep the combined result false.
+
+## Unchanged checks before the painted walk
+
+The requested Update 6 pin was 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+An unchanged check.sh all ran all four mixed batches. Update 7 arrived
+during that run. A frozen copy ran the same check, stock, mixed and link
+commands in a separate target under 3214567e49a7c269f30b969994aa3e2fde1541a2.
+On both runs 29 tests passed on each arm and 11 named witnesses failed
+as intended. Lean approved 221 sites and kept 106 checks on each target.
+The 92 writer vectors, 810 route and 768 control cases, one million
+inputs per writer, 316 Wasm calls and four published titles agreed.
+
+Both runs exited 1. The web counts were 30 passed, 3 failed and 6 ignored.
+The dependent counts were 86/5/21 on Update 6 and 85/6/21 on Update 7.
+The extra failure was reference_server_refuses_the_seeded_root_fallback.
+Bun reported "(fail) routes table serves pattern documents and refuses a
+root fallback [5103.07ms]" and "this test timed out after 5000ms".
+The name is also in the lead's stock-exact-web-routes-check.txt. No
+expectation or timeout on that test was changed.
+
+## Painted viewport work, compiler 3214567e
+
+The first part of painted_viewport_reads and the entire viewport_inputs
+walk now run as one call. Four Rust BTreeSets become private K membership
+maps keyed by row ID. The snapshot lends paths in their original order.
+Dense node iteration preserves sorted site order while arm membership is
+a predicate. The two output arenas keep duplicates in code and handler
+order. Each new wave visits only the preceding suffix, with new code
+visitation state but persistent slot and resource maps. Shared plan_view
+and the active group's bytecode reader are the only plan interpreters
+needed here. A failed walk never commits a partial output list.
+
+The Rust driver takes the original body through viewport_inputs, plus
+viewport_inputs, active::walk, visit and resource_inputs unchanged from
+the pinned files. It runs them against exact_plan's real typed rows,
+ranges and instruction decoder. Generated settled paths replace only the
+snapshot iterator. These are plan fragments for testing reads, not
+validated application builds. No float is passed to this API. It compares
+every span and handler in order. Thirty-two generated vectors are kept
+and also checked with the Wasm ABI at zero, one word short and exact
+capacity. The direct K cases cover malformed rows, unselected and wide
+arm indices, duplicate sites, a guarded empty list and a cyclic slot
+dependency.
+
+The independent marked-binding probe perturbs one returned word of
+each of the three ABI calls after a successful status. The real adapter
+must propagate the mark. Six controls omit the call or substitute the
+Rust answer. All six were refused. The probe is compiled separately
+and never affects a mixed publisher.
+
+The first release probe reported duplicate native base exports because
+two modules each included text. The walk stage now retains the numeric
+reader subset. The first monolithic loop passed the K tests but failed
+the Lean cutpoint check. Separating ordered selection from marking
+resolved it. Caller scratch is necessary because an Arena[u64] loan is
+rejected. See repro/wide.lsrk. The snapshot boundary in
+repro/settlement.lsrk reproduces the booted ID input of facts. It does
+not claim an engine implementation.
+
+Only roots.lsrk was added to production K. The new 3214567e sample of
+four among 505 potential edits refused all four, with zero timeouts.
+oracle/roots-mutations.tsv gives the sites. The 18 earlier samples retain
+the pins listed above. The aggregate of 22 is a sample. It is separate
+from the simultaneous 13 named witnesses in check.py. The new witnesses
+reverse site membership and change LoadSlot recognition.
+
+The nine paired samples in baseline-3214567e.json measured the original
+mixed-title workload under shared load. The medians were 574.08 ms for
+Rust and 637.07 ms through K for 2,000 calls per sample. Retained
+capacities were 3,328 and 6,144 bytes. This benchmark measures escaping
+only.
+
+Before the aa4e82d684 nodes refresh the staged graph passed 64 tests
+on each arm. Lean approved 286 sites and left 201 residual checks on
+both targets. The stock phase matched four titles, 1,000,000 generated
+viewport comparisons and 96 viewport Wasm calls. The node group then
+added shared plan imports and events, requiring a fresh group check.

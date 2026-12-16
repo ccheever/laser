@@ -1,0 +1,80 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new
+from "boxes.lsrk" import GcLookBox
+from "declaration.lsrk" import GcLookSlot, GcResolved, GcDeclaration
+from "field.lsrk" import gc_frames_cost_turn
+from "arguments.lsrk" import GcQueuedArgs
+from "calls.lsrk" import GcGameCalls, gc_calls_new
+from "presentation.lsrk" import GcFieldSeen, GcFieldFrame, gc_field_empty
+from "staging.lsrk" import gc_frames_dense
+
+// The fixed prefix and the declaration-backed Field have independent
+// storage. Compare their complete reports at the original game sizes.
+@export_abi
+pub fn gc_frames_fixed(n, frames: u32) -> u64:
+	facets fuel
+	if n==0 or n>64000 or frames>120: return 0
+	var game=gc_calls_new(game: 1, limit: 64000)
+	let args=GcQueuedArgs(tick: 0, value: as_u64(n), paused: false)
+	var values: Arena[u64]=arena_new(0)
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	var frame=gc_field_empty()
+	for i in 0..<frames:
+		if gc_frames_dense(edit game:, args:, ticks: 1, edit values:, edit frame:, edit seen:)!=1: return 0
+		if frame.count!=n or frame.added+frame.changed!=n or frame.reads!=frame.changed: return 0
+		if (i==0)!=(frame.added==n): return 0
+		for j in 0..<n:
+			let item=seen.at(j)
+			if item.value!=as_u64(i)+1 or item.changed!=(i!=0): return 0
+			if item.changed and item.before!=as_u64(i): return 0
+	return (as_u64(frame.added+frame.changed)<<32)|as_u64(frame.reads)
+
+pub fn test_gc_frames_matching_reports() -> bool:
+	return gc_frames_fixed(n: 17, frames: 9)==gc_frames_field(n: 17, frames: 9, seed: 0)
+
+@export_abi
+pub fn gc_frames_field(n, frames, seed: u32) -> u64:
+	facets fuel
+	if n==0 or n>64000 or frames>120 or seed>3: return 0
+	var pool=gc_buffer_new(3*n)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var values: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		if not values.push(0): return 0
+	var answer: u64=0
+	for frame in 0..<frames:
+		for i in 0..<n:
+			values[i]=values.at(i)+1
+		let step=frame+1
+		var fault: u32=0
+		if step==frames: fault=seed
+		answer=gc_frames_cost_turn(edit pool:, edit rows:, edit slots:, edit bank:, edit trace:, edit values:, step:, seed: fault)
+		if answer==0: return 0
+	return answer
+
+pub fn test_gc_frames_first_field() -> bool:
+	return gc_frames_field(n: 1, frames: 1, seed: 0)==4294967296
+
+pub fn test_gc_frames_warm_field() -> bool:
+	return gc_frames_field(n: 17, frames: 9, seed: 0)==73014444049
+
+pub fn test_gc_frames_fresh_field() -> bool:
+	return gc_frames_field(n: 17, frames: 9, seed: 2)==9223372109869219857
+
+pub fn test_gc_frames_search_field() -> bool:
+	let twice=gc_frames_field(n: 17, frames: 9, seed: 1)
+	let search=gc_frames_field(n: 17, frames: 9, seed: 3)
+	return twice==search and twice==73014444108
+
+pub fn test_gc_frames_wrong_tick() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(3)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var values: Arena[u32]=arena_new(0)
+	if not values.push(2): return false
+	return gc_frames_cost_turn(edit pool:, edit rows:, edit slots:, edit bank:, edit trace:, edit values:, step: 1, seed: 0)==0

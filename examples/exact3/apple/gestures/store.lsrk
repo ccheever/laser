@@ -13,6 +13,9 @@ record AppleGesturePacked:
 	f: u64
 
 owner AppleGestureStore:
+	events: Arena[AppleGestureLoan]=arena_new(0)
+	visited: Arena[AppleVisited]=arena_new(0)
+	labels: Arena[u8]=arena_new(0)
 	cues: Arena[u64]=arena_new(0)
 	kinds: Arena[u64]=arena_new(0)
 	nodes: Arena[u64]=arena_new(0)
@@ -24,11 +27,8 @@ owner AppleGestureStore:
 	fn append_commit(node: u64, byte_limit: u32, words: Slice[u64], text: Slice[u8]) -> bool:
 		facets no_gc
 		if words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false
-		if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
 		let r=AppleGesturePacked(start: used, size: text.len, wire: words[0], a: words[1], b: words[2], c: words[3], d: words[4], e: words[5], f: words[6])
-		for i in 0..<text.len:
-			if used+i<data.len: data[used+i]=text[i]
-			else if not data.push(text[i]): return false
+		if not apple_gesture_store_bytes(edit data:, used:, byte_limit:, text:): return false
 		if live<rows.len: rows[live]=r
 		else if not rows.push(r): return false
 		live+=1
@@ -106,3 +106,71 @@ owner AppleGestureStore:
 		for i in 0..<ops.len:
 			if not nodes.push(ids[i]): return -2
 		return as_i64(keep)
+
+	// Loan ids index the provider's immutable typed batch. Use the
+	// high bit to distinguish them from pending queue payloads. The
+	// persistent queues above have already consumed tags 5 and 6.
+	fn publish_loans(tags: Slice[u32], ids: Slice[u64], detach: bool, node: u64) -> bool:
+		facets no_gc, fuel
+		if tags.len!=ids.len: return false
+		var batch: Arena[AppleGestureLoan]=arena_new(0)
+		var a: Arena[AppleGestureLoan]=arena_new(0)
+		var b: Arena[AppleGestureLoan]=arena_new(0)
+		var g=AppleGesture(engine: 1, runtime: 2, events: events.len, haptics: 0, commits: 0)
+		for i in 0..<tags.len:
+			if tags[i]>6: return false
+			if not batch.push(AppleGestureLoan(tag: tags[i]|0x80000000, node: ids[i], payload: as_u64(i))): return false
+		return apple_shared_gesture_record(edit g:, edit events:, edit cues: a, edit commits: b, batch:, detach:, node:)
+
+	fn loan_id(index: u32) -> u64:
+		facets no_gc
+		if index>=events.len: return 0xffffffffffffffff
+		let row=apple_shared_gesture_at(rows: events, index:)
+		return row.payload
+
+	fn collect_row(fields: Slice[u32], text: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if fields.len!=9 or not num_utf8(text): return false
+		let row=apple_gesture_row(rows: fields, i: 0)
+		return apple_shared_reorder_collect(edit rows: visited, edit data: labels, row:, text:)
+
+	fn visit_count() -> u32:
+		facets no_gc
+		return visited.len
+
+	fn visit_plan(mounted: bool, edit order: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		return apple_gesture_visit_plan(rows: visited, mounted:, edit order:)
+
+	fn read_row(index: u32, edit fields: Slice[u32], edit text: Slice[u8]) -> u64:
+		facets no_gc
+		if index>=visited.len or fields.len<9: return 0xffffffffffffffff
+		let item=visited.at(index)
+		let r=item.row
+		let id=apple_shared_reorder_id(item:, data: labels)
+		fields[0]=r.node
+		fields[1]=r.role
+		fields[2]=r.parent_list
+		fields[3]=r.row_node
+		fields[4]=r.flags
+		fields[5]=r.index
+		fields[6]=r.id_len
+		fields[7]=r.row_y
+		fields[8]=r.row_height
+		if text.len>=item.text.len:
+			for i in 0..<item.text.len: text[i]=labels.at(item.text.start+i)
+		return (as_u64(item.text.len)<<32)|as_u64(id.len)
+
+	fn clear_visit() -> bool:
+		facets no_gc, fuel
+		return apple_shared_reorder_clear(edit rows: visited, edit data: labels)
+
+// Only the unused suffix is writable. The owner publishes its new
+// length and descriptor after the complete copy succeeds.
+fn apple_gesture_store_bytes(edit data: Arena[u8], used,byte_limit: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
+	for i in 0..<text.len:
+		if used+i<data.len: data[used+i]=text[i]
+		else if not data.push(text[i]): return false
+	return true

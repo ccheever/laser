@@ -1,5 +1,5 @@
 import os,shutil
-from . import routes,shown
+from . import routes,shown,seams
 from pathlib import Path as P
 
 pkg=P('engine/core-engine')
@@ -22,14 +22,14 @@ def span(text,start,end,new,after=''):
     return text[:a]+new+'\n'+text[b:]
 
 def submit(text):
-    text=body(text,'needs_text_comparison','self.composing.borrow_mut().compare_text(0).unwrap()')
+    text=body(text,'needs_text_comparison','self.refused.0.borrow_mut().compare_text(0).unwrap()')
     text=body(text,'validate_refresh_input','''
         let result=input_k::ce_input_validate_refresh(target.is_some(),request,value.len() as u64,
             target.map_or(0,|t|t.revision),self.view.scene.snapshot().header.revision).unwrap();
         (result!=0).then(||Verdict::ALL[result as usize])''')
     text=span(text,'        if request != 0 || value.len() > 64','        let Some(id) = self.displayed','''
         let mut size=[0;2];
-        let size=match input_k::ce_input_size(request,value.as_bytes(),&mut size).unwrap(){
+        let size=match input_k::ce_input_size(request,value.as_bytes().chunks(65).next().unwrap_or_default(),&mut size).unwrap(){
             0=>None,1=>Some((f32::from_bits(size[0]),f32::from_bits(size[1]))),
             _=>return Verdict::AppRefused,
         };''')
@@ -51,13 +51,29 @@ def submit(text):
     text=body(text,'field_observation',part('submit'))
     text=span(text,'        if !self.view.sites.submit','        let Some(id) = self.displayed','''
         let op=input_k::ce_input_submit_field(self.view.sites.submit,revision,target.revision,generation,
-            target.generation,input_k::ce_input_refused(&self.receiver.refused,revision).unwrap()).unwrap();
+            target.generation,self.receiver.refused.contains(revision)).unwrap();
         if op!=32 {return Verdict::ALL[op as usize]}''','fn submit_field(')
-    return shown.storage(shown.patch(text,body,span,part),body,span,part)
+    return seams.receiver(shown.storage(shown.patch(text,body,span,part),body,span,part))
 
 def inputs(text):
+    text=text.replace('self.log.forgotten + self.log.turns.len() as u64','self.log.next_index()')
+    text=span(text,'                    let value = if crate::carried::control_type_of','                    (kind, Some(value))','''
+                    let control=crate::carried::control_type_of(&self.plan,&self.view.sites,session,id);
+                    let mut number=[0;1];
+                    let value=match input_k::ce_input_text_control(control.as_deref().unwrap_or_default().as_bytes(),
+                        text.as_bytes(),&mut number).unwrap(){
+                        0=>Value::str(text),2=>Value::Number(f64::from_bits(number[0])),
+                        code=>return Verdict::ALL[code as usize],
+                    };''')
+    text=span(text,'                let (has_handler, payload, raw_str) = {','                let input_record = Value::record',part('control'))
+    text=span(text,'        if textarea {','        if let Some(dynamic) = row.and_then','')
+    text=text.replace('if let Some(dynamic) = row.and_then','let dynamic=row.and_then',1)
+    text=span(text,'        }) {\n            return secure(Some(&dynamic));','\n    }','''
+        });
+        input_k::ce_input_secure_slot(textarea,dynamic.is_some(),dynamic.as_deref().unwrap_or_default().as_bytes(),
+            self.view.sites.control(site).unwrap_or_default().as_bytes()).unwrap()''')
     text=text.replace('kind == exact_scene::NativeEvent::Key && len > MAX_NATIVE_KEY_BYTES','!input_k::ce_key_payload_bound(kind as u32,len as u64).unwrap()')
-    text=text.replace('control.is_some_and(|c| c.eq_ignore_ascii_case("password"))','input_k::ce_input_password(control.unwrap_or_default().as_bytes()).unwrap()')
+    text=span(text,'fn secure(control: Option<&str>)','#[path = "input_scroll.rs"]','')
     text=span(text,'                if *request != 0 {','                let session = self.session.as_ref()', '''
                 use exact_plan::EventKind;
                 let op=input_k::ce_input_drag(*kind as u32,*request,false).unwrap();
@@ -82,13 +98,9 @@ def inputs(text):
                 if !input_k::ce_input_clock(by_ms.is_some(),self.timing.clock.is_some(),delta.to_bits()).unwrap()
                     || session.advance(delta).is_err(){return Verdict::AppRefused}''')
     text=body(text,'take_acknowledged_host_commands','''
-        let held=self.window.in_flight_host_commands.as_ref().map(|(a,_)|a);
-        let mode=input_k::ce_take_acknowledged_host_commands(SELECT & exact_core_plan::HOST_COMMANDS!=0,held.is_some(),
-            shown.session,shown.revision,shown.generation,held.map_or(0,|a|a.session),
-            held.map_or(0,|a|a.revision),held.map_or(0,|a|a.generation)).unwrap();
-        let mut result=if mode&1!=0 {self.window.in_flight_host_commands.take().unwrap().1}else{Vec::new()};
-        if mode&2!=0 {result.append(&mut self.window.resolved_host_commands)}
-        result''')
+        if const { SELECT & exact_core_plan::HOST_COMMANDS==0 } {return Vec::new()}
+        self.window.pending_host_commands.drain(Some(shown),false)''')
+    text=text.replace('core::mem::take(&mut self.window.resolved_host_commands)','self.window.pending_host_commands.drain(None,false)')
     text=span(text,'        if !matches!(', '        Some((f64::NEG_INFINITY, f64::INFINITY))','''
         let scroll=matches!(self.view.sites.site(session.core(),id),Some((Kind::Scroll,_)));
         let windows=SELECT & exact_core_plan::WINDOWS!=0;
@@ -113,12 +125,16 @@ def install(rust,tree,abi):
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     dep=tree/pkg/'input-k'
     write(dep/'Cargo.toml','[package]\nname="input-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    write(dep/'lib.rs',(abi/'input.rs').read_text()+'\npub mod holds {\n'+(abi/'holds.rs').read_text()+'\n}\n')
+    write(dep/'lib.rs',(abi/'input.rs').read_text()+'\npub mod holds {\n'+(abi/'holds.rs').read_text()+'\n}\npub mod commands {\n'+(abi/'commands.rs').read_text()+'\n}\npub mod storage {\n'+(abi/'storage.rs').read_text()+'\n}\n')
     os.environ['INPUT_ABI']=str(abi)
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("INPUT_ABI"));
         println!("cargo:rustc-link-lib=static=input");
         println!("cargo:rustc-link-lib=static=holds");
+        println!("cargo:rustc-link-lib=static=commands");
+        println!("cargo:rustc-link-lib=static=storage");
+        println!("cargo:rerun-if-changed={}/libstorage.a",env!("INPUT_ABI"));
+        println!("cargo:rerun-if-changed={}/libcommands.a",env!("INPUT_ABI"));
         println!("cargo:rerun-if-changed={}/libholds.a",env!("INPUT_ABI"));
         println!("cargo:rerun-if-changed={}/libinput.a",env!("INPUT_ABI"));
     }''')
@@ -129,6 +145,16 @@ def install(rust,tree,abi):
     for file,patch in [('input',inputs),('host_commands',host),('input_scroll',scroll),('reorder',reorder),('submit',submit),('gesture_commit',lambda s:part('gesture')+'\n'+s[s.index('#[cfg(test)]'):])]:
         path=pkg/'src'/(file+'.rs')
         write(tree/path,patch((rust/path).read_text()))
+    for name,fn in [('state',seams.state),('publish',seams.publish),('dialogs',seams.dialogs),('publisher',seams.publisher),('covered',seams.covered)]:
+        path=pkg/'src'/(name+'.rs')
+        write(tree/path,seams.receiver(fn((rust/path).read_text(),body,span,part)))
+    for name in ['clock_arm','lib']:
+        path=pkg/'src'/(name+'.rs')
+        write(tree/path,seams.receiver((rust/path).read_text()))
+    path=pkg/'src/journal.rs'
+    write(tree/path,(rust/path).read_text().replace('turns: &mut Vec<Turn>,','turns: &mut crate::state::TurnPool,'))
+    path=pkg/'src/terminal_companion.rs'
+    write(tree/path,seams.commands((rust/path).read_text()))
 
 def reorder(text):
     text=span(text,'                t.revision != 0','\n            })','''
@@ -181,6 +207,22 @@ def reorder(text):
     return text.replace('exact_scene::parse_reorder_drop_payload(value)','crate::input::ce_reorder_parse(value)')
 
 def scroll(text):
+    text=text.replace('self.recorded()', 'self.log.next_index()')
+    text=span(text,'            let mut leaving = Vec::new();','            if !leaving.is_empty()', """
+            let key=|s:exact_core::SlotId|(u64::from(s.generation)<<32)|u64::from(s.slot);
+            let held:Vec<_>=self.view.covered_headers.iter().copied().map(key).collect();
+            let mut sorted=vec![0;3+held.len()];
+            assert!(input_k::ce_input_coverage(&[],&held,&mut sorted).unwrap());
+            let mut slots=Vec::new();
+            let mut cur=Some(id);
+            while let Some(slot)=cur{
+                slots.push(slot);
+                cur=reader.get(slot).and_then(|n|n.layout).and_then(|l|l.parent);
+            }
+            let path:Vec<_>=slots.iter().copied().map(key).collect();
+            let mut found=vec![0;path.len()];
+            let n=input_k::ce_input_covered_path(&sorted[3..],&path,&mut found).unwrap();
+            let leaving:Vec<_>=found[..n as usize].iter().map(|&i|slots[i as usize]).collect();""")
     text=body(text,'list_placement','''
         let session=self.session.as_ref();
         let id=session.and_then(|s|self.view.numbers.resolve(&s.reader(),node));
@@ -304,7 +346,7 @@ def scroll(text):
     text=span(text,'            let next = match target','        }\n        self.log.refused.push', '''
             let mut next=[0;1];
             let mode=match target {WindowTarget::Prepare=>0,WindowTarget::Anchor=>1,WindowTarget::End=>2,WindowTarget::NativeClip=>3};
-            let op=input_k::ce_input_settle(attempt,mode,edge!=0,frame.measured,offset,corrected,maximum,frame.offset,frame.maximum,&mut next).unwrap();
+            let op=input_k::ce_input_settle(attempt,mode,edge!=0,frame.measured,offset,corrected,maximum,frame.offset,frame.maximum,cfg!(target_arch="aarch64"),&mut next).unwrap();
             offset=f64::from_bits(next[0]);
             target=match op {
                 0=>return Ok(Some(ScrollPosition{offset,maximum})),16=>break,
@@ -337,9 +379,10 @@ def scroll(text):
             34=>self.back(writes),35=>self.report_scroll(record,text,writes),
             code=>Verdict::ALL[code as usize],
         }''')
-    return text
+    return seams.receiver(text)
 
 def host(text):
+    text=text.replace('        self.collect_host_commands(None);','        if !self.view.valid_input(){return}\n        self.collect_host_commands(None);')
     text=span(text,'            if !margin &&','        }\n    }','''
             let scroll=matches!(self.view.sites.site(core,slot),Some((Kind::Scroll,_)));
             let node=self.view.numbers.held(slot).or_else(||reader.number(slot));
@@ -398,4 +441,4 @@ def host(text):
     text=text.replace('PendingHostCommand::Focus(id) =>','PendingHostCommand::Focus(_) =>')
     text=text.replace('PendingHostCommand::ScrollBy(id, delta) =>','PendingHostCommand::ScrollBy(_, delta) =>')
     text=text.replace('RevealTarget::Element(id) => lookup','RevealTarget::Element(_) => lookup')
-    return text
+    return seams.commands(text)

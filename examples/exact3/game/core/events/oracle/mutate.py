@@ -34,7 +34,7 @@ def project(src, pattern):
 
 suites = {
     'wire': 'wire_|kind|bad_|slot|anchor|stale',
-    'contacts': 'contact_|slot|anchor|trim',
+    'contacts': 'contact_|slot|anchor|trim|rows_|save_corpus_limits|save2$|admit18$',
     'state': 'state_|admit|pending_|queue_|validate',
     'development': 'topics|cap|dev',
     'commands': 'cap|dev',

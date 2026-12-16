@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-tokens.lsrk	10	1	!=	==	refused	7	while slots.at(j)!=CL_NONE:
-tokens.lsrk	18	1	!=	==	refused	7	return id<hit.len and hit[id]!=0
-tokens.lsrk	45	1	or	and	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
-tokens.lsrk	45	1	<	<=	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
-tokens.lsrk	70	1	or	and	refused	8	if roots>ends.len or pairs>(ends.len-roots)/2 or meta.len%3!=0: return CL_NONE
-tokens.lsrk	107	1	tag>=2	true	refused	8	if tag>=2:
-tokens.lsrk	107	1	tag>=2	false	refused	8	if tag>=2:
-tokens.lsrk	117	1	!=	==	refused	7	if input[p]!=0 or input[p+1]!=2: return as_u64(n)
+tokens.lsrk	29	1	cl_dr_match(text:,r: piece,keys:,slots:,hit:)	true	refused	21	if cl_dr_match(text:,r: piece,keys:,slots:,hit:): return 1
+tokens.lsrk	45	1	<	<=	refused	2	for i in 0..<meta.len/3:
+tokens.lsrk	56	1	not	(removed)	refused	21	if not keep and (left or not stale or not fonts):
+tokens.lsrk	76	1	prefix>2147483647 or prefix>ids.len or prefix>hit.len	true	refused	21	if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+tokens.lsrk	88	1	or	and	refused	14	if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
+tokens.lsrk	95	1	(tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i)	false	refused	23	if (tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i): return 18446744073709551615
+tokens.lsrk	120	1	not	(removed)	refused	23	if not keys.push(r): return false
+tokens.lsrk	142	1	used>=edges.len/2	false	refused	22	if used>=edges.len/2: return CL_NONE

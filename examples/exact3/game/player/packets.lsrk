@@ -1,0 +1,41 @@
+from "transport.lsrk" import PlyRing
+// One initialized loan holds every maximum-size packet. No slot grows
+// between publication and the audio callback.
+@export_abi
+pub fn ply_storage_bytes(q: PlyRing) -> u32:
+	requires q.capacity<=ply_max_handoff_batches
+	return q.capacity*ply_max_batch_bytes
+
+fn ply_offset(index, bytes, room: u32) -> u32:
+	if index>=ply_max_handoff_batches or bytes>ply_max_batch_bytes: return 4294967295
+	let at=index*ply_max_batch_bytes
+	if at>room or bytes>room-at: return 4294967295
+	return at
+
+@export_abi
+pub fn ply_store(q: PlyRing, edit meta: Slice[u64], edit data: Slice[u8], arrived: u64, src: Slice[u8]) -> PlyRing:
+	requires q.capacity>0 and q.capacity<=ply_max_handoff_batches and q.head<q.capacity and q.count<=q.capacity
+	let start=ply_offset(index: (q.head+q.count)%q.capacity, bytes: src.len, room: data.len)
+	if meta.len/3<q.capacity or start==4294967295:
+		let refused=ply_envelope(bytes: as_u64(src.len), status: 3)
+		var invalid=q
+		invalid.status=refused.status
+		return invalid
+	let post=ply_post(q:, edit meta:, arrived:, src:)
+	if post.action!=0:
+		for i in 0..<src.len:
+			data[start+i]=src.at(i)
+	return post.queue
+
+@export_abi
+pub fn ply_transfer(src: Slice[u8], start: u32, edit dst: Slice[u8]) -> bool:
+	if start>src.len or dst.len>src.len-start: return false
+	for i in 0..<dst.len:
+		dst[i]=src.at(start+i)
+	return true
+
+@export_abi
+pub fn ply_fetch(src: Slice[u8], index: u32, edit dst: Slice[u8]) -> bool:
+	let start=ply_offset(index:, bytes: dst.len, room: src.len)
+	if start==4294967295: return false
+	return ply_transfer(src:, start:, edit dst:)

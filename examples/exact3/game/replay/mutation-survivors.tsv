@@ -9,3 +9,7 @@ recorder.lsrk	84	true	false	The detach provider copies capsule to an unused retu
 text.lsrk	347	>	>=	At pos == dst.len the remaining length is zero. The second clause already rejects it before any write.
 search.lsrk	32	*%	*	The positive cadence bounds mid+1 by (end-start)/every, so this product cannot overflow.
 events.lsrk	275	<	<=	On kind versus tag the preceding exact match returns before equality when key equals id. The key versus id change on this same line fails the named tests.
+search.lsrk	18	<	<=	At equal cadence and remaining distance, begin+every equals end, the default limit. Both branches therefore publish end.
+search.lsrk	16	*%	*	For positive cadence, gap is at most floor((end-start)/every). The product fits u64 even at the largest legal gap.
+catalog.lsrk	26	<	<=	At equality the prefix alone fills u64. A nonzero payload saturates immediately and a zero payload leaves the total at maximum. All later contributions are nonnegative.
+catalog.lsrk	27	<	<=	At equality adding this payload gives u64::MAX exactly. A subsequent zero charge leaves it there and any positive charge saturates.

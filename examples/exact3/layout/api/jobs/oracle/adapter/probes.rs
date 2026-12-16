@@ -28,6 +28,54 @@ mod jobs_audit {
     }
 
     #[test]
+    fn accepted_root_moves() {
+        let (mut j, n) = sample();
+        let counts=&mut j.state.patched_above;
+        for _ in 0..2 {
+            *counts.get_or_insert_with(n, || 0) += 1;
+        }
+        assert!(counts.contains_key(&n));
+        assert_eq!(counts.pop(),Some(2));
+        assert_eq!(counts.pop(),None);
+        let roots=&mut j.state.accepted_roots;
+        let zero=(SpaceId(0),Solver::Block,FragmentId(0));
+        let replacement=(SpaceId(9),Solver::Grid,FragmentId(27));
+        assert_eq!(roots.insert(n,zero),None);
+        assert!(roots.contains_key(&n),"accepted root missing");
+        assert!(!roots.contains_key(&NodeKey{generation:n.generation+1,..n}));
+        assert_eq!(roots.insert(n,replacement),Some(zero));
+        assert_eq!(roots.remove(&n),Some(replacement));
+        assert_eq!(roots.pop(),None);
+        assert_eq!(roots.insert(n,zero),None);
+        assert_eq!(roots.pop(),Some(zero));
+    }
+
+    #[test]
+    fn frame_loan() {
+        let (mut j,n)=sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut budget=Budget::new(1);
+        assert!(matches!(j.state.step_frame(&j.tree,&mut budget),FrameStep::Continue));
+        assert_eq!((budget.remaining,budget.spent),(0,1));
+    }
+
+    #[test]
+    fn cold_root_and_cancellation() {
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        let kind = QuestionKind::Layout(Default::default());
+        w.record_observations = false;
+        assert!(j.try_root_cold(&mut w,kind,&mut Budget::new(3)).is_none());
+        assert!(w.cold_declined.contains(&n));
+        j.state.current = Some(w);
+        j.cancel();
+        assert_eq!(j.consecutive_cancellations(), 1);
+        j.cancel();
+        assert_eq!(j.consecutive_cancellations(), 1);
+    }
+
+    #[test]
     fn credit_and_exhaustion() {
         let c = LayoutCheckpoints::default();
         let mut b = Budget::new(4);
@@ -147,7 +195,10 @@ mod jobs_audit {
             node: n,
             ..Default::default()
         });
+
         j.state.bookmarks.keep(&j.state.arena, n, id, 1);
+        j.state.bookmarks.get_mut(&n).unwrap().changed(9,3);
+        for child in [usize::MAX,7,3,7,0] {j.state.bookmarks.overlay(&n,child);}
         let mut cold = ColdContext::new(
             &mut j.state.leaf_memos,
             None,
@@ -161,7 +212,18 @@ mod jobs_audit {
             Some(&j.state.bookmarks),
             Some(&mut work.cold_obs),
         );
-        assert!(cold.bookmark_dirty(n, id).is_some());
+        cold.record_bookmark(n,id,1);
+        cold.record_bookmark(n,id,2);
+        cold.record_bookmark(n,id,0);
+        assert_eq!(cold.obs_mark(),(0,2));
+        assert!(!cold.has_builtin_leaf());
+        assert!(!cold.has_patched(n));
+        assert!(cold.has_builtin(Solver::Block));
+        cold.truncate_obs((0,1));
+        assert_eq!(cold.obs_mark(),(0,1));
+        cold.truncate_obs((0,0));
+        assert_eq!(cold.bookmark_dirty(n,id),Some((9,3)),"matched bookmark required");
+        assert_eq!(cold.bookmark_overlays(n,id).unwrap().iter().copied().collect::<Vec<_>>(),[0,3,7,usize::MAX]);
         assert!(cold.bookmark_overlays(n, FragmentId(id.0 + 1)).is_none());
         assert_eq!(cold.alloc_serial(), 1);
         let ctx = StepContext {
@@ -237,7 +299,11 @@ mod jobs_audit {
         let mut work = Work::default();
         work.cold_obs.last_serial = 2;
         work.cold_obs.pass_serial = 2;
-        work.cold_obs.records.push(ColdObs {
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut work.cold_declined, &mut work.frame_pool,
+            &mut work.builtin_solvers, &j.registry, None, None, false, None, Some(&mut work.cold_obs),
+        );
+        cold.record_obs(ColdObs {
             parent,
             parent_solver: Solver::Block,
             parent_run: 2,
@@ -253,6 +319,46 @@ mod jobs_audit {
         assert_eq!(j.drain_cold_observations(&mut work, CacheKind::Layout), 2);
         assert_eq!(work.cold_obs.drained_questions, 1);
         j.state.arena.release(root);
+    }
+
+    #[test]
+    fn standing_text_boundary() {
+        let requests = [65535, 65536, 65537].map(|size| {
+            let (mut j, n) = sample();
+            j.start(n, Default::default(), Solver::Block).unwrap();
+            let mut w = j.state.current.take().unwrap();
+            let input = |metric_revision| ShapeInput {
+                paragraph: "x".repeat(size).into(),
+                target: 0..1,
+                context: 0..size,
+                font: FontId(4),
+                features: FeatureSetId(0),
+                level: BidiLevel(0),
+                script: Script(0),
+                lang: Lang(0),
+                metric_revision,
+            };
+            let mut first = input(1);
+            let second = input(2);
+            assert!(!first.paragraph.ptr_eq(&second.paragraph));
+            j.start_post(&mut w, vec![(n, second), (n, first.clone())]);
+            assert_eq!((w.requested,w.received),(2,0));
+            let batch = j.post(&mut w).unwrap();
+            assert_eq!(batch.requests.len(), 2);
+            j.state.current = Some(w);
+            // Revision 1 establishes the standing allocation before 2 arrives.
+            for (ticket, shape) in batch.requests.into_iter().rev() {
+                let reply = DeterministicShaper::default().shape(&shape.request());
+                j.deliver_shaping(ticket, Ok(reply)).unwrap();
+            }
+            let mut w = j.state.current.take().unwrap();
+            first.metric_revision = 2;
+            j.start_post(&mut w, vec![(n, first)]);
+            let count = j.post(&mut w).unwrap().requests.len();
+            j.state.current = Some(w);
+            count
+        });
+        assert_eq!(requests, [0, 0, 1], "standing text adoption boundary");
     }
 
     #[test]
@@ -402,5 +508,48 @@ mod jobs_audit {
             assert_eq!(arena.with(after, |f| f.provisional), revision);
             arena.release(after);
         }
+    }
+
+    #[test]
+    fn cache_owner() {
+        struct Table<const N: usize>(Rc<core::cell::Cell<usize>>, Rc<core::cell::Cell<usize>>);
+        impl<const N: usize> InlineCacheTable for Table<N> {
+            fn as_any_mut(&mut self) -> &mut dyn core::any::Any { self.1.set(self.1.get()+1); self }
+            fn close(self: Box<Self>, _: &FragmentArena) { self.0.set(self.0.get()+N); }
+        }
+        let (mut job, _) = sample();
+        let state = &mut job.state;
+        let slot = &mut state.inline_cache;
+        let count = Rc::new(core::cell::Cell::new(0));
+        let visits = Rc::new(core::cell::Cell::new(0));
+        assert_eq!(slot.with_if_present::<Table<3>, _>(|_| 9), None);
+        assert!(catch_unwind(AssertUnwindSafe(|| slot.with_or_init::<Table<3>, _>(
+            || panic!("constructor"), |_| ()))).is_err());
+        assert_eq!(slot.with_or_init(|| Table::<3>(count.clone(),visits.clone()), |_| 7), 7);
+        assert_eq!(slot.with_if_present::<Table<3>, _>(|_| 9), Some(9));
+        assert_eq!(slot.with_if_present::<Table<4>, _>(|_| 5), None);
+        assert!(catch_unwind(AssertUnwindSafe(|| slot.with_or_init(
+            || Table::<4>(count.clone(),visits.clone()), |_| ()))).is_err());
+        slot.close(&state.arena);
+        slot.close(&state.arena);
+        assert_eq!(count.get(), 3);
+        slot.with_or_init(|| Table::<4>(count.clone(),visits.clone()), |_| ());
+        slot.close(&state.arena);
+        assert_eq!(count.get(), 7);
+        assert_eq!(visits.get(), 5);
+    }
+
+    #[test]
+    fn sink_pass() {
+        let mut sink=ColdObsSink::default();
+        sink.pass_serial=u64::MAX;
+        sink.drained_questions=8;
+        sink.last_serial=9;
+        sink.clear();
+        assert_eq!((sink.pass_serial,sink.last_serial),(u64::MAX,0));
+        sink.reset(45);
+        assert_eq!((sink.pass_serial,sink.last_serial),(45,0));
+        assert_eq!(sink.take_counts(),(8,0));
+        assert_eq!(sink.take_counts(),(0,0));
     }
 }

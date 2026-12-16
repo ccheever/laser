@@ -1,0 +1,42 @@
+
+@export_abi
+pub fn test_ce_inspect_compile_protocol() -> bool:
+	for i in 0..<4:
+		let session=i==1 or i==3
+		let verification=i==2 or i==3
+		for j in 0..<8:
+			for k in 0..<2:
+				let success=k==1
+				let action=ce_compiled_new(completed:j,session:,verification:,success:)
+				var expected: u32=0
+				if i<3:
+					if j==0: expected=i+1
+					if j==i+1:
+						expected=5
+						if success: expected=4
+					if j==4 and success: expected=6
+				if action!=expected: return false
+	return true
+
+@export_abi
+pub fn test_ce_inspect_compile_parent() -> bool:
+	if ce_inspect_directory(app:b"")!=0: return false
+	if ce_inspect_directory(app:b"/")!=0: return false
+	if ce_inspect_directory(app:b"app.contract")!=0: return false
+	if ce_inspect_directory(app:b"/app.contract")!=1: return false
+	if ce_inspect_directory(app:b"./app.contract")!=1: return false
+	if ce_inspect_directory(app:b"dir/./s///app.contract")!=7: return false
+	return ce_inspect_directory(app:b"../../app.contract/")==5
+
+@export_abi
+pub fn test_ce_inspect_compile_writes() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	let p=b"\x00\x01\x00\x01\x01"
+	if ce_inspect_writes(present:p,count:4,edit positions:a.as_mut_slice())!=2: return false
+	if a[0]!=1 or a[1]!=3: return false
+	if ce_inspect_writes(present:p,count:0,edit positions:a.as_mut_slice())!=0: return false
+	if ce_inspect_writes(present:p,count:5,edit positions:a.as_mut_slice())!=-1: return false
+	if ce_inspect_writes(present:p.take(2),count:5,edit positions:a.as_mut_slice())!=1: return false
+	if ce_inspect_site(declaration:0,view:0,shared:true)!=0: return false
+	if ce_inspect_site(declaration:1,view:0,shared:true)!=2: return false
+	return ce_inspect_site(declaration:0,view:4294967295,shared:false)==1

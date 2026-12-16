@@ -1,0 +1,94 @@
+from "values.lsrk" import cli_value, cli_finish_value, cli_canonical, cli_sha_hex
+
+// Borrow the CLI face transport for validated plans. String rows are
+// byte ranges, type rows are kind/element/field range/name, and field
+// rows are name/type. Never confuse field order with JSON key order.
+fn cli_schema_type(tag: u32, edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	if tag==0: return cli_value(tag: 6, key: b"type", s: b"number", edit used:, edit rows:, edit buf:)
+	if tag==1: return cli_value(tag: 6, key: b"type", s: b"boolean", edit used:, edit rows:, edit buf:)
+	if tag==2: return cli_value(tag: 6, key: b"type", s: b"string", edit used:, edit rows:, edit buf:)
+	if tag==3: return cli_value(tag: 6, key: b"type", s: b"null", edit used:, edit rows:, edit buf:)
+	if tag==5: return cli_value(tag: 6, key: b"type", s: b"array", edit used:, edit rows:, edit buf:)
+	return cli_value(tag: 6, key: b"type", s: b"object", edit used:, edit rows:, edit buf:)
+
+fn cli_schema_names(plan: Slice[u32], text: Slice[u8], first, count: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	let list=cli_value(tag: 7, key:, s: b"", edit used:, edit rows:, edit buf:)
+	for j in 0..<count:
+		let field=plan[2]+2*(first+j)
+		let entry=plan[0]+2*plan[field]
+		let start=plan[entry]
+		let name=text.tail(start).take(plan[entry+1]-start)
+		let id=cli_value(tag: 6, key: b"", s: name, edit used:, edit rows:, edit buf:)
+	return cli_finish_value(at: list, used:, edit rows:)
+
+// Each frame keeps a type ID, child cursor, open object and optional
+// properties/anyOf row. No recursion or stack borrowed across calls.
+@export_abi
+pub fn cli_state_schema(plan: Slice[u32], text: Slice[u8], ty: u32, edit stack: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8], edit order: Slice[u32], edit tmp: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len: return -2
+	if plan[0]!=8 or plan[1]<8 or plan[1]>plan[2] or plan[2]>plan[3] or plan[3]>plan.len: return -2
+	if stack.len<4: return -1
+	var used: FixedArray[u32, 3]=fixed_new()
+	let root=cli_value(tag: 8, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+	let spec=cli_value(tag: 6, key: b"$schema", s: b"https://json-schema.org/draft/2020-12/schema", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+	let types=(plan[2]-plan[1])/5
+	let fields=(plan[3]-plan[2])/2
+	var depth: u32=4
+	stack[0]=ty
+	stack[1]=0
+	stack[2]=root
+	while depth>0:
+		if used[2]!=0: return -1
+		let top=depth-4
+		let id=stack[top]
+		if id>=types or depth/4>types: return -2
+		let at=plan[1]+5*id
+		let tag=plan[at]
+		let first=plan[at+2]
+		let count=plan[at+3]
+		if tag>6 or first>fields or count>fields-first: return -2
+		let j=stack[top+1]
+		if j==0:
+			if tag!=4:
+				let typed=cli_schema_type(tag:, edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			if tag==2 and count!=0:
+				if not cli_schema_names(plan:, text:, first:, count:, key: b"enum", edit used: used.as_mut_slice(), edit rows:, edit buf:): return -1
+			if tag==6:
+				let extra=cli_value(tag: 1, key: b"additionalProperties", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+				if not cli_schema_names(plan:, text:, first:, count:, key: b"required", edit used: used.as_mut_slice(), edit rows:, edit buf:): return -1
+				stack[top+3]=cli_value(tag: 8, key: b"properties", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			if tag==4:
+				stack[top+3]=cli_value(tag: 7, key: b"anyOf", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+		if (tag==6 and j<count) or ((tag==4 or tag==5) and j==0):
+			if stack.len-depth<4: return -1
+			var child=plan[at+1]
+			var obj: u32=0
+			if tag==6:
+				let field=plan[2]+2*(first+j)
+				child=plan[field+1]
+				let entry=plan[0]+2*plan[field]
+				let start=plan[entry]
+				let name=text.tail(start).take(plan[entry+1]-start)
+				obj=cli_value(tag: 8, key: name, s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			if tag==4: obj=cli_value(tag: 8, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			if tag==5: obj=cli_value(tag: 8, key: b"items", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			stack[top+1]=j+1
+			stack[depth]=child
+			stack[depth+1]=0
+			stack[depth+2]=obj
+			depth+=4
+			continue
+		if tag==4:
+			let empty=cli_value(tag: 8, key: b"", s: b"", edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			let unit_type=cli_schema_type(tag: 3, edit used: used.as_mut_slice(), edit rows:, edit buf:)
+			if not cli_finish_value(at: empty, used: used.as_slice(), edit rows:): return -1
+		if tag==6 or tag==4:
+			if not cli_finish_value(at: stack[top+3], used: used.as_slice(), edit rows:): return -1
+		if not cli_finish_value(at: stack[top+2], used: used.as_slice(), edit rows:): return -1
+		depth=top
+	return cli_canonical(skip_digest: false, rows: rows.take(used[0]), buf: buf.take(used[1]), edit stack:, edit order:, edit tmp:, edit dst:)
+
+@export_abi
+pub fn cli_shape_digest(schema: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return cli_sha_hex(s: schema, edit dst:)

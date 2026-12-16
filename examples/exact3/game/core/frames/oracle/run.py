@@ -1,8 +1,10 @@
+import shutil
 """Rebuild, compare with stock, replay committed inputs and check the adapter."""
 import hashlib
 import extra
 import owned
 import warm
+import field
 import delta
 from receipt import finish
 from adapter.receipt import bridge
@@ -80,12 +82,12 @@ def harvest():
     built=run(2,'cargo','build','--offline','--locked','--release','-p','exact-game-core','--message-format=json',cwd=game)
     core_lib,paths=artifacts(built,'exact-game-core')
     store_lib,_=artifacts(built,'exact-game-store')
-    for subject in owned.subjects:
-        if subject=='instances': continue
+    for subject in [*owned.subjects,'fixes']:
+        if subject in ('instances','field'): continue
         src=subject+'.rs'
         Path(src).write_text(owned.fixture(subject,game))
         env['CARGO_PKG_NAME']='exact-game-core'
-        if subject in ('readers','declarations'):
+        if subject in ('readers','declarations','fixes'):
             dev=run(2,'cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json',cwd=game)
             dev_lib,dev_paths=artifacts(dev,'exact-game-core')
             cfg=['--cfg','test'] if subject=='declarations' else []
@@ -145,6 +147,12 @@ def harvest():
     generated=run(2,'./generated')
     Path('generated.log').write_text(generated)
     print('key inputs, valid, refused:',generated.strip(),flush=True)
+    shutil.copyfile(oracle/'owners.rs','owners.rs')
+    run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
+        core_lib,*paths,'-Lnative=.','-lstatic=pair','-lstatic=staging','owners.rs')
+    owners=run(2,'./owners')
+    Path('owners.log').write_text(owners)
+    print('owner inputs, equal, short pool refusals:',owners.strip(),flush=True)
     run(2,'rustc','--edition=2021','-O','--extern',core_lib,
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
@@ -221,7 +229,7 @@ def extra_body():
 
 def check_cases(body):
     Path('tests.lsrk').write_text(body)
-    if mode=='mutation':
+    if mode=='mutation' or (mode in owned.subjects and env.get('KMUTATE_ROOT')):
         body=body.replace('pub fn test_gc_', '@export_abi\npub fn test_gc_')
         Path('mutate.lsrk').write_text(body)
         run(2,laser,'build','mutate.lsrk','--target=wasm32','--dev','--lean','-o','tests.wasm')
@@ -248,7 +256,12 @@ if mode in owned.subjects:
 if mode=='inputs':
     saved=json.loads((home/'evidence.json').read_text())
     r=saved['rungs']
+    from adapter.receipt import adapter_digest
     mismatches=[]
+    if r['3'].get('adapter_sha256') != adapter_digest():
+        mismatches.append('adapter files changed')
+    if r['3'].get('answer_substitutions_refused') != len(r['3']['runtime_entries']):
+        mismatches.append('adapter answer control count changed')
     for name,src,digest in [
         ('library',library(),saved['library_sha256']),
         ('main',replay_body(),r['2']['replay_sha256']),
@@ -270,6 +283,7 @@ if mode=='inputs':
     print('Recorded compiler, library, main, extra and adapter inputs match.')
     sys.exit()
 if mode=='warm' or (mode=='mutation' and env.get('FRAMES_SUBJECT')=='warm'):
+    owned.link("staging")
     check_cases(warm.body(home,Path(env.get('FRAMES_CORE',home.parent))))
     sys.exit()
 if mode=='folds':
@@ -294,6 +308,7 @@ stats["games"]=owned.build(run)
 if mode=='build':
     sys.exit()
 harvest()
+field_runs=field.measure(run)
 closed={}
 for subject in owned.subjects:
     (output/subject).mkdir()
@@ -308,8 +323,16 @@ more=check_cases(extra_body())
 os.chdir(output/'warm')
 instances=warm.harvest(Path(env['RUST_TREE'])/'game',commands['2'])
 (output/'instances.txt').write_text(instances)
-run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes',f'-Lnative={output}',
-    '-lstatic=frames',oracle/'warm.rs','-o','native')
+cost=field.harvest(Path('present_cost.log').read_text())
+assert cost==(oracle/'field.txt').read_text()
+(output/'field.txt').write_text(cost)
+owned.link('staging')
+Path('whole.lsrk').write_text(warm.body(home,home.parent))
+run(2,laser,'build','whole.lsrk','--target=native64','--release','--lean','--emit-abi','warm_abi','--static-lib','libwhole.a')
+shutil.copyfile(oracle/'warm.rs','warm.rs')
+shutil.copyfile(oracle/'warm.txt','warm.txt')
+run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Lnative=.',
+    '-lstatic=whole','warm.rs','-o','native')
 assert run(2,'./native')==(oracle/'warm.txt').read_text()
 retained=check_cases(warm.body(home,home.parent))
 os.chdir(output)
@@ -321,6 +344,9 @@ result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
                      '2':dict(tests=n+more+retained,main=n,additional=more,warm=retained,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
+for src in [*owned.providers('pair'),home.parent/'shared/meter.lsrk']:
+    shutil.copyfile(src,integrated/src.name)
+    assert src.read_bytes()==(integrated/src.name).read_bytes()
 (integrated/'frames.lsrk').write_text(bridge())
 run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
     '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)
@@ -334,6 +360,9 @@ with sp.Popen(['python3','-B',oracle/'mutate.py']) as faults:
         raise sp.CalledProcessError(faults.returncode, faults.args)
 finish(result,output,integrated)
 r=result['rungs']['2']
+r['vectors']['fixes']=len(Path('fixes.txt').read_text().splitlines())
+r['vectors']['table']=len(Path('warm/table.txt').read_text().splitlines())
+r['field_runs']=field_runs
 for name,entry in closed.items():
     r[name]=dict(tests=entry['tests'],sha256=entry['sha256'])
     r[name]['sample']=owned.sample(name,entry['witnesses'])

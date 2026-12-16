@@ -92,3 +92,38 @@ if (!process.argv[3] || process.argv[3] === 'layout_job') {
     assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 100000)
   }
 }
+if (!process.argv[3] || process.argv[3] === 'fields') {
+  for (const op of [0, 1, 2]) {
+    for (const n of [24, 23]) {
+      new Uint8Array(memory.buffer, p, 224).fill(0)
+      new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 0])
+      assert.equal(instance.exports.laser_la_fields_guard(p, op, p + 8), n === 24 ? 0 : 4)
+      assert.equal(new Uint32Array(memory.buffer, p, 3)[2], 0)
+    }
+  }
+}
+if (!process.argv[3] || process.argv[3] === 'calculations') {
+  new Uint8Array(memory.buffer, p, 80).fill(0)
+  for (const n of [0, 1]) {
+    new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 0])
+    assert.equal(instance.exports.laser_la_calcs_empty(p, p + 8), 0)
+    assert.equal(new Uint32Array(memory.buffer, p, 3)[2], n)
+  }
+}
+if (!process.argv[3] || process.argv[3] === 'calc_values') {
+  new Uint8Array(memory.buffer, p, 8192).fill(0)
+  for (const n of [0, 1, 2, 64, 129, 130]) {
+    new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 9])
+    assert.equal(instance.exports.laser_la_calcs_program_guard(p, p + 8), 0)
+    assert.equal(new Uint32Array(memory.buffer, p, 3)[2], n === 1 ? 0 : 1)
+  }
+  // Add a 64-node length to a 64-node number. The dimension error
+  // precedes the size check even at the largest possible input.
+  const program = new Uint32Array(memory.buffer, p + 16, 129 * 10)
+  program[0] = (2 << 8) | 5
+  program[10] = program[65 * 10] = (63 << 8) | 2
+  for (let i = 66; i < 129; i++) program[i * 10] = 1
+  new Uint32Array(memory.buffer, p, 3).set([p + 16, 129, 9])
+  assert.equal(instance.exports.laser_la_calcs_program_guard(p, p + 8), 0)
+  assert.equal(new Uint32Array(memory.buffer, p, 3)[2], 2)
+}

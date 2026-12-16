@@ -9,7 +9,36 @@ and explicitly ignored runs expose the two reference failures below.
 The typed renderer callbacks run in the disposable workspace.
 The release and development results are reported separately.
 
+## Reproduce both failures
+
+Source the lane environment and run these commands from the original
+game workspace. The first runs both complete development packages.
+The second selects the one ignored case separately. Both commands
+exit 101 here.
+
+```sh
+source /Users/ccheever/k-port/lanes/game-3d-lead/lane-env.sh
+cd "$LANE_ROOT/rust/game"
+cargo test --jobs 1 --offline --locked --no-fail-fast \
+  -p exact-game-3d -p exact-game-sky -- --test-threads=2
+cargo test --offline --locked -p exact-game-3d --test suite -- \
+  --ignored --exact animation_states::a_moved_paused_owner_and_its_palette_use_the_same_frame_phase \
+  --test-threads=1
+```
+
+To compare the affected cases against K, set
+`RUST_TREE="$LANE_ROOT/rust"` in the environment and run
+`./check.sh` in `laser/examples/exact3/game/3d`. Its disposable
+overlay retains the original assertions. Run `./check.sh development`
+to regenerate the full [paired development comparison](oracle/development.json).
+
 ## Development suite
+
+On compiler 3214567e the [unfiltered comparison](oracle/development.json)
+matched all 399 outcomes on the stock tree and the K overlay.
+Each passed 354 cases across eight programs, ignored 44 and failed
+only registration. Both exited 101 with the same Bun diagnostic. The separately selected paused-owner failure is described
+at the end of this file.
 
 The stock Cargo invocation used the disposable game workspace and the
 pinned Rust toolchain with `cargo test --offline --locked -p exact-game-3d
@@ -52,6 +81,44 @@ registration test. tests/suite/registered.rs only delegates that
 check. No passing row is claimed for either file.
 
 ## Friction
+
+### Freestanding Wasm copies, resolved in f9cf9aea46
+
+At aa4e82d684f the fleet reported `wasm-ld: undefined symbol: memmove`
+after 319 seconds. The small [request 59 example](../../feedback/repro/59-row-copy.lsrk)
+returns the same 72-byte record twice. I want to keep
+`return Twice(a: r, ok: true, b: r)` without requiring a C runtime.
+The 3D wrapper selects Wasm bulk memory, so Clang can emit `memory.copy`.
+Both that example and the full production unit failed on Clang 20.1.8
+with `-mcpu=mvp` alone. Both linked when the wrapper supplied
+`-mbulk-memory`. The earlier `-mno-bulk-memory` control still linked
+on this host because Clang's bulk-memory optimization remained enabled.
+I did not have the fleet's Clang 18.1.3 binary here.
+
+To reproduce from this crate with a recent Clang, use the path printed
+by the first line of the build log. The first direct link below is the
+negative control. The second builds exactly the same K with the wrapper.
+
+```sh
+source /Users/ccheever/k-port/lanes/game-3d-lead/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/game/3d"
+out=$(mktemp -d "$LANE_ROOT/scratch/wasm-copy.XXXXXX")
+./check.sh build >"$out/build.log"
+unit=$(head -1 "$out/build.log")/g3.lsrk
+cat >"$out/mvp" <<'PYTHON'
+#!/usr/bin/env python3
+import os, sys
+os.execvp("clang", ["clang", "-mcpu=mvp", *sys.argv[1:]])
+PYTHON
+chmod +x "$out/mvp"
+LASER_WASM_CC="$out/mvp" "$LASER" build "$unit" --target=wasm32 --release --lean -o "$out/plain.wasm"
+G3_WASM_CLANG="$out/mvp" LASER_WASM_CC="$PWD/oracle/wasm-cc.py" \
+    "$LASER" build "$unit" --target=wasm32 --release --lean -o "$out/bulk.wasm"
+```
+
+The [build receipt](oracle/wasm-build.json) records the exact options,
+module hashes and checks. The native and Wasm production units still
+use all 91 original shared records.
 
 ### Writable record calls through update 5, resolved in update 6
 
@@ -142,7 +209,7 @@ join. The vendor quaternion and vector records are private, so the library
 still stages them with the provider. The preceding writable-output
 example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
 
-### Private provider names on 335a4d45
+### Private provider names on 335a4d45 and 3214567e
 
 Rust can use a crate-private vector or helper from another module.
 The K math provider keeps GMV3 private, and the data provider keeps

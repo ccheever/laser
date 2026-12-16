@@ -18,22 +18,28 @@ fn record(kind:u32, facts:u32, expected:usize, seed:u64, after:u64){
     });
 }
 fn choice(state:&mut u64,kind:u32,facts:u32)->usize{
-    if BYPASS.get().is_some_and(|x|x=="choice"){return 0}
     bindings::ffi::dt_gen_choice(state,kind,facts).unwrap() as usize
 }
 static BYPASS:std::sync::OnceLock<String>=std::sync::OnceLock::new();
-fn skip(name:&str)->bool { BYPASS.get().is_some_and(|x|x==name) }
+thread_local! { static CLEAN:std::cell::Cell<bool>=const {std::cell::Cell::new(false)}; }
+fn selected(name:&str)->bool { !CLEAN.get() && BYPASS.get().is_some_and(|x|x==name) }
+fn replace()->bool { matches!(std::env::args().nth(2).as_deref(),Some("reply" | "substitute")) }
 fn hex(s:&str)->String{s.bytes().map(|b|format!("{b:02x}")).collect()}
 fn main(){
     BYPASS.set(std::env::args().nth(1).unwrap_or_default()).unwrap();
+    if std::env::args().nth(2).as_deref()==Some("substitute") {
+        return gen::substitution(BYPASS.get().unwrap());
+    }
     if BYPASS.get().unwrap()=="names" {gen::examples();}
-    let sequences=if skip("choice") {0} else {gen::sequences()};
+    let sequences=if selected("choice") || BYPASS.get().unwrap().starts_with("nav_") {0} else {gen::sequences()};
     let programs=gen::exercise();
     let scanned=gen::scan();
+    let navigation=gen::nav_comparison();
     TABLE.with_borrow(|(n,table)|{
-        println!("{programs} {n} {scanned} {sequences}");
+        println!("{programs} {n} {scanned} {sequences} {navigation}");
         for ((k,f,e),(s,a)) in table { println!("C {k} {f} {e} {s} {a}"); }
     });
     gen::examples();
     gen::vectors();
+    gen::nav_samples();
 }

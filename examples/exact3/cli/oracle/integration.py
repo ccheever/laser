@@ -56,7 +56,7 @@ def install_fix(oracle,src):
     start=suffix.index('    let records: Vec<&Diagnostic>')
     end=suffix.index('    Envelope {',start)
     suffix=suffix[:start]+"""    let (records, asked, loan) = schedule_bytes(&records, &request.cwd, &selected);
-    let items = decide(asked, &loan, dry_run);
+    let items = decide(&records, asked, &loan, dry_run);
 """+suffix[end:]
     controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
     replacement=src/'ops/fix/replace.rs'
@@ -88,6 +88,40 @@ def install(oracle, work, dest):
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod bridge;\n')
     bindings(oracle, work, src, "joined")
+    process=oracle.parent/'process/oracle/adapter'
+    main=src/'lib.rs'
+    text=main.read_text()
+    text=text[:text.index("use std::ffi::OsString;")]+text[text.index('pub const VERSION:'):text.index('/// The row for a verb.')]
+    main.write_text(text+"""mod bridge;
+mod args;
+mod invoke;
+mod process_records;
+mod process_emit;
+pub use process_records::{public_location,internal,output_failed,panic_record};
+pub use process_emit::emit;
+pub use invoke::{operation,run,run_os,main};
+pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
+    ops::release::signing_unavailable(host)
+}
+""")
+    for name in ['args','invoke','provider','render','loan']:
+        shutil.copy(process/(name+'.rs'),src)
+    shutil.copy(process/'emit.rs',src/'process_emit.rs')
+    shutil.copy(process/'panic.rs',src/'process_records.rs')
+    launch=oracle.parent/'launch/oracle/adapter'
+    with main.open('a') as f:
+        f.write("\n#[doc(hidden)] pub mod launch_abi;\n")
+    shutil.copy(launch/'abi.rs',src/'launch_abi.rs')
+    with (src/'render.rs').open('a') as f:
+        f.write((launch/'publish.rs').read_text())
+    web=src/'static_web.rs'
+    stock=web.read_text()
+    web.write_text((launch/'web.rs').read_text()+'\n'+(launch/'web_main.rs').read_text()+'\n'+stock[stock.index('#[cfg(test)]'):])
+    shutil.copy(launch/'session.rs',src/'session.rs')
+    shutil.copy(launch/'delegate.rs',src/'delegate.rs')
+    shutil.copy(launch/'entry.rs',src/'main.rs')
+    for name,tui in [('dev_preflight','false'),('tui','true')]:
+        (src/(name+'.rs')).write_text('pub fn main() { crate::delegate::run('+tui+'); }\n')
     parser=oracle.parent/'parse/oracle/adapter'
     original=(src/'parse.rs').read_text()
     # Keep the embedded Rust tests verbatim.
@@ -106,6 +140,21 @@ def install(oracle, work, dest):
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
+    feedback=oracle.parent/'feedback/oracle'
+    sys.path.insert(0,str(feedback))
+    try:
+        from identity import stage as install_identity
+        target=src/"ops/feedback/identity.rs"
+        install_identity(feedback,target,target)
+        from ledger import stage as install_ledger
+        target=src/"ops/feedback/session.rs"
+        install_ledger(feedback,target,target)
+    finally:
+        sys.path.pop(0)
+    surface=src/"ops/feedback/surface.rs"
+    header=surface.read_text().split('pub fn compute_exact3_surface_summary(')[0]
+    surface.write_text(header+(oracle.parent/"feedback/oracle/adapter/surface.rs").read_text())
+    shutil.copy(oracle.parent/"feedback/oracle/adapter/redact.rs",src/"ops/feedback/redact.rs")
     admission=oracle.parent/'admission/oracle'
     sys.path.insert(0,str(admission))
     try:
@@ -122,6 +171,16 @@ def install(oracle, work, dest):
     try:
         from setups import install as install_setup
         install_setup(release,src/'ops/release.rs')
+        from signing import install as install_sign
+        install_sign(release,src/'ops/release.rs')
+        from steps import install as install_step
+        install_step(release,src/'ops/release.rs')
+        from host_packs import install as install_host
+        install_host(release,src/'ops/release.rs')
+        from builds import install as install_build
+        install_build(release,src/'ops/release.rs')
+        from android import install as install_android
+        install_android(release,src/'ops/release.rs')
         from pushes import install as install_push
         install_push(release,src/'ops/release.rs')
         from symbols import install as install_symbols
@@ -226,17 +285,24 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/ops/release.rs').read_text().endswith(release[release.index('#[cfg(test)]'):])
     verify=(tree/'cli/src/ops/verify.rs').read_text()
     assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
+    original=(tree/'cli/src/static_web.rs').read_text()
+    assert (dest/'cli/src/static_web.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
-    assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
+    assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/dev_preflight.rs',
+                               'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
                                'cli/src/ops/check_overlays.rs',
-                               'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
+                               'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',
+                               'cli/src/ops/feedback/redact.rs', 'cli/src/ops/feedback/session.rs',
+                               'cli/src/ops/feedback/surface.rs',
+                               'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
                                'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
-                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
+                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/render.rs', 'cli/src/schema.rs',
+                               'cli/src/session.rs', 'cli/src/spec.rs', 'cli/src/static_web.rs', 'cli/src/tui.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):

@@ -1,0 +1,288 @@
+from "../shared/client_log.lsrk" import SesClientLog, SesClientPage, ses_log_new, ses_log_page, ses_log_publish, ses_log_find
+from "types.lsrk" import SesClient, SesCapability
+from "text.lsrk" import base_validate
+
+// Attach from a directory (10) or a supplied reader (11). The stream
+// slots are local to the line. Slot 1 reads and slot 2 writes.
+fn ses_client_attach(session, epoch: u64, supplied: bool) -> SesRequest:
+	var op: u32=10
+	if supplied: op=11
+	return SesRequest(session:,epoch:,serial: 1,op:,resource: 1,payload: 0,capacity: 0)
+
+fn ses_client_new() -> SesClient:
+	return SesClient(stream: 0,seq: 0,checkpoint: 0,refusals: 0)
+
+// Transitions produce 0 ready, 1 request pending, 2 host failure,
+// 3 stale or unsolicited completion, 4 detached.
+fn ses_client_done(edit q: SesRequest, edit line: SesClient, c: SesCompletion) -> u32:
+	if not ses_transport_delivered(q:,c:): return 3
+	let op=q.op
+	if op<10 or op==13 or op>15: return 3
+	q.serial+=1
+	q.op=0
+	if op==14:
+		if line.stream==0: return 2
+		q.resource=2
+		q.op=15
+		return 1
+	if op==15:
+		line.stream=0
+		line.checkpoint=0
+		line.refusals=0
+		return 4
+	if c.status!=0:
+		if op!=11: return 2
+		q.op=14
+		return 1
+	if op==10:
+		q.op=11
+		return 1
+	if op==11:
+		line.stream=1
+		return 0
+	q.resource=1
+	q.op=13
+	return 1
+
+fn ses_client_detach(edit q: SesRequest, line: SesClient) -> bool:
+	if line.stream==0 or q.op!=0: return false
+	q.op=14
+	q.resource=1
+	return true
+
+fn ses_client_call(edit q: SesRequest, edit line: SesClient, op: u32) -> bool:
+	if line.stream==0 or q.op!=0: return false
+	line.seq+=1
+	q.op=12
+	q.resource=2
+	q.payload=op
+	return true
+
+fn ses_transport_copy(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> i64:
+	facets fuel
+	if at>dst.len or text.len>dst.len-at: return -1
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return as_i64(at+text.len)
+
+// The session owns all three arenas. Lengths describe published bytes,
+// so a failed growth leaves the previous checkpoint and log readable.
+fn ses_transport_load(src: Arena[u8], first, count: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if first>src.len or count>src.len-first or count>dst.len: return -1
+	for i in 0..<count: dst[i]=src.at(first+i)
+	return as_i64(count)
+
+// 0 answer, 1 server refusal, 2 transport failure, 3 out of order,
+// 4 stale, 5 insufficient space, 6 invalid text.
+fn ses_client_reply(edit q: SesRequest, edit line: SesClient, c: SesCompletion, seq: u64, checkpoint: Slice[u8], edit saved: Arena[u8], limit: u32) -> u32:
+	facets fuel
+	if q.op!=13 or not ses_transport_delivered(q:,c:): return 4
+	if c.status<=1 and (c.status==1 or seq==line.seq) and checkpoint.len!=0:
+		if base_validate(s: checkpoint)!=as_u64(checkpoint.len): return 6
+		if checkpoint.len>limit: return 5
+		if saved.len<checkpoint.len and not saved.fill(checkpoint.len,0): return 5
+		for i in 0..<checkpoint.len: saved[i]=checkpoint[i]
+		line.checkpoint=checkpoint.len
+	q.op=0
+	q.serial+=1
+	if c.status>1: return 2
+	if c.status==1: return 1
+	if seq!=line.seq: return 3
+	return 0
+
+fn ses_client_checkpoint(line: SesClient, saved: Arena[u8], edit dst: Slice[u8]) -> i64:
+	return ses_transport_load(src: saved,first: 0,count: line.checkpoint,edit dst:)
+
+pub record SesTransportFailure:
+	code: u32
+	first: u32
+	size: u32
+
+// Append one contiguous UTF-8 message and publish the row last.
+// A rejected allocation rolls back only this append.
+fn ses_client_record(edit line: SesClient, code: u32, text: Slice[u8], edit rows: Arena[SesTransportFailure], edit data: Arena[u8], max_rows, max_bytes: u32) -> u32:
+	facets fuel
+	if code>8 or base_validate(s: text)!=as_u64(text.len): return 2
+	if rows.len!=line.refusals or rows.len>=max_rows: return 1
+	let first=data.len
+	if first>max_bytes: return 1
+	for i in 0..<text.len:
+		if data.len==max_bytes or not data.push(text[i]): break
+	if data.len-first==text.len:
+		if rows.push(SesTransportFailure(code:,first:,size: text.len)):
+			line.refusals+=1
+			return 0
+	while data.len>first:
+		let removed=data.pop()
+	return 1
+
+fn ses_client_refusal(line: SesClient, index: u32, rows: Arena[SesTransportFailure], data: Arena[u8], edit dst: Slice[u8]) -> i64:
+	if index>=line.refusals or index>=rows.len: return -1
+	let row=rows.at(index)
+	let n=ses_transport_load(src: data,first: row.first,count: row.size,edit dst:)
+	if n<0: return -1
+	return (as_i64(row.code)<<32)|n
+
+fn ses_transport_result(q: SesRequest, status: u32) -> SesCompletion:
+	return SesCompletion(session: q.session,epoch: q.epoch,serial: q.serial,status:,resource: q.resource,payload: 0,count: 0)
+
+// One native owner slot per borrowed stream pair. Only the current
+// synchronous host call may complete. No sequence or log travels in Rust.
+owner SesTransportLine:
+	line: SesClient=SesClient(stream: 0,seq: 0,checkpoint: 0,refusals: 0)
+	q: SesRequest=SesRequest(session: 0,epoch: 0,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0)
+	saved: Arena[u8]=arena_new(0)
+	rows: Arena[SesTransportFailure]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+
+	// Additional slots contain only refusal data, never a stream.
+	page: bool=false
+
+	fn init_page() -> bool:
+		if page or q.epoch!=0: return false
+		page=true
+		return true
+
+	fn attach(supplied: bool) -> u32:
+		if page or line.stream!=0 or q.op!=0: return 0
+		line=ses_client_new()
+		q=ses_client_attach(session: 1,epoch: q.epoch+1,supplied:)
+		return q.op
+
+	fn completed(status: u32) -> u32:
+		let c=ses_transport_result(q:,status:)
+		let result=ses_client_done(edit q:,edit line:,c:)
+		if result==3: return 99
+		if result==4:
+			saved.clear()
+			rows.clear()
+			data.clear()
+		return q.op
+
+	fn detach() -> u32:
+		if not ses_client_detach(edit q:,line:): return 0
+		return q.op
+
+	fn begin_call(op: u32) -> u64:
+		if not ses_client_call(edit q:,edit line:,op:): return 0
+		return line.seq
+
+	fn receive(status: u32, seq: u64, text: Slice[u8]) -> u32:
+		let c=ses_transport_result(q:,status:)
+		return ses_client_reply(edit q:,edit line:,c:,seq:,checkpoint: text,edit saved:,limit: 0xffffffff)
+
+	fn checkpoint_size() -> u32:
+		return line.checkpoint
+
+	fn checkpoint(edit dst: Slice[u8]) -> i64:
+		return ses_client_checkpoint(line:,saved:,edit dst:)
+
+	fn record_error(code: u32, text: Slice[u8]) -> bool:
+		if not page and line.stream==0: return false
+		return ses_client_record(edit line:,code:,text:,edit rows:,edit data:,max_rows: 0xffffffff,max_bytes: 0xffffffff)==0
+
+	fn error_count() -> u32:
+		return line.refusals
+
+	fn error_size(index: u32) -> u32:
+		if index>=rows.len: return 0
+		let row=rows.at(index)
+		return row.size
+
+	fn error_copy(index: u32, edit dst: Slice[u8]) -> i64:
+		return ses_client_refusal(line:,index:,rows:,data:,edit dst:)
+
+
+@export_abi
+pub fn ses_client_info(cap: SesCapability) -> SesCapability:
+	requires cap.kind<=3
+	return cap
+
+// Op and Answer ordinals follow session/api. A returned zero transfers
+// the typed payload. A mismatch is logged before returning a fallback.
+@export_abi
+pub fn ses_client_pick(op, answer: u32) -> u32:
+	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+		if answer==13 or (op==8 and answer==16): return 0
+		if op==7: return 2
+		return 1
+	if op==17:
+		if answer==19: return 0
+		return 4
+	if op==21:
+		if answer==20: return 0
+		return 5
+	if op==15 or op==30:
+		if answer==17: return 0
+	else if op==16:
+		if answer==18: return 0
+	else if op==26:
+		if answer==21: return 0
+	else if op==27:
+		if answer==23: return 0
+	else: return 6
+	return 3
+
+@export_abi
+pub fn ses_client_message(kind: u32, actual, expected: u64, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind==3: return ses_transport_copy(edit dst:,at: 0,text: b"the session refused the request")
+	if kind==4: return ses_transport_copy(edit dst:,at: 0,text: b"Start the session again with `exact open`.")
+	if kind==1:
+		let start=ses_transport_copy(edit dst:,at: 0,text: b"the reply to request ")
+		if start<0: return -1
+		let n=base_padded(x: actual,hex: false,upper: false,width: 0,at: as_u32(start),edit dst:)
+		if n<0: return -1
+		let mid=ses_transport_copy(edit dst:,at: as_u32(n),text: b" came for ")
+		if mid<0: return -1
+		return base_padded(x: expected,hex: false,upper: false,width: 0,at: as_u32(mid),edit dst:)
+	if base_validate(s: detail)!=as_u64(detail.len): return -2
+	var n: i64=0
+	if kind==0:
+		n=ses_transport_copy(edit dst:,at: 0,text: b"the session's transport failed: ")
+	else if kind==2:
+		n=ses_transport_copy(edit dst:,at: 0,text: b"another answer: ")
+	else: return -2
+	if n<0: return -1
+	return ses_transport_copy(edit dst:,at: as_u32(n),text: detail)
+
+// The caller lends directory capacity and opaque native page handles.
+// Every page has 16 triples and a dynamically allocated u32 byte arena.
+// Large messages can exhaust the byte credit before the row credit.
+pub record SesTransportAppend:
+	expected: u64
+	page: u32
+	row: u32
+	grow: u32
+	create: bool
+
+@export_abi
+pub fn ses_transport_log() -> SesClientLog:
+	return ses_log_new()
+
+fn ses_transport_growth(n: u32) -> u32:
+	if n<0x80000000: return n*2+1
+	if n!=0xffffffff: return 0xffffffff
+	return 0
+
+@export_abi
+pub fn ses_transport_reserve(log: SesClientLog, edit pages: Slice[SesClientPage], size: u32) -> SesTransportAppend:
+	requires log.pages<=pages.len
+	let page=ses_log_page(log:,edit pages:,size:,words: 48,space: 0xffffffff)
+	var grow: u32=0
+	var row: u32=0
+	if page==0:
+		grow=ses_transport_growth(n: pages.len)
+	else if page<=log.pages:
+		row=pages[page-1].rows
+	return SesTransportAppend(expected: log.count,page:,row:,grow:,create: page>log.pages)
+
+@export_abi
+pub fn ses_transport_commit(edit log: SesClientLog, edit pages: Slice[SesClientPage], plan: SesTransportAppend, size, written: u32) -> bool:
+	requires log.pages<=pages.len
+	if written==0 or written-1!=plan.row: return false
+	return ses_log_publish(edit log:,edit pages:,expected: plan.expected,page: plan.page,size:,words: 48,space: 0xffffffff)
+
+@export_abi
+pub fn ses_transport_find(log: SesClientLog, pages: Slice[SesClientPage], ordinal: u64) -> u64:
+	requires log.pages<=pages.len
+	return ses_log_find(log:,pages:,ordinal:)

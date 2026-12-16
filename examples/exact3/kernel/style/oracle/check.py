@@ -1,6 +1,6 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
-import writers, bypass, runpy
+import writers, bypass, runpy, test_report
 from layouts import consumers
 from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
@@ -37,6 +37,9 @@ def run(*args, env=None, rejected=False):
         raise RuntimeError(f"{cmd} produced no test results\n{result.stderr}")
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
+    if args[:2] == (laser, "test"):
+        assert args[-1] == "--json"
+        test_report.complete(json.loads(result.stdout), args[2:-1], rejected)
     return result.stdout+result.stderr if "test" in args and args[0]=="cargo" else result.stdout
 
 
@@ -87,7 +90,10 @@ def harvest():
     events=cargo("stock","run","-p","exact-kernel-style","--example","build_io")
     assert events and events==(oracle/"host_vectors.txt").read_text(), "build event drift"
     stage["host_sha256"]=hashlib.sha256(events.encode()).hexdigest()
-    data+=generated+events
+    retained=cargo("stock","run","-p","exact-kernel-style","--example","relative_cases")
+    assert retained and retained==(oracle/"relative_vectors.txt").read_text(), "Rust relative vector drift"
+    stage["relative_sha256"]=hashlib.sha256(retained.encode()).hexdigest()
+    data+=generated+events+retained
     groups = {}
     for row in data.splitlines():
         group, raw = row.split()
@@ -95,11 +101,14 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
-        if key in ("validate","rowcode","codec","defaults","storage","driver","error","equality","input","masks","transfers","blocks","diff"):
+        if key in ("validate","rowcode","codec","defaults","storage","driver","error","equality","input","masks","transfers","blocks","diff","relative"):
             tests[key] = generator_vectors(key,rows)
             continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
         tests[key] = f'const KS_{key.upper()}: Slice[u8]=b"{payload}"\n'+(oracle/(key+".lsrk")).read_text()
+    # Exercise the importer's capacity and invalid-input cases on the
+    # same flat library as the stock answers and each seeded fault.
+    tests["relative"] += Path("shared/oracle/relative_tests.lsrk").read_text().split("\n",1)[1]
     return tests
 
 
@@ -140,7 +149,7 @@ def replay(body, cases):
         mutations = list(csv.reader(inputs,delimiter="\t"))
     for group,name,before,after in mutations:
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","ignore":"build_skip","retained":"build_value","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","equality":"error_traits","traits":"error_traits","safe_area":"generated","input":"build_input","shape":"build_shape","ignore":"build_skip","retained":"build_value","host":"build_host","masks":"masks","transfers":"transfer","blocks":"blocks","diff":"diff","relative":"shared/linked/relative"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -178,6 +187,8 @@ def adapter_replay(env):
     text += cargo("integrated","run","-p","exact-kernel-style","--example","block_cases",env=env)
     text += cargo("integrated","run","-p","exact-kernel-style","--example","diff_cases",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
+    retained = cargo("integrated","run","-p","exact-kernel-style","--example","relative_cases",env=env)
+    assert retained==(oracle/"relative_vectors.txt").read_text(), "Rust overlay relative drift"
     generated = cargo("integrated","run","-p","exact-kernel-style","--example","generator",env=env)
     assert generated==(oracle/"schema_vectors.txt").read_text(), "adapter generator drift"
     def generated_source(folder):
@@ -190,20 +201,21 @@ def adapter_replay(env):
         return artifacts[0].read_bytes()
     code = generated_source("stock")
     assert code==generated_source("integrated") and b"fn validate_domain(" in code
-    return dict(generated_bytes=len(code),schema_sha256=hashlib.sha256(code).hexdigest(),
+    return dict(relative_cases=len(retained.splitlines()),generated_bytes=len(code),schema_sha256=hashlib.sha256(code).hexdigest(),
                 generator_cases=len(generated.splitlines()),stderr_outputs=report["setup"]["vectors"]["diagnostic"],
                 broken_stream=int(os.name=="posix"), lines=len(text.splitlines()),
                 private_pixel_adapter=report["setup"]["vectors"]["length"])
 
 
 def production(landed):
+    assert Path("shared/types.lsrk").read_bytes()==Path("types.lsrk").read_bytes(), "frozen shared record drift"
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text,"vendor/base/snapshot/007/libm/integral","vendor/base/snapshot/007/radix","vendor/base/snapshot/007/ignore","vendor/base/snapshot/007/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
     for directory in writers.entries():
         provider=directory/"provider.py"
         if provider.exists():
             body+=runpy.run_path(str(provider))["providers"](source)
-    body += source(['shared/records','shared/comparison','shared/color'])
+    body += source(['shared/records','shared/comparison','shared/color','shared/props','shared/environment'])
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     return runpy.run_path("shared/vendor.py")["extend"](source,body)
 
@@ -259,7 +271,7 @@ def check():
     probe = layout/"layout.lsrk"
     built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
                            "--emit-abi",layout,"--json"))
-    assert built["ok"] and built["modules"]==4 and built["verification_mode"]=="lean4"
+    assert built["ok"] and built["modules"]==5 and built["verification_mode"]=="lean4"
     details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
                                       residual=built["lean_total"]-built["lean_approved"])
     layout_wasm = layout/"layout.wasm"
@@ -296,6 +308,7 @@ def check():
         with writers.reference(work/"stock"):
             cases.update(writers.compare(cargo,"stock",stage))
             writers.generated(cargo,work/"stock",stage,env)
+            shared.generated(cargo,work/"stock",stage,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")
@@ -327,7 +340,8 @@ def check():
         stage["dependent"]=regressions.dependent(cargo,run,work,env)
         stage["files"]+=["tests/grammar_and_recursion.rs","src/lib.rs (diagnostic)"]
         writers.compare(cargo,"integrated",stage,env)
-        probes=["harvest","errors","mask_cases","copy_cases","diff_cases","generator"]
+        stage["tree_sessions"]=runpy.run_path("tree/oracle/sessions.py")["compare"](cargo,work,env)
+        probes=["harvest","errors","mask_cases","copy_cases","diff_cases","relative_cases","generator"]
         for directory in writers.entries():
             probes.append(directory.parent.name)
             stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")

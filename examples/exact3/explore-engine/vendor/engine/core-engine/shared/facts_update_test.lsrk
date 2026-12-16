@@ -1,0 +1,34 @@
+from "facts_update.lsrk" import CeFactsUpdate, ce_facts_start, ce_facts_request, ce_facts_updated, ce_facts_complete
+
+@export_abi
+fn test_ce_facts_request() -> bool:
+	var missing=ce_facts_start(callback:0,candidate:2,session:5)
+	if ce_facts_request(edit job:missing)!=0 or missing.phase!=0: return false
+	missing=ce_facts_start(callback:3,candidate:0,session:5)
+	if ce_facts_request(edit job:missing)!=0 or missing.phase!=0: return false
+	for op in 43..<47:
+		var job=ce_facts_start(callback:3,candidate:11,session:5)
+		if ce_facts_updated(edit job:,candidate:11)!=0 or job.phase!=0: return false
+		if ce_facts_complete(edit job:,candidate:11,operation:44)!=0: return false
+		if ce_facts_request(edit job:)!=3 or job.phase!=1: return false
+		if ce_facts_request(edit job:)!=0: return false
+		if ce_facts_updated(edit job:,candidate:12)!=0 or job.phase!=1: return false
+		if ce_facts_updated(edit job:,candidate:11)!=5: return false
+		if job.phase!=2 or job.callback!=0 or job.candidate!=11: return false
+		if ce_facts_updated(edit job:,candidate:11)!=0: return false
+		if ce_facts_complete(edit job:,candidate:10,operation:44)!=0 or job.phase!=2: return false
+		let item=ce_facts_complete(edit job:,candidate:11,operation:op)
+		if op==44 or op==45:
+			if item!=11: return false
+		else if item!=0: return false
+		if job.phase!=3 or job.candidate!=0: return false
+		if ce_facts_complete(edit job:,candidate:11,operation:44)!=0: return false
+		if ce_facts_request(edit job:)!=0: return false
+	return true
+
+@export_abi
+fn test_ce_facts_detached() -> bool:
+	var job=ce_facts_start(callback:1,candidate:2,session:0)
+	if ce_facts_request(edit job:)!=1: return false
+	if ce_facts_updated(edit job:,candidate:2)!=0 or job.phase!=2: return false
+	return ce_facts_complete(edit job:,candidate:2,operation:44)==2

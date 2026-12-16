@@ -11,8 +11,11 @@ its charge. Only entry may publish the final plan.
 | Rust surface | K counterpart | Owner |
 |---|---|---|
 | expr module, command_args | cl_expr_command_args | K orders borrowed expression IDs and holes into the caller's destination |
-| LocalScope (scope, locals), FnBudget | ClLocalScope, ClFnBudget | K owns local accounting and counters. The live Rust visitor still owns scope lookup and ternary type identity |
+| LocalScope (scope, locals), FnBudget | ClLocalScope, ClFnBudget | K owns local accounting and counters. K resolves lexical names from borrowed frame declarations. K links the checked inference results by visit |
 | compile_or_none, compile, compile_value | cl_expr_code on resolved input, cl_expr_visit, cl_expr_fragment and cl_expr_binary_step | Body owns work stack, instructions, patches and local accounting |
+| FnBudget.ternary_types | cl_expr_occurrences and shared ClOccurrence, ClInference | K links the scoped visits and clears the outer chain. The checked producer supplies type handles |
+| Lowerer.fns | cl_expr_function_index, cl_expr_function_lookup | K builds the name index and selects declaration and rewritten body together. Rust lends the two source arrays |
+| Lowerer.typed_code and reference loads | cl_expr_typed, cl_expr_finish and shared ClTypedBody | K validates loads, patches jumps, appends Return and interns complete bodies. Fragments stay private |
 | sort_by, callback_call, callback_body | cl_expr_sort_direction, cl_expr_callback_scope | K owns the instructions around the body, locals and refusal order. The builder places the absolute target. Rust visits the typed body. |
 | field_operand, members | cl_expr_field_operand, cl_expr_members, cl_expr_limit_message | Foundation checks widths. K formats diagnostics from the full count. The caller preserves the source span |
 | declare_shapes | cl_declare_shapes | K schedules declarations, builder owns type interning and stops at first error |
@@ -38,14 +41,24 @@ The expression visitor calls K for command arguments, field overrides,
 operand and expansion limits, motion and sharing eligibility, loads,
 literals, binary steps, call and result selection, status, templates, sort
 direction and ternary control. Closed evaluator trees give the entire body
-to K, including patching and Return. The adapter chooses this path before
-emission. A failed K assembly never falls back to Rust. The missing checked
-scope service and the exact limits of this claim are in BLOCKERS.md.
+to K, including patching, Return and admission. Open typed expressions,
+actions and static derives lend the unfinished writer. K resolves their
+patches and interns the result in the same projected builder pool. A failed K assembly never falls back to Rust. The remaining checked
+visitor work and the exact limits of this claim are in BLOCKERS.md.
 
 | Input or operation | Contract |
 |---|---|
 | cl_expr_command_args | Argument rows contain outer and inner IDs and a name range. A missing name means positional. The result contains ordered IDs or absent holes. An invalid name or short output refuses before writing. |
 | cl_declare_shapes | Each shape is a UTF-8 range. Module rows hold event and options bits, name range and platform range. Enum requests follow shapes. The consumer calls ty_id in order and stops on its first failure. |
+| cl_expr_document and cl_expr_project | Borrow the syntax group’s row, cell, range, kind, edge and text buffers. Document returns ordered name and body pairs. Projection returns zero on malformed wire, one for the general visitor or one plus the postorder row count. Only admitted strings reach the builder. |
+| cl_expr_intern | Lend enum members or action parameter IDs in declaration order. Scalars and children follow the contract-types schema. The result is a dense type ID plus one, or zero for refusal. |
+| cl_expr_bind and cl_expr_lookup | Base precedes the first binding. Modes 0, 1 and 2 select inherited, isolated and arrow frames. Lookup consumes frame ends and region bits with ordered name, kind, index and type rows. It distinguishes rejection, absence and resolution. |
+| cl_expr_field | The checked field position and type travel together. The overflow reply preserves the full index for the diagnostic. |
+| cl_expr_occurrences | Input triples carry parent, child selector and type handle. Selectors 2 and 3 create a lexical scope. The absent and failed type handles are u32::MAX and u32::MAX−1. Five output words carry inference state and type, two scoped child links, parent and scope, and generation. cl_expr_clear_visits consumes this snapshot on either outer exit. |
+| cl_expr_typed | Borrow the checked type, frame, projected rows and builder. A complete body goes through cl_checked_emit and cl_admit_pending in one call. A fragment takes the absent builder and empty pool and spans, returning its type and length. |
+| cl_expr_finish | Supply the unfinished bytes with one spare byte, one plus each placed label position (zero for unplaced), and packed operand offsets and label IDs. K resolves the patches and terminates the writer before admission. |
+| Both body paths | Lend the whole pool and indexed ranges only. Each range and the returned PlanCode pack offset above length. Zero means refusal. Only an offset at the old pool end publishes more bytes. Unindexed bytes from a resumed plan remain unindexed. |
+| cl_expr_function_index and cl_expr_function_lookup | K owns the packed rows and hash slots. The name pool has one transient query appended. Lookup returns the declaration and shared body, both absent on a miss. |
 | cl_expr_code | Each occurrence has five u32 words for tag, child start, count and two payloads. Children must have smaller IDs. The caller supplies the first free local and the scope ID. References are already resolved. The job discards private labels, patches, bytes and frames on refusal. |
 | cl_expr_callback_scope | Supply Map (30), Filter (31) or SortBy (43), the count of live locals, arrow shape and direction. Five output words give the first parameter, locals in the body and on exit, opcode and byte split. Insert each_item and the typed body at the split, place the end label and append the remaining bytes. A refusal reports the local count retained on error. |
 | cl_expr_checked_target | K checks the table size and index before narrowing. A missing slot, effect receiver, resource or send target has a distinct result. The adapter restores the corresponding Rust panic. |
@@ -73,17 +86,25 @@ not a change to the frozen ClStore schema.
 The lead's base snapshot supplies byte, UTF-8, number and table primitives.
 The vendored Plan files supply assembly and decoding, exact-num supplies the
 JavaScript number writer and contract-types supplies the width check. The
-group has 1,683 implementation lines, 2,539 lines of oracle and test code
-including the reproducer, and 1,633 lines of adapter code. Counts exclude
-vendors, the shell launcher, vectors, CSV data and generated bindings.
+checked consumer imports the lead's shared services and the unchanged
+type and syntax siblings. The lead's stage_admission checks the
+assembler's overlapping records against Plan and imports the common
+declarations. In the disposable Rust tree, the syntax
+group's codec generator supplies the argument conversions.
 
 The generator compares decoded floating-point NaNs by class. All other
 numbers, including signed zeros, compare by bits. Handles and bytecode
 always compare exactly. A successful stock capture must match the committed
-TSV and the adapted capture byte for byte. The live executable uses public APIs without example bindings and checks
+TSV byte for byte. The mixed run compares the public fixtures followed by the entire TSV. The live executable uses public APIs without example bindings and checks
 full plan bytes, mapped writes and diagnostics. Its bypass set is pinned
 by oracle/adapter/entries.txt. The mixed control executable runs separately.
-A missing trace alone cannot pass either negative check. See AUDIT-RESPONSE.md.
+Two further public runs replace the offset returned by each complete
+body path after the real K call. A missing trace alone cannot pass
+a negative check. See AUDIT-RESPONSE.md.
+
+The handwritten adapter is 2,162 lines under oracle/adapter. The check
+script and top-level oracle source and tests total 3,209 lines, excluding
+data and generated files. Neither count contributes ported lines.
 
 ## Running the checks
 
@@ -105,8 +126,13 @@ and review its diff against `oracle/vectors.tsv` before updating the TSV.
 Run `./check.sh replay` for native, sanitizer and Pilot tests without Rust.
 Run `./check.sh k-only` to include the release library, Lean and Wasm with
 RUST_TREE unset. Both modes use the committed K and vectors directly.
-`./check.sh mutate` runs four trials per private file with seed 1243
-and 40 default trials on each of the eleven private files. Use the modes
+`./check.sh mutate` runs four edits with seed 1243 and 40 default edits
+on visits.lsrk with the native release library and the full service test list.
+In that scratch copy, four reserved test generations
+simulate a refused allocation, lookup miss, failed cleanup and incomplete
+cleanup. The ordinary build uses unmodified shared modules. The sweep
+checks hashes before retaining prior results for the
+eleven unchanged files from oracle/prior-mutations.json. Use the modes
 `shapes`, `static`, `assertions`, `statements` or `tagged` to rerun one
 of those focused samples. See mutation-survivors.tsv for the equivalent
 edits. `./check.sh core` omits integration and sampled mutations.

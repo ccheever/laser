@@ -42,7 +42,7 @@ def install(lower,harvest=False,fixtures=False):
             recorder=(here.parent/'record.rs').read_text().split('pub(crate) fn selected')[0]
             mod+='\n'+recorder
             mod=mod.replace('v.truncate(n as usize);','v.truncate(n as usize);if op>=78{capture(op,w,n,&v);}')
-            mod=mod.replace('query(op,w).0}', 'let r=query(op,w).0;if op==86{capture(op,w,r,&[])}r}')
+            mod=mod.replace('    /* scalar observation */ r\n}', '    if op==86{capture(op,w,r,&[])}r}')
     (lower/'group_bridge.rs').write_text('#![allow(dead_code,unused_imports)]\n'+mod)
     with (lower/'lib.rs').open('a') as f:f.write('\nmod group_bridge;\n')
     g=lower/'grouped.rs'
@@ -131,17 +131,21 @@ def install(lower,harvest=False,fixtures=False):
             j=original.index('\n    }',i)
             reference=original[i:j].replace('self.fns.get(f).map(|(_, body)| *body)','None')
             cases+='fn inspect_class(attrs:&[Attr],class:&[Attr])->Result<Vec<Attr>,LowerError>{let span=at();'+reference+'}\n'
-        else:cases+=(here/'inspect.rs').read_text()
+        else:cases+=(here/'inspect.rs').read_text()+(here/'dependence.rs').read_text()
         (lower/'grouped/compare_cases.rs').write_text(cases+(here/'replay_cases.rs').read_text())
         with g.open('a') as f:f.write('\n#[cfg(test)] mod compare_cases;\n')
     if harvest:
         shutil.copyfile(here.parent/'cases.rs',lower/'grouped/group_cases.rs')
         with (lower/'grouped.rs').open('a') as f:f.write('\n#[cfg(test)] mod group_cases;\n')
-def link(work,overlay):
+def link(work,overlay,challenge=False):
     root=overlay/'contract/lower'
     ffi=root/'cl_ffi'
     ffi.mkdir()
-    version='0.1.0-k'+hashlib.sha256((work/'libgroups.a').read_bytes()).hexdigest()
+    identity=hashlib.sha256((work/'libgroups.a').read_bytes())
+    for path in (work/'abi/groups.rs',here/'trace.rs',Path(__file__)):
+        identity.update(path.read_bytes())
+    if challenge:identity.update((here/'challenge.rs').read_bytes())
+    version='0.1.0-k'+identity.hexdigest()
     (ffi/'Cargo.toml').write_text(f'[package]\nname="cl-ffi"\nversion="{version}"\nedition="2024"\n[lib]\npath="groups.rs"\n')
     (ffi/'build.rs').write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("CG_LIB").unwrap());
@@ -155,7 +159,12 @@ def link(work,overlay):
     for name,code in [('cl_groups_query','op'),('cl_grouped_accessory','0')]:
         i=binding.index('let st = unsafe { laser_'+name+'(')
         j=binding.index('    Ok(out_ret)',i)
-        binding=binding[:j]+'    trace_result('+code+');\n'+binding[j:]
+        hook='    trace_result('+code+');\n'
+        if challenge:
+            dst='dst' if code=='op' else '&mut []'
+            hook+=f'    let out_ret=challenged({code},out_ret,{dst});\n'
+        binding=binding[:j]+hook+binding[j:]
+    if challenge:binding=binding.replace('pub mod ffi {','pub mod ffi {\n'+(here/'challenge.rs').read_text())
     binding=binding.replace('pub mod ffi {','pub mod ffi {\n'+(here/'trace.rs').read_text())
     (ffi/'groups.rs').write_text(binding)
     with (root/'Cargo.toml').open('a') as f:f.write('\n[dependencies.cl-ffi]\npath="cl_ffi"\n')

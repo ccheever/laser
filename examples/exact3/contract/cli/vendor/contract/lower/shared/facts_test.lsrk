@@ -1,0 +1,113 @@
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_release
+from "checked_shapes.lsrk" import ct_shapes_create, ct_shape_declare, ct_shape_edit
+from "inferred.lsrk" import ct_ty_create, ct_ty_intern
+from "ternaries.lsrk" import ct_ternary_create, ct_ternary_visit, ct_ternary_edit, ct_infer_recording_ternaries
+from "facts.lsrk" import cl_facts_match, cl_facts_resolve, cl_facts_coercion, cl_facts_field, cl_facts_ternaries
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_clear
+
+fn cl_facts_types(edit types: Slice[u32]) -> bool:
+  facets fuel
+  var edges: FixedArray[u32,1]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  if not ct_ty_create(edit types:, generation: 1): return false
+  for i in 0..<2:
+    if ct_ty_intern(edit types:, edit edges: edges.as_mut_slice(), generation: 1, tag: 1, first: 23, aux: i, items: empty.as_slice().take(0))!=i: return false
+  return true
+
+pub fn test_cl_facts_resolution() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,54]=fixed_new()
+  var types: FixedArray[u32,11]=fixed_new()
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let none: u32=4294967295
+  if not cl_facts_types(edit types: types.as_mut_slice()): return false
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 7, expanded: 8, types: 9): return false
+  for i in 0..<6:
+    let id=cl_occ_add(edit rows: visits, generation: 1, node: 5, parent: none, scope: 2)
+    var row=CtCheckedExpr(occurrence: id, scope: 2, ty: 1, purity: 1, external: 0, expanded: 5, span: 4, kind: 7, index: 3)
+    if i==1: row.scope=3
+    if i==2: row.ty=4294967294
+    if i==3: row.kind=none
+    if i==4: row.index=none
+    if i==5: row.ty=none
+    if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: 1, row:): return false
+  if cl_facts_match(file: file.as_slice(), generation: 1, syntax: 7, expanded: 8, types: 9): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  for i in 0..<7:
+    let ok=cl_facts_resolve(file: file.as_slice(), entries: entries.as_slice(), types: types.as_slice(), edit visits:, generation: 1, visit: i)
+    if ok!=(i==0): return false
+    let code=cl_facts_coercion(file: file.as_slice(), entries: entries.as_slice(), types: types.as_slice(), generation: 1, visit: i, scope: 2, want: 0)
+    let expected=b"\x01\x04\x02\x01\x01\x04\x04"
+    if code!=as_u32(expected[i]): return false
+    let valid=cl_facts_match(file: file.as_slice(), generation: 1, syntax: 7+i%2, expanded: 8+(i/2)%2, types: 9+i/4)
+    if valid!=(i==0): return false
+  let visit=visits.at(0)
+  if visit.ref_kind!=7 or visit.ref_id!=3 or visit.type_id!=1: return false
+  if cl_facts_resolve(file: file.as_slice(), entries: entries.as_slice(), types: types.as_slice(), edit visits:, generation: 1, visit: 0): return false
+  if not ct_checked_release(edit file: file.as_mut_slice(), generation: 1): return false
+  return cl_facts_coercion(file: file.as_slice(), entries: entries.as_slice(), types: types.as_slice(), generation: 1, visit: 0, scope: 2, want: 0)==3
+
+pub fn test_cl_facts_fields() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  var shapes: FixedArray[u32,6]=fixed_new()
+  var fields: FixedArray[u32,6]=fixed_new()
+  var types: FixedArray[u32,11]=fixed_new()
+  if not cl_facts_types(edit types: types.as_mut_slice()): return false
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 7, expanded: 8, types: 9): return false
+  if not ct_shapes_create(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation: 1): return false
+  if ct_shape_declare(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation: 1, name: 7)!=0: return false
+  for i in 0..<3:
+    if not ct_shape_edit(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), edit fields: fields.as_mut_slice(), generation: 1, shape: 0, position: i, name: 13-i, ty: i): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  for i in 0..<6:
+    var entity: u32=7
+    if i==4: entity=8
+    let result=cl_facts_field(file: file.as_slice(), shapes: shapes.as_slice(), fields: fields.as_slice().take(6-i/5), types: types.as_slice(), generation: 1, entity:, name: 13-i%4)
+    if i==0 and result!=0: return false
+    if i==1 and result!=0x100000001: return false
+    if (i==2 or i==5) and result!=0xfffffffffffffffe: return false
+    if (i==3 or i==4) and result!=0xffffffffffffffff: return false
+  if not ct_checked_release(edit file: file.as_mut_slice(), generation: 1): return false
+  return cl_facts_field(file: file.as_slice(), shapes: shapes.as_slice(), fields: fields.as_slice(), types: types.as_slice(), generation: 1, entity: 7, name: 12)==0xfffffffffffffffe
+
+pub fn test_cl_facts_ternaries() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation: 1)
+  var types: FixedArray[u32,11]=fixed_new()
+  var answers: FixedArray[u32,15]=fixed_new()
+  if not cl_facts_types(edit types: types.as_mut_slice()): return false
+  for i in 0..<3:
+    if cl_occ_add(edit rows: visits, generation: 1, node: 4, parent: 4294967295, scope: 7+i)!=i: return false
+  for j in 0..<5:
+    if not ct_ternary_create(edit memo: answers.as_mut_slice(), generation: 1, occurrence: 0, scope: 7): return false
+    if cl_facts_ternaries(answers: answers.as_slice(), types: types.as_slice(), edit visits:, edit memo:, generation: 1): return false
+    var child: u32=2
+    var scope: u32=9
+    var ty: u32=1
+    if j==0: scope=10
+    if j==1: ty=2
+    if j==2:
+      child=1
+      scope=8
+    if ct_ternary_visit(edit memo: answers.as_mut_slice(), generation: 1, parent: 0, occurrence: 1, scope: 8)!=1: return false
+    if not ct_ternary_edit(edit memo: answers.as_mut_slice(), generation: 1, slot: 1, ty:): return false
+    if ct_ternary_visit(edit memo: answers.as_mut_slice(), generation: 1, parent: 0, occurrence: child, scope:)!=2: return false
+    var result: u32=4294967294
+    if j==4:
+      result=0
+      if not ct_ternary_edit(edit memo: answers.as_mut_slice(), generation: 1, slot: 2, ty: 0): return false
+    if ct_infer_recording_ternaries(edit memo: answers.as_mut_slice(), generation: 1, ty: result)!=3: return false
+    let ok=cl_facts_ternaries(answers: answers.as_slice(), types: types.as_slice(), edit visits:, edit memo:, generation: 1)
+    if ok!=(j>=3): return false
+    if ok:
+      if cl_facts_ternaries(answers: answers.as_slice(), types: types.as_slice(), edit visits:, edit memo:, generation: 1): return false
+      if visits.at(0).inference!=j-2 or visits.at(2).inference!=j-2: return false
+      if visits.at(1).inferred_type!=1 or memo.head!=2: return false
+      if not cl_occ_clear(edit rows: visits, edit memo:): return false
+    if memo.head!=4294967295: return false
+    for i in 0..<3:
+      if visits.at(i).inference!=0: return false
+  return true

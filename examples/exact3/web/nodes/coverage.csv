@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/idref.rs,619,src,partial,2,idref.lsrk,Rung 2 for ID edges. K also resolves site declarations. Rust retains the plan cache and source diagnostics
-web/src/nodes.rs,646,src,partial,2,registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Rung 2 for node and control tables. K also specializes activation on caller facts. Rust retains plan lowering
-web/src/nodes_tests.rs,780,test,partial,0,oracle/adapter/cases.py,14 of 14 passed in the library. Pending detailed trace with viewport bridge
-web/src/props.rs,1488,src,partial,2,bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk scoped.lsrk,Rung 2 for property rows and fixture attributes and URL and rel decisions. Rust retains paint integration and expression traversal
-web/src/regressions_tests.rs,527,test,partial,0,oracle/adapter/cases.py,24 of 24 library cases passed. Some refusals do not reach the adapter
+web/src/nodes.rs,646,src,partial,2,events.lsrk plan.lsrk registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Rung 2 for node and control tables. K reads shared handler ranges and literal input types. Rust retains plan lowering
+web/src/nodes_tests.rs,780,test,replayed,1,oracle/adapter/cases.py,14 of 14 passed individually through K including browser export and viewport conflicts
+web/src/props.rs,1488,src,partial,2,plan.lsrk bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk scoped.lsrk,Rung 2 for property rows and fixture attributes and URL and rel decisions. Shared plan binding and bytecode reads in K. Rust retains paint integration and expression lowering
+web/src/regressions_tests.rs,527,test,replayed,1,oracle/adapter/cases.py oracle/early.py,24 passed. 22 reached nodes. The other two inputs replayed separately in the K expression and resource admission owners
 web/tests/nodes.rs,44,test,replayed,1,oracle/adapter/cases.py,Both standalone publication tests passed with K calls in each
 web/tests/support/wprops-test.rs,3,test,replayed,1,oracle/adapter/cases.py,Includes the wprops tests. All 21 passed with K calls
 web/tests/wprops.rs,564,test,replayed,1,oracle/adapter/cases.py,All 21 standalone cases passed with K calls including ignored cases

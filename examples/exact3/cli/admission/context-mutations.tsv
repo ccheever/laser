@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+admission/context.lsrk	20	1	true	false	refused	8	shadowed=true
+admission/context.lsrk	26	1	or	and	refused	9	if ctx.route==4 or ctx.route==7 or ctx.route==8:
+admission/context.lsrk	46	1	native.len==0	false	refused	10	if native.len==0: return false
+admission/context.lsrk	46	1	native.len==0	true	refused	8	if native.len==0: return false
+admission/context.lsrk	46	1	false	true	refused	8	if native.len==0: return false
+admission/context.lsrk	48	1	not cp_native_action_entries(p:,edit w: work,edit dst: native)	false	refused	8	if not cp_native_action_entries(p:,edit w: work,edit dst: native): return false
+admission/context.lsrk	58	1	==	!=	refused	14	if pc==CE_BAD: break
+admission/context.lsrk	63	1	==	!=	refused	9	if ctx.route==6:
+admission/context.lsrk	63	1	ctx.route==6	true	SURVIVED	10	if ctx.route==6:
+admission/context.lsrk	76	1	==	!=	refused	9	if row==0: return false
+admission/context.lsrk	90	1	or	and	refused	10	if p[row]==~0 or extra[3*i+1]!=~0 or extra[3*i+2]!=~0: continue
+admission/context.lsrk	90	1	or	and	refused	46	if p[row]==~0 or extra[3*i+1]!=~0 or extra[3*i+2]!=~0: continue
+admission/context.lsrk	91	1	not xcli_q_node(ty: extra[3*i],name: b"svg")	false	refused	28	if not xcli_q_node(ty: extra[3*i],name: b"svg"): continue
+admission/context.lsrk	94	1	ctx.route==10	true	refused	11	else if ctx.route==10:
+admission/context.lsrk	94	1	==	!=	refused	10	else if ctx.route==10:
+admission/context.lsrk	113	1	or	and	refused	9	if ids.len%3!=0 or requests.len==0 or not cp_bytecode_valid(p:,text:,pool:): return 0
+admission/context.lsrk	119	1	or	and	refused	10	var calls=route==5 or route==6
+admission/context.lsrk	119	1	==	!=	refused	13	var calls=route==5 or route==6
+admission/context.lsrk	121	1	route>=1 and route<=3	false	refused	14	if route>=1 and route<=3: xcli_q_put(edit requests:,edit pos:,op: route,index: 0,arg: 0)
+admission/context.lsrk	122	1	route==4	true	refused	7	if route==4: xcli_q_put(edit requests:,edit pos:,op: 4+ctx.binding,index: ctx.node,arg: ctx.wire)
+admission/context.lsrk	124	1	<	<=	refused	1	for i in 0..<ids.len/3:
+admission/context.lsrk	130	1	==	!=	refused	9	else if tag==2 or tag==3: calls=true
+admission/context.lsrk	130	1	true	false	refused	9	else if tag==2 or tag==3: calls=true
+admission/context.lsrk	131	1	tag==4	false	refused	10	else if tag==4: nodes=true
+admission/context.lsrk	132	1	tag==5	false	refused	8	else if tag==5: xcli_q_binding(p:,node: a,id: b,edit requests:,edit pos:)
+admission/context.lsrk	132	1	tag==5	true	refused	72	else if tag==5: xcli_q_binding(p:,node: a,id: b,edit requests:,edit pos:)
+admission/context.lsrk	133	1	==	!=	refused	14	else if tag==6: xcli_q_put(edit requests:,edit pos:,op: 8,index: as_u64(a),arg: 0)
+admission/context.lsrk	135	1	calls	false	refused	10	if calls:
+admission/context.lsrk	140	1	calls and not xcli_q_actions(ctx:,name:,ids:,p:,text:,pool:,edit work:,edit native:,edit requests:,edit pos:)	true	refused	9	if calls and not xcli_q_actions(ctx:,name:,ids:,p:,text:,pool:,edit work:,edit native:,edit requests:,edit pos:): return 0
+admission/context.lsrk	150	1	n==~0	true	refused	10	if n==~0: return -1
+admission/context.lsrk	155	1	files[t+2]>text.len or files[t+3]>text.len-files[t+2]	false	refused	11	if files[t+2]>text.len or files[t+3]>text.len-files[t+2]: return -1
+admission/context.lsrk	158	1	at==~0	false	refused	10	if at==~0: continue
+admission/context.lsrk	158	1	==	!=	refused	9	if at==~0: continue
+admission/context.lsrk	169	1	==	!=	refused	11	if name.len==0 or name[0]!=47:
+admission/context.lsrk	177	1	pos>d.len	false	refused	12	if pos>d.len: return -1
+admission/context.lsrk	188	1	==	!=	refused	11	if a==0: return false
+admission/context.lsrk	190	1	==	!=	refused	9	if b==0: return false
+admission/context.lsrk	191	1	true	false	refused	10	if xcli_admit_duplicate(key:,previous: rows.tail(pos+4).take(a-pos-4),wanted:,other: rows.tail(a+4).take(b-a-4),count:): return true
+admission/context.lsrk	201	1	<	<=	refused	7	if reply.len<4 or cursor>=keys.len: return false
+admission/context.lsrk	213	1	==	!=	refused	9	if next==0: return false

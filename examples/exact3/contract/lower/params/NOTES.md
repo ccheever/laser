@@ -1,10 +1,140 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation and frozen records. Omit --body for a standalone module.
+foundation, frozen records, Forma records, contract syntax document,
+contract types (lexical, inferred, checked, checked_shapes, ternaries)
+and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
+
+* For the flat Wasm join keep forma_materialize and forma_probe_fold
+  private after stripping imports. The first standalone Wasm build
+  rejected the public arena arguments. oracle/join.py now keeps
+  those two helpers internal. The original provider is unchanged.
+
+* scale.rs imports the kernel style resolve, scale and shadows bundle as
+  kernel_api.lsrk. The separate module test uses the unmodified
+  provider. The lead's flat build strips imports and would collide
+  with base, num, schema and color definitions. oracle/style.py
+  qualifies the provider's internal symbols and makes functions
+  private for that build. The check compares this file byte for
+  byte with a fresh projection. Exclude both vendor files from
+  local mutation sampling. The adapter consumes K column names,
+  f32 bits and shadow errors. Please publish LowerCx.scale_declared
+  storage and a by_column batch with typed input values, column
+  spans and first-refusal status so the caller can keep these
+  across expanded, place and refusal without Rust tuple assembly.
+  The separate kernel evaluator rejects unterminated math blocks
+  that cssparser closes at EOF. cl_scale_evaluate retries those
+  in scratch storage up to the shared depth limit.
+  cl_scale_shadow_reason lends the platform reference to ks_theme_color
+  and the validated fallback to ks_shadow_link. A registered color
+  profile still needs the current profile table from the caller.
+
+* motion.rs shares the variable package merge and sealed Folded
+  buffer. forma_folds_timing returns name and CSS ranges for the
+  first tuple. Supply a checked fold producer for the merged design
+  with params and inline theme, full expression rendering and the
+  site writer with a live Plan handle for cl_cli_sites_link.
+
+### Materialized designs after aa4e82d684
+
+* params.rs uses the published Forma book and materializer for
+  parameter edits and dial readers. K seals checked values with
+  forma_probe_fold and indexes the first token or icon of each name.
+  Supply a checker over materialized rows including params::laid,
+  profile stand-ins, vocab, alias resolution, tuple computation and
+  diagnostics. The book accepts checker responses. It cannot produce
+  them. The adapter still lends parsed rows, converts selected At
+  fields, calls the checker and evaluates range and option errors
+  on its typed values. The unchanged numeric records now include
+  NumAction from the integrated num snapshot.
+
+* var_tokens.rs now uses the materializer and cl_source_map_line
+  on parsed packages. It preserves whole-declaration app precedence
+  for tokens and icons and reads first-tuple kinds from the sealed
+  fold. Supply the complete parsed Design payload, inline theme
+  conversion, checked fold producer and linked role and property
+  kind queries. FileTokens storage and final Checked publication
+  remain with the host. A refusal must keep known names even when
+  the fold produces no kind list.
+
+### Earlier live documents at 03cc742837
+
+* params.rs now consumes the published File, Component and Params
+  rows through document.lsrk. The file operations here are reads.
+  K returns parameter ordinals and original design IDs in file order.
+  The projection elides unobserved fields. To finish, supply a Forma
+  metadata converter for design_tokens, checked override layout
+  and tuple folding. File IDs alone cannot answer these queries.
+* var_tokens.rs now distinguishes authored and expanded file handles
+  via CtFileLease. It indexes real literal, let and template bodies,
+  checks duplicate attributes by ordinal and commits proposed carried
+  writes in K. The type table is an opaque loan. Please expose the
+  checked root writer and the role, row-kind and token-name providers
+  over that loan, plus an owned FileTokens cache of name payloads.
+  The remaining Rust pass projects Node children and Expr operands,
+  resolves token kinds, supplies candidate values and attaches them
+  to a Checked clone. The K syntax document cannot edit that clone.
+* params/rewrite.rs now classifies image paths and nested branches
+  from the indexed expression document and commits style attributes by
+  their original IDs. It still needs the mutable component naming and
+  error writer, a mapping from checked expansion arguments to their
+  source slots, and full operands for callback and enum match binders.
+  The adapter projects unsupported computations as operand lists.
+  The syntax reader supplies nodes but no scoped naming callback.
+
+* motion.rs now selects rows via cs_attr_at and ClSyntaxUse. Each
+  substitute call stages changes across style, keyframe and element
+  attributes, commits once and reindexes. Component use sites stay
+  read-only. Supply the checked Forma fold producer, a checked component parameter resolver and
+  Site storage for the original span, component and token names.
+  Rust still marshals the per-parent lists and source site payloads.
+
+### Earlier service requests and installer
+
+The live document work above supersedes the requests for syntax
+readers and a staged attribute writer below.
+
+On 3214567e the params installer is callable with
+`runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
+It returns the required receipt map and ABI helper text. Replace the
+parent projection with this call so new sites stay synchronized.
+
+* params.rs uses shared/design.lsrk for each written_ranges probe.
+  cl_design_probe selects new params and token table handles. Please
+  supply a checker for the materialized design with profile stand-ins,
+  tuple values and icons to complete folded_in.
+* var_tokens.rs now registers original and expanded visits in separate
+  scopes and owns the noted design cache and carried-row decisions.
+  The remaining inputs needed are an ordered Element/Attr visitor
+  over the original file and Checked expansion, the expression children
+  including let values, role and kind lookup, and an attribute writer
+  with fallback span storage. cl_expansion_carried consumes span IDs
+  after that traversal. It cannot acquire the original File or publish
+  a changed Checked root. Rust still supplies those projections and
+  holds the FileTokens buffers and per-file lazy initialization.
+* params/rewrite.rs uses the original class arena, first matching
+  spans, raw attribute occurrences and the file-wide sole-owner map.
+  Expression edges and staged callback ordinals now use ClOccurrence.
+  Please supply the checked File, Node, Attr and Expr child handles,
+  mutable string / template text ranges and the scoped naming and
+  diagnostic writer callbacks. The shared classes and occurrence
+  services hold IDs, without those source payloads or callbacks.
+* motion.rs uses the design request, completion and reuse service,
+  then a preorder occurrence arena with postorder publication.
+  Please supply the package merge and checked Forma folding with
+  timing token values, plus the keyframe, expression and style visitor
+  and Site payload storage. A fold handle lacks token names, CSS
+  and diagnostics. The current owner computes those and mutates the
+  assembled file after K supplies the order.
+
+
+The earlier color vendor conflict is resolved in the lead assembly.
+The 598-file aggregate includes 35 params entries. It verifies
+and builds with 34,440 of 54,734 sites certified.
+The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation
 rows. The five assigned files each have one group row.
@@ -19,7 +149,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 146-test replay.
+pass in the group replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary
@@ -41,7 +171,7 @@ implementations. It passed verification and release library build
 with 12,959 of 21,280 sites certified and 8,321 residual checks.
 
 The aggregate still needs a checked view generation with pre-expansion
-source spans, the merged design fold and a per-column kernel evaluator.
+source spans, the merged design fold and retained typed column batches.
 See BLOCKERS.md for reproducers. Do not treat word or template edits as
 a whole-file visitor. All workspaces in these bindings are borrowed.
 Discard their contents when releasing the matching source generation.

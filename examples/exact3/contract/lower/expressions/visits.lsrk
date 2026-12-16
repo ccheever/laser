@@ -1,0 +1,432 @@
+from "types.lsrk" import ClLocalScope, ClJob, ClTyping
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_cursor, cl_locals_resolve
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit, cl_checked_finish
+from "records.lsrk" import PlanText, PlanCode, PlanAsm, PlanCodePatch
+from "builder.lsrk" import plan_asm_finish, plan_builder_code
+from "admission.lsrk" import cl_admit_pending
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_edit, ct_scope_resolve
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_find, ct_checked_expression
+from "checked_shapes.lsrk" import CtCheckedField, ct_shapes_create, ct_shape_declare, ct_shape_edit, ct_shape_lookup
+from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find
+from "ternaries.lsrk" import ct_ternary_create, ct_ternary_visit, ct_ternary_edit, ct_infer_recording_ternaries
+from "facts.lsrk" import cl_facts_match, cl_facts_resolve, cl_facts_field, cl_facts_ternaries
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsExprView, cs_ast_open, cs_ast_field, cs_file_publish, cs_file_declaration, cs_function_body, cs_expr_read, cs_expr_children
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_find, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find
+from "functions.lsrk" import ClFunctionEntry, ClFunctionRef, cl_fn_add, cl_fn_index, cl_fn_find, cl_fn_select
+
+// The lowerer's borrowed storage lives across calls. Only K reads or
+// writes its index and rows. A row contains both file and shared handles.
+@export_abi
+pub fn cl_expr_function_index(generation: u64, names: Slice[u8], ends: Slice[u32], paired: u32, edit slots: Slice[u64], edit entries: Slice[u64]) -> u32:
+  facets fuel
+  if paired>ends.len or ends.len>entries.len/4: return 0
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  if not cl_fn_index(rows:, generation:, names:, edit slots:): return 0
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>names.len: return 0
+    var shared_body: u32=4294967295
+    if i<paired: shared_body=i
+    if cl_fn_add(edit rows:, generation:, names:, start: at, length: end-at, declaration: i, body: i, shared_body:, edit slots:)==4294967295: return 0
+    at=end
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    entries[4*i]=row.generation
+    entries[4*i+1]=(as_u64(row.start)<<32)|as_u64(row.length)
+    entries[4*i+2]=(as_u64(row.first_decl)<<32)|as_u64(row.first_body)
+    entries[4*i+3]=(as_u64(row.last_decl)<<32)|as_u64(row.shared_body)
+  return rows.len+1
+
+@export_abi
+pub fn cl_expr_function_lookup(generation: u64, names: Slice[u8], start, length: u32, edit slots: Slice[u64], entries: Slice[u64]) -> u64:
+  facets fuel
+  if entries.len%4!=0 or slots.len%2!=0: return 0xffffffffffffffff
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  for i in 0..<entries.len/4:
+    let name=entries[4*i+1]
+    let raw=entries[4*i+2]
+    let pair=entries[4*i+3]
+    let row=ClFunctionEntry(generation: entries[4*i], start: as_u32(name>>32), length: as_u32(name), first_decl: as_u32(raw>>32), first_body: as_u32(raw), last_decl: as_u32(pair>>32), shared_body: as_u32(pair))
+    if not rows.push(row): return 0xffffffffffffffff
+  let id=cl_fn_find(rows:, generation:, names:, start:, length:, edit slots:)
+  let pair=cl_fn_select(rows:, generation:, id:, source: 1)
+  return (as_u64(pair.declaration)<<32)|as_u64(pair.body)
+
+// Import only the builder's indexed ranges. A resumed plan can have
+// an unindexed prefix. Plan rebuilds the links on its first insertion.
+fn cl_expr_pool(pool: Slice[u8], spans: Slice[u64], edit code: Arena[u8], edit index: Arena[PlanText]) -> bool:
+  facets fuel
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return false
+  for i in 0..<spans.len:
+    let at=as_u32(spans[i]>>32)
+    let size=as_u32(spans[i])
+    if at>pool.len or size==0 or size>pool.len-at: return false
+    if pool[at+size-1]!=40: return false
+    if not index.push(PlanText(offset: at, len: size, lent: false)): return false
+  return true
+
+fn cl_expr_publish(value: PlanCode, code: Arena[u8], edit scratch: Slice[u8]) -> u64:
+  facets fuel
+  if value.offset==4294967295 or value.len>scratch.len: return 0
+  for i in 0..<value.len:
+    scratch[i]=code.at(value.offset+i)
+  return (as_u64(value.offset)<<32)|as_u64(value.len)
+
+// The open visitor lends its unfinished writer and label directory.
+// The last scratch byte reserves space for Return. A placed label is
+// one plus its absolute position. Patches pack operand offset and ID.
+@export_abi
+pub fn cl_expr_finish(edit scratch: Slice[u8], targets, jumps: Slice[u64], pool: Slice[u8], spans: Slice[u64]) -> u64:
+  facets fuel
+  if scratch.len==0: return 0
+  var dst: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  for i in 0..<scratch.len-1:
+    if not dst.push(scratch[i]): return 0
+  for i in 0..<targets.len:
+    if targets[i]>as_u64(scratch.len) or not labels.push(targets[i]): return 0
+  for i in 0..<jumps.len:
+    if not patches.push(PlanCodePatch(at: as_u32(jumps[i]>>32), label: as_u32(jumps[i]))): return 0
+  var state=PlanAsm(labels: labels.len, patches: patches.len, finished: false)
+  if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return 0
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  if not cl_expr_pool(pool:, spans:, edit code:, edit index:): return 0
+  let value=plan_builder_code(edit code:, edit bodies: index, edit links:, body: dst)
+  return cl_expr_publish(value:, code:, edit scratch:)
+
+// The only builder in this loan has handle zero. An instruction has
+// no builder and never enters a checked region.
+@export_abi
+pub fn cl_expr_typed(generation: u64, scope, node, type_id, locals, kind, target, builder: u32, fragment: bool, types, rows, edges: Slice[u32], edit scratch: Slice[u8], pool: Slice[u8], spans: Slice[u64]) -> u64:
+  facets fuel
+  if scope==4294967295 or node>=rows.len/5 or type_id==4294967295 or locals>65535: return 0
+  if generation>=4294967295 or types.len<3: return 0
+  let g=as_u32(generation)
+  let ty=ct_ty_find(types:, generation: g, ty: type_id)
+  if ty.status!=2: return 0
+  let syntax=cl_expr_lease(g:, node:)
+  if syntax==4294967295: return 0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  let id=cl_occ_add(edit rows: visits, generation:, node:, parent: 4294967295, scope:)
+  if id==4294967295: return 0
+  if rows[node*5]==7:
+    if kind==4294967295 or target==4294967295: return 0
+    if not cl_occ_resolve(edit rows: visits, generation:, scope:, id:, kind:, target:, type_id:): return 0
+  if fragment:
+    if builder!=4294967295 or pool.len!=0 or spans.len!=0: return 0
+    let body=cl_typed_emit(visits:, generation:, scope:, id:, type_id:, locals:, fragment:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+    if cl_typed_find(bodies:, generation:, scope:, id:, body:)==4294967295: return 0
+    let row=bodies.at(body)
+    return (as_u64(row.type_id)<<32)|as_u64(row.length)
+  if builder==4294967295: return 0
+  var state=cl_checked_open(generation:, checked: 0, syntax:, shapes: 0, lowerer: 0, builder:, sites: 4294967295, options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: 4294967295, scope:, base: locals, mode: 0, motion: false, pairs: edges.take(0))
+  let region=cl_checked_enter(edit state:, edit regions:, frames:, generation:, owner_id: 0, assembler: 0, frame:)
+  let body=cl_checked_emit(edit state:, regions:, visits:, generation:, region:, visit: id, type_id:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  if not cl_expr_pool(pool:, spans:, edit code:, edit index:): return 0
+  let value=cl_admit_pending(edit state:, regions:, edit bodies:, bytes:, generation:, builder:, region:, visit: id, body:, edit code:, edit index:, edit links:)
+  if value.offset==4294967295: return 0
+  if not cl_checked_leave(edit state:, regions:, generation:, region:): return 0
+  if not cl_checked_finish(edit state:, generation:, builder:, result: value.offset, capture: 4294967295, errors: 4294967295, warnings: 4294967295): return 0
+  return cl_expr_publish(value:, code:, edit scratch:)
+
+// One trace from the checked producer, in preorder. Each triple holds
+// parent, edge (0/1, plus two for a new lexical scope) and type handle.
+// MAX means no answer. MAX-1 means inference ran and failed. Install
+// children before parents. Only the outer caller drains the chain.
+@export_abi
+pub fn cl_expr_occurrences(generation: u64, events, types: Slice[u32], edit answers: Slice[u32], edit table: Slice[u64]) -> bool:
+  facets fuel
+  if events.len==0 or events.len%3!=0 or table.len%5!=0 or table.len/5!=events.len/3: return false
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:)
+  let n=events.len/3
+  for i in 0..<n:
+    let at=3*i
+    let parent=events[at]
+    let edge=events[at+1]
+    var scope: u32=0
+    if i==0:
+      if parent!=4294967295: return false
+    else:
+      if parent>=i or edge>3: return false
+      scope=rows.at(parent).scope
+      if edge>=2: scope=i
+      let slot=5*parent+1+(edge%2)
+      if table[slot]!=4294967295: return false
+      table[slot]=(as_u64(scope)<<32)|as_u64(i)
+    let id=cl_occ_add(edit rows:, generation:, node: i, parent:, scope:)
+    if id!=i: return false
+    table[5*i+1]=4294967295
+    table[5*i+2]=4294967295
+    table[5*i+3]=(as_u64(parent)<<32)|as_u64(scope)
+    table[5*i+4]=generation
+  // Keep structural children in the trace, but reserve recorder
+  // slots only for ternaries. During this pass word zero links each
+  // event to its nearest enclosing recorder slot.
+  if generation>=4294967295 or types.len<3 or answers.len<7: return false
+  let g=as_u32(generation)
+  if not ct_ternary_create(edit memo: answers, generation: g, occurrence: 0, scope: 0): return false
+  table[0]=0
+  for i in 1..<n:
+    let parent=as_u32(table[5*events[3*i]])
+    let ty=events[3*i+2]
+    table[5*i]=as_u64(parent)
+    if ty==4294967295: continue
+    let slot=ct_ternary_visit(edit memo: answers, generation: g, parent:, occurrence: i, scope: rows.at(i).scope)
+    if slot>=4294967293: return false
+    table[5*i]=as_u64(slot)
+  for j in 1..<n:
+    let i=n-j
+    let ty=events[3*i+2]
+    if ty==4294967295: continue
+    if not ct_ternary_edit(edit memo: answers, generation: g, slot: as_u32(table[5*i]), ty:): return false
+  if ct_infer_recording_ternaries(edit memo: answers, generation: g, ty: events[2])==0: return false
+  if not cl_facts_ternaries(answers:, types:, edit visits: rows, edit memo:, generation: g): return false
+  for i in 0..<n:
+    let scope=rows.at(i).scope
+    let id=cl_occ_find(rows:, generation:, scope:, id: i)
+    if id==4294967295: return false
+    let row=rows.at(id)
+    table[5*i]=(as_u64(row.inference)<<32)|as_u64(row.inferred_type)
+  return true
+
+// Restore the chain from the live K snapshot, never from the producer.
+// Validate all generation and parent keys before consuming the snapshot.
+@export_abi
+pub fn cl_expr_clear_visits(generation: u64, edit table: Slice[u64]) -> bool:
+  facets fuel
+  if table.len==0 or table.len%5!=0: return false
+  let n=table.len/5
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:)
+  for i in 0..<n:
+    let key=table[5*i+3]
+    let parent=as_u32(key>>32)
+    let scope=as_u32(key)
+    if table[5*i+4]!=generation or scope==4294967295: return false
+    if cl_occ_add(edit rows:, generation:, node: i, parent:, scope:)!=i: return false
+  for j in 0..<n:
+    let i=n-1-j
+    let answer=table[5*i]
+    if answer==4294967295: continue
+    let state=answer>>32
+    let type_id=as_u32(answer)
+    if state==1:
+      if type_id!=4294967295: return false
+    else if state!=2 or type_id==4294967295: return false
+    let scope=rows.at(i).scope
+    if not cl_occ_infer(edit rows:, edit memo:, scope:, id: i, type_id:): return false
+  if not cl_occ_clear(edit rows:, edit memo:): return false
+  for i in 0..<n:
+    if rows.at(i).inference!=0: return false
+  for i in 0..<table.len:
+    table[i]=4294967295
+  return true
+
+// One directory per synchronous loan. Callers lend child types before
+// parents. Zero indicates refusal, other replies are dense IDs plus one.
+@export_abi
+pub fn cl_expr_intern(generation, tag, first, aux: u32, items: Slice[u32], edit types, edit edges: Slice[u32]) -> u32:
+  facets fuel
+  if types.len<3 or generation==0: return 0
+  if types[0]==0 and not ct_ty_create(edit types:, generation:): return 0
+  let id=ct_ty_intern(edit types:, edit edges:, generation:, tag:, first:, aux:, items:)
+  if id>=4294967293: return 0
+  return id+1
+
+// Resolve VM slots independently of the syntax caller. File functions
+// isolate their parameters. An arrow reserves two slots even with no names.
+@export_abi
+pub fn cl_expr_bind(base, mode: u32, motion: bool, pairs: Slice[u32], edit slots: Slice[u32]) -> u32:
+  facets fuel
+  if base>65535 or mode>2 or slots.len!=pairs.len/2: return 0
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let frame=cl_locals_push(edit frames:, edit names:, generation: 1, parent: 4294967295, scope: 0, base:, mode:, motion:, pairs:)
+  if frame==4294967295: return 0
+  for i in 0..<slots.len:
+    let visit=cl_occ_add(edit rows: visits, generation: 1, node: i, parent: 4294967295, scope: 0)
+    if not cl_locals_resolve(frames:, names:, edit visits:, generation: 1, frame:, name: pairs[2*i], visit:): return 0
+    slots[i]=visits.at(visit).ref_id
+  let cursor=cl_locals_cursor(row: frames.at(frame))
+  return cursor.locals+1
+
+// Each descriptor is a binding end and a region bit. Preserve every
+// empty region, including those between a reference and its declaration.
+// The checked directory stores actual VM slots, not lexical positions.
+@export_abi
+pub fn cl_expr_lookup(generation, name: u32, descriptors, declarations, types: Slice[u32], edit scopes, edit bindings, edit reply: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if generation==none or name==none or descriptors.len%2!=0 or declarations.len%4!=0: return 0
+  if scopes.len<7 or types.len<3 or reply.len!=3: return 0
+  if not ct_scope_create(edit scopes:, generation:): return 0
+  var walk=cl_walk_open(generation:, component: 0)
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var start: u32=0
+  for i in 0..<descriptors.len/2:
+    let end=descriptors[2*i]
+    let region=descriptors[2*i+1]
+    if end<start or end>declarations.len/4 or region>1: return 0
+    if end==start and region==1:
+      if not cl_walk_step(edit walk:, edit stack:, edit scopes:, edit bindings:, op: 4, pairs: declarations.take(0)): return 0
+    else:
+      let scope=ct_scope_child(edit scopes:, generation:, parent: walk.scope, kind: region)
+      if scope>=4294967293: return 0
+      walk.scope=scope
+      for j in start..<end:
+        let at=4*j
+        if not ct_scope_edit(edit scopes:, edit bindings:, generation:, scope:, position: j-start, name: declarations[at], kind: declarations[at+1], index: declarations[at+2], ty: declarations[at+3]): return 0
+    start=end
+  if start!=declarations.len/4: return 0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let scope=walk.scope
+  let id=cl_occ_add(edit rows: visits, generation: as_u64(generation), node: 0, parent: none, scope:)
+  if id==none: return 0
+  if not cl_walk_resolve(walk:, scopes:, bindings:, edit visits:, name:, visit: id):
+    let miss=ct_scope_resolve(scopes:, bindings:, generation:, scope:, name:)
+    if miss.status==0: return 1
+    return 0
+  let hit=visits.at(id)
+  return cl_expr_checked(generation:, scope:, id:, hit:, types:, edit reply:)
+
+fn cl_expr_checked(generation, scope, id: u32, hit: ClOccurrence, types: Slice[u32], edit reply: Slice[u32]) -> u32:
+  facets fuel
+  requires types.len>=3 and reply.len==3
+  let none: u32=4294967295
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation:, authored: 0, expanded: 0, types: 0): return 0
+  let row=CtCheckedExpr(occurrence: id, scope:, ty: hit.type_id, purity: 0, external: 0, expanded: hit.node, span: none, kind: hit.ref_kind, index: hit.ref_id)
+  if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation:, row:): return 0
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation:): return 0
+  let fact=ct_checked_expression(file: file.as_slice(), entries: entries.as_slice(), generation:, slot: 0)
+  var resolved: Arena[ClOccurrence]=arena_new(0)
+  let visit=cl_occ_add(edit rows: resolved, generation: as_u64(generation), node: fact.expanded, parent: none, scope:)
+  if not cl_facts_resolve(file: file.as_slice(), entries: entries.as_slice(), types:, edit visits: resolved, generation:, visit:): return 0
+  let actual=resolved.at(visit)
+  reply[0]=actual.ref_kind
+  reply[1]=actual.ref_id
+  reply[2]=actual.type_id
+  return 2
+
+// Return one plus the packed operand and type. Overflow carries the full
+// index under bit 63 for the diagnostic. Zero rejects a malformed loan.
+@export_abi
+pub fn cl_expr_field(generation, entity, name: u32, pairs, types: Slice[u32], edit fields: Slice[u32]) -> u64:
+  facets fuel
+  if types.len<3 or pairs.len%2!=0: return 0
+  var file: FixedArray[u32,7]=fixed_new()
+  var shapes: FixedArray[u32,6]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation:, authored: 0, expanded: 0, types: 0): return 0
+  if not ct_shapes_create(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation:): return 0
+  let shape=ct_shape_declare(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation:, name: entity)
+  if shape!=0: return 0
+  for i in 0..<pairs.len/2:
+    if not ct_shape_edit(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), edit fields:, generation:, shape:, position: i, name: pairs[i*2], ty: pairs[i*2+1]): return 0
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation:): return 0
+  let result=cl_facts_field(file: file.as_slice(), shapes: shapes.as_slice(), fields:, types:, generation:, entity:, name:)
+  if result==0xfffffffffffffffe: return 0
+  if result==0xffffffffffffffff: return result
+  if result==0xfffffffffffffffd:
+    let wide=ct_shape_lookup(file: file.as_slice(), shapes: shapes.as_slice(), fields:, generation:, shape:, name:)
+    return 0x8000000000000000|as_u64(wide.position)
+  return result+1
+
+// Loan the File's function list in syntax wire order, including every
+// original body. The returned name and body IDs belong to that document.
+// Rewritten bodies remain paired by declaration ordinal in cl_fn_select.
+@export_abi
+pub fn cl_expr_document(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit functions: Slice[u32]) -> bool:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.rows==0 or functions.len%2!=0: return false
+  let root=lease.rows-1
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells:, root:, diagnostics: edges.take(0)): return false
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: 1, root:): return false
+  var at: u32=0
+  for i in 0..<functions.len/2:
+    let decl=cs_file_declaration(lease:, edit entries:, edit links:, field: 20, index: i)
+    let body=cs_function_body(lease:, edit entries:, edit links:, node: decl)
+    if cl_syntax_find(lease:, uses:, id: at)==4294967295: return false
+    let visit=cl_syntax_visit(lease:, uses:, edit visits:, id: at, parent: 4294967295, scope: 0)
+    if visit==4294967295 or visits.at(visit).node!=body: return false
+    functions[2*i]=as_u32(cs_ast_field(lease:, edit entries:, cells:, node: decl, field: 0))
+    functions[2*i+1]=visits.at(visit).node
+    at=uses.at(at).end
+  return at==uses.len
+
+// Project a checked, closed expression. Only expression nodes receive
+// assembler ordinals. A separate bit follows strings through additions
+// and ternaries. Strings are still syntax ranges until Plan interning.
+// 0 rejects the wire, 1 requests the general visitor, n+1 publishes n rows.
+@export_abi
+pub fn cl_expr_project(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit children, edit code, edit operands: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var ids: Arena[u32]=arena_new(0)
+  var strings: Arena[u32]=arena_new(0)
+  let lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.rows==0 or entries.at(lease.rows-1).kind!=58: return 0
+  var used: u32=0
+  for node in 0..<lease.rows:
+    let i=strings.len
+    if not ids.push(i): return 0
+    if entries.at(node).kind!=58: continue
+    let expr=cs_expr_read(lease:, edit entries:, cells:, node:)
+    let tag=expr.tag
+    if tag==2 or (tag>=7 and tag<=11) or tag>14: return 1
+    let n=cs_expr_children(lease:, edit entries:, edit links:, node:, edit dst: children)
+    if i>=code.len/5 or n>operands.len-used: return 0
+    for j in 0..<n:
+      operands[used+j]=ids.at(children[j])
+    var lo=as_u32(expr.bits)
+    var hi=as_u32(expr.bits>>32)
+    var string: u32=0
+    if tag==1:
+      lo=expr.name
+      string=1
+    if tag==12 or tag==13: lo=expr.op
+    if tag==13 and lo==0:
+      hi=strings.at(operands[used])
+      string=hi
+    if tag==14: string=strings.at(operands[used+1])
+    if not strings.push(string): return 0
+    code[5*i]=tag
+    code[5*i+1]=used
+    code[5*i+2]=n
+    code[5*i+3]=lo
+    code[5*i+4]=hi
+    used+=n
+  return strings.len+1
+
+fn cl_expr_lease(g, node: u32) -> u32:
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: g, authored: node, expanded: node, types: 0): return 4294967295
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: g): return 4294967295
+  if not cl_facts_match(file: file.as_slice(), generation: g, syntax: node, expanded: node, types: 0): return 4294967295
+  let lease=ct_checked_find(file: file.as_slice(), generation: g)
+  return lease.file

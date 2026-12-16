@@ -4,9 +4,9 @@ The first slice compared EXOG length admission with the painter bitmap returned 
 
 ## Whole session
 
-The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. The revised browser loop resumes got_web with a lock result and import lengths. K tracks private ownership, capacity, phase and attempt count. The engine holds a tagged binding and returns slots for the host to release and install. The private Apple route is exercised with a platform tag only. The synchronous bridge has no cancellation method. Base snapshot 006 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
+The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. The revised browser loop resumes got_web with a lock result and import lengths. K tracks private ownership, capacity, phase and attempt count. The engine holds a tagged binding and returns slots for the host to release and install. The private Apple route is exercised with a platform tag only. The synchronous bridge has no cancellation method. Base snapshot 007 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
 
-The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Apple-only font and Metal behavior was not exercised. Platform bindings are excluded under the host rule in PORTING.md.
+The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Scripted platform replies exercise the Apple logic. Real font shaping, drawing and Metal submission remain untested on Linux.
 
 Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs line 184 occurs before it constructs a glyph engine. The checker preserves that failure. No claim above rung 2.
 
@@ -15,7 +15,7 @@ Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs
 
 The packet size probe compares the Rust decoder at 4,095, 4,096 and 4,097 zero glyphs. K replays the length decision on those counts and extents. The regular packets cover full field validation. Five banner runs cover the two fallback lines from os_glyphs.rs, an empty line, a final letter, and a document whose first line is empty. The harness compares all source spans, separators and origin heights with ordinary, NaN, negative and zero line gaps. A truncated EXSL reply must fall back. The malformed-bridge vector uses the stock fallback output for the text. A mutant trusting the reply traps in all three arms. Private state tests cover capacity retry without publication, the counter ceiling, cache reset and scratch contention. The unmodified nested bridge test runs against the adapter.
 
-The fixed 5 by 7 glyph bytes are committed as K data. The build never reads Rust to construct the font or shader inputs. The host supplies storage for decoded Rust records and names. The header, spans and ten-word glyph rows are K data. Real platform handles, dynamic bridge calls, Mutex acquisition and the two cfg-gated Apple tests remain outside portable coverage. Both the benchmark and the tests include host storage allocation. The K raster benchmark lends 1,024 zeroed bytes even when a smaller bitmap is returned, which costs extra for letters.
+The fixed 5 by 7 glyph bytes are committed as K data. The build never reads Rust to construct the font or shader inputs. The host supplies storage for decoded Rust records and names. The header, spans and ten-word glyph rows are K data. Rust owns platform handles, dynamic bridge calls and Mutex acquisition. See the scripted Apple input replay below for the two conditional tests. Both the benchmark and the tests include host storage allocation. The K raster benchmark lends 1,024 zeroed bytes even when a smaller bitmap is returned, which costs extra for letters.
 
 ## Additional platform probes
 
@@ -39,13 +39,23 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 39.44 | 24.42–48.48 | 9984–10752 |
-| K | 62.86 | 32.76–91.54 | 9984–11520 |
+| Rust | 30.62 | 23.66–48.10 | 9984–11520 |
+| K | 34.52 | 31.55–69.42 | 9984–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 323 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 47 source mutations. Lean approved 215 sites with 223 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+[Evidence](evidence.json) records 328 Rust comparisons in 9 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 9 WebAssembly groups. The suite rejected 59 source mutations. Lean approved 283 sites with 277 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
 
 ## Generated comparisons
 
-The seeded run compared 10,000,000 results across 10 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped calls.
+The seeded run compared 13,003,000 results across 13 operations. Inputs are shared across related operations. [The packet and layout generator](oracle/generated.rs) and [the Apple generator](oracle/apple_probe.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped integration calls. The Apple harness separately requires seven more K returns and rejects a skip of each.
+
+## Scripted Apple inputs
+
+The test input replay includes the first CoreText test body verbatim. It also takes the second test’s texture handles, banner, paint list and call to Replay::new_with_rasterizer. That constructor consumes the rasterizer synchronously. Both stock and port build the replay and make the same calls, including draws. The probe requires completed K shaping and rasterization in each case and reruns each with both operations individually disabled. It omits shader compilation, device submission and readback. The platform-gated tests in the ordinary Cargo run are unchanged. Replaying all os-text inputs here establishes rung 2 only.
+
+## Apple differential results
+
+The first native run differed on input 1,056 with width -0.0. Rust's nonnegative width was +0.0. Selecting the second maximum operand on a tie corrected both width and advance. The stock recording checks both, and checks a -0.0 glyph Y after inversion. Rust and K then matched 1,001,000 shape, face and raster comparisons apiece. The generator includes signed zero, subnormal inputs, NaNs, both infinities and wide indices. It compares all finite results by bits and NaNs by class. A full table still reuses existing names and maps an unknown name to slot zero. Checked padding overflow is a panic on both sides.
+
+The [Apple sample](oracle/kmutate-apple.tsv) on compiler 3214567e refused 38 of 40 changes. The two equivalent changes are explained in [the survivor table](mutation-survivors.tsv). The earlier samples in oracle/kmutate-final.tsv cover unchanged modules.
