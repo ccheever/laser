@@ -5,7 +5,7 @@ def compare(short=False):
     cmd=json.loads((work/"rustc.json").read_text())
     if short: cmd+=["--cfg","short"]
     exe=work/"paths"
-    sp.run(cmd+["oracle/paths.rs","-L",work,"-lstatic=gdr","-o",exe],check=True)
+    sp.run(cmd+["oracle/paths.rs","--cfg","gdr_fragment_test","-L",work,"-lstatic=gdr","-o",exe],check=True)
     observations=sp.check_output([exe],text=True).strip().split()
     count,refused=map(int,observations)
     assert 0<refused<count and (short or count>=1000000)

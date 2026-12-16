@@ -40,7 +40,7 @@ def vectors():
 if __name__=="__main__": print(harvest(),end="")
 
 def stress(short=False):
-    args=["rustc","--edition=2021","-O","oracle/build_stress.rs","-L",work,"-lstatic=gdr","-o",work/"build_stress"]
+    args=["rustc","--edition=2021","-O","oracle/build_stress.rs","--cfg","gdr_fragment_test","-L",work,"-lstatic=gdr","-o",work/"build_stress"]
     if short: args+=["--cfg","short"]
     sp.run(args,check=True)
     count=int(sp.check_output([work/"build_stress"],text=True))

@@ -1,81 +1,81 @@
 file	line	class	was	became	result	seconds	source
-shared/gdr_construct.lsrk	11	1	<	<=	refused	5	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	11	1	tags.len<rows.len or parent>=rows.len or rows[parent].kind<15	true	refused	4	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	11	1	or	and	refused	5	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	11	1	or	and	refused	5	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	11	1	tags.len<rows.len or parent>=rows.len or rows[parent].kind<15	false	refused	6	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	11	1	>=	>	refused	5	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
-shared/gdr_construct.lsrk	12	1	<	<=	refused	2	for i in parent+1..<rows.len:
-shared/gdr_construct.lsrk	13	1	==	!=	refused	6	if rows[i].parent==parent and tags[i]==tag: return i
-shared/gdr_construct.lsrk	13	1	rows[i].parent==parent and tags[i]==tag	true	refused	7	if rows[i].parent==parent and tags[i]==tag: return i
-shared/gdr_construct.lsrk	13	1	and	or	refused	5	if rows[i].parent==parent and tags[i]==tag: return i
-shared/gdr_construct.lsrk	13	1	==	!=	refused	6	if rows[i].parent==parent and tags[i]==tag: return i
-shared/gdr_construct.lsrk	13	1	rows[i].parent==parent and tags[i]==tag	false	refused	7	if rows[i].parent==parent and tags[i]==tag: return i
-shared/gdr_construct.lsrk	20	1	==	!=	refused	6	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	!=	==	refused	4	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	or	and	SURVIVED	4	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	actual.end==0 or actual.declared==0 or actual.id!=expected	true	refused	3	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	or	and	refused	5	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	==	!=	refused	5	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	20	1	actual.end==0 or actual.declared==0 or actual.id!=expected	false	refused	5	if actual.end==0 or actual.declared==0 or actual.id!=expected:
-shared/gdr_construct.lsrk	22	1	true	false	SURVIVED	4	return gdr_decode(graph:, words:, shape:, src:, whole: true, edit events:)
-shared/gdr_construct.lsrk	29	1	used>events.len	false	SURVIVED	6	if used>events.len: return 18446744073709551615
-shared/gdr_construct.lsrk	29	1	>	>=	refused	5	if used>events.len: return 18446744073709551615
-shared/gdr_construct.lsrk	29	1	used>events.len	true	refused	6	if used>events.len: return 18446744073709551615
-shared/gdr_construct.lsrk	31	1	<	<=	refused	1	for i in 0..<used:
-shared/gdr_construct.lsrk	33	1	event.op==2	true	refused	6	if event.op==2:
-shared/gdr_construct.lsrk	33	1	event.op==2	false	refused	4	if event.op==2:
-shared/gdr_construct.lsrk	33	1	==	!=	refused	6	if event.op==2:
-shared/gdr_construct.lsrk	34	1	or	and	refused	3	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
-shared/gdr_construct.lsrk	34	1	event.at>src.len or event.n>src.len-event.at	true	refused	4	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
-shared/gdr_construct.lsrk	34	1	>	>=	refused	5	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
-shared/gdr_construct.lsrk	34	1	>	>=	refused	5	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
-shared/gdr_construct.lsrk	34	1	event.at>src.len or event.n>src.len-event.at	false	refused	5	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
-shared/gdr_construct.lsrk	36	1	need>as_u64(pool.len)	false	refused	8	if need>as_u64(pool.len): return need
-shared/gdr_construct.lsrk	36	1	>	>=	refused	5	if need>as_u64(pool.len): return need
-shared/gdr_construct.lsrk	36	1	need>as_u64(pool.len)	true	refused	5	if need>as_u64(pool.len): return need
-shared/gdr_construct.lsrk	38	1	<	<=	refused	1	for i in 0..<used:
-shared/gdr_construct.lsrk	40	1	==	!=	refused	6	if event.op==2:
-shared/gdr_construct.lsrk	40	1	event.op==2	true	refused	5	if event.op==2:
-shared/gdr_construct.lsrk	40	1	event.op==2	false	refused	5	if event.op==2:
-shared/gdr_construct.lsrk	41	1	<	<=	refused	1	for j in 0..<event.n:
-shared/gdr_core.lsrk	11	1	and	or	refused	4	if name.len==11 and name.eq_at(0,b"WorldMatrix"): return 4
-shared/gdr_core.lsrk	13	1	name.len==7 and name.eq_at(0,b"Pointer")	false	refused	5	if name.len==7 and name.eq_at(0,b"Pointer"): return 6
-shared/gdr_core.lsrk	15	1	contacts and name.len==10 and name.eq_at(0,b"InputEvent")	false	refused	5	if contacts and name.len==10 and name.eq_at(0,b"InputEvent"): return 8
-shared/gdr_core.lsrk	16	1	name.len==10 and name.eq_at(0,b"InputEvent")	true	refused	4	if name.len==10 and name.eq_at(0,b"InputEvent"): return 9
-shared/gdr_core.lsrk	17	1	name.len==4 and name.eq_at(0,b"Held")	false	refused	4	if name.len==4 and name.eq_at(0,b"Held"): return 10
-shared/gdr_core.lsrk	18	1	name.len==4 and name.eq_at(0,b"Axis")	false	refused	5	if name.len==4 and name.eq_at(0,b"Axis"): return 11
-shared/gdr_core.lsrk	20	1	name.len==12 and name.eq_at(0,b"ContactState")	false	refused	5	if name.len==12 and name.eq_at(0,b"ContactState"): return 13
-shared/gdr_core.lsrk	22	1	and	or	refused	5	if contacts and name.len==7 and name.eq_at(0,b"Pending"): return 15
-shared/gdr_core.lsrk	22	1	and	or	refused	5	if contacts and name.len==7 and name.eq_at(0,b"Pending"): return 15
-shared/gdr_core.lsrk	26	1	and	or	SURVIVED	4	if name.len==3 and name.eq_at(0,b"Cue"): return 19
-shared/gdr_core.lsrk	33	1	name.len==12 and name.eq_at(0,b"PointerPhase")	true	refused	4	if name.len==12 and name.eq_at(0,b"PointerPhase"): return 26
-shared/gdr_core.lsrk	38	1	and	or	refused	4	if name.len==4 and name.eq_at(0,b"Role"): return 31
-shared/gdr_core.lsrk	39	1	==	!=	refused	5	if name.len==4 and name.eq_at(0,b"Node"): return 32
-shared/gdr_core.lsrk	49	1	==	!=	refused	4	if key==6: return gdr_id(b"Pointer")
-shared/gdr_core.lsrk	51	1	key==8	true	refused	4	if key==8: return gdr_id(b"InputEvent")
-shared/gdr_core.lsrk	58	1	==	!=	refused	6	if key==15: return gdr_id(b"Message")
-shared/gdr_core.lsrk	72	1	key==29	false	refused	3	if key==29: return gdr_id(b"Node")
-shared/gdr_core.lsrk	73	1	==	!=	refused	6	if key==30: return gdr_id(b"Form")
-shared/gdr_core.lsrk	85	1	==	!=	refused	4	if kind==11 or kind==12: param=4294967295
-shared/gdr_core.lsrk	94	1	==	!=	refused	5	if key==3: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x03\x00\x0e\x00\x00\x00\x00\x01\x0f\x00\x00\x00\x02\x02\x03\x00\x00\x00\x00\x02\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x05\x0f\x00\x00\x00\x02\x06\x03\x00\x00\x00\x00\x06\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x09\x0f\x00\x00\x00\x02\x0a\x03\x00\x00\x00\x00\x0a\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x0d\x0f\x00\x00\x00\x02\x0e\x03\x00\x00\x00\x00\x0e\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x11\x0f\x00\x00\x00\x02\x12\x03\x00\x00\x00\x00\x12\x03\x00\x00\x00\x00", edit rows:) // exact.links
-shared/gdr_core.lsrk	95	1	key==4	true	refused	5	if key==4: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x04\x00\x0d\x00\x00\x04\x00\x01\x0d\x00\x00\x04\x00\x02\x09\x00\x00\x00\x00", edit rows:) // WorldMatrix
-shared/gdr_core.lsrk	98	1	==	!=	refused	6	if key==7: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x07\x00\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x02\x01\x00\x00\x00\x00", edit rows:) // Inbound
-shared/gdr_core.lsrk	103	1	key==12	false	refused	5	if key==12: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0b\x00\x01\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x04\x00\x00\x00\x00", edit rows:) // Press
-shared/gdr_core.lsrk	104	1	==	!=	refused	5	if key==13: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0c\x00\x01\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit rows:) // ContactState
-shared/gdr_core.lsrk	107	1	==	!=	refused	5	if key==16: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0e\x00\x0c\x00\x04\x00\x00\x01\x0f\x00\x00\x00\x09\x02\x01\x00\x00\x00\x00\x02\x0c\x00\x04\x00\x00\x04\x0b\x00\x00\x00\x00\x02\x0c\x00\x04\x00\x00\x06\x0f\x00\x00\x00\x0a\x07\x0b\x00\x04\x00\x00\x07\x0d\x00\x00\x02\x00\x09\x09\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x0b\x0f\x00\x00\x00\x08\x0c\x04\x00\x00\x00\x00\x0c\x01\x00\x00\x00\x00\x0c\x10\x00\x00\x00\x1a\x0f\x11\x00\x01\x00\x00\x10\x0b\x00\x05\x00\x00\x0f\x11\x01\x01\x00\x00\x12\x0b\x00\x05\x00\x00\x0f\x11\x02\x01\x00\x00\x14\x0b\x00\x05\x00\x00\x14\x0d\x01\x01\x02\x00\x16\x09\x00\x00\x00\x00\x0f\x11\x03\x01\x00\x00\x18\x0f\x00\x01\x00\x06\x19\x0d\x00\x00\x02\x00\x1a\x07\x00\x00\x00\x00\x19\x0d\x00\x00\x02\x00\x1c\x03\x00\x00\x00\x00\x19\x03\x00\x00\x00\x00\x19\x10\x00\x00\x00\x18\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x19\x0e\x00\x00\x00\x00$\x0f\x00\x00\x00\x05%\x0d\x00\x00\x03\x00&\x07\x00\x00\x00\x00%\x0d\x00\x00\x03\x00(\x07\x00\x00\x00\x00\x0f\x11\x04\x01\x00\x00*\x0c\x00\x05\x00\x00+\x01\x00\x00\x00\x00\x0f\x11\x05\x01\x00\x00-\x0f\x00\x01\x00\x07.\x0b\x00\x04\x00\x00.\x0c\x00\x04\x00\x000\x01\x00\x00\x00\x00\x0f\x11\x06\x01\x00\x002\x04\x00\x01\x00\x002\x04\x01\x01\x00\x00\x00\x0c\x00\x04\x00\x005\x0f\x00\x00\x00\x0b6\x01\x00\x00\x00\x006\x0b\x00\x04\x00\x006\x04\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00:\x0f\x00\x00\x00\x0c;\x01\x00\x00\x00\x00;\x03\x00\x00\x00\x00;\x00\x00\x00\x00\x00", edit rows:) // Pending
-shared/gdr_core.lsrk	108	1	key==17	false	refused	6	if key==17: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0f\x00\x04\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x03\x01\x00\x00\x00\x00", edit rows:) // Message
-shared/gdr_core.lsrk	111	1	==	!=	refused	5	if key==20: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x12\x00\x03\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x04\x0f\x00\x00\x00\x14\x05\x04\x00\x00\x00\x00\x05\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x08\x0f\x00\x00\x00\x15\x09\x04\x00\x00\x00\x00\x09\x03\x00\x00\x00\x00\x09\x0b\x00\x04\x00\x00\x09\x0b\x00\x04\x00\x00\x09\x10\x00\x00\x00\x1b\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x09\x0e\x00\x00\x00\x00\x16\x03\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x18\x0f\x00\x00\x00\x16\x19\x10\x00\x00\x00\x1c\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x19\x03\x00\x00\x00\x00\x19\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00$\x10\x00\x00\x00\x1d%\x11\x00\x00\x00\x00&\x01\x00\x00\x00\x00%\x11\x00\x00\x00\x00(\x0e\x00\x00\x00\x00)\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x00+\x03\x00\x00\x00\x00+\x0e\x00\x00\x00\x00-\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x00/\x03\x00\x00\x00\x00/\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x002\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x004\x04\x00\x00\x00\x004\x0c\x00\x04\x00\x006\x0b\x00\x00\x00\x004\x10\x00\x00\x00\x1e8\x11\x00\x00\x00\x008\x11\x00\x00\x00\x008\x11\x00\x00\x00\x004\x0c\x00\x04\x00\x00<\x0f\x00\x00\x00\x17=\x03\x00\x00\x00\x00=\x0b\x00\x04\x00\x00=\x03\x00\x00\x00\x00=\x00\x00\x00\x00\x00=\x0c\x00\x04\x00\x00B\x01\x00\x00\x00\x00=\x0b\x00\x04\x00\x00%\x11\x00\x00\x00\x00E\x04\x00\x00\x00\x00E\x0c\x00\x04\x00\x00G\x0b\x00\x00\x00\x00E\x0c\x00\x04\x00\x00I\x0f\x00\x00\x00\x17J\x03\x00\x00\x00\x00J\x0b\x00\x04\x00\x00J\x03\x00\x00\x00\x00J\x00\x00\x00\x00\x00J\x0c\x00\x04\x00\x00O\x01\x00\x00\x00\x00J\x0b\x00\x04\x00\x00%\x11\x00\x00\x00\x00R\x03\x00\x00\x00\x00R\x0e\x00\x00\x00\x00T\x0d\x00\x00\x02\x00U\x0a\x00\x00\x00\x00R\x0e\x00\x00\x00\x00W\x0a\x00\x00\x00\x00R\x0b\x00\x04\x00\x00R\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00[\x0f\x00\x00\x00\x13\x5c\x0b\x00\x04\x00\x00\x5c\x01\x00\x00\x00\x00\x5c\x00\x00\x00\x00\x00\x5c\x0b\x00\x04\x00\x00\x5c\x0c\x00\x04\x00\x00a\x0b\x00\x00\x00\x00\x5c\x0b\x00\x04\x00\x00\x5c\x03\x00\x00\x00\x00", edit rows:) // exact.authoring.description
-shared/gdr_core.lsrk	116	1	key==25	false	refused	5	if key==25: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x17\x00\x03\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x05\x01\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00", edit rows:) // Member
-shared/gdr_core.lsrk	118	1	key==27	false	refused	6	if key==27: return gdr_expand(data: b"\x00\x10\x00\x00\x00\x19\x00\x11\x00\x01\x00\x00\x00\x11\x01\x01\x00\x00", edit rows:) // ContactSlot
-shared/gdr_core.lsrk	137	1	plan.code!=0	true	refused	4	if plan.code!=0: return gdr_core_bad(plan.code)
-shared/gdr_core.lsrk	137	1	!=	==	refused	6	if plan.code!=0: return gdr_core_bad(plan.code)
-shared/gdr_core.lsrk	153	1	!=	==	refused	5	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=5: return gdr_core_bad(1)
-shared/gdr_core.lsrk	158	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=8	false	refused	6	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=8: return gdr_core_bad(1)
-shared/gdr_core.lsrk	178	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=17	false	refused	5	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=17: return gdr_core_bad(1)
-shared/gdr_core.lsrk	218	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=84	true	refused	5	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=84: return gdr_core_bad(1)
-shared/gdr_core.lsrk	238	1	==	!=	refused	5	if key==6: // Pointer
-shared/gdr_core.lsrk	254	1	==	!=	refused	4	if key==14: // ContactAnchor
-shared/gdr_core.lsrk	268	1	key==21	false	refused	5	if key==21: // Asset
-shared/gdr_core.lsrk	268	1	key==21	true	refused	5	if key==21: // Asset
-shared/gdr_core.lsrk	276	1	==	!=	refused	4	if key==25: // Member
+shared/gdr_construct.lsrk	11	1	<	<=	refused	2	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	11	1	tags.len<rows.len or parent>=rows.len or rows[parent].kind<15	true	refused	1	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	11	1	or	and	refused	1	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	11	1	or	and	refused	2	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	11	1	tags.len<rows.len or parent>=rows.len or rows[parent].kind<15	false	refused	1	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	11	1	>=	>	refused	1	if tags.len<rows.len or parent>=rows.len or rows[parent].kind<15: return 4294967295
+shared/gdr_construct.lsrk	12	1	<	<=	refused	0	for i in parent+1..<rows.len:
+shared/gdr_construct.lsrk	13	1	==	!=	refused	1	if rows[i].parent==parent and tags[i]==tag: return i
+shared/gdr_construct.lsrk	13	1	rows[i].parent==parent and tags[i]==tag	true	refused	1	if rows[i].parent==parent and tags[i]==tag: return i
+shared/gdr_construct.lsrk	13	1	and	or	refused	1	if rows[i].parent==parent and tags[i]==tag: return i
+shared/gdr_construct.lsrk	13	1	==	!=	refused	1	if rows[i].parent==parent and tags[i]==tag: return i
+shared/gdr_construct.lsrk	13	1	rows[i].parent==parent and tags[i]==tag	false	refused	1	if rows[i].parent==parent and tags[i]==tag: return i
+shared/gdr_construct.lsrk	20	1	==	!=	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	!=	==	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	or	and	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	actual.end==0 or actual.declared==0 or actual.id!=expected	true	refused	2	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	or	and	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	==	!=	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	20	1	actual.end==0 or actual.declared==0 or actual.id!=expected	false	refused	1	if actual.end==0 or actual.declared==0 or actual.id!=expected:
+shared/gdr_construct.lsrk	22	1	true	false	refused	1	return gdr_decode(graph:, words:, shape:, src:, whole: true, edit events:)
+shared/gdr_construct.lsrk	29	1	used>events.len	false	refused	1	if used>events.len: return 18446744073709551615
+shared/gdr_construct.lsrk	29	1	>	>=	refused	1	if used>events.len: return 18446744073709551615
+shared/gdr_construct.lsrk	29	1	used>events.len	true	refused	1	if used>events.len: return 18446744073709551615
+shared/gdr_construct.lsrk	31	1	<	<=	refused	0	for i in 0..<used:
+shared/gdr_construct.lsrk	33	1	event.op==2	true	refused	1	if event.op==2:
+shared/gdr_construct.lsrk	33	1	event.op==2	false	refused	2	if event.op==2:
+shared/gdr_construct.lsrk	33	1	==	!=	refused	2	if event.op==2:
+shared/gdr_construct.lsrk	34	1	or	and	refused	1	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+shared/gdr_construct.lsrk	34	1	event.at>src.len or event.n>src.len-event.at	true	refused	1	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+shared/gdr_construct.lsrk	34	1	>	>=	refused	1	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+shared/gdr_construct.lsrk	34	1	>	>=	refused	1	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+shared/gdr_construct.lsrk	34	1	event.at>src.len or event.n>src.len-event.at	false	refused	2	if event.at>src.len or event.n>src.len-event.at: return 18446744073709551615
+shared/gdr_construct.lsrk	36	1	need>as_u64(pool.len)	false	refused	1	if need>as_u64(pool.len): return need
+shared/gdr_construct.lsrk	36	1	>	>=	refused	1	if need>as_u64(pool.len): return need
+shared/gdr_construct.lsrk	36	1	need>as_u64(pool.len)	true	refused	1	if need>as_u64(pool.len): return need
+shared/gdr_construct.lsrk	38	1	<	<=	refused	0	for i in 0..<used:
+shared/gdr_construct.lsrk	40	1	==	!=	refused	1	if event.op==2:
+shared/gdr_construct.lsrk	40	1	event.op==2	true	refused	1	if event.op==2:
+shared/gdr_construct.lsrk	40	1	event.op==2	false	refused	1	if event.op==2:
+shared/gdr_construct.lsrk	41	1	<	<=	refused	0	for j in 0..<event.n:
+shared/gdr_core.lsrk	11	1	and	or	refused	1	if name.len==11 and name.eq_at(0,b"WorldMatrix"): return 4
+shared/gdr_core.lsrk	13	1	name.len==7 and name.eq_at(0,b"Pointer")	false	refused	1	if name.len==7 and name.eq_at(0,b"Pointer"): return 6
+shared/gdr_core.lsrk	15	1	contacts and name.len==10 and name.eq_at(0,b"InputEvent")	false	refused	1	if contacts and name.len==10 and name.eq_at(0,b"InputEvent"): return 8
+shared/gdr_core.lsrk	16	1	name.len==10 and name.eq_at(0,b"InputEvent")	true	refused	1	if name.len==10 and name.eq_at(0,b"InputEvent"): return 9
+shared/gdr_core.lsrk	17	1	name.len==4 and name.eq_at(0,b"Held")	false	refused	1	if name.len==4 and name.eq_at(0,b"Held"): return 10
+shared/gdr_core.lsrk	18	1	name.len==4 and name.eq_at(0,b"Axis")	false	refused	1	if name.len==4 and name.eq_at(0,b"Axis"): return 11
+shared/gdr_core.lsrk	20	1	name.len==12 and name.eq_at(0,b"ContactState")	false	refused	1	if name.len==12 and name.eq_at(0,b"ContactState"): return 13
+shared/gdr_core.lsrk	22	1	and	or	refused	1	if contacts and name.len==7 and name.eq_at(0,b"Pending"): return 15
+shared/gdr_core.lsrk	22	1	and	or	refused	1	if contacts and name.len==7 and name.eq_at(0,b"Pending"): return 15
+shared/gdr_core.lsrk	26	1	and	or	refused	1	if name.len==3 and name.eq_at(0,b"Cue"): return 19
+shared/gdr_core.lsrk	33	1	name.len==12 and name.eq_at(0,b"PointerPhase")	true	refused	1	if name.len==12 and name.eq_at(0,b"PointerPhase"): return 26
+shared/gdr_core.lsrk	38	1	and	or	refused	1	if name.len==4 and name.eq_at(0,b"Role"): return 31
+shared/gdr_core.lsrk	39	1	==	!=	refused	1	if name.len==4 and name.eq_at(0,b"Node"): return 32
+shared/gdr_core.lsrk	49	1	==	!=	refused	1	if key==6: return gdr_id(b"Pointer")
+shared/gdr_core.lsrk	51	1	key==8	true	refused	1	if key==8: return gdr_id(b"InputEvent")
+shared/gdr_core.lsrk	58	1	==	!=	refused	1	if key==15: return gdr_id(b"Message")
+shared/gdr_core.lsrk	72	1	key==29	false	refused	1	if key==29: return gdr_id(b"Node")
+shared/gdr_core.lsrk	73	1	==	!=	refused	1	if key==30: return gdr_id(b"Form")
+shared/gdr_core.lsrk	85	1	==	!=	refused	1	if kind==11 or kind==12: param=4294967295
+shared/gdr_core.lsrk	94	1	==	!=	refused	1	if key==3: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x03\x00\x0e\x00\x00\x00\x00\x01\x0f\x00\x00\x00\x02\x02\x03\x00\x00\x00\x00\x02\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x05\x0f\x00\x00\x00\x02\x06\x03\x00\x00\x00\x00\x06\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x09\x0f\x00\x00\x00\x02\x0a\x03\x00\x00\x00\x00\x0a\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x0d\x0f\x00\x00\x00\x02\x0e\x03\x00\x00\x00\x00\x0e\x03\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x11\x0f\x00\x00\x00\x02\x12\x03\x00\x00\x00\x00\x12\x03\x00\x00\x00\x00", edit rows:) // exact.links
+shared/gdr_core.lsrk	95	1	key==4	true	refused	1	if key==4: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x04\x00\x0d\x00\x00\x04\x00\x01\x0d\x00\x00\x04\x00\x02\x09\x00\x00\x00\x00", edit rows:) // WorldMatrix
+shared/gdr_core.lsrk	98	1	==	!=	refused	1	if key==7: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x07\x00\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x02\x01\x00\x00\x00\x00", edit rows:) // Inbound
+shared/gdr_core.lsrk	103	1	key==12	false	refused	1	if key==12: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0b\x00\x01\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x04\x00\x00\x00\x00", edit rows:) // Press
+shared/gdr_core.lsrk	104	1	==	!=	refused	1	if key==13: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0c\x00\x01\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit rows:) // ContactState
+shared/gdr_core.lsrk	107	1	==	!=	refused	1	if key==16: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0e\x00\x0c\x00\x04\x00\x00\x01\x0f\x00\x00\x00\x09\x02\x01\x00\x00\x00\x00\x02\x0c\x00\x04\x00\x00\x04\x0b\x00\x00\x00\x00\x02\x0c\x00\x04\x00\x00\x06\x0f\x00\x00\x00\x0a\x07\x0b\x00\x04\x00\x00\x07\x0d\x00\x00\x02\x00\x09\x09\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x0b\x0f\x00\x00\x00\x08\x0c\x04\x00\x00\x00\x00\x0c\x01\x00\x00\x00\x00\x0c\x10\x00\x00\x00\x1a\x0f\x11\x00\x01\x00\x00\x10\x0b\x00\x05\x00\x00\x0f\x11\x01\x01\x00\x00\x12\x0b\x00\x05\x00\x00\x0f\x11\x02\x01\x00\x00\x14\x0b\x00\x05\x00\x00\x14\x0d\x01\x01\x02\x00\x16\x09\x00\x00\x00\x00\x0f\x11\x03\x01\x00\x00\x18\x0f\x00\x01\x00\x06\x19\x0d\x00\x00\x02\x00\x1a\x07\x00\x00\x00\x00\x19\x0d\x00\x00\x02\x00\x1c\x03\x00\x00\x00\x00\x19\x03\x00\x00\x00\x00\x19\x10\x00\x00\x00\x18\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x1f\x11\x00\x00\x00\x00\x19\x0e\x00\x00\x00\x00$\x0f\x00\x00\x00\x05%\x0d\x00\x00\x03\x00&\x07\x00\x00\x00\x00%\x0d\x00\x00\x03\x00(\x07\x00\x00\x00\x00\x0f\x11\x04\x01\x00\x00*\x0c\x00\x05\x00\x00+\x01\x00\x00\x00\x00\x0f\x11\x05\x01\x00\x00-\x0f\x00\x01\x00\x07.\x0b\x00\x04\x00\x00.\x0c\x00\x04\x00\x000\x01\x00\x00\x00\x00\x0f\x11\x06\x01\x00\x002\x04\x00\x01\x00\x002\x04\x01\x01\x00\x00\x00\x0c\x00\x04\x00\x005\x0f\x00\x00\x00\x0b6\x01\x00\x00\x00\x006\x0b\x00\x04\x00\x006\x04\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00:\x0f\x00\x00\x00\x0c;\x01\x00\x00\x00\x00;\x03\x00\x00\x00\x00;\x00\x00\x00\x00\x00", edit rows:) // Pending
+shared/gdr_core.lsrk	108	1	key==17	false	refused	1	if key==17: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x0f\x00\x04\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x03\x01\x00\x00\x00\x00", edit rows:) // Message
+shared/gdr_core.lsrk	111	1	==	!=	refused	1	if key==20: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x12\x00\x03\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x04\x0f\x00\x00\x00\x14\x05\x04\x00\x00\x00\x00\x05\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00\x08\x0f\x00\x00\x00\x15\x09\x04\x00\x00\x00\x00\x09\x03\x00\x00\x00\x00\x09\x0b\x00\x04\x00\x00\x09\x0b\x00\x04\x00\x00\x09\x10\x00\x00\x00\x1b\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x0e\x11\x00\x00\x00\x00\x09\x0e\x00\x00\x00\x00\x16\x03\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x18\x0f\x00\x00\x00\x16\x19\x10\x00\x00\x00\x1c\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x1a\x11\x00\x00\x00\x00\x19\x03\x00\x00\x00\x00\x19\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00$\x10\x00\x00\x00\x1d%\x11\x00\x00\x00\x00&\x01\x00\x00\x00\x00%\x11\x00\x00\x00\x00(\x0e\x00\x00\x00\x00)\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x00+\x03\x00\x00\x00\x00+\x0e\x00\x00\x00\x00-\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x00/\x03\x00\x00\x00\x00/\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x002\x03\x00\x00\x00\x00%\x11\x00\x00\x00\x004\x04\x00\x00\x00\x004\x0c\x00\x04\x00\x006\x0b\x00\x00\x00\x004\x10\x00\x00\x00\x1e8\x11\x00\x00\x00\x008\x11\x00\x00\x00\x008\x11\x00\x00\x00\x004\x0c\x00\x04\x00\x00<\x0f\x00\x00\x00\x17=\x03\x00\x00\x00\x00=\x0b\x00\x04\x00\x00=\x03\x00\x00\x00\x00=\x00\x00\x00\x00\x00=\x0c\x00\x04\x00\x00B\x01\x00\x00\x00\x00=\x0b\x00\x04\x00\x00%\x11\x00\x00\x00\x00E\x04\x00\x00\x00\x00E\x0c\x00\x04\x00\x00G\x0b\x00\x00\x00\x00E\x0c\x00\x04\x00\x00I\x0f\x00\x00\x00\x17J\x03\x00\x00\x00\x00J\x0b\x00\x04\x00\x00J\x03\x00\x00\x00\x00J\x00\x00\x00\x00\x00J\x0c\x00\x04\x00\x00O\x01\x00\x00\x00\x00J\x0b\x00\x04\x00\x00%\x11\x00\x00\x00\x00R\x03\x00\x00\x00\x00R\x0e\x00\x00\x00\x00T\x0d\x00\x00\x02\x00U\x0a\x00\x00\x00\x00R\x0e\x00\x00\x00\x00W\x0a\x00\x00\x00\x00R\x0b\x00\x04\x00\x00R\x0b\x00\x04\x00\x00\x00\x0c\x00\x04\x00\x00[\x0f\x00\x00\x00\x13\x5c\x0b\x00\x04\x00\x00\x5c\x01\x00\x00\x00\x00\x5c\x00\x00\x00\x00\x00\x5c\x0b\x00\x04\x00\x00\x5c\x0c\x00\x04\x00\x00a\x0b\x00\x00\x00\x00\x5c\x0b\x00\x04\x00\x00\x5c\x03\x00\x00\x00\x00", edit rows:) // exact.authoring.description
+shared/gdr_core.lsrk	116	1	key==25	false	refused	1	if key==25: return gdr_expand(data: b"\x00\x0f\x00\x00\x00\x17\x00\x03\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x04\x00\x00\x05\x01\x00\x00\x00\x00\x00\x0b\x00\x04\x00\x00", edit rows:) // Member
+shared/gdr_core.lsrk	118	1	key==27	false	refused	1	if key==27: return gdr_expand(data: b"\x00\x10\x00\x00\x00\x19\x00\x11\x00\x01\x00\x00\x00\x11\x01\x01\x00\x00", edit rows:) // ContactSlot
+shared/gdr_core.lsrk	137	1	plan.code!=0	true	refused	1	if plan.code!=0: return gdr_core_bad(plan.code)
+shared/gdr_core.lsrk	137	1	!=	==	refused	1	if plan.code!=0: return gdr_core_bad(plan.code)
+shared/gdr_core.lsrk	153	1	!=	==	refused	1	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=5: return gdr_core_bad(1)
+shared/gdr_core.lsrk	158	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=8	false	refused	1	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=8: return gdr_core_bad(1)
+shared/gdr_core.lsrk	178	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=17	false	refused	1	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=17: return gdr_core_bad(1)
+shared/gdr_core.lsrk	218	1	gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=84	true	refused	1	if gdr_core_fields(name:, contacts:, edit rows: rows.as_mut_slice())!=84: return gdr_core_bad(1)
+shared/gdr_core.lsrk	238	1	==	!=	refused	2	if key==6: // Pointer
+shared/gdr_core.lsrk	254	1	==	!=	refused	2	if key==14: // ContactAnchor
+shared/gdr_core.lsrk	268	1	key==21	false	refused	1	if key==21: // Asset
+shared/gdr_core.lsrk	268	1	key==21	true	refused	1	if key==21: // Asset
+shared/gdr_core.lsrk	276	1	==	!=	refused	1	if key==25: // Member

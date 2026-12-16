@@ -64,7 +64,12 @@ pub fn test_evolution_errors() -> bool:
 		let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old:, now:, src: src.take(n), edit dst: dst.as_mut_slice().take_mut(room), edit offsets: offsets.as_mut_slice())
 		if e.code!=expected: return false
 		if i==1 and e.written!=0: return false
-	return true
+	let count=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: x.shape, now: x.shape, src: b"\x02\x00\x00\x00x", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	if count.code!=2 or count.at!=0 or count.why!=3 or count.read!=4 or count.written!=0: return false
+	let f=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x09", names: b"", types: b"", defaults: b"", retired: none, marks: none)
+	if f.code!=0: return false
+	let cut=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: f.shape, now: f.shape, src: b"abc", edit dst: dst.as_mut_slice().take_mut(0), edit offsets: offsets.as_mut_slice())
+	return cut.code==1 and cut.at==3 and cut.read==0 and cut.written==0
 
 // A variant whose fields have no explicit tag, retirement or default
 // cannot acquire a cursor plan even if the payload is never selected.

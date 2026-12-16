@@ -88,7 +88,10 @@ if __name__=="__main__":
     if "shared-sweep" in sys.argv:
         dst=work/"shared"
         prepare(dst,False)
-        if "core" in sys.argv:
+        if "all" in sys.argv:
+            src=dst/"client.lsrk"
+            src.write_text(client(Path("oracle/core_shapes.txt").read_text()))
+        elif "core" in sys.argv:
             src=dst/"client.lsrk"
             src.write_text(Path("shared/core_test.lsrk").read_text()+vectors(Path("oracle/core_shapes.txt").read_text()))
         else:
