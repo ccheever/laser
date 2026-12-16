@@ -366,6 +366,27 @@ pub fn test_ee_dispatch_senders() -> bool:
 	cmd[0]=13
 	let end=ee_dispatch(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), edit senders: ids.as_mut_slice(), app: 1, verdict: 0, host: true, newest: 5)
 	return end==1 and ids[0]==0
+
+pub fn test_ee_slots_turn() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	var data: FixedArray[u8, 24]=fixed_new()
+	var pairs: FixedArray[u64, 3]=fixed_new()
+	var old: FixedArray[u64, 6]=fixed_new()
+	var fresh: FixedArray[u64, 8]=fixed_new()
+	var rev: FixedArray[u64, 1]=fixed_new()
+	if ee_initial_slots(text: b"", edit dst: old.as_mut_slice())!=0: return false
+	if ee_initial_slots(text: b"1/0/5/3", edit dst: old.as_mut_slice().take_mut(5))!=4294967295: return false
+	if ee_initial_slots(text: b"1/0/5/3", edit dst: old.as_mut_slice())!=6: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"extra", value: b"7", edit pairs: pairs.as_mut_slice())!=1 or pairs[0]!=0: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"p1", value: b"3", edit pairs: pairs.as_mut_slice())!=1: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"p1", value: b"5", edit pairs: pairs.as_mut_slice())!=0: return false
+	if rows[0].start!=2 or pairs[0]!=1 or pairs[1]!=1 or pairs[2]!=3: return false
+	if ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice(), verdict: 1, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())!=6: return false
+	if fresh[3]!=0 or rev[0]!=0: return false
+	if ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice(), verdict: 0, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())!=6: return false
+	if fresh[3]!=3 or rev[0]!=1: return false
+	return ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice().take(2), verdict: 0, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())==4294967295
 // The last key can be absent even when every row is used.
 pub fn test_ee_locate_end() -> bool:
 	var row: FixedArray[u64, 2]=fixed_new()
@@ -381,3 +402,18 @@ pub fn test_ee_publication_equal() -> bool:
 	var dst: FixedArray[u8, 96]=fixed_new()
 	let n=ee_reason(tag: 15, edit dst: dst.as_mut_slice())
 	return n>0 and dst.as_slice().eq_at(0,b"fixture visibility cannot overtake queued presses")
+
+pub fn test_ee_arm_names() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ee_timer_name(failed: false, refuse: true, edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"timer-false-true"): return false
+	if ee_timer_name(failed: true, refuse: false, edit dst: dst.as_mut_slice())!=16: return false
+	return dst.as_slice().eq_at(0,b"timer-true-false")
+
+pub fn test_ee_report_targets() -> bool:
+	if ee_target(app: 2, action: 1, occupied: 0)!=6: return false
+	if ee_target(app: 1, action: 1, occupied: 64)!=6: return false
+	if ee_target(app: 2, action: 1, occupied: 64)!=7: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ee_reference_reason(code: 2, edit dst: dst.as_mut_slice())!=35: return false
+	return dst.as_slice().eq_at(0,b"oracle models running sessions only")

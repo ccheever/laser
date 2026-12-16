@@ -87,7 +87,7 @@ pub(crate) struct Effects {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TurnOutcome {
     pub verdict: Verdict,
-    pub writes: Vec<(u16, i64)>,
+    pub writes: Vec<u64>,
 }
 
 pub(crate) struct Controls {
@@ -375,21 +375,32 @@ impl<E: Boundary> Host<E> {
         let turns = self.engine.turns(self.turn);
         self.turn += turns.len() as u64;
         let mut outcomes = Vec::with_capacity(turns.len());
-        let mut slots = self
-            .content
-            .is_empty()
-            .then(State::new)
-            .unwrap_or_else(|| self.state());
+        let mut slots = vec![0; 6];
+        let n = ee_initial_slots(self.content.as_bytes(), &mut slots).unwrap();
+        assert_ne!(n, u32::MAX);
+        slots.truncate(n as usize);
         for turn in turns {
-            let mut slot_writes = Vec::new();
+            let mut slot_writes = vec![0; 1 + 2 * turn.writes.len()];
             for write in turn.writes {
-                let mut pair = [0; 2];
-                if ee_slot(write.slot.as_bytes(), write.value.as_bytes(), &mut pair).unwrap() {
-                    slot_writes.push((pair[0] as u16, pair[1] as i64));
+                let Table { rows, data } = &mut self.effects.writes;
+                loop {
+                    match ee_write_effect(
+                        rows,
+                        data,
+                        write.slot.as_bytes(),
+                        write.value.as_bytes(),
+                        &mut slot_writes,
+                    )
+                    .unwrap()
+                    {
+                        1 => break,
+                        0 => {
+                            rows.resize(rows.len() * 2, EeEffect::default());
+                            data.resize((data.len() * 2).max(64), 0);
+                        }
+                        _ => unreachable!("invalid effect"),
+                    }
                 }
-                self.effects
-                    .writes
-                    .push(true, &write.slot, &write.value, &[]);
             }
             crate::storage::turn(
                 &mut slots,

@@ -402,14 +402,17 @@ impl<'a, E: Boundary> Subject<'a, E> {
             }
         }
         if let Some(turns) = barrier {
-            let mut state = self.observed.state.clone();
+            let mut state = slots(&self.observed.state);
             let mut revision = self.observed.revision;
             let drained = turns.len().saturating_sub(1);
             for (index, turn) in turns[..drained].iter().enumerate() {
                 storage::turn(&mut state, &turn.writes, turn.verdict, &mut revision);
                 if let Some(waited) = response.waited.get_mut(index) {
                     waited.verdict = turn.verdict;
-                    waited.observation.state = state.clone();
+                    waited.observation.state = state
+                        .chunks_exact(2)
+                        .map(|r| (r[0] as u16, r[1] as i64))
+                        .collect();
                     waited.observation.revision = revision;
                     waited.observation.queued =
                         before.queued.get(index + 1..).unwrap_or_default().to_vec();

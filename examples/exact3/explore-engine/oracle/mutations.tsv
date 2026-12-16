@@ -109,3 +109,5 @@ senders[n+1]=newest	senders[n+1]=0	dispatch_senders
 m[w+5]=waited[i]	m[w+5]=0	publication_history
 m[link]=m[t]	m[link]=0	publication_history
 m[r+5]=cursor[2*count+2]	m[r+5]=cursor[2*count+1]	publication_history
+pairs[0]+=1	pairs[0]+=0	slots_turn
+turns: 0, old:, fresh: fresh.take(n)	turns: 2, old:, fresh: fresh.take(n)	slots_turn
