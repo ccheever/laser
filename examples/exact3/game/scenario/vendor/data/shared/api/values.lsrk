@@ -1,0 +1,264 @@
+from "records.lsrk" import GdsGraph, GdsShape, GdsCursor, GdsEvent, GdsWriter
+from "shapes.lsrk" import gds_shape_read
+
+// Typed reads and writes of one value by its graph shape, as a derived
+// Data decode and encode do: a growing Seq (capacity GD_NONE) reads a
+// count within the bytes and refuses an item of no bytes; a fixed Seq
+// or Str refuses more than its capacity with TooLong (at capacity, why
+// length); an enum refuses an unknown variant. The graph is the registry:
+// gds_shape_find gives a type's shape. A caller's custom refusal goes
+// through gds_read_fail with its byte position. Custom why codes start
+// at 100.
+const GDS_FRAME: u32=4
+
+fn gdsv_event(kind, node, shape, tag, variant, at, len: u32, bits: u64) -> GdsEvent:
+	return GdsEvent(kind:, node:, shape:, tag:, variant:, at:, len:, bits:)
+
+fn gdsv_refused(c: GdsCursor) -> GdsEvent:
+	return gdsv_event(kind: 5, node: GD_NONE, shape: GD_NONE, tag: 0, variant: 0, at: c.at, len: 0, bits: 0)
+
+fn gdsv_stop(edit c: GdsCursor, r: GDReader) -> GdsEvent:
+	c.code=r.code
+	c.at=r.at
+	c.why=r.why
+	c.tag=r.tag
+	c.ty=r.ty
+	c.pos=r.pos
+	return gdsv_refused(c:)
+
+fn gdsv_refuse(edit c: GdsCursor, code, at, why: u32) -> GdsEvent:
+	c.code=code
+	c.at=at
+	c.why=why
+	return gdsv_refused(c:)
+
+pub fn gds_read_begin(graph: GdsGraph, words: Slice[u64], shape, start: u32) -> GdsCursor:
+	var c=GdsCursor(shape:, node: 0, sp: 0, pos: start, code: 0, at: 0, why: 0, tag: 0, ty: 0, done: 0)
+	if gds_shape_read(graph:, words:, shape:).end==0:
+		c.code=9
+		c.why=1
+	return c
+
+// A caller's own refusal of the value, at a byte it names. The first
+// refusal stands. False when the cursor was already refused or ended.
+pub fn gds_read_fail(edit c: GdsCursor, code, at, why: u32) -> bool:
+	if c.code!=0 or c.done!=0: return false
+	if code==0 or code>7: return false
+	c.code=code
+	c.at=at
+	c.why=why
+	return true
+
+fn gdsv_push(edit c: GdsCursor, edit stack: Slice[u32], p, n, child: u32) -> bool:
+	if stack.len<GDS_FRAME or c.sp>stack.len-GDS_FRAME: return false
+	stack[c.sp]=p
+	stack[c.sp+1]=n
+	stack[c.sp+2]=child
+	stack[c.sp+3]=GD_NONE
+	c.sp=c.sp+GDS_FRAME
+	return true
+
+// The next step of the value. Refusals stand: later calls repeat them.
+pub fn gds_read_next(graph: GdsGraph, words: Slice[u64], edit c: GdsCursor, src: Slice[u8], edit stack: Slice[u32]) -> GdsEvent:
+	if c.code!=0: return gdsv_refused(c:)
+	if c.done!=0: return gdsv_event(kind: 0, node: GD_NONE, shape: GD_NONE, tag: 0, variant: 0, at: c.pos, len: 0, bits: 0)
+	let x=gds_shape_read(graph:, words:, shape: c.shape)
+	let pos=c.pos
+	if x.end==0 or c.sp>stack.len or c.sp%GDS_FRAME!=0: return gdsv_refuse(edit c:, code: 9, at: pos, why: 1)
+	let nodes=words.tail(x.nodes).take(x.node_words)
+	if c.pos>src.len: return gdsv_refuse(edit c:, code: 1, at: src.len, why: 0)
+	var r=gd_reader()
+	r.pos=c.pos
+	if c.node==GD_NONE:
+		if c.sp==0:
+			c.done=1
+			return gdsv_event(kind: 0, node: GD_NONE, shape: GD_NONE, tag: 0, variant: 0, at: c.pos, len: 0, bits: 0)
+		let f=c.sp-GDS_FRAME
+		let p=stack[f]
+		let left=stack[f+1]
+		let begin=stack[f+3]
+		if nodes[p]==12 and nodes[p+7]==as_u64(GD_NONE) and begin!=GD_NONE and r.pos==begin:
+			return gdsv_refuse(edit c:, code: 2, at: begin, why: 12)
+		if left==0:
+			c.sp=f
+			return gdsv_event(kind: 4, node: p, shape: as_u32(nodes[p]), tag: as_u32(nodes[p+3]), variant: 0, at: c.pos, len: 0, bits: 0)
+		let q=stack[f+2]
+		stack[f+1]=left-1
+		if nodes[p]>=15: stack[f+2]=as_u32(nodes[q+4])
+		stack[f+3]=r.pos
+		c.node=q
+	let q=c.node
+	let kind=as_u32(nodes[q])
+	let at=r.pos
+	let tag=as_u32(nodes[q+3])
+	let cap=nodes[q+7]
+	c.node=GD_NONE
+	if kind<11:
+		let bits=gd_read(edit r:, src:, kind:)
+		if r.code!=0: return gdsv_stop(edit c:, r:)
+		c.pos=r.pos
+		return gdsv_event(kind: 1, node: q, shape: kind, tag:, variant: 0, at:, len: 0, bits:)
+	if kind==11:
+		let n=gd_blob(edit r:, src:, text: true)
+		if r.code!=0: return gdsv_stop(edit c:, r:)
+		c.pos=r.pos
+		if cap!=as_u64(GD_NONE) and as_u64(n)>cap: return gdsv_refuse(edit c:, code: 6, at: as_u32(cap), why: n)
+		return gdsv_event(kind: 2, node: q, shape: kind, tag:, variant: 0, at:, len: n, bits: 0)
+	var n: u32=0
+	var p=q
+	var variant: u32=0
+	if kind==12:
+		if cap==as_u64(GD_NONE):
+			n=gd_length(edit r:, src:, count: true)
+		else:
+			n=as_u32(gd_read(edit r:, src:, kind: 3))
+			if r.code==0 and as_u64(n)>cap:
+				c.pos=r.pos
+				return gdsv_refuse(edit c:, code: 6, at: as_u32(cap), why: n)
+	if kind==13 or kind==15: n=as_u32(nodes[q+2])
+	if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
+	if kind==16:
+		p=gd_variant(edit r:, src:, nodes:, p: q)
+		if r.code==0:
+			n=as_u32(nodes[p+2])
+			variant=as_u32(nodes[p+3])
+	if r.code!=0: return gdsv_stop(edit c:, r:)
+	if not gdsv_push(edit c:, edit stack:, p:, n:, child: p+8):
+		c.node=q
+		c.code=8
+		c.at=at
+		return gdsv_refused(c:)
+	c.pos=r.pos
+	return gdsv_event(kind: 3, node: p, shape: as_u32(nodes[p]), tag:, variant:, at:, len: n, bits: 0)
+
+pub fn gds_write_begin(graph: GdsGraph, words: Slice[u64], shape, start: u32) -> GdsWriter:
+	var w=GdsWriter(shape:, node: 0, sp: 0, pos: start, code: 0, why: 0, done: 0)
+	if gds_shape_read(graph:, words:, shape:).end==0:
+		w.code=9
+		w.why=1
+	return w
+
+fn gdsv_deny(edit w: GdsWriter, why: u32) -> bool:
+	w.code=9
+	w.why=why
+	return false
+
+// The node the next write fills, or GD_NONE when no item is due: the
+// value is done, or the open container has all its items. Changes
+// nothing; gdsv_take commits it.
+fn gdsv_due(nodes: Slice[u64], w: GdsWriter, stack: Slice[u32]) -> u32:
+	if w.done!=0: return GD_NONE
+	if w.node!=GD_NONE: return w.node
+	if w.sp==0: return GD_NONE
+	let f=w.sp-GDS_FRAME
+	if stack[f+1]==0: return GD_NONE
+	return stack[f+2]
+
+fn gdsv_take(nodes: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32]) -> bool:
+	if w.node!=GD_NONE:
+		w.node=GD_NONE
+		if w.sp==0: w.done=1
+		return true
+	let f=w.sp-GDS_FRAME
+	let p=stack[f]
+	let q=stack[f+2]
+	stack[f+1]=stack[f+1]-1
+	if nodes[p]>=15: stack[f+2]=as_u32(nodes[q+4])
+	return true
+
+fn gdsv_check(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, stack: Slice[u32]) -> GdsShape:
+	let x=gds_shape_read(graph:, words:, shape: w.shape)
+	if w.code==8: w.code=0
+	if x.end==0 or w.sp>stack.len or w.sp%GDS_FRAME!=0:
+		w.code=9
+		w.why=1
+	return x
+
+pub fn gds_write_number(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32], edit dst: Slice[u8], bits: u64) -> bool:
+	let x=gdsv_check(graph:, words:, edit w:, stack:)
+	if w.code!=0: return false
+	let nodes=words.tail(x.nodes).take(x.node_words)
+	let q=gdsv_due(nodes:, w:, stack:)
+	if q==GD_NONE: return gdsv_deny(edit w:, why: 3)
+	let kind=as_u32(nodes[q])
+	if kind>10: return gdsv_deny(edit w:, why: 2)
+	if kind==0 and bits>1: return gdsv_deny(edit w:, why: 4)
+	let next=gd_put(edit dst:, at: w.pos, kind:, bits:)
+	if next==GD_NONE:
+		w.code=8
+		return false
+	w.pos=next
+	return gdsv_take(nodes:, edit w:, edit stack:)
+
+pub fn gds_write_text(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32], edit dst: Slice[u8], text: Slice[u8]) -> bool:
+	let x=gdsv_check(graph:, words:, edit w:, stack:)
+	if w.code!=0: return false
+	let nodes=words.tail(x.nodes).take(x.node_words)
+	let q=gdsv_due(nodes:, w:, stack:)
+	if q==GD_NONE: return gdsv_deny(edit w:, why: 3)
+	if nodes[q]!=11: return gdsv_deny(edit w:, why: 2)
+	if not gd_utf8(src: text): return gdsv_deny(edit w:, why: 4)
+	if nodes[q+7]!=as_u64(GD_NONE) and as_u64(text.len)>nodes[q+7]: return gdsv_deny(edit w:, why: 5)
+	let next=gd_bytes(edit dst:, at: w.pos, src: text, text: true)
+	if next==GD_NONE:
+		w.code=8
+		return false
+	w.pos=next
+	return gdsv_take(nodes:, edit w:, edit stack:)
+
+// Open the due container. n is a Seq's count, an Array's or record's
+// item count, an Option's flag or an enum's variant tag.
+pub fn gds_write_open(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32], edit dst: Slice[u8], n: u32) -> bool:
+	let x=gdsv_check(graph:, words:, edit w:, stack:)
+	if w.code!=0: return false
+	let nodes=words.tail(x.nodes).take(x.node_words)
+	let q=gdsv_due(nodes:, w:, stack:)
+	if q==GD_NONE: return gdsv_deny(edit w:, why: 3)
+	let kind=as_u32(nodes[q])
+	if kind<12: return gdsv_deny(edit w:, why: 2)
+	var p=q
+	var items=n
+	var head: u32=0
+	if kind==12:
+		if nodes[q+7]!=as_u64(GD_NONE) and as_u64(n)>nodes[q+7]: return gdsv_deny(edit w:, why: 5)
+		head=4
+	if (kind==13 or kind==15) and as_u64(n)!=nodes[q+2]: return gdsv_deny(edit w:, why: 6)
+	if kind==14:
+		if n>1: return gdsv_deny(edit w:, why: 4)
+		head=1
+	if kind==16:
+		p=gd_find_field(nodes:, p: q, tag: n)
+		if p==GD_NONE: return gdsv_deny(edit w:, why: 7)
+		items=as_u32(nodes[p+2])
+		head=4
+	if stack.len<GDS_FRAME or w.sp>stack.len-GDS_FRAME:
+		w.code=8
+		return false
+	if head>0:
+		var bits=as_u64(n)
+		var kind_of: u32=3
+		if head==1: kind_of=0
+		let next=gd_put(edit dst:, at: w.pos, kind: kind_of, bits:)
+		if next==GD_NONE:
+			w.code=8
+			return false
+		w.pos=next
+	let took=gdsv_take(nodes:, edit w:, edit stack:)
+	w.done=0
+	stack[w.sp]=p
+	stack[w.sp+1]=items
+	stack[w.sp+2]=p+8
+	stack[w.sp+3]=0
+	w.sp=w.sp+GDS_FRAME
+	return took
+
+// Close the innermost container once all its items are written.
+pub fn gds_write_close(graph: GdsGraph, words: Slice[u64], edit w: GdsWriter, edit stack: Slice[u32]) -> bool:
+	let x=gdsv_check(graph:, words:, edit w:, stack:)
+	if w.code!=0: return false
+	if w.node!=GD_NONE or w.sp==0: return gdsv_deny(edit w:, why: 3)
+	let f=w.sp-GDS_FRAME
+	if stack[f+1]!=0: return gdsv_deny(edit w:, why: 6)
+	w.sp=f
+	if f==0: w.done=1
+	return true

@@ -12,9 +12,31 @@ pub mod data {
     pub use original_core::data::*;
     include!("shapes.rs");
 
-    pub fn decode<T: Data>(bytes: &[u8]) -> Result<T, DecodeError> {
+    include!("scalar.rs");
+
+    pub fn encode<T: Data + 'static>(value: &T) -> Vec<u8> {
+        if std::env::var_os("SCHEMA_TEST_SKIP_DATA").is_none() {
+            if let Some(tag) = schema_tag::<T>() {
+                let mut out = Writer::new();
+                schema_encode_scalar(tag, value, &mut out);
+                eprintln!("schema scalar write {tag}");
+                return out.into_bytes();
+            }
+        }
+        original_core::data::encode(value)
+    }
+
+    pub fn decode<T: Data + 'static>(bytes: &[u8]) -> Result<T, DecodeError> {
         if std::env::var_os("SCHEMA_TEST_SKIP_DATA").is_some() {
             return original_core::data::decode(bytes);
+        }
+        if let Some(tag) =
+            schema_tag::<T>().filter(|_| std::env::var_os("SCHEMA_STRUCTURAL").is_none())
+        {
+            let result = schema_decode_scalar(tag, bytes);
+            eprintln!("schema scalar read {tag} {}", result.is_ok());
+            let bits = result?;
+            return Ok(*schema_value!(Box, tag, bits).downcast::<T>().unwrap());
         }
         // The invalid growing type has a decoder but its declaration
         // asserts before publishing a shape. Supply its structural tag.

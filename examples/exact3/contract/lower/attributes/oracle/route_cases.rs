@@ -348,3 +348,45 @@ fn possible_tabs() {
         );
     }
 }
+
+fn path_ops(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
+    use contract_types::routes::PathPart;
+    use exact_plan::{Opcode, Stdlib, asm::Asm};
+    let span=Span::at(9,8,7,6);
+    for index in 0..2 {
+        for kind in 0..3 {
+            for (expr,tag) in [(Expr::Str("x".into(),span),1u32),(Expr::Number(3.,span),0)] {
+                let mut parts=Vec::new();
+                let mut load=Asm::new();
+                if index!=0 { parts.push(PathPart::Text("/".into())); load.str(l.b.str("/")); }
+                if kind==0 {
+                    parts.push(PathPart::Text("?".into()));
+                    load.str(l.b.str("?"));
+                } else {
+                    parts.push(if kind==1 {PathPart::Segment(&expr)}else{PathPart::Query(&expr)});
+                    crate::expr::compile(l,&mut load,&expr,scope,&mut 0).unwrap();
+                }
+                let mut actual=Asm::new();
+                l.attribute_path(&mut actual,&parts,scope,&mut 0).unwrap();
+                let mut prefix=load.finish();
+                prefix.pop();
+                let program=actual.finish();
+                let mut ops=0;
+                let mut suffix=program.strip_prefix(prefix.as_slice()).unwrap();
+                for (id,mask) in [(Stdlib::ToString,1),(Stdlib::EncodeRouteSegment,2),(Stdlib::EncodeURIComponent,4)] {
+                    if let Some(tail)=suffix.strip_prefix(&[Opcode::Call as u8,id as u8]){
+                        ops|=mask;
+                        suffix=tail;
+                    }
+                }
+                if let Some(tail)=suffix.strip_prefix(&[Opcode::Concat as u8]){
+                    ops|=8;
+                    suffix=tail;
+                }
+                assert_eq!(suffix,&[Opcode::Return as u8]);
+                let carrier=if kind==0 {u32::MAX}else{tag};
+                answer("path_ops",format!("cl_routes_path(kind:{kind},index:{index},carrier:{carrier})=={ops}"));
+            }
+        }
+    }
+}

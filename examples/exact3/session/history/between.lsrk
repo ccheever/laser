@@ -1,0 +1,25 @@
+from "types.lsrk" import SesBetween, SesResult
+
+// SourceEdit payloads name either a Place or an (EditPlace, replacement) pair.
+@export_abi
+pub fn ses_history_source(argument: bool, payload: u32) -> SesResult:
+	if argument: return SesResult(tag: 1, payload:)
+	return SesResult(tag: 0, payload:)
+
+@export_abi
+pub fn ses_between_new(turn: u64, tag, op, arrival, change, source: u32) -> SesBetween:
+	if tag==0:
+		return SesBetween(turn:, tag:, payload: op, arrival: 0, edit: change, source:)
+	if tag==1:
+		return SesBetween(turn:, tag:, payload: op, arrival:, edit: 0, source: 0)
+	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+
+@export_abi
+pub fn ses_between_call(entry: SesBetween) -> u32:
+	if entry.tag<=1: return entry.payload
+	return 0
+
+@export_abi
+pub fn ses_between_edit(entry: SesBetween) -> u32:
+	if entry.tag==0: return entry.edit
+	return 0

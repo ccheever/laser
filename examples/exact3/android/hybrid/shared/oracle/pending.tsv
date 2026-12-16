@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+shared/pending.lsrk	8	3	0	1	refused	1	return AhPendingFrames(count:0,used:0)
+shared/pending.lsrk	8	3	0	1	refused	1	return AhPendingFrames(count:0,used:0)
+shared/pending.lsrk	11	1	<=	<	refused	1	return start<=as_u64(s.used) and n<=as_u64(s.used)-start
+shared/pending.lsrk	11	1	<=	<	refused	1	return start<=as_u64(s.used) and n<=as_u64(s.used)-start
+shared/pending.lsrk	11	1	and	or	refused	1	return start<=as_u64(s.used) and n<=as_u64(s.used)-start
+shared/pending.lsrk	11	2	-	+	refused	1	return start<=as_u64(s.used) and n<=as_u64(s.used)-start
+shared/pending.lsrk	16	2	+	-	refused	1	let words=13+8*as_u64(s.count)
+shared/pending.lsrk	16	3	13	14	refused	1	let words=13+8*as_u64(s.count)
+shared/pending.lsrk	16	3	8	7	refused	1	let words=13+8*as_u64(s.count)
+shared/pending.lsrk	16	3	13	12	refused	1	let words=13+8*as_u64(s.count)
+shared/pending.lsrk	16	3	8	9	refused	1	let words=13+8*as_u64(s.count)
+shared/pending.lsrk	17	2	+	-	refused	2	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	17	2	+	-	refused	1	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	17	2	+	-	refused	1	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	17	2	+	-	refused	2	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	17	3	24	25	refused	1	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	17	3	24	23	refused	1	let bytes=as_u64(s.used)+24+as_u64(package)+as_u64(name)+as_u64(args)
+shared/pending.lsrk	18	1	>	>=	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	1	words>0xffffffff or bytes>0xffffffff	true	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	1	or	and	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	1	words>0xffffffff or bytes>0xffffffff	false	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	1	>	>=	SURVIVED	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffff	0x100000000	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffff	0x100000000	SURVIVED	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffff	0xfffffffe	SURVIVED	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffff	0xfffffffe	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	18	3	0xffffffffffffffff	0x10000000000000000	refused	0	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending.lsrk	19	3	1	0	refused	1	s.count+=1
+shared/pending.lsrk	19	3	1	2	refused	1	s.count+=1
+shared/pending.lsrk	21	2	<<	>>	refused	1	return (words<<32)|bytes
+shared/pending.lsrk	21	2	|	&	refused	1	return (words<<32)|bytes
+shared/pending.lsrk	21	3	32	31	refused	1	return (words<<32)|bytes
+shared/pending.lsrk	21	3	32	33	refused	2	return (words<<32)|bytes

@@ -198,6 +198,39 @@ quiet = false
 cargo_inputs = false
 whole_tables = false
 "#,
+        // Shapes the decode sweep showed no vector reaching: a false or
+        // non-finite sequence element, a float shown without a point that
+        // ends in 9, a comment after the sequence, a variant key at the
+        // root, two variant entries, an array of variant tables, a table
+        // awaited beside another refusal, and an accepted sequence beside
+        // long strings and large numbers.
+        "check = \"x\"\nawaited = [false]\n",
+        "check = \"x\"\nawaited = [\"r\", 9.0]\n",
+        "check = \"x\"\nawaited = [\"r\", \"u\", 19e0]\n",
+        "check = \"x\"\nawaited = [inf]\n",
+        "check = \"x\"\nawaited = [\"r\", -inf]\n",
+        "check = \"x\"\nawaited = [\"r\", \"u\", nan]\n",
+        "check = \"x\"\nawaited = [\"r\", \"u\", 1.0000000000000002]\n",
+        "check = \"x\"\nawaited = [] # later\n",
+        "check = \"x\"\nawaited = [\"r\"]   # later\n",
+        "linux = 1\n",
+        "macos = \"m\"\n",
+        "check = \"x\"\nplatform = { linux = 1, macos = 2 }\n",
+        "check = \"x\"\nplatform = { linux = [1], zz = {} }\n",
+        "check = \"x\"\n[[platform.linux]]\n",
+        "check = \"x\"\n[[platform.macos]]\na = 1\n",
+        "check = 1\n[awaited]\nreason = \"r\"\nuntil = \"u\"\n",
+        "check = 1\nawaited = { reason = \"r\" }\n",
+        "budget_ms = 100000\ncheck = \"x\"\nawaited = [\"r\", \"u\", \"d\"]\npackage = \"p\"\nmeasured_ms = 4000000000\n",
+        "awaited = [\"reason\", \"until\", \"diagnostic\"]\ncheck = \"cargo test -p exact-loop --lib\"\nunavailable_exit = -1\nprebuilt = [\"a\", \"b\"]\nwhole_tables = true\n",
+        "check = \"cargo test -p exact-loop --lib -- units\"\nawaited = [\"r\", \"u\", \"d\"]\nhourly_seconds = 3600.5\nlinux_budget_ms = 70000\n",
+        // A key that sorts before awaited is refused first, even when the
+        // awaited sequence is itself refused or accepted (retest of line
+        // 295, 2026-12-16).
+        "a = 1\nawaited = [1]\n",
+        "\"Z\" = 0\nawaited = [true]\ncheck = \"x\"\n",
+        "aa = 1\nawaited = [\"r\", \"u\"]\ncheck = \"x\"\n",
+        "a = 1\nawaited = [\"r\", \"u\", \"d\"]\n",
     ]
 }
 

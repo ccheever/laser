@@ -56,6 +56,15 @@ def joined(work, landed):
         import runpy
         provider = runpy.run_path(str(ROOT / "shared/oracle/labels.py"))
         code.append(provider["labels"](ROOT))
+    if ROOT / "shared/arm_api.lsrk" in paths:
+        import runpy
+        provider = runpy.run_path(str(ROOT / "shared/oracle/deadline.py"))
+        code.append(provider["declaration"](ROOT))
+    for kind in ("commits","haptics"):
+        if ROOT / f"shared/{kind}_api.lsrk" in paths:
+            import runpy
+            provider = runpy.run_path(str(ROOT / "shared/oracle/motiontype.py"))
+            code.append(provider["declaration"](ROOT,kind))
     seen = set()
     imports = {}
     local = {p.name for p in paths if p.name != "types.lsrk"}
@@ -212,6 +221,9 @@ def main():
         mode = "check"
     landed = groups()
     print("Combined hybrid release", *landed, flush=True)
+    with (ROOT / "GROUPS.tsv").open() as manifest:
+        owned = {r["group"] for r in csv.DictReader(manifest,delimiter="\t")
+                 if r["state"] in ("done","lead")}
     info = {"order": landed, "checks": {}}
     failures = []
     try:
@@ -237,16 +249,16 @@ def main():
                 if not reused:
                     cache.save(key, path)
                 report.update(input_sha256=key, reused=reused)
-            if "oracle/group.py" in (cwd/"check.sh").read_text():
-                with (ROOT / "GROUPS.tsv").open() as manifest:
-                    rows = csv.DictReader(manifest,delimiter="\t")
-                    owned = any(r["group"]==group and r["state"] in ("done","lead") for r in rows)
-                if owned:
-                    shutil.copyfile(path, ROOT / group / "evidence.json")
-                    report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
-                                  native=evidence["native"],faults=len(evidence["faults"]))
-            if group == "navigation":
+            # Every landed group is verified in isolation. Keep its result
+            # in the parent receipt without writing into a staffed group.
+            if group in owned:
                 shutil.copyfile(path, ROOT / group / "evidence.json")
+            report.update(rung1=evidence["rung1"],
+                          bypasses=len(evidence.get("adapter",{}).get("bypass_refused",[])))
+            if "oracle/group.py" in (cwd/"check.sh").read_text():
+                report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
+                              native=evidence["native"],faults=len(evidence["faults"]))
+            if group == "navigation":
                 if not info["checks"]["lead"]["exit"]:
                     program = ROOT / group / "oracle/wasm.js"
                     vectors = program.with_name("vectors.txt")

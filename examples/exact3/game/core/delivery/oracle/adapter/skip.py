@@ -52,18 +52,53 @@ def instrument(out):
     (out / 'probed.rs').write_text(text)
 
 
+owner_methods = {'new', 'create', 'start', 'message', 'cue', 'describe', 'read', 'install', 'digest'}
+
+
+def owner_faults(method):
+    if method in ('read', 'install'):
+        yield f'pending_{method}:message', '!arg_cue'
+        yield f'pending_{method}:cue', 'arg_cue'
+    else:
+        yield f'pending_{method}', 'true'
+
+
+def owner_probe(out, lib):
+    # Only the extra example includes this instrumented binding.
+    binding = (out / 'integrated').resolve().parent / 'pending/abi/pending.rs'
+    code = binding.read_text()
+    assert set(re.findall(r'pub fn r#(\w+)\(', code)) | {'new', 'create'} == owner_methods
+    for method in sorted(owner_methods):
+        prefix = '' if method in ('new', 'create') else 'r#'
+        pos = code.index('{', code.index(f'pub fn {prefix}{method}(')) + 1
+        for name, guard in owner_faults(method):
+            fault = f"""
+            if ({guard}) && std::env::var("GC_SKIP").as_deref() == Ok("{name}") {{
+                eprintln!("bypassed {name}");
+                return Err(Error::Trap);
+            }}
+"""
+            code = code[:pos] + fault + code[pos:]
+    target = out.resolve() / 'probed_owner.rs'
+    target.write_text(code)
+    source = lib.read_text()
+    assert source.count(str(binding)) == 1
+    lib.write_text(source.replace(str(binding), str(target)))
+
+
 def rejected(binary, name, *args):
     p = subprocess.run([binary, *args], env=dict(os.environ, GC_SKIP=name),
                        capture_output=True, text=True, timeout=45)
     if p.returncode == 0:
         return False
-    if 'bypassed ' + name not in p.stderr.splitlines() or 'Fail(931)' not in p.stderr:
+    if 'bypassed ' + name not in p.stderr.splitlines() or ('Trap' if name.startswith('pending_') else 'Fail(931)') not in p.stderr:
         raise SystemExit(f'{name}: unrelated probe failure {p.returncode} {p.stderr}')
     return True
 
 
 def run(out, binary):
     names = [name for entry in entries for name, _ in faults(entry)]
+    names.extend(name for m in sorted(owner_methods) for name, _ in owner_faults(m))
     for name in names:
         if not rejected(binary, name):
             raise SystemExit(f'{name} bypass did not fail the probe')

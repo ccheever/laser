@@ -1,17 +1,17 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "roots": {
       "canonical": {
-        "approved": 1384,
-        "residual": 1290
+        "approved": 1423,
+        "residual": 1311
       },
       "slab": {
-        "approved": 1385,
-        "residual": 1290
+        "approved": 1424,
+        "residual": 1311
       }
     },
     "packed": {
@@ -19,16 +19,16 @@
       "residual": 78
     },
     "admission": {
-      "approved": 966,
-      "residual": 984
+      "approved": 967,
+      "residual": 983
     },
     "worker": {
       "approved": 294,
       "residual": 115
     },
     "source_and_view": {
-      "approved": 1080,
-      "residual": 1172
+      "approved": 1081,
+      "residual": 1171
     },
     "queue": {
       "approved": 73,
@@ -41,8 +41,9 @@
   },
   "rung2": {
     "roots": {
-      "tests": 4,
-      "mutations_rejected": 6,
+      "tests": 12,
+      "mutations_rejected": 11,
+      "opened_vectors": 32,
       "canonical": {
         "rows": 32,
         "opened_receipts": 1
@@ -87,7 +88,7 @@
       "forced ASan/UBSan",
       "Pilot"
     ],
-    "mutation_total": 108,
+    "mutation_total": 113,
     "laser_tests": {
       "gate": 2,
       "bad_binding": 1,
@@ -95,8 +96,8 @@
       "messages": 14,
       "portable_queue": 1,
       "worker": 15,
-      "canonical_test": 2,
-      "slab_test": 2,
+      "canonical_test": 6,
+      "slab_test": 6,
       "prices": 1
     }
   },
@@ -251,7 +252,12 @@
     "node oracle/run.mjs $WORK/worker.wasm",
     "$LASER build $WORK/messages.lsrk --target=wasm32 --lean --release -o $WORK/messages.wasm",
     "node oracle/run.mjs $WORK/messages.wasm",
+    "node oracle/opened.mjs --record $CARGO_TARGET_DIR/wasm32-unknown-unknown/release",
     "$LASER verify $WORK/canonical.lsrk --lean --json",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
+    "$LASER test $WORK/canonical_test.lsrk",
     "$LASER test $WORK/canonical_test.lsrk",
     "$LASER test $WORK/canonical_test.lsrk",
     "$LASER test $WORK/canonical_test.lsrk",
@@ -261,6 +267,7 @@
     "$LASER build $WORK/canonical.lsrk --target=wasm32 --release --lean -o $WORK/canonical.wasm",
     "node oracle/linked.mjs $WORK/canonical.wasm 0",
     "$LASER verify $WORK/slab.lsrk --lean --json",
+    "$LASER test $WORK/slab_test.lsrk",
     "$LASER test $WORK/slab_test.lsrk",
     "$LASER test $WORK/slab_test.lsrk",
     "$LASER build $WORK/slab.lsrk --target=wasm32 --release --lean -o $WORK/slab.wasm",
@@ -278,6 +285,7 @@
     "rustc --version",
     "$LASER verify price.lsrk --lean --json",
     "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out/libexact_collection-ab32157f8b1a39e6.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out/libexact_collection_api-308d8c12da5ea086.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out/libexact_store_api-7a74910879994327.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out/libexact_store_memory-325ffdd61673b5dd.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/c578accf84de2b49/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/generated",
+    "$WORK/generated --float",
     "$WORK/generated --read-vectors",
     "$WORK/generated --direct",
     "$WORK/generated --pages",
@@ -317,9 +325,12 @@
     "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/ab32157f8b1a39e6/out/libexact_collection-ab32157f8b1a39e6.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/308d8c12da5ea086/out/libexact_collection_api-308d8c12da5ea086.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/6d4fa48814d18e88/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/7a74910879994327/out/libexact_store_api-7a74910879994327.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/325ffdd61673b5dd/out/libexact_store_memory-325ffdd61673b5dd.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/c578accf84de2b49/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags --cfg ch_calls -L $WORK -lstatic=q -lstatic=source -o $WORK/calls",
     "$WORK/calls --calls",
     "node oracle/generated.mjs $WORK/canonical.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_collection_host.wasm 1000000",
-    "node oracle/generated.mjs $WORK/slab.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/projected_collection.wasm 1000000"
+    "node oracle/opened.mjs $WORK/canonical.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_collection_host.wasm 1000000",
+    "node oracle/generated.mjs $WORK/slab.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/projected_collection.wasm 1000000",
+    "node oracle/opened.mjs $WORK/slab.wasm $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/examples/projected_collection.wasm 1000000"
   ],
   "generated": {
+    "float_cases": 24,
     "seed": "5ca1ab1e519d1ff0",
     "by_opcode": [
       1000000,
@@ -447,6 +458,9 @@
       "source.error": [
         "ch_reason"
       ],
+      "source.error_again": [
+        "ch_reason"
+      ],
       "view.read": [
         "ch_view",
         "ch_view_finish"
@@ -494,12 +508,22 @@
     "canonical": {
       "seed": 1369251824,
       "accepted": 412454,
-      "refused": 587546
+      "refused": 587546,
+      "opened": {
+        "seed": 1554098974,
+        "ok": 250000,
+        "refused": 750000
+      }
     },
     "slab": {
       "seed": 1369251824,
       "accepted": 492955,
-      "refused": 507045
+      "refused": 507045,
+      "opened": {
+        "seed": 1554098974,
+        "ok": 375000,
+        "refused": 625000
+      }
     }
   },
   "native_seed_replay": {

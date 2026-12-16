@@ -1,0 +1,41 @@
+pub fn test_ci_records() -> bool:
+	facets fuel
+	var job: FixedArray[AtHostInputs,1]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=3
+	ends[1]=6
+	if at_catalogue_host_begin(outputs: 2,edit job: job.as_mut_slice())!=1: return false
+	if at_catalogue_host_begin(outputs: 3,edit job: job.as_mut_slice())!=5: return false
+	if at_catalogue_host_finish(outputs: 3,edit job: job.as_mut_slice())!=2: return false
+	if not at_catalogue_host_row(stream: 1,reason: b"compiler-artifact",name: b"input-check",paths: b"one",ends: ends.as_slice().take(1),base: 3,executable: true,edit job: job.as_mut_slice()): return false
+	if not at_catalogue_host_row(stream: 1,reason: b"compiler-artifact",name: b"input-check",paths: b"two",ends: ends.as_slice().take(1),base: 4,executable: true,edit job: job.as_mut_slice()): return false
+	if at_catalogue_host_finish(outputs: 3,edit job: job.as_mut_slice())!=3: return false
+	if not at_catalogue_host_row(stream: 2,reason: b"compiler-artifact",name: b"exact_apple_session",paths: b"z.ax.a",ends: ends.as_slice(),base: 5,executable: false,edit job: job.as_mut_slice()): return false
+	if at_catalogue_host_finish(outputs: 3,edit job: job.as_mut_slice())!=4: return false
+	if not at_catalogue_host_row(stream: 2,reason: b"compiler-artifact",name: b"exact_apple_session",paths: b"y.aa.a",ends: ends.as_slice(),base: 7,executable: false,edit job: job.as_mut_slice()): return false
+	if not at_catalogue_host_row(stream: 3,reason: b"compiler-artifact",name: b"exact_apple_development",paths: b"logd.a",ends: ends.as_slice(),base: 9,executable: false,edit job: job.as_mut_slice()): return false
+	if at_catalogue_host_finish(outputs: 3,edit job: job.as_mut_slice())!=5: return false
+	if job[0].check!=3 or job[0].session!=7 or job[0].development!=10: return false
+	if at_catalogue_host_row(stream: 0,reason: b"",name: b"",paths: b"",ends: ends.as_slice().take(0),base: 0,executable: false,edit job: job.as_mut_slice()): return false
+	if at_catalogue_host_row(stream: 4,reason: b"",name: b"",paths: b"",ends: ends.as_slice().take(0),base: 0,executable: false,edit job: job.as_mut_slice()): return false
+	if at_catalogue_host_row(stream: 1,reason: b"",name: b"",paths: b"a",ends: ends.as_slice().take(0),base: 0,executable: false,edit job: job.as_mut_slice()): return false
+	return not at_catalogue_host_row(stream: 1,reason: b"",name: b"",paths: b"xy",ends: ends.as_slice(),base: 0,executable: false,edit job: job.as_mut_slice())
+
+pub fn test_ci_launch() -> bool:
+	facets fuel
+	var cuts: FixedArray[u32,5]=fixed_new()
+	cuts[1]=8
+	cuts[2]=22
+	cuts[3]=34
+	cuts[4]=35
+	var words: FixedArray[u32,4]=fixed_new()
+	var cmd: FixedArray[AtArchiveCommand,1]=fixed_new()
+	if at_catalogue_launch(args: b"--targeta-apple-darwin--target-dirx",cuts: cuts.as_slice(),mac: true,edit words: words.as_mut_slice(),edit result: cmd.as_mut_slice())!=2: return false
+	if cmd[0].launcher!=2 or cmd[0].position!=4 or cmd[0].directory!=3: return false
+	if at_catalogue_launch(args: b"--targeta-apple-darwin",cuts: cuts.as_slice().take(3),mac: false,edit words: words.as_mut_slice(),edit result: cmd.as_mut_slice())!=1: return false
+	if at_catalogue_launch(args: b"",cuts: cuts.as_slice(),mac: true,edit words: words.as_mut_slice(),edit result: cmd.as_mut_slice())!=0: return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	if at_catalogue_directory_config(directory: b"/x/",key: b"k",edit dst: dst.as_mut_slice())!=12: return false
+	if not dst.as_slice().eq_at(0,b"/x//inputs-k"): return false
+	if at_catalogue_host_error(code: 1,edit dst: dst.as_mut_slice())<=0: return false
+	return at_catalogue_assignment(wrapper: true,value: b"path",edit dst: dst.as_mut_slice())>20

@@ -16,6 +16,7 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 		if n==0: return false
 		return dg_json(t:, b:, root: n, edit w:, edit dst:)
 	if op==21: return dg_files(edit p:, edit t:, edit b:, s:, edit w:, edit dst:)
+	if op==41 and w.binary: return dg_labels(edit w:, edit dst:, level: 0)
 	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
 	if op==13: return dg_single(edit p:, edit t:, edit b:, s:, aux:, edit w:, edit dst:)
 	if op==17: return dg_show(edit w:, edit dst:, tree: s)
@@ -25,6 +26,7 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 		return dg_put(edit w:, edit dst:, v: s)
 	if op==19:
 		if s.len!=1 or s[0]<1 or s[0]>3: return false
+		if w.binary: return dg_labels(edit w:, edit dst:, level: as_u32(s[0]))
 		return dg_describe(edit w:, edit dst:, level: as_u32(s[0]))
 	if op==1:
 		w.pos=dg_revision(bytes: s, edit dst:)
@@ -81,12 +83,23 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 @export_abi
 pub fn dg_run(op: u32, s, aux: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	return dg_execute(binary: false, op:, s:, aux:, edit t:, edit b:, edit dst:)
+
+@export_abi
+pub fn dg_typed(op: u32, s, aux: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return dg_execute(binary: true, op:, s:, aux:, edit t:, edit b:, edit dst:)
+
+fn dg_execute(binary: bool, op: u32, s, aux: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
 	if not dg_init(edit t:): return ~0
 	var p=dg_state()
 	// Builder and renderer inputs transport already constructed values.
 	// Only external JSON decoding has serde_json's recursion limit.
 	p.typed=op==3 or (op>=30 and op<=37)
+	p.binary=binary and op!=5
 	var w=dg_writer()
+	w.binary=binary
 	let ok=dg_dispatch(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
 	if p.err==1 or w.full: return ~0
 	if not ok or p.err!=0: return 4294967296

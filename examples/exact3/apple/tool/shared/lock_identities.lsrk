@@ -1,0 +1,48 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_find, at_input_name_put
+
+// The decoded lock job interns the key strings. An omitted source
+// resolves to the same ID as a literal empty string. The serialized
+// record loan has its dependency list removed before publication.
+pub record AtLockIdentity:
+	name: u32
+	version: u32
+	source: u32
+	record: u32
+
+pub fn at_lock_identity_new(name, version, source, empty, record: u32) -> AtLockIdentity:
+	requires name!=4294967295
+	requires version!=4294967295
+	requires empty!=4294967295
+	var origin=source
+	if origin==4294967295: origin=empty
+	return AtLockIdentity(name:, version:, source: origin, record:)
+
+pub fn at_lock_identity_find(rows: Arena[AtLockIdentity], key: AtLockIdentity) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.name==key.name and r.version==key.version and r.source==key.source: return i
+	return 4294967295
+
+// Separate the duplicate Cargo.lock diagnostic from storage failure.
+// Status 0 accepted, 1 duplicate, 2 missing payload or append failed.
+pub fn at_lock_identity_insert(edit rows: Arena[AtLockIdentity], entry: AtLockIdentity) -> u32:
+	facets fuel
+	if at_lock_identity_find(rows:, key: entry)!=4294967295: return 1
+	if entry.record!=4294967295 and rows.push(entry): return 0
+	return 2
+
+// Use independent ID -> digest maps for package identities and for
+// node hashes. A missing identity fails before edge framing.
+pub fn at_locked_digest(edit rows: Arena[AtInputName], bytes: Arena[u8], id: AtSpan, digest, count: u32) -> bool:
+	facets fuel
+	requires id.start+id.length<=bytes.len
+	requires digest!=4294967295
+	let entry=at_input_name_new(key: id, value: digest)
+	return at_input_name_put(edit rows:, bytes:, entry:, values: count)
+
+pub fn at_locked_find(rows: Arena[AtInputName], bytes: Arena[u8], id: AtSpan) -> u32:
+	facets no_gc, fuel
+	requires id.start+id.length<=bytes.len
+	return at_input_name_find(rows:, bytes:, key: id)

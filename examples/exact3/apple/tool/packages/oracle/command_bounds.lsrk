@@ -1,0 +1,9 @@
+pub fn test_at_reuse_bounds() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	dst[0]=133
+	if at_packages_reuse(mode: 7, s: b"", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_reuse(mode: 4, s: b"x", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_reuse(mode: 5, s: b"\x07\x00\x00\x00", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_reuse(mode: 6, s: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return dst[0]==133

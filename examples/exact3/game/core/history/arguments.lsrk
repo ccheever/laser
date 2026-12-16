@@ -1,47 +1,50 @@
-// The pending stream also contains non-argument events. Its upper rank
-// counts just argument events. Stage the decoded prefix separately so a
-// bad rank cannot consume a value on either side.
-fn gc_history_arg_insert(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32, now, at, value: u64, paused: bool) -> bool:
+// Push into the shared event directory before touching the decoded
+// queue. Only tag 4 enters here. It cannot consume a held pointer.
+// Roll back that exact insertion if staging or the rank check fails.
+fn gc_history_arg_insert(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], now, at, value: u64, paused: bool, token: u64) -> bool:
 	facets fuel
 	requires args.count<=rows.len
-	requires count<=ticks.len
-	requires count<=tags.len
-	if count==ticks.len or count==tags.len: return false
-	let rank=gc_queue_position(ticks: ticks.take(count), tags: tags.take(count), tick: at)
+	requires queue.count<=events.len
+	if at<now: return false
+	var held=gc_pending_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	let row=GcPendingRow(tick: at, player: 0, tag: 4, view: 0, contact: 0, payload: token)
+	let rank=gc_pending_push(edit queue:, edit rows: events, edit held:, edit moves:, row:)
+	if rank==GD_NONE: return false
 	var candidate=gc_args_new(value: 0, paused: false, limit: args.limit)
-	if not gc_args_copy(source: args, edit rows:, edit target: candidate, edit spare:): return false
-	let index=gc_args_insert(edit state: candidate, edit rows: spare, now:, tick: at, value:, paused:)
-	if index==GD_NONE or as_u64(index)!=(rank>>32): return false
-	if not gc_args_copy(source: candidate, edit rows: spare, edit target: args, edit spare: rows): return false
-	let pos=as_u32(rank&4294967295)
-	for i in 0..<count-pos:
-		let next=count-i
-		ticks[next]=ticks[next-1]
-		tags[next]=tags[next-1]
-	ticks[pos]=at
-	tags[pos]=4
-	count+=1
-	return true
+	if gc_args_copy(source: args, edit rows:, edit target: candidate, edit spare:):
+		let index=gc_args_insert(edit state: candidate, edit rows: spare, now:, tick: at, value:, paused:)
+		if index==rank:
+			if gc_args_copy(source: candidate, edit rows: spare, edit target: args, edit spare: rows): return true
+	for i in 0..<queue.count:
+		let pos=queue.count-1-i
+		if events.at(pos).tick==at:
+			let removed=gc_pending_remove(edit state: queue, edit rows: events, index: pos)
+			break
+	return false
 
-// The input driver reports the argument count before committing its
-// prefix. Validate it independently against the decoded queue.
-fn gc_history_arg_tick(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32, now: u64, edit folded: bool) -> bool:
+// Admission consumes the complete due prefix only when both ranks agree.
+fn gc_history_arg_tick(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], now: u64, edit folded: bool) -> bool:
 	facets fuel
 	requires args.count<=rows.len
-	requires count<=ticks.len
-	requires count<=tags.len
-	let rank=gc_queue_position(ticks: ticks.take(count), tags: tags.take(count), tick: now)
+	requires queue.count<=events.len
 	let plan: GcArgumentPreview=gc_args_preview(state: args, edit rows:, now:, folded:)
 	if plan.paused:
 		folded=plan.folded
 		return false
-	if not gc_args_admit(edit state: args, edit rows:, now:, due: as_u32(rank>>32)): return false
+	var used: u32=0
+	var due: u32=0
+	for i in 0..<queue.count:
+		let row=events.at(i)
+		if row.tick>now: break
+		if row.tag==4: due+=1
+		used+=1
+	if not gc_args_admit(edit state: args, edit rows:, now:, due:): return false
 	folded=plan.folded
-	let used=as_u32(rank&4294967295)
-	count-=used
-	for i in 0..<count:
-		ticks[i]=ticks[i+used]
-		tags[i]=tags[i+used]
+	queue.count-=used
+	for i in 0..<queue.count:
+		let later=events.at(i+used)
+		events[i]=later
 	return true
 
 // The open-game boundary lends tick and pause metadata. Values of
@@ -60,11 +63,32 @@ pub fn gc_history_preview(now: u64, initial, folded: bool, ticks: Slice[u64], fl
 	let plan=gc_args_preview(state: args, edit rows:, now:, folded:)
 	return GcQueuePause(paused: plan.paused, folded: plan.folded)
 
-// Widen the raw bit pattern so that even a NaN cannot alias the
-// refusal sentinel. Reject a trailing byte before touching the queue.
+// The codec tag belongs to the registered game. No payload byte
+// can select a different decoder. Preserve raw decoded float bits.
+@export_abi
+pub fn gc_history_decode(tag: u32, raw: Slice[u8]) -> GDReader:
+	requires tag<=5
+	return gc_wire_decode(tag:, src: raw)
+
+@export_abi
+pub fn gc_history_encode(tag: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)
+
+@export_abi
+pub fn gc_history_reason(tag: u32, raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires tag<=5
+	let result=gc_history_decode(tag:, raw:)
+	return gc_wire_reason(error: result, edit dst:)
+
 @export_abi
 pub fn gc_history_signed_arg(raw: Slice[u8]) -> u64:
-	var r=gd_reader()
-	let value=gd_read(edit r:, src: raw, kind: 9)
-	if r.code!=0 or r.pos!=raw.len: return GC_HISTORY_NONE
-	return value
+	let r=gc_history_decode(tag: 4, raw:)
+	if r.code!=0: return GC_HISTORY_NONE
+	return r.ty
+
+// Rebuild dispatch never excuses an invalid declaration. Schema
+// validates READS before any column is cleared, including empty bodies.
+fn gc_history_check_reads(col: GcRebuildColumn, descriptors: Slice[u64]) -> u32:
+	facets fuel
+	if col.body==0: return 0
+	return gc_schema_reads(descriptors).code

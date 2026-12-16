@@ -24,4 +24,11 @@ def suites(run,stage):
     args=[opt for name in targets for opt in ("--test",name)]
     stage["engine_tests"]=counts(run(*cargo,*args,cwd=tree))
     stage["dependent"]=counts(run(*cargo[:-1],"exact-engine-origin",cwd=tree))
+    native(run,stage)
     stage["passed"]=all("error" not in stage[k] for k in ("stock_contract","adapted_contract"))
+
+def native(run,stage):
+    flags="RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography"
+    run("env",flags,"cargo","check","--offline","--locked","-p","exact-core-engine",
+        "--lib","--features","development",cwd=tree)
+    stage["native_development_build"]=True

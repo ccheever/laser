@@ -1,0 +1,69 @@
+fn plan_builder_route(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], bytes: Arena[u8], name, pattern: Slice[u8], parent: u32, tab, notfound: bool) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let pattern_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: pattern)
+	if pattern_id==PLAN_NONE: return PLAN_NONE
+	let empty_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")
+	if empty_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_routes_pack(PlanRoutesRow(name: PlanStrId(index: name_id), pattern: PlanStrId(index: pattern_id), parent:, tab:, notfound:, render: PlanRenderPolicy(wire: 0), activate: PlanActivatePolicy(wire: 0), paint: PlanPaintPolicy(wire: 0), pages: PlanStrId(index: empty_id), pages_args: plan_builder_no_data(bytes), presentation: PlanRoutePresentation(wire: 0), detents: PlanStrId(index: empty_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTES, row: row.as_slice())
+
+fn plan_builder_route_param(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], route: u32, name: Slice[u8], is_query: bool, kind: PlanRouteParamKind, identity, required: bool, default_value, enum_values: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if name_id==PLAN_NONE: return PLAN_NONE
+	let default_value_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: default_value)
+	if default_value_id==PLAN_NONE: return PLAN_NONE
+	let enum_values_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: enum_values)
+	if enum_values_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_route_params_pack(PlanRouteParamsRow(route:, name: PlanStrId(index: name_id), is_query:, kind:, identity:, required:, default_value: PlanStrId(index: default_value_id), enum_values: PlanStrId(index: enum_values_id)))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTE_PARAMS, row: row.as_slice())
+
+fn plan_builder_redirect(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], from_pattern: Slice[u8], to_route: u32, param_map: Slice[u8], status: u32) -> u32:
+	facets no_gc, fuel
+	let from_pattern_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: from_pattern)
+	if from_pattern_id==PLAN_NONE: return PLAN_NONE
+	let param_map_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: param_map)
+	if param_map_id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_redirects_pack(PlanRedirectsRow(from_pattern: PlanStrId(index: from_pattern_id), to_route:, param_map: PlanStrId(index: param_map_id), status:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_REDIRECTS, row: row.as_slice())
+
+fn plan_builder_route_split_bounds(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], route, width, min_width, min_pane, max_pane: u32) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_route_splits_pack(PlanRouteSplitsRow(route:, width:, min_width:, min_pane:, max_pane:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTE_SPLITS, row: row.as_slice())
+
+fn plan_builder_route_split(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], route, width, min_width: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_route_split_bounds(edit tables:, edit cells:, edit capacity:, route:, width:, min_width:, min_pane: 0, max_pane: 0)
+
+fn plan_builder_route_inspector(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], route: u32) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_route_inspectors_pack(PlanRouteInspectorsRow(route:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTE_INSPECTORS, row: row.as_slice())
+
+fn plan_builder_route_window(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], route, policy: u32) -> u32:
+	facets no_gc, fuel
+	let row=plan_schema_route_windows_pack(PlanRouteWindowsRow(route:, policy:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTE_WINDOWS, row: row.as_slice())
+
+fn plan_builder_route_guard_full(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], route: u32, predicate: PlanCode, redirect_to: u32, slot_name: Slice[u8], resource_indices: Slice[u32], pending_component: Slice[u8], hold_slot: u32) -> u32:
+	facets no_gc, fuel
+	let slot_name_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: slot_name)
+	if slot_name_id==PLAN_NONE: return PLAN_NONE
+	let pending_component_id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: pending_component)
+	if pending_component_id==PLAN_NONE: return PLAN_NONE
+	var buf: Arena[u8]=arena_new(0)
+	for i in 0..<resource_indices.len:
+		if i!=0 and not buf.push(44): return PLAN_NONE
+		if not plan_env_decimal(edit dst: buf, n: resource_indices[i]): return PLAN_NONE
+	let id=plan_builder_intern_owned(edit pool:, edit spans:, edit text:, edit index:, src: buf, arg: PlanText(offset: 0, len: buf.len, lent: false))
+	if id==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_route_guards_pack(PlanRouteGuardsRow(route:, predicate:, redirect_to:, slot_name: PlanStrId(index: slot_name_id), resources: PlanStrId(index: id), pending_component: PlanStrId(index: pending_component_id), hold_slot:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_ROUTE_GUARDS, row: row.as_slice())
+
+fn plan_builder_route_guard(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], route: u32, predicate: PlanCode, redirect_to: u32, slot_name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	return plan_builder_route_guard_full(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, route:, predicate:, redirect_to:, slot_name:, resource_indices: empty.as_slice().take(0), pending_component: b"", hold_slot: PLAN_NONE)

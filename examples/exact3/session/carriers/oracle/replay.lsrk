@@ -8,6 +8,7 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 	var buf: FixedArray[u64, 1100]=fixed_new()
 	let h=buf.as_mut_slice()
 	if not ses_carrier_new(edit h:, module: false): return false
+	var launch=ses_carrier_factory(ses_carrier_supplied(true))
 	var at: u32=0
 	while at<data.len:
 		let op=data[at]
@@ -23,14 +24,15 @@ fn ses_c_trace(data: Slice[u8]) -> bool:
 		var action: u32=0
 		var n: u32=0
 		if op==0 or op==8:
-			var leaf=ses_carrier_ask(edit h:, key:, available: true)
+			var leaf=ses_carrier_dispatch(edit h:, launch:, key:)
 			if leaf==1:
 				let epoch=h[9]
-				if not ses_carrier_started(edit h:, epoch:, ok: op==0): return false
+				if ses_carrier_command(edit launch:, h:)!=2: return false
+				if not ses_carrier_spawned(edit h:, edit launch:, epoch:, ok: op==0): return false
 				if op==8:
 					action=2
 				else:
-					leaf=ses_carrier_ask(edit h:, key:, available: true)
+					leaf=ses_carrier_dispatch(edit h:, launch:, key:)
 			if leaf>=16: action=1
 		if op==1:
 			if ses_carrier_cancel(edit h:, key:)!=0: action=1

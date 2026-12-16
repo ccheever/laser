@@ -1,0 +1,44 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_find
+from "file_state.lsrk" import AtFileState
+from "snapshot_files.lsrk" import at_snapshot_capture
+
+// Metadata-only watch, unlike read_file which follows it with op 8.
+// A known absence already fulfills a watch. Phase 0 awaits metadata,
+// 1 succeeded and 2 retains the first I/O failure.
+pub record AtWatchCall:
+	request: AtRequest
+	phase: u32
+	error: i32
+
+fn at_watch_needed(slot: u32) -> bool:
+	return slot==4294967295
+
+fn at_watch_select(slot: u32, request: fn(u32) -> bool) -> u32:
+	if request(slot): return 4
+	return 0
+
+pub fn at_watch_begin(files: Arena[AtWatchedInput], generation, sequence: u64, path: u32) -> AtWatchCall:
+	facets no_gc, fuel
+	requires path!=4294967295
+	let slot=at_snapshot_find(files:, path:)
+	let op=at_watch_select(slot:, request: at_watch_needed)
+	var phase: u32=0
+	if op==0: phase=1
+	let request=AtRequest(generation:, sequence:, op:, handle: path, argument: 0, offset: 0, count: 0, flags: 0)
+	return AtWatchCall(request:, phase:, error: 0)
+
+pub fn at_watch_complete(edit call: AtWatchCall, edit files: Arena[AtWatchedInput], edit states: Arena[AtFileState], done: AtCompletion, row: AtFileState) -> bool:
+	facets fuel
+	let request=call.request
+	if request.op!=4 or done.op!=4: return false
+	if done.generation!=request.generation or done.sequence!=request.sequence or done.handle!=request.handle: return false
+	var closed=request
+	closed.op=0
+	call.request=closed
+	if done.error!=0 and done.error!=2:
+		call.phase=2
+		call.error=done.error
+		return true
+	call.phase=1
+	return at_snapshot_capture(edit files:, edit states:, path: request.handle, present: done.error==0, row:)

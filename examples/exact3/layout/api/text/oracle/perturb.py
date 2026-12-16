@@ -15,6 +15,11 @@ CHANGES = {
     }""",
     "pair": "out_ret=0;",
     "defaults": "if matches!(op,9|11|12|13) {out_ret=0;} else {out_ret^=1;}",
+    "validate": "out_ret=!out_ret;",
+    "order_request": "out_ret=0;",
+    "equal": "out_ret=!out_ret;",
+    "credit": "if op==2 {out_ret^=1;} else {s[6]^=1;}",
+    "owned_finish": "out_ret=u32::MAX;",
     "owned_append": "out_ret=0;",
     "owned_load": "out_ret=0;",
     "owned_copy": "out_ret^=1;",
@@ -73,7 +78,7 @@ def owner_hooks(source, register):
     # Successful owner calls use a checked pair, a bool match, or u64.
     def hook(m):
         name="owned_"+m[2]
-        op="arg_op" if name=="owned_line_op" else "0"
+        op="arg_op" if name in ("owned_line_op","owned_finish") else "0"
         counter=register(name)
         return (m[1]+f"        let mut out_ret=({m[3]})?;\n"
                 f"        super::super::{counter}.fetch_or(1u32 << ({op}),core::sync::atomic::Ordering::Relaxed);\n"
@@ -81,5 +86,5 @@ def owner_hooks(source, register):
                 "        Ok(out_ret)\n    }")
     pattern=r"(    pub fn r#(\w+)\(.*?\n(?:        .*\n)*?        status\(.*?\)\?;\n)        (.*)\n    }"
     result,n=re.subn(pattern,hook,source)
-    assert n==source.count("    pub fn r#")==8
+    assert n==source.count("    pub fn r#")==9
     return result
