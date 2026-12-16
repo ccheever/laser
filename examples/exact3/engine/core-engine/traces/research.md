@@ -35,3 +35,14 @@ The observer initially inserted an assignment between a cfg attribute
 and the raw clock test. Rust refused that with E0658. Keeping the cfg
 on a local statement resolved the build. The K harness uses as_u32
 to widen a byte index and named arguments for the two byte slices.
+
+The 28 original cases produced 90,082 dispatch comparisons. All
+46,688 posts synchronized the fence, queried raw clock admission and
+general refusal and enqueued the event (1243). These inputs alone
+would miss a post refusal defect. The engine group's protocol tests
+exercise refusals separately. Revision polling stopped after checking
+the session 24,696 times (2), requested the seeded blocked walk 24
+times (23) and expired the inspector, built a delta, froze it and
+returned the result 18,674 times (24678). Inverting session presence
+failed 68 tests. Bypassing the raw clock check failed 67. The single
+revision-only case was unaffected by the posting mutation.
