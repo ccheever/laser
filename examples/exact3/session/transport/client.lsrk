@@ -104,9 +104,9 @@ fn ses_client_record(edit line: SesClient, code: u32, text: Slice[u8], edit rows
 	if code>8 or base_validate(s: text)!=as_u64(text.len): return 2
 	if rows.len!=line.refusals or rows.len>=max_rows: return 1
 	let first=data.len
-	if first>max_bytes or text.len>max_bytes-first: return 1
+	if first>max_bytes: return 1
 	for i in 0..<text.len:
-		if not data.push(text[i]): break
+		if data.len==max_bytes or not data.push(text[i]): break
 	if data.len-first==text.len:
 		if rows.push(SesTransportFailure(code:,first:,size: text.len)):
 			line.refusals+=1

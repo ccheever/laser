@@ -31,7 +31,9 @@ op<1 or op>6	op<1 and op>6
 saved[i]=checkpoint[i]	saved[i]=0
 if code>8	if code>=8
 if rows.len!=line.refusals	if rows.len==line.refusals
-text.len>max_bytes-first	text.len>=max_bytes-first
+data.len==max_bytes	data.len>max_bytes
+if first>max_bytes	if first>=max_bytes
+if data.len-first==text.len:	if true:
 return line.refusals	return 0
 return row.size	return 0
 rows.clear()	saved.clear()
