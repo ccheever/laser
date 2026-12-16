@@ -13,10 +13,16 @@ sys.path.append(str(here.parent / "oracle"))
 # The shared checker binds a group's name and paths at import time.
 os.chdir(here.parent / "present")
 bench = sys.argv[1:] == ["bench"]
-if bench:
+k_only = sys.argv[1:] == ["k-only"]
+if bench or k_only:
     sys.argv.pop()
+if k_only:
+    # group.py requires a path at import time. No Rust inputs are read.
+    os.environ["RUST_TREE"] = str(Path(os.environ["S"]) / "no-reference")
 
 import group as g
+if k_only:
+    del os.environ["RUST_TREE"]
 import fault_run
 import driver
 import faults
@@ -87,16 +93,38 @@ def present(data):
     data["driver"] = driver.driver(g, here)
 
 
+def fixed_entries():
+    return sorted({json.loads(row)[0] for row in Path("oracle/vectors").read_text().splitlines()})
+
+
+def standalone(data):
+    unit = g.S / "unit.lsrk"
+    shutil.copyfile("present.lsrk", unit)
+    out = g.run([g.laser, "build", unit, "--release", "--lean", "--static-lib", g.S / "libunit.a"], "lean")
+    yes, total = map(int, re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean", out).groups())
+    data["lean"] = dict(approved=yes, total=total, residual=total-yes)
+    data["replay"] = g.replay(fixed_entries())
+    os.chdir(here)
+    data["joined"] = model.build(g, here, k_only=True)
+    data["walk"] = g.replay(fixed_entries())
+    data["wasm"] = faults.wasm(g, data["walk"])
+    data["commands"] = g.commands
+    (g.S / "k-only.json").write_text(json.dumps(data, indent=2)+"\n")
+
+
 def main():
     assert g.mode == "check"
     if bench:
         with test_workspace():
             return walk_bench.benchmark(g, here)
     version = g.run([g.laser, "--version"], "compiler").strip()
-    assert "git=" + os.environ["K_PIN"] in version
-    data = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
-                host=platform.system()+" "+platform.machine(), laser=version,
-                rustc=g.run(["rustc","--version"], "rustc").strip())
+    compiler = re.search(r"\bgit=([0-9a-f]{40})\b", version)[1]
+    assert compiler == os.environ["K_PIN"]
+    data = dict(compiler=compiler, host=platform.system()+" "+platform.machine(), laser=version)
+    if k_only:
+        return standalone(data)
+    data.update(exact3=os.environ["EXACT3_PIN"], rustc=g.run(["rustc","--version"], "rustc").strip())
+    assert data["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"]
     present(data)
     os.chdir(here)
     data["model"] = model.run(g, here)

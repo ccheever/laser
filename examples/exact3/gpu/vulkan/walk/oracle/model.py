@@ -44,7 +44,7 @@ def stage(g, here):
     return compile_test(g, "gv_model", "model-build")
 
 
-def build(g, here):
+def build(g, here, *, k_only=False):
     parent = here.parent
     for name in ("shared", "shared/generation", "shared/context", "shared/native_result", "shared/surface"):
         shutil.copy(parent / (name + ".lsrk"), g.S)
@@ -55,6 +55,9 @@ def build(g, here):
     out = g.run([g.laser, "build", g.S / "unit.lsrk", "--release", "--lean",
                  "--emit-abi", g.S / "abi", "--static-lib", g.S / "libunit.a"], "rows-lean")
     yes, total = map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())
+    stats = dict(approved=yes, total=total, residual=total-yes)
+    if k_only:
+        return stats
     binding = (g.S / "abi/unit.rs").read_text()
     # Keep the call site in the test binary visible to the bypass controls.
     binding = re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",
@@ -81,7 +84,7 @@ def build(g, here):
     (g.S / "bridge.rs").write_text(binding)
     g.run(["rustc", "--edition=2024", "--crate-type=rlib", "--crate-name", "bridge",
            g.S / "bridge.rs", "-L", f"native={g.S}", "-lstatic=unit", "-o", g.S / "libbridge.rlib"], "rows-bridge")
-    return dict(approved=yes, total=total, residual=total-yes)
+    return stats
 
 
 def run(g, here):
