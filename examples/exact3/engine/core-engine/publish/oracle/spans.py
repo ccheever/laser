@@ -19,11 +19,11 @@ def check():
     assert len(results)==2
     facts=dict(compiler=run(laser,'--version').strip(),sha256=hashlib.sha256(code.encode()).hexdigest(),
                rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'])
-    for name,line in zip(['ce_publish_text','retain'],results):
+    for name,line in zip(['ce_publish_text','retained_fold'],results):
         refused,accepted=map(int,line.split())
         assert refused>0 and accepted>0 and refused+accepted>=1_000_000
         facts[name]=dict(refused=refused,accepted=accepted)
         print(name,facts[name],flush=True)
-    P('spans.json').write_text(json.dumps(facts,indent=2)+'\n')
+    (work/'spans.json').write_text(json.dumps(facts,indent=2)+'\n')
 
 if __name__=='__main__': check()

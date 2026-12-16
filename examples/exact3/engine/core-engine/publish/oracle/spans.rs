@@ -68,19 +68,29 @@ fn main() {
         packet[18] = at.into();
         packet[19] = n.into();
         let kept = q.retain(0, &packet, &[], &bytes).unwrap();
-        if kept != reference.is_some() || q.pending(0).unwrap() != kept as u32 {
+        if !kept || q.pending(0).unwrap()!=1 || q.raw(0,0).unwrap()!=reference.is_none() {
             panic!("retain case {i} at {at} count {n} bytes {bytes:?} wanted {reference:?} got {kept}");
         }
-        if let Some(text) = reference {
+        if let Some(ref text) = reference {
             words.resize(19 + text.len(), u64::MAX);
             if q.extent(0, 0).unwrap() as usize != words.len() || !q.read(0, 0, &mut words).unwrap()
                 || words[..18] != packet[..18] || words[18] != u64::from(n)
                 || !words[19..].iter().copied().eq(text.bytes().map(u64::from)) {
                 panic!("packet case {i} at {at} count {n} bytes {bytes:?} wanted {text:?} got {words:?}");
             }
+        } else {
+            words.resize(21 + bytes.len(), u64::MAX);
+            if q.extent(0,0).unwrap() as usize != words.len() || !q.read(0,0,&mut words).unwrap()
+                || words[..20] != packet || words[20]!=0
+                || !words[21..].iter().copied().eq(bytes.iter().copied().map(u64::from)) {
+                panic!("deferred case {i} at {at} count {n} bytes {bytes:?} got {words:?}");
+            }
         }
-        assert_eq!(q.discard(0).unwrap(), kept as u32, "case {i} at {at} count {n} bytes {bytes:?}");
-        outcomes[1][kept as usize] += 1;
+        assert!(q.retain(0,&[0;10],&[],&[]).unwrap());
+        let folded=q.prepare(0,0,6).unwrap()!=0;
+        assert_eq!(folded,reference.is_some(),"fold case {i} at {at} count {n} bytes {bytes:?}");
+        assert_eq!(q.discard(0).unwrap(), 2, "case {i} at {at} count {n} bytes {bytes:?}");
+        outcomes[1][folded as usize] += 1;
     }
     for [refused, accepted] in outcomes { println!("{refused} {accepted}"); }
 }

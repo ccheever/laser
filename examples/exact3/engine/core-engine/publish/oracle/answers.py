@@ -8,7 +8,7 @@ def check():
     tree=work/'tree'
     path=tree/package/'publish-k/lib.rs'
     src=(work/'publish.lsrk').read_text()
-    facts=json.loads(P('projection.json').read_text())
+    facts=json.loads((work/'projection.json').read_text())
     assert hashlib.sha256(src.encode()).hexdigest()==facts['sha256']
     assert src.startswith(source_code()+'\n')
     assert run(laser,'--version').strip()==facts['compiler']
@@ -51,6 +51,6 @@ def check():
                             observed_replacement=True)
     finally:
         path.write_text(original)
-    P('answers.json').write_text(json.dumps(dict(sha256=facts['sha256'],cases=info),indent=2)+'\n')
+    (work/'answers.json').write_text(json.dumps(dict(sha256=facts['sha256'],cases=info),indent=2)+'\n')
 
 if __name__=='__main__': check()

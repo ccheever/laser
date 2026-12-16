@@ -222,15 +222,20 @@ fn ce_publish_work(native, based, cached, last: bool, entries, bytes, held, prev
 	if native:
 		base=held
 		if based and not cached: base=previous
-		if bytes>9223372036854775807: return false
+
 	else:
 		if last: base=previous
-	if entries>18446744073709551615-base: return false
+	counts[2]=0
+	if not native and based and last: counts[2]=1
+	// Lend the two operands on overflow. The host charges the original
+	// expression under rustc's overflow setting, in the original order.
+	if entries>18446744073709551615-base or (native and bytes>9223372036854775807):
+		counts[0]=base
+		counts[1]=bytes
+		return false
 	counts[0]=entries+base
 	counts[1]=0
-	counts[2]=0
 	if native: counts[1]=2*bytes
-	else if based and last: counts[2]=1
 	return true
 
 // The route owner produces an occupied prefix and URL origins in tab

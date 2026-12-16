@@ -62,4 +62,4 @@ for label,args in [('library',['--lib','--','kept_tests::','publisher::']),
     assert projected, label
     info[label]=dict(passed=item['passed'],projected=projected,
                      trace_omissions_rejected=item['trace_omissions_rejected'])
-P('projection.json').write_text(json.dumps(info,indent=2)+'\n')
+(work/'projection.json').write_text(json.dumps(info,indent=2)+'\n')

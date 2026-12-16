@@ -17,31 +17,40 @@ for path in [P('Cargo.lock'),package/'Cargo.toml',*(package/f'src/{name}.rs' for
 case='publish_commands::publication_commands'
 def histories(label):
     original=lib.read_text()
+    publisher=tree/package/'src/publisher.rs'
+    parent=publisher.read_text()
+    retain='queue.parts.push(bad);' if label=='stock' else 'queue.retain(&bad).unwrap();'
+    malformed=P('oracle/malformed.rs').read_text().replace('RETAIN_BAD',retain)
+    bad=probe/(label+'.bad')
+    bad.unlink(missing_ok=True)
     output=probe/(label+'.txt')
     calls=probe/(label+'.calls')
     for item in [output,calls]: item.unlink(missing_ok=True)
-    env=dict(os.environ,CE_COMMANDS=str(output),CE_CALLS=str(calls))
+    env=dict(os.environ,CE_BAD=str(bad),CE_COMMANDS=str(output),CE_CALLS=str(calls))
     print(label,flush=True)
     try:
+        write(publisher,parent+malformed)
         write(lib,original+'\n#[cfg(test)] mod publish_commands;\n')
         with (probe/(label+'.log')).open('w') as log:
             subprocess.run(['cargo','test','--offline','--locked','-p','exact-core-engine','--lib',
-                            '--','--exact',case],cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+                            '--','--exact',case,'publisher::deferred_private_revision'],cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
     finally:
         write(lib,original)
+        write(publisher,parent)
     observed={line.split('\t')[1] for line in calls.read_text().splitlines()
               if line.startswith(case+'\t')} if calls.exists() else set()
-    return output.read_text().splitlines(),observed
+    return output.read_text().splitlines(),observed,bad.read_text().splitlines()
 
-stock,none=histories('stock')
+stock,none,stock_bad=histories('stock')
 assert stock and not none
 install(rust,tree,abi)
-adapted,observed=histories('adapted')
+adapted,observed,adapted_bad=histories('adapted')
+assert stock_bad and stock_bad==adapted_bad,(stock_bad,adapted_bad)
 assert adapted==stock,(stock,adapted)
 required={'view_'+name for name in ['add','resolve','available','freeze','matches','take']}
 assert required<=observed,required-observed
 facts=dict(sha256=hashlib.sha256(source.encode()).hexdigest(),compiler=run(laser,'--version').strip(),
            rustc=run('rustc','--version').strip(),exact3=os.environ['EXACT3_PIN'],
-           matched=stock,observed=sorted(observed))
-P('commands.json').write_text(json.dumps(facts,indent=2)+'\n')
+           matched=stock,malformed=stock_bad,observed=sorted(observed))
+(work/'commands.json').write_text(json.dumps(facts,indent=2)+'\n')
 print(stock)

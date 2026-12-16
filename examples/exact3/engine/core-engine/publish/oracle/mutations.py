@@ -62,7 +62,7 @@ faults=[
 def generate(code):
     def body(name):
         start=code.index('fn '+name+'(')
-        return re.match(r'fn [^\n]+(?:\n\t[^\n]*)+',code[start:]).group(0)
+        return re.match(r'fn [^\n]+(?:\n+\t[^\n]*)+',code[start:]).group(0)
     code+='\n\n'
     packet=code.split('@export_abi\nfn test_ce_')[0]
     names=[]
