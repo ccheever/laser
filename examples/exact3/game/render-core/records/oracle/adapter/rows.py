@@ -29,8 +29,14 @@ def state(s):
     s=s.replace('self.revision = self.revision.wrapping_add(1);','self.revision=k::rc_store_revision(self.revision,1,false).unwrap();')
     s=s.replace('        if self.track_poses {','''        let events=k::rc_store_remove(row.state,self.track_poses).unwrap();
         if events&1!=0 {''').replace('if row.ordered_by_pose {','if events&2!=0 {')
-    s=change(s,'        if scope.is_none() {\n            self.pending_world.push', '            let sk = ScopeKey(scope);','''        let row=self.rows[index as usize].as_mut().expect("a subscribed record");
-        let request=k::rc_store_queue(&mut row.state,scope.is_some()).unwrap();
+    s=change(s,'        if scope.is_none() {\n            self.pending_world.push', '            let sk = ScopeKey(scope);','''        // A world notification may already be stale. Resolve it only at drain.
+        let mut world=k::RcRowState::default();
+        let state=if scope.is_some() {
+            &mut self.rows[index as usize].as_mut().expect("a subscribed record").state
+        } else {
+            &mut world
+        };
+        let request=k::rc_store_queue(state,scope.is_some()).unwrap();
         if request==1 {
             self.pending_world.push((index,*pose));
         }
@@ -43,8 +49,8 @@ def state(s):
             indent+f'let actions=k::rc_store_reorder(&mut row.state,{view},serial).unwrap();\n'+
             indent+'self.revision=k::rc_store_revision(self.revision,(actions&1).into(),false).unwrap();\n'+
             indent+'if actions&2==0 {\n')
-    s=s.replace('if sort == u64::MAX {','if k::rc_store_sort(row.record.sort,sort).unwrap()==221 {')
-    s=s.replace('if sort == row.record.sort {','if k::rc_store_sort(row.record.sort,sort).unwrap()==0 {')
+    s=s.replace('if sort == u64::MAX {','let decision=k::rc_store_sort(row.record.sort,sort).unwrap(); if decision==221 {')
+    s=s.replace('if sort == row.record.sort {','if decision==0 {')
     s=s.replace('self.revision.wrapping_add(self.revised(writes))',
                 'k::rc_store_revision(self.revision,writes,self.seeded(RenderFault::RekeyUnrevised)).unwrap()')
     return s

@@ -10,7 +10,7 @@ fn row(name: &str, v: Vec<u32>) {
 }
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
-    chains::run();
+    row("chains", chains::run());
     planned_draws();
     cuts();
     scope_users();
@@ -118,6 +118,7 @@ fn main() {
         [0., f32::NAN, 1., 1.],
         [0., 0., f32::INFINITY, 1.],
         [0., 0., 1., f32::NAN],
+        [2147483648., 0., 512., 4.],
         [3.0e9, 3.0e9, 1e10, 1e10],
         [1., 2., f32::MAX, f32::MAX],
     ];
@@ -182,7 +183,10 @@ fn cuts() {
         let mut clips = ClipTable::default();
         clips.active_refs = (i != 2) as u32;
         v.push(clips.active_refs);
-        let store = Store { clips: Some(Box::new(clips)), order };
+        let store = Store {
+            clips: Some(Box::new(clips)),
+            order,
+        };
         let (parts, ids) = split_spans(&store, spans);
         v.push(ids.len() as u32);
         for ((lo, hi), id) in parts.into_iter().zip(ids) {
@@ -196,21 +200,45 @@ fn scope_users() {
     let mut table = ClipTable::default();
     table.alloc([1., 2., 3., 4.], "scoped", 7, 9);
     table.alloc([1., 2., 3., 4.], "scoped", 7, 9);
-    let scopes = [None, Some(ViewId(0)), Some(ViewId(u32::MAX)), Some(ViewId(7))];
+    let scopes = [
+        None,
+        Some(ViewId(0)),
+        Some(ViewId(u32::MAX)),
+        Some(ViewId(7)),
+    ];
     let key = |s: Scope| s.map_or(0, |x| u64::from(x.0) + 1);
     let mut words = Vec::new();
     for (s, old, next) in [
-        (3,0,1),(1,0,1),(0,0,1),(2,0,1),(1,0,1),(0,1,2),(2,1,1),
-        (3,1,0),(1,1,2),(1,1,0),(2,1,0),(3,0,1),(3,1,0),(0,2,0),(1,2,0),
+        (3, 0, 1),
+        (1, 0, 1),
+        (0, 0, 1),
+        (2, 0, 1),
+        (1, 0, 1),
+        (0, 1, 2),
+        (2, 1, 1),
+        (3, 1, 0),
+        (1, 1, 2),
+        (1, 1, 0),
+        (2, 1, 0),
+        (3, 0, 1),
+        (3, 1, 0),
+        (0, 2, 0),
+        (1, 2, 0),
     ] {
         let scope = scopes[s];
-        table.ref_change(scope,old,next);
-        words.extend([key(scope) as u32, (key(scope)>>32) as u32, old, next,table.active_refs]);
+        table.ref_change(scope, old, next);
+        words.extend([
+            key(scope) as u32,
+            (key(scope) >> 32) as u32,
+            old,
+            next,
+            table.active_refs,
+        ]);
         for slot in &table.slots {
             words.push(slot.users.len() as u32);
-            for (sk,n) in slot.users.iter() {
+            for (sk, n) in slot.users.iter() {
                 let k = key(sk.0);
-                words.extend([k as u32,(k>>32) as u32,*n]);
+                words.extend([k as u32, (k >> 32) as u32, *n]);
             }
         }
     }
@@ -219,25 +247,49 @@ fn scope_users() {
 
 fn planned_draws() {
     for pairs in [
-        vec![], vec![(1, 64)], vec![(1, 16_384)], vec![(1, 0)],
-        vec![(0,2),(1,3),(2,4),(3,9),(5,0),(7,3),(8,5)],
-        vec![(6,12),(4,3),(6,5),(8,4)], vec![(1,u32::MAX)], vec![(0, 1), (8, u32::MAX)],
+        vec![],
+        vec![(1, 64)],
+        vec![(1, 16_384)],
+        vec![(1, 0)],
+        vec![(0, 2), (1, 3), (2, 4), (3, 9), (5, 0), (7, 3), (8, 5)],
+        vec![(6, 12), (4, 3), (6, 5), (8, 4)],
+        vec![(1, u32::MAX)],
+        vec![(0, 1), (8, u32::MAX)],
     ] {
-        for selected in [false,true] {
-            for vertices in [1,6] {
-                let mut out=Vec::new();
-                let err=catch_unwind(AssertUnwindSafe(|| {
-                    planning::draw(pairs.clone(),selected,vertices,&mut out)
-                })).is_err();
-                let mut v=vec![pairs.len() as u32,selected as u32,vertices,err as u32,out.len() as u32];
-                for &(i,n) in &pairs {v.extend([i,n])}
-                for b in out {
-                    assert_eq!(b.spans.len(),1);
-                    assert!(b.clips.is_empty());
-                    v.extend([b.pipeline,b.geometry,b.range.0,b.range.1,b.range.2 as u32,
-                        b.spans[0].0,b.spans[0].1,b.scope,b.indexed as u32,b.deferred as u32]);
+        for selected in [false, true] {
+            for vertices in [1, 6] {
+                let mut out = Vec::new();
+                let err = catch_unwind(AssertUnwindSafe(|| {
+                    planning::draw(pairs.clone(), selected, vertices, &mut out)
+                }))
+                .is_err();
+                let mut v = vec![
+                    pairs.len() as u32,
+                    selected as u32,
+                    vertices,
+                    err as u32,
+                    out.len() as u32,
+                ];
+                for &(i, n) in &pairs {
+                    v.extend([i, n])
                 }
-                row("planned",v)
+                for b in out {
+                    assert_eq!(b.spans.len(), 1);
+                    assert!(b.clips.is_empty());
+                    v.extend([
+                        b.pipeline,
+                        b.geometry,
+                        b.range.0,
+                        b.range.1,
+                        b.range.2 as u32,
+                        b.spans[0].0,
+                        b.spans[0].1,
+                        b.scope,
+                        b.indexed as u32,
+                        b.deferred as u32,
+                    ]);
+                }
+                row("planned", v)
             }
         }
     }

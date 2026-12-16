@@ -11,8 +11,13 @@ impl EntityIndex {
         self.heads.resize(heads, NONE);
         self.links.resize_with(links, Default::default);
         assert!(k::rc_store_link(
-            &mut self.heads, &mut self.links, entity, generation, part, index,
-        ).unwrap());
+            &mut self.heads,
+            &mut self.links,
+            entity,
+            generation,
+            part,
+            index,
+        )
+        .unwrap());
     }
 }
-

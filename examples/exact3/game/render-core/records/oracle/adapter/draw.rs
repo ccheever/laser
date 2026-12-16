@@ -17,8 +17,12 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
     });
     let pipelines = &pass.registered.pipelines;
     let index = k::rc_count_select(
-        pipelines.len().try_into().unwrap(), original.0, selected.unwrap_or_default(), selected.is_some(),
-    ).unwrap();
+        pipelines.len().try_into().unwrap(),
+        original.0,
+        selected.unwrap_or_default(),
+        selected.is_some(),
+    )
+    .unwrap();
     let pipeline = u32::try_from(index).unwrap_or_else(|_| {
         crate::refusal::batch_unregistered(pass.registered.name, pass.pass.name)
     });
@@ -30,18 +34,27 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         _ => unreachable!(),
     }
     let status = k::rc_count_policy(
-        selected.is_some(), pass.store.seeded(crate::RenderFault::ValidateDeclinedCount),
-        pass.validate_reads, p.role as u32, pass.pass.role as u32,
-        &names(p.samples.iter().map(|s| s.1)), &names(pass.pass.reads.iter().copied()),
-    ).unwrap();
+        selected.is_some(),
+        pass.store.seeded(crate::RenderFault::ValidateDeclinedCount),
+        pass.validate_reads,
+        p.role as u32,
+        pass.pass.role as u32,
+        &names(p.samples.iter().map(|s| s.1)),
+        &names(pass.pass.reads.iter().copied()),
+    )
+    .unwrap();
     match status as u32 {
         0 => (),
         244 => crate::refusal::batch_role(
-            pass.registered.name, pass.pass.name,
-            crate::refusal::role_name(p.role), crate::refusal::role_name(pass.pass.role),
+            pass.registered.name,
+            pass.pass.name,
+            crate::refusal::role_name(p.role),
+            crate::refusal::role_name(pass.pass.role),
         ),
         247 => crate::refusal::batch_sample(
-            pass.registered.name, pass.pass.name, p.samples[(status >> 32) as usize].1,
+            pass.registered.name,
+            pass.pass.name,
+            p.samples[(status >> 32) as usize].1,
         ),
         _ => unreachable!(),
     }
@@ -52,7 +65,12 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         ..counts
     };
     let mut plain = Vec::new();
-    Pass { collected: Some(&mut plain), draws: &mut 0, ..*pass }.ordinary(batch);
+    Pass {
+        collected: Some(&mut plain),
+        draws: &mut 0,
+        ..*pass
+    }
+    .ordinary(batch);
     for normal in plain {
         let row = k::RcCheckedBatch {
             pipeline: normal.pipeline,
@@ -70,9 +88,14 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
             *pass.draws += 1;
             if let Some(out) = &mut pass.collected {
                 out.push(CheckedBatch {
-                    pipeline: b.pipeline, geometry: b.geometry, indexed: b.indexed != 0,
-                    deferred: b.deferred != 0, range: (b.first, b.count, b.base_vertex),
-                    spans: vec![span], clips: Vec::new(), scope: normal.scope,
+                    pipeline: b.pipeline,
+                    geometry: b.geometry,
+                    indexed: b.indexed != 0,
+                    deferred: b.deferred != 0,
+                    range: (b.first, b.count, b.base_vertex),
+                    spans: vec![span],
+                    clips: Vec::new(),
+                    scope: normal.scope,
                 });
             }
         };
@@ -82,7 +105,15 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
                 let next = counts.next(at, end);
                 let (position, n) = next.unwrap_or_default();
                 let product = k::rc_count_vertices(vertices, n).unwrap();
-                let step = k::rc_count_step(at, end, next.is_some(), position, product, selected.is_some()).unwrap();
+                let step = k::rc_count_step(
+                    at,
+                    end,
+                    next.is_some(),
+                    position,
+                    product,
+                    selected.is_some(),
+                )
+                .unwrap();
                 assert_eq!(step.actions & 8, 0);
                 if step.actions & 1 != 0 {
                     submit((at, step.plain_end), false, 0);
@@ -98,6 +129,7 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         }
     }
     #[cfg(debug_assertions)]
-    pass.store.planning_steps.set(pass.store.planning_steps.get() + counts.index.get().comparisons);
+    pass.store
+        .planning_steps
+        .set(pass.store.planning_steps.get() + counts.index.get().comparisons);
 }
-

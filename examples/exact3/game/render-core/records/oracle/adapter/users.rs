@@ -21,8 +21,14 @@ impl Users {
     pub(crate) fn change(&mut self, sk: ScopeKey, count: u32, relative: bool, add: bool) {
         loop {
             let t = k::rc_user_change(
-                &self.tree, &mut self.nodes, Self::scope(sk), count, relative, add,
-            ).unwrap();
+                &self.tree,
+                &mut self.nodes,
+                Self::scope(sk),
+                count,
+                relative,
+                add,
+            )
+            .unwrap();
             match t.code {
                 0 => {
                     self.tree = t;
@@ -42,7 +48,13 @@ impl Users {
         })
     }
     pub(crate) fn keys(&self) -> impl Iterator<Item = ScopeKey> + '_ {
-        self.walk().map(|r| ScopeKey(r.scope.checked_sub(1).map(|v| exact_game_core::ViewId(v as u32))))
+        self.walk().map(|r| {
+            ScopeKey(
+                r.scope
+                    .checked_sub(1)
+                    .map(|v| exact_game_core::ViewId(v as u32)),
+            )
+        })
     }
     pub(crate) fn values(&self) -> impl Iterator<Item = u32> + '_ {
         self.walk().map(|r| r.count)

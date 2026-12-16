@@ -1,5 +1,6 @@
 """Fast mutation replay against committed Rust answers. No Cargo rebuild."""
 from collections import defaultdict
+import csv
 import hashlib
 import json
 import os
@@ -65,9 +66,35 @@ def sweep():
         if not (work/(path.stem+'.tsv')).exists():
             raise SystemExit((work/(path.stem+'.log')).read_text()[-1000:])
     assert sha==digest()
-    (work/'digest').write_text(sha+'\n')
+    results=[]
+    for path in sources(group):
+        with (work/(path.stem+'.tsv')).open() as f:
+            results.extend(csv.DictReader(f,delimiter='\t'))
+    with (group/'oracle/kmutate.tsv').open('w') as f:
+        writer=csv.DictWriter(f,fieldnames=list(results[0]),delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(results)
+    (group/'oracle/sweep.sha256').write_text(sha+'\n')
+    audit()
+
+def audit():
+    assert digest()==(group/'oracle/sweep.sha256').read_text().strip(), 'rerun ./check.sh sweep'
+    with (group/'oracle/kmutate.tsv').open() as f:
+        results=list(csv.DictReader(f,delimiter='\t'))
+    with (group/'mutation-survivors.tsv').open() as f:
+        reasons=list(csv.DictReader(f,delimiter='\t'))
+    def key(row):
+        return tuple(row[k] for k in ('file','line','was','became'))
+    survivors=[key(r) for r in results if r['result']!='refused']
+    assert sorted(survivors)==sorted(key(r) for r in reasons if r['reason']),survivors
+    for path in sources(group):
+        assert sum(r['file']==path.name for r in results)==40,path
+    assert all(r['result'] in ('refused','SURVIVED') for r in results)
+    print(len(results)-len(survivors),'refused,',len(survivors),'equivalent',flush=True)
+    return dict(sha256=digest(),tried=len(results),equivalent=len(survivors),refused=len(results)-len(survivors))
 
 if __name__=='__main__':
     if sys.argv[1]=='sweep': sweep()
     elif sys.argv[1]=='replay': replay()
+    elif sys.argv[1]=='audit': audit()
     else: print(digest())

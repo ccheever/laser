@@ -15,38 +15,77 @@ both owners and the generation. Neither a referenced clip nor one
 at the last generation can be freed. Scissors are computed in
 binary32 with ties away from zero, clamped to the pass viewport.
 
-Run ./check.sh for integration or RC_JOIN_CHECK=1 ./check.sh for
-isolated replay. ./check.sh bench compares counted batch indexing.
-The Rust oracle takes 162 lines and the bench takes 63. There are
-182 K replay lines, 184 Rust adapter lines and 112 Python lines for
-oracle and overlay preparation, excluding the shared drivers.
+## Reproduce
+
+Use the sourced lane environment or set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, K_PIN, EXACT3_PIN, RUST_TREE and CARGO_TARGET_DIR.
+Run `./check.sh` for the group differential and the combined production
+join. It stages the original crate and dependent in scratch and writes
+only records/evidence.json. The driver compares test totals, failure
+names and expected missing-tool diagnostics against stock Rust. An
+`integration_attempt` section records failures separately from rungs.
+The standalone check exits nonzero when either suite or layout check
+fails. It keeps both outcomes even when the adapter passes a case
+that stock Rust fails.
+
+* `RC_JOIN_CHECK=1 ./check.sh` runs just the group differential.
+* `./check.sh smoke` runs the vector comparison and both targets.
+* `./check.sh sweep` refreshes the 40-fault-per-file sample with two
+  workers. The default check validates the input fingerprint and
+  [equivalence notes](mutation-survivors.tsv).
+* `./check.sh bench` prints raw rotating samples for the counted index.
+
+The helper shared with sync predates the group split. Its sole
+renderer/sync.rs overlay edit connects break_search to that helper.
+The group's production sources are listed in sources.order. The lead
+stages types and the vendored game-data AVL and game-math functions.
+
+## Test scaffolding
+
+These physical line counts exclude generated files, fixtures, shared
+lead tools and production K. None counts toward coverage.
+
+| Group-local files | Lines |
+|---|---:|
+| Rust oracle and Python extraction | 296 + 115 |
+| Rust adapter fragments including clip and counts | 507 |
+| Python adapter, staging and integration check | 322 |
+| Rust benchmark | 63 |
+| K replay | 449 |
+| Python sweep and evidence attachment | 115 |
 
 ## Interface and owners
 
 The table covers the four assigned Rust modules. It includes crate-private
-entry points used by other groups. Names marked planned describe the next
-slice. The ledger follows physical wc -l counts
-(3,527 lines, 3,537 with terminal rows). The storage, spatial, producer and
-device groups own their own implementations.
+entry points used by other groups. The ledger follows physical wc -l counts
+(3,527 lines, 3,537 with terminal rows). The assets group owns the geometry reexports bytes_of, wake_world,
+Geometry and GeometryViews. The storage, spatial, producer and device
+groups own their implementations.
 
 | Rust item | K boundary | State owner and host loans |
 |---|---|---|
-| MAX_CLIPS, ClipId, ClipId::slot | RC_MAX_CLIPS (planned), RcClipId.slot | Producer table issues a 1-based slot and generation bound to owner and renderer. |
-| Records::alloc_clip, update_clip, free_clip | rc_clip_alloc, rc_clip_change, rc_clip_valid | ClipTable owns live slots, rectangle words and generations. Renderer receives wake requests. |
-| ClipTable::alloc, validate, update, free, has_active_refs | Above plus rc_clip_refs and rc_scissor | Table owns the active count. Scope map migration planned. |
-| SpanList, SplitClips, DrawClipped, ClipHooks, HOOKS | rc_clip_split (planned), rc_scissor, device rc_emit_clip | Pass lends order positions, device owns draw and scissor commands. |
-| counted::draw, Counts::new, next | rc_count_index, rc_count_next, rc_count_vertices, rc_count_layout, rc_count_step (planned) | Batch owns the AVL and comparison count. Pass lends admitted pipelines, ordinary batches and a command sink. |
+| MAX_CLIPS, ClipId, ClipId::slot | RC_MAX_CLIPS, RcClipId, rc_clip_id_slot | Producer table issues a 1-based slot and generation bound to owner and renderer. |
+| Records::alloc_clip, update_clip, free_clip | rc_records_alloc_clip, rc_records_update_clip, rc_records_free_clip | ClipTable owns live slots, rectangle words and generations. Renderer receives wake requests. |
+| ClipTable::alloc, validate, update, free, has_active_refs | rc_clip_alloc, rc_clip_valid, rc_clip_change, rc_clip_active, rc_clip_refs and rc_scissor | Table owns the active count. Each clip owns a scope AVL. |
+| SpanList, SplitClips, DrawClipped, ClipHooks, HOOKS | rc_clip_split, rc_scissor, device rc_emit_clip | Pass lends order positions, device owns draw and scissor commands. |
+| counted::draw, Counts::new, next | rc_count_index, rc_count_next, rc_count_vertices, rc_count_layout, rc_count_range, rc_count_select, rc_count_policy, rc_count_step, rc_count_push | Batch owns the AVL and comparison count. Pass lends admitted pipelines, ordinary batches and a command sink. |
 | Record and pose, payload, words, poses, sort, clip, count | RcRecord, rc_record_encode, RECORD_BYTES = 20 | Store owns CPU rows. Only the five shader words go to the mirror. |
-| Users, Payloads::new, named, high, allocate, take, give | RcPayloadLease, rc_payload_vacant, rc_payload_named, rc_payload_extent, rc_payload_issue, rc_next_generation, rc_payload_retire, storage runs and mirror | Producer holds leases past truncation. Pose and payload owners lend their scope maps. |
-| Key, Row, PoseUse, Store::new, find, get, keys, view_keys, key_comparisons, seeded | RcRecords, RcOwnerChange, rc_store_find (planned) | Store owns entity chains. Host retains typed Owner keys, debug counters and faults. |
-| Store::set, remove, entities, high, ordered | rc_record_set, rc_record_order, rc_store_set, rc_store_remove (planned), storage runs | Store publishes row, name and subscription edits. Storage owns mirror, poses, chunks and free runs. |
-| Store::len, drawn, order_clip, spans, Pass::sort_key_prefixes | storage list queries, rc_record_in_scope | Host lends live lists, typed iterators and keys. |
-| Store::watch, moved, clear_pending, reorder_with | rc_store_queue, rc_store_reorder (planned) | Store owns pending flags and revision. Renderer supplies poses and the producer's rule. |
+| Users, Payloads::new, named, high, allocate, take, give | rc_user_get, rc_user_change, rc_user_step, RcPayloadLease, rc_payload_vacant, rc_payload_named, rc_payload_extent, rc_payload_issue, rc_next_generation, rc_payload_retire, storage runs and mirror | Producer holds leases past truncation. Pose and payload owners lend their scope maps. |
+| Key, Row, PoseUse, Store::new, find, get, keys, view_keys, key_comparisons, seeded | RcEntityLink, RcRowState, rc_store_find, rc_store_link, rc_store_unlink | Store owns entity chains. Host retains typed Owner keys, debug counters and faults. |
+| Store::set, remove, entities, high, ordered | rc_record_set, rc_record_order, rc_store_set, rc_store_remove, storage runs | Store publishes row, name and subscription edits. Storage owns mirror, poses, chunks and free runs. |
+| Store::len, drawn, order_clip, spans, Pass::sort_key_prefixes | storage rc_list_query and rc_list_answer, rc_record_in_scope, rc_clip_split | Host lends live lists, typed iterators and keys. |
+| Store::watch, moved, clear_pending, reorder_with | rc_store_watch, rc_store_queue, rc_store_reorder, rc_store_sort, rc_store_revision | Store owns pending flags and revision. Renderer supplies poses and the producer's rule. |
 | Store::planning_step, planning_work, counts | rc_record_in_scope, rc_count_next | Store charges visits, order list supplies position comparisons. |
-| OwnerChange, OrderHooks::set, remove, reorder, PoseOrder, PLAIN_ORDER, SPATIAL_ORDER, Edits::new, touch | RcOwnerChange, rc_record_order, rc_seam_edges | Renderer receives subscriptions. Storage and spatial borrow the changed chunk. |
-| SeamRecords::install, spatial, spatial_mut, moved_bound, OptionalRecords::observer, install_seams | rc_seam_dispatch (planned) | Host lends optional spatial observer and renderer. |
+| OwnerChange, OrderHooks::set, remove, reorder, PoseOrder, PLAIN_ORDER, SPATIAL_ORDER, Edits::new, touch | rc_record_order, rc_seam_edges, rc_store_remove | Renderer receives subscriptions. Storage and spatial borrow the changed chunk. |
+| SeamRecords::install, spatial, spatial_mut, moved_bound, OptionalRecords::observer, install_seams | rc_seam_dispatch selects set and removal requests. Installation and moved_bound remain host calls | Host lends optional spatial observer and renderer. |
 | SeamRecords::set, remove, counts, check, OptionalRecords::counted | rc_seam_edges, rc_seam_member, rc_record_in_scope | Store owns the membership prefix. Sync consumes pose-use changes. |
 
-The local branch starts from the lead's partial rung 3 adapter. The
-existing Rust files in oracle/ are scaffolding. The lead's tree also
-provides the combined join, schema and generated binding harness.
+## Remaining ownership
+
+The host retains the instance and overlay OrderedMap, scope-to-list and
+pending queue maps, typed rows and producer loans between calls. K owns
+the entity chains and live indexed scope uses. The adapter executes
+observer, pose, target filter, ordinary pass and device callbacks and
+publishes batches and typed change tuples. See [NOTES.md](NOTES.md)
+for the three missing group interfaces. None of the four source rows
+claims completion.

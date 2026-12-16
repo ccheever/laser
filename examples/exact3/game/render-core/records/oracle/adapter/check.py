@@ -38,8 +38,11 @@ def layout(tree, name):
     text = run('cargo','test','--offline','--locked','--release','--lib','-p','exact-game-render-core',
                'records::tests::',cwd=tree/'game',label=name+'.log',compare=True)
     tests = dict(re.findall(r'^test records::tests::(\w+) \.\.\. (ok|FAILED)$', text, re.M))
-    assert tests and 'test result:' in text, text[-2000:]
+    assert set(tests)=={'a_release_store_carries_no_fault_word',
+                        'a_release_store_takes_1_152_bytes_where_a_pointer_is_eight'},text[-2000:]
+    assert 'test result:' in text,text[-2000:]
     failures = sorted(k for k,v in tests.items() if v=='FAILED')
+    assert bool(failures)==bool(commands[-1]['exit']),text[-2000:]
     print(name,tests,flush=True)
     return dict(tests=tests, failures=failures, sizes=re.findall(r'left: (\d+)\s+right: (\d+)',text))
 
@@ -117,24 +120,32 @@ entries = {'rc_payload_issue','rc_payload_retire','rc_payload_vacant','rc_payloa
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
 stock = layout(rust,'stock-release')
-control,_ = suite(rust,'stock')
+control,stock_log = suite(rust,'stock')
 tree,digest=overlay.prepare(run,work,rust,target,laser,trace=True)
 os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
 result,log=suite(tree,'adapter')
 assert control==result,(control,result)
+def outcomes(text):
+    # Doctest line numbers shift when neighboring Rust bodies are replaced.
+    text=re.sub(r' \(line \d+\)', '', text)
+    return sorted(re.findall(r'^test (.+) \.\.\. (ok|FAILED|ignored)\b',text,re.M))
+
+assert outcomes(stock_log)==outcomes(log), 'different debug cases or outcomes'
 cases,witnesses=exercise(tree,log,entries)
 adapted=layout(tree,'adapter-release')
-assert stock['tests']==adapted['tests'],(stock,adapted)
+assert set(adapted['failures'])<=set(stock['failures']),(stock,adapted)
 report=json.loads((group/'evidence.json').read_text())
 proof=dict(archive_sha256=digest,control=control,adapter=result,cases=cases,
            refused_bypasses=witnesses,release_layout=dict(stock=stock,adapter=adapted),commands=commands)
 proof['join']=dict(command='python3 oracle/adapter/check.py',sha256=joined['sha256'])
 for name in ('native64','wasm32'):
     proof['join'][name]={k:v for k,v in joined[name].items() if isinstance(v,int)}
-proof['passed']=not (result['failures'] or adapted['failures'])
+proof['passed']=not (result['failures'] or stock['failures'] or adapted['failures'])
 if proof['passed']:
     report['rungs']['3']=proof
 else:
     report['integration_attempt']=proof
 (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(len(witnesses),'records bypasses refused. Integration passed:',proof['passed'])
+if not proof['passed']:
+    sys.exit('Integration failed. See integration_attempt in evidence.json and the stock and adapter logs.')

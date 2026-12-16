@@ -88,7 +88,7 @@ impl Store {
 '''+records[records.index('    fn chained('):records.index('    /// Whether a fault')]+
             records[records.index('    pub(crate) fn find('):records.index("    /// How many records a scope")]+'''
 }
-pub fn run(){
+pub fn run()->Vec<u32>{
     let mut store=Store{by_entity:vec![],rows:vec![],keys:OrderedMap::new()};
     let mut trace=vec![];
     for (op,index,generation,part) in [
@@ -109,7 +109,7 @@ pub fn run(){
         };
         trace.extend([op,index,generation,part,result,store.by_entity.get(index as usize).copied().unwrap_or(NONE)]);
     }
-    super::row("chains",trace);
+    trace
 }
 }
 ''')

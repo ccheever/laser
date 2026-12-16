@@ -1,0 +1,4 @@
+file	line	was	became	reason
+clip.lsrk	91	>=	>	At exactly 2^32 the next branch subtracts 2^31 and signed saturation yields 0x7fffffff. Applying the high bit produces 0xffffffff.
+clip.lsrk	91	x>=4294967296.0	false	Above 2^32 the same signed saturation and high bit yield 0xffffffff. This branch is explicit for readability at the unsigned endpoint.
+counted.lsrk	34	<	<=	An AVL hit is a six-word offset strictly below used. A miss returns GD_NONE which exceeds the largest multiple of six in u32. The end comparison remains exclusive.

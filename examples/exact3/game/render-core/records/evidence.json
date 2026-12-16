@@ -499,12 +499,12 @@
         "record": 64,
         "counts": 240,
         "breaks": 96,
-        "scissor": 276,
+        "scissor": 279,
         "reuse": 1
       },
       "native_arms": 3,
-      "tests": 25,
-      "wasm": 25,
+      "tests": 27,
+      "wasm": 27,
       "refused": [
         "finite",
         "size",
@@ -560,7 +560,14 @@
         "rekey",
         "revision",
         "bound"
-      ]
+      ],
+      "sweep": {
+        "command": "./check.sh sweep",
+        "sha256": "f70530aaca7069906c610ee32827504f4a8650d046bb46977435675adcee1757",
+        "tried": 240,
+        "equivalent": 3,
+        "refused": 237
+      }
     }
   }
 }

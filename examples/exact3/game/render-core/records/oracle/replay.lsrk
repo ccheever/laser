@@ -407,3 +407,43 @@ pub fn test_rc_seam_requests() -> bool:
 		if rc_seam_dispatch(removing: true,spatial: (i&1)!=0,bound: id,counted: (i&2)!=0,told: (i&4)!=0)!=expected: return false
 		if rc_seam_dispatch(removing: false,spatial: (i&1)!=0,bound: id,counted: (i&2)!=0,told: (i&4)!=0)!=(i&1)*8: return false
 	return true
+
+pub fn test_rc_records_boundaries() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,6]=fixed_new()
+	let first=rc_user_change(tree: gd_tree(1),edit nodes: nodes.as_mut_slice(),scope: 42,count: 1,relative: false,add: false)
+	if first.old!=0: return false
+	let replacement=rc_user_change(tree: first,edit nodes: nodes.as_mut_slice(),scope: 42,count: 5,relative: false,add: false)
+	if replacement.old!=1 or not replacement.found: return false
+	if rc_user_step(tree: replacement,nodes: nodes.as_slice(),cursor: 7).count!=0: return false
+	let empty=b"\x00\x00\x00\x00"
+	if rc_count_policy(accepted: true,force: false,validate: true,role: 1,expected: 1,samples: empty,reads: empty)!=0: return false
+	var state=RcRowState(born: 1,ordered: 1,told: 1,pending: 1,watched: 0)
+	if rc_store_reorder(edit state:,overlay: false,serial: 2)!=2 or state.pending!=1: return false
+	return rc_store_reorder(edit state:,overlay: true,serial: 2)==2 and state.pending==0
+
+pub fn test_rc_records_chain_refusals() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,2]=fixed_new()
+	var l: FixedArray[RcEntityLink,2]=fixed_new()
+	h[0]=0xffffffff
+	h[1]=2
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 2,generation: 3,part: 7,index: 0): return false
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 2): return false
+	if rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 2,generation: 3,part: 7,index: 0): return false
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 1,generation: 3,part: 7,index: 0): return false
+	if rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 1,generation: 3,part: 7,index: 0): return false
+	if not rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 0): return false
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 0): return false
+	if rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 4,part: 7,index: 0): return false
+	if rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 8,index: 0): return false
+	if rc_store_find(heads: h.as_slice(),links: l.as_slice(),entity: 0,generation: 3,part: 7)!=0x100000000: return false
+	h[1]=0
+	if rc_store_find(heads: h.as_slice(),links: l.as_slice(),entity: 1,generation: 3,part: 7)!=0xffffffff: return false
+	if rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 1,generation: 3,part: 7,index: 0): return false
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 1,generation: 3,part: 7,index: 1): return false
+	if not rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 0): return false
+	h[0]=0
+	if rc_store_find(heads: h.as_slice(),links: l.as_slice(),entity: 0,generation: 3,part: 7)!=0xffffffff: return false
+	if rc_store_link(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 1): return false
+	return not rc_store_unlink(edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),entity: 0,generation: 3,part: 7,index: 0)

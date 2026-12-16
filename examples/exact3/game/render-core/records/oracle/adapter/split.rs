@@ -1,5 +1,9 @@
 fn split_spans(store: &Store, spans: SpanList) -> (SpanList, Vec<u16>) {
-    if !store.clips.as_deref().is_some_and(ClipTable::has_active_refs) {
+    if !store
+        .clips
+        .as_deref()
+        .is_some_and(ClipTable::has_active_refs)
+    {
         return (spans, Vec::new());
     }
     let order = store.order.bytes(0, store.order.len());
@@ -23,4 +27,3 @@ fn split_spans(store: &Store, spans: SpanList) -> (SpanList, Vec<u16>) {
         (spans, Vec::new())
     }
 }
-
