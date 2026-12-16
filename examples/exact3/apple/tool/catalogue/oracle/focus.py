@@ -34,6 +34,17 @@ def focused(unit):
                     selected(Path("store.lsrk").read_text(),"at_store_entry_key")]+pieces
         assert checks
         return replay(checks,pieces)
+    if unit=="resident.lsrk":
+        import resident_tests
+        from check import resident_providers
+        from projections import selected
+        return replay(list(resident_tests.cases()),[
+            resident_providers().split("\n",1)[0],
+            selected(Path("../shared/lock.lsrk").read_text(),"AtStoreLock"),
+            resident_providers().split("\n",1)[1],
+            selected(Path("dependency_path.lsrk").read_text(),"AtAuditAtom at_audit_last at_audit_path_emit"),
+            selected(Path("audit_location.lsrk").read_text(),"at_audit_join_path"),
+            Path(unit).read_text()])
     if unit=="wrapper.lsrk":
         import wrapper_tests
         from projections import selected

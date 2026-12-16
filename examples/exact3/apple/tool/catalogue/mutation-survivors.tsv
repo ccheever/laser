@@ -63,3 +63,8 @@ catalogue/audit_plan.lsrk	167	0	1	Every path to a size read first assigns either
 catalogue/audit_plan.lsrk	176	0	1	Record lookup returns a negative error or a nonempty path. An empty file has no parent and returns minus one. No successful record has size zero.
 catalogue/audit_plan.lsrk	176	<	<=	Record lookup never returns zero. Every successful branch preserves at least a path component or emits a nonempty dependency suffix.
 catalogue/wrapper.lsrk	17	8	9	Phase 9 already returns 10 before inspecting any observation. Extending the later failure-cleanup test to that phase cannot change dispatch.
+catalogue/resident.lsrk	13	0	1	Wait checks file and held only. The synthetic path slot is never consulted or exposed.
+catalogue/resident.lsrk	17	1	2	Both nonzero lock errors select the same failure. Only the request code escapes the temporary wait record.
+catalogue/resident.lsrk	24	0	1	Reopen reads only lock validity and the marker result. The temporary directory slot never escapes.
+catalogue/resident.lsrk	24	0	1	Reopen never reads the temporary configuration slot.
+catalogue/resident.lsrk	24	0	1	Either lock token is live because only the all-ones sentinel denotes a released lock.

@@ -15,11 +15,13 @@ import compiler_guard
 import tier_overlay
 import compile_overlay
 import wrapper_overlay
+import resident_overlay
 
 entries = {
     **tier_overlay.entries,
     **compile_overlay.entries,
     **wrapper_overlay.entries,
+    **resident_overlay.entries,
     "configuration": ("cargo_configuration", "device_inputs_tests.rs", "cargo_configuration_records_name_discovered_files"),
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
@@ -40,6 +42,11 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=tier_overlay.install(target.read_text(),adapters,probes)
+    if "resident" in kinds:
+        assert {"wrapper","configuration","fresh"} <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=resident_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     if set(kinds).intersection(wrapper_overlay.entries):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
@@ -49,7 +56,7 @@ def install(tool, kinds, adapters, probes=False):
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in resident_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
@@ -220,6 +227,14 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
         assert stock == baseline and all(substitutions[c] != refused[c] for c in controls)
         results[name] = dict(test=test, case=case, sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
                              exit=baseline, controls=refused, calls_then_returns_rust=substitutions)
+    if not probes and "resident" in kinds:
+        for case in resident_overlay.more:
+            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            (folder / (case+".log")).write_text(proc.stdout)
+            assert proc.returncode == 0 and "1 passed; 0 failed" in proc.stdout and case in proc.stdout, proc.stdout[-1200:]
+            results[case] = dict(test="device_inputs_tests.rs",case=case,exit=proc.returncode,
+                                 sha256=results["compile_resident_with"]["sha256"])
     if not probes and "compile" in kinds:
         case = "catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp"
         proc = subprocess.run([binary, "--test-threads=1", "--ignored", case], cwd=overlay.tool, env=env,

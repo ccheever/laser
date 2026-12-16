@@ -623,3 +623,7 @@ Shortening a scratch slice does not cover failure of an arena push. The test now
 ### Publishing a wrapper
 
 The existing-file path must check symlink metadata before opening a snapshot. The private overlay exercised a directory, symlink, executable with the wrong permissions, extra mode bits, short file and same-length changed bytes. Only the low nine mode bits matter. On the miss path the pending directory is removed before snapshot validation even after a successful hard link. Cleanup failure does not replace a prior error. The reference harness injects one OS failure per run and records every reached operation.
+
+### Input locks and verification
+
+An archive lock protects the export only. A second lock must stay alive until the caller finishes checking the source and configuration. Consuming a marker before running the command prevents a later reuse after a failed attempt. The two-cache test waited until the original holder released its inputs. The refusal test also restored the original bytes and mtime. On retry it obtained a clean archive. The test's own early-marker seed reproduced the stale reuse.

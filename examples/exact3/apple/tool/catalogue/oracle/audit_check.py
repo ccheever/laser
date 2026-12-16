@@ -27,8 +27,8 @@ def run():
     for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration fresh"),
                         ("planner","plan read visit normalize"),
                         ("commands","compile force fresh"),
-                        ("wrapper","wrapper launcher"),
-                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher"), ("tier","permission stamp private products hourly routing")]:
+                        ("wrapper","wrapper launcher resident configuration fresh"),
+                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())

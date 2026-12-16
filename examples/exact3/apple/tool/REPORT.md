@@ -1559,3 +1559,9 @@ The full linked audit passed 56 skip or replace controls and all 56 stock substi
 ## Rechecking store state and catalogue arguments on 3214567e
 
 The store machine rejected 290 of 302 faults, the remote entry rejected 21 of 21 and command arguments rejected 207 of 208. The remaining 13 changes match the reviewed equivalent rows exactly. The narrower runners reuse the same comparisons as the full replay. Argument tests include compile traces and the fingerprint now includes those providers. Pruning and store primitives are still running separately.
+
+## Resident compilation and reuse on 3214567e
+
+The joined 489-source graph passed with 15,853 approved and 8,983 residual sites, 849 Wasm exports and five smoke calls. The standalone replay passed 1,021 tests, 85 planner checks and 60 receipt checks on all three native arms and Wasm. A million generated cases per reader matched. Nineteen resident reference traces and a protocol test rejected 328 of 333 faults. The other five alter unused slot identities or substitute one nonzero error for another with the same transition.
+
+Four linked entries rejected eight bypasses and returned to green on all eight Rust substitutions. Fifteen ordinary invocations passed with the stock audit module removed, including waiting across caches, an abandoned build and refusal after an input edit. See catalogue/oracle/resident-check.json and joined-resident.json. The original VERIFIED_INPUTS constant is unused in the overlay because K now supplies that path. The main module remains partial.

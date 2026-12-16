@@ -12,9 +12,9 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_reads, at_catalogue_prepare, at_catalogue_verify | The job selects a reader, private build or publication. Only the verified directory escapes. |
 | force_build_directory, archive_command, device_cargo | at_catalogue_option and at_archive_config, at_catalogue_launch, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
 | compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile and at_catalogue_fresh, at_catalogue_configuration, at_cargo_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
-| compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |
+| compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_path, at_catalogue_resident_text | One attempt owns its candidate directory and compiler request. |
 | CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
-| ResidentInputs, marker, verify | AtResidentInputs, at_resident_marker, at_resident_verify | A resident retains the lock until verification finishes and the caller releases it. |
+| ResidentInputs, marker, verify | AtResidentInputs, at_resident_hold, at_resident_reopen, at_resident_release | A resident retains the lock until verification finishes and the caller releases it. |
 | ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_reads_read, at_reads_freeze, at_reads_unchanged, at_reads_configured | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
 | host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | DeviceWrapper, read, publish | AtDeviceWrapper, at_wrapper_bytes, at_wrapper_digest, at_catalogue_wrapper_step | The job owns input bytes, path and digest through rename or cleanup. |
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,080 Rust reference and probe lines, 1,203 Rust adapter lines and 3,676 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,173 Rust reference and probe lines, 1,368 Rust adapter lines and 3,831 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -238,3 +238,9 @@ The planner is complete at rung 2 within the u32 slice limits. The 505 seeded ed
 K chooses the lock, staging and snapshot paths. It checks the source header, quotes the checkout, computes SHA-256, requests chmod and hard-link publication, and verifies the cached file type, mode and contents. The host holds the open lock until a terminal result. Only a successful creation of the pending directory arms cleanup. A write, chmod or link failure retains its original error through that cleanup. The launcher uses the catalogue_inputs command selector and the shared TOML renderer.
 
 The reference uses a private directory, the original publish_wrapper body and logging at the I/O calls. The only inline change wraps try_exists so the harness can record and fail that request. The device test runs real Cargo commands against the joined K launcher. See oracle/wrapper-check.json. This does not qualify a simulator or implement the remaining catalogue publication loop.
+
+## Resident archive builds
+
+The per-key lock survives the export. K calls for the blocking wait only when a nonblocking attempt sees contention. Under the archive lock it consumes the previous verification marker or discards intermediates that lack one. It then asks for the command, configuration paths, freshness receipt and private export in order. The job transfers the input lock and loaded paths to the caller on success. Verification requests a marker before the handle closes. Rust lends descriptors and invokes the requested OS operations and callbacks.
+
+Run the wrapper and complete_module sections of the root audit to check the resident adapter. The original device tests exercise cold, warm and abandoned builds, edits undone before verification, publication refusal and waiting across two caches.
