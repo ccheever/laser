@@ -26,3 +26,42 @@ pub fn test_lo_cli_accounting_edges() -> bool:
 	if lo_cli_budget(ms: 9223372036854775800, checked: true)!=18446744073709551600: return false
 	if lo_cli_budget(ms: 9223372036854775801, checked: true)!=0: return false
 	return lo_cli_budget(ms: 0xffffffffffffffff, checked: false)==84
+
+pub fn test_lo_cli_catalog_bounds() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 40]=fixed_new()
+	var input: FixedArray[u8, 112]=fixed_new()
+	input[0]=3
+	input[8]=1
+	if lo_cli_prepare(input: input.as_slice().take(32), edit state: s.as_mut_slice())!=0: return false
+	input[16]=1
+	if lo_cli_prepare(input: input.as_slice().take(72), edit state: s.as_mut_slice())!=0: return false
+	input[0]=4
+	if lo_cli_prepare(input: input.as_slice(), edit state: s.as_mut_slice())!=15: return false
+	input[0]=0
+	input[40]=113
+	if lo_cli_prepare(input: input.as_slice(), edit state: s.as_mut_slice())!=15: return false
+	input[40]=0
+	input[32]=8
+	input[36]=72
+	let prefix=b"default:"
+	for i in 0..<8:
+		input[72+i]=prefix[i]
+	if lo_cli_receives(input: input.as_slice(), a: 0, b: 0): return false
+	input[32]=0
+	input[36]=0
+	input[16]=2
+	for i in 72..<80:
+		input[i]=0
+	for i in 96..<104:
+		input[i]=255
+	s[16]=4
+	s[29]=1
+	var reply: FixedArray[u64, 6]=fixed_new()
+	if lo_cli_measure(input: input.as_slice(), edit state: s.as_mut_slice(), reply: reply.as_slice())!=0 or s[15]!=15: return false
+	s[16]=3
+	s[15]=0
+	s[20]=4
+	s[35]=1
+	reply[1]=0xffffffffffffffff
+	return lo_cli_measure(input: input.as_slice(), edit state: s.as_mut_slice(), reply: reply.as_slice())==0 and s[15]==19

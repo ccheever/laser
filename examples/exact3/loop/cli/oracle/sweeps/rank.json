@@ -1,0 +1,24 @@
+{
+  "command": [
+    "kmutate",
+    "rank.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B oracle/wasm.py rank",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/rank.tsv"
+  ],
+  "digest": "35f45e40cc68f6939f8f8f553f369c4f1a4328cc42142a9915bc058e3a2e44c9",
+  "trials": 40,
+  "survivors": 0,
+  "results": "463521f92d6a8348fc3b5f8fe9447713bedb259a12f93190ab6ca65848a8e493"
+}

@@ -17,3 +17,19 @@ pub fn test_lo_cli_decoration() -> bool:
 	if lo_cli_problem(code: 21, id: b"a", log: b"", edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"a: row cannot be edited"): return false
 	if lo_cli_problem(code: 22, id: b"a", log: b"b", edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"a: unit-failed: b"): return false
 	return lo_cli_prefix(b"\n\n\r\n")==2
+
+pub fn test_lo_cli_path_and_tail_limits() -> bool:
+	facets no_gc, fuel
+	var part: FixedArray[u64, 3]=fixed_new()
+	if lo_cli_path(id: b"f#-1", file: b"f", start: 0, edit part: part.as_mut_slice())!=4 or part[1]!=0: return false
+	if lo_cli_path(id: b"f.xyz", file: b"f", start: 0, edit part: part.as_mut_slice())!=0: return false
+	if lo_cli_path(id: b"f#x", file: b"g", start: 0, edit part: part.as_mut_slice())!=0: return false
+	if lo_cli_path(id: b"f", file: b"f", start: 0, edit part: part.as_mut_slice())!=0: return false
+	var log: FixedArray[u8, 2002]=fixed_new()
+	log[0]=120
+	log[1]=195
+	log[2]=169
+	var dst: FixedArray[u8, 2032]=fixed_new()
+	let n=lo_cli_problem(code: 22, id: b"x", log: log.as_slice(), edit dst: dst.as_mut_slice())
+	let prefix=b"x: unit-failed: "
+	return n==prefix.len+2001 and dst.as_slice().eq_at(prefix.len,b"\xc3\xa9")
