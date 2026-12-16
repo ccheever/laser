@@ -2277,3 +2277,21 @@ Both focused three-arm tests passed. The scalar formatter is partial.
 Other nested values require a named writer, including general floats,
 grid records, length values and referenced text properties. The tree
 writer's Rust Debug coverage stays partial.
+
+### Host baseline on Update 7
+
+The [15 rotating triplets](oracle/host-update7-samples.csv) at 088ab9a8cd
+used 1,048,576 host calls per timed arm. The medians for Rust, K and the
+Rust control were 6,417,174 ns, 4,475,179 ns and 6,427,140 ns. The paired
+K differences at ranks 3, 8 and 13 were -31.92%, -30.85% and -14.24%.
+The repeated Rust differences were -5.30%, -0.18% and +3.87%. Each round
+had the same checksum, 40,960 input bytes and zero host heap bytes in
+all three timed arms. All 1,024 Wasm rows and a full batch matched Rust.
+The shared host's one-minute load average was 191.33. This is a local
+host batch measurement. It gives no end-to-end layout timing or memory
+bound for persistent jobs.
+
+The separate shared run through e540a5516e passed 121 K tests, 822
+page operations and 38 controls. Both targets approved 7,294 of 11,690
+sites. The final glyph sweep caught 39/40, up from 36/40. The remaining
+guard is on the fixed 13-word hash stream.
