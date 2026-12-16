@@ -83,3 +83,35 @@ pub fn rc_scissor(table: Slice[u32], slot: u32, bounds: RcTile, scale: u32) -> R
 	let y1=rc_edge(point: y+f32_from_bits(table[p+5]),scale: s,start: bounds.y,n: bounds.height)
 	if x1<=x0 or y1<=y0: return empty
 	return RcTile(x: x0,y: y0,width: x1-x0,height: y1-y0)
+
+// Each nonempty span is cut independently. Order and record mirrors are
+// borrowed together from the same committed store. Never cross a chunk
+// boundary to combine equal neighbours from two input spans.
+pub record RcClipCut:
+	end: u32
+	clip: u32
+	any_clipped: u8
+	invalid: u8
+
+@export_abi
+pub fn rc_clip_split(order,rows: Slice[u8], start,end: u32, previous: bool) -> RcClipCut:
+	facets no_gc, fuel
+	var cut=RcClipCut(end: start,clip: 0,any_clipped: 0,invalid: 0)
+	if previous: cut.any_clipped=1
+	if end>order.len/4:
+		cut.invalid=1
+		return cut
+	while cut.end<end:
+		let index=order.read_u32_le(cut.end*4)
+		if index>=rows.len/20:
+			cut.invalid=1
+			return cut
+		let slot=rows.read_u32_le(index*20+16)
+		if slot>64:
+			cut.invalid=1
+			return cut
+		if cut.end!=start and slot!=cut.clip: break
+		if slot!=0: cut.any_clipped=1
+		cut.clip=slot
+		cut.end+=1
+	return cut

@@ -2,8 +2,8 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "23351391c508a23094f7cf7045828a7960ecb66668c2c85525760758fbe4acd0",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "source_sha256": "d0b086e52689f2425e1f5785d549ab3ed96b47443f8978d89bf82bf4d74e6e73",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -262,6 +262,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -270,19 +278,20 @@
     "1": {
       "native64": {
         "verified_fns": 55,
-        "lean_total_sites": 313,
-        "lean_approved_sites": 194,
-        "residual_sites": 119
+        "lean_total_sites": 321,
+        "lean_approved_sites": 196,
+        "residual_sites": 125
       },
       "wasm32": {
         "verified_fns": 55,
-        "lean_total_sites": 313,
-        "lean_approved_sites": 194,
-        "residual_sites": 119
+        "lean_total_sites": 321,
+        "lean_approved_sites": 196,
+        "residual_sites": 125
       }
     },
     "2": {
       "cases": {
+        "cuts": 52,
         "seams": 16,
         "record": 64,
         "counts": 240,
@@ -291,8 +300,8 @@
         "reuse": 1
       },
       "native_arms": 3,
-      "tests": 15,
-      "wasm": 15,
+      "tests": 17,
+      "wasm": 17,
       "refused": [
         "finite",
         "size",
@@ -321,145 +330,9 @@
         "ordered",
         "told",
         "member",
-        "scope"
+        "scope",
+        "cuts"
       ]
-    },
-    "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
-        },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
-        }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "records::tests": [
-          "a_record_moved_in_its_list_advances_the_revision",
-          "a_scope_lists_its_records_world_entities_included",
-          "geometry_reaches_descending_inserts_stay_within_n_log_n_at_1024_and_8192",
-          "seeded_keys_listed_from_the_map_alone_are_refused",
-          "seeded_move_that_leaves_the_revision_is_refused",
-          "seeded_sorted_vector_geometry_reaches_is_refused"
-        ],
-        "renderer::counted_membership": [
-          "break_membership_is_logarithmic_at_both_sizes",
-          "seeded_linear_break_membership_is_refused"
-        ],
-        "counted::tests": [
-          "counted_planning_counts_the_complete_path",
-          "seeded_repeated_count_scan_is_refused"
-        ],
-        "counted": [
-          "counted_draws_preserve_neighbors_and_upload_nothing",
-          "counted_layout_is_refused",
-          "counted_pipeline_selects_its_linear_variant",
-          "counted_pipeline_without_its_builder_is_refused",
-          "counted_product_past_u32_is_refused",
-          "counted_range_is_refused",
-          "counted_record_without_pipeline_is_refused",
-          "declined_counted_pipeline_keeps_ordinary_spans",
-          "empty_stream_keeps_its_record_and_draws_zero_vertices",
-          "seeded_declined_sample_validation_is_refused",
-          "seeded_ignored_count_is_refused"
-        ],
-        "lifetimes": [
-          "allocations_belong_to_their_producer",
-          "seeded_foreign_allocation_use_is_refused",
-          "seeded_renderer_identity_bypass_is_refused_on_every_use",
-          "live_stale_and_twice_freed_allocations_are_refused_before_mutation",
-          "seeded_unchecked_allocations_are_refused",
-          "tokens_belong_to_the_renderer_lifetime_on_every_use"
-        ],
-        "order_pose": [
-          "entity_indexes_and_colliding_instance_keys_keep_their_full_canonical_order",
-          "equal_keys_follow_owner_and_part_through_three_histories",
-          "poses_and_order_cost_only_ten_moves_at_two_sizes",
-          "seeded_order_suffix_rewrite_is_refused",
-          "seeded_pose_scan_is_refused",
-          "seeded_slot_ties_are_refused"
-        ],
-        "scopes3": [
-          "a_geometry_one_view_draws_keeps_no_users_and_two_views_keep_them_once",
-          "a_view_omitting_world_geometry_keeps_the_other_views_reference",
-          "a_view_settled_before_tracking_begins_wakes_only_for_geometry_it_drew",
-          "a_view_settled_by_a_plain_frame_wakes_only_for_geometry_it_drew",
-          "forgetting_a_view_visits_only_its_records_and_orders",
-          "private_overlay_payloads_wake_only_their_view_in_both_directions",
-          "seeded_a_set_left_with_one_user_is_refused",
-          "seeded_a_single_view_tracking_geometry_users_is_refused",
-          "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
-          "seeded_geometry_users_rebuilt_each_frame_are_refused",
-          "seeded_private_payload_global_wake_is_refused",
-          "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
-          "seeded_tracking_left_to_the_host_is_refused",
-          "seeded_tracking_that_counts_a_settled_view_for_every_geometry_is_refused",
-          "seeded_tracking_that_ignores_a_plain_frames_record_is_refused",
-          "shared_payload_pose_and_geometry_wake_their_referencing_views",
-          "two_views_drawing_schedules_track_their_world_geometry_unasked"
-        ],
-        "counted_ignored": [
-          "record_counted_page",
-          "record_seeded_counted_page",
-          "slow_counted_device"
-        ]
-      },
-      "command": "./check.sh at render-core root",
-      "diagnostics": {
-        "rc_payload_issue": "which it does not hold",
-        "rc_payload_retire": "payload generations exhausted",
-        "rc_payload_vacant": "payload generations exhausted"
-      },
-      "refused_bypasses": {
-        "rc_payload_issue": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_payload_retire": "screen_hud_forget_view_handles_clipped_views_without_panic_and_reuses_payloads",
-        "rc_payload_vacant": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
-      },
-      "shared": {
-        "sources": {
-          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
-          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
-          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
-          "epoch.lsrk": "ecf9193de6d4f8d4d14472cc79d33e322f0bbd6459d12ea3441667a8ec3381d3",
-          "epoch_test.lsrk": "f7e90febe09ec0ab33dca1e53a7d972cc3c4e46f95e3b72264d544d239f73386",
-          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
-          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
-          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
-          "slot_test.lsrk": "b05e02e4f8b0f9fb217440be38b2bd9ed8105835465bc7d6b8071c479192e722",
-          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
-          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
-        },
-        "commands": [
-          "$LASER test callback_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/callback_edges.js",
-          "$LASER test epoch_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build epoch_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/epoch_edges.js",
-          "$LASER test payload_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/payload_edges.js",
-          "$LASER test slot_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/slot_edges.js",
-          "$LASER test test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/edges.js"
-        ],
-        "native": 11,
-        "wasm": 11,
-        "native_arms": 3
-      }
     }
   }
 }

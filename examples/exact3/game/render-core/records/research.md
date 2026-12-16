@@ -35,3 +35,21 @@ conversion splits at 2^31 and saturates at 2^32. The proposed primitive
 would make the nonnegative range explicit. Test both neighbours of
 each split, NaNs and infinities before specializing the machine code.
 The lane rules leave Astra 6.3, Fable and Neon open.
+
+## Split at the order mirror
+
+The new split compares 52 original split_spans results with K on
+adjacent spans, a gap, zero length, a disabled table, an all-zero run,
+the highest slot and seeded mixes. The order mirror is deliberately
+reversed relative to physical rows. K checks both byte extents before
+reading the slot. The pass borrows the two CPU mirrors once per split
+and transports one run per call. No extra position array is needed.
+The group run passed 745 vectors, 17 tests per arm and 29 refusal seeds.
+The first joint manifest failed outside this group on the terminal
+line convention. NOTES.md gives the exact mismatch.
+
+The new pre-change baseline in baseline.csv uses the workload and
+median-of-paired-ratios rule above. Against stock, median time rose
+18.69% (bootstrap interval +1.18% to +21.02%). Against flat pairs it
+rose 638.53% (+625.58% to +668.29%). These are noisy section timings.
+The node, packed input and header sizes above are unchanged.

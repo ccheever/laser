@@ -19,6 +19,13 @@ use exact_gpu_device::Rect;
     original+=poses[poses.index('pub(crate) type Scope ='):poses.index('pub(crate) struct ViewKey')].rsplit('#[derive',1)[0]
     original+=records[records.index('pub struct Record {'):records.index('/// A producer\'s payload records:')]
     original+=clip[clip.index('pub const MAX_CLIPS'):clip.index('pub(crate) type SpanList')]
+    original+="""
+struct Store { clips: Option<Box<ClipTable>>, order: Vec<u32> }
+impl Store {
+    fn order_clip(&self, at:u32) -> u32 { self.order[at as usize] }
+}
+"""
+    original+=clip[clip.index('fn split_spans('):clip.index('impl crate::Records')]
     original+=counted[counted.index('struct Counts {'):counted.index('#[cfg(all(test, debug_assertions))]\nmod tests')]
     original+=sync[sync.index('pub(super) fn break_search'):].replace('pub(super) fn break_search','fn break_search')
     seams=(src/'records/seams.rs').read_text()

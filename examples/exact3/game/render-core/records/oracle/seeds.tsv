@@ -26,3 +26,4 @@ ordered	requested and enabled	requested or enabled
 told	told!=before	told==before
 member	values[i]!=index	values[i]==index
 scope	sort>=lo	sort>lo
+cuts	slot!=cut.clip	slot==cut.clip

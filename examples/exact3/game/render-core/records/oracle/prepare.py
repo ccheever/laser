@@ -65,6 +65,7 @@ def install(src):
         p.write_text(adapt(p.read_text()))
     p=src/'clip.rs'
     p.write_text(splice(p.read_text(),'struct ClipSlot {','pub(crate) type SpanList',(here/'clip.rs').read_text()))
+    p.write_text(splice(p.read_text(),'fn split_spans(', 'impl crate::Records', (here/'adapter/split.rs').read_text()))
     p=src/'renderer/sync.rs'
     s=p.read_text()
     p.write_text(s[:s.index('    if linear {',s.index('pub(super) fn break_search('))]+'''    let result=crate::rc_native::rc_break_search(breaks,index,linear).unwrap();

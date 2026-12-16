@@ -9,6 +9,7 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    cuts();
     std::panic::set_hook(Box::new(|_| {}));
     for old in 0..4u32 {
         for new in 0..4u32 {
@@ -159,4 +160,31 @@ fn main() {
         v.extend([id.slot() as u32, id.generation]);
     }
     row("reuse", v);
+}
+
+fn cuts() {
+    let mut seed = 771_211u32;
+    for i in 0..52 {
+        let mut order = vec![0, 1, 1, 64, 64, 0, 1, 1, 1, 0];
+        if i == 1 {
+            order.fill(0);
+        } else if i > 2 {
+            for slot in &mut order {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                *slot = seed >> 30;
+            }
+        }
+        let spans = vec![(0, 0), (0, 4), (4, 6), (7, 10)];
+        let mut v = order.clone();
+        let mut clips = ClipTable::default();
+        clips.active_refs = (i != 2) as u32;
+        v.push(clips.active_refs);
+        let store = Store { clips: Some(Box::new(clips)), order };
+        let (parts, ids) = split_spans(&store, spans);
+        v.push(ids.len() as u32);
+        for ((lo, hi), id) in parts.into_iter().zip(ids) {
+            v.extend([lo, hi, id.into()]);
+        }
+        row("cuts", v)
+    }
 }

@@ -25,8 +25,8 @@ oracle and overlay preparation, excluding the shared drivers.
 
 The table covers the four assigned Rust modules. It includes crate-private
 entry points used by other groups. Names marked planned describe the next
-slice. The ledger counts the terminal empty row as required by PLAN.md
-(3,537 rows for 3,527 physical lines). The storage, spatial, producer and
+slice. The ledger follows physical wc -l counts
+(3,527 lines, 3,537 with terminal rows). The storage, spatial, producer and
 device groups own their own implementations.
 
 | Rust item | K boundary | State owner and host loans |

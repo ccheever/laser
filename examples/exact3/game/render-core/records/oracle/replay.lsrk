@@ -180,3 +180,43 @@ fn rc_case_seams(v: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if members[i]!=v.read_u32_le(16+i*4): return false
 	return true
+
+fn rc_case_cuts(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u8,40]=fixed_new()
+	var rows: FixedArray[u8,200]=fixed_new()
+	for i in 0..<10:
+		order[i*4]=as_u8(9-i)
+		rows[(9-i)*20+16]=v[4*i]
+	var any=false
+	var n: u32=0
+	let count=v.read_u32_le(44)
+	if v.read_u32_le(40)!=0:
+		for j in 0..<3:
+			var at: u32=0
+			var end: u32=4
+			if j==1:
+				at=4
+				end=6
+			if j==2:
+				at=7
+				end=10
+			while at<end:
+				let cut=rc_clip_split(order: order.as_slice(),rows: rows.as_slice(),start: at,end:,previous: any)
+				if cut.invalid!=0 or cut.end<=at: return false
+				if count!=0:
+					if n>=count or at!=v.read_u32_le(48+n*12) or cut.end!=v.read_u32_le(52+n*12) or cut.clip!=v.read_u32_le(56+n*12): return false
+				at=cut.end
+				any=cut.any_clipped!=0
+				n+=1
+	if not any: return count==0
+	return n==count
+
+pub fn test_rc_clip_cut_loans() -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u8,4]=fixed_new()
+	var rows: FixedArray[u8,20]=fixed_new()
+	if rc_clip_split(order: order.as_slice(),rows: rows.as_slice(),start: 0,end: 2,previous: false).invalid==0: return false
+	if rc_clip_split(order: order.as_slice(),rows: rows.as_slice().take(19),start: 0,end: 1,previous: false).invalid==0: return false
+	rows[16]=65
+	return rc_clip_split(order: order.as_slice(),rows: rows.as_slice(),start: 0,end: 1,previous: false).invalid==1
