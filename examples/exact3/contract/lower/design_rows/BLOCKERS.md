@@ -228,3 +228,6 @@ boundary above remains open.
   create a temp dir: No space left on device (os error 28)` in
   exact-origin-state. I stopped the remaining work from that run
   and restarted the full joined check once storage was available.
+  The repeat passed the CLI suite and every remaining parent check,
+  including all three width cases, both session cases and 25 probes.
+  See [joined.json](joined.json) and the [suite totals](oracle/joined-suites.tsv).

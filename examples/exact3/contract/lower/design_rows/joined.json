@@ -5,9 +5,9 @@
   },
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
-  "joined_files": 558,
-  "sha256": "371e3abb41831f1bb179738c4c73bfb86e12cf268b7a8918c63c4c560de0e0df",
-  "lean": "31890/50290",
+  "joined_files": 593,
+  "sha256": "86e38e9edb55485050923de1cd26b963b065d5fc013ea3824f906e9719f06e1f",
+  "lean": "33083/52728",
   "command": "./check.sh joined",
   "parent_exit": 0,
   "checks": {
@@ -16,7 +16,7 @@
       "passed": 205,
       "failed": 0,
       "ignored": 3,
-      "completed": 415,
+      "completed": 435,
       "bindings": [
         "cl_control_roles",
         "cl_control_roles_note_accent",
@@ -29,6 +29,7 @@
         "cl_rows_literal_ty",
         "cl_rows_messages",
         "cl_rows_plain",
+        "cl_rows_preview",
         "cl_rows_refold",
         "cl_rows_request",
         "cl_rows_review",
@@ -54,7 +55,7 @@
       "passed": 177,
       "failed": 0,
       "ignored": 2,
-      "completed": 236,
+      "completed": 252,
       "bindings": [
         "cl_control_roles_note_accent",
         "cl_theme_inherit",
