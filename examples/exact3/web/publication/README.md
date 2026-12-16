@@ -1,7 +1,7 @@
 # Web publication
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
-and RUST_TREE (the pinned Exact3 workspace). Run `./check.sh bench` for paired
+K_PIN, EXACT3_PIN and RUST_TREE (the pinned Exact3 workspace). Run `./check.sh bench` for paired
 release timings. The table is the interface plan. See coverage.csv for what
 has evidence. Prefix function names below with web_.
 
@@ -53,35 +53,31 @@ This is the interface plan. A name in the table does not imply integrated covera
 
 ## Running and interpreting the checks
 
-* Run `./check.sh` for the pinned oracle, Lean verification, native release
-  archive, wasm build and execution, three-arm replay, seeded faults and
-  partial integration. The same command also checks the direct dependency
-  join (joined.json) and the native scale comparisons (scale.json).
-  `RUST_TREE` points at the unmodified Rust checkout.
-  Cargo uses the lockfile and offline mode. The integration run uses a
-  private copy under the supplied target directory. Start with an empty
-  target directory when changing Rust revisions.
-* `./check.sh k` verifies and replays the committed vectors without Rust
-  source. Both replay modes check 174 tag and byte results and another
-  693 wasm32 calls in wasm-policy.json. The latter include actual
-  record arguments for the two overlay state transitions.
-  `./check.sh bench` measures the optimized tag and script helpers.
-  The raw samples and paired quartiles are in baseline.json.
-  footprint.json records fresh-process script timings, peak resident
-  bytes and Rust repeats on both small and large inputs. Each pair
-  compares the full script output. Run bench on macOS or Linux.
-* Run `LIMIT=40 oracle/mutations.sh tag`, then
-  `oracle/mutations.sh fragment script bundle` and
-  `oracle/mutations.sh entry effects refusal` and
-  `LIMIT=4 oracle/mutations.sh admission diagnostics preparation identity`.
-  kmutate reports the three equivalent changes in mutation-survivors.tsv
-  as survivors. Compare the actual survivors to that list.
-* The web join uses the paths in order, the original types.lsrk, the
-  lead's embed module and the history, pages and sanitize groups. History brings routing_bytes. The
-  isolated stage keeps the history byte helpers and route window writer
-  together and drops imports belonging exclusively to other history files.
-  The private Unicode escape predicate is the plan owner's unmodified
-  implementation. The check regenerates its table with the pinned rustc.
+* Run `./check.sh` for Lean, native and wasm builds, Rust harvesting,
+  differential replay, faults, bypass controls, the lead join and mixed
+  integration. Cargo uses the lockfile in offline mode. Give each run
+  a dedicated target outside the Rust source tree.
+* `./check.sh k` works with RUST_TREE unset. Both modes run 354 cases
+  on native-o3, native-asan-ubsan and Pilot and 174 plus 693 wasm calls.
+  See NOTES.md for three additional peer protocol tests.
+* `./check.sh bench` measures tag, script and diagnostic helpers.
+  The paired samples include a Rust repeat. The footprint experiment
+  measures fresh processes and compares script bytes on macOS or Linux.
+* Run the individual commands in mutations.json for the sampled sweeps.
+  Compare accepted edits with mutation-survivors.tsv. An injected
+  nonadvancing loop can reach the mutation runner's timeout.
+* All generated results go under `$CARGO_TARGET_DIR/publication`.
+  After a successful run review evidence.json, scale.json, joined.json
+  and wasm-policy.json there before copying snapshots. The benchmark
+  writes baseline.json and footprint.json. The historical script variant
+  in footprint-before.json is described in research.md. The check never
+  updates checked-in evidence or vectors.
+
+The lead join uses the original types, embed, history, pages, sanitize
+and output groups. History supplies routing_bytes. The isolated build
+selects the route window and CSS helper dependencies. The private
+Unicode escape predicate is the plan owner's implementation. The check
+regenerates its table with the pinned rustc and verifies it byte for byte.
 
 ## Scope of the implementation
 
@@ -112,7 +108,7 @@ contiguous loan. Integrated Rust retains its streaming digest.
 
 The adapter forwards embed validation, policy and byte assembly, fragment
 rendering, region and cover policy, fallback and warning selection, refusal
-ordering and error summaries. K issues generation-checked requests for
+ordering, error summaries and route stylesheet assembly. K issues generation-checked requests for
 canonical paths and elapsed time. The host keeps the actual path, I/O
 error and Instant in a private synchronous frame. A request is consumed
 once. Diagnostic ordering uses a stable merge over three borrowed UTF-8
@@ -127,20 +123,22 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 2073 lines of source. The adapter
-directory contains 325 lines, including the Rust forwarding code,
+The oracle and check script contain 2315 lines of source. The adapter
+directory contains 361 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
+The three K probes in repro add 53 lines.
 These totals exclude data vectors, generated bindings and vendored code.
 Neither total counts as K coverage. The linked suites run the library,
 Caltrain, LLP 1184, multi-window and the routes dependent. Their original
 ignore attributes remain in effect. The shared Node preload redirects the
 LLP 1184 temporary directory into the requested scratch directory.
 
-At the recorded pin the default check exits nonzero on the routes
-dependent. See evidence.json for all five suite results and
-oracle/routes-failures.txt for failure output. Fresh runs preserve Cargo
-logs under the publication scratch directory. The full check extracts Cargo results from both passing and failing suites.
-The scale check skips each native forwarding call in turn and requires
-a failed comparison after the corresponding control passed. See scale.json
-and the separate tag control in evidence.json. Keep the empty trailing
-fields in TSV vectors. They are part of Rust's output.
+The routes suite runs twice on disposable copies. The default check
+requires a passing web run and exact agreement with the live Rust control
+on routes, including counts and normalized per-test diagnostics. Only the
+five previously observed failures in oracle/routes-failures.txt can be
+matched. The actual failures remain in evidence.json. A successful check
+of this partial adapter conveys no rung 3 credit. See AUDIT-RESPONSE.md.
+The scale check skips each of 19 native bindings after a passing control
+and requires the comparison to fail. Evidence records the separate tag
+bypass. Empty trailing columns in TSV files are significant.
