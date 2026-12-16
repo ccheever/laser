@@ -99,6 +99,11 @@ def compare():
     assert not native(requests[0],capacity=17)
     assert not native(requests[0],limit=1)
     assert json.loads(native(requests[0])) == json.loads(answers[0])
+    # The request object counts toward serde_json's recursion limit.
+    for depth in (126,127,128,129):
+        src=b'{"op":"canonical","arg":"/a","x":'+b'['*(depth-1)+b']'*(depth-1)+b'}'
+        raw=native(src)
+        assert raw==(b'"/a"' if depth<128 else b""), (depth,raw)
     print("invalid input, resource refusal and retry passed")
 
 

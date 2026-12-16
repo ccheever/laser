@@ -45,3 +45,15 @@ pub fn test_route_typed_short_error() -> bool:
   if route_table_check(t: t, edit h: h.as_mut_slice())!=RT_NONE: return false
   let bad=route_table_borrow(h: h.as_slice())
   return h[5]!=0 and h[6]==0 and bad.handle==0
+
+pub fn test_route_text_header() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 512]=fixed_new()
+  let t=borrow_fixture(path: b"/", edit h: h.as_mut_slice())
+  if route_table_check(t:, edit h: h.as_mut_slice())!=0: return false
+  // A full text header fits exactly. A tag one word later cannot fit.
+  let text=rtNew(kind: RT_TEXT, edit h: h.as_mut_slice())
+  let table=route_table_borrow(h: h.as_slice())
+  if table.words-text!=4 or route_table_text_len(table:, text:, h: h.as_slice())!=0: return false
+  h[text+1]=RT_TEXT
+  return route_table_text_len(table:, text: text+1, h: h.as_slice())==RT_NONE

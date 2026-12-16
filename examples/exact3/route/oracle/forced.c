@@ -20,6 +20,7 @@ int main(void) {
     TEST(unpublished);
     TEST(observer);
     TEST(json_depth);
+    TEST(read_depth);
     TEST(bad_image);
     TEST(short_location);
     TEST(capacity);

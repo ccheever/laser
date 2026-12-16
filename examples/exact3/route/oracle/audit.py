@@ -118,3 +118,20 @@ def boundaries(case, scratch):
     case(dict(op="check", table=dict(routes=[home, row("a", "/a", 2),
                                              row("b", "/b", 3), row("c", "/c", 2)])),
          dict(code="route-parent-param", route=1, message="invalid or cyclic parent of a"))
+
+    # PatternIndex::lookup canonicalizes the full pattern before indexing.
+    for pattern, paths in (("/x/../a", ("/a", "/x/../a")), ("//../~", ("/~", "//../~", "/../~")),
+                           ("//../a", ("/a", "//../a"))):
+        table = dict(routes=[home, row("r0", pattern, 0)])
+        for path in paths:
+            case(dict(op="lookup", table=table, arg=path), 1)
+        case(dict(op="lookup", table=table, arg="/absent"), None)
+    # Equal hash slots force probing past a different literal before the duplicate.
+    for tail in ("/ac", "/ad"):
+        routes = [home] + [row("r"+str(i),p,0) for i,p in enumerate(("/da","/ac","/a",tail))]
+        error = dict(code="route-shadowed", route=4, message="an earlier pattern fully shadows r3")
+        case(dict(op="check",table=dict(routes=routes)), error if tail=="/ac" else None)
+    nested = []
+    for _ in range(125):
+        nested = [nested]
+    case(dict(op="canonical",arg="/a",x=nested), "/a")

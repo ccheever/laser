@@ -62,3 +62,14 @@ pub fn test_route_shared_unchecked() -> bool:
   let empty=route_table_borrow(h: h.as_slice())
   let short=route_table_borrow(h: h.as_slice().take(15))
   return empty.handle==0 and short.handle==0 and route_table_route_id(table: empty, name: b"a", h: h.as_slice())==0xffffffff
+
+pub fn test_route_shared_prefix() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"checked\":true,\"table\":{\"routes\":[{\"name\":\"0\",\"pattern\":\"/\"},{\"name\":\"a\",\"pattern\":\"/a\"},{\"name\":\"ab\",\"pattern\":\"/ab\"}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=4: return false
+  let table=route_table_borrow(h: h.as_slice())
+  if route_table_route_id(table:, name: b"a", h: h.as_slice())!=1: return false
+  if route_table_route_id(table:, name: b"ab", h: h.as_slice())!=2: return false
+  return route_table_route_id(table:, name: b"aa", h: h.as_slice())==0xffffffff
