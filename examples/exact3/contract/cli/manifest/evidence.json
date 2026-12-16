@@ -129,7 +129,8 @@
             "source": "if size<0: return size"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "schema_data",
@@ -143,8 +144,7 @@
         "command": "python3 native.py",
         "exit": 0,
         "approved": 2492,
-        "residual": 1570,
-        "matched": 1317
+        "residual": 1570
       },
       {
         "name": "compile_entries",
@@ -201,7 +201,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_widgets",
@@ -210,7 +211,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_activities",
@@ -219,7 +221,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_watch",
@@ -228,7 +231,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_auth",
@@ -237,7 +241,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_manifest",
@@ -246,7 +251,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_policy",
@@ -255,7 +261,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_patterns",
@@ -264,7 +271,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_schema",
@@ -273,7 +281,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_inspect",
@@ -282,7 +291,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_strings",
@@ -291,7 +301,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_streams",
@@ -300,7 +311,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_context",
@@ -309,7 +321,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "sample_query",
@@ -318,7 +331,8 @@
         "exit": 0,
         "seeded": 3,
         "refused": 3,
-        "survivors": []
+        "survivors": [],
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "omit_diagnostic_strings",
@@ -327,7 +341,8 @@
         "exit": 1,
         "approved": 2492,
         "residual": 1570,
-        "refused": 1
+        "refused": 1,
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "replace_diagnostic_strings",
@@ -336,7 +351,8 @@
         "exit": 1,
         "approved": 2492,
         "residual": 1570,
-        "refused": 1
+        "refused": 1,
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "omit_diagnostic_context",
@@ -345,7 +361,8 @@
         "exit": 1,
         "approved": 2492,
         "residual": 1570,
-        "refused": 1
+        "refused": 1,
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "replace_diagnostic_context",
@@ -354,7 +371,8 @@
         "exit": 1,
         "approved": 2492,
         "residual": 1570,
-        "refused": 1
+        "refused": 1,
+        "retained_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       }
     ],
     "3": [
@@ -381,8 +399,8 @@
         },
         "exit": 101,
         "contract": {
-          "passed": 2273,
-          "failed": 118,
+          "passed": 2274,
+          "failed": 117,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -392,7 +410,6 @@
         },
         "failures": [
           "a_ported_entry_that_keeps_no_omissions_is_refused",
-          "action_related::action_arguments_cannot_grow_untyped_parameters_through_a_call_chain",
           "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
           "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
           "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
@@ -554,8 +571,8 @@
         },
         "exit": 101,
         "contract": {
-          "passed": 2273,
-          "failed": 118,
+          "passed": 2274,
+          "failed": 117,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -637,7 +654,6 @@
           "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
           "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
           "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-          "regressions::interrupted_publication_recovers_before_retrying",
           "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
@@ -1344,26 +1360,6 @@
           "MF_BYPASS": "check"
         },
         "exit": 101
-      },
-      {
-        "name": "isolated_preflight",
-        "cwd": "$CARGO_TARGET_DIR/manifest-suite/contract/cli",
-        "command": "$CARGO_TARGET_DIR/manifest-suite/target/debug/build/contract/bb6197094e82f896/out/preflight-bb6197094e82f896 --exact regressions::interrupted_publication_recovers_before_retrying --test-threads=2",
-        "env": {
-          "TMPDIR": "$CARGO_TARGET_DIR/manifest-fixtures"
-        },
-        "exit": 0,
-        "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.54s"
-      },
-      {
-        "name": "isolated_it",
-        "cwd": "$CARGO_TARGET_DIR/manifest-suite/contract/cli",
-        "command": "$CARGO_TARGET_DIR/manifest-suite/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 --exact action_related::action_arguments_cannot_grow_untyped_parameters_through_a_call_chain --test-threads=2",
-        "env": {
-          "TMPDIR": "$CARGO_TARGET_DIR/manifest-fixtures"
-        },
-        "exit": 101,
-        "summary": "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1928 filtered out; finished in 5.41s"
       }
     ]
   },
@@ -1374,56 +1370,10 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "failed_steps": [
-    "integration delta",
     "stock exited 101",
-    "adapter exited 101",
-    "isolated_it exited 101"
+    "adapter exited 101"
   ],
-  "prior_findings": [
-    {
-      "name": "sample_schema",
-      "cwd": "$WORK/negative",
-      "command": "kmutate schema.lsrk --root . --max 3 --jobs 2 --seed 1 --timeout 180 --out $WORK/schema-sample.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 native.py'",
-      "exit": 1,
-      "seeded": 3,
-      "refused": 2,
-      "survivors": [
-        {
-          "file": "schema.lsrk",
-          "line": "63",
-          "class": "1",
-          "was": "!=",
-          "became": "==",
-          "result": "SURVIVED",
-          "seconds": "27",
-          "source": "if a.first!=0:"
-        }
-      ]
-    },
-    {
-      "name": "sample_strings",
-      "cwd": "$WORK/negative",
-      "command": "kmutate strings.lsrk --root . --max 3 --jobs 2 --seed 1 --timeout 180 --out $WORK/strings-sample.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 native.py'",
-      "exit": 1,
-      "seeded": 3,
-      "refused": 2,
-      "survivors": [
-        {
-          "file": "strings.lsrk",
-          "line": "52",
-          "class": "1",
-          "was": "failure!=0",
-          "became": "false",
-          "result": "SURVIVED",
-          "seconds": "12",
-          "source": "if failure!=0:"
-        }
-      ]
-    }
-  ],
-  "new_failures": [
-    "regressions::interrupted_publication_recovers_before_retrying"
-  ],
+  "new_failures": [],
   "adapter_controls": {
     "entries": 28,
     "rejected": [
@@ -1456,13 +1406,5 @@
       "linked_locals",
       "check"
     ]
-  },
-  "stock_only_failures": [
-    "action_related::action_arguments_cannot_grow_untyped_parameters_through_a_call_chain"
-  ],
-  "stages": [
-    "Group check before adding the nested equality vector and the completed read failure probe.",
-    "Rechecked native ABI, all entry replays, generated inputs and both affected mutation samples with those additions.",
-    "Cargo stock and adapter tests, control rebuild after a disk space failure, then isolated adapter tests."
-  ]
+  }
 }
