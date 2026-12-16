@@ -201,6 +201,10 @@ Renderer retains shader registrations.
 
 Session retains the world, renderer, origin, pending commands and poison guard.
 
+`with_content` reads core's Content table in Rust, flattens it into digest,
+end and payload rows, and lets K size, validate and write the whole blob
+(save, count, each digest, length and bytes, and the trailing table length).
+
 | Rust | K |
 |---|---|
 | `refusal` | `refusal.lsrk` |
@@ -235,6 +239,7 @@ Session retains the world, renderer, origin, pending commands and poison guard.
 | `Session::hash` | `gs_hash` |
 | `Session::save` | `gs_save` |
 | `Session::with_content` | `gs_with_content` |
+| `with_content` buffer size | `gs_with_content_size` |
 | `Session::load` | `gs_load` |
 | `Session::sim` | `gs_sim` |
 | `Session::next_tick` | `gs_next_tick` |

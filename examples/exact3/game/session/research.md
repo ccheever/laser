@@ -681,23 +681,73 @@ and the module list that names them. The join strips the fields import
 only where a number module has it. game/data's GDReader gained
 `absolute`; no session K constructs it.
 
+## STEER: the content trailer, R9 entries and sweep hashes
+
+[observed] lib.rs `with_content` wrote the save, a row count and each
+content row (digest, length, bytes) and closed with the table's length.
+K now owns that writer: `gs_with_content_size` gives the exact size or
+0 above u32, and `gs_with_content` refuses unequal row lists, a wrong
+destination size and ends that fall or miss the payload length before it
+writes a byte. Rust keeps `Content::each`, a callback over core's content
+table, because no K owner holds it; the adapter collects its rows and
+makes one K call. lib.rs held-back lines fell from 837 to 828 of 905.
+
+[observed] Evidence: six named vectors on all three arms, a generated
+differential against the unmodified lib.rs body (1,000,000 cases,
+2,547,375 rows, 102,009 refusals, compared byte for byte), four named
+faults (content-trailer, content-count, content-size, content-row) and
+a guard test with both sides of every guard. The first K draft measured
+the trailer from the destination length; all six vectors failed on every
+arm until it used the write position. The first sweep left eight guard
+survivors because valid vectors never reach a refusal; after the guard
+test, 39 of 40 sampled faults are refused and the one survivor (line 15)
+was already explained.
+
+[observed] Float parameters in the vectors now include -0.0, both
+infinities, NaN and a subnormal of each sign (pixel points and scales,
+safe insets, live phases).
+
+[observed] R9: oracle/entries.py replays the adapter recipe on a scratch
+copy and lists the K calls each edit adds. Of 85 entries, 56 call K and
+29 are support edits. 55 calling entries add a call that the unmodified
+suites observe and only that entry adds, so skipping it changes an
+observed result. The audit requires the observed call list to equal
+oracle/abi-observed.txt. The remaining entry, live.rs `gs_wall_phase`,
+is a recorded gap (oracle/r9-gaps.tsv): no suite selects that seed.
+
+[observed] Sweep hashes: oracle/kmutate/hashes.json records, for each of
+the 25 tables, the sha256 of what the sweep command tests (the K file,
+the K it joins, its vectors and guards) with the pin. The audit
+recomputes it and refuses a table whose inputs changed. lib, views, live
+and slots were swept on 3214567e. The 21 others were swept on earlier
+pins with their K file unchanged since; their hash was first recorded on
+3214567e, so vectors added after those sweeps are not reflected in their
+counts, which can only understate refusals.
+
+[inferred] Cost: the adapter copies every content row once into the flat
+payload before K copies it again into the blob, so peak memory adds one
+payload size plus 12 bytes per row over Rust's single writer pass. This
+path was not timed; the machine was at full load and with_content is a
+save-time call outside the primary step workloads.
+
 ## Decision
 
 [observed] Under compiler 3214567e and Rust 1.100.1 the whole check
 passes ([receipt](evidence.json)). The join verifies and builds native
-and wasm32: 264 functions, 779 Lean sites approved, 672 residual. The
+and wasm32: 266 functions, 788 Lean sites approved, 683 residual. The
 view index owner approves 65 and leaves 34. Its replay agrees on 236,089
-steps. The input provider approves 983 and leaves 1,065. 1,986 cases pass
+steps. The input provider approves 983 and leaves 1,065. 2,327 cases pass
 on all three arms. 4,443 clock rows replay on Wasm. The generated
-differential covers a million or more cases in each of four codecs. All
-163 named faults and 22 guard faults fail their witness, and the 40
+differential covers a million or more cases in each of four codecs
+and the content writer. All
+167 named faults and 22 guard faults fail their witness, and the 41
 private guards pass on all three arms. The unchanged suites pass in the
 overlay as in stock: 261 session and 37 hosted tests, none ignored. The
 report law, the elapsed example and the AppKit trace match Rust. Sampled
 kmutate faults across 25 files: 908 refused and 27 equivalent, each
-explained. Only views.lsrk (edited) and slots.lsrk (new) were swept
-again; the other 23 tables keep the results recorded under their pins,
-as compiler updates 6 and 7 direct.
+explained. lib, views, live and slots were swept on 3214567e; the
+other 21 tables keep the results recorded under their pins, each pinned
+by a recorded hash.
 
 [observed] Fifteen source files are complete. Seven source files and
 two examples are partial. Two test files have full case coverage,

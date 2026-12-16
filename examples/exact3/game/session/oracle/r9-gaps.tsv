@@ -1,0 +1,1 @@
+src/live.rs	gs_wall_phase	The unchanged suites never select Seed::WallPhase, so reverting this entry leaves them passing. oracle/guards.lsrk checks gs_wall_phase at two inputs against the Rust expression; the private probe runs the adapted wall_phase in the overlay but checks only its range.

@@ -533,3 +533,37 @@ pub fn test_gs_origin_large_blob() -> bool:
 	if gs_split_blob_tail(tail: b"\x0a\x00\x00\x00", total: 5000000000)!=4999999986: return false
 	if gs_split_blob_tail(tail: b"\x0a\x00\x00\x00", total: 13)!=18446744073709551615: return false
 	return true
+
+// Both sides of every gs_with_content guard: the size bound, equal row
+// lengths, an exact destination, ascending ends and a final end at the
+// payload's length. A refusal writes nothing.
+pub fn test_gs_size_with_content() -> bool:
+	if gs_with_content_size(save: 4294967287, rows: 0, payload: 0)!=4294967295: return false
+	if gs_with_content_size(save: 4294967288, rows: 0, payload: 0)!=0: return false
+	if gs_with_content_size(save: 0, rows: 1, payload: 2)!=22: return false
+	var save: FixedArray[u8, 1]=fixed_new()
+	var digests: FixedArray[u64, 3]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var payload: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 48]=fixed_new()
+	dst[0]=77
+	// One end covering the payload: only the length guard can refuse it.
+	ends[0]=2
+	if gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice().take(2), ends: ends.as_slice().take(1), payload: payload.as_slice(), edit dst: dst.as_mut_slice().take_mut(34)): return false
+	if gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice().take(0), ends: ends.as_slice().take(0), payload: payload.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(9)): return false
+	if dst[0]!=77: return false
+	if not gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice().take(0), ends: ends.as_slice().take(0), payload: payload.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(8)): return false
+	if dst[0]!=0 or dst[4]!=4: return false
+	dst[0]=77
+	ends[0]=1
+	ends[1]=0
+	ends[2]=2
+	if gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice(), ends: ends.as_slice(), payload: payload.as_slice(), edit dst: dst.as_mut_slice().take_mut(46)): return false
+	ends[1]=1
+	if not gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice(), ends: ends.as_slice(), payload: payload.as_slice(), edit dst: dst.as_mut_slice().take_mut(46)): return false
+	dst[0]=77
+	ends[0]=1
+	if gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice().take(1), ends: ends.as_slice().take(1), payload: payload.as_slice(), edit dst: dst.as_mut_slice().take_mut(22)): return false
+	ends[0]=3
+	if gs_with_content(save: save.as_slice().take(0), digests: digests.as_slice().take(1), ends: ends.as_slice().take(1), payload: payload.as_slice(), edit dst: dst.as_mut_slice().take_mut(22)): return false
+	return dst[0]==77

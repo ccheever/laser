@@ -10,6 +10,17 @@ def seed_test(seeds):
         code+=f'\tif GS_SEED_{symbol}!={i}: return false\n'
     return code+'\treturn true\n'
 
+def with_content(src,w):
+    """Session::with_content from lib.rs, with core's content as a parameter."""
+    lib=(src/'lib.rs').read_text()
+    source_line='        let source = self.sim().and_then(Sim::content).unwrap_or_default();\n'
+    a=lib.index('        let mut with = data::Writer::new();')
+    content=lib[a:lib.index('\n    }\n',a)]
+    assert content.count(source_line)==1
+    code='fn with_content(save:&[u8],source:exact_game_core::Content)->Vec<u8>{use exact_game_core::data;\n'+content.replace(source_line,'')+'}\n'
+    (w/'with_content.rs').write_text(code)
+    return code
+
 def harvest(src,w):
     def file(name):
         return (src/(name+'.rs')).read_text()
@@ -38,6 +49,7 @@ def harvest(src,w):
     code+='fn bound(a:Gate,ignored:bool)->u32{'+span(arrive,'[a.bound, BOUND]', ';')+'}\n'
     lib=file('lib')
     code+='fn rebuild(s:&mut World,generation:u32)->Result<bool,u32>{'+span(lib,'if generation <= s.generation','            rebuild(s.renderer')+'Ok(s.pending.is_empty())}\n'
+    code+=with_content(src,w)
     code+='fn reopen(s:&mut World){'+span(lib,'s.arriving |= s.arrive.is_some()', '            Ok(())')+'}\n'
     # Identical page and transaction bodies. Adapt the fixture's type names
     # and widen the native refusal into its public String result.
@@ -172,6 +184,27 @@ def replay(op,args):
         assert len(params)==len(args),(params,args)
         call=', '.join(f'{p}: {expr(x)}' for p,x in zip(params,args))
         return name,f'\treturn gs_{name}({call})=={v}\n'
+    if op=='withcontent':
+        def lit(x):
+            return 'b"'+''.join('\\x'+x[i:i+2] for i in range(1,len(x),2))+'"'
+        save,n,*rest=args
+        n=int(n)
+        rows,out=rest[:-1],rest[-1]
+        assert len(rows)==2*n
+        m=max(n,1)
+        code=f'\tvar digests: FixedArray[u64, {m}]=fixed_new()\n\tvar ends: FixedArray[u32, {m}]=fixed_new()\n'
+        end=0
+        for i,(d,b) in enumerate(zip(rows[::2],rows[1::2])):
+            end+=len(b)//2
+            code+=f'\tdigests[{i}]={d}\n\tends[{i}]={end}\n'
+        payload='x'+''.join(b[1:] for b in rows[1::2])
+        size=len(out)//2
+        code+=f'\tlet payload={lit(payload)}\n\tlet save={lit(save)}\n'
+        code+=f'\tif gs_with_content_size(save: save.len, rows: {n}, payload: payload.len)!={size}: return false\n'
+        code+=f'\tvar dst: FixedArray[u8, {size}]=fixed_new()\n'
+        code+=f'\tif not gs_with_content(save:, digests: digests.as_slice().take({n}), ends: ends.as_slice().take({n}), payload:, edit dst: dst.as_mut_slice()): return false\n'
+        code+=f'\treturn dst.as_slice().eq_at(0, {lit(out)})\n'
+        return op,code
     if op in ['splitblob','refusal']:
         def lit(x):
             return 'b"'+''.join('\\x'+x[i:i+2] for i in range(1,len(x),2))+'"'

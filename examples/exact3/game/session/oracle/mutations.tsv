@@ -161,3 +161,7 @@ parse-before-count	header.present!=0 and refused	header.present!=0 and not refus
 report-edge-f32	let bound=f32_to_f64(f64_to_f32(u32_to_f64(limit)))	let bound=i64_to_f64(as_i64(limit))
 clock-carry-wrap	var added=(upper<<32)+%lower	var added=(upper<<32)+lower
 clock-carry-check	if upper>4294967295 or added<lower:	if upper>4294967295:
+content-trailer	word: as_u64(at-save.len))	word: as_u64(dst.len-save.len))
+content-count	word: as_u64(digests.len))	word: as_u64(digests.len+1))
+content-size	+8+12*%as_u64(rows)	+8+8*%as_u64(rows)
+content-row	word: as_u64(end-start))	word: as_u64(end))

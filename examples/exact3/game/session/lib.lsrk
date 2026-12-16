@@ -25,3 +25,41 @@ pub fn gs_within(x, y: u32) -> u64:
 pub fn gs_pixels(w, h, scale: f32) -> u64:
 	if not gs_size(w:, h:, scale:): return 0
 	return gs_within(x: gs_side(points: w, scale:, truncate: false), y: gs_side(points: h, scale:, truncate: false))
+
+// Session::with_content: the save, then the content table, then the
+// table's length (its count and rows, not the length word itself): a u32 row count, and per row the digest (u64), the byte
+// length (u32) and the bytes. Ends are each row's running end in payload.
+// The size counts every byte; zero when the blob cannot be one K slice.
+@export_abi
+pub fn gs_with_content_size(save, rows, payload: u32) -> u64:
+	let n=as_u64(save)+8+12*%as_u64(rows)+as_u64(payload)
+	if n>4294967295: return 0
+	return n
+
+// Writes the blob into dst, which must have exactly the size. Every row
+// end is checked before the first write, so a refusal writes nothing.
+@export_abi
+pub fn gs_with_content(save: Slice[u8], digests: Slice[u64], ends: Slice[u32], payload: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if digests.len!=ends.len: return false
+	let need=gs_with_content_size(save: save.len, rows: digests.len, payload: payload.len)
+	if need==0 or need!=as_u64(dst.len): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>payload.len: return false
+		start=ends[i]
+	if start!=payload.len: return false
+	for i in 0..<save.len: dst[i]=save[i]
+	var at=gs_put(edit dst:, at: save.len, width: 4, word: as_u64(digests.len))
+	start=0
+	for i in 0..<digests.len:
+		let end=ends[i]
+		at=gs_put(edit dst:, at:, width: 8, word: digests[i])
+		at=gs_put(edit dst:, at:, width: 4, word: as_u64(end-start))
+		for j in start..<end:
+			dst[at]=payload[j]
+			at=at+1
+		start=end
+	// The table's length, without the four bytes that state it.
+	let _=gs_put(edit dst:, at:, width: 4, word: as_u64(at-save.len))
+	return true

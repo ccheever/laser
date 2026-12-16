@@ -7,6 +7,7 @@ const SEED: u64 = 0x5E55_10AA_C0DE_2026;
 const DECODER_ITERS: u64 = 1_000_000;
 const CLOCK_TRACES: u64 = 100_000;
 const PAINT_ITERS: u64 = 10_000;
+const CONTENT_ITERS: u64 = 1_000_000;
 
 struct Rng(u64);
 
@@ -814,6 +815,69 @@ fn fuzz_clock(rng: &mut Rng) -> u64 {
     steps_total
 }
 
+// The pinned Session::with_content body, extracted by policies.harvest.
+include!("with_content.rs");
+
+fn fuzz_with_content(rng: &mut Rng) -> (u64, u64) {
+    let (mut rows_total, mut refusals) = (0u64, 0u64);
+    let mut save = Vec::new();
+    let mut pieces: Vec<Vec<u8>> = Vec::new();
+    for case in 0..CONTENT_ITERS {
+        save.clear();
+        let n = match rng.range(4) { 0 => 0, 1 => rng.range(4), _ => rng.range(64) };
+        for _ in 0..n { save.push(rng.u8()); }
+        pieces.clear();
+        for _ in 0..rng.range(7) {
+            let len = match rng.range(16) {
+                0 => 0,
+                1 if case % 1000 == 0 => 70_000 + rng.range(4096),
+                _ => rng.range(40),
+            };
+            let mut b: Vec<u8> = (0..len).map(|_| rng.u8()).collect();
+            if !pieces.is_empty() && rng.range(5) == 0 {
+                b = pieces[rng.range(pieces.len())].clone();
+            }
+            pieces.push(b);
+        }
+        let source = exact_game_core::Content::default();
+        for p in &pieces { source.add(p.clone()); }
+        let (mut digests, mut ends, mut payload) = (Vec::new(), Vec::new(), Vec::new());
+        source.each(|d, b| { digests.push(d); payload.extend_from_slice(b); ends.push(payload.len() as u32); });
+        rows_total += digests.len() as u64;
+        let rust = with_content(&save, source);
+        let need = ffi::gs_with_content_size(save.len() as u32, digests.len() as u32, payload.len() as u32).unwrap();
+        let mut k = vec![0xa5u8; need as usize];
+        let ok = ffi::gs_with_content(&save, &digests, &ends, &payload, &mut k).unwrap();
+        if !ok || k != rust {
+            eprintln!("MISMATCH with_content case={case} seed={SEED:#x} save={save:?} pieces={pieces:?}\n  rust={rust:?}\n  k={k:?}");
+            std::process::exit(1);
+        }
+        // K's own guards: a wrong size or a row end out of order writes nothing.
+        if case % 16 == 0 {
+            let mut short = vec![0x5au8; (need as usize).saturating_sub(1 + rng.range(3))];
+            let before = short.clone();
+            if ffi::gs_with_content(&save, &digests, &ends, &payload, &mut short).unwrap() || short != before {
+                eprintln!("MISMATCH with_content short dst case={case}");
+                std::process::exit(1);
+            }
+            refusals += 1;
+            if ends.len() >= 2 && ends[0] > 0 {
+                let mut bad = ends.clone();
+                bad.swap(0, 1);
+                if bad != ends {
+                    let mut out = vec![0x5au8; need as usize];
+                    if ffi::gs_with_content(&save, &digests, &bad, &payload, &mut out).unwrap() || out.iter().any(|&b| b != 0x5a) {
+                        eprintln!("MISMATCH with_content unordered ends case={case}");
+                        std::process::exit(1);
+                    }
+                    refusals += 1;
+                }
+            }
+        }
+    }
+    (rows_total, refusals)
+}
+
 fn main() {
     let mut rng = Rng(SEED);
     let (s_ok, s_err) = fuzz_settings(&mut rng);
@@ -822,7 +886,8 @@ fn main() {
     let paint_cases = fuzz_report_paint(&mut rng);
     let (ref_ok, ref_err) = fuzz_refusal(&mut rng);
     let clock_steps = fuzz_clock(&mut rng);
+    let (content_rows, content_refusals) = fuzz_with_content(&mut rng);
     println!(
-        "{{\"seed\":{SEED},\"settings_decode\":{{\"total\":{DECODER_ITERS},\"ok\":{s_ok},\"err\":{s_err}}},\"origin_decode\":{{\"total\":{DECODER_ITERS},\"ok\":{o_ok},\"err\":{o_err}}},\"report_bytes\":{{\"total\":{DECODER_ITERS},\"json\":{r_json},\"binary\":{r_bin}}},\"report_paint\":{{\"total\":{paint_cases},\"width_2pow24_plus_1\":true}},\"refusal_format\":{{\"total\":{DECODER_ITERS},\"valid\":{ref_ok},\"invalid\":{ref_err}}},\"clock_differential\":{{\"traces\":{CLOCK_TRACES},\"steps\":{clock_steps},\"carry_witness\":true}}}}"
+        "{{\"seed\":{SEED},\"settings_decode\":{{\"total\":{DECODER_ITERS},\"ok\":{s_ok},\"err\":{s_err}}},\"origin_decode\":{{\"total\":{DECODER_ITERS},\"ok\":{o_ok},\"err\":{o_err}}},\"report_bytes\":{{\"total\":{DECODER_ITERS},\"json\":{r_json},\"binary\":{r_bin}}},\"report_paint\":{{\"total\":{paint_cases},\"width_2pow24_plus_1\":true}},\"refusal_format\":{{\"total\":{DECODER_ITERS},\"valid\":{ref_ok},\"invalid\":{ref_err}}},\"clock_differential\":{{\"traces\":{CLOCK_TRACES},\"steps\":{clock_steps},\"carry_witness\":true}},\"with_content\":{{\"total\":{CONTENT_ITERS},\"rows\":{content_rows},\"refusals\":{content_refusals}}}}}"
     );
 }
