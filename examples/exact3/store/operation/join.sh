@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 . ./env.sh
 # Build without the oracle checkout. Recheck generation in check.sh.
-cat sha256.lsrk schema.lsrk > "$S/table.lsrk"
+cat sha256.lsrk schema.lsrk emit.lsrk > "$S/table.lsrk"
 "$LASER" build "$S/table.lsrk" --lean --release --target=native64 --emit-abi "$S/gen" > "$S/table.log"
 bash shared/runtime.sh --core > "$S/op.lsrk"
 cat tests/*.lsrk >> "$S/op.lsrk"

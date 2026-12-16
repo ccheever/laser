@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+emit.lsrk	23	1	c==34	false	refused	4	if c==34:
+emit.lsrk	41	1	<	<=	SURVIVED	11	if data[a.at+i]!=data[b.at+i]: return data[a.at+i]<data[b.at+i]
+emit.lsrk	50	1	data[cg_span(word: tok[pos]).at]!=125	false	refused	4	while data[cg_span(word: tok[pos]).at]!=125:
+emit.lsrk	71	1	n<dst.len	false	refused	3	if n<dst.len: dst[n]=text[i]
+emit.lsrk	89	1	pass==2	false	refused	4	if pass==2:
+emit.lsrk	138	1	(name.len==6 and name.eq_at(0, b"digest"))	false	refused	4	if (name.len==6 and name.eq_at(0, b"digest")): let b=cg_put(edit dst:, edit n:, text: b"output.u64(DIGEST);\n")
+emit.lsrk	139	1	==	!=	refused	4	if (name.len==6 and name.eq_at(0, b"params")): let c=cg_put(edit dst:, edit n:, text: b"output.types8(params);\n")
+emit.lsrk	139	1	(name.len==6 and name.eq_at(0, b"params"))	false	refused	4	if (name.len==6 and name.eq_at(0, b"params")): let c=cg_put(edit dst:, edit n:, text: b"output.types8(params);\n")
+emit.lsrk	152	1	pass==0	false	refused	4	if pass==0:
+emit.lsrk	153	1	(wire.len==7 and wire.eq_at(0, b"fields8"))	true	refused	4	if (wire.len==7 and wire.eq_at(0, b"fields8")):
+emit.lsrk	156	1	(wire.len==6 and wire.eq_at(0, b"text16"))	false	refused	3	if (wire.len==6 and wire.eq_at(0, b"text16")):
+emit.lsrk	160	1	pass==1	true	refused	3	if pass==1:
+emit.lsrk	168	1	pass==2	true	refused	3	if pass==2:
+emit.lsrk	170	1	pass==3	true	refused	5	if pass==3:
+emit.lsrk	187	1	true	false	refused	4	let arg=cg_operand(pass:, tuple: true, name: b"arg", wire: data.tail(wire.at).take(wire.size), edit dst:, edit n:)
+emit.lsrk	201	1	pass!=3	false	refused	3	if pass!=3: let end=cg_put(edit dst:, edit n:, text: b" }")
+emit.lsrk	206	1	<	<=	refused	0	for pass in 0..<3:
+emit.lsrk	212	1	==	!=	refused	4	while data[cg_span(word: tok[pos]).at]==123:
+emit.lsrk	240	1	data[cg_span(word: tok[pos]).at]==91	false	refused	4	while data[cg_span(word: tok[pos]).at]==91:
+emit.lsrk	251	1	c>=97 and c<=122	true	refused	3	if c>=97 and c<=122: c-=32
+emit.lsrk	252	1	<	<=	SURVIVED	9	if n<dst.len: dst[n]=c
+emit.lsrk	279	1	==	!=	refused	8	if depth==0 and (c==44 or c==125): return p>start
+emit.lsrk	279	1	depth==0 and (c==44 or c==125)	true	refused	3	if depth==0 and (c==44 or c==125): return p>start
+emit.lsrk	292	1	<	<=	SURVIVED	9	while p<data.len:
+emit.lsrk	309	1	offset==keys.len	true	refused	3	if offset==keys.len: return false
+emit.lsrk	316	1	op_try(data:, edit p:, token: b"}")	true	refused	5	if op_try(data:, edit p:, token: b"}"): return true
+emit.lsrk	317	1	not op_try(data:, edit p:, token: b",")	false	refused	4	if not op_try(data:, edit p:, token: b","): return false
+emit.lsrk	326	1	<	<=	refused	0	for i in 0..<9:
+emit.lsrk	344	1	<	<=	refused	0	for i in 0..<7:
+emit.lsrk	355	1	i==5	true	refused	4	if i==5:
+emit.lsrk	356	1	not	(removed)	refused	5	if not op_try(data:, edit p:, token: b"["): return 0
+emit.lsrk	359	1	not cg_object(data:, keys: b"tag,name,tuple,fields,", edit p:, edit dst:, edit n:)	false	refused	3	if not cg_object(data:, keys: b"tag,name,tuple,fields,", edit p:, edit dst:, edit n:): return 0
+emit.lsrk	359	1	not cg_object(data:, keys: b"tag,name,tuple,fields,", edit p:, edit dst:, edit n:)	true	refused	4	if not cg_object(data:, keys: b"tag,name,tuple,fields,", edit p:, edit dst:, edit n:): return 0
+emit.lsrk	361	1	not op_try(data:, edit p:, token: b",")	true	refused	3	if not op_try(data:, edit p:, token: b","): return 0
+emit.lsrk	374	1	or	and	refused	8	if lengths.len<3 or raw.len>8192: return false
+emit.lsrk	377	1	false	true	refused	4	if size==0: return false
+emit.lsrk	380	1	not op_schema_source(raw:, data:, edit dst: constants, edit abi:, edit lengths: parts.as_mut_slice())	true	refused	3	if not op_schema_source(raw:, data:, edit dst: constants, edit abi:, edit lengths: parts.as_mut_slice()): return false
+emit.lsrk	390	1	constants[offset]!=61	false	refused	5	while constants[offset]!=61:
+emit.lsrk	393	1	constants[offset]!=10	false	refused	3	while constants[offset]!=10:
+emit.lsrk	394	1	n<dst.len	false	refused	3	if n<dst.len: dst[n]=constants[offset]

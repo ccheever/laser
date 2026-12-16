@@ -202,3 +202,38 @@ native compiler jobs. The slower Linux audit used different host load.
 All 73 mandatory edits were refused. The 33 crate tests and 19 dependent
 tests passed. The repo-wide npm check twice reached its 60-second timeout
 during concurrent builds, after its budget scan passed.
+
+## Follow-up on build.rs
+
+The first audit response is commit 9ca72cd849. The subsequent build
+step now checks K's complete 4,040-byte operation.rs against Cargo's
+file. The comparison includes the previously missing header and
+instruction readers and writers. The adapter links only K's runtime
+and the Rust type declarations K generates. This change leaves the
+16 published K operations unchanged.
+
+The extra comparisons invoke the same Cargo build executable with
+different tables. Two valid key orderings failed before the K change.
+Both pass with the original bytes still used for SHA-256. The fixed
+EXOP layout, nine K capacities, 8 KiB grammar and host file operations
+remain explicit limits on the build row.
+
+The follow-up sampled 40 edits each in schema.lsrk and emit.lsrk
+with two workers. The native stage refused 39 and 37 respectively.
+No fault timed out. Three comparisons are equivalent as recorded in
+mutation-survivors.tsv. The fourth survivor allowed a write at the
+end of a short output while spelling MAX_FIELDS. A 100-byte output
+now ends exactly before the F. The unmodified generator refuses it
+without publishing lengths. The inclusive write guard fails that
+test. A second mandatory edit replaces enum read dispatch and fails
+all four valid source comparisons. The complete generator suite has
+23 tests in addition to the existing 25 schema tests.
+
+The final check with the generator integrated passed in 1,012.24 seconds
+using two workers and the existing Cargo target. It refused 75 mandatory
+edits, four additional integration edits and 13 entry faults. The original
+33 tests and the dependent's 19 tests passed. The K-only build also passed
+with R and RUST_TREE unset. All four repository checks passed separately,
+including 22 budget tests and verification of 2,371 references.
+A final npm run check with the lane idle hit the combined timeout at
+60.06 seconds during caps tests. The 60-second budget was unchanged.

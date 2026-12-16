@@ -362,3 +362,42 @@ is a reason to retain Rust. Each resume validates arguments and hashes
 the prefix again. A future integrated comparison should keep K's
 instruction cursor, stack and SHA state across reads, count callbacks
 and measure the additional live storage. No parity claim follows here.
+
+## Full build output
+
+[observed] The earlier generator emitted the adapter's types and K
+constants. The new code also emits Cargo's entire operation.rs. No
+generated Rust algorithm enters the adapter. The reference side uses
+the custom-build executable from Cargo's artifact records with its own
+working directory and OUT_DIR. It compares every byte with K, including
+the digest, the header codecs, both enum dispatch tables and every
+instruction read and write. A second schema changes the enum and field
+sets, an instruction name, a tuple type and a tag, then retires the old
+tag. Two more inputs reverse the top-level keys and sort all object keys.
+
+[observed] The reversed and sorted objects originally failed on all
+three arms. K now orders the structural keys before validation and
+retains the original loan for SHA-256. Sorting map keys for Rust
+emission happens separately. An early prototype trapped on eq_at
+when the needle exceeded the field name. Length tests now precede
+the comparison. An array of 8,192 two-word records exceeded the
+compiler's 4,096-byte local record allowance. A u32 stores both token
+offset and length since each is at most 8,192. The arrays for the
+reordered input and token offsets cost 8,192 and 32,768 bytes on the
+build path. The runtime entry points do not use them.
+
+[observed] After integrating the generator, five more paired samples
+gave the following totals in nanoseconds per 10,000 calls.
+
+| Pair | Rust | K | K / Rust |
+| ---: | ---: | ---: | ---: |
+| 0 | 21699167 | 16335875 | 0.753 |
+| 1 | 13786458 | 10953208 | 0.794 |
+| 2 | 23586792 | 13651250 | 0.579 |
+| 3 | 14847834 | 15658333 | 1.055 |
+| 4 | 21662625 | 19229583 | 0.888 |
+
+The median ratio was 0.794 with range 0.579–1.055. The generator
+runs only at build time. The comparison used the same two 3,616-byte
+evaluation buffers under concurrent compilation. The samples cannot
+establish a speedup for the integrated adapter.

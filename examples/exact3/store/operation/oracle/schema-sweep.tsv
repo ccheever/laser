@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	17	1	<	<=	refused	0	for i in 0..<pattern.len:
+schema.lsrk	21	1	data[cursor]!=c	true	refused	2	if data[cursor]!=c: return false
+schema.lsrk	22	1	not	(removed)	refused	3	if c==34: quoted=not quoted
+schema.lsrk	51	1	n==0	true	refused	4	if n==0: break
+schema.lsrk	64	1	not op_match(data:, edit cursor: at, pattern: token)	true	refused	3	if not op_match(data:, edit cursor: at, pattern: token): return false
+schema.lsrk	70	1	not op_try(data:, edit p:, token: b"\x22")	false	refused	3	if not op_try(data:, edit p:, token: b"\x22"): return 0
+schema.lsrk	76	1	and	or	refused	3	if c==95 or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+schema.lsrk	97	1	name.len==6 and name.eq_at(0, b"params")	false	refused	2	if name.len==6 and name.eq_at(0, b"params"): return 8
+schema.lsrk	98	1	name.len==5 and name.eq_at(0, b"slots")	false	refused	3	if name.len==5 and name.eq_at(0, b"slots"): return 8
+schema.lsrk	99	1	name.len==12 and name.eq_at(0, b"instructions")	false	refused	3	if name.len==12 and name.eq_at(0, b"instructions"): return 96
+schema.lsrk	100	1	name.len==5 and name.eq_at(0, b"stack")	false	refused	3	if name.len==5 and name.eq_at(0, b"stack"): return 12
+schema.lsrk	103	1	name.len==6 and name.eq_at(0, b"fields")	true	refused	4	if name.len==6 and name.eq_at(0, b"fields"): return 8
+schema.lsrk	105	1	==	!=	refused	3	if name.len==9 and name.eq_at(0, b"key_arity"): return 4
+schema.lsrk	105	1	and	or	refused	2	if name.len==9 and name.eq_at(0, b"key_arity"): return 4
+schema.lsrk	111	1	<	<=	SURVIVED	10	while p<data.len:
+schema.lsrk	123	1	v>255	false	refused	5	if v>255: return false
+schema.lsrk	146	1	op_try(data:, edit p:, token: b"\x22fields8\x22")	false	refused	3	if op_try(data:, edit p:, token: b"\x22fields8\x22"):
+schema.lsrk	157	1	length==3 and op_try(data: name, edit p: start, token: b"i64")	true	refused	3	if length==3 and op_try(data: name, edit p: start, token: b"i64"): return 8
+schema.lsrk	157	1	and	or	refused	4	if length==3 and op_try(data: name, edit p: start, token: b"i64"): return 8
+schema.lsrk	161	1	length==4 and op_try(data: name, edit p: start, token: b"bool")	false	refused	2	if length==4 and op_try(data: name, edit p: start, token: b"bool"): return 1
+schema.lsrk	173	1	==	!=	refused	5	if size==0: return 0
+schema.lsrk	185	1	==	!=	refused	2	if k==0: return 0
+schema.lsrk	187	1	false	true	refused	3	let field=op_copy_id(edit dst: abi, edit n: m, name: tail.take(k), upper: false)
+schema.lsrk	194	1	not	(removed)	refused	3	if not op_try(data:, edit p:, token: b"]"): return 0
+schema.lsrk	209	1	false	true	refused	3	if not op_try(data:, edit p:, token: b"{\x22tag\x22:"): return false
+schema.lsrk	211	1	v>255	false	refused	4	if v>255: return false
+schema.lsrk	211	1	v>255	true	refused	3	if v>255: return false
+schema.lsrk	216	1	k==0	true	refused	4	if k==0: return false
+schema.lsrk	230	1	not	(removed)	refused	3	if not op_try(data:, edit p:, token: b",\x22retired_instruction_tags\x22:["): return false
+schema.lsrk	238	1	false	true	refused	3	if not op_try(data:, edit p:, token: b","): return false
+schema.lsrk	247	1	false	true	refused	5	if dst.len<16*data.len+512 or abi.len<16*data.len+512: return false
+schema.lsrk	254	1	not op_match(data:, edit cursor: p, pattern: b"{\x22magic\x22:\x22EXOP\x22,\x22header\x22:[[\x22magic\x22,\x22magic\x22],[\x22digest\x22,\x22u64\x22],[\x22params\x22,\x22types8\x22],[\x22codes\x22,\x22u8\x22],[\x22instructions\x22,\x22u16\x22]],\x22limits\x22:{")	false	refused	4	if not op_match(data:, edit cursor: p, pattern: b"{\x22magic\x22:\x22EXOP\x22,\x22header\x22:[[\x22magic\x22,\x22magic\x22],[\x22digest\x22,\x22u64\x22],[\x22params\x22,\x22types8\x22],[\x22codes\x22,\x22u8\x22],[\x22instructions\x22,\x22u16\x22]],\x22limits\x22:{"): return false
+schema.lsrk	254	1	false	true	refused	2	if not op_match(data:, edit cursor: p, pattern: b"{\x22magic\x22:\x22EXOP\x22,\x22header\x22:[[\x22magic\x22,\x22magic\x22],[\x22digest\x22,\x22u64\x22],[\x22params\x22,\x22types8\x22],[\x22codes\x22,\x22u8\x22],[\x22instructions\x22,\x22u16\x22]],\x22limits\x22:{"): return false
+schema.lsrk	255	1	false	true	refused	3	if not op_map(data:, edit p:, edit dst:, edit n:, limits: true, edit abi:, edit m:): return false
+schema.lsrk	255	1	true	false	refused	3	if not op_map(data:, edit p:, edit dst:, edit n:, limits: true, edit abi:, edit m:): return false
+schema.lsrk	256	1	false	true	refused	3	if not op_match(data:, edit cursor: p, pattern: b",\x22scalars\x22:{\x22u8\x22:\x22byte\x22,\x22u16\x22:\x22little-endian\x22,\x22u32\x22:\x22little-endian\x22,\x22u64\x22:\x22little-endian\x22,\x22i64\x22:\x22little-endian\x22,\x22bool\x22:\x220-or-1\x22,\x22text16\x22:\x22u16-byte-length-and-utf8\x22,\x22types8\x22:\x22u8-count-and-Type-tags\x22,\x22fields8\x22:\x22u8-count-and-little-endian-u32-words\x22},\x22enums\x22:{"): return false
+schema.lsrk	259	1	false	true	refused	3	if k==0: return false
+schema.lsrk	259	1	==	!=	refused	3	if k==0: return false
+schema.lsrk	266	1	op_try(data:, edit p:, token: b"}")	true	refused	4	if op_try(data:, edit p:, token: b"}"): break
+schema.lsrk	267	1	not op_try(data:, edit p:, token: b",")	false	refused	2	if not op_try(data:, edit p:, token: b","): return false

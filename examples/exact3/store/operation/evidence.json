@@ -21,9 +21,9 @@
         "laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)"
       ],
       "table": {
-        "approved": 233,
-        "residual": 106,
-        "no_alloc": 2
+        "approved": 405,
+        "residual": 280,
+        "no_alloc": 4
       },
       "op": {
         "approved": 718,
@@ -47,6 +47,7 @@
         "python3 oracle/batches.py (laser test $S/batchN.lsrk --json)",
         "python3 oracle/mutate.py",
         "python3 oracle/table.py",
+        "python3 oracle/codegen.py",
         "laser build $S/wasm_focus.lsrk --target=wasm32 --release --lean -o $S/all.wasm",
         "node oracle/wasm.js $S/all.wasm"
       ],
@@ -67,6 +68,23 @@
       "native_generated_receipts": 1000000,
       "schema_tests": 25,
       "rust_table_constants": 32,
+      "codegen_tests": 23,
+      "rust_source_bytes": 4040,
+      "rust_source_sha256": "7b032c5c4772b256d54189df3a9e4c853134f1031f47c2802ec56e71a70ba1d1",
+      "build_sweeps": {
+        "schema": {
+          "refused": 39,
+          "equivalent": 1,
+          "regressions": []
+        },
+        "emit": {
+          "refused": 37,
+          "equivalent": 2,
+          "regressions": [
+            "test_op_codegen_limit_capacity"
+          ]
+        }
+      },
       "focused_tests": 60,
       "wasm32_focused": {
         "passed": 60,
@@ -224,7 +242,7 @@
       },
       "agent_sweep_refused": 40,
       "audit_edits": 28,
-      "rejected_mutants": 73,
+      "rejected_mutants": 75,
       "failed_tests_by_source_edit": {
         "a01_count": 1,
         "a02_operand": 1,
@@ -300,6 +318,8 @@
       "other_mutants": [
         "retired tag collision",
         "unchecked capacities",
+        "enum read dispatch",
+        "limit emission capacity",
         "allocation in certified decoder"
       ]
     },

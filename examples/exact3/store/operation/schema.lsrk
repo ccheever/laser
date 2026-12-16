@@ -240,7 +240,7 @@ fn op_variants(data: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32, e
 
 // Generate both surfaces from a closed table. Each identifier costs
 // at most two copies plus two declarations. Reserve before parsing.
-pub fn op_schema(data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit lengths: Slice[u32]) -> bool:
+fn op_schema_source(raw, data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit lengths: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	certify no_alloc
 	if data.len>8192 or lengths.len<2: return false
@@ -249,7 +249,7 @@ pub fn op_schema(data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit
 	var n: u32=0
 	var m: u32=0
 	var hash: FixedArray[u8,32]=fixed_new()
-	if not op_sha(data:, edit dst: hash.as_mut_slice()): return false
+	if not op_sha(data: raw, edit dst: hash.as_mut_slice()): return false
 	let digest=op_emit(edit dst:, edit pos: n, name: b"const OP_DIGEST: u64=", value: hash.as_slice().read_u64_le(0))
 	if not op_match(data:, edit cursor: p, pattern: b"{\x22magic\x22:\x22EXOP\x22,\x22header\x22:[[\x22magic\x22,\x22magic\x22],[\x22digest\x22,\x22u64\x22],[\x22params\x22,\x22types8\x22],[\x22codes\x22,\x22u8\x22],[\x22instructions\x22,\x22u16\x22]],\x22limits\x22:{"): return false
 	if not op_map(data:, edit p:, edit dst:, edit n:, limits: true, edit abi:, edit m:): return false
@@ -271,3 +271,8 @@ pub fn op_schema(data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit
 	lengths[0]=n
 	lengths[1]=m
 	return true
+
+pub fn op_schema(data: Slice[u8], edit dst: Slice[u8], edit abi: Slice[u8], edit lengths: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return op_schema_source(raw: data, data:, edit dst:, edit abi:, edit lengths:)

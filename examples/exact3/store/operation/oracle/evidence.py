@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 from batches import batches as expected_batches, frames
 from tools import identity
 from sweeps import verified
+from build_sweeps import verify_build_samples
 from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
@@ -77,6 +78,12 @@ assert len(batches) == i + 1
 assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980516
 focused = passed(json.loads(log('all.json')), 'all.lsrk')
 schema = passed(json.loads(log('schema.json')), 'schema_tests.lsrk')
+codegen = passed(json.loads(log('codegen.json')), 'codegen_tests.lsrk')
+generated_source = (s/'generated.rs').read_bytes()
+assert generated_source == (s/'operation.rs').read_bytes()
+assert json.loads(log('codegen_mutation.json'))['failed'] >= 2
+assert any(row['test'] == 'test_op_codegen_limit_capacity'
+           for row in json.loads(log('limit_mutation.json'))['failures'])
 wasm = json.loads(log('wasm.json'))
 assert focused == wasm['passed'] == 60 and schema == 25
 assert wasm['loans'] == len(counts) and wasm['capacity'] == 24900
@@ -141,22 +148,25 @@ report = {
                 'python3 oracle/artifacts.py', 'compare oracle/hex.rs', 'bash oracle/replay.sh',
                 'laser test $S/all.lsrk --target=native64 --json',
                 'python3 oracle/batches.py (laser test $S/batchN.lsrk --json)',
-                'python3 oracle/mutate.py', 'python3 oracle/table.py',
+                'python3 oracle/mutate.py', 'python3 oracle/table.py', 'python3 oracle/codegen.py',
                 'laser build $S/wasm_focus.lsrk --target=wasm32 --release --lean -o $S/all.wasm',
                 'node oracle/wasm.js $S/all.wasm',
             ],
             'reference_tests': suite('cargo.log'), 'instrumented_tests': suite('replog'),
             'host_only': sorted(host), 'native_hex_comparisons': 1280, 'arms': arms,
             'native_generated_forms': forms, 'native_generated_receipts': receipts,
-            'schema_tests': schema, 'rust_table_constants': 32,
+            'schema_tests': schema, 'rust_table_constants': 32, 'codegen_tests': codegen,
+            'rust_source_bytes': len(generated_source),
+            'rust_source_sha256': hashlib.sha256(generated_source).hexdigest(),
+            'build_sweeps': verify_build_samples(),
             'focused_tests': focused, 'wasm32_focused': wasm,
             'batches': len(batches), 'chunk_tests': chunks, 'frames': decodes+evaluations,
             'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
             'decode': decodes, 'execution': evaluations,
             'full_native_mutant_failures': dict(sorted(full.items())),
             'agent_sweep_refused': verified('agent'),
-            'audit_edits': sum(bool(re.match(r'(a\d\d_|n[1-4]_|m\d)', name)) for name in mutants), 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
-            'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
+            'audit_edits': sum(bool(re.match(r'(a\d\d_|n[1-4]_|m\d)', name)) for name in mutants), 'rejected_mutants': len(mutants)+5, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
+            'other_mutants': ['retired tag collision', 'unchecked capacities', 'enum read dispatch', 'limit emission capacity', 'allocation in certified decoder'],
         },
         '3': {
             'commands': [
@@ -174,4 +184,4 @@ report = {
     },
 }
 Path('evidence.json').write_text(json.dumps(report, indent=2) + '\n')
-print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+3} mutants rejected, {len(negative)} integration controls rejected')
+print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+5} mutants rejected, {len(negative)} integration controls rejected')

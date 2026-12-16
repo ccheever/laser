@@ -49,8 +49,10 @@ the optional paired rename samples.
 ```
 
 The gate builds the reference with Cargo offline and locked. It generates
-both the K constants and the adapter enums from tables/operation.json,
-then compares generated K with constants.lsrk. The check compares the focused
+K constants, adapter enums and the full Rust build artifact from
+tables/operation.json. It compares the constants with constants.lsrk and
+all 4,040 source bytes with Cargo's operation.rs. The Rust readers and
+writers are comparison output only. The adapter calls K at runtime. The check compares the focused
 Rust answers and generated schema tests byte for byte with the committed
 K vectors. Intermediate files and the full binary streams live under
 CARGO_TARGET_DIR/operation-check. Keep several GiB free. The
@@ -93,6 +95,20 @@ OP_FILE=agent.lsrk kmutate agent.lsrk --root "$PWD" --jobs 2 --max 40 \
     --out "$S/agent-round3.tsv"
 ```
 
+The build-script samples use oracle/seed-codegen.py. Run this only
+for the changed file, setting file to schema.lsrk or emit.lsrk. Keep the
+TSV under oracle/ with the corresponding sweep manifest. A survival
+requires a regression test or an equivalence reason before publication.
+
+```bash
+. ./env.sh
+file=emit.lsrk
+OP_FILE="$file" kmutate "$file" --root "$PWD" --jobs 2 --max 40 \
+    --fast 'python3 oracle/seed-codegen.py' \
+    --run 'python3 oracle/seed-codegen.py --full' \
+    --out "$S/${file%.lsrk}-sweep.tsv"
+```
+
 ## Ownership and ABI
 
 The caller owns input, snapshot, checked storage, output buffers and
@@ -106,9 +122,16 @@ Discard unpublished work on a trap. Its charge is unknown.
 - op_schema reads the pinned ordered JSON grammar, up to 8 KiB. It
   checks scalar and header layouts and active and retired tags, emits
   widths, digest, limits, tags and declarations. table.c only reads and
-  writes files. Header handling and operand codecs specialize the
-  table at this pin. The generator rejects changes to the nine storage
-  limits. build.rs is partial because it generates more general codecs.
+  writes files. op_codegen orders the schema sections and instruction
+  members for validation, hashes the original bytes and emits the
+  complete operation.rs. It sorts map keys in Rust order. It uses the
+  table's field order and wire types to generate declarations, read arms,
+  bindings and write arms. The comparison also runs Cargo's original
+  build script on changed tags, fields, enum names and JSON member order.
+  Output buffers are private until K publishes all three lengths.
+  build.rs remains partial for schemas outside the 8 KiB EXOP grammar,
+  including different magic, header layouts and storage capacities.
+  The host supplies the Cargo paths and performs file I/O.
 - Form bytes start at zero. Cache word zero gives the count, followed
   by up to 96 u32 offsets. A cache may only accompany its checked bytes.
   op_describe also fills the typed view used by the adapter. op_call is
@@ -171,7 +194,7 @@ space for large valid inputs. Tests outside the small Pilot frame format
 compare 1 MiB keys, fields and arguments, a 64 MiB argument and 300
 arguments natively.
 
-The 1,522 top-level K lines include the 76-line bridge and 45 generated
+The 1,938 top-level K lines include the 76-line bridge and 45 generated
 constants. Base snapshot 007 supplies hex and UTF-8 in vendor/base
 (318 lines). The test build keeps the base helpers private. The shared
 module includes just the five helpers it needs and the hex alphabet.
@@ -179,7 +202,7 @@ The 1,301 lines in shared/operation.lsrk are generated copies and do
 not add coverage. The build checks both source and signature drift.
 
 Scaffolding by physical lines, excluding generated bindings, comprises
-3,618 lines directly under oracle/ (including committed vectors and
-mutation results), 1,175 in oracle/adapter/, 296 in tests/, 19 in
-table.c and 91 in shell scripts including shared/runtime.sh.
+4,220 lines directly under oracle/ (including committed vectors and
+mutation results), 1,175 in oracle/adapter/, 296 in tests/, 26 in
+table.c and 93 in shell scripts including shared/runtime.sh.
 Scaffolding does not count as ported Rust.

@@ -30,7 +30,7 @@ def literal(b):
 
 # Digest and tags are checked independently above. Compare both generated
 # files across backends and check nonpublication on schema rejection.
-src = (s/'table.lsrk').read_text() + """
+src = """
 fn op_same_bytes(a, b: Slice[u8], n: u32) -> bool:
     facets no_gc, fuel
     if n!=b.len: return false
@@ -72,7 +72,7 @@ pub fn test_op_table_{i}() -> bool:
     facets no_gc, fuel
     return op_table_case(data: {literal(data)}, wanted: {str(i == 0).lower()})
 """
-src = src.replace('    ', '\t')
+src = (s/'table.lsrk').read_text() + src.replace('    ', '\t')
 vectors = src[src.index('fn op_same_bytes'):]
 assert vectors == Path('oracle/schema-vectors.lsrk').read_text()
 src += Path('oracle/schema-guards.lsrk').read_text()
