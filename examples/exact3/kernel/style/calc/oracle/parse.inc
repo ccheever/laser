@@ -44,17 +44,29 @@ pub fn parse(text: &str) -> Result<Option<Dimension>, Refused> {
     }
 }
 pub(crate) fn font_length(text: &str, id: crate::StyleId) -> Option<super::Comparison> {
-    let mode = if id == crate::StyleId::LineHeight { 6 } else { 2 };
-    super::bridge::parsed(text, mode).ok().map(super::Comparison::intern)
+    let mode = if id == crate::StyleId::LineHeight {
+        6
+    } else {
+        2
+    };
+    super::bridge::parsed(text, mode)
+        .ok()
+        .map(super::Comparison::intern)
 }
 pub(crate) fn grid(text: &str, canonical: bool) -> Option<super::Comparison> {
-    super::bridge::parsed(text, if canonical { 7 } else { 1 }).ok().map(super::Comparison::intern)
+    super::bridge::parsed(text, if canonical { 7 } else { 1 })
+        .ok()
+        .map(super::Comparison::intern)
 }
 pub(super) fn tree(text: &str) -> Option<Node> {
     super::bridge::parsed(text, 0).ok()
 }
 pub(super) fn owner_tree(text: &str, bind_keyboard: bool) -> Option<Node> {
-    super::bridge::parsed(text, laser_style::ks_calc_owner_mode(bind_keyboard).unwrap()).ok()
+    super::bridge::parsed(
+        text,
+        laser_style::ks_calc_owner_mode(bind_keyboard).unwrap(),
+    )
+    .ok()
 }
 
 pub fn nonnegative_row(style: crate::StyleId) -> bool {

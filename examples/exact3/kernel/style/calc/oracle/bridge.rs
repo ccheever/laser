@@ -3,8 +3,8 @@ use crate::wire::codec::{Reader, Writer};
 use laser_style as k;
 
 pub(super) fn grow(length: usize) -> usize {
-    let next=length.saturating_mul(2).min(u32::MAX as usize);
-    assert!(length<next,"calculation exceeds one K slice");
+    let next = length.saturating_mul(2).min(u32::MAX as usize);
+    assert!(length < next, "calculation exceeds one K slice");
     next
 }
 
@@ -64,18 +64,29 @@ pub(super) struct Held {
 impl Held {
     pub(super) fn new(node: Node) -> Self {
         let pairs = flattened(&node);
-        let mut data = vec![0; pairs.len()+2].into_boxed_slice();
+        let mut data = vec![0; pairs.len() + 2].into_boxed_slice();
         let view = k::ks_calc_hold(&pairs, &mut data).unwrap();
-        assert_ne!(view,0);
-        Self { node, data, first:(view>>32) as usize, flags:view as u32 }
+        assert_ne!(view, 0);
+        Self {
+            node,
+            data,
+            first: (view >> 32) as usize,
+            flags: view as u32,
+        }
     }
 
-    pub(super) fn node(&self) -> &Node { &self.node }
-    pub(super) fn words(&self) -> &[u64] { &self.data[self.first..] }
+    pub(super) fn node(&self) -> &Node {
+        &self.node
+    }
+    pub(super) fn words(&self) -> &[u64] {
+        &self.data[self.first..]
+    }
 }
 
 pub(super) fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
-    if mask & 16 == 0 { return vec![]; }
+    if mask & 16 == 0 {
+        return vec![];
+    }
     let mut fields = vec![0; 36];
     fields[..4].copy_from_slice(&[env.top, env.right, env.bottom, env.left].map(f32::to_bits));
     fields[4] = env.cols.into();
@@ -151,10 +162,13 @@ pub(super) fn value(n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {
     project(&words, k::ks_calc_dependencies(&words).unwrap(), env, basis)
 }
 
-pub(super) fn context(env:&Env,basis:Option<f64>) -> [u64;5] {
+pub(super) fn context(env: &Env, basis: Option<f64>) -> [u64; 5] {
     let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
     [
-        u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()) + 4 * u64::from(cfg!(target_arch="aarch64")) + 8 * u64::from(env::linked()),
+        u64::from(basis.is_some())
+            + 2 * u64::from(env.screen.is_some())
+            + 4 * u64::from(cfg!(target_arch = "aarch64"))
+            + 8 * u64::from(env::linked()),
         basis.unwrap_or_default().to_bits(),
         xy(env.viewport_width, env.viewport_height),
         env.screen.map_or(0, |(x, y)| xy(x, y)),
@@ -163,10 +177,17 @@ pub(super) fn context(env:&Env,basis:Option<f64>) -> [u64;5] {
 }
 
 pub(super) fn project(tree: &[u64], mask: u32, env: &Env, basis: Option<f64>) -> Option<f64> {
-    let ctx=context(env,basis);
-    let mut stack = vec![0; tree.len()/2];
-    k::ks_calc_execute(tree, &ctx, &fields(env,mask,true), &mut vec![0;tree.len()], &mut stack)
-        .unwrap().then(||f64::from_bits(stack[0]))
+    let ctx = context(env, basis);
+    let mut stack = vec![0; tree.len() / 2];
+    k::ks_calc_execute(
+        tree,
+        &ctx,
+        &fields(env, mask, true),
+        &mut vec![0; tree.len()],
+        &mut stack,
+    )
+    .unwrap()
+    .then(|| f64::from_bits(stack[0]))
 }
 
 pub(super) fn simplify(n: &Node) -> Node {
@@ -178,7 +199,7 @@ fn reduce(tree: &[u64]) -> Node {
         let mut dst = vec![0; capacity / 2];
         let count = k::ks_calc_simplify(&tree, &mut vec![0; capacity], &mut dst).unwrap();
         if count == u32::MAX {
-            capacity=grow(capacity);
+            capacity = grow(capacity);
             continue;
         }
         let mut it = dst[..count as usize * 2].chunks_exact(2);
@@ -261,7 +282,10 @@ pub(super) fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
 }
 
 pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
-    let s = r.clone().bytes(r.remaining().min(wire::MAX_NODES * 10)).unwrap();
+    let s = r
+        .clone()
+        .bytes(r.remaining().min(wire::MAX_NODES * 10))
+        .unwrap();
     let mut tree = vec![0; s.len().min(wire::MAX_NODES) * 2];
     let result = k::ks_calc_read(s, &mut tree).unwrap();
     r.bytes(result as u32 as usize).unwrap();
@@ -278,7 +302,7 @@ pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
 pub(super) fn css(n: &Node, out: &mut String) {
     print_words(&flattened(n), out)
 }
-pub(super) fn print_words(tree: &[u64], out:&mut String) {
+pub(super) fn print_words(tree: &[u64], out: &mut String) {
     let mut frames = vec![0; tree.len() / 2 + 1];
     let mut bytes = vec![0; 128];
     let mut count = k::ks_comparison_css(&tree, &mut frames, &mut bytes).unwrap() as usize;
@@ -295,9 +319,15 @@ pub(super) fn build(text: &str, mode: u32) -> Result<Vec<u64>, u32> {
     loop {
         let mut dst = vec![0; capacity];
         let result = k::ks_calc_build(
-            text.as_bytes(), mode, env::linked(), &mut vec![0; capacity],
-            &mut vec![0; 4 * capacity + 4], &mut dst, &mut vec![0; capacity/2],
-        ).unwrap();
+            text.as_bytes(),
+            mode,
+            env::linked(),
+            &mut vec![0; capacity],
+            &mut vec![0; 4 * capacity + 4],
+            &mut dst,
+            &mut vec![0; capacity / 2],
+        )
+        .unwrap();
         if result == u32::MAX as u64 {
             capacity = grow(capacity);
             continue;

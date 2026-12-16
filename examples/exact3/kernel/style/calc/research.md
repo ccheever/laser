@@ -310,3 +310,107 @@ Six additional mutations failed their boundary tests. Stock and
 integrated matched 1,679 vectors, 153 style tests and 30 SVG tests.
 All 37 binding skips were detected. The 16 million generated inputs
 agreed. This pre-edit evidence is in the corresponding Git commit.
+
+## Combined calculation operations on Update 7
+
+[observed] The same compiler and integration branch remained installed
+through the handoff. The original component joins are unchanged.
+actions.lsrk composes their operations. The three stage changes below
+avoid rebuilding a Rust tree between K calls.
+
+* ks_calc_build parses, reduces and checks the simplified author
+  limits for canonical grids and Comparison::from_css. The owner
+  decision preserves a fallback refusal before binding the temporary
+  keyboard grammar. ks_calc_wire_tree reads, checks, and chooses
+  ordinary, font and line-height admission. A short workspace commits
+  no bytes of the reader.
+* ks_calc_hold publishes a single unprojected comparison pool.
+  Repeated calls borrow its stored pairs and precomputed flags. A
+  projection resolves into call-local scratch. Rust retains the Node
+  returned through the public reference and still invokes the strict
+  local diagnostic. The generic table now receives capacity and
+  slot decisions from ks_calc_publish. ks_calc_retire releases a
+  registration by identity without another hash and equality lookup
+  at drop. Generic callback side effects can therefore still differ.
+* ks_calc_sub_dimension replaces the Rust match on d.resolve and
+  the return through c.wide. It consumes KsDimension and selects
+  points, percentages, calc, inset, region, segment, viewport or
+  a held comparison. It asks for substitution or localization when
+  needed. The receiver supplies those operations. No original Rust
+  body of substitute.rs is in the integrated module. The raw input
+  to this internal walker is already retained under the 16 MiB wire
+  limit. The earlier unbounded scan is in parse.rs and owner.rs.
+
+[observed] The first declaration with grouped editable parameters
+rejected work and dst with LSR0105 and LSR0107. Each now has its own
+edit. LSR0010 in the owner test required parentheses around a right
+shift. Two focused adapter checks reported a surviving ks_calc_resolve
+skip. Requiring a successful resolution status alone left the call
+unobserved. Probes for present insets, missing segments and a missing
+title bar exercised it. Removing the drop-time search also exposed
+an unobserved ks_calc_lookup. The duplicate live key, ID lookup
+and stale ID probes now require the real result.
+
+[observed] Rust on this x86-64 host chose the second operand of
+mixed signed-zero ties for viewport and container min and max.
+A release probe of the stock Node agreed. The grammar's CSS pick
+has different, explicit sign ordering. Each numerical run now
+compares Rust's four signed-zero pairs through K. Synthetic cases
+test the other target branch. There was no AArch64 run.
+
+[observed] The first bit comparison failed on expression 3, with
+0x7ff8000000000000 instead of 0xfff8000000000000. K canonicalizes
+the NaN bitcast. The second pass preserves sign and payload. Case
+239 then found a single-child minimum that had to preserve the
+child unchanged. Generated dimension 18395 contained two NaNs,
+0x7fc00000 and 0x7fb0d381, and Rust propagated the pixel operand.
+Expression 26945 exposed selection when both container axes were
+NaNs. The updated K passed a reduced 200,000-case run and then
+the full generated check without excluding any NaN result.
+
+[observed] The first actions sweep rejected 22 of 40 edits. The
+18 survivors led to direct tests of arithmetic words, absent local
+inputs, percentage basis, owner depth and table growth. Extracting
+ks_calc_growth permits observing the actual last representable row
+count without allocating 34 GiB. Debug Wasm initially reported
+“RuntimeError: memory access out of bounds” in ks_calc_parse under
+test_ks_actions_owner. No mutants were seeded on that attempt. The
+test nested unnecessarily large scratch arrays. Reducing the small
+parse helper's scratch retained all cases. The new fast sweep refused
+38 of 40 edits with no timeout. The remaining two also passed the
+native and interpreter stages. mutation-survivors.tsv explains the
+redundant second traversal and the private precondition. These
+sampled counts are separate from the 118 completed negative controls
+preserved under their component hashes. The historical discovery
+tables predate those hashes and remain historical observations.
+
+[observed] The current focused native and wasm32 builds each have
+1,058 approved and 812 residual Lean sites. The entire landed
+21,218-line style join passed with 7,784 approved and 3,562 residual
+sites. With no Rust source the 115,039-byte K join, 118,094-byte
+archive and 114,270-byte Wasm matched the checked artifacts. All
+32 vendored base files matched snapshot 007.
+
+[observed] The group passed 348 primary, 13 combined-operation
+and three boundary tests on O3, forced ASan and UBSan, Pilot and
+Node Wasm. The separate lead invocation passed all 364 together.
+Stock and integrated agreed on 1,679 fixed records and all 19
+million generated grammar and decode comparisons. Of a million
+random calculations 944,107 returned a number. The same run
+checked a million substituted dimensions, a million narrowings
+and a million literals. All eligible numerical results matched
+by bits, including signed zeros, infinities, NaNs and subnormals.
+
+[observed] Stock and integrated each passed all 153 style and 30
+SVG tests. The style suite called 18 different bindings and SVG
+called two. The fixed examples observed 35. All 35 early skips
+and all 35 default returns injected after the real K call were
+detected. Each set had 20 changed successful outputs and 15
+unsuccessful exits. These controls check that the observed result
+depends on K. They do not measure performance.
+
+[observed] The ledger raises substitute.rs to complete. Together
+with simplify.rs and text.rs this gives 566 lines in three files.
+The remaining 2,059 lines have integrated evidence for their K
+portions. The five partial rows and the exact missing interfaces
+are listed in NOTES.md and the lane BLOCKERS.md.

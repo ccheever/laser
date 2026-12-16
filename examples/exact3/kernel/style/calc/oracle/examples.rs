@@ -281,9 +281,9 @@ fn main() {
     let key: Arc<[u8]> = Arc::from(&b"abc"[..]);
     let a = Table::intern(&TABLE, key.clone(), ());
     let id = a.id;
-    let same=Table::intern(&TABLE,key.clone(),());
-    assert!(Arc::ptr_eq(&a,&same));
-    assert!(Arc::ptr_eq(&a,&TABLE.lock().unwrap().get(id).unwrap()));
+    let same = Table::intern(&TABLE, key.clone(), ());
+    assert!(Arc::ptr_eq(&a, &same));
+    assert!(Arc::ptr_eq(&a, &TABLE.lock().unwrap().get(id).unwrap()));
     drop(same);
     drop(a);
     assert!(TABLE.lock().unwrap().get(id).is_none());
@@ -548,10 +548,16 @@ fn substitution_cases() {
     }
 }
 fn entry_cases() {
-    assert_eq!(q::sub_comparison("min(50%, 4px)",Some(6.)),Some(3f64.to_bits()));
-    assert_eq!(q::sub_comparison("min(50%, 4px)",None),None);
-    assert_eq!(q::sub_comparison("calc(var(--exact-safe-area-inset-top) + 10%)",Some(10.)),Some(5f64.to_bits()));
-    assert_eq!(q::sub_comparison("env(titlebar-area-x)",None),None);
+    assert_eq!(
+        q::sub_comparison("min(50%, 4px)", Some(6.)),
+        Some(3f64.to_bits())
+    );
+    assert_eq!(q::sub_comparison("min(50%, 4px)", None), None);
+    assert_eq!(
+        q::sub_comparison("calc(var(--exact-safe-area-inset-top) + 10%)", Some(10.)),
+        Some(5f64.to_bits())
+    );
+    assert_eq!(q::sub_comparison("env(titlebar-area-x)", None), None);
     assert!(!q::missing("env(safe-area-inset-top)"));
     assert!(q::missing("env(viewport-segment-right 2 0)"));
     assert!(q::missing("env(titlebar-area-x)"));

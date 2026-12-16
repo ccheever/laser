@@ -214,16 +214,47 @@ fn expressions(n: usize, totals: &mut [usize]) {
         };
         let rc = k::ks_calc_parse(s.as_bytes(), 5, true, true, &mut raw).unwrap();
         assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
-        let decision = k::ks_calc_build(s.as_bytes(), 5, true, &mut raw, &mut work, &mut built, &mut [0;128]).unwrap();
-        assert_eq!(decision as u32 as u64, q::decision(&s), "built decision {i}: {s}");
-        let comparison=k::ks_calc_build(s.as_bytes(),8,true,&mut raw,&mut work,&mut built,&mut [0;128]).unwrap();
-        assert_ne!(comparison,u32::MAX as u64);
-        let held=exact_kernel_style::style::calc::Comparison::from_css(&s);
-        assert_eq!(comparison>>32!=0,held.is_some(),"from_css {i}: {s}");
-        if let Some(c)=held {
-            let size=k::ks_calc_write(&built[..2*(comparison>>32) as usize],&mut work,&mut bytes).unwrap();
-            assert_eq!(q::wire(c.node().unwrap()), &bytes[..size as usize], "from_css bytes {i}: {s}");
-            totals[14]+=1;
+        let decision = k::ks_calc_build(
+            s.as_bytes(),
+            5,
+            true,
+            &mut raw,
+            &mut work,
+            &mut built,
+            &mut [0; 128],
+        )
+        .unwrap();
+        assert_eq!(
+            decision as u32 as u64,
+            q::decision(&s),
+            "built decision {i}: {s}"
+        );
+        let comparison = k::ks_calc_build(
+            s.as_bytes(),
+            8,
+            true,
+            &mut raw,
+            &mut work,
+            &mut built,
+            &mut [0; 128],
+        )
+        .unwrap();
+        assert_ne!(comparison, u32::MAX as u64);
+        let held = exact_kernel_style::style::calc::Comparison::from_css(&s);
+        assert_eq!(comparison >> 32 != 0, held.is_some(), "from_css {i}: {s}");
+        if let Some(c) = held {
+            let size = k::ks_calc_write(
+                &built[..2 * (comparison >> 32) as usize],
+                &mut work,
+                &mut bytes,
+            )
+            .unwrap();
+            assert_eq!(
+                q::wire(c.node().unwrap()),
+                &bytes[..size as usize],
+                "from_css bytes {i}: {s}"
+            );
+            totals[14] += 1;
         }
         for (index, mode) in [0, 1, 2, 6, 7].into_iter().enumerate() {
             // The canonical grid entry uses wire limits before reduction
@@ -259,10 +290,23 @@ fn expressions(n: usize, totals: &mut [usize]) {
                 }
             }
             assert_eq!(count != 0, expected.is_some(), "mode {mode}, case {i}: {s}");
-            let reduced = k::ks_calc_build(s.as_bytes(), mode, true, &mut raw, &mut work, &mut built, &mut [0;128]).unwrap();
+            let reduced = k::ks_calc_build(
+                s.as_bytes(),
+                mode,
+                true,
+                &mut raw,
+                &mut work,
+                &mut built,
+                &mut [0; 128],
+            )
+            .unwrap();
             assert_ne!(reduced, u32::MAX as u64, "build capacity {i}: {s}");
             assert_eq!(reduced >> 32, count as u64, "build {mode} {i}: {s}");
-            assert_eq!(&built[..count as usize*2], &tree[..count as usize*2], "built pairs {mode} {i}: {s}");
+            assert_eq!(
+                &built[..count as usize * 2],
+                &tree[..count as usize * 2],
+                "built pairs {mode} {i}: {s}"
+            );
             if let Some(expected) = expected {
                 let size =
                     k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
@@ -281,11 +325,20 @@ fn expressions(n: usize, totals: &mut [usize]) {
 // CSS. The wire excludes temporary keyboard and local-region terms.
 fn owner(s: &str, bind: bool) -> Option<String> {
     let b = s.as_bytes();
-    let mut output=[0;512];
-    let built=k::ks_calc_build(b,if bind {3} else {4},true,&mut [0;512],&mut [0;2048],&mut output,&mut [0;256]).unwrap();
-    assert_ne!(built,u32::MAX as u64,"owner scratch {s}");
+    let mut output = [0; 512];
+    let built = k::ks_calc_build(
+        b,
+        if bind { 3 } else { 4 },
+        true,
+        &mut [0; 512],
+        &mut [0; 2048],
+        &mut output,
+        &mut [0; 256],
+    )
+    .unwrap();
+    assert_ne!(built, u32::MAX as u64, "owner scratch {s}");
     if !k::ks_calc_owner(b, k::ks_calc_top(b).unwrap() != 0).unwrap() {
-        assert_eq!(built>>32,0,"owner candidate {s}");
+        assert_eq!(built >> 32, 0, "owner candidate {s}");
         return None;
     }
     let mode = k::ks_calc_owner_mode(bind).unwrap();
@@ -293,14 +346,18 @@ fn owner(s: &str, bind: bool) -> Option<String> {
     let rc = k::ks_calc_parse(b, mode, true, true, &mut raw).unwrap();
     assert_ne!(rc, u32::MAX as u64, "owner capacity {s}");
     if rc >> 32 == 0 {
-        assert_eq!(built>>32,0,"owner refusal {s}");
+        assert_eq!(built >> 32, 0, "owner refusal {s}");
         return None;
     }
     let mut tree = [0; 512];
     let mut work = [0; 2048];
     let n = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
-    assert_eq!(built>>32,n as u64);
-    assert_eq!(&output[..n as usize*2], &tree[..n as usize*2],"owner tree {s}");
+    assert_eq!(built >> 32, n as u64);
+    assert_eq!(
+        &output[..n as usize * 2],
+        &tree[..n as usize * 2],
+        "owner tree {s}"
+    );
     let mut dst = [0; 2048];
     let size = k::ks_comparison_css(&tree[..2 * n as usize], &mut work, &mut dst).unwrap();
     Some(String::from_utf8(dst[..size as usize].to_vec()).unwrap())
@@ -394,8 +451,8 @@ fn declarations(n: usize, totals: &mut [usize]) {
             q::owner_decision(text, true),
             "owner decision {i}: {text:?}"
         );
-        let combined=k::ks_calc_owner_decision(text.as_bytes(),true,&mut [0;512]).unwrap();
-        assert_eq!(combined,decision,"combined owner decision {i}: {text:?}");
+        let combined = k::ks_calc_owner_decision(text.as_bytes(), true, &mut [0; 512]).unwrap();
+        assert_eq!(combined, decision, "combined owner decision {i}: {text:?}");
         totals[5] += usize::from(decision == 64);
         let rc = k::ks_calc_substitute(b, true, &[1, 1, 0, 0], &mut frames, &mut dst).unwrap();
         assert!(rc >> 32 <= 1, "substitute capacity {i}: {arg:?}");
@@ -486,21 +543,55 @@ fn admissions(n: usize, totals: &mut [usize]) {
         }
         assert_eq!(r, q::entry(&b), "entry {i} {b:?}");
         if h >> 32 == 0 {
-            let code=k::ks_calc_wire_tree(&b,0,true,&mut tree,&mut levels,&mut work,&mut css,&mut raw,&mut dst).unwrap();
-            assert_ne!(code>>32,0xffffffff,"capacity {i}: {b:?}");
-            assert_eq!((code>>32 != 0,code as u32 as u64),(r[0]==1,r[1]),"wire admission {i}: {b:?}");
+            let code = k::ks_calc_wire_tree(
+                &b,
+                0,
+                true,
+                &mut tree,
+                &mut levels,
+                &mut work,
+                &mut css,
+                &mut raw,
+                &mut dst,
+            )
+            .unwrap();
+            assert_ne!(code >> 32, 0xffffffff, "capacity {i}: {b:?}");
+            assert_eq!(
+                (code >> 32 != 0, code as u32 as u64),
+                (r[0] == 1, r[1]),
+                "wire admission {i}: {b:?}"
+            );
         }
-        let font_bytes=if i%8==5 { q::wire(&q::parsed(&format!("min({x}px, {}rem)",x%101)).unwrap()) } else { b.clone() };
-        for mode in [1,2] {
-            let code=k::ks_calc_wire_tree(&font_bytes,mode,true,&mut tree,&mut levels,&mut work,&mut css,&mut raw,&mut dst).unwrap();
-            let status=match code>>32 {
-                0xffffffff=>panic!("wire capacity {i}: {b:?}"),
-                0xfffffffe=>2,
-                0=>0,
-                _=>1,
+        let font_bytes = if i % 8 == 5 {
+            q::wire(&q::parsed(&format!("min({x}px, {}rem)", x % 101)).unwrap())
+        } else {
+            b.clone()
+        };
+        for mode in [1, 2] {
+            let code = k::ks_calc_wire_tree(
+                &font_bytes,
+                mode,
+                true,
+                &mut tree,
+                &mut levels,
+                &mut work,
+                &mut css,
+                &mut raw,
+                &mut dst,
+            )
+            .unwrap();
+            let status = match code >> 32 {
+                0xffffffff => panic!("wire capacity {i}: {b:?}"),
+                0xfffffffe => 2,
+                0 => 0,
+                _ => 1,
             };
-            assert_eq!((status,code as u32 as usize),q::font_entry(&font_bytes,mode==2),"wire font {mode} {i}: {font_bytes:?}");
-            totals[mode as usize]+=usize::from(status==1);
+            assert_eq!(
+                (status, code as u32 as usize),
+                q::font_entry(&font_bytes, mode == 2),
+                "wire font {mode} {i}: {font_bytes:?}"
+            );
+            totals[mode as usize] += usize::from(status == 1);
         }
         totals[0] += usize::from(r[0] == 1);
     }

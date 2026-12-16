@@ -22,14 +22,14 @@ These operations are still needed at the group boundary.
   its ordered relative entries. The adapter still calls the external
   row conversion. K requests Auto or Text and checks the response.
   A reprint via ks_style_css would lose authored bytes in a text key.
-* For mod.rs, expose held KsCalcEntry storage with separate text,
-  node and key spans and retained comparison generation. A tree
-  projection must be invalidated when its environment or link state
-  changes. The current KsComparisonPool is a borrowed resolved
-  snapshot. It cannot itself satisfy Comparison::node returning
-  a stable Rust reference or retain an unprojected text entry.
-  Also expose the edge-specific local-inset diagnostic for strict
-  reads. The adapter currently obtains those values from Env.
+* For mod.rs the adapter now gives every tree an immutable pool
+  filled by ks_calc_hold. The pool key is local to the registration.
+  It retains unprojected words and the flags computed at publication.
+  Evaluation resolves into fresh scratch and never writes through
+  the stored view. The Rust receiver also retains a Node for node().
+  A borrowed K view cannot yet supply this stable Rust reference
+  through Arc clones. The edge-specific strict diagnostic is still
+  delivered through Env::local_inset when K requests an edge.
 * For intern.rs and mod.rs, expose a locked key/hash request with
   equality and weak-upgrade completions and an identity-protected
   last-drop event. The public generic Table returns Arc<Value<K,V>>.
@@ -38,16 +38,14 @@ These operations are still needed at the group boundary.
   is visible until final drop. K owns both indexes and the decision
   to reclaim their backing. Rust owns generic values and weak refs.
 
-* For parse.rs, keep a published tree and return the shared comparison
-  key after author or canonical grid validation. The adapter still
-  applies the grid limit result and wraps a borrowed Node for the
-  Rust receiver. For substitute.rs, expose Dimension::resolve and
-  Comparison::wide as requests on the same held key, with the input
-  environment, presence of a basis and its binary64 bits. Return a
-  resolved KsDimension or the optional wide result. The linked
-  dimension helpers currently pack, unpack, find and validate records.
-  The Rust host still routes a comparison to wide, which calls the K
-  evaluator for a tree and asks the receiving row for held text.
+* parse.rs now runs reduction and canonical grid limits in the
+  same K operation. The ordinary and font wire paths likewise
+  finish canonical validation and select compact or font refusal
+  in K. The text wire path still needs the actual receiving row.
+  For substitute.rs the explicit Dimension::resolve and wide calls
+  have been eliminated. K chooses the scalar, viewport, segment,
+  comparison or fallback operation. A request to the text receiver
+  has the same dependency as mod.rs.
 * The authored input to parse.rs and owner.rs is borrowed before
   style.rs applies the 16 MiB limit on retained fallback text. For
   input longer than one u32 slice, the shared parser interface needs
@@ -145,3 +143,30 @@ and zero otherwise. Callers must never publish scratch after a refusal.
   slots linked. The Rust host transports generic values and Weak.
   Only scratch bytes or word offsets cross calls, never borrowed
   references.
+
+
+## Combined operations
+
+* ks_calc_build uses the parse modes above. Mode 7 is canonical
+  grid and 8 is Comparison::from_css. The high word counts reduced
+  nodes. Zero means the low word carries a refusal or a retry.
+* ks_calc_owner_decision preserves ordinary substitution refusals.
+  Otherwise it requests the typed owner grammar only on a candidate.
+  Return 64 means substitution, 0 means no and 0xffffffff retries.
+* ks_calc_hold writes a local pool and returns the first pair offset
+  above the 32-bit dependency mask. The stored tree is immutable.
+  ks_calc_execute resolves and evaluates a copy. Context bit 2
+  selects AArch64 zero ties. Bit 3 supplies the segment link.
+* ks_calc_wire_tree selects ordinary (0), font (1) or line height (2).
+  An all-ones count requests more scratch with no external advance.
+  Count 0xfffffffe refuses a relative length after decoding a valid
+  tree. Zero refuses a comparison. The low word commits the cursor.
+* ks_calc_sub_dimension takes a KsDimension, optional borrowed
+  comparison, context and environment. Status 1 returns a wide
+  answer in stack[0]. Status 0 means undefined. Respond to status
+  2 with the substituted row and 3 with the localized dimension.
+* ks_calc_publish returns slot in the low word or a required row
+  count in the high word. Grow both arrays before retry. Zero is
+  exhaustion or invalid state. The metadata at word 3 preserves
+  the last ID until retirement. ks_calc_retire releases one ID
+  and slot and reports 2 when the allocation can be freed.

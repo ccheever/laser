@@ -46,16 +46,18 @@ impl<K: Clone + Eq + Hash, V> Table<K, V> {
                 return v;
             }
         }
-        let last=t.next as u64;
-        let slot=loop {
-            let result=k::ks_calc_publish(&mut t.ids,hash,last,usize::BITS==64).unwrap();
-            assert_ne!(result,0,"calculation handle space");
-            let count=(result>>32) as usize;
-            if count==0 {break result as u32;}
-            t.ids.resize(count*6,0);
-            t.keys.resize_with(count,||None);
+        let last = t.next as u64;
+        let slot = loop {
+            let result = k::ks_calc_publish(&mut t.ids, hash, last, usize::BITS == 64).unwrap();
+            assert_ne!(result, 0, "calculation handle space");
+            let count = (result >> 32) as usize;
+            if count == 0 {
+                break result as u32;
+            }
+            t.ids.resize(count * 6, 0);
+            t.keys.resize_with(count, || None);
         };
-        t.next=t.ids[3] as usize;
+        t.next = t.ids[3] as usize;
         let item = Arc::new(Value {
             id: t.next,
             key: key.clone(),
@@ -103,12 +105,12 @@ pub struct Value<K: Clone + Eq + Hash + 'static, V: 'static> {
 impl<K: Clone + Eq + Hash, V> Drop for Value<K, V> {
     fn drop(&mut self) {
         let mut t = self.table.lock().unwrap_or_else(|e| e.into_inner());
-        let status=k::ks_calc_retire(&mut t.ids,self.id as u64,self.slot).unwrap();
-        assert_ne!(status,0);
-        t.keys[self.slot as usize]=None;
-        if status==2 {
-            t.keys=Vec::new();
-            t.ids=Vec::new();
+        let status = k::ks_calc_retire(&mut t.ids, self.id as u64, self.slot).unwrap();
+        assert_ne!(status, 0);
+        t.keys[self.slot as usize] = None;
+        if status == 2 {
+            t.keys = Vec::new();
+            t.ids = Vec::new();
         }
     }
 }

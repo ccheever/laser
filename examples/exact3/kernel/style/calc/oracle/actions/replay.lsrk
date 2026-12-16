@@ -1,9 +1,9 @@
 fn ks_actions_parse(s: Slice[u8],mode,cap: u32) -> u64:
 	facets fuel
-	var raw: FixedArray[u64,512]=fixed_new()
-	var work: FixedArray[u64,2048]=fixed_new()
-	var dst: FixedArray[u64,512]=fixed_new()
-	var levels: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u64,128]=fixed_new()
+	var work: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u64,128]=fixed_new()
+	var levels: FixedArray[u32,64]=fixed_new()
 	return ks_calc_build(s:,mode:,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: dst.as_mut_slice(),edit levels: levels.as_mut_slice().take_mut(cap))
 
 @export_abi
@@ -154,13 +154,96 @@ fn test_ks_actions_table() -> bool:
 @export_abi
 fn test_ks_actions_owner() -> bool:
 	facets fuel
-	var raw: FixedArray[u64,128]=fixed_new()
+	var raw: FixedArray[u64,512]=fixed_new()
 	let s=b"calc(2px + var(--exact-keyboard-inset-bottom))"
 	if ks_calc_owner_decision(s:,linked: true,edit raw: raw.as_mut_slice())!=64: return false
+	var found=false
+	for i in 0..<64:
+		if raw[2*i]==15361: found=true
+	if not found: return false
 	if ks_calc_owner_decision(s:,linked: false,edit raw: raw.as_mut_slice().take_mut(0))!=0xffffffff: return false
 	if ks_calc_owner_decision(s: b"calc(2px)",linked: true,edit raw: raw.as_mut_slice())!=0: return false
 	if ks_calc_owner_decision(s: b"env(titlebar-area-x, 0px)",linked: true,edit raw: raw.as_mut_slice())!=64: return false
 	if ks_calc_owner_decision(s: b"env(titlebar-area-x, 2em)",linked: true,edit raw: raw.as_mut_slice())!=17: return false
+	if ks_calc_owner_decision(s: b"calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(var(--exact-keyboard-inset-bottom))))))))))))))))))))))))))))))))))",linked: true,edit raw: raw.as_mut_slice())!=0: return false
 	if ks_actions_parse(s: b"calc(2px)",mode: 3,cap: 0)!=5: return false
 	if ks_actions_parse(s: b"calc(2px)",mode: 4,cap: 0)!=5: return false
 	return (ks_actions_parse(s:,mode: 3,cap: 0)>>32)!=0
+
+@export_abi
+fn test_ks_actions_float_edges() -> bool:
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[1]=0x4000000000000000
+	ctx[2]=0x7fc000007f800000
+	if ks_calc_host_unit(unit: 5,ctx: ctx.as_slice())!=5: return false
+	ctx[2]=0x7f8000007fc00000
+	if ks_calc_host_unit(unit: 6,ctx: ctx.as_slice())!=6: return false
+	ctx[2]=0x7fc000017fc00000
+	if ks_calc_host_unit(unit: 5,ctx: ctx.as_slice())!=3: return false
+	if ks_calc_host_unit(unit: 17,ctx: ctx.as_slice())!=13: return false
+	ctx[0]=2
+	ctx[2]=0x3f80000040000000
+	ctx[3]=0x4080000040400000
+	let hundred: u64=0x4059000000000000
+	if ks_calc_leaf_bits(unit: 0,bits: hundred,ctx: ctx.as_slice())!=hundred: return false
+	if ks_calc_leaf_bits(unit: 2,bits: hundred,ctx: ctx.as_slice())!=hundred: return false
+	if ks_calc_leaf_bits(unit: 13,bits: hundred,ctx: ctx.as_slice())!=0x4000000000000000: return false
+	if ks_calc_leaf_bits(unit: 17,bits: hundred,ctx: ctx.as_slice())!=0x3ff0000000000000: return false
+	return ks_calc_leaf_bits(unit: 18,bits: hundred,ctx: ctx.as_slice())==0x4000000000000000
+
+@export_abi
+fn test_ks_actions_arithmetic() -> bool:
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var tree: FixedArray[u64,6]=fixed_new()
+	var stack: FixedArray[u64,3]=fixed_new()
+	tree[0]=514
+	tree[2]=512
+	tree[3]=0x4000000000000000
+	tree[4]=512
+	tree[5]=0x3ff0000000000000
+	if ks_calc_nan_result(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=0x4008000000000000: return false
+	tree[0]=518
+	if ks_calc_nan_result(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=tree[5]: return false
+	tree[0]=776
+	if ks_calc_nan_result(tree: tree.as_slice(),ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=tree[3]: return false
+	tree[0]=5
+	if ks_calc_nan_result(tree: tree.as_slice().take(4),ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=0x3fe0000000000000: return false
+	tree[3]=0xfff0000000000041
+	return ks_calc_nan_result(tree: tree.as_slice().take(4),ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())==0xfff8000000000041
+
+@export_abi
+fn test_ks_actions_resolved() -> bool:
+	facets fuel
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var tree: FixedArray[u64,6]=fixed_new()
+	var fields: FixedArray[u32,36]=fixed_new()
+	var projection: FixedArray[u64,6]=fixed_new()
+	var stack: FixedArray[u64,3]=fixed_new()
+	var d=ks_dimension_new()
+	d.aBits=0x42c80000
+	d.tag=2
+	if ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=0x4059000000000000: return false
+	d.tag=4
+	if ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	ctx[0]=1
+	ctx[1]=0x3ff0000000000000
+	d.bBits=0x3f800000
+	if ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=0x4000000000000000: return false
+	d.tag=9
+	tree[0]=514
+	tree[2]=1025
+	tree[4]=9217
+	if ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	tree[4]=256
+	return ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())==3
+
+@export_abi
+fn test_ks_actions_growth() -> bool:
+	if ks_calc_growth(715827882)!=0: return false
+	if ks_calc_growth(715827883)!=0: return false
+	let maximum: u64=715827882
+	if ks_calc_growth(357913941)!=(maximum<<32): return false
+	if ks_calc_growth(357913942)!=(maximum<<32): return false
+	return ks_calc_growth(715827881)==(maximum<<32)

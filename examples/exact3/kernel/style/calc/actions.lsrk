@@ -225,12 +225,15 @@ fn ks_calc_publish(edit a: Slice[u64],hash,last: u64,wide: bool) -> u64:
 	let rows=a.len/6
 	if a[0]!=as_u64(rows-1):
 		if ks_calc_index(edit a:,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
-	if a[1]==a[0]:
-		let limit: u32=715827882
-		if rows>=limit: return 0
-		if rows>limit/2: return as_u64(limit)<<32
-		return as_u64(rows*2)<<32
+	if a[1]==a[0]: return ks_calc_growth(rows)
 	return as_u64(ks_calc_index(edit a:,op: 3,key: hash,id:,cursor: 0))
+
+// Size the next backing without requiring an allocation at the limit.
+fn ks_calc_growth(rows: u32) -> u64:
+	let limit: u32=715827882
+	if rows>=limit: return 0
+	if rows>limit/2: return as_u64(limit)<<32
+	return as_u64(rows*2)<<32
 
 // Retire exactly the notified registration, including an old allocation
 // shadowed by a new equal key. A stale ID cannot retire a reused slot.
