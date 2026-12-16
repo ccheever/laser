@@ -43,12 +43,11 @@ impl MountedRegion {
 
     feedback = directory / "list" / "feedback.rs"
     rewrite(feedback, "positions: region.positions,", "positions: region.member(7, 0) != 0,")
-    rewrite(state, "    position: RegionPosition,\n", "")
-    rewrite(mount, "                position: RegionPosition { parent, cut },\n", "")
+    # Keep the typed position in the required MountedRegion layout.
+    # Only the K registration supplies its value to placement and feedback.
+    rewrite(mount, "                position: RegionPosition { parent, cut },",
+            "                position: port.region_position().ok_or(CoreFault::InvalidPlan)?,")
     rewrite(state, "Some(self.state.as_ref()?.region.as_ref()?.position)", "self.port.region_position()")
-    rewrite(state, "self.position.parent", "self.position().parent", 3)
-    rewrite(path, "region.position.parent", "region.position().parent")
-    rewrite(feedback, "region.position.parent", "region.port.region_position().unwrap().parent", 2)
     replace(state, "        for (id, name, _) in self.mounted.names.iter() {", "\n    }",
             """        let mut words = [0; 10];
         words[0] = 1;

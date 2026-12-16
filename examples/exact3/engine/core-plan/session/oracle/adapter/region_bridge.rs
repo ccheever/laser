@@ -94,17 +94,12 @@ impl MountedRegion {
 }
 
 impl port::Port {
-    fn region_position(&self) -> Option<RegionPosition> {
+    pub(super) fn region_position(&self) -> Option<RegionPosition> {
         let mut msg = [0; 10];
         assert_eq!(self.call(217, &mut msg), 0);
         (msg[0] != 0).then(|| RegionPosition {
             parent: SlotId {slot: msg[1] as u32, generation: (msg[1] >> 32) as u32},
             cut: usize::try_from(msg[2]).unwrap(),
         })
-    }
-}
-impl MountedRegion {
-    fn position(&self) -> RegionPosition {
-        self.port.region_position().unwrap()
     }
 }

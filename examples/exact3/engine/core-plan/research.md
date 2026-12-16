@@ -2514,8 +2514,8 @@ iterator and a single result loan across all five paths.
 ## Region position
 
 The mounted loan table already carried a position handle. The
-session now owns its parent and cut, so the adapter needs no
-separate position field. Core name and text providers still own
+session owns its parent and cut and supplies a typed copy to
+the adapter at registration. Core name and text providers still own
 the strings. The session requests the two identifier iterators in
 order. Name lookup and placement use the same parent generation.
 The fixture extracts position and for_each_test_identifier from
@@ -2533,3 +2533,14 @@ measurement application. Both use a zero selection flag, so the
 original projection could not distinguish them for a first header.
 The replay now rejects a request to the wrong provider. It also
 checks the terminal phase after every refusal and exhaustion.
+
+## MountedRegion layout requirement
+
+The integration test the_window_payload_keeps_the_region_and_prepared_sizes
+requires an exact layout on 64-bit hosts. Removing RegionPosition
+shrunk the debug MountedRegion by 16 bytes. The field now holds a
+typed projection from K op 217 immediately after registration. The
+provider uses that immutable projection for placement, feedback and
+row updates. Name lookups read the authoritative K position directly.
+The restored field also avoids borrowing the mutable window program
+to read its parent. The unmodified layout test will check the result.

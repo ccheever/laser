@@ -2612,3 +2612,11 @@ K files and four adapters were unchanged.
 The initial independent sweep rejected 142/151 edits. After checking
 the terminal cursor and the request type for both providers, the
 second sweep rejected 151/151 edits, with zero timeouts.
+
+## MountedRegion size regression
+
+Through e9fe3e4b7d the overlay failed the unmodified layout test
+at state_work_tests.rs:509, "assertion left == right failed",
+left 328 and right 344. The adapter now keeps the typed position
+returned by K at registration for placement and feedback. The
+corrected bridge compiled with 15 warnings. Rerun pending.

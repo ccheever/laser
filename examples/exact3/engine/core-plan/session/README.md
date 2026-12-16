@@ -1693,3 +1693,7 @@ Request 3 invokes the action with the selected prefix of extras in
 cursor word one. Result 4 returns the changed root slots, 5 returns
 the error intact and 6 unwraps the argument trap for dispatch.
 Invalid replies return 8. Op 216 compares all five public methods.
+
+Placement and window feedback retain a typed RegionPosition supplied
+by op 217 at registration. This immutable loan preserves the pinned
+MountedRegion layout. A whole replacement leaves it unchanged.
