@@ -49,6 +49,9 @@ owner TeInkBank:
 	output: Arena[TePlacement]=arena_new(0)
 	spans: Arena[TePlacementSpan]=arena_new(0)
 
+	groups: Arena[TeGroupEntry]=arena_new(0)
+	boxes: Arena[TeBoxRange]=arena_new(0)
+
 	ranges: Arena[TeRunRange]=arena_new(0)
 	words: Arena[TeSafetyWord]=arena_new(0)
 
@@ -83,6 +86,31 @@ owner TeInkBank:
 					else: r=true
 			i+=1
 		return l and r
+
+	fn group(index, box_id, parent, align, start, end: u32) -> bool:
+		if index==0: return te_group_root(edit groups:)
+		if index!=groups.len or parent>=index or start>end: return false
+		var top: u32=0xffffffff
+		if parent>0: top=parent-1
+		if not te_box_enter(edit rows: boxes, top:, start:, payload: box_id): return false
+		var bx=boxes.at(index-1)
+		bx.end=end
+		boxes[index-1]=bx
+		return te_group_open(edit groups:, box_id: bx.payload, parent:, anchored: align==3 or align==6)
+
+	fn exit_group(index: u32) -> bool:
+		if index==0 or index>boxes.len: return false
+		let b=boxes.at(index-1)
+		return te_box_exit(edit rows: boxes, top: index-1, end: b.end)
+
+	fn shift(index: u32, bits: u64) -> bool:
+		if index>=groups.len: return false
+		return te_group_shift(edit groups:, index:, down: f64_from_bits(bits))
+
+	fn offset(box_id: u32) -> u64:
+		let index=te_group_for(groups:, box_id:)
+		if index==groups.len: return 0x7ff8000000000000
+		return f64_to_bits(groups.at(index).down)
 
 	fn begin(first, end, byte, kind: u32) -> bool:
 		if first>end or cores.len!=0 or kind>3: return false

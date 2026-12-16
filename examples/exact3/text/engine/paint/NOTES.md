@@ -53,3 +53,9 @@ For cached runs, expose a constructor for a requested IsolatedShape
 (target, selection and Edges) without calling CachedRun::line_source
 again. IsolatedShape::new is private to shaping.rs. A prepared run
 table loan would let the binary search start directly on shared rows.
+
+The shared group map now supplies box offsets. Please expose a slice
+of the prepared box payloads (fonts, edge values and style links) and
+a typed layout resolver for Calc and authored percentages. TeBoxRange
+only links the payload ID. Numeric TePaintExtent retains the fields the
+unchanged walker reads. TeExtent has only above_bits and below_bits.

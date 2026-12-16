@@ -140,6 +140,8 @@ fn te_check_groups_walk(row: Slice[u8]) -> bool:
 		if s.phase==0 and s.cell<2: tag_needed=1
 		if s.phase==1 and s.target!=TE_PAINT_NONE: tag_needed=2
 		if s.phase==2 and s.depth>0: tag_needed=3
+		if s.phase==0 and s.cell==2 and s.active!=0: tag_needed=4
+		if s.phase==3 and s.target<s.count: tag_needed=5
 		if q.tag!=tag_needed: return false
 		if q.tag==1 and q.index!=s.cell: return false
 		if q.tag==2 and (q.index!=s.target or q.opening!=s.depth+1): return false
@@ -158,8 +160,8 @@ fn te_check_groups_walk(row: Slice[u8]) -> bool:
 	if s.shifted!=row.read_u32_le(12): return false
 	let metrics=te_alignment_extent(groups: groups.as_slice())
 	if f64_to_bits(metrics.above)!=row.read_u64_le(184) or f64_to_bits(metrics.below)!=row.read_u64_le(192): return false
-	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 0))!=row.read_u64_le(200): return false
-	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 1))!=row.read_u64_le(208): return false
+	if f64_to_bits(groups[1].down)!=row.read_u64_le(200): return false
+	if f64_to_bits(groups[2].down)!=row.read_u64_le(208): return false
 	if f64_to_bits(te_alignment_offset(groups: groups.as_slice(), at: first))!=row.read_u64_le(216): return false
 	return f64_to_bits(te_alignment_offset(groups: groups.as_slice(), at: at))==row.read_u64_le(224)
 

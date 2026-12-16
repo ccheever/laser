@@ -71,4 +71,5 @@ pub(super) struct PaintJob {
     s=s.replace("        let empty_inline_line =", """        let count=self.ink.0.seal(0).unwrap();
         assert_eq!(count as usize,self.glyphs.len()+self.atomics.len()+self.placed_pieces.len()+self.text_ranges.len());
         let empty_inline_line =""")
+    s=s.replace("self.alignment.as_ref().map_or(*baseline", "self.alignment.as_mut().map_or(*baseline")
     path.write_text(s+'\n'+(folder/'bank.rs').read_text())

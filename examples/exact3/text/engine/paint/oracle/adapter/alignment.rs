@@ -9,6 +9,7 @@ enum Phase {
 
 pub(super) struct Alignment {
     state: engine_k::TePaintAlignment,
+    map: te_ink::host::Session,
     groups: Vec<engine_k::TePaintGroup>,
     opening: Vec<u32>,
     pub shifted: bool,
@@ -86,7 +87,11 @@ impl Alignment {
         let state =
             engine_k::te_alignment_open(&mut groups, &root, cells.start as u32, cells.end as u32)
                 .unwrap();
+        let mut map = te_ink::host::Session::new(1).unwrap();
+        map.create(0).unwrap();
+        assert!(map.group(0, 0, u32::MAX, 0, 0, 0, 0).unwrap());
         Self {
+            map,
             state,
             groups,
             opening: Vec::new(),
@@ -132,7 +137,20 @@ impl Alignment {
                 let i = q.index as usize;
                 let b = &p.itemization.boxes[i];
                 data = input(p, p.box_fonts()[i], b.style, b.align, b.cells.end);
+                assert!(self
+                    .map
+                    .group(
+                        0,
+                        s.count,
+                        q.index,
+                        s.active,
+                        data.metrics.align,
+                        b.cells.start as u32,
+                        b.cells.end as u32
+                    )
+                    .unwrap());
             }
+            4 => assert!(self.map.exit_group(0, q.index).unwrap()),
             _ => {}
         }
         let mut at = Attachment::default();
@@ -151,6 +169,12 @@ impl Alignment {
             )
             .unwrap();
             assert!(status < 3);
+            if q.tag == 5 {
+                assert!(self
+                    .map
+                    .shift(0, q.index, self.groups[q.index as usize].down.to_bits())
+                    .unwrap());
+            }
             if status == 2 {
                 slots[cell - start].attachment = at;
             }
@@ -172,8 +196,8 @@ impl Alignment {
     pub fn offset(&self, at: Attachment) -> f64 {
         engine_k::te_alignment_offset(&self.groups, at).unwrap()
     }
-    pub fn box_offset(&self, inline: usize) -> f64 {
-        let v = engine_k::te_alignment_box(&self.groups, inline as u32).unwrap();
+    pub fn box_offset(&mut self, inline: usize) -> f64 {
+        let v = f64::from_bits(self.map.offset(0, inline as u32).unwrap());
         assert!(!v.is_nan());
         v
     }

@@ -10,7 +10,6 @@ te_paint_range
 te_paint_visual
 te_paint_snap
 te_alignment_open
-te_alignment_box
 te_alignment_offset
 te_alignment_step
 te_piece_find
@@ -76,3 +75,7 @@ te_ink_select
 te_ink_pop
 te_cluster_probe
 te_ink_cached
+te_ink_group
+te_ink_exit_group
+te_ink_shift
+te_ink_offset

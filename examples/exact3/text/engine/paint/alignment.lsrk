@@ -36,8 +36,6 @@ pub record TePaintGroup:
 	box_id: u32
 	parent: u32
 	anchor: u32
-	zero: u32
-	one: u32
 	data: TePaintGroupInput
 	required: f64
 	side: u32
@@ -61,7 +59,7 @@ fn te_paint_attachment(group, side: u32, value: f64) -> TeAttachment:
 
 fn te_paint_group(box_id, parent, anchor: u32, data: TePaintGroupInput) -> TePaintGroup:
 	let at=te_paint_attachment(group: 0, side: 0, value: 0.0)
-	return TePaintGroup(box_id:, parent:, anchor:, zero: TE_PAINT_NONE, one: TE_PAINT_NONE, data:, required: 0.0, side: 0, attachment: at, down: 0.0)
+	return TePaintGroup(box_id:, parent:, anchor:, data:, required: 0.0, side: 0, attachment: at, down: 0.0)
 
 @export_abi
 pub fn te_alignment_open(edit groups: Slice[TePaintGroup], root: TePaintGroupInput, first, end: u32) -> TePaintAlignment:
@@ -69,42 +67,14 @@ pub fn te_alignment_open(edit groups: Slice[TePaintGroup], root: TePaintGroupInp
 	groups[0]=te_paint_group(box_id: TE_PAINT_NONE, parent: 0, anchor: 0, data: root)
 	return TePaintAlignment(cell: first, end:, phase: 0, target: TE_PAINT_NONE, depth: 0, active: 0, count: 1, shifted: 0)
 
-// As in shared/alignment_map, links consume successive bits. Row zero
-// is both the strut and the search root. No second active stack is needed.
-@export_abi
-pub fn te_alignment_box(groups: Slice[TePaintGroup], box_id: u32) -> f64:
-	facets no_gc, fuel
-	var i: u32=0
-	var key=box_id
-	while i<groups.len:
-		let row=groups[i]
-		if row.box_id==box_id: return row.down
-		i=row.zero
-		if (key&1)!=0: i=row.one
-		key=key>>1
-	return f64_from_bits(0x7ff8000000000000)
-
+// The native owner's TeGroupEntry arena maps external box IDs. These
+// dense measurement rows are addressed by the same insertion index.
 fn te_paint_link(edit groups: Slice[TePaintGroup], box_id, parent, slot: u32, data: TePaintGroupInput) -> bool:
-	facets no_gc, fuel
 	if box_id==TE_PAINT_NONE or slot>=groups.len or parent>=slot: return false
 	var anchor=groups[parent].anchor
 	if data.metrics.align==3 or data.metrics.align==6: anchor=slot
-	var key=box_id
-	var i: u32=0
-	while i<slot:
-		var row=groups[i]
-		if row.box_id==box_id: return false
-		var child=row.zero
-		if (key&1)!=0: child=row.one
-		if child==TE_PAINT_NONE:
-			if (key&1)==0: row.zero=slot
-			else: row.one=slot
-			groups[slot]=te_paint_group(box_id:, parent:, anchor:, data:)
-			groups[i]=row
-			return true
-		i=child
-		key=key>>1
-	return false
+	groups[slot]=te_paint_group(box_id:, parent:, anchor:, data:)
+	return true
 
 @export_abi
 pub fn te_alignment_offset(groups: Slice[TePaintGroup], at: TeAttachment) -> f64:
@@ -244,6 +214,12 @@ pub fn te_alignment_request(s: TePaintAlignment, groups: Slice[TePaintGroup], op
 		q.tag=3
 		q.index=opening[s.depth-1]
 		q.groups+=1
+	else if s.phase==0 and s.active!=0:
+		q.tag=4
+		q.index=s.active
+	else if s.phase==3 and s.target<s.count:
+		q.tag=5
+		q.index=s.target
 	return q
 
 // walk.rs consumes numeric fields directly. TeExtent stores wire bits.
