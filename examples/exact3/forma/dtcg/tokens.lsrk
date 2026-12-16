@@ -1,0 +1,164 @@
+// The walk keeps the key, inherited type and next sibling on each
+// active group. Keys and type strings are loans of the expanded tape.
+fn forma_dt_path(tree: Slice[u8],trail: Slice[u32],base,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var b: u32=4
+	while b<=base:
+		if b>4: p=forma_add(edit dst:,pos: p,s: b".")
+		let at=trail[b+1]
+		p=forma_add(edit dst:,pos: p,s: tree.tail(at+8).take(tree.read_u32_le(at+4)-at-8))
+		b+=4
+	return p
+
+fn forma_dt_type(s: Slice[u8],at,fallback: u32,legacy: bool) -> u32:
+	let own=forma_dt_get(s:,at:,key: b"$type")
+	if own!=0 and s.read_u32_le(own)==6: return own
+	if legacy:
+		let t=forma_dt_get(s:,at:,key: b"type")
+		if t!=0 and s.read_u32_le(t)==6: return t
+	return fallback
+
+fn forma_dt_whole(s: Slice[u8],root,node: u32,edit tmp: Slice[u8]) -> u32:
+	let r=forma_dt_get(s:,at: node,key: b"$ref")
+	if r==0 or s.read_u32_le(r)!=6 or forma_dt_get(s:,at: node,key: b"$value")!=0: return 0
+	let name=s.tail(r+8).take(s.read_u32_le(r+4)-r-8)
+	let dest=forma_dt_target(s:,root:,name:,edit tmp:)
+	if dest==FORMA_SHORT: return dest
+	if dest!=0 and s.read_u32_le(dest)==3:
+		let like=forma_dt_token_like(s:,root:,node: dest,edit tmp:)
+		if like==FORMA_SHORT: return like
+		if like==0: return 0
+	return r
+
+fn forma_dt_modified(s: Slice[u8],node: u32) -> bool:
+	let ext=forma_dt_get(s:,at: node,key: b"$extensions")
+	let studio=forma_dt_get(s:,at: ext,key: b"studio.tokens")
+	return forma_dt_get(s:,at: studio,key: b"modify")!=0
+
+fn forma_dt_store(edit dst: Slice[u8],pos,end: u32,row: FormaDef) -> u32:
+	let a=forma_write(edit dst:,pos:,v: end)
+	let b=forma_write(edit dst:,pos: a,v: row.file)
+	let c=forma_write(edit dst:,pos: b,v: row.path)
+	let d=forma_write(edit dst:,pos: c,v: row.ty)
+	let e=forma_write(edit dst:,pos: d,v: row.value)
+	if forma_write(edit dst:,pos: e,v: row.refused)==FORMA_SHORT: return FORMA_SHORT
+	return end
+
+// Each successful row carries its own JSON value. Whole references
+// keep only the $ref member, even when a legacy value is also present.
+fn forma_dt_definition(file,s: Slice[u8],trail: Slice[u32],base,pos,ty,value: u32,alias: bool,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<24: return FORMA_SHORT
+	let name=pos+24
+	let path=forma_string(edit dst:,pos: name,s: file)
+	let first=forma_write(edit dst:,pos: path,v: 0)
+	var p=forma_dt_path(tree: s,trail:,base:,pos: first,edit dst:)
+	if p==FORMA_SHORT: return p
+	if forma_write(edit dst:,pos: path,v: p-first)!=first: return FORMA_SHORT
+	var kind: u32=0
+	if ty!=0:
+		kind=p
+		p=forma_string(edit dst:,pos: p,s: s.tail(ty+8).take(s.read_u32_le(ty+4)-ty-8))
+	if p==FORMA_SHORT: return p
+	let data=p
+	if alias:
+		if dst.len-p<20: return FORMA_SHORT
+		p=forma_write(edit dst:,pos: p,v: 3)
+		p=forma_write(edit dst:,pos: p,v: 0)
+		p=forma_write(edit dst:,pos: p,v: 5)
+		p=forma_write(edit dst:,pos: p,v: data+20)
+		p=forma_add(edit dst:,pos: p,s: b"$ref")
+	p=forma_dt_dump(s:,at: value,pos: p,edit dst:)
+	if p==FORMA_SHORT: return p
+	var refused: u32=0
+	if alias:
+		if forma_write(edit dst:,pos: data+4,v: p)==FORMA_SHORT: return FORMA_SHORT
+	else if forma_dt_modified(s:,node: trail[base]):
+		refused=p
+		p=forma_string(edit dst:,pos: p,s: b"a value Tokens Studio modifies (`modify`), which no Forma value is yet")
+	let row=FormaDef(file: name,path:,ty: kind,value: data,refused:)
+	return forma_dt_store(edit dst:,pos:,end: p,row:)
+
+fn forma_dt_file_error(file,reason: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let a=forma_write(edit dst:,pos: 0,v: 1)
+	let b=forma_add(edit dst:,pos: a,s: file)
+	let c=forma_add(edit dst:,pos: b,s: b": ")
+	return forma_add(edit dst:,pos: c,s: reason)
+
+fn forma_dt_nesting(tree: Slice[u8],trail: Slice[u32],base: u32,edit err: Slice[u8]) -> u64:
+	let a=forma_add(edit dst: err,pos: 0,s: b"`")
+	let b=forma_dt_path(tree:,trail:,base:,pos: a,edit dst: err)
+	return forma_dt_why(forma_add(edit dst: err,pos: b,s: b"` nests deeper than 64"))
+
+// Rewind to the end of the current group before each descent. A
+// sibling never retains the scratch used by a completed child.
+fn forma_dt_walk(file: Slice[u8],edit tree: Slice[u8],root,space,pos: u32,edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit budget: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var trail: FixedArray[u32,264]=fixed_new()
+	var b: u32=0
+	var free=space
+	var p=pos
+	trail[0]=root
+	while true:
+		let at=trail[b]
+		if trail[b+3]!=0:
+			let key=trail[b+3]
+			let end=tree.read_u32_le(at+4)
+			if key<end:
+				let v=tree.read_u32_le(key+4)
+				trail[b+3]=tree.read_u32_le(v+4)
+				if v>key+8 and tree[key+8]==36:
+					if v-key!=13 or not tree.eq_at(key+8,b"$root"): continue
+				free=end
+				trail[b+4]=v
+				trail[b+5]=key
+				trail[b+6]=trail[b+2]
+				trail[b+7]=0
+				b+=4
+				continue
+		else if tree.read_u32_le(at)==3:
+			if b>256: return forma_dt_nesting(tree:,trail: trail.as_slice(),base: b,edit err:)
+			if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+			let r=forma_dt_whole(s: tree,root:,node: at,edit tmp:)
+			if r==FORMA_SHORT: return FORMA_DT_SHORT
+			let form=forma_dt_form(s: tree,at:)
+			if r==0 and form==0:
+				let group=forma_dt_extend(edit tree:,root:,node: at,pos: free,edit stack:,edit tmp:,edit budget:,edit err:)
+				if group==FORMA_DT_SHORT or (group>>32)==1: return group
+				let start=as_u32(group>>32)
+				trail[b]=start
+				trail[b+2]=forma_dt_type(s: tree,at: start,fallback: trail[b+2],legacy: true)
+				trail[b+3]=start+8
+				continue
+			let ty=forma_dt_type(s: tree,at:,fallback: trail[b+2],legacy: r==0 and form==2)
+			var value=r
+			if r==0:
+				if form==1: value=forma_dt_get(s: tree,at:,key: b"$value")
+				else: value=forma_dt_get(s: tree,at:,key: b"value")
+				if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: value,members: false))!=0: return forma_dt_over(budget:,edit err:)
+			// An error later in this file supersedes every earlier row.
+			// Keep checking even if a provisional definition did not fit.
+			if p!=FORMA_SHORT:
+				p=forma_dt_definition(file:,s: tree,trail: trail.as_slice(),base: b,pos: p,ty:,value:,alias: r!=0,edit dst:)
+		if b==0: return as_u64(p)
+		b-=4
+	return FORMA_DT_SHORT
+
+// Commit the work counter only after the complete result, including
+// the file-qualified error, fits. A retry starts with the same state.
+@export_abi
+pub fn forma_dtcg_tokens(file,s: Slice[u8],edit state: Slice[u64],edit tree: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or dst.len<4 or tree.len<s.len: return FORMA_SHORT
+	var budget: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4: budget[j]=state[j]
+	let space=forma_add(edit dst: tree,pos: 0,s:)
+	let pos=forma_write(edit dst:,pos: 0,v: 0)
+	let k=forma_dt_walk(file:,edit tree:,root: 4,space:,pos:,edit stack:,edit tmp:,edit err:,edit budget: budget.as_mut_slice(),edit dst:)
+	if k==FORMA_DT_SHORT: return FORMA_SHORT
+	var n=as_u32(k)
+	if (k>>32)==1:
+		n=forma_dt_file_error(file:,reason: err.take(n),edit dst:)
+		if n==FORMA_SHORT: return n
+	for j in 0..<4: state[j]=budget[j]
+	return n

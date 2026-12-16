@@ -59,3 +59,48 @@ pub fn test_forma_subtree_fit() -> bool:
 	if dst[0]!=0: return false
 	if forma_dt_dump(s: empty,at: 0,pos: 0,edit dst: dst.as_mut_slice())!=8: return false
 	return dst.as_slice().eq_at(0,empty)
+
+fn forma_dt_test_tokens(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,4096]=fixed_new()
+	var tape: FixedArray[u8,4096]=fixed_new()
+	var tree: FixedArray[u8,98304]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var err: FixedArray[u8,1024]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	if dst.len<8: return FORMA_SHORT
+	let p=forma_dtcg_tokens(file: x.tail(8),s: tape.as_slice().take(n),edit state: budget.as_mut_slice(),edit tree: tree.as_mut_slice(),edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: dst.take_mut(dst.len-8))
+	if p==FORMA_SHORT:
+		if forma_work_left(budget.as_slice())!=limit or forma_spent(budget.as_slice()): return FORMA_SHORT-2
+		return p
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+@export_abi
+pub fn test_forma_token_loans() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,128]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var tree: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u8,83]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	let raw=b"{\"$type\":\"legacy\",\"$ref\":\"#/missing\"}"
+	let n=forma_import_json(s: raw,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: data.as_mut_slice())
+	if n==FORMA_SHORT or data.as_slice().read_u32_le(0)!=0: return false
+	if forma_work_begin(edit state: state.as_mut_slice(),limit: 1)!=0: return false
+	for i in 0..<85:
+		var space: u32=7
+		var room=i
+		if i==83: space=6
+		if i==84: room=83
+		let p=forma_dtcg_tokens(file: b"",s: data.as_slice().take(n),edit state: state.as_mut_slice(),edit tree: tree.as_mut_slice(),edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(space),edit err: err.as_mut_slice(),edit dst: answer.as_mut_slice().take_mut(room))
+		if i<84:
+			if p!=FORMA_SHORT or state[1]!=1 or state[3]!=0: return false
+		else if p!=83 or state[1]!=0 or state[3]!=0: return false
+	return answer.as_slice().read_u32_le(4)==83

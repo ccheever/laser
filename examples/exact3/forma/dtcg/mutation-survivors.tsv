@@ -1,3 +1,4 @@
 file	line	was	became	reason
 dtcg/names.lsrk	14	i<s.len and (s[i]&192)==128	false	Every continuation byte fails the ASCII identifier test. Processing it separately repeats the same dash flag assignment with p unchanged. No byte can be appended before the next ASCII character.
 dtcg/merge.lsrk	134	>	>=	The only changed case starts at the end of the loan. No JSON subtree is empty. Even an empty object requires its eight-byte header, so the second capacity check returns short.
+dtcg/tokens.lsrk	51	<	<=	Exactly 24 bytes fit only the header. The first counted file needs at least four more bytes and cannot write even its length. The path then returns short without any store. Neither version writes a header or commits work.

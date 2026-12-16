@@ -12,5 +12,9 @@
   },
   "dtcg/pointers.lsrk": {
     "refused": 40
+  },
+  "dtcg/tokens.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
   }
 }

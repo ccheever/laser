@@ -38,6 +38,7 @@ fn document(raw: &str, keys: &[&str]) {
 
 pub(super) fn harvest() {
     groups();
+    token_inputs();
     for raw in ["", "$root", " $root ", "ROOT", "1", "--1-12", "__0", "É9", "9$",
                 " 00--s ", "x.2", "Vår blå--gray", "a_\t !7", "  #☃️😅 ", "-.-", "X-! y-Z",
                 "a\u{2007}b", "FAMILY", " -\u{a0} ", "U+6", "1A αβ - 9", "a💙-2"] {

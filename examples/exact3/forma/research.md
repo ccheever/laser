@@ -1130,3 +1130,20 @@ exactly the first member charge exposes that difference. The stock
 helper calls are private, exposed to the example in scratch. The
 public read, plan and Pen bodies remain in Rust, so the partial file
 stays at rung 1.
+
+### Token collection
+
+The walker emits ordered `FormaDef` records with original paths,
+inherited types, relocated JSON and Studio refusals. A late error
+can be shorter than the rows it replaces. Once the answer fills,
+continue the work and skip provisional writes. On any short return
+the four work cells retain their incoming values. A one-byte-short
+test found this case in the first run. A separate sweep tries all
+83 insufficient capacities for a whole alias and a short lookup key.
+
+The extended [reader check](dtcg/evidence.json) passed 454 cases in
+12 tests and refused 24 deliberate faults on all three arms. All
+12 tests passed in Wasm. Lean verified 95 functions with 644 approved
+and 442 residual checks on both targets. The independent sample
+rejected 197 of 200, including 39 of 40 in the new walker. The
+public importer still needs file selection and external resolution.

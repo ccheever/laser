@@ -14,3 +14,11 @@ extend	missing_group	b", which is not there"	b", which was not there"
 extend	chain_limit	if b>256:	if b>=256:
 extend	cycle_word	b"a cycle of "	b"a chain of "
 extend	extension_order	if step==0: r=forma_dt_get	if step!=0: r=forma_dt_get
+tokens	reference_shape	if like==0: return 0	if like==1: return 0
+tokens	group_legacy	fallback: trail[b+2],legacy: true	fallback: trail[b+2],legacy: false
+tokens	token_type	r==0 and form==2)	r==0 and form==1)
+tokens	studio_modifier	key: b"modify")	key: b"modify!")
+tokens	path_depth	if b>256:	if b>=256:
+tokens	dotted_name	if b>4: p=forma_add	if b>=4: p=forma_add
+tokens	partial_reply	if p!=FORMA_SHORT:	if p==FORMA_SHORT:
+tokens	value_cost	at: value,members: false	at: value,members: true

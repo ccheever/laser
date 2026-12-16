@@ -29,3 +29,23 @@ the original tape, including when the reference comes from a copy.
 On a short loan, discard the scratch and any partially written
 answer. Retry from the original work state. The caller owns all
 storage until it has consumed the result.
+
+## Definition stream
+
+`forma_dtcg_tokens` accepts one file name and a successful JSON tape.
+Supply four work cells, tree storage, a merge stack, scratch for pointer
+segments and messages, and an answer buffer. The work cells change
+only on a complete response. A short loan can be retried.
+
+Word zero is 1 for a file-qualified error followed by its UTF-8
+bytes. A success starts with 0. Each following row begins with the
+next byte offset, then the five `FormaDef` fields as offsets in row
+order. The file, path, type and refusal are counted strings. The
+value is a subtree with relocated links. Zero denotes an absent type
+or refusal. The final row ends at the returned length.
+
+A whole reference keeps its reference member. A legacy type on the
+same node applies only when reading a legacy token. A child keeps
+the group's inherited type even if the child supplies an unusable
+type. The path includes empty keys and the original spelling of
+`$root`.

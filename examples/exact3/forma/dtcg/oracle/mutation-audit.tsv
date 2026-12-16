@@ -159,3 +159,43 @@ dtcg/pointers.lsrk	151	1	op==2	false	refused	if op==2:
 dtcg/pointers.lsrk	151	1	==	!=	refused	if op==2:
 dtcg/pointers.lsrk	153	1	like==FORMA_SHORT	false	refused	if like==FORMA_SHORT: return like
 dtcg/pointers.lsrk	153	1	like==FORMA_SHORT	true	refused	if like==FORMA_SHORT: return like
+dtcg/tokens.lsrk	17	1	legacy	false	refused	if legacy:
+dtcg/tokens.lsrk	17	1	legacy	true	refused	if legacy:
+dtcg/tokens.lsrk	19	1	t!=0 and s.read_u32_le(t)==6	true	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	19	1	t!=0 and s.read_u32_le(t)==6	false	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	19	1	and	or	refused	if t!=0 and s.read_u32_le(t)==6: return t
+dtcg/tokens.lsrk	24	1	or	and	refused	"if r==0 or s.read_u32_le(r)!=6 or forma_dt_get(s:,at: node,key: b""$value"")!=0: return 0"
+dtcg/tokens.lsrk	28	1	dest!=0 and s.read_u32_le(dest)==3	true	refused	if dest!=0 and s.read_u32_le(dest)==3:
+dtcg/tokens.lsrk	31	1	like==0	true	refused	if like==0: return 0
+dtcg/tokens.lsrk	51	1	<	<=	SURVIVED	if pos>dst.len or dst.len-pos<24: return FORMA_SHORT
+dtcg/tokens.lsrk	56	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	57	1	forma_write(edit dst:,pos: path,v: p-first)!=first	true	refused	if forma_write(edit dst:,pos: path,v: p-first)!=first: return FORMA_SHORT
+dtcg/tokens.lsrk	57	1	!=	==	refused	if forma_write(edit dst:,pos: path,v: p-first)!=first: return FORMA_SHORT
+dtcg/tokens.lsrk	62	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	62	1	==	!=	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	62	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+dtcg/tokens.lsrk	65	1	dst.len-p<20	true	refused	if dst.len-p<20: return FORMA_SHORT
+dtcg/tokens.lsrk	74	1	alias	true	refused	if alias:
+dtcg/tokens.lsrk	74	1	alias	false	refused	if alias:
+dtcg/tokens.lsrk	75	1	forma_write(edit dst:,pos: data+4,v: p)==FORMA_SHORT	false	refused	if forma_write(edit dst:,pos: data+4,v: p)==FORMA_SHORT: return FORMA_SHORT
+dtcg/tokens.lsrk	76	1	forma_dt_modified(s:,node: trail[base])	false	refused	else if forma_dt_modified(s:,node: trail[base]):
+dtcg/tokens.lsrk	76	1	forma_dt_modified(s:,node: trail[base])	true	refused	else if forma_dt_modified(s:,node: trail[base]):
+dtcg/tokens.lsrk	110	1	and	or	refused	if v>key+8 and tree[key+8]==36:
+dtcg/tokens.lsrk	111	1	"v-key!=13 or not tree.eq_at(key+8,b""$root"")"	true	refused	"if v-key!=13 or not tree.eq_at(key+8,b""$root""): continue"
+dtcg/tokens.lsrk	120	1	b>256	true	refused	if b>256: return forma_dt_nesting(tree:,trail: trail.as_slice(),base: b,edit err:)
+dtcg/tokens.lsrk	123	1	r==FORMA_SHORT	false	refused	if r==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/tokens.lsrk	123	1	r==FORMA_SHORT	true	refused	if r==FORMA_SHORT: return FORMA_DT_SHORT
+dtcg/tokens.lsrk	125	1	r==0 and form==0	true	refused	if r==0 and form==0:
+dtcg/tokens.lsrk	125	1	r==0 and form==0	false	refused	if r==0 and form==0:
+dtcg/tokens.lsrk	127	1	group==FORMA_DT_SHORT or (group>>32)==1	true	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	127	1	==	!=	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	127	1	==	!=	refused	if group==FORMA_DT_SHORT or (group>>32)==1: return group
+dtcg/tokens.lsrk	133	1	and	or	refused	let ty=forma_dt_type(s: tree,at:,fallback: trail[b+2],legacy: r==0 and form==2)
+dtcg/tokens.lsrk	135	1	==	!=	refused	if r==0:
+dtcg/tokens.lsrk	135	1	r==0	true	refused	if r==0:
+dtcg/tokens.lsrk	136	1	form==1	false	refused	"if form==1: value=forma_dt_get(s: tree,at:,key: b""$value"")"
+dtcg/tokens.lsrk	142	1	!=	==	refused	p=forma_dt_definition(file:,s: tree,trail: trail.as_slice(),base: b,pos: p,ty:,value:,alias: r!=0,edit dst:)
+dtcg/tokens.lsrk	158	1	k==FORMA_DT_SHORT	true	refused	if k==FORMA_DT_SHORT: return FORMA_SHORT
+dtcg/tokens.lsrk	160	1	(k>>32)==1	false	refused	if (k>>32)==1:
+dtcg/tokens.lsrk	162	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+dtcg/tokens.lsrk	163	1	<	<=	refused	for j in 0..<4: state[j]=budget[j]
