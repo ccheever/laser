@@ -37,5 +37,15 @@
       "refused": 41,
       "survived": 1
     }
+  },
+  "sweep_input": {
+    "revision": "11c1dbb8b72abbeb915250722d6e219b765c8ce8",
+    "vendor_files": 527,
+    "sha256sum_manifest": "fba1b4dae759beb773ecafcc42d2643f792228d8e7d7257411d01b73e56da4cc"
+  },
+  "integration_input": {
+    "revision": "8f58d8e7ba14bc149fe33c1360ad9337cc7afbff",
+    "vendor_files": 538,
+    "sha256sum_manifest": "ed91f196a3a4b49bfe67c1a591321095b123f28f4afc50bfe08b7be4c60c5eee"
   }
 }

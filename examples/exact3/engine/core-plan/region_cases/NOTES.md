@@ -26,3 +26,10 @@ the seven scratch vectors total 36,864 bytes per execution. That
 exceeds the 32,768 byte one-cell allowance at 100 rows on its own.
 The first-revision live measurement has a separate increase of 5,632
 bytes for both one and 10,000 rows. It needs a retained-store audit.
+
+At aa4e82d684 the root ledger stops before checking all groups.
+The clocks row for live_time.rs references session/live_store.lsrk
+and session/live_owner.lsrk. oracle/ledger.py prefixes these paths
+with clocks/. Allow paths rooted at another assigned group when
+resolving a cross-group provider. The region_cases rows themselves
+pass with the unchanged script in an isolated inventory.

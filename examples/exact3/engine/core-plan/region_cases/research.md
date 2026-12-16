@@ -15,7 +15,7 @@ The final check derives each observation from the live Rust session.
 The trace uses the lead's published session join. The replay takes the
 reachable K declarations in that order. It releases the arena at function
 return. The comparison checks refusal, storage, last writes and retry.
-The first timing workload will apply the provider's retained-number rule
+The first timing workload applied the provider's retained-number rule
 to the same bit patterns in both languages. Record nine alternating pairs
 after one warmup. Compare every output word. Keep the raw durations and
 input plus destination bytes. This isolates the value rule from graph work.
@@ -91,7 +91,7 @@ interval through the evaluator's existing rebase mechanism. A single
 padding byte distinguishes absent routes from an unanswered request.
 This changes only the disposable join. See oracle/adapter/providers.py.
 
-## Mutation sample
+## Initial mutation sample
 
 The initial kmutate run accepted removal of the last-write comparison.
 Every expected pc was correct, so a checker with that branch removed
@@ -101,7 +101,7 @@ root value, pc, number bits, length and lowered operands. The unchanged
 nan trial first failed to locate its provider outside the copied oracle.
 The runner now accepts the provider root separately. With seed 1 and
 a maximum of four per test fragment, all 12 sampled mutations failed
-and none timed out. See oracle/mutations.tsv. This samples the checker.
+and none timed out. The audit below supersedes the division and lowering sample.
 The gate also changes the actual K implementations in scratch and tests
 the linked adapter with individual returns bypassed.
 
@@ -113,16 +113,16 @@ pre-boot plans so the type edits are visible.
 
 ## Standalone build
 
-With RUST_TREE unset, check.sh build verified and ran 15 tests on all
-three arms and wasm32. They comprise five division, two retained-number
-and eight lowering tests. Eight seeded provider edits failed. Both
+With RUST_TREE unset, check.sh build verified and ran 24 tests on all
+three arms and wasm32. They comprise twelve division, two retained-number
+and ten lowering tests. Eight seeded provider edits failed. Both
 native verification and wasm32 builds reported the same Lean totals.
 
 | Graph | Approved | Residual |
 |---|---:|---:|
-| Division | 293 | 403 |
+| Division | 300 | 403 |
 | Retained bits | 14 | 5 |
-| Lowering | 51 | 43 |
+| Lowering | 90 | 49 |
 | Native evaluator | 2491 | 1556 |
 | Native redirects | 2217 | 338 |
 | Native mounted regions | 71 | 25 |
@@ -167,7 +167,7 @@ byte one-cell allowance. A reusable provider workspace and value
 loans across the evaluator boundary need work by the provider owners.
 This does not explain the retained-memory delta after execution.
 
-## Final gate
+## Pre-audit gate
 
 The on-demand route loan and scoped logging reduced the linked unit
 failures from 20 to four. The row-key and delivered-list cases that
@@ -195,3 +195,126 @@ Their output included `spawnSync python3 ETIMEDOUT` and
 passed individually. A subsequent unchanged npm run check passed
 in 27.65 seconds with 22/22 cap tests, issue format and 2305 references
 in 337 LLP documents checked with no errors or unchecked references.
+
+## Audit
+
+The update 7 executable and K_PIN agreed on 3214567e. The Rust version
+matched the reference's rust-toolchain.toml. SILENT-FINDINGS lists
+seven false alarms for core-plan and zero real, unchecked or void
+cases. These three checker fragments have no f32 arithmetic.
+The base inventory file was absent. Comparing files directly showed
+that all 26 shared base K files in use match the latest published
+snapshot, 007. Each check now discovers the latest number and records
+the file digests.
+
+The first archive reproduced the pre-audit results with unchanged
+observation hashes. The earlier check rewrote its proof. The revised
+runner writes to Cargo scratch when a proof already exists. It checks
+the test files against physical newline counts and byte hashes. Only
+this group has coverage rows for these seven paths. The Cargo gate
+compares the named outcomes, including ignored tests, and the census
+bytes. It rejects incomplete runs and any difference in outcome.
+A failure shared with stock remains in the report.
+
+### Boundary cases
+
+The K replay now refuses malformed instructions, invalid roster ids,
+unsupported calls, overflowing send operands, backward jumps and
+misaligned jump targets. Short capacity tests distinguish a missing
+operand from insufficient workspace. A later decode error takes
+precedence over an earlier invalid jump. The largest fitted step array
+takes 256 pc and operand pairs. The native stress driver checks Rust's
+answer for 256 and 257 instructions and verifies the K workspace
+response separately. The K provider exposes a retry status for short
+scratch. Rust's public lower function has a growable result.
+
+The division replay adds invalid initial bits, the last u32 derive
+identifier and its successor, a store outside the arena and a store
+inside it without a declaration. Check refusal before publication and
+both roots' values and write positions. Negative vectors change just
+one expected field. These probes supplement the original turns.
+No guard was deleted. The evaluator's scratch facade caps doubling
+at the ABI bound. A request beyond the full representable allocation
+is outside this group's verified domain. This is not evidence of
+multi-gigabyte value streaming.
+
+### Faults
+
+The checker mutations use the same module joins and the committed
+vectors. The new runner builds a wasm32 module per fault and executes
+all generated K tests in Node. The first expanded sweep accepted a
+511-word steps array and skipped comparisons on the second root. It
+also accepted missing derive input and extra declared writes. The
+boundary vectors above made those changes observable. The generator's
+first draft named a local out, which failed with LSR0002. Renaming
+that binding to lowered fixed the syntax.
+
+The new sweeps refused 78 of 79 division mutations and 41 of 42
+lowering mutations. The two survivors add unused capacity. See
+mutation-survivors.tsv. The NaN suite and its vectors were unchanged.
+Its joined source was checked against the original compiler run and
+the original sample of four rejections was kept. No timeout occurred.
+See oracle/mutations.tsv for individual outcomes and mutation-evidence.json
+for the source, vector, vendor and compiler identities. No provider
+implementation is assigned to this test group.
+
+The audit benchmark used the same nine-pair workload. The median was
+994041 ns for Rust and 780792 ns for K before merging the new session.
+On the new join the medians were 2234167 and 2255500 ns. The
+ordering changed between runs. No speed claim follows.
+
+### Integration merge and runtime checks
+
+The earlier archive at 11c1dbb8 passed the 73 cases in both trees and
+the two observer streams matched. The bindings logged 2,197 distinct
+test and entry pairs across 72 tests. Only the ROLES constant check
+had no runtime call. The first 92 early returns all failed their
+chosen Rust test. The first trace probe allocated on an unrelated
+component test. It reported 5984 allocations for a dormant fill and
+5970 without it. Running that same binary without CP_CASE_TRACE
+passed this test. Four other allocation failures remained. Reading
+the environment variable copied the list of selected names. The
+corrected probe first compares the borrowed thread name with a
+static list from the case inventory. An intermediate build placed
+the filter outside ffi and failed with E0425. The filter now lives
+in the generated ffi and host modules in scratch.
+
+After the merge at aa4e82d684, the inventory under vendor and
+region_cases/vendor gained eleven files and three existing files
+changed. Reconstructing the full joined K from the merged checkout
+gave identical hashes for all three test programs. The source and
+vector digests matched as well. The original sweep counts retain
+their compiler and input identities. The new standalone build used
+the merged session source.
+
+The new run covers the generated bindings used by the assigned tests,
+excluding lifecycle functions and status conversion. A successful
+call emits its entry name once per test thread. The 92 recorded
+entry and test pairs must recur. Each newly observed entry also
+gets a control in a fresh process. Five controls inject a default
+result. The others return a binding error before K. A separate
+check removes just one receipt from a successful trace to test
+the case where the answer still matches. This latter check is
+synthetic. It cannot detect an adapter that calls K and discards
+the answer in favor of an equal Rust computation. No production
+function is credited for reaching a binding.
+
+The wire stress driver compared a million generated inputs to each
+of the three operations with every first byte represented. Checks
+include the reader position and operands, lowering count, pcs and
+operands, and linked text including public errors. Rust accepted
+197137 lowerings. The K refusal totals were 492057 malformed
+instructions, 47279 invalid roster ids, 1938 unsupported calls,
+93747 invalid sends, 56330 backward jumps and 111512 invalid
+targets. The last word of a 512-word buffer fits the 256th pair.
+The 257th instruction requests more workspace at pc 256.
+
+### Ledger
+
+The seven paths appear exactly once in 762 coverage ledgers under
+examples/exact3 at the merge. The unchanged parent ledger script
+accepted this group and the index in an isolated directory using
+the shared inventory and assignments. The all-group invocation
+stopped at clocks/coverage.csv. Its reference to session/live_store.lsrk
+resolves as clocks/session/live_store.lsrk. This group's rows use
+only local K paths. There is no change to another writer's ledger.

@@ -30,9 +30,11 @@ Use the environment in [PORTING.md](../../../PORTING.md). Point RUST_TREE
 at the pinned checkout. `./check.sh` harvests fresh vectors, tests the
 portable K, links each provider in a disposable Cargo tree, runs both
 original suites and compares observer streams. A failed suite keeps the
-exit nonzero. The command writes evidence.json and retains the build
-directory on failure. Give concurrent runs separate CARGO_TARGET_DIR
-values to keep Cargo artifacts separate through rustdoc.
+exit nonzero when its results differ from stock. Fresh reports go under
+`$CARGO_TARGET_DIR/region_cases` whenever a baseline is present. The
+lead's disposable copy has no baseline and receives a new evidence.json
+in the group directory. The check preserves failed build directories. Give concurrent
+runs separate CARGO_TARGET_DIR values to keep Cargo artifacts separate through rustdoc.
 
 - `./check.sh vectors` checks the committed portable inputs.
 - `./check.sh build` also builds the native providers without RUST_TREE.
@@ -48,17 +50,31 @@ checker also has negative tests with one damaged expected field.
 Laser runs native O3, native ASan and UBSan, and Pilot. Node runs
 the same tests in wasm32.
 
+The full check also links the original evaluator and the K evaluator
+into a Rust stress driver, oracle/wire.rs. Its fixed seed covers a
+million byte strings per entry for instruction decoding, lowering
+and linked text. Compare emitted names, pc, operand bits and public
+errors. A computed arithmetic NaN is compared by class. Retention
+has its own canonical encoding contract, so those vectors check
+the normalized u64 bits. All non-NaN numeric bits include the sign
+of zero.
+
 ## Native scope
 
 For the seven rows, oracle/cases.json indexes the original cases and
 their observations in oracle/observations.gz. The linked tests call
 the K evaluator, session stores, catalogue, mounted region table,
 geometry index and native reader selector. The run records returns
-from the evaluator, catalogue, selector and session. The ordinal test
+after successful calls in the generated bindings. The ordinal test
 uses the original constant ROLES, generated from the K catalogue.
+For each reached entry, the runner starts a separate test process with
+one binding forced to return early. It also removes that entry from
+a successful trace and requires the missing return to be detected.
+The original 92 witnesses in oracle/entries.json remain mandatory if
+the adapter changes. Additional entries get a witness from this run.
 The Rust tests keep their literal inputs and reference comparisons.
 The observer also captures compiled plans, source, actual outcomes
-and step and trap data. Each macOS test binary runs single-threaded.
+and step and trap data. Each test binary runs single-threaded.
 
 Rust still supplies contract compilation, inspection, much of admission,
 session orchestration, row matching, rendering, scene access, and host
@@ -69,19 +85,31 @@ fragment to the parent join.
 
 ## Scaffolding
 
-The three Rust harvest and observer files total 195 lines. The Python
-harness has 730 lines and its adapter builders have 248 lines. The
+The four Rust harness files total 347 lines. The Python harness has
+869 lines and its adapter builders have 297 lines. The
 three K test fragments total 63 lines. The copied evaluator oracle has
 2,028 Rust lines, including the full harvest file from which the adapter
 uses selected helpers. Generated bindings and the lead's shared
 providers are outside those counts. No scaffolding earns source lines.
 
-Reproduce the sampled checker mutations from this directory with
-CP_REGION_PLAN set to the absolute parent directory. For each stem
-division, nan and steps, run the following with STEM set in the shell.
+Reproduce a sweep from this directory with STEM set to division or
+steps. The copied oracle reads its own mutated fragment and vectors.
+The parent supplies the unchanged providers. See mutation-evidence.json
+and mutation-survivors.tsv for the results and limits of this evidence.
 
 ```sh
 export CP_REGION_PLAN="$(cd .. && pwd)"
-kmutate "oracle/$STEM.lsrk" --root oracle --max 4 --timeout 1200 --seed 1 \
+kmutate "oracle/$STEM.lsrk" --root oracle --max 1000 --timeout 300 --seed 1 \
   --out "$CARGO_TARGET_DIR/$STEM.tsv" --run "python3 -B mutation.py $STEM"
 ```
+
+The nan sample is unchanged. Its joined source matched the saved
+three-arm run byte for byte. The audit retained its four recorded
+mutations and their compiler pin. None of these checker sweeps claims
+production coverage for providers owned by the other groups.
+
+The sweep and integration inventories in mutation-evidence.json use
+a SHA-256 over sorted lines of the form `digest  path` with a final
+newline. Each path starts at the core-plan root and belongs to
+vendor or region_cases/vendor. The two inventories span an integration
+merge. All three joined test modules kept the same SHA-256.
