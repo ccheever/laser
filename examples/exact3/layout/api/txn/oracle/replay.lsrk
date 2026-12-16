@@ -33,23 +33,32 @@ fn la_txn_replay_turn(count: u32, commit: bool, polls: Slice[u32]) -> bool:
 			if status!=LA_TXN_DONE or t.end.replayed!=polls[at+3]: return false
 	return not t.active
 
+// Tree construction and validation borrow the directory in turn. The
+// style heap and crossed edges die before the validation stack is live.
+fn la_txn_fixed_tree(edit m: Slice[u64], n: u32) -> bool:
+	facets fuel
+	var h: FixedArray[u64, 256]=fixed_new()
+	var crossed: FixedArray[u64, 66]=fixed_new()
+	if not la_simple_tree_new(edit m:, edit h: h.as_mut_slice(), identity: 1): return false
+	let id=la_tree_share_style(edit m:, edit h: h.as_mut_slice(), style: la_box_style_default())
+	for i in 0..<n:
+		let root=la_simple_tree_insert_shared(edit m:, edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: crossed.as_mut_slice(), local: false)
+		if not root.present or root.node.index!=i: return false
+	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
+	return true
+
 // The local service has a one-step Fixed frame, one empty-to-root diff
 // and one consumed-root batch. The validation cursor owns all other work.
 fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full,short,visits,spent,children,charge: u32) -> bool:
 	facets fuel
-	var m: FixedArray[u64, 3800]=fixed_new()
-	var h: FixedArray[u64, 1024]=fixed_new()
-	var crossed: FixedArray[u64, 66]=fixed_new()
+	// Header plus 65 rows of 56 words each.
+	var m: FixedArray[u64, 3664]=fixed_new()
+	if not la_txn_fixed_tree(edit m: m.as_mut_slice(), n:): return false
 	var dirty: FixedArray[u64, 132]=fixed_new()
-	var log: FixedArray[u64, 1056]=fixed_new()
+	var log: FixedArray[u64, 1040]=fixed_new()
 	var heap: FixedArray[u64, 132]=fixed_new()
-	var marks: FixedArray[u64, 768]=fixed_new()
-	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
-	let id=la_tree_share_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), style: la_box_style_default())
-	for i in 0..<n:
-		let root=la_simple_tree_insert_shared(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: crossed.as_mut_slice(), local: false)
-		if not root.present or root.node.index!=i: return false
-	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
+	// At most 65 leaves and 64 branches of three words each.
+	var marks: FixedArray[u64, 387]=fixed_new()
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
 	var index: FixedArray[u64, 132]=fixed_new()
 	var v=la_txn_validation()
