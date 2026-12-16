@@ -1,0 +1,110 @@
+// Look up the dense name in the committed directory. The caller
+// transports a loan of the Publish at the returned ordinal.
+fn gc_looks_link_find(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], name: u32) -> u32:
+	if roots.len!=2: return 4294967295
+	return gc_projection_find(p: roots.at(0), edit cells:, name:)
+
+// Select the edit of the sorted string directory. Its values are
+// stable registration keys, including after a swap removal.
+fn gc_looks_link_change(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], name: u32, stated: bool, edit moved: Slice[u32]) -> u32:
+	if roots.len!=2 or moved.len!=1: return 5
+	let p=roots.at(1)
+	if not p.reserved or p.live>=work.len: return 5
+	var at=gc_projection_find(p:, edit cells: work, name:)
+	if at==4294967295: at=p.live
+	let step=gc_looks_directory_project(stated:, ready: true, live: as_u64(p.live), slot: as_u64(at), serial: p.serial, prior: 0)
+	if step.action==4: moved[0]=work.at(p.live-1).live.name
+	return step.action
+
+// The compact immutable table contains current values followed by
+// publication changes. Only the private candidate is rekeyed. Read
+// every source handle against the preceding table and appended values.
+fn gc_looks_link_bind(edit roots: Arena[GcProjection], edit work: Arena[GcProjectionCell], ordinal: u64, edit dst: Slice[u64]) -> u32:
+	if roots.len!=2 or dst.len!=3: return 0
+	let p=roots.at(1)
+	if p.pending!=0 or p.live>work.len or p.logged>work.len: return 0
+	if ordinal>=as_u64(p.live)+as_u64(p.logged): return 3
+	var i: u32=0
+	let change=ordinal>=as_u64(p.live)
+	if change: i=as_u32(ordinal-as_u64(p.live))
+	else: i=as_u32(ordinal)
+	var cell=work.at(i)
+	var item=cell.live
+	if change:
+		item=cell.log
+		cell.log.value=ordinal
+	else: cell.live.value=ordinal
+	work[i]=cell
+	dst[0]=item.value
+	dst[1]=item.born
+	dst[2]=as_u64(item.name)
+	if change and not cell.stated: return 2
+	return 1
+
+fn gc_looks_link_range(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], log: bool, since: u64, edit dst: Slice[u64]) -> bool:
+	if roots.len!=2 or dst.len!=2: return false
+	let p=roots.at(0)
+	if p.live>cells.len or p.logged>cells.len: return false
+	dst[0]=0
+	dst[1]=as_u64(p.live)
+	if not log: return true
+	var lo: u32=0
+	var hi=p.logged
+	for step in 0..<p.logged:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if cells.at(mid).serial<=since: lo=mid+1
+		else: hi=mid
+	dst[0]=as_u64(p.live)+as_u64(lo)
+	dst[1]=as_u64(p.live)+as_u64(p.logged)
+	return true
+
+// Native owners have disjoint arenas. Transfer the committed root
+// only, one fixed-size loan at a time, when Looks is cloned. Neither
+// pending slots nor abandoned cells cross the session boundary.
+fn gc_looks_link_snapshot(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], i: u32, edit dst: Slice[u64]) -> bool:
+	if roots.len!=2 or dst.len!=9: return false
+	let p=roots.at(0)
+	if i==4294967295:
+		dst[0]=p.look
+		dst[1]=p.serial
+		dst[2]=as_u64(p.names)
+		dst[3]=as_u64(p.live)
+		dst[4]=as_u64(p.logged)
+		dst[5]=gc_projection_extent(p:)
+		return true
+	if i>=cells.len: return false
+	let c=cells.at(i)
+	dst[0]=as_u64(c.at)
+	dst[1]=as_u64(c.live.name)
+	dst[2]=c.live.value
+	dst[3]=c.live.born
+	dst[4]=as_u64(c.log.name)
+	dst[5]=c.log.value
+	dst[6]=c.log.born
+	dst[7]=as_u64(c.stated)
+	dst[8]=c.serial
+	return true
+
+fn gc_looks_link_restore(edit roots: Arena[GcProjection], edit cells: Arena[GcProjectionCell], i: u32, src: Slice[u64]) -> bool:
+	if src.len!=9: return false
+	if i==4294967295:
+		if not gc_looks_link_attach(edit roots:, look: src[0]): return false
+		var p=roots.at(0)
+		p.serial=src[1]
+		p.names=as_u32(src[2])
+		p.live=as_u32(src[3])
+		p.logged=as_u32(src[4])
+		if gc_projection_extent(p:)!=src[5]: return false
+		if not gc_projection_reserve(edit p:, edit cells:): return false
+		roots[0]=p
+		return true
+	if i>=cells.len: return false
+	var c=cells.at(i)
+	c.at=as_u32(src[0])
+	c.live=GcProjectionValue(name: as_u32(src[1]), value: src[2], born: src[3])
+	c.log=GcProjectionValue(name: as_u32(src[4]), value: src[5], born: src[6])
+	c.stated=src[7]!=0
+	c.serial=src[8]
+	cells[i]=c
+	return true

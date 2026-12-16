@@ -26,6 +26,23 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
+At 9103dc16d5 the aggregate provider check reports
+`shared/lerp.lsrk differs from its provider`. Game Math added
+GM_RIGHT_TIE and signed-zero tie handling in gm_min and gm_max.
+Please refresh the Core copy. The independent build driver also
+reported `Stale sweep for resourcewire: ['shared/data_codec.lsrk']`.
+Please update that shared sweep with the current codec input.
+
+For src/publish.rs please supply a per-game immutable publication table
+with loans for the static name, Rc bytes, shape function and refusal.
+GcProjectionValue.value names the whole object. The current native
+bridge still has to retain the typed objects through the last log read,
+including for a proof clone. The table also needs dense IDs for every
+static name a game may first publish on a later frame. The adapter
+currently interns names on first use and retains the registration
+until the projection drops. A sealed name manifest would let the K
+owner reserve its final extent before opening any slot.
+
 The shared projection now drives the Rows lifecycle. For src/looks.rs
 we need to tie gc_projection_copy to the original game payload claims.
 GcProjectionValue.value is a u64 key. It cannot loan a Published stored

@@ -38,10 +38,21 @@ def build(work):
     out=work/'projection'
     out.mkdir(exist_ok=True)
     (out/'projection_ops.lsrk').write_text(projection_provider.source(core))
-    body=(group/'link.lsrk').read_text()
+    body=(group/'link.lsrk').read_text()+'\n'+(group/'projection.lsrk').read_text()
     (out/'session.lsrk').write_text(dependencies()+body+'\n'+owner(body))
     subprocess.run([os.environ['LASER'],'build','session.lsrk','--owner','GcLooksProjection',
         '--lean','--release','--emit-abi','abi','--static-lib',work/'libprojection.a'],cwd=out,check=True)
     return out/'abi/session.rs'
 
 if __name__=='__main__': build(Path(sys.argv[1]).resolve())
+
+def trace(game,work,rlib,deps,suffix,env):
+    binary=work/('trace-'+suffix)
+    subprocess.run(['rustc','--edition=2021',here/'projection.rs','--extern',
+        f'exact_game_core={rlib}',*deps,'-Lnative='+str(work),'-o',binary],
+        cwd=game,env=dict(env,CARGO_PKG_NAME='exact-game-core'),check=True)
+    raw=subprocess.check_output([binary],cwd=game,env=env)
+    lines=raw.splitlines()
+    assert len(lines)==128 and lines[:64]==lines[64:][::-1]
+    (work/('trace-'+suffix+'.txt')).write_bytes(raw)
+    return raw

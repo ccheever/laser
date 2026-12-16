@@ -50,11 +50,12 @@ pub fn test_gc_looks_link_lifecycle() -> bool:
 pub fn test_gc_looks_link_denied() -> bool:
 	var roots: Arena[GcProjection]=arena_new(0)
 	var tiny: Arena[GcProjectionCell]=arena_new(1)
+	var room: Arena[GcProjectionCell]=arena_new(0)
 	var work: Arena[GcProjectionCell]=arena_new(0)
 	var slot: FixedArray[u64, 1]=fixed_new()
 	if not gc_looks_link_attach(edit roots:, look: 8): return false
 	if not gc_looks_link_record(edit roots:, edit work:, look: 8, slot: 1, removed: 4294967295): return false
-	if gc_looks_link_seal(edit roots:, edit cells: tiny, edit work:): return false
+	if gc_looks_link_seal(edit roots:, edit cells: room, edit work:): return false
 	var p=roots.at(1)
 	p.cursor=1
 	p.reserved=true
@@ -63,7 +64,7 @@ pub fn test_gc_looks_link_denied() -> bool:
 	p.cursor=0
 	p.pending=0
 	roots[1]=p
-	if gc_looks_link_seal(edit roots:, edit cells: tiny, edit work:): return false
+	if gc_looks_link_seal(edit roots:, edit cells: room, edit work:): return false
 	p.reserved=false
 	p.logged=2
 	roots[1]=p

@@ -12,8 +12,6 @@ queries={
     'gc_looks_decode':reader,
     'gc_looks_mix':('suite','track_phase::interpolation_keeps_a_fraction_finer_than_phase_units'),
     'gc_looks_until':('suite','track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake'),
-    'gc_looks_enqueue':reader,
-    'gc_looks_dequeue':reader,
     'gc_looks_diagnostic':reader,
     'gc_looks_refusal_path':('exact_game_core','publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings'),
     'gc_looks_shape_equal':reader,
@@ -51,6 +49,54 @@ answers={
     'gc_looks_until':'return Ok(Default::default());',
 }
 
+# Fault the generated session binding itself. Check each arm against
+# the unmodified game's bytes, including independent clones.
+methods='apply attach begin bind change find next prepare range record reserve restore route seal snapshot'.split()
+
+def owner(work):
+    abi=(work/'projection/abi/session.rs').read_text()
+    assert sorted(re.findall(r'pub fn r#(\w+)\(',abi))==methods
+    for name in methods:
+        method=abi.index('pub fn r#'+name+'(')
+        start=abi.index('{',method)+1
+        end=abi.index('\n    }',start)
+        bad=dict(route='1',reserve='u64::MAX',next='3',bind='3',change='5',find='u32::MAX').get(name,'false')
+        skip=dict(reserve='0',prepare='true',apply='false',record='true',begin='false',seal='true',
+                  snapshot='true',restore='true',range='true').get(name,bad)
+        call=abi[start:end]
+        before=f'\n        if crate::gc::looks_skip("projection_{name}") {{ return Ok({skip}); }}'
+        after=f'\n        if crate::gc::looks_skip("projection_{name}_answer") {{ return Ok({bad}); }}'
+        pos=call.rindex('\n        ')
+        abi=abi[:start]+before+call[:pos]+after+call[pos:]+abi[end:]
+    path=work/'instrumented-session.rs'
+    path.write_text(abi)
+    return str(path)
+
+def check_owner(game,env,work):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    import link
+    build=['cargo','build','--offline','--locked','-p','exact-game-core','--message-format=json']
+    lines=subprocess.check_output(build,cwd=game,env=env,text=True)
+    files=[Path(p) for item in map(json.loads,lines.splitlines()) if item['reason']=='compiler-artifact' for p in item['filenames']]
+    deps=sorted({f'-Ldependency={p.parent}' for p in files})
+    rlib,=[p for p in files if p.name.startswith('libexact_game_core') and p.suffix=='.rlib']
+    expected=(work/'trace-original.txt').read_bytes()
+    assert link.trace(game,work,rlib,deps,'adapter',env)==expected
+    result={}
+    for method in methods:
+        for suffix in ('','_answer'):
+            name='projection_'+method+suffix
+            p=subprocess.run([work/'trace-adapter'],cwd=game,env=dict(env,LOOKS_SKIP=name),
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+            assert f'skipped binding {name}'.encode() in p.stderr,name
+            assert p.returncode==101 or p.returncode==0 and p.stdout!=expected,name
+            (work/(name+'.skip.log')).write_bytes(p.stderr)
+            result[name]=['trace-adapter','oracle/projection.rs']
+            print('refused bypass',name,flush=True)
+    return result
+
 def instrument(work,src):
     calls=set()
     for name in ('looks.rs','publish.rs','restarts.rs'):
@@ -74,7 +120,7 @@ def instrument(work,src):
     abi=abi[:pos]+'''if op==3 && super::looks_skip("observer_since_answer") { return Ok(0); }
     '''+abi[pos:]
     abi+='''
-fn looks_skip(name:&str)->bool {
+pub(crate) fn looks_skip(name:&str)->bool {
     static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
     if SKIP.get_or_init(||std::env::var("LOOKS_SKIP").unwrap_or_default())!=name {return false;}
     static REPORTED:std::sync::Once=std::sync::Once::new();
