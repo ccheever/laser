@@ -51,3 +51,9 @@ The final standalone budget scan passed seven categories, all 22 cap tests passe
 ## Dependent isolation
 
 With the same initialized scratch checkout and the single test filter, stock passed and linked failed with the AppKit precondition above. The Rust test itself assembles Scroll.swift, SectionHeaders.swift, Reveal.swift and ScrollInsets.swift, substitutes the recording scroll view superclass and invokes the Swift interpreter. All four files matched the pin byte for byte in both trees. Running the same assembled source with xcrun swift outside either Rust binary also produced “main/main.swift:2895: Precondition failed: only the resting offset is due”. This reproduces the failure independently of admission. The cause of the differing observations is unresolved. The full driver records the isolated pair and the independent input hash as supplementary checks.
+
+## Final integration comparison
+
+The linked library passed 423, failed the same Swift ceiling test as stock, ignored 43 and filtered the one PID 1 test. Both focused binaries passed 14 and 28 respectively. The final exact-macos run passed 127 and ignored 77. Its one failure was the same AppKit scroll assertion. The comparison ended with `AssertionError: ('stock_mac', 'passed', 128, 127)`. All eight runtime probes passed before the comparison. The normal trace saw all seven entry points. Each independent bypass preserved the answer and missed exactly the corresponding generated binding. These probes cover one witness per entry and do not turn a failed integration run into a pass.
+
+A third unchanged npm run check completed the budget scan, 22 cap tests and the issue check before reporting `LLP references and metadata: spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` Total time was 60.02 seconds.

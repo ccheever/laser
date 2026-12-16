@@ -43,4 +43,6 @@ A preliminary linked exact-macos run failed appkit_navigation_scroll_keeps_nativ
 
 The isolated navigation_insets test passed on stock and failed on the K-linked tool. An independent xcrun swift invocation of the same Swift input reproduced the same line 2895 failure without either binary. All four original input files were byte-identical across workspaces. The timing difference is unresolved.
 
-The repository's combined npm run check exceeded its 60-second budget twice. The first timeout was the reference check. The second run timed out during the cap tests and had no remaining time for issues and references. Each component passed separately.
+The repository's combined npm run check exceeded its 60-second budget three times. The first timeout was the reference check. The second run timed out during the cap tests and had no remaining time for issues and references. Each component passed separately.
+
+The third run passed budgets, cap tests and issues before the reference step timed out at 60.02 seconds. The final linked library reproduced the one stock Swift failure. The final dependent result was 127 passed, 1 failed and 77 ignored, compared with 128 passed and 77 ignored on stock. No test was edited.
