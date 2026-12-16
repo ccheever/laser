@@ -2,7 +2,7 @@
 from pathlib import Path
 from collections import Counter
 import csv, json, os, re
-import comparison, integrate, prepare, replay
+import comparison, integrate, prepare, replay, sweep
 from prepare import work
 
 def harvest(refresh=False):
@@ -14,13 +14,15 @@ def harvest(refresh=False):
     return observed
 
 def audit(run):
-    files=sorted(p.stem for p in Path('.').glob('*.lsrk'))
+    _,files=sweep.plan()
     run('./oracle/audit.sh',*files)
     return collect_mutations()
 
 def collect_mutations():
-    results={}
-    for p in sorted(Path('.').glob('*.lsrk')):
+    kept,files=sweep.plan()
+    results={k:v['results'] for k,v in kept.items()}
+    for stem in files:
+        p=Path(stem+'.lsrk')
         with (work.parent/'split-audit'/(p.stem+'.tsv')).open() as fp:
             rows=list(csv.DictReader(fp,delimiter='\t'))
         lines=p.read_text().splitlines()
@@ -48,6 +50,9 @@ def attach(ev,results,reference):
             ev['failures'].append('Rust reference '+key+' returned '+str(item['code']))
 
 def vectors(ev,data):
+    kept,fresh=sweep.plan()
+    ev['rung2']['retained_mutations']={k:v['compiler_pin'] for k,v in kept.items()}
+    ev['rung2']['fresh_mutations']=dict(files=fresh,compiler_pin=ev['compiler_pin'])
     ev['rung2']['vectors']=dict(Counter(row[0] for row in data['cases']))
     ev['rung2']['vectors']['runtime']=len(Path('oracle/runtime.tsv').read_text().splitlines())
     tests=re.findall(r'^test (regions::\w+::web_split_\w+) \.\.\. ok$',(work/'harvest-result.log').read_text(),re.M)
@@ -65,7 +70,7 @@ def combine():
     ev['rung2']['commands'].append('python3 -B oracle/ranges.py')
     ev['rung2']['range_mutations']=json.loads((work/'range-results.json').read_text())
     ev['rung2']['mutations']=collect_mutations()
-    ev['rung2']['commands'].append('./oracle/audit.sh '+' '.join(Path(p).stem for p in ev['rung2']['mutations']))
+    ev['rung2']['commands'].append('./oracle/audit.sh '+' '.join(sweep.plan()[1]))
     joined(ev,json.loads((work/'joined.json').read_text()))
     results=json.loads((work/'integration.json').read_text())
     for key,entry in list(results.items()):

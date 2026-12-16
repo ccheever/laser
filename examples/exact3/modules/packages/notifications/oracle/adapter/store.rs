@@ -146,3 +146,35 @@ impl<T> Fifo<T> {
         &self.values[..usize::try_from(self.header[1]).unwrap()]
     }
 }
+
+// nt_action already produced the exact string bytes. Keep them in a K
+// queue until door_stream commits a whole batch. Silent wakes separately
+// loan arbitrary JSON whose numbers must not be parsed a second time.
+#[derive(Default)]
+pub(crate) struct Actions {
+    header: [u64; 2],
+    rows: Table,
+}
+impl Actions {
+    pub fn push(&mut self, item: &[u8]) {
+        if crate::k::nt_batch(&mut self.header, 31).unwrap() != 0 {
+            assert!(self.rows.edit(4, &[], item));
+        }
+    }
+    pub fn drain(&mut self) -> Vec<serde_json::Value> {
+        let n = crate::k::nt_batch(&mut self.header, 34).unwrap();
+        if n == 0 {
+            return vec![];
+        }
+        let batch = self.rows.call(9, &[], &[]).unwrap();
+        let values = fields(&batch)
+            .map(|s| serde_json::Value::String(std::str::from_utf8(s).unwrap().into()))
+            .collect::<Vec<_>>();
+        assert_eq!(values.len(), usize::try_from(n).unwrap());
+        assert!(self.rows.edit(8, &[], &[]));
+        values
+    }
+    pub fn close(&mut self) {
+        crate::k::nt_batch(&mut self.header, 35).unwrap();
+    }
+}

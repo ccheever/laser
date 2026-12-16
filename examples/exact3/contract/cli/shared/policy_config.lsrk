@@ -1,0 +1,55 @@
+from "shared.lsrk" import CliWorkspacePolicy
+from "text.lsrk" import base_validate
+
+// The canonical path bytes remain borrowed through Directory::root.
+// Stage 1 asks for canonicalization, 2 metadata, 3 opening, 0 ready.
+// Stages 4, 5 and 6 are IO, wrong kind and encoding refusals.
+pub record CliPolicySetup:
+	policy: CliWorkspacePolicy
+	stage: u32
+	index: u32
+
+pub fn cli_policy_begin(raw: u32, file, total: u64) -> CliPolicySetup:
+	requires raw!=4294967295
+	let policy=CliWorkspacePolicy(root: raw,max_file_bytes: file,max_total_read_bytes: total)
+	return CliPolicySetup(policy: policy,stage: 1,index: 4294967295)
+
+pub fn cli_policy_canonical(edit setup: CliPolicySetup, path: u32, success: bool) -> bool:
+	if setup.stage!=1: return false
+	if not success or path==4294967295:
+		setup.stage=4
+		return false
+	setup.policy.root=path
+	setup.stage=2
+	return true
+
+pub fn cli_policy_directory(edit setup: CliPolicySetup, directory: bool, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if setup.stage!=2: return false
+	if not directory:
+		setup.stage=5
+		return false
+	if base_validate(path)!=as_u64(path.len):
+		setup.stage=6
+		return false
+	setup.stage=3
+	return true
+
+pub fn cli_policy_opened(edit setup: CliPolicySetup, edit rows: Arena[CliWorkspacePolicy], opened: bool) -> bool:
+	facets no_gc
+	if setup.stage!=3: return false
+	if not opened:
+		setup.stage=4
+		return false
+	let index=rows.len
+	if not rows.push(setup.policy): return false
+	setup.index=index
+	setup.stage=0
+	return true
+
+pub fn cli_policy_find(rows: Arena[CliWorkspacePolicy], policy: CliWorkspacePolicy) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.root==policy.root and row.max_file_bytes==policy.max_file_bytes and row.max_total_read_bytes==policy.max_total_read_bytes: return i
+	return 4294967295

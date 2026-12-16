@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/sign_bundle.lsrk	9	1	not unsigned	false	refused	3	if not unsigned:
+shared/sign_bundle.lsrk	9	1	not	(removed)	refused	3	if not unsigned:
+shared/sign_bundle.lsrk	9	1	not unsigned	true	refused	2	if not unsigned:
+shared/sign_bundle.lsrk	10	3	1	2	refused	3	choice=1
+shared/sign_bundle.lsrk	10	3	1	0	refused	3	choice=1
+shared/sign_bundle.lsrk	11	1	not	(removed)	refused	3	if not macos: choice=2
+shared/sign_bundle.lsrk	11	1	not macos	true	refused	4	if not macos: choice=2
+shared/sign_bundle.lsrk	11	1	not macos	false	refused	2	if not macos: choice=2
+shared/sign_bundle.lsrk	11	3	2	1	refused	2	if not macos: choice=2
+shared/sign_bundle.lsrk	11	3	2	3	refused	7	if not macos: choice=2
+shared/sign_bundle.lsrk	12	3	0	1	refused	3	return XcliSignBundle(choice:,state: 0)
+shared/sign_bundle.lsrk	15	1	<=	<	refused	3	requires s.choice<=2
+shared/sign_bundle.lsrk	16	1	s.choice!=1 or s.state!=0	false	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	1	!=	==	refused	4	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	1	false	true	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	1	or	and	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	1	s.choice!=1 or s.state!=0	true	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	1	!=	==	refused	2	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	3	1	0	refused	2	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	3	0	1	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	16	3	1	2	refused	3	if s.choice!=1 or s.state!=0: return false
+shared/sign_bundle.lsrk	17	3	1	2	refused	3	s.state=1
+shared/sign_bundle.lsrk	18	1	true	false	refused	3	return true
+shared/sign_bundle.lsrk	21	1	==	!=	refused	4	return reply==2 or reply==3
+shared/sign_bundle.lsrk	21	1	==	!=	refused	6	return reply==2 or reply==3
+shared/sign_bundle.lsrk	21	1	or	and	refused	2	return reply==2 or reply==3
+shared/sign_bundle.lsrk	21	3	3	2	refused	3	return reply==2 or reply==3
+shared/sign_bundle.lsrk	21	3	2	1	refused	3	return reply==2 or reply==3
+shared/sign_bundle.lsrk	21	3	3	4	refused	3	return reply==2 or reply==3
+shared/sign_bundle.lsrk	24	1	==	!=	refused	2	return reply==1
+shared/sign_bundle.lsrk	24	3	1	0	refused	3	return reply==1
+shared/sign_bundle.lsrk	30	1	==	!=	refused	2	requires s.state==1
+shared/sign_bundle.lsrk	31	1	xc_sign_reply(reply,xc_sign_ok)	true	refused	2	if xc_sign_reply(reply,xc_sign_ok): s.state=2
+shared/sign_bundle.lsrk	31	1	xc_sign_reply(reply,xc_sign_ok)	false	refused	4	if xc_sign_reply(reply,xc_sign_ok): s.state=2
+shared/sign_bundle.lsrk	31	3	2	3	refused	3	if xc_sign_reply(reply,xc_sign_ok): s.state=2
+shared/sign_bundle.lsrk	32	1	xc_sign_reply(reply,xc_sign_failure)	false	refused	2	else if xc_sign_reply(reply,xc_sign_failure): s.state=reply+1
+shared/sign_bundle.lsrk	32	1	xc_sign_reply(reply,xc_sign_failure)	true	refused	3	else if xc_sign_reply(reply,xc_sign_failure): s.state=reply+1
+shared/sign_bundle.lsrk	32	2	+	-	refused	3	else if xc_sign_reply(reply,xc_sign_failure): s.state=reply+1
+shared/sign_bundle.lsrk	33	1	false	true	refused	2	else: return false
+shared/sign_bundle.lsrk	34	1	true	false	refused	3	return true

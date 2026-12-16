@@ -79,9 +79,11 @@ def overlay(src):
     code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,info[1]).unwrap();')
     code=code.replace('self.events_ring.clear();','self.events_ring.fill(Vec::new());').replace('self.dropped_events = 0;','')
     code=code.replace('if limit == 0 {','if !pt::pt_limit(limit as u64).unwrap() {')
-    code=code.replace('if self.sim.is_paused() {','let mut pin=[0;2];\n        let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        if !pt::pt_drive(self.sim.is_paused(),inputs.len() as u64,self.sim.tick().0,&mut pin).unwrap() {')
-    code=code.replace('let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        let drive','let drive')
-    code=code.replace('tick: self.sim.tick(),\n                input_cursor: inputs.len() as u64,','tick: Tick(pin[0]),\n                input_cursor: pin[1],')
+    code=splice(code,'        if self.sim.is_paused() {','\n    }\n}',(here/'export.rs').read_text())
+    code=code.replace('RecordedDrive, RecordedInput, RecordedPin,','RecordedInput,')
+    shutil.copy(here/'wire.rs',src/'wire.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod wire;\n')
     session.write_text(code)
     f=src/'session/observe.rs'
     code=f.read_text().split('fn eval_threshold(')[0]+(here/'delta.rs').read_text()
@@ -156,7 +158,7 @@ def overlay(src):
             Ok((sim,AdoptOutcome::Continued))=>(Some(sim),0,None,false),
             Ok((sim,AdoptOutcome::Restored(_)))=>(Some(sim),1,None,different),
             Ok((sim,AdoptOutcome::Restarted(s)))=>(Some(sim),2,Some(s),different),
-            Err(e)=>(None,3,Some(e.reason),e.identity_changed)
+            Err(e)=>(None,3,Some(e.reason),e.saved_identity.is_some() && different)
         };
         let status=pt::pt_reload(tag,changed).unwrap();
         let outcome=[ReloadOutcome::Continued,ReloadOutcome::Restored,ReloadOutcome::Restarted][(status&3) as usize];
@@ -252,6 +254,9 @@ def overlay(src):
     stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))
     code=splice(stdio.read_text(),'fn input_difference(', '    let describe =', (here/'search.rs').read_text())
     code=splice(code,'        if let Some(diff) = first_divergence::<G>', '            report.matched = false;', '''        if let Some(diff)=search::<G>(&baseline,&candidate,self.identity)? {''')
+    code=code.replace('crate::clock::field(&mut events,&exact_game_data::encode(e));','''let mut bytes=Vec::new();
+            crate::wire::append(&mut bytes,false,crate::wire::event(e,None));
+            crate::clock::field(&mut events,&bytes);''')
     stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))
     code=session.read_text().replace('last_observed_facts: Option<(Tick, OrderedMap<String, FactValue>)>', 'last_observed_facts: Vec<u8>')
     code=code.replace('last_observed_facts: None','last_observed_facts: Vec::new()').replace('self.last_observed_facts = None;', 'self.last_observed_facts.clear();')

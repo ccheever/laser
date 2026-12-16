@@ -1,0 +1,6 @@
+from "types.lsrk" import ClLowerer
+from "types.lsrk" import ClThemeEntry
+
+// Install a declaration in the job's theme scope.
+fn install(edit job: ClLowerer, entry: ClThemeEntry, slot: u32) -> unit:
+  job.theme[slot]=entry

@@ -4,6 +4,18 @@ from pathlib import Path
 import shutil
 
 
+def routed_motion(work,rust):
+    src=work/'math-motion'
+    shutil.copytree(rust/'motion/src',src,dirs_exist_ok=True)
+    for name,old,new in [('runtime.rs','d_rad.sin_cos()','libm::sincos(d_rad)'),
+                         ('arena/step.rs','lock_angle_rad.tan()','libm::tan(lock_angle_rad)')]:
+        p=src/'gesture'/name
+        code=p.read_text()
+        assert code.count(old)==1
+        p.write_text(code.replace(old,new))
+    return src
+
+
 def numerics(run, cargo, work, rust, env):
     assets={}
     for line in cargo('build','--release','--message-format=json').splitlines():
@@ -26,14 +38,7 @@ def numerics(run, cargo, work, rust, env):
                         max_finite_ulp=int(max_ulp),nonfinite_differences=int(other))
     assert len(result)==10 and all(v['samples'] for v in result.values())
     print('Shared libm comparisons',result,flush=True)
-    src=work/'math-motion'
-    shutil.copytree(rust/'motion/src',src,dirs_exist_ok=True)
-    for name,old,new in [('runtime.rs','d_rad.sin_cos()','libm::sincos(d_rad)'),
-                         ('arena/step.rs','lock_angle_rad.tan()','libm::tan(lock_angle_rad)')]:
-        p=src/'gesture'/name
-        code=p.read_text()
-        assert code.count(old)==1
-        p.write_text(code.replace(old,new))
+    src=routed_motion(work,rust)
     motion=work/'libexact_motion.rlib'
     web=work/'libmath_web.rlib'
     port=work/'libk_web.rlib'
@@ -65,3 +70,29 @@ def numerics(run, cargo, work, rust, env):
     result['photo_rotation']=dict(samples=len(reference)-2,platform_differences=count,max_ulp=max_ulp)
     print('Rotation comparison',result['photo_rotation'],flush=True)
     return result
+
+
+def platform_trace(reference, stock):
+    """Report differences in numeric words from the same API input sequence."""
+    assert len(reference)==len(stock)
+    differing=words=largest=0
+    def rank(bits):
+        return ~bits & ((1<<64)-1) if bits>>63 else bits | (1<<63)
+    for i,(left,right) in enumerate(zip(reference,stock)):
+        def split(line):
+            meta,data=line.split('|')
+            n=int(meta.split()[0])
+            nums=[int(x,16) for x in data.split()]
+            return (meta,nums[:n]),nums[n:]
+        inp,a=split(left)
+        other,b=split(right)
+        assert inp==other and len(a)==len(b),i
+        changed=False
+        for x,y in zip(a,b):
+            if x==y or min(x & ((1<<63)-1),y & ((1<<63)-1))>0x7ff0000000000000:
+                continue
+            words+=1
+            changed=True
+            largest=max(largest,abs(rank(x)-rank(y)))
+        differing+=int(changed)
+    return dict(calls=len(reference),different_calls=differing,different_words=words,max_ulp=largest)

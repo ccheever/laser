@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/signatures/xtc_signatures.lsrk	28	1	<=	<	refused	1	requires row.count<=order.len and key.len==64
+shared/signatures/xtc_signatures.lsrk	32	1	==	!=	refused	1	if i==0xffffffff: return i
+shared/signatures/xtc_signatures.lsrk	35	1	keys.eq_at((id-1)*64,key)	true	refused	1	if keys.eq_at((id-1)*64,key): return id
+shared/signatures/xtc_signatures.lsrk	35	1	keys.eq_at((id-1)*64,key)	false	refused	1	if keys.eq_at((id-1)*64,key): return id
+shared/signatures/xtc_signatures.lsrk	43	1	or	and	refused	1	if keys.len%64!=0 or id>keys.len/64: return 0xffffffff
+shared/signatures/xtc_signatures.lsrk	52	1	row.count==order.len	true	refused	1	if row.count==order.len: return 0xffffffff

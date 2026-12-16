@@ -1,0 +1,288 @@
+// Web's publication file map held in K: the BTreeMap<String, Vec<u8>> of
+// output path to bytes that regions.rs, region_drafts.rs,
+// regions/data_split.rs, delivery.rs, drawing.rs, world_bundle.rs and the
+// publication pass hand between groups (SEAMS.tsv publication-files).
+//
+// The caller owns two arenas and lends them to every call:
+//   index  Arena[WebFile], one row per file, in ascending byte order of
+//          path (String order for UTF-8 keys); a path occurs once;
+//   bytes  Arena[u8], the path and content bytes. It only grows:
+//          replacing or editing a file's content appends the new bytes
+//          and repoints the row, so a row never moves bytes it shares.
+// A borrowed arena cannot cross the host boundary (Update 6), so the root
+// that owns the arenas crosses with a flat list (web_files_load and
+// web_files_store): per file, the path length as u32 little-endian, the
+// path, the content length as u32 little-endian, the content.
+
+const WEB_FILES_NONE: u32=4294967295
+
+// One file: its path and content spans in the byte arena.
+pub record WebFile:
+	path: u32
+	path_len: u32
+	body: u32
+	body_len: u32
+
+// The absent row.
+pub fn web_files_none() -> u32:
+	facets no_gc
+	return WEB_FILES_NONE
+
+// BTreeMap::len.
+pub fn web_files_count(index: Arena[WebFile]) -> u32:
+	facets no_gc
+	return index.len
+
+fn web_files_span(off, len, size: u32) -> bool:
+	facets no_gc
+	return off<=size and len<=size-off
+
+// Byte order of the stored span (off, len) against key: -1, 0 or 1. A span
+// outside the arena orders after every key, so it is never found.
+fn web_files_cmp(bytes: Arena[u8], off, len: u32, key: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if not web_files_span(off:, len:, size: bytes.len): return 1
+	var n=len
+	if key.len<n: n=key.len
+	for i in 0..<n:
+		let a=bytes[off+i]
+		let b=key[i]
+		if a<b: return -1
+		if a>b: return 1
+	if len<key.len: return -1
+	if len>key.len: return 1
+	return 0
+
+// Byte order of two stored spans: -1, 0 or 1; 2 when either is outside.
+fn web_files_order(bytes: Arena[u8], a, alen, b, blen: u32) -> i32:
+	facets no_gc, fuel
+	if not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len): return 2
+	var n=alen
+	if blen<n: n=blen
+	for i in 0..<n:
+		let x=bytes[a+i]
+		let y=bytes[b+i]
+		if x<y: return -1
+		if x>y: return 1
+	if alen<blen: return -1
+	if alen>blen: return 1
+	return 0
+
+// Every span lies in the byte arena and paths ascend strictly. Callers
+// that fill the arenas only through the functions below keep this.
+pub fn web_files_valid(index: Arena[WebFile], bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for r in 0..<index.len:
+		let f=index[r]
+		if not web_files_span(off: f.path, len: f.path_len, size: bytes.len): return false
+		if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+		if r>0:
+			let p=index[r-1]
+			if web_files_order(bytes:, a: p.path, alen: p.path_len, b: f.path, blen: f.path_len)!=-1: return false
+	return true
+
+// The first row whose path is not below path: its row when present,
+// otherwise where it would go.
+pub fn web_files_lower(index: Arena[WebFile], bytes: Arena[u8], path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=index.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let f=index[mid]
+		if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+// BTreeMap::get and contains_key: the row holding path, or WEB_FILES_NONE.
+pub fn web_files_find(index: Arena[WebFile], bytes: Arena[u8], path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let r=web_files_lower(index:, bytes:, path:)
+	if r>=index.len: return WEB_FILES_NONE
+	let f=index[r]
+	if web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0: return r
+	return WEB_FILES_NONE
+
+fn web_files_append(edit bytes: Arena[u8], data: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<data.len:
+		if not bytes.push(data[i]): return false
+	return true
+
+// BTreeMap::insert: path now maps to content, replacing any earlier
+// content in place. Returns the file's row, or WEB_FILES_NONE when storage
+// refuses; every row is then as before (the byte arena may have grown).
+pub fn web_files_insert(edit index: Arena[WebFile], edit bytes: Arena[u8], path, content: Slice[u8]) -> u32:
+	facets fuel
+	let r=web_files_lower(index:, bytes:, path:)
+	var found=false
+	if r<index.len:
+		let f=index[r]
+		found=web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0
+	if as_u64(bytes.len)+as_u64(path.len)+as_u64(content.len)>as_u64(WEB_FILES_NONE): return WEB_FILES_NONE
+	let at=bytes.len
+	if not found:
+		if not web_files_append(edit bytes:, data: path): return WEB_FILES_NONE
+	let body=bytes.len
+	if not web_files_append(edit bytes:, data: content): return WEB_FILES_NONE
+	if found:
+		let f=index[r]
+		index[r]=WebFile(path: f.path, path_len: f.path_len, body:, body_len: content.len)
+		return r
+	let row=WebFile(path: at, path_len: path.len, body:, body_len: content.len)
+	if not index.push(row): return WEB_FILES_NONE
+	var i=index.len-1
+	while i>r:
+		index[i]=index[i-1]
+		i-=1
+	index[r]=row
+	return r
+
+// BTreeMap::remove: true when path was present. Its bytes stay behind.
+pub fn web_files_remove(edit index: Arena[WebFile], bytes: Arena[u8], path: Slice[u8]) -> bool:
+	facets fuel
+	let r=web_files_find(index:, bytes:, path:)
+	if r==WEB_FILES_NONE: return false
+	for i in r+1..<index.len:
+		index[i-1]=index[i]
+	return index.pop()
+
+// An edit of files.get_mut(path): content[at..at+remove] becomes insert.
+// False, with the row unchanged, when the row or range is outside the
+// file or storage refuses.
+pub fn web_files_splice(edit index: Arena[WebFile], edit bytes: Arena[u8], r, at, remove: u32, insert: Slice[u8]) -> bool:
+	facets fuel
+	if r>=index.len: return false
+	let f=index[r]
+	if not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return false
+	if at>f.body_len or remove>f.body_len-at: return false
+	let kept=f.body_len-remove
+	if insert.len>WEB_FILES_NONE-kept or bytes.len>WEB_FILES_NONE-kept-insert.len: return false
+	let start=bytes.len
+	for i in 0..<at:
+		let b=bytes[f.body+i]
+		if not bytes.push(b): return false
+	if not web_files_append(edit bytes:, data: insert): return false
+	for i in at+remove..<f.body_len:
+		let b=bytes[f.body+i]
+		if not bytes.push(b): return false
+	index[r]=WebFile(path: f.path, path_len: f.path_len, body: start, body_len: kept+insert.len)
+	return true
+
+// The row's path length and content length, WEB_FILES_NONE for no row.
+pub fn web_files_path_len(index: Arena[WebFile], r: u32) -> u32:
+	facets no_gc
+	if r>=index.len: return WEB_FILES_NONE
+	return index[r].path_len
+
+pub fn web_files_content_len(index: Arena[WebFile], r: u32) -> u32:
+	facets no_gc
+	if r>=index.len: return WEB_FILES_NONE
+	return index[r].body_len
+
+fn web_files_at(bytes: Arena[u8], off, len, at: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not web_files_span(off:, len:, size: bytes.len): return false
+	if at>len or want.len>len-at: return false
+	for i in 0..<want.len:
+		if bytes[off+at+i]!=want[i]: return false
+	return true
+
+// The row's path ends with suffix (name.ends_with(".html")).
+pub fn web_files_path_ends_with(index: Arena[WebFile], bytes: Arena[u8], r: u32, suffix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if r>=index.len: return false
+	let f=index[r]
+	if suffix.len>f.path_len: return false
+	return web_files_at(bytes:, off: f.path, len: f.path_len, at: f.path_len-suffix.len, want: suffix)
+
+// The row's content equals want.
+pub fn web_files_content_is(index: Arena[WebFile], bytes: Arena[u8], r: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if r>=index.len: return false
+	let f=index[r]
+	return f.body_len==want.len and web_files_at(bytes:, off: f.body, len: f.body_len, at: 0, want:)
+
+// The byte offset of the last occurrence of needle in the row's content
+// (str::rfind), or WEB_FILES_NONE.
+pub fn web_files_content_rfind(index: Arena[WebFile], bytes: Arena[u8], r: u32, needle: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if r>=index.len: return WEB_FILES_NONE
+	let f=index[r]
+	if needle.len>f.body_len: return WEB_FILES_NONE
+	var at=f.body_len-needle.len+1
+	while at>0:
+		at-=1
+		if web_files_at(bytes:, off: f.body, len: f.body_len, at:, want: needle): return at
+	return WEB_FILES_NONE
+
+fn web_files_word(s: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	requires s.len>=4
+	if at>s.len-4: return WEB_FILES_NONE
+	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+
+// Inserts every file of a flat list, in list order, so a later file with
+// the same path wins (BTreeMap::extend and append). False when the list
+// is malformed or storage refuses; files before the failure stay.
+pub fn web_files_load(edit index: Arena[WebFile], edit bytes: Arena[u8], flat: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<flat.len:
+		if flat.len<4 or at>flat.len-4: return false
+		let n=web_files_word(s: flat, at:)
+		at+=4
+		if n>flat.len-at: return false
+		let path=flat.tail(at).take(n)
+		at+=n
+		if at>flat.len-4: return false
+		let m=web_files_word(s: flat, at:)
+		at+=4
+		if m>flat.len-at: return false
+		if web_files_insert(edit index:, edit bytes:, path:, content: flat.tail(at).take(m))==WEB_FILES_NONE: return false
+		at+=m
+	return true
+
+fn web_files_put_word(edit dst: Slice[u8], at, v: u32) -> bool:
+	facets no_gc
+	if dst.len<4 or at>dst.len-4: return false
+	dst[at]=as_u8(v&255)
+	dst[at+1]=as_u8((v>>8)&255)
+	dst[at+2]=as_u8((v>>16)&255)
+	dst[at+3]=as_u8(v>>24)
+	return true
+
+fn web_files_put_span(edit dst: Slice[u8], at: u32, bytes: Arena[u8], off, len: u32) -> bool:
+	facets no_gc, fuel
+	if not web_files_span(off:, len:, size: bytes.len): return false
+	if at>dst.len or len>dst.len-at: return false
+	for i in 0..<len:
+		dst[at+i]=bytes[off+i]
+	return true
+
+// Writes the map as a flat list in path order. Returns the byte count,
+// -1 when dst is too short, -2 when a row lies outside the byte arena.
+pub fn web_files_store(index: Arena[WebFile], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at: u32=0
+	for r in 0..<index.len:
+		let f=index[r]
+		if not web_files_span(off: f.path, len: f.path_len, size: bytes.len) or not web_files_span(off: f.body, len: f.body_len, size: bytes.len): return -2
+		if as_u64(at)+8+as_u64(f.path_len)+as_u64(f.body_len)>as_u64(dst.len): return -1
+		if not web_files_put_word(edit dst:, at:, v: f.path_len): return -1
+		at+=4
+		if not web_files_put_span(edit dst:, at:, bytes:, off: f.path, len: f.path_len): return -1
+		at+=f.path_len
+		if not web_files_put_word(edit dst:, at:, v: f.body_len): return -1
+		at+=4
+		if not web_files_put_span(edit dst:, at:, bytes:, off: f.body, len: f.body_len): return -1
+		at+=f.body_len
+	return as_i64(at)
+
+// The flat size web_files_store needs.
+pub fn web_files_stored_len(index: Arena[WebFile]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for r in 0..<index.len:
+		n+=8+as_u64(index[r].path_len)+as_u64(index[r].body_len)
+	return n

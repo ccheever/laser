@@ -51,6 +51,11 @@ fn main() {
         bytes[..16].copy_from_slice(&encoded);
         bytes[16..].copy_from_slice(&random.next().to_le_bytes());
         let n = if i % 2 == 0 { 16 } else { random.next() as usize % 25 };
+        let n_float = if i % 2 == 0 { 4 } else { (b % 9) as usize };
+        let single = &bytes[..n_float];
+        let expected = data::decode::<f32>(single).map(|v| u64::from(v.to_bits())).unwrap_or(u64::MAX);
+        let got = k::gc_history_signed_arg(single).unwrap();
+        assert_eq!(got, expected, "Signed {i} {single:?}");
         let raw = &bytes[..n];
         let expected = match data::decode::<Identity>(raw) {
             Ok(id) => (0, 16, id.logic, id.content),

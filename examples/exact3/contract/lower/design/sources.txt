@@ -12,3 +12,4 @@ origins.lsrk
 messages.lsrk
 mentions.lsrk
 conditions.lsrk
+visits.lsrk

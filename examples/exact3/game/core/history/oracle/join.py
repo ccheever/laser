@@ -1,6 +1,7 @@
 """Use the lead order. Select whole provider declarations called by History."""
 from pathlib import Path
 import re
+import runpy
 
 
 def parts(root, manifest='join'):
@@ -11,20 +12,32 @@ def read(paths):
     return ''.join(f.read_text().rstrip() + '\n' for f in paths)
 
 
-def production(core, group, extra=''):
+def production(core, group, extra='', graph=False):
     # Same transitive provider selection as queue/oracle/join.py. The lead
     # supplies the complete providers once in the crate-level build.
     body = read(parts(group)) + extra
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
                      + parts(core / 'events') + parts(core / 'queue'))
+    # Use the lead's projection for the aggregate module. The separate
+    # graph replay uses real imports from these same defining modules.
+    shared = runpy.run_path(str(core / 'oracle/shared.py'))
+    if not graph:
+        providers += shared['joined']()
+    else:
+        body = (group / 'oracle/imports.lsrk').read_text() + body
+    if extra:
+        providers += read([core / 'saves' / name for name in
+                           ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')])
     blocks = {}
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
     for m in re.finditer(pattern, providers, re.M):
         assert m[1] not in blocks, m[1]
         blocks[m[1]] = m[0]
     needed = set(re.findall(r'\w+', body)) | {'gc_sim_set_args', 'gc_queue_trace', 'gc_outbox_message',
-                                              'gc_outbox_new', 'gc_delivery_new'}
+                                              'gc_outbox_new', 'gc_delivery_new', 'gc_args_at',
+                                              'gc_buffer_new', 'gc_look_rule', 'gc_payload_read',
+                                              'gc_payload_pool', 'gc_payload_put', 'gc_payload_write'}
     while True:
         count = len(needed)
         for key in list(needed):
@@ -32,4 +45,7 @@ def production(core, group, extra=''):
                 needed.update(re.findall(r'\w+', blocks[key]))
         if len(needed) == count:
             break
-    return ''.join(block for name, block in blocks.items() if name in needed) + body
+    prelude = ''.join(block for name, block in blocks.items() if name in needed)
+    if graph:
+        return (group / 'oracle/imports.lsrk').read_text() + prelude + read(parts(group)) + extra
+    return prelude + body
