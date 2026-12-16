@@ -4,6 +4,8 @@
 #[path="owned/diagnostic.rs"] mod diagnostic;
 #[path="owned/pipeline.rs"] mod pipeline;
 #[path="owned/required.rs"] mod required;
+#[allow(unused_imports)]
+#[path="owned/libraries.rs"] mod libraries;
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -139,6 +141,8 @@ fn main() {
         Some("pipeline_vectors") => pipeline::run(50,true),
         Some("required") => required::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("required_vectors") => required::run(36,true),
+        Some("libraries") => libraries::run(std::env::args().nth(2).unwrap().parse().unwrap()),
+        Some("libraries_vectors") => libraries::vectors(),
         Some("dxc") => dxc::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("dxc_vectors") => dxc::run(24,true),
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},

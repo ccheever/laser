@@ -35,6 +35,7 @@ seeds=[
     ('b"spirv-val rejected the shader: "','b"spirv-val rejected shader: "'),
     ('if mappings!=0: selected+=256','if mappings==0: selected+=256'),
     ('if library and reflected: return 0','if library or reflected: return 0'),
+    ('return n<=4294967295-used','return n<4294967295-used'),
     ('if group>=254: return 256','if group>254: return 256'),
     ('if stage==4:\n\t\tif dims[0]', 'if stage==3:\n\t\tif dims[0]'),
 ]

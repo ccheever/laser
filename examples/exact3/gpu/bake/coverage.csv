@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/bake/examples/bake_vulkan_reading.rs,61,example,untouched,0,,Requires Naga Vulkan path and pinned spirv-val
-gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk route.lsrk output.lsrk,K controls the tool protocol and diagnostics. Rust retains the library and ABI carriers
+gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk route.lsrk output.lsrk owned/libraries.lsrk,K owns pending payloads and publication and tool protocol. Rust retains OS state and converts the result. Single-library length limited to u32
 gpu/bake/src/compiler_tests.rs,109,test,replayed,1,compiler.lsrk,Four live macOS compiler tests including child
 gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk,Immediate writer output with nonzero ids
 gpu/bake/src/coordinate_one_tests.rs,49,test,replayed,2,coordinate_one.lsrk,Both exact word streams

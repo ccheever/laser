@@ -28,6 +28,7 @@ assert "PROVED" in (s / "verify.log").read_text().splitlines()[0]
 out["rung1"] = dict(
     verify="laser verify bake.lsrk --target=native64 --lean",
     command="laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
+    owner="laser build owned/libraries.lsrk --owner Library --release --lean --emit-abi store --static-lib store/liblibraries.a",
     approved=approved, residual=residual,
     wasm="laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate")
 vectors = Path("oracle/vectors").read_text().splitlines()

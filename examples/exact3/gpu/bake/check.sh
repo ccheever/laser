@@ -13,6 +13,8 @@ for file in vendor/base/*/*.lsrk; do
     echo "$file matches snapshot ${latest##*/}"
 done
 for file in vendor/{device,manifest}/*.lsrk; do cmp "$file" "../${file#vendor/}"; done
+mkdir -p "$S/store"
+"$LASER" build owned/libraries.lsrk --owner Library --release --lean --emit-abi "$S/store" --static-lib "$S/store/liblibraries.a"
 python3 oracle/join.py >"$S/bake.lsrk"
 "$LASER" build "$S/bake.lsrk" --target=native64 --release --lean --emit-abi "$S/abi" --static-lib "$S/libbake.a" >"$S/build.log"
 head -3 "$S/build.log"

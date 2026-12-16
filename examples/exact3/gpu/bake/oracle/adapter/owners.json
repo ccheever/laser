@@ -9,11 +9,14 @@
     "calls": {
       "gb_command": 1,
       "gb_compile": 1,
+      "gb_load": 1,
       "gb_metal_abi": 1,
+      "gb_save": 2,
+      "gb_size": 1,
       "gb_temp": 1,
       "gb_version": 1
     },
-    "sha256": "1db66b2f23e6cce37017a8a7ee3f1e47b8d145d4929508d535dd1fb8d2702a3b"
+    "sha256": "7178b14f9b3a660c5f8d078b8b3392ace881c67c48e753cc60060178c8ad013e"
   },
   "compiler.xcrun": {
     "calls": {

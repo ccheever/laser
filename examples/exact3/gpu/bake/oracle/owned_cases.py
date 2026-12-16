@@ -14,7 +14,9 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='required':
+        if kind=='payload':
+            expr=f'gb_payload_test(expected: {raw(a[0])})'
+        elif kind=='required':
             expr=f'gb_required_test(data: {pack(a[0])}, names: {raw(a[1])}, stage: {a[2]}, name: {raw(a[3])}, want: {a[4]}, expected: {raw(a[5])})'
         elif kind=='slottext':
             expr=f'gb_slot_test(code: {a[0]}, limit: {a[1]}, expected: {raw(a[2])})'

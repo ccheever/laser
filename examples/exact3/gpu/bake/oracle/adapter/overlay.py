@@ -20,10 +20,17 @@ patch('lib.rs','#![forbid(unsafe_code)]','mod reflect;', '''#![deny(unsafe_code)
 mod bindings {
     include!(concat!(env!("S"), "/abi/bake.rs"));
 }
-use bindings::ffi;''')
+use bindings::ffi;
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod storage {
+    include!(concat!(env!("S"), "/store/libraries.rs"));
+}''')
 (root/'bake/build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}",std::env::var("S").unwrap());
     println!("cargo:rustc-link-lib=static=bake");
+    println!("cargo:rustc-link-search=native={}/store",std::env::var("S").unwrap());
+    println!("cargo:rustc-link-lib=static=libraries");
+    println!("cargo:rerun-if-changed={}/store/liblibraries.a",std::env::var("S").unwrap());
     println!("cargo:rerun-if-changed={}/libbake.a",std::env::var("S").unwrap());
 }''')
 patch('rewrite.rs','fn write_manifest(', '#[cfg(test)]',(here/'publish.rs').read_text())

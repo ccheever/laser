@@ -338,3 +338,25 @@ diagnostics using the original formatting expression. The 629 cases
 include 36 additional vectors and one misuse test. Lean approved 686
 of 1,057 production sites. One of the forty mutations exchanged the two
 private flags whose conjunction is the sole result. The other 39 failed.
+
+## Library storage
+
+The host builds a native Library owner and creates a session per compile.
+Each file read supplies 1 MiB blocks. All owners in that session share
+the completion cursor. The host cannot retrieve a library until all the
+expected slots complete. It projects the result into the public Rust
+vectors and releases each owner. Session teardown frees the remaining
+payloads on failure. A separate owner test exercises early reads, empty
+results, wrong indices and capacity refusal.
+
+The first byte arena left a real allocation-refusal mutation untested.
+Inspection of the generated storage code also showed an INT32_MAX
+element bound. The current arena packs four bytes per u32, and has an
+injectable word limit for the refusal test. All 40 mutations of the
+revised implementation failed. Native owner methods limit individual
+loans to INT32_MAX. A library exceeding u32::MAX bytes still cannot
+be represented. None of the boundary tests allocates a 4 GiB payload.
+The generated checks compare arbitrary bytes across publication with
+Rust's input bytes, lossy compiler output and first-line boundaries.
+The recording tool supplies the library vector through compile_in. The
+631 tests passed on all arms. Lean approved 695 of 1,074 production sites.

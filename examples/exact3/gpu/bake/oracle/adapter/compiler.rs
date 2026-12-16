@@ -8,9 +8,9 @@ pub(crate) fn compile_in(
     let mut job = [0; 4];
     let mut dir = PathBuf::new();
     let count = u32::try_from(sources.len()).unwrap();
-    let mut packet = vec![0; 256 + sources.len() * 24];
+    let mut packet = vec![0; (256 + sources.len() * 24).min(u32::MAX as usize)];
     let mut compiler_version = String::new();
-    let mut libraries = Vec::new();
+    let mut pending = crate::storage::host::Session::new(count.max(1)).unwrap();
     let mut error = String::new();
     let mut status = 0;
     loop {
@@ -50,14 +50,32 @@ pub(crate) fn compile_in(
                 })
             }
             3 => fs::write(dir.join(request()), &sources[i as usize]).map_err(|e| e.to_string()),
-            6 => fs::read(dir.join(request()))
-                .map(|b| libraries.push(b))
-                .map_err(|e| e.to_string()),
+            6 => fs::read(dir.join(request())).map_err(|e| e.to_string()).and_then(|bytes| {
+                pending.create(i).unwrap();
+                for block in bytes.chunks(1 << 20) {
+                    if !pending.gb_save(i, i, block, false, u32::MAX).unwrap() {
+                        return Err("library exceeds K storage".into());
+                    }
+                }
+                assert!(pending.gb_save(i, i, &[], true, u32::MAX).unwrap());
+                Ok(())
+            }),
             7 => {
                 let _ = fs::remove_dir_all(&dir);
                 Ok(())
             }
             8 => {
+                let mut libraries = Vec::with_capacity(count as usize);
+                for id in 0..count {
+                    let len = pending.gb_size(id, count).unwrap();
+                    assert_ne!(len, u64::MAX);
+                    let mut data = vec![0; len as usize];
+                    for (j, block) in data.chunks_mut(1 << 20).enumerate() {
+                        assert!(pending.gb_load(id, count, (j << 20) as u32, block).unwrap());
+                    }
+                    libraries.push(data);
+                    pending.destroy(id).unwrap();
+                }
                 return Ok((
                     MetalAbi {
                         manifest_version: MANIFEST_VERSION,
