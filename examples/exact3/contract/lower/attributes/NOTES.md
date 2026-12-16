@@ -32,21 +32,12 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-With 9103dc16d5 merged, the parent assembles 636 files. Include
-shared/route_lower.lsrk and the route_sources selection in oracle/shared.py.
-The standalone route_ops sibling needs only the scalar schedule and ledger
-operations. The caller validates PlanCode before handing it to cl_guard_code.
-
-The 636-file combined.lsrk fails verification with eight LSR0102
-errors in collections. Please include plan_builder_empty and
-plan_builder_new from vendor/plan/shared/builder.lsrk and
-plan_bindings_of from tables.lsrk for collections/session.lsrk
-lines 87, 89 and 92. For collections/metrics.lsrk lines 17, 40
-and 80–83 include ks_scale_lookup, ks_style_value_new,
-ks_style_value_set and ks_style_validate with their dependencies
-from vendor/kernel/style/linked.lsrk. The flat builder selector
-and collections are outside the attributes group. See research.md
-for the control run and cutpoint diagnostics.
+Include shared/route_lower.lsrk and the route_sources and syntax_guards
+selections. Use groups.production_source after groups.assemble to
+link the kernel API. The old 636-file raw join predates those steps.
+For standalone staging the write-only syntax adapter uses the same
+schema as syntax/normalize, from lower/vendor/contract/syntax.
+The caller validates PlanCode before handing it to cl_guard_code.
 
 For routes the checked path and guard operations are now in use. Keep the
 original expression array, Shapes, Scope, string pool, assembler and locals
@@ -100,7 +91,8 @@ owner's arm ID, region site and assembler. cl_walk_step op 68 installs
 Ref::Local. It cannot replace a Ref::Derive load. cl_locals_push
 assigns VM slots, whereas these bindings must leave locals unchanged.
 Please lend the active ClCheckedJob and ClCheckedRegion plus
-a derive-aware scope operation, and return a branch ClViewRow root
+the derive indices assigned by the active job. ct_component_child
+can install them as kind 1. Return a branch ClViewRow root
 associated with that exact job and arm. Neither a Rust Scope clone
 nor a site index alone supplies those IDs. Then cl_checked_enter,
 cl_checked_active and cl_checked_leave can bracket the child call. Supply

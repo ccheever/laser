@@ -1376,6 +1376,10 @@ fn cl_attributes_names_case(r,c,s,k,e,t,ids,a,b,both,missing: Slice[u8]) -> bool
   for i in 0..<c.len/8: cells[i]=c.read_u64_le(i*8)
   for i in 0..<s.len/4: ranges[i]=s.read_u32_le(i*4)
   for i in 0..<e.len/4: edges[i]=e.read_u32_le(i*4)
+  return cl_attributes_names_replay(rows:rows.as_slice().take(r.len/4),cells:cells.as_slice().take(c.len/8),ranges:ranges.as_slice().take(s.len/4),edges:edges.as_slice().take(e.len/4),k:,t:,ids:,a:,b:,both:,missing:)
+
+fn cl_attributes_names_replay(rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],k,t,ids,a,b,both,missing: Slice[u8]) -> bool:
+  facets fuel
   var work: FixedArray[u64,4096]=fixed_new()
   var dst: FixedArray[u8,64]=fixed_new()
   for i in 0..<7:
@@ -1386,7 +1390,7 @@ fn cl_attributes_names_case(r,c,s,k,e,t,ids,a,b,both,missing: Slice[u8]) -> bool
     var cap=work.len
     if i==6: cap=1
     dst[0]=77
-    let n=cl_routes_guard_names(generation:g,cond:id,rows:rows.as_slice().take(r.len/4),cells:cells.as_slice().take(c.len/8),ranges:ranges.as_slice().take(s.len/4),kinds:k,edges:edges.as_slice().take(e.len/4),text:t,edit work:work.as_mut_slice().take_mut(cap),edit dst:dst.as_mut_slice())
+    let n=cl_routes_guard_names(generation:g,cond:id,rows:rows,cells:cells,ranges:ranges,kinds:k,edges:edges,text:t,edit work:work.as_mut_slice().take_mut(cap),edit dst:dst.as_mut_slice())
     if i>=4:
       if dst[0]!=77: return false
       if i<6 and n!=CL_NONE: return false
@@ -1504,3 +1508,55 @@ fn cl_attributes_attr_event(tag,event,control,msg: Slice[u8]) -> bool:
     let empty=nodes.as_slice().take(0)
     r=cl_handlers_dispatch(tag:,event:,control:,present:true,ordinal:as_u32(choice),attr:event,text:b"",nodes:nodes.as_slice(),name:b"",form:0,actions:0,root:0,names:b"",ids:empty,props:empty,types:b"",edit table:scratch.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
   return cl_attributes_result(r:,dst:dst.as_slice(),expected:msg,pos:0)
+
+pub fn test_cl_attributes_element_rejections() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let duplicate=b"\x01\x10\x00\x00\x00\x04\x00\x00\x00-exact-safe-areanone\x01\x10\x00\x00\x00\x04\x00\x00\x00-exact-safe-areanone"
+  let err=cl_check_owner_clearance(a:duplicate,edit dst:dst.as_mut_slice())
+  if err==0 or (err>>32)!=0: return false
+  if cl_attrs_guard(tag:b"view",name:b"\xff",second:false,module:false,svg:false,only:false,hint:b"",kind:0,bits:0,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_attrs_rewrite(role:5,kind:1,word:b"\xff",edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_attrs_validate(tag:b"input",name:b"::placeholder color",control:b"switch",present:true,module:false,svg:false,only:false,hint:b"",kind:0,bits:0,edit dst:dst.as_mut_slice().take_mut(0))!=CL_TAGS_BAD: return false
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=2
+  for i in 0..<3:
+    var n: u32=512
+    var present=true
+    if i==1: n=0
+    if i==2: present=false
+    let choice=cl_attrs_select(tag:b"input",control:b"switch",present:,instance:7,fonts:4,count:10,name:b"beforeinput",text:b"",nodes:nodes.as_slice(),edit descriptor:dst.as_mut_slice().take_mut(n))
+    if i==1 or i==2:
+      if choice!=CL_TAGS_BAD: return false
+      continue
+    if (choice>>32)!=7: return false
+    let r=cl_handlers_selected(tag:b"input",event:b"press",control:b"switch",present:,ordinal:as_u32(choice),attr:b"beforeinput",text:b"",nodes:nodes.as_slice(),edit dst:dst.as_mut_slice())
+    if r!=CL_TAGS_BAD: return false
+  return true
+
+pub fn test_cl_attributes_dispatch_limits() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var typed: FixedArray[u8,64]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  var unused: FixedArray[u32,1]=fixed_new()
+  let empty=unused.as_slice().take(0)
+  let names=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+  let n=cl_handlers_lookup(tag:b"view",event:b"press",control:b"",name:b"a",form:1,actions:1,root:1,names:,ids:empty,props:empty,types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if n!=CL_TAGS_BAD: return false
+  let r=cl_handlers_signature(event:b"press",control:b"",last:b"",params:b"\x0c\x0c",given:1,edit typed:typed.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return r==0 and typed[0]==0
+
+pub fn test_cl_attributes_route_malformed() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  var rows: FixedArray[u32,3]=fixed_new()
+  let bad=b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xff"
+  // A valid first match does not excuse a truncated subsequent record.
+  let split=b"\x01\x0f\x00\x00\x00\x0b\x00\x00\x00navigationSplitplaceholder\x01"
+  if cl_split_placeholder(a:split)!=CL_NONE: return false
+  if cl_matches_id(leaves:b"",name:b"x")!=CL_NONE: return false
+  if cl_routes_from_file(header:b"",rows:b"\x0a\x00\x00\x00\x01",fields:bad,edit selected:rows.as_mut_slice())!=CL_NONE: return false
+  if cl_is_stack_list(kind:2,field:b"stack",slot:b"\xff",arg:b"",count:0,ident:false): return false
+  return cl_routes_redirect(routes:b"",target:b"\xff",edit dst:dst.as_mut_slice())==CL_TAGS_BAD
