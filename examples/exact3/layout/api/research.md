@@ -2295,3 +2295,17 @@ The separate shared run through e540a5516e passed 121 K tests, 822
 page operations and 38 controls. Both targets approved 7,294 of 11,690
 sites. The final glyph sweep caught 39/40, up from 36/40. The remaining
 guard is on the fixed 13-word hash stream.
+
+### Retried validation and stale line readers
+
+The joined run at 088ab9a8cd passed 123 shared tests, 822 stock page
+operations and all 39 negative controls. The production replay also
+passed on all three arms. See evidence.json for the archived inputs.
+
+Two further tests exercise the line and validation owners. The line
+test tries an empty list, a saturated shared reference, a stale reader
+and short metadata. It raises the line sweep from 31 to 39 of 40. The
+remaining guard is equivalent at the end of the allocation. Validation
+checks short stores, a truncated turn, retries with the pending node,
+a mismatched session and generation, and a closed transaction. Its
+sweep rose from 28 to 40 of 40. Neither sweep timed out.
