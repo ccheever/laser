@@ -42,6 +42,23 @@ complete sources and three partial sources stay at rung 2.
   u32::MAX. The integration comparison checks the failure multiset,
   suite counts and exits, retaining both raw failures in evidence.
 
+### Rechecks and continued work
+
+The three-arm fault runs passed 59/61 lint cases with the NaN fault,
+60/61 with negative zero broken, and 151/152 host fact cases with CR
+treated as a line break. The unchanged implementations passed all
+cases. All 47 named faults and 99 adapter controls were refused.
+
+After closing the lint and facts findings I adopted the newly
+published computed style provider for layout. Its direct parent fault
+failed 74 of 128 tests. Of 40 seeded mutations, the focused stage
+refused 32 and the full Wasm audit refused six. An added single-row
+guard refused one more. The last mutation trapped in the [native
+boundary test](oracle/limits.json) on the largest aligned ancestor
+loan. [The file ledger](coverage.csv) keeps layout partial and names
+the remaining solver and style work. The three test paths still need
+the driver to obtain real product data from the producer requests.
+
 ## Earlier review
 
 This response records the campaign on 91ed8193. See [the current
