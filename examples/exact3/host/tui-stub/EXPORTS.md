@@ -23,7 +23,10 @@ needed to consume these rows.
 surface/creation.lsrk projects TuiSurfaceJsContextRow into five session
 words. They hold generation, staging and the three VM root indices for
 listeners, methods and unsubscribe. surface/events.lsrk uses the named
-TuiSurfaceListenerRow request to select each callback. surface/route.lsrk
+TuiSurfaceListenerRow request to select each callback. Registration
+retains a two-word header with the bucket code and presence bit and a
+separate byte loan from TuiText. This preserves a scoped empty name
+through disposal. The array slot is published after successful insertion. surface/route.lsrk
 copies a validated TuiSurfaceBytesRow before the VM buffer loan ends.
 The terminal store owns the accepted frame until its last reader leaves.
 surface/walk.lsrk uses TuiValueTraversalRow. The active call retains the

@@ -33,4 +33,6 @@ if name == "reload":
 else:
     import surface_units
     data["units"] = surface_units.verify(tmp/"units")
+import unit_samples
+data["mutation_samples"] = unit_samples.verify(name, reload_units if name == "reload" else surface_units)
 Path(name,"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -19,7 +19,7 @@ mod adapted {
     }
 }
 
-const N: usize = 2000;
+const N: usize = 20_000;
 macro_rules! run {
     ($module:ident,$work:expr) => {{
         use $module::{surface_js, wire};

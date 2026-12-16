@@ -13,7 +13,7 @@ and shared rows unchanged from scratch siblings.
 | Errors during either conversion | tui_wire_debug formats the rejected Plan value. tui_wire_note builds errors, including the path of a failed child. The VM renders its own JS values. |
 | surface_js::install_surface_tui_api, clear_surface_tui_api | tui_surface_boot and tui_surface_context direct installation, publication and teardown. tui_surface_field selects keys, opcodes and property order. |
 | Surface native methods | tui_surface_route chooses the next effect. tui_surface_option and tui_surface_buffer accept property and buffer loans. tui_frame and tui_surface_mount validate input. tui_surface_step chooses when to submit and wake. |
-| set_surface_reload_state, dispose_surface_listeners_for_gen | tui_surface_step owns the active generation and staging flag. tui_surface_add publishes a listener after successful insertion. tui_surface_take selects retirements and survivor order before the first deletion. |
+| set_surface_reload_state, dispose_surface_listeners_for_gen | tui_surface_step owns the active generation and staging flag. tui_surface_entry publishes a bucket, presence bit and UTF-8 loan. tui_surface_add publishes a listener after successful insertion. tui_surface_take selects retirements and survivor order before the first deletion. |
 | dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | tui_surface_event selects the next item and listener, captures the initial length and processes callback failures. tui_surface_list chooses lookup, allocation and publication of listener arrays. |
 
 Each active wire call retains a six-word traversal frame. The adapter

@@ -84,6 +84,7 @@ fn dispatch_surface_native(
     let (mut step, mut answer) = (0, 0);
     let (mut id, mut bucket) = (String::new(), String::new());
     let mut key = None;
+    let mut entry = None;
     let (mut root, mut r_bucket, mut r_key) = (0, 0, 0);
     let mut payload = None;
     let mut opts = [None, None, None];
@@ -181,24 +182,21 @@ fn dispatch_surface_native(
                 answer = surface_step(&mut state, 1, before, store.generation());
             }
             20 => {
-                bucket = surface_name(surface_accept(
-                    vm,
-                    &mut state,
-                    op,
-                    u64::from(arg(0).is_object()),
-                )?);
-                key = (op != 2).then(|| std::mem::take(&mut id));
+                let code = surface_accept(vm, &mut state, op, u64::from(arg(0).is_object()))?;
+                let row = Registration::new(code, &id);
+                bucket = row.bucket();
+                entry = Some(row);
                 root = vm.push_root(arg(0));
             }
             21 => {
-                let ptr = listener_array(vm, registry, &bucket, key.as_deref())?;
+                let ptr = listener_array(vm, registry, &bucket, entry.as_ref().unwrap().key())?;
                 index = array_len(vm, ptr) as f64;
                 array_push(vm, ptr, vm.root_at(root)).map_err(|_| surface_error(vm, 9))?;
                 vm.pop_roots(root);
             }
             22 => SURFACE_CTX.with(|c| {
                 if let Some(ctx) = c.borrow_mut().as_mut() {
-                    ctx.remember(op, &bucket, key.clone(), index as usize)
+                    ctx.remember(entry.take().unwrap(), index as usize)
                 }
             }),
             23 => {
@@ -210,7 +208,7 @@ fn dispatch_surface_native(
             }
             24 => r_key = vm.push_root(JsValue::NULL),
             25 => {
-                let name = alloc_str(vm, key.as_deref().unwrap())?;
+                let name = alloc_str(vm, &id)?;
                 r_key = vm.push_root(name);
             }
             26 => {

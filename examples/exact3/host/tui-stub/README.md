@@ -52,16 +52,16 @@ the adapter into a private checkout.
 
 | Files | Lines |
 | --- | ---: |
-| reload and surface K | 1,246 |
+| reload and surface K | 1,721 |
 | serve, kernel, build, worker and driver K | 600 |
 | shared K implementations | 2,197 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 3,534 |
-| Rust adapters | 2,405 |
-| Python adapter installation | 365 |
-| Rust probes and benchmark | 3,236 |
-| K replay helpers | 3,135 |
-| Other Python, JavaScript and shell harness | 1,990 |
+| Unchanged vendor K | 4,394 |
+| Rust adapters | 3,017 |
+| Python adapter installation | 300 |
+| Rust probes and benchmark | 3,473 |
+| K replay helpers | 3,574 |
+| Other Python, JavaScript and shell harness | 2,274 |
 | Generated oracle/vectors.txt files | 3,233 |
 
 ## Public interface
@@ -102,7 +102,7 @@ OS descriptor or VM root while live.
 | supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor and build_watch. Supervisor owns child, timers, watched files and compile queue |
 | format_tui_dts, emit_dts_atomic, extract_ts_exports, missing_exports_for_plan, compile_ibx_kernel | dts, emit_dts, exports, missing_exports, compile_kernel. Builder owns temporary bytes, module closure and diagnostics |
 | DigestCache, default, hashes_computed, digest, collect_ts_import_files, scan_contract_digests, scan_ts_digests | digest, imports, scan. Supervisor owns path, mtime, length, hash and count |
-| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_boot, surface_context, surface_step, surface_field, surface_add and surface_take. K retains generation keys and listener names. VM holds only the corresponding roots |
+| surface_js::install_surface_tui_api, set_surface_reload_state, dispose_surface_listeners_for_gen, clear_surface_tui_api | surface_boot, surface_context, surface_step, surface_field, surface_entry, surface_add and surface_take. K retains generation keys and listener names. VM holds only the corresponding roots |
 | dispatch_capabilities_changed, dispatch_surfaces_changed, dispatch_surfaces_presented | surface_event, surface_list, surface_route, surface_buffer, frame, surface_mount and surface_field. K selects the item, callback, cleanup and completion. Terminal publishes geometry and acknowledgments |
 | wire::source_signature, decode_call_args_to_js, encode_js_result_to_plan_bytes | TuiSignature, signature, args, wire_action, wire_walk, wire_batch, wire_note, wire_debug and wire_emit. Plan is borrowed. Each synchronous host frame holds its VM root until K selects cleanup |
 | worker::AotBootSpec, WorkerConfig, TsWorkerBridge, spawn, Drop | TuiAot, TuiWorkerConfig, spawn, worker_step. Bridge owns thread, wake pair, queues and shutdown |
@@ -128,8 +128,13 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   challenges explicit mutations and parser inputs, runs both Cargo suites
   and checks that bypassing each K binding fails. For the complete files
   and the IPC payload it also discards successful K answers.
-  It writes evidence.json only after success. The command log marks
-  each expected K mutant failure.
+  It writes evidence.json only after success. The seeded_faults section
+  lists each changed expression and the failed test command. A file can
+  reuse these results only with matching compiler and Rust pins, host,
+  implementation, joined dependencies, test vectors, scripts and edits.
+  The command log lists the jobs actually run. Hashes of the focused
+  controller samples and their K inputs live in each group's samples.json.
+  Old compiler samples are excluded from the current counts.
 * `./check.sh seam` checks waiting counts, exports and per-group handoffs
   and tests any changed sibling contract. `./check.sh prefixes` repeats
   the combined import tests at each step of the publication order.

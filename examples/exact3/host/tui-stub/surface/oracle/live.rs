@@ -47,5 +47,32 @@ fn surface_lifetime() {
     assert!(log.iter().all(|(error, line)| *error
         && line.starts_with("surface listener error:\n")
         && line.ends_with('\n')));
+    // Empty string is a scoped surface key. It must survive retirement
+    // of the unscoped callback and the older listener in the same list.
+    let logs = Mutex::new(Vec::new());
+    surface_js::set_surface_reload_state(42, false);
+    script(
+        &mut vm,
+        r#"
+        globalThis.count = 0;
+        s.__id = "";
+        s.onResize(() => { globalThis.count += 1; });
+        tui.onCapabilitiesChange(() => { globalThis.count += 10; });
+    "#,
+    );
+    surface_js::set_surface_reload_state(43, false);
+    script(&mut vm, "s.onResize(() => { globalThis.count += 100; });");
+    let empty = [(String::new(), Default::default())];
+    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
+    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
+    assert_eq!(vm.get_global("count").as_f64(), Some(111.0));
+    surface_js::dispose_surface_listeners_for_gen(&mut vm, 42);
+    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
+    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
+    assert_eq!(vm.get_global("count").as_f64(), Some(211.0));
+    surface_js::dispose_surface_listeners_for_gen(&mut vm, 43);
+    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
+    assert_eq!(vm.get_global("count").as_f64(), Some(211.0));
+    assert!(logs.into_inner().unwrap().is_empty());
     surface_js::clear_surface_tui_api();
 }

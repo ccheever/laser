@@ -174,9 +174,9 @@ pub fn dispose_surface_listeners_for_gen(vm: &mut Vm, target_gen: u64) {
         Some((ctx.session[2] as usize, ctx.detach(target_gen)))
     });
     if let Some((registry, retired)) = slots {
-        for (bucket, key, index) in retired {
-            if let Ok(p) = listener_array(vm, registry, &bucket, key.as_deref()) {
-                let _ = array_delete(vm, p, index);
+        for entry in retired {
+            if let Ok(p) = listener_array(vm, registry, &entry.bucket(), entry.key()) {
+                let _ = array_delete(vm, p, entry.slot as usize);
             }
         }
     }

@@ -66,16 +66,54 @@
       "surface/events.lsrk",
       "surface/creation.lsrk",
       "surface/captions.lsrk",
-      "surface/route.lsrk"
+      "surface/route.lsrk",
+      "surface/walk.lsrk",
+      "surface/notes.lsrk",
+      "surface/describe.lsrk",
+      "surface/registration.lsrk"
     ],
-    "per_arm": 10,
-    "wasm": 10,
+    "per_arm": 22,
+    "wasm": 22,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "approved": 133,
-    "residual": 58
+    "approved": 736,
+    "residual": 349
+  },
+  "mutation_samples": {
+    "events": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "creation": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "captions": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "route": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "walk": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "notes": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "describe": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "registration": {
+      "sampled": 40,
+      "refused": 40
+    }
   }
 }

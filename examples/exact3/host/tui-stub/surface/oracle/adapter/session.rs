@@ -1,4 +1,29 @@
-type Registration = (String, Option<String>, usize);
+// The header and name are one K-published registration loan. The
+// third word is filled by tui_surface_add after VM array insertion.
+struct Registration {
+    header: [u32; 2],
+    name: Vec<u8>,
+    slot: u32,
+}
+
+impl Registration {
+    fn new(bucket: u32, id: &str) -> Self {
+        let mut header = [0; 2];
+        let mut name = vec![0; id.len()];
+        assert!(ffi::tui_surface_entry(bucket, id.as_bytes(), &mut name, &mut header).unwrap());
+        Self {
+            header,
+            name,
+            slot: 0,
+        }
+    }
+    fn bucket(&self) -> String {
+        surface_name(self.header[0])
+    }
+    fn key(&self) -> Option<&str> {
+        (self.header[1] == 1).then(|| std::str::from_utf8(&self.name).unwrap())
+    }
+}
 
 fn surface_step(state: &mut [u64], op: u16, x: u64, y: u64) -> u32 {
     let code = ffi::tui_surface_step(state, u32::from(op), x, y).unwrap();
@@ -18,17 +43,17 @@ fn surface_accept(vm: &mut Vm, state: &mut [u64], op: u16, x: u64) -> Result<u32
     Ok(code)
 }
 impl SurfaceJsContext {
-    fn remember(&mut self, op: u16, bucket: &str, id: Option<String>, idx: usize) {
+    fn remember(&mut self, mut entry: Registration, idx: usize) {
         self.keys.push(0);
-        let slot = ffi::tui_surface_add(
+        entry.slot = ffi::tui_surface_add(
             &self.session,
-            u32::from(op),
+            entry.header[0],
             idx.try_into().unwrap(),
             &mut self.keys,
         )
         .unwrap();
-        assert_ne!(slot, u32::MAX);
-        self.entries.push(Some((bucket.into(), id, slot as usize)));
+        assert_ne!(entry.slot, u32::MAX);
+        self.entries.push(Some(entry));
     }
     fn detach(&mut self, target: u64) -> Vec<Registration> {
         let mut order = vec![0; self.keys.len()];

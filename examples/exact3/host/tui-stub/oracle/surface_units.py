@@ -6,9 +6,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import unit_samples
 from laser_test import report
 
-UNITS=("events","creation","captions","route","walk","notes","describe")
+UNITS=("events","creation","captions","route","walk","notes","describe","registration")
 NUM=[Path("vendor/num", key+".lsrk") for key in ("records","decimal","writer","lib","digits","text")]
 SIBLINGS=("surface_listener","surface_js_context","surface_bytes","value_traversal","text","root_frame")
 
@@ -25,7 +26,7 @@ def dependencies(key):
     from sources import LABELS
     if key=="notes": return list(map(Path,LABELS[:4]))
     if key=="describe": return list(map(Path,LABELS))+NUM
-    return [Path("vendor/base/text.lsrk")] if key=="captions" else []
+    return [Path("vendor/base/text.lsrk")] if key in ("captions","registration") else []
 
 
 def stage(tmp):
@@ -70,6 +71,7 @@ def record(key, out):
                               lineterminator="\n",extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+    unit_samples.record('surface', sys.modules[__name__], key)
 
 
 def mutate(key):
@@ -78,11 +80,11 @@ def mutate(key):
     stage(tmp)
     file=key+".lsrk"
     shutil.copyfile(Path("surface",file),tmp/file)
-    (tmp/"tests").write_text(tests(key)+"\n".join(p.read_text() for p in dependencies(key)))
+    (tmp/"tests").write_text(unit_samples.test_input(sys.modules[__name__], key))
     out=tmp/"mutations.tsv"
     out.unlink(missing_ok=True)
     cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-    cmd+=f'cat {file} tests > main.lsrk && "$LASER" test main.lsrk'
+    cmd += unit_samples.command(key)
     subprocess.run(["kmutate",file,"--root",".","--run",cmd,"--out",out],cwd=tmp,check=True)
     record(key,out)
 

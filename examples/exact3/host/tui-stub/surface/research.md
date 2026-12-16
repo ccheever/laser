@@ -177,3 +177,42 @@ codec refers to the table in grants/sha256. Adding that unchanged
 sibling to the focused build resolved it. A first traversal mutation
 exposed a missing unwind check. All 40 traversal and 40 error-message
 faults were refused after extending the failed completion traces.
+
+
+## Retention and failure probes
+
+The first listener test kept the bucket in a Rust string. The K
+registration command now publishes the UTF-8 bytes and a separate
+presence bit. An empty string still identifies a specific surface.
+After removing a generation with both kinds of listener, the retained
+callback from the next generation runs exactly once. Stock and adapted
+counts at the three observation points were 111, 211 and 211.
+
+The initial registration run reported three survivors at
+`if slot==0xffffffff: return false`. Equal input and destination lengths
+had always left sufficient arena credit. A one-byte arena now has to
+refuse a two-byte name with no output change, followed by a successful
+two-byte retry. The initial Debug sample also missed the short
+destination boundary and invalid text or child ranges. Exact-fit and
+one-byte-short writes and invalid offsets now distinguish these cases.
+The eight final ledgers contain 320 refusals without a timeout. The
+private projects were compared byte for byte with their K inputs,
+including all imported siblings, before recording the hashes.
+
+The linked example matched the 148,930-byte harvest plus the assertions
+on callback throws, reentry, held roots and diagnostic strings. A scratch
+control initially ran the prior executable and reached only 23 exports.
+Running the freshly linked executable reached all 24. Both skipping an
+export and discarding its result changed the answers or the exit status
+for every one. The root check derives its control list from the source.
+
+## Resize delivery and wire round trips
+
+The 2,000-call trial was sensitive to scheduling. For wire conversion
+the repeated Rust median was 31% higher than the first. The recorded
+samples therefore use 20,000 calls per process. A resize calls one
+listener. Each round trip decodes an eight-number list and compares
+the re-encoded bytes. The harness also checks the VM root count on
+every iteration. The package and example use optimization level 3.
+Other crates retain Cargo's development settings. Both arms use the same
+VM, allocator and terminal dependencies. See bench.csv for all samples.
