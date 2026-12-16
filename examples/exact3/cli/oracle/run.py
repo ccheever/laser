@@ -105,7 +105,7 @@ def build(body):
                        'abi', '--static-lib', 'libmanual.a', '--json'))
     assert b['ok'] and b['verification_mode'] == 'lean4'
     report['lean'] = dict(approved=b['lean_approved'], residual=b['lean_total']-b['lean_approved'],
-                          modules=b['modules'])
+                          modules=b.get('modules',1))
 
 
 def stage(with_page):
@@ -199,14 +199,22 @@ def main():
         from join import stitch,groups
         combined = work/'combined'
         combined.mkdir()
-        paths, pending = stitch(combined, groups())
+        # The stock suite runs between building the K ABI and installing
+        # its Rust adapters. Retain matching inputs across that interval.
+        frozen = work/'tree'/'examples'/'exact3'/'cli'
+        shutil.copytree(root, frozen, ignore=shutil.ignore_patterns('__pycache__'))
+        for base, actual in [(frozen.parent,root.parent),(frozen.parents[2],root.parents[2])]:
+            for child in actual.iterdir():
+                if child.is_dir() and child.name!='.git' and not (base/child.name).exists():
+                    (base/child.name).symlink_to(child, target_is_directory=True)
+        paths, pending = stitch(combined, groups(frozen), frozen)
         command = [laser, 'build', 'joined.lsrk', '--release', '--lean', '--emit-abi',
                    'abi', '--static-lib', 'libmanual.a', '--json']
         linked = json.loads(run(*command, cwd=combined))
         assert linked['ok'] and linked['verification_mode']=='lean4'
         report['integrated_lean'] = dict(approved=linked['lean_approved'],
             residual=linked['lean_total']-linked['lean_approved'],sources=paths,pending=pending)
-        report['integration'] = integration(oracle, combined, tree)
+        report['integration'] = integration(frozen/'oracle', combined, tree)
     mutations(body)
     print('refused', len(report['mutations']), flush=True)
     (root / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')

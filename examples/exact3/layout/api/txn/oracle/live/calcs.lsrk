@@ -1,0 +1,33 @@
+pub fn test_la_txn_install_values() -> bool:
+	facets fuel
+	var p: FixedArray[LaCalcInstruction, 1]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	let v=LaCalcBits(px: 0x123456789, fraction: 0, coefficient: 0x100000007, exponent: -2)
+	p[0]=LaCalcInstruction(code: 0, literal: v)
+	for i in 0..<2:
+		if la_txn_install_calc(count: 3, compare: true, strict: false, linear: i==1, program: p.as_slice(), edit rows: rows.as_mut_slice())!=0x400000100: return false
+		if rows[0]!=0x23456789 or rows[1]!=1 or rows[4]!=7 or rows[5]!=1 or rows[6]!=0xfffffffe: return false
+		if la_txn_install_calc(count: 0xffffffff, compare: false, strict: false, linear: i==1, program: p.as_slice(), edit rows: rows.as_mut_slice())!=3: return false
+		if la_txn_install_calc(count: 0xfffffffe, compare: false, strict: false, linear: i==1, program: p.as_slice(), edit rows: rows.as_mut_slice())!=0xffffffff00000000: return false
+	p[0]=LaCalcInstruction(code: 1, literal: v)
+	if la_txn_install_calc(count: 0, compare: false, strict: true, linear: false, program: p.as_slice(), edit rows: rows.as_mut_slice())!=2: return false
+	if la_txn_install_calc(count: 0, compare: false, strict: false, linear: true, program: p.as_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	if la_txn_pop_calc(count: 7, checkpoint: 6, compare: true)!=6: return false
+	return la_txn_pop_calc(count: 6, checkpoint: 6, compare: false)==0xffffffff
+
+fn la_txn_limit_program(n: u32) -> u64:
+	facets fuel
+	var p: FixedArray[LaCalcInstruction, 64]=fixed_new()
+	var rows: FixedArray[u32, 448]=fixed_new()
+	let v=LaCalcBits(px: 0, fraction: 0x3fe0000000000000, coefficient: 0, exponent: 0)
+	for i in 0..<64:
+		p[i]=LaCalcInstruction(code: 0, literal: v)
+	p[0]=LaCalcInstruction(code: 2|(n<<8), literal: v)
+	return la_txn_install_calc(count: 0, compare: false, strict: true, linear: false, program: p.as_slice(), edit rows: rows.as_mut_slice())
+
+pub fn test_la_txn_limit_program() -> bool:
+	facets fuel
+	var long: FixedArray[LaCalcInstruction, 65]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	if la_txn_install_calc(count: 0, compare: false, strict: false, linear: false, program: long.as_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	return la_txn_limit_program(63)==0x4000000100 and la_txn_limit_program(64)==1

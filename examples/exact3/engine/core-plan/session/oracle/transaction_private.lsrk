@@ -497,3 +497,24 @@ pub fn test_cp_value_identity() -> bool:
 	let loans=b"\x06\x00\x00\x00\x00\x06\x00\x00\x00\x00"
 	if cp_session_values(code:, loans:, rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
 	return msg[0]==2 and msg[6]==2 and msg[7]==1
+
+pub fn test_cp_install_order() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	for bits in 0..<256:
+		var selection: u32=0
+		if (bits&1)!=0: selection=CP_LINKS_TIMERS
+		let n=cp_session_install_order(selection:, data: (bits&2)!=0, lines: (bits&4)!=0, commands: (bits&8)!=0, timers: (bits&16)!=0, work: (bits&32)!=0, region: (bits&64)!=0, live: (bits&128)!=0, edit dst: dst.as_mut_slice())
+		var pos: u32=0
+		for i in 1..<10:
+			if i==2 and (bits&4)==0: continue
+			if i==3 and (bits&8)==0: continue
+			if i==5 and (bits&17)!=17: continue
+			if i==6 and (bits&34)!=34: continue
+			if i==7 and (bits&2)==0: continue
+			if i==8 and (bits&64)==0: continue
+			if i==9 and (bits&128)==0: continue
+			if pos>=n or dst[pos]!=i: return false
+			pos+=1
+		if pos!=n: return false
+	return cp_session_install_order(selection: 0, data: false, lines: false, commands: false, timers: false, work: false, region: false, live: false, edit dst: dst.as_mut_slice().take_mut(8))==0

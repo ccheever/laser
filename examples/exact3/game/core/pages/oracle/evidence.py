@@ -23,7 +23,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=74
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=79
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -36,7 +36,7 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                                     "laser build pages.lsrk --release --lean --target=TARGET"],
                           native64=lean("native64"), wasm32=lean("wasm32")),
                rung2=dict(commands=["cargo build --offline --locked -p exact-game-core",
-                                    "./record", "laser test tests.lsrk", "python3 oracle/mutate.py"],
+                                    "./record", "laser test tests.lsrk --json --native-timeout-ms 3600000", "python3 oracle/mutate.py"],
                           tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
                           declarations=Path("registration.txt").read_text().splitlines(),
                           mutations=Path("mutations.log").read_text().splitlines(), index_steps=int(Path("wasm.log").read_text().split()[0])))
@@ -62,10 +62,23 @@ reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
+from join_sources import source,prelude
+assert Path('pages.lsrk').read_text()==source(group)
+assert Path('projection.lsrk').read_text()==source(group,store=True)
+assert Path('fixture_store.lsrk').read_text().startswith(source(group,store=True))
+receipt['prelude_sha256']=hashlib.sha256(prelude(group).encode()).hexdigest()
+receipt['projection_sha256']=hashlib.sha256(Path('projection.lsrk').read_bytes()).hexdigest()
+receipt['rung2']['parity']={}
+for name in ('tests','fixture_store'):
+    report=json.loads(Path(name+'.test.json').read_text())
+    item,=report['entries']
+    assert report['ok'] and item['status']=='complete' and item['path']==name+'.lsrk'
+    receipt['rung2']['parity'][name]=dict(version=report['test_report_version'],arms=report['arms'],passed=report['passed'])
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=68
+assert len(set(seeds))==len(seeds)>=73
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
 assert {'refused '+name for name in ('stream_cmp','ticket_store','ticket_column','ticket_cmp','ticket_link','address','cell_type','cell_bound','root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
+assert {'refused '+n for n in ['new_serial','clone_poison','rollover','capacity_limit','owned_poison']}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -77,7 +90,7 @@ fx=re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',fixture)
 assert fx and fx[1]==fx[2]
 receipt['rung2'].update(store_projection=dict(tests=int(fx[1]),mutations=re.findall(r'^refused (\w+)',fixture,re.M),lean=lean('fixture')),
                          exports=Path('symbols.log').read_text().strip())
-receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
+receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk --json --native-timeout-ms 3600000','laser verify fixture_store.lsrk --lean --json']
 receipt['rung2']['commands']+=['./numeric','./block_test']
 receipt['rung2']['commands']+=['cargo build --release --offline --locked -p exact-game-core --message-format=json',
     './decode','laser build projection.lsrk --release --lean --target=native64 --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a','python3 oracle/symbols.py']
@@ -117,10 +130,18 @@ commands=['python3 oracle/adapter/trace.py WORK','rustc --edition 2021 -Lnative=
           './constants > page_constants.rs','python3 oracle/adapter/overlay.py WORK']
 commands+=['PAGES_TRACE=once cargo test --offline --locked -p exact-game-core --lib --test suite paged -- --show-output']
 profiles={}
+baseline={}
+for op in ['sorted','hint']:
+    log=Path('challenge-'+op+'.log').read_text()
+    assert 'PAGES_CHANGED '+op+' ' in log and '0 passed; 1 failed;' in log
+    commands.append('PAGES_TRACE=challenge PAGES_ACTIVE='+op+' cargo test --offline --locked -p exact-game-core --test suite paged_range::streaming_updates_revalidate_relocated_and_reused_rows -- --exact')
 for profile in ['debug','release']:
     profiles[profile]={}
+    baseline[profile]={}
     for package in packages:
         commands.append('cargo test --offline --locked -p '+package+' --no-fail-fast'+(' --release' if profile=='release' else ''))
+        commands.append('stock '+commands[-1])
+        baseline[profile][package]=results('stock-'+profile+'-'+package)
         profiles[profile][package]=results(profile+'-'+package)
 commands+=['cargo build --offline --locked -p exact-game-core --release --message-format=json',
            'PAGES_TRACE=all ./stock-dispatch','./stock-retained','PAGES_TRACE=all ./linked-dispatch','./linked-retained',
@@ -139,8 +160,18 @@ dispatch['trace_sha256']=hashlib.sha256(Path('linked.calls').read_bytes()).hexdi
 answers=Path('linked.answers').read_bytes()
 assert answers and answers==Path('stock.answers').read_bytes()
 dispatch['answers_sha256']=hashlib.sha256(answers).hexdigest()
+causal=json.loads(Path('causal.json').read_text())
+assert set(causal)==set(dispatch['operations'])
+assert all(row['ignored_stock_refused'] and row['effect'] in ('panic','different') for row in causal.values())
+commands+=['python3 oracle/adapter/profiles.py','python3 oracle/adapter/causal.py']
+comparison=json.loads(Path('profiles.json').read_text())
+matched=all(p['matched'] for p in comparison.values())
+assert matched==(not Path('integration.failed').exists())
 receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
-                      full_check_passed=not Path('integration.failed').exists(),
+                      stock_profiles=baseline,comparison=comparison,matched_stock=matched,
+                      challenge=causal,original_stream_challenges=['sorted','hint'],
+                      challenged_entries=len(causal),ignored_returns_refused=sum(x['ignored_stock_refused'] for x in causal.values()),
+                      full_check_passed=matched and not any(r['failed'] for by_pkg in profiles.values() for r in by_pkg.values()),
                       paged_tests=sorted(linked),
                       scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. K stores scalar fields in numeric columns and manages ticket links. Rust lends backing arrays and open game types, performs user effects and renders unsupported shapes.")
 assert len(set(linked))==56

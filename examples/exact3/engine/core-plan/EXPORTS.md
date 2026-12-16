@@ -690,3 +690,195 @@ indicates a bad call. The native `cp_before_step` form keeps four
 cursor words initialized to zero per turn. Its first call requests
 the callback. Later calls take its answer or the next validation.
 Keep the provider pair and command count fixed until termination.
+
+## Prepared candidate and effects
+
+Use `shared/prepared_types.lsrk` and `shared/prepared.lsrk`
+alongside `types.lsrk` and `before_types.lsrk`. Start with
+`cp_prepared_empty` and two empty arenas. `cp_prepared_stage`
+takes a phase 3 CpBefore, a CpPrepared with unbound effects and
+a CpPreparedEffects. Supply handles for the candidate and names.
+Zero denotes any absent optional product. Staging consumes the
+callback on success, leaves it retryable on capacity failure and
+records the full evaluation count in CpInstall. Only nonempty
+effects consume a row. `cp_prepared_decide` takes the same turn
+and state ids. A refusal drops both descriptors before a request
+can escape. Providers release the referenced products on refusal.
+
+After acceptance, call `cp_prepared_next` to exhaustion. Each request
+packs a step and provider id in the high and low words. Steps 1 to 9
+are names, journal, commands, candidate, timers, data work, settled
+failures, region change and live times. Apply in order, then call
+`cp_prepared_finish`. A native host that already owns its accepted
+typed products can use `cp_prepared_order` with a stack cursor.
+
+## Region changes
+
+Import CpRegionDraft from `shared/change_types.lsrk` with
+`shared/changes.lsrk`, the image modules, `mounted.lsrk` and
+`types.lsrk`. Call `cp_change_begin` with the mounted region,
+outer change and optional window handle. Tag 0 replaces the whole
+region and requires a distinct read bank. Tag 1 applies a patch
+to existing rows. Tag 2 carries only a window update. Phase 0
+rejects invalid combinations. For a whole change, supply the
+same private bank to every `cp_change_read` and use the resulting
+sorted prefix. Abort on capacity failure. `cp_change_decide`
+discards on refusal. On acceptance phase 2 requires installation
+of the window product followed by `cp_change_windows` with its id.
+Phase 3 allows `cp_change_install` to publish the outer handles.
+The row provider consumes a patch against existing instances.
+
+## Time context
+
+Import CpTimeContext from types.lsrk and the three functions from
+shared/context.lsrk. Pass the four metadata words and exactly the
+key bytes returned by cp_time_context to cp_context_open. It checks
+the split and stores offsets. The caller retains the key through
+cp_context_changed. Each context has its own backing bytes.
+cp_session_time_stage takes the four number bit patterns and separate
+locale and zone slices directly. Without a live clock it returns
+false. A tick always stages a live clock.
+
+## Live presentation
+
+Import cp_present_open, cp_present_issue and cp_present_reply from
+shared/presentation.lsrk. Start a fresh eight-word cursor per turn
+with nonzero loan ids for the Turn and Names providers.
+Use cp_session_present in the joined session to advance the five-word
+clocks cursor. It checks the byte span and selects the provider.
+Call words 0 through 5 hold the operation, provider, full slot id,
+start, end and enabled bit. Operations 1 through 5 select reservation,
+presence, text, role lookup and show. Command 0 completes an unchanged
+turn, 11 completes a changed turn and 10 returns the provider fault.
+Command 12 is an invalid loan. Return the operation, provider, slot
+and result to cp_present_reply. Result 0 acknowledges a write or an
+absent role, 1 reports a present role and 2 retains a fault. A stale
+answer returns 3 and leaves the original request outstanding.
+
+## Region dispatch and bound edges
+
+Import shared/region_dispatch.lsrk beside types.lsrk, links/links.lsrk
+and vendor/base/text.lsrk. cp_kept_target uses cp_links_forest with
+operations 0 render, 1 rows, 2 occurrences and 3 occurrence. The
+high word selects a provider in the operation's own table. Zero is
+the standard entry. Low words 1 and 2 mean absent rows and a malformed
+program at pc zero respectively. Keep the plan and all typed loans
+alive for the provider call.
+
+cp_edge_missing takes the CpProduct and the index and little-endian
+u16 bytes of its bound edge table. It returns 0 for covered or
+inapplicable, 1 for missing and 2 for an invalid loan. This admission
+check is independent of the Repeated field callback.
+
+Start cp_repeated_step at phase 0 and retain all loans for the call.
+Operation 1 mounts description margins, 2 reads the declaration,
+3 publishes the supplied style value, 4 publishes Option(None) and
+5 publishes an ordinary field. Supply the previous operation as
+phase, whether the declaration was found and any failure. Stop on 6
+for completion, 7 for InvalidPlan or 8 to propagate the original fault.
+
+## Timer startup diagnostic
+
+Join shared/boot_error.lsrk once with the core-eval provider blocks
+from session/oracle/source.py evaluator(). The provider keeps its
+debug writer private. cp_timer_boot_error accepts the four-word leaf
+and outermost-first four-word reader or question frames used by
+ce_chain. Text is the original UTF-8 capability or constraint.
+An empty word slice and empty text select MissingRouter.
+The function returns the byte length, CE_SPACE for retry with a
+larger buffer or CE_BAD for malformed input. Publish bytes only on
+success. See session/oracle/adapter/timer_wire.rs for tag projection.
+
+## Session consumers of clocks and data
+
+The combined library exposes the clocks group's `cp_clocks_context_chunk`,
+`cp_clocks_stage_stream`, `cp_live_times_stage_context`,
+`cp_clocks_format_status` and `cp_clocks_boot_error`. For long keys,
+start with two zero u32 words and a 704-byte tail. Lend consecutive
+pairs of old and new chunks to `cp_clocks_context_chunk` and keep
+both buffers until `cp_clocks_stage_stream` returns. The registered
+session evaluator also supplies the nested trap for `cp_timer_boot_error`.
+
+`cp_session_data_read` opens a three-word request, kind and address
+cursor. Kinds 0 through 3 read a mutation, its failed flag, its
+failure and a resource failure. Kinds 4 through 12 are the resource
+parts in declaration order. Return each request's tag, result and
+cell via `cp_session_data_answer`. Address requests 1 through 4
+precede graph read 5 or slot read 6. Only a successful Value slot
+can request aggregate 7. Result 8 means malformed, 9 propagates the
+slot trap, 10 returns the value, 11 and 12 return false and true,
+and 13 returns the aggregate. Zero rejects an invalid reply.
+
+## Paged live context keys
+
+In the combined session call `cp_session_live_count(total)` with
+the locale and zone byte lengths plus one delimiter. A count of
+one keeps the compact API. Zero refuses an index beyond the
+generated u32 owner bank. Otherwise create a single CpLiveStore
+bank of that size. The head has index zero. For each index
+from one up to but excluding count, `cp_session_live_width`
+gives the exact loan length. No page exceeds 65,536 bytes.
+
+- Op 5 seals one page. Pass total, page index, locale length
+  and zero in meta and no word or presentation byte loans.
+  A partial allocation leaves that owner empty.
+- Op 7 seals the head with an empty key, the ordinary epoch and
+  offset, zero and total. Publish the bank only after every
+  owner accepts its message. Drop the whole bank on refusal.
+- Op 1 returns the stream length in word 3, zero for compact
+  images. Op 2 keeps its usual compact loan format. Op 6 lends
+  the page at the original total and index into a buffer of the
+  exact width. A page may end inside a UTF-8 scalar.
+
+The standalone clock tests can continue to use ops 0 through 4.
+
+## Settled guard resources in CpSession
+
+The mounted owner now backs both sets. The guard evaluator can
+request membership directly. Each operation takes a ten-word
+session message. Unused words can be zero. Status 6 signals a
+capacity refusal and 8 rejects an invalid transition.
+
+| Op | Input words | Effect |
+|---|---|---|
+| 160 | resource | Insert into the boot set when no candidate is open |
+| 161 | reset, plan has guards | Begin a candidate with the prefix selected by cp_guard_carry |
+| 162 | resource | Settle an owed or delivered resource in the candidate |
+| 163 | resource, candidate | Return membership in word zero |
+| 164 | accepted | Publish or abandon the candidate via cp_guard_finish |
+| 165 | none | Clear the candidate after a redirect reset |
+
+A live membership query stays valid while a candidate is open.
+Only boot insertion, copying the live prefix and insertion of a
+new candidate id can allocate. Close each successful begin once.
+
+## Derive table in CpSession
+
+The session packs each CpDerived in two words. After launch call op
+166 with the derive count in word zero. Op 167 takes id, slot,
+authored slot count, pagination flag, alias flag and full cell id.
+Only absent rows accept installation. Op 168 returns kind, slot
+and cell for the requested id. Op 169 takes a cursor starting at
+zero and returns the advanced cursor, presence and cell id. Keep
+the cursor between calls. Equal cell ids are independent retains.
+Stop on the first refusal from the graph.
+
+## Write declarations in CpSession
+
+Call op 173 with action and write counts. Op 174 takes the
+zero-based starting word and a page in args. Supply one word per
+action with start low and length high, then one slot id per write.
+Op 175 takes action or u64::MAX for absent, operation, flags and
+slot. Operations in order are store, send, command and demand.
+The low four flags in order are data enabled, data book present,
+root cell present and local owner present. On protocol success
+read the access status from word zero. Op 176 takes an action and
+a relative offset. Word zero gives the number of following ids.
+
+## Combined session storage
+
+The operation numbers above are unchanged. The guard sets, derive
+rows and write declarations share a segment after the delivered
+commands and attachments. A suspended scene walk or active agenda
+follows that segment. Do not retain offsets across a call. Derived
+cell ids and guard resource ids remain full width.

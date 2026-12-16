@@ -20,10 +20,16 @@ dependencies['hosted']+=dependencies['save']
 dependencies['readings']=dependencies['save']+['vendor/base/text','vendor/game/data/text']
 dependencies['pump']=['carrier']
 dependencies['carrier']=['pump']
+dependencies['ring']=['hosted-ring']
+dependencies['dispatch']=['pump','carrier']
+dependencies['target']=['vulkan']
+dependencies['outputs']=['host']
+dependencies['files']=dependencies['readings']+['readings']
+dependencies['contacts']=dependencies['input']+['input']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','host','input','hosted','readings','bake']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212}
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','files','host','outputs','input','hosted','readings','target','product','bake']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12,'ring':21,'files':256}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -56,6 +62,7 @@ def rust(mixed=False):
                 if path.endswith(('.rlib','.so','.dylib')):
                     libs[msg['target']['name']]=Path(path)
     options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
+    if mixed: options.extend(['--cfg','ga_mixed'])
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
     if mode not in ['bench','math'] and not mixed:
@@ -69,11 +76,14 @@ def rust(mixed=False):
         evidence['hypot']=run('./hypot').strip()
         print(evidence['hypot'],flush=True)
         if mode=='math': sys.exit()
-    for key,file,start,end in [('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
+    for key,file,start,end in [('GA_RING','src/hosted.rs','pub struct Readings<T', 'impl Readings {'),('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
         code=(tree/'game/android'/file).read_text()
         a=code.index(start)
         (work/key).write_text(code[a:code.index(end,a)])
         env[key]=str(work/key)
+    if not mixed and mode!='bench':
+        from overflow import overflow
+        overflow(work,oracle,options,evidence)
     env['TMPDIR']=str(directory)
     program='bench' if mode=='bench' else 'answers'
     subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=directory,check=True)
@@ -89,7 +99,25 @@ def rust(mixed=False):
         evidence['native_oracle']=answers.splitlines()
 
 def join(names):
-    return ''.join(re.sub('^from "fields.lsrk" import .*','',(root/(name+'.lsrk')).read_text())+'\n' for name in names)
+    out=[]
+    if 'types' in names:
+        types=(root/'types.lsrk').read_text()
+        (work/'types.lsrk').write_text(types)
+    for name in names:
+        if name=='types': continue
+        if name=='hosted-ring':
+            text=(root/'hosted.lsrk').read_text()
+            a=text.index('pub fn ga_ring(')
+            out.append(text[a:text.index('@export_abi',a)])
+            continue
+        text=(root/(name+'.lsrk')).read_text()
+        out.append(re.sub(r'^from "(fields|types)\.lsrk" import .*','',text,flags=re.M))
+    if 'types' in names:
+        used=set(re.findall(r'\bGa\w+', '\n'.join(out)))
+        if 'GaDispatch' in used: used.add('GaQueue')
+        if 'GaNotice' in used: used.add('GaEvent')
+        if used: out.insert(0,'from "types.lsrk" import '+', '.join(sorted(used)))
+    return '\n'.join(out)+'\n'
 
 def replay(names):
     src=join(names)
@@ -101,36 +129,54 @@ def replay(names):
         counts[name]=len(data)//width
         src+='const ga_'+name+'_data: Slice[u8]=b"'+''.join('\\x%02x'%i for i in data)+'"\n'
         src+=join(['oracle/'+name])
+    if 'target' in names: src+=join(['oracle/target'])
+    if 'product' in names: src+=join(['oracle/product'])
+    if 'outputs' in names: src+=join(['oracle/outputs'])
     if names==modules: evidence['vectors']=counts
     return src
 
 def test(src,refusal=False):
     (work/'test.lsrk').write_text(src)
     j=json.loads(run(laser,'test','test.lsrk','--native-timeout-ms','30000','--json',refusal=refusal))
+    assert j['test_report_version']==2 and j['entry_errors']==0
+    assert [entry['path'] for entry in j['entries']]==['test.lsrk']
+    assert all(entry['status']=='complete' for entry in j['entries']),j['entries']
     if refusal:
         assert j['failed'] and not j['entry_errors'], j
     else:
         assert j['passed'] and j['ok'], j
     return j['passed']
 
+def negative_contacts(name='contacts'):
+    source=join(parts(name))+join(['oracle/'+name+'-invalid'])
+    (work/'test.lsrk').write_text(source)
+    j=json.loads(run(laser,'test','test.lsrk','--json',refusal=True))
+    assert j['entry_errors']==0 and len(j['entries'])==1 and j['entries'][0]['status']=='complete',j
+    assert j['failed']==len(j['entries'][0]['tests']) and j['failed']>0,j
+    evidence[name+'_preconditions']=j['failed']
+
 print(work,flush=True)
 if mode=='replay':
+    if sys.argv[2] in ['contacts','outputs']: negative_contacts(sys.argv[2])
     print(test(replay(parts(sys.argv[2]))))
     sys.exit()
 def vendor():
     seen=[]
+    latest=max((root.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+    evidence['base_snapshot']=latest.name
     for path in sorted((root/'vendor').rglob('*')):
         if not path.is_file(): continue
         rel=path.relative_to(root/'vendor')
         source=root.parents[1]/rel
         if rel.parent==Path('base'):
-            source=source.parent/'snapshot/007'/source.name
+            source=latest/source.name
+            print(rel,'checking snapshot',latest.name)
         assert source.read_bytes()==path.read_bytes(),rel
         seen.append(str(rel))
     return seen
 
 evidence['vendor']=vendor()
-evidence['base_snapshot']='007'
+
 api=join(modules)
 (work/'api.lsrk').write_text(api)
 evidence['laser']=run(laser,'--version').strip()
@@ -141,9 +187,10 @@ if mode not in ['k','integrate']:
     assert evidence['rustc'].startswith('rustc 1.100.1 '),evidence['rustc']
     rust()
     if mode!='bench':
-        from cli import capture
+        from cli import capture, generated
         from alsa import audio
         if platform.system()=='Linux': audio(Path(env['CARGO_TARGET_DIR'])/'alsa')
+        generated(work,oracle,run,evidence,1000000)
         run('cargo','build','--offline','--locked','--example','bake_shaders','-p','exact-game-android','--features','readings',cwd=Path(env['RUST_TREE']).resolve()/'game')
         (work/'bake.bin').write_bytes(capture(work,'reference'))
         evidence['example_successful_write']=(work/'reference/drift.meta').is_file()
@@ -152,6 +199,8 @@ if mode not in ['k','integrate']:
         path=name+'.bin'
         if mode=='record': (oracle/path).write_bytes((work/path).read_bytes())
         assert (oracle/path).read_bytes()==(work/path).read_bytes(),path
+negative_contacts()
+negative_contacts('outputs')
 suite=replay(modules)
 evidence['three_arm_tests']=test(suite)
 for target in ['native64','wasm32']:
@@ -161,6 +210,10 @@ for target in ['native64','wasm32']:
 exports=[]
 for name in re.findall(r'^pub fn (test_\w+)\(',suite,re.M):
     exports.extend(['--wasm-export','laser_'+name])
+# Clang 18 otherwise emits an unresolved memmove for nested row copies.
+if env.get('LASER_WASM_CC'): env.setdefault('LA_WASM_CLANG',env['LASER_WASM_CC'])
+env['LASER_WASM_CC']=str(oracle/'wasm-cc.sh')
+evidence['commands'].append('LASER_WASM_CC=oracle/wasm-cc.sh (Clang -mbulk-memory)')
 run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304',*exports,'-o','test.wasm')
 evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
 assert evidence['wasm_tests']==evidence['three_arm_tests']
@@ -170,7 +223,7 @@ if mode in ['integrate','all']:
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
     rust(mixed=True)
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2')}
+mutants={'product':('if opening: return 5','if opening: return 4'),'target':('if resize: op=3','if resize: op=2'),'outputs':('order.start+1','order.start+2'),'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or'),'files':('if op==16:\n','if op==116:\n')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
@@ -186,7 +239,9 @@ evidence['rungs']={
 if mode=='all':
     import csv
     import collections
+    from sweep_hash import verify
     sweeps={}
+    evidence['sweep_inputs']={}
     for name in mutants:
         with (oracle/'sweeps'/(name+'.tsv')).open() as f:
             entries=list(csv.DictReader(f,delimiter='\t'))
@@ -198,6 +253,7 @@ if mode=='all':
             if row['result']=='SURVIVED':
                 reason=row['file']+'\t'+row['line']+'\t'
                 assert reason in (root/'mutation-survivors.tsv').read_text(),row
+        evidence['sweep_inputs'][name]=verify(name,env['LASER_PIN'])
         sweeps[name]=counts
     evidence['archived_kmutate_sweeps']=sweeps
     evidence['sweep_recipe']='kmutate FILE.lsrk --root . --run "./check.sh replay FILE" --out FILE.tsv'

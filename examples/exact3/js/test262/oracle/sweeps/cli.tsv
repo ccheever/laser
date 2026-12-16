@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+cli.lsrk	7	1	tag==3	true	refused	7	if tag==3: return t262_put(edit dst:,pos:,s:b"refused")
+cli.lsrk	69	1	present and not t262_at(s:second,p:0,word:b"--")	false	refused	7	if present and not t262_at(s:second,p:0,word:b"--"): return 4
+cli.lsrk	87	1	key==1	false	refused	8	if key==1: i=t262_lookup(data:args,ends:,name:b"--records")
+cli.lsrk	102	1	cores==0	false	refused	5	if cores==0: return 1
+cli.lsrk	164	1	<	<=	refused	0	for j in 0..<kept:

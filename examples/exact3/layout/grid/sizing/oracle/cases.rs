@@ -43,18 +43,19 @@ fn replay(case: &str, v: &[i64]) {
                 let mut line = [0];
                 let requested = s.request_line(0, &mut line).unwrap();
                 let mut data = [0; 14];
-                let (mut delta, mut cyclic, mut refused) = (0, false, false);
+                let (mut covered, mut value, mut cyclic, mut refused) = (1, 0, false, false);
                 if ops.next() != 0 {
                     assert!(requested && line[0] == ops.next(), "{case}: line request");
                     data = ops.words();
-                    delta = ops.next();
+                    covered = ops.next() as u32;
+                    value = ops.next();
                     cyclic = ops.next() != 0;
                     refused = ops.next() != 0;
                 } else {
                     assert!(!requested, "{case}: unexpected line request");
                 }
-                let mut r = [0; 5];
-                assert!(s.step(0, items, &data, delta, cyclic, refused, &mut r).unwrap(), "{case}");
+                let mut r = [0; 6];
+                assert!(s.step(0, items, &data, covered, value, cyclic, refused, &mut r).unwrap(), "{case}");
                 let expected = [ops.next(), ops.next(), ops.next(), ops.next()];
                 let actual = [r[0] as i64, r[1] as i64, r[2] as i32 as i64, r[3] as i64];
                 assert_eq!(actual, expected, "{case}: step");

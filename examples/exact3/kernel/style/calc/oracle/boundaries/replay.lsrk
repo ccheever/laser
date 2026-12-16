@@ -1,0 +1,30 @@
+// A nested function can hide a math call. Leaving the block must
+// resume candidate scanning at the outermost level.
+@export_abi
+fn test_ks_calc_candidate_cursor() -> bool:
+	facets fuel
+	if ks_calc_candidate(b"f(calc(1%))")!=64: return false
+	if ks_calc_candidate(b"f() calc(1%)")!=13: return false
+	if ks_calc_candidate(b"[x] calc(1%)")!=13: return false
+	if ks_calc_candidate(b"{x} 1cqi")!=0: return false
+	return ks_calc_candidate(b"f([x]) 1cqi")==0
+
+@export_abi
+fn test_ks_calc_unpublished_capacity() -> bool:
+	var a: FixedArray[u64,18]=fixed_new()
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(12),op: 0,key: 0,id: 0,cursor: 0)!=1: return false
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(12),op: 0,key: 0,id: 0,cursor: 0)!=0: return false
+	// The larger backing is visible before op 0 publishes the growth.
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 0,id: 1,cursor: 0)!=0: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 5,key: 0,id: 0,cursor: 0)!=0: return false
+	if a[1]!=0 or a[2]!=1: return false
+	if ks_calc_index(edit a: a.as_mut_slice(),op: 0,key: 0,id: 0,cursor: 0)!=2: return false
+	return ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 0,id: 1,cursor: 0)==1
+
+@export_abi
+fn test_ks_calc_declaration_closes() -> bool:
+	facets fuel
+	if ks_calc_fallback(s: b"env(titlebar-area-x, 0px))",linked: true)!=12: return false
+	if ks_calc_fallback(s: b"env(titlebar-area-x, 0px)]",linked: true)!=12: return false
+	if ks_calc_fallback(s: b"env(titlebar-area-x, 0px)}",linked: true)!=12: return false
+	return ks_calc_fallback(s: b"env(titlebar-area-x, 0px)'a\n",linked: true)==12

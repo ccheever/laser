@@ -51,7 +51,12 @@ fn gd_sz_initialize(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: 
 		if p.intrinsic==0: s.phase=GD_SZ_SUMMARIZE
 		return gd_sz_progress(tag: 1, payload: 0)
 	let line=s.first+as_i64(i)
-	s.covered=s.covered+input.delta
+	// Rust adds the line's coverage before resolving the track. Release
+	// wraps; a checked build panics on this addition.
+	let covered=s.covered+%input.delta
+	if ((s.covered^covered)&(input.delta^covered))<0:
+		if gd_sz_overflowed(edit s:, kind: GD_SZ_ADD): return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+	s.covered=covered
 	if input.refused: return gd_sz_progress(tag: 0, payload: input.refusal)
 	var t=input.track
 	if s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end:
@@ -107,14 +112,19 @@ fn gd_sz_capped(c: GdContribution, value: i32) -> i32:
 
 fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], span: GdRange, contribution: GdContribution) -> bool:
 	facets no_gc, fuel
-	if span.end>=slots.len or span.start>=span.end: return false
 	var c=contribution
-	var start=slots[span.start]
 	if c.has_baseline!=0:
+		// Rust's baseline table has a row per track and panics past the last.
+		// Rust reads only the start of a baseline span.
+		let axis=s.axis
+		if span.start>=axis.count: return false
+		var start=slots[span.start]
 		if c.last==0: start.ascent=gd_track_max(a: start.ascent, b: c.baseline_min)
 		else: start.descent=gd_track_max(a: start.descent, b: c.baseline_min)
 		slots[span.start]=start
-		return baselines.push(GdSzNode(span:, value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL))
+		return baselines.push(GdSzNode(span: GdRange(start: span.start, end: span.start), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL))
+	if span.end>=slots.len or span.start>span.end: return false
+	var start=slots[span.start]
 	let a=s.axis
 	let end=slots[span.end]
 	let flexible=start.flex!=end.flex
@@ -145,7 +155,10 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 	if flexible: key=0
 	// Read after updating the single slot. The group may occupy that row.
 	var group=slots[key]
-	if not flexible and len>1 and a.count>4096:
+	if len==0:
+		group.first=s.empty_first
+		group.last=s.empty_last
+	if not flexible and len!=1 and a.count>4096:
 		var at=group.last
 		for i in 0..<4:
 			if at==GD_SZ_NIL: break
@@ -161,6 +174,10 @@ fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], e
 		tail.next=index
 		items[group.last]=tail
 	group.last=index
+	if len==0:
+		s.empty_first=group.first
+		s.empty_last=group.last
+		return true
 	slots[key]=group
 	return true
 
@@ -205,6 +222,7 @@ fn gd_sz_advance(edit s: GdSzState, slots: Arena[GdSzSlot], stage: u32) -> bool:
 		if gd_sz_stage_active(s):
 			let group=slots[s.key]
 			s.node=group.first
+			if s.empty_group: s.node=s.empty_first
 			s.phase=GD_SZ_INTRINSIC
 			return true
 		s.stage=s.stage+1
@@ -213,19 +231,37 @@ fn gd_sz_advance(edit s: GdSzState, slots: Arena[GdSzSlot], stage: u32) -> bool:
 
 fn gd_sz_begin(edit s: GdSzState, slots: Arena[GdSzSlot]) -> bool:
 	facets no_gc, fuel
+	// Rust takes the singles, the length-0 spans, longer spans by length and
+	// then the flexible spans. The length-0 group stages like the singles.
 	var k=s.key
+	var empty=false
 	if s.serial!=0:
-		if k==0: k=GD_SZ_NIL
-		else: k=k+1
+		if s.empty_group: k=2
+		else:
+			if k==0: k=GD_SZ_NIL
+			else:
+				if k==1: empty=true
+				else: k=k+1
+	s.empty_group=false
 	while k!=GD_SZ_NIL:
-		if k==slots.len: k=0
-		let group=slots[k]
-		if group.first!=GD_SZ_NIL:
-			s.serial=s.serial+1
-			s.key=k
-			return gd_sz_advance(edit s:, slots:, stage: 0)
-		if k==0: break
-		k=k+1
+		if empty:
+			empty=false
+			k=2
+			if s.empty_first!=GD_SZ_NIL:
+				s.serial=s.serial+1
+				s.key=1
+				s.empty_group=true
+				return gd_sz_advance(edit s:, slots:, stage: 0)
+		else:
+			if k==slots.len: k=0
+			let group=slots[k]
+			if group.first!=GD_SZ_NIL:
+				s.serial=s.serial+1
+				s.key=k
+				return gd_sz_advance(edit s:, slots:, stage: 0)
+			if k==0: break
+			if k==1: empty=true
+			else: k=k+1
 	s.index=0
 	s.phase=GD_SZ_SUMMARIZE
 	return true

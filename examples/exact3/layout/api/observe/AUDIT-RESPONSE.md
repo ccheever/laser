@@ -1,7 +1,107 @@
+# Response to the audit of 03cc742837
+
+The audit found missing evidence for two rows and no incorrect result
+in the original K on the reported inputs. The new cases obtain their
+answers from the pinned Rust methods. The gate tests each of M3, M7
+and M12 twice, first in K replay and then by rebuilding the native
+library with just that edit and relinking the Rust job. A build
+failure or a fixture that never runs cannot count as a refusal.
+
+## F1 · Zero parent run
+
+`ancestry_epoch_vectors` checks both the result of a single step
+and the whole walk. It crosses equal and different epochs, parent
+runs zero and one, and a parent present or absent from the accepted
+roots. The parent's accepted fragment has the current epoch.
+With a stale recorded epoch and run zero, Rust stops at the child.
+With run one it continues. M3 incorrectly continues at zero.
+When the parent is a root the mutated job returns true instead of
+false. Row kind 7 checks all eight combinations.
+
+## F2 · Resuming a sparse overlay read
+
+`sparse_budget_vectors` builds 7,000 real children and records the
+suspended cursor before every retry. The dirty endpoints are both
+6,400. The retained overlays are 32 positions apart, so each costs
+five units. The counts 51, 52, 53, 103, 104 and 105 cover both
+sides of the first two yields. With 200 overlays Rust and K yield
+at 1,664, 3,328 and 4,992. M7 resets the budget to 255 and yields
+at 1,664, 3,296 and 4,928. Row kind 8 compares the exact schedule
+and K checks every visited position. The old test only counted polls.
+
+## F3 · Isolated serial
+
+`isolated_serial_vectors` asks for the same layout in runs 4 and 5
+with pass serial 40 and answer 10. When the isolated fragment is 9,
+the serial stays 41. When it is 10 the job must adopt serial 77.
+M12 leaves 41. The three new kind 1 rows include the first recording
+and both second calls. They compare the complete observation, pass
+serial, undo growth and the ordered arena operations. The matching
+case performs four operations, the other performs none.
+
+## F4 · The jobs interface
+
+The installer no longer writes `job/cold.rs`. It checks byte equality
+with the reference before and after integration. The audit's S3
+configuration is now the normal build. The private adapter lends
+the exact `&BTreeSet<usize>` required by the public method. K chooses
+all keys and their order. The adapter checks strict ordering before
+insertion, caches this return projection and drops it on a new key.
+It never polls or retires from the projection. The authoritative
+data remains in K's radix loans and saved pages. The lead request
+in NOTES.md covers the same concrete return type for other consumers.
+
+## F5 · Compatibility code and live witnesses
+
+The two compact u32 checks remain named in
+`rung2.compatibility_only`. They cover legacy callers. The live
+edits change the radix leaf key and drop the overlap case from
+`la_obs_poll`. The wide sparse schedule additionally tests the
+live budget reset. Instrumentation of the actual jobs is distinct
+from the extra K build that counts replay function entries.
+
+## Adapter controls and limits
+
+* The witness driver tries an early default and a Rust stub matching
+  the expected result for every binding. The latter must pass the
+  answer assertions and fail on a missing completed foreign call.
+  The set includes three retained witnesses for older direct APIs.
+* A separate linked build records successful calls from real layout
+  and grid jobs. For S1 it then replaces the adapter's previous_child
+  with the original Rust body and leaves the K name in a comment.
+  The answers stay correct but the completed-call set loses exactly
+  la_step_context_previous_child. The gate requires that difference.
+  The grid suite still covers S2.
+* When a directory fills its largest whole radix loan, the adapter
+  supplies another. A K window combines both candidate lower bounds
+  across overlay loans. Retirement uses one bounded count per loan
+  and retains the aggregate size hint. A two-entry test limit forces
+  spills, replacement, duplicate insertion, range changes, removal,
+  maximum child and retirement without allocating a 32 GiB loan.
+* The child range returns a wrapped upper endpoint and an overflow
+  indication. The Rust boundary applies the build's own overflow
+  setting before writing the dirty range. The four combinations of
+  overflow checks and debug assertions agree with Rust on the return
+  or panic and on caller-visible state.
+* No grammar or byte decoder, floating-point operation, serde
+  implementation or private base copy is involved. The producer
+  test compares the shared table with the newest snapshot by bytes.
+  The five coverage paths each occur exactly once across Exact3.
+
+## Clean rerun
+
+On macOS arm64 with Laser `3214567e49a7` and rustc 1.100.1, all
+62 replay tests passed on each of four builds. All 67 fixed edits
+failed tests. Both variants of each of 38 adapter bypasses were
+rejected. The real jobs reached all 35 active entries. The stock
+and integrated suites each passed 115 layout and 65 grid tests.
+The 15 integrated probes matched 428 vectors and three dumps.
+[Evidence](evidence.json) records the pins, counts and hashes.
+
 # Response to the observation audit on 91ed8193
 
 This records the earlier audit. The [current study](research.md) covers
-the subsequent move to typed bookmark pages and a borrowed cold slice.
+the subsequent move to typed bookmark pages and the restored cold set interface.
 
 The reviewer found three non-equivalent mutations in observe.lsrk.
 Before these changes A3, A4, A5 and the separate A10 guard mutation

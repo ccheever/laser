@@ -18,7 +18,7 @@ for file in "$@"; do
     dest="$TMPDIR/sweep/$file.tsv"
     rm -f "$dest"
     status=0
-    kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --root . --run "python3 oracle/mutate.py $group" --out "$dest" || status=$?
+    kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --jobs "${KM_JOBS:-1}" --root . --run "python3 oracle/mutate.py $group" --out "$dest" || status=$?
     [[ -s "$dest" && $status -le 1 ]]
     if [[ "$status" == 1 ]]; then grep -q $'\tSURVIVED\t' "$dest"; fi
     awk -F '\t' 'NR>1 && $6!="refused" {

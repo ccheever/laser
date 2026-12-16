@@ -10,13 +10,14 @@ if [[ $# -eq 0 ]]; then
     set -- failure presence launch_env request_http upload request_socket \
         request_socket_native local_network retirement process secrets listen \
         request_preload canvas store/socket store/presence auth encoding fetch_template fetch_template_native grants \
-        normalized text lib store request source canvas_capture fetches fetches_native shared/data
+        normalized text lib store request source canvas_capture fetches fetches_native shared/data shared/native
 fi
 for module in "$@"; do
-    [[ "$module" == shared/data ]] || grep -Fqx "$module" order order-native || exit 1
+    [[ "$module" == shared/data || "$module" == shared/native ]] || grep -Fqx "$module" order order-native || exit 1
     runner=fault_run
     case "$module" in
         shared/data) runner=shared_check ;;
+        shared/native) runner=slots_check ;;
         failure|presence|fetch_template_native|lib) runner=fault ;;
     esac
     report="$TMPDIR/${module//\//_}.tsv"

@@ -1,0 +1,35 @@
+// Escaping can expand the spelling beyond a u32 byte count. Check
+// the full logical length before narrowing it to a destination index.
+fn ses_edit_quoted_end(next: u64, capacity: u32) -> u32:
+	if next>as_u64(capacity): return 4294967295
+	return as_u32(next)
+
+// The source and expected spelling are borrowed from one checked edit.
+// Capture the diagnostic and its character position in the same pass.
+@export_abi
+pub fn ses_edit_expectation(file, text: Slice[u8], first, end: u32, edit position: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if position.len<4 or not ses_edit_range(text:,start: first,end:): return -2
+	let range=dg_range(s: text,start: as_u64(first),end: as_u64(end))
+	var n=ses_edit_copy(s: b"The present spelling is ",at: 0,edit dst:)
+	if n>dst.len: return -1
+	let next=ks_debug_str(edit dst:,pos: as_u64(n),value: text.tail(first).take(end-first))
+	n=ses_edit_copy(s: b" at ",at: ses_edit_quoted_end(next:,capacity: dst.len),edit dst:)
+	n=ses_edit_copy(s: file,at: n,edit dst:)
+	n=ses_edit_copy(s: b":",at: n,edit dst:)
+	n=ses_edit_decimal(value: range.start,at: n,edit dst:)
+	n=ses_edit_copy(s: b"..",at: n,edit dst:)
+	n=ses_edit_decimal(value: range.end,at: n,edit dst:)
+	n=ses_edit_copy(s: b". Check the source and retry with its present spelling.",at: n,edit dst:)
+	if n==4294967295: return -1
+	position[0]=as_u64(range.start)
+	position[1]=as_u64(range.end)
+	position[2]=range.line
+	position[3]=range.column
+	return as_i64(n)
+
+@export_abi
+pub fn ses_edit_expected(text, expected: Slice[u8], first, end: u32, required: bool) -> bool:
+	facets fuel
+	if not required: return true
+	return first<=end and end<=text.len and end-first==expected.len and text.eq_at(first,expected)

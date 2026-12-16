@@ -1,0 +1,350 @@
+fn xf_at(s: Slice[u8],i: u32,w: Slice[u8]) -> bool:
+	return i<=s.len and w.len<=s.len-i and s.eq_at(i,w)
+
+// Match spans hold the start in the low word and the end in the high
+// word. Equal offsets advance over a literal. Zero advances one byte.
+fn xf_span(a,b: u32) -> u64:
+	return as_u64(a)|(as_u64(b)<<32)
+
+fn xf_put(edit d: Slice[u8],edit p: u32,s: Slice[u8]) -> bool:
+	if p>d.len or s.len>d.len-p: return false
+	for i in 0..<s.len: d[p+i]=s[i]
+	p+=s.len
+	return true
+
+fn xf_case(s: Slice[u8],i: u32,w: Slice[u8]) -> bool:
+	if i>s.len or w.len>s.len-i: return false
+	for j in 0..<w.len:
+		var c=s[i+j]
+		if c>=65 and c<=90: c+=32
+		if c!=w[j]: return false
+	return true
+
+fn xf_equal(s,w: Slice[u8]) -> bool:
+	return s.len==w.len and xf_case(s:,i: 0,w:)
+
+fn xf_private(s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if xf_case(s:,i:,w: b"private key") or xf_case(s:,i:,w: b"rsa private") or xf_case(s:,i:,w: b"ec private"): return true
+	return false
+
+fn xf_dashes(s: Slice[u8],i: u32) -> u32:
+	for j in i..<s.len:
+		if s[j]==10 or s[j]==13: break
+		if xf_at(s:,i: j,w: b"-----"): return j
+	return s.len
+
+fn xf_pem(s: Slice[u8],i: u32) -> u64:
+	facets fuel
+	if not xf_at(s:,i: i,w: b"-----BEGIN "): return 0
+	let a=i+11
+	let b=xf_dashes(s:,i: a)
+	if b==s.len: return xf_span(a:,b: a)
+	let label=s.tail(a).take(b-a)
+	if not xf_private(s: label): return xf_span(a: b+5,b: b+5)
+	var j=b+5
+	// An exact footer takes precedence over any earlier private footer.
+	while j<s.len:
+		let k=base_find(s:,needle: b"-----END ",start: j)
+		if k<0: break
+		j=as_u32(k)+9
+		if xf_at(s:,i: j,w: label) and xf_at(s:,i: j+label.len,w: b"-----"): return xf_span(a: i,b: j+label.len+5)
+		j-=8
+	j=b+5
+	while j<s.len:
+		let k=base_find(s:,needle: b"-----END ",start: j)
+		if k<0: break
+		j=as_u32(k)+9
+		let stop=xf_dashes(s:,i: j)
+		if stop==s.len: continue
+		if xf_private(s: s.tail(j).take(stop-j)): return xf_span(a: i,b: stop+5)
+		j=stop+5
+	return xf_span(a: i,b: s.len)
+
+fn xf_quote(c: u8) -> bool:
+	return c==34 or c==39
+
+fn xf_space(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn xf_user(s: Slice[u8],i: u32,edit resume: u32) -> u64:
+	facets fuel
+	if not xf_at(s:,i: i,w: b"://"): return 0
+	let a=i+3
+	var j=a
+	var at=a
+	while j<s.len:
+		let c=s[j]
+		if c==47 or c==63 or c==35 or xf_quote(c:) or c==41: break
+		let t=base_scalar(s:,at: j)
+		if base_whitespace(x: as_u32(t)): break
+		if c==64: at=j
+		j=as_u32(t>>32)
+	if at==a: return xf_span(a:,b: a)
+	resume=j
+	return xf_span(a:,b: at)
+
+@export_abi
+pub fn xcli_repro_url(s: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return -2
+	var i: u32=0
+	var a=s.len
+	var b: u32=0
+	var gap=false
+	while i<s.len:
+		let t=base_scalar(s:,at: i)
+		if base_whitespace(x: as_u32(t)):
+			if b>0: gap=true
+		else:
+			if gap: return 0
+			if a==s.len: a=i
+			b=as_u32(t>>32)
+		i=as_u32(t>>32)
+	if not xf_at(s:,i: a,w: b"https://"): return 0
+	a+=8
+	for j in a..<b:
+		if s[j]==63 or s[j]==35:
+			b=j
+			break
+	while b>a and s[b-1]==47: b-=1
+	var dot=false
+	for j in a..<b:
+		if s[j]==47: break
+		if s[j]==46: dot=true
+		if s[j]==64:
+			a=j+1
+			dot=false
+	if not dot: return 0
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: b"https://"): return -1
+	if not xf_put(edit d:,edit p:,s: s.tail(a).take(b-a)): return -1
+	return as_i64(p)
+
+fn xf_class(c: u8) -> u32:
+	if c>=65 and c<=90: return 1
+	if c>=97 and c<=122: return 2
+	if c>=48 and c<=57: return 3
+	return 4
+
+fn xf_ident(c: u8) -> bool:
+	return c==45 or c==95 or xf_class(c:)!=4
+
+fn xf_suffix(s,w: Slice[u8]) -> bool:
+	if s.len<w.len: return false
+	let i=s.len-w.len
+	return (i==0 or s[i-1]==45 or s[i-1]==95) and xf_case(s:,i:,w:)
+
+fn xf_spare(s: Slice[u8]) -> bool:
+	if s.len<4: return true
+	return xf_equal(s:,w: b"true") or xf_equal(s:,w: b"false") or xf_equal(s:,w: b"null") or xf_equal(s:,w: b"none") or xf_equal(s:,w: b"redacted") or xf_equal(s:,w: b"required") or xf_equal(s:,w: b"optional") or xf_equal(s:,w: b"string")
+
+fn xf_key(s: Slice[u8]) -> bool:
+	if xf_suffix(s:,w: b"api_key"): return true
+	if xf_suffix(s:,w: b"apikey"): return true
+	if xf_suffix(s:,w: b"secret"): return true
+	if xf_suffix(s:,w: b"password"): return true
+	if xf_suffix(s:,w: b"passwd"): return true
+	if xf_suffix(s:,w: b"pwd"): return true
+	if xf_suffix(s:,w: b"token"): return true
+	if xf_suffix(s:,w: b"private_key"): return true
+	if xf_suffix(s:,w: b"access_key"): return true
+	if xf_suffix(s:,w: b"client_secret"): return true
+	return false
+
+fn xf_flag(s: Slice[u8],i: u32) -> u32:
+	if xf_case(s:,i:,w: b"--service-token"): return i+15
+	if xf_case(s:,i:,w: b"--auth-mail-token"): return i+17
+	if xf_case(s:,i:,w: b"--metrics-token"): return i+15
+	if xf_case(s:,i:,w: b"--studio-token"): return i+14
+	if xf_case(s:,i:,w: b"--dev-token"): return i+11
+	if xf_case(s:,i:,w: b"--worker-token"): return i+14
+	if xf_case(s:,i:,w: b"--api-key"): return i+9
+	if xf_case(s:,i:,w: b"--password"): return i+10
+	if xf_case(s:,i:,w: b"--secret"): return i+8
+	if xf_case(s:,i:,w: b"--token"): return i+7
+	return i
+
+fn xf_prefix(s: Slice[u8]) -> bool:
+	if s.len>=20 and xf_at(s:,i: 0,w: b"ghp_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"gho_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"ghu_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"ghs_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"ghr_"): return true
+	if s.len>=24 and xf_at(s:,i: 0,w: b"github_pat_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"sk-proj-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"sk-ant-"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"sk_live_"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"sk_test_"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"pk_live_"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"pk_test_"): return true
+	if s.len>=24 and xf_at(s:,i: 0,w: b"sk-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"xoxb-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"xoxp-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"xoxa-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"xoxr-"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"npm_"): return true
+	if s.len>=20 and xf_at(s:,i: 0,w: b"expo_"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"sb6_live_"): return true
+	if s.len>=16 and xf_at(s:,i: 0,w: b"sb6_svc_"): return true
+	return false
+
+fn xf_skip(s: Slice[u8],i,mode: u32) -> u32:
+	for j in i..<s.len:
+		if mode==4:
+			if s[j]!=32 and s[j]!=9: return j
+		else if not xf_space(c: s[j]): return j
+	return s.len
+
+fn xf_delim(c,q: u8,mode: u32) -> bool:
+	if q!=0: return c==q or c==10 or (mode!=3 and c==13)
+	if xf_space(c:) or xf_quote(c:) or c==41 or c==44: return true
+	if c==59: return mode!=1
+	if c==125: return mode!=3
+	return mode==4 and c==93
+
+// The three value grammars disagree on quoting, whitespace, minimum
+// length and closing punctuation. Keep their common scanning loop.
+fn xf_value(s: Slice[u8],i,mode: u32) -> u64:
+	facets fuel
+	var j=i
+	if mode==3:
+		if s[i]!=45: return 0
+		j=xf_flag(s:,i:)
+		if j==i or j==s.len: return 0
+		if s[j]==61: j+=1
+		else if xf_space(c: s[j]): j=xf_skip(s:,i: j,mode:)
+		else: return 0
+	else:
+		if mode==1:
+			if xf_case(s:,i:,w: b"proxy-authorization"): j+=19
+			else if xf_case(s:,i:,w: b"authorization"): j+=13
+			else: return 0
+		else:
+			if not xf_ident(c: s[i]) or (i>0 and xf_ident(c: s[i-1])): return 0
+			while j<s.len and xf_ident(c: s[j]): j+=1
+			if not xf_key(s: s.tail(i).take(j-i)): return xf_span(a: j,b: j)
+		if j<s.len and xf_quote(c: s[j]): j+=1
+		j=xf_skip(s:,i: j,mode:)
+		if j==s.len or (s[j]!=58 and s[j]!=61): return 0
+		j=xf_skip(s:,i: j+1,mode:)
+	var q: u8=0
+	if j<s.len and xf_quote(c: s[j]):
+		q=s[j]
+		j+=1
+	if mode==1:
+		if xf_case(s:,i: j,w: b"bearer "): j+=7
+		else if xf_case(s:,i: j,w: b"basic ") or xf_case(s:,i: j,w: b"token "): j+=6
+		else: return 0
+	let a=j
+	while j<s.len and not xf_delim(c: s[j],q:,mode:): j+=1
+	if j==a or (mode==4 and xf_spare(s: s.tail(a).take(j-a))): return 0
+	return xf_span(a:,b: j)
+
+fn xf_known(s: Slice[u8]) -> bool:
+	if xf_at(s:,i: 0,w: b"eyJ"):
+		var first: u32=0
+		var second: u32=0
+		for j in 0..<s.len:
+			if s[j]!=46: continue
+			if first==0: first=j
+			else if second==0: second=j
+			else: return false
+		return first>=10 and second>=first+11 and s.len-second>8
+	if s.len==20 and (xf_at(s:,i: 0,w: b"AKIA") or xf_at(s:,i: 0,w: b"ASIA")):
+		for j in 4..<20:
+			let k=xf_class(c: s[j])
+			if k!=1 and k!=3: return false
+		return true
+	return xf_prefix(s:)
+
+fn xf_high(s: Slice[u8]) -> bool:
+	if s.len<32 or xf_at(s:,i: 0,w: b"SB6-"): return false
+	var seen: FixedArray[u8,128]=fixed_new()
+	var kinds: u32=0
+	var last: u32=0
+	var changes: u32=0
+	var unique: u32=0
+	var hex=true
+	for j in 0..<s.len:
+		let c=s[j]
+		if c==47: return false
+		let k=xf_class(c:)
+		if k==4 or (k==1 and c>70) or (k==2 and c>102): hex=false
+		kinds=kinds|(1<<k)
+		if j>0 and last!=k: changes+=1
+		last=k
+		if seen[as_u32(c)]==0:
+			seen[as_u32(c)]=1
+			unique+=1
+	return not hex and (kinds&14)==14 and unique>=16 and changes>=6
+
+fn xf_token(s: Slice[u8],i: u32,entropy: bool) -> u64:
+	var j=i
+	for k in i..<s.len:
+		let c=s[k]
+		if not xf_ident(c:):
+			if entropy:
+				if c!=43 and c!=47: break
+			else if c!=46: break
+		j=k+1
+	if j==i: return 0
+	let word=s.tail(i).take(j-i)
+	if entropy:
+		if xf_high(s: word): return xf_span(a: i,b: j)
+	else if xf_known(s: word): return xf_span(a: i,b: j)
+	return xf_span(a: j,b: j)
+
+fn xf_apply(s: Slice[u8],mode: u32,edit d: Slice[u8],edit count: u32) -> i64:
+	facets fuel
+	var i: u32=0
+	var p: u32=0
+	var cursor: u32=0
+	while i<s.len:
+		var resume: u32=0
+		var hit: u64=0
+		if mode==0: hit=xf_pem(s:,i:)
+		else if mode==2: hit=xf_user(s:,i:,edit resume:)
+		else if mode==5: hit=xf_token(s:,i:,entropy: false)
+		else: hit=xf_value(s:,i:,mode:)
+		let a=as_u32(hit)
+		let b=as_u32(hit>>32)
+		if a<b and (b-a!=10 or not xf_at(s:,i: a,w: b"[redacted]")):
+			if not xf_put(edit d:,edit p:,s: s.tail(cursor).take(a-cursor)): return -1
+			if not xf_put(edit d:,edit p:,s: b"[redacted]"): return -1
+			cursor=b
+			count+=1
+		else if a<b:
+			i+=1
+			continue
+		if resume>b: i=resume
+		else if b>i: i=b
+		else: i+=1
+	if not xf_put(edit d:,edit p:,s: s.tail(cursor)): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_redact(s: Slice[u8],edit tmp: Slice[u8],edit d: Slice[u8],edit stats: Slice[u32]) -> i64:
+	facets fuel
+	if stats.len<2 or base_validate(s:)!=as_u64(s.len): return -2
+	var count: u32=0
+	var n=xf_apply(s:,mode: 0,edit d: tmp,edit count:)
+	if n<0: return n
+	n=xf_apply(s: tmp.take(as_u32(n)),mode: 1,edit d:,edit count:)
+	if n<0: return n
+	for mode in 1..<3:
+		n=xf_apply(s: d.take(as_u32(n)),mode: mode*2,edit d: tmp,edit count:)
+		if n<0: return n
+		n=xf_apply(s: tmp.take(as_u32(n)),mode: mode*2+1,edit d:,edit count:)
+		if n<0: return n
+	var hits: u32=0
+	var i: u32=0
+	while i<as_u32(n):
+		let hit=xf_token(s: d.take(as_u32(n)),i:,entropy: true)
+		let b=as_u32(hit>>32)
+		if as_u32(hit)<b: hits+=1
+		if b>i: i=b
+		else: i+=1
+	stats[0]=count
+	stats[1]=hits
+	return n

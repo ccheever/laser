@@ -1,0 +1,348 @@
+[
+  [
+    "undo",
+    0,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    1,
+    1,
+    [
+      "ok",
+      [
+        "-    column padding=16 gap=\"space\" testId=\"pane\"",
+        "+    column padding=12 gap=\"space\" testId=\"pane\""
+      ],
+      "host-1"
+    ],
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    1,
+    "host-1",
+    "host-0",
+    0,
+    0,
+    0,
+    0,
+    [
+      "session.expectation",
+      "The next edit is host-1 at app.contract:40..42. Retry with that edit id."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    2,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    0,
+    0,
+    [
+      "session.refused",
+      "The host answered `undo` with TokenSet(Kept)"
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    3,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    0,
+    0,
+    [
+      "session.source-moved",
+      "app.contract changed after host-1; re-read or revert it before undoing."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Saved outside\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    4,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    0,
+    0,
+    [
+      "session.source-moved",
+      "app.contract changed after host-1; re-read or revert it before undoing."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Saved outside\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    5,
+    "host-1",
+    "host-1",
+    1,
+    0,
+    0,
+    0,
+    [
+      "session.source-moved",
+      "app.contract changed after host-1; re-read or revert it before undoing."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Saved outside\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    6,
+    "host-1",
+    "host-1",
+    0,
+    0,
+    0,
+    0,
+    [
+      "session.nothing-to-undo",
+      "The last edit cannot be taken back on `web` because its design file is outside the app's named sources. Revert that edit in source."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    7,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    0,
+    0,
+    [
+      "session.refused",
+      "carrier refused"
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    8,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    1,
+    1,
+    [
+      "ok",
+      [
+        "-  space = 24px",
+        "+  space = 8px"
+      ],
+      "host-1"
+    ],
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    9,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    0,
+    0,
+    [
+      "session.refused",
+      "The host answered `undo` with StyleSet(Kept)"
+    ],
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 24px\n"
+  ],
+  [
+    "undo",
+    10,
+    "host-1",
+    "host-1",
+    1,
+    1,
+    1,
+    1,
+    [
+      "ok",
+      [
+        "-  space = 24px",
+        "+  space = 8px"
+      ],
+      "host-1"
+    ],
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    11,
+    "",
+    "",
+    0,
+    0,
+    0,
+    0,
+    [
+      "session.nothing-to-undo",
+      "This session has no accepted source edit to undo on `web`."
+    ],
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "undo",
+    12,
+    "host-1",
+    "",
+    0,
+    0,
+    0,
+    0,
+    [
+      "session.expectation",
+      "The next edit is host-1 at app.contract:40..42. Retry with that edit id."
+    ],
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "forma spacing\n\ntheme\n  space = 8px\n"
+  ],
+  [
+    "splice",
+    "forma spacing\n\ntheme\n  space = 8px\n",
+    "forma spacing\n\ntheme\n  space = 24px\n",
+    31,
+    "8",
+    "24",
+    "413e8eee9c1bd40081c0ba8dc368fb16659b378405309547ef3e0700c54dbd04",
+    [
+      "-  space = 24px",
+      "+  space = 8px"
+    ]
+  ],
+  [
+    "splice",
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "component App\n  view\n    column padding=16 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    41,
+    "2",
+    "6",
+    "8f11068338223ed58c0c56f274b9973c94ba63796f856f47c89e4b1acdcf5c1d",
+    [
+      "-    column padding=16 gap=\"space\" testId=\"pane\"",
+      "+    column padding=12 gap=\"space\" testId=\"pane\""
+    ]
+  ],
+  [
+    "splice",
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    "component App\n  view\n    column padding=12 gap=\"space\" testId=\"pane\"\n      text \"First\"\n      text \"Second\"\n",
+    108,
+    "",
+    "",
+    "750eb64b85fd5167513c756b7908396a3581fdbc4318a0fbb947bd5c2ca9a038",
+    []
+  ],
+  [
+    "splice",
+    "αβ",
+    "αγ",
+    2,
+    "β",
+    "γ",
+    "0a5dcd8a6a51b293c895f3fd2c7125356ee152aa583ab6f8cc220aa2804e1629",
+    [
+      "-αγ",
+      "+αβ"
+    ]
+  ],
+  [
+    "splice",
+    "é",
+    "ĩ",
+    0,
+    "é",
+    "ĩ",
+    "a2d882ce4e062bdbb4e1b3b6a3045372fa5490df0995ef708330b89724787080",
+    [
+      "-ĩ",
+      "+é"
+    ]
+  ],
+  [
+    "splice",
+    "",
+    "abc",
+    0,
+    "",
+    "abc",
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    [
+      "-abc"
+    ]
+  ],
+  [
+    "splice",
+    "x",
+    "",
+    0,
+    "x",
+    "",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    [
+      "+x"
+    ]
+  ],
+  [
+    "splice",
+    "",
+    "",
+    0,
+    "",
+    "",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    []
+  ],
+  [
+    "splice",
+    "abc\r\n\ndef\n",
+    "a\n\u0000\nxxx",
+    1,
+    "bc\r\n\ndef\n",
+    "\n\u0000\nxxx",
+    "cf3622be5a7aa344802c7b7b99e203314fcfc105194090448d74c9e283065e6a",
+    [
+      "-a",
+      "-\u0000",
+      "-xxx",
+      "+abc\r",
+      "+",
+      "+def"
+    ]
+  ],
+  [
+    "splice",
+    "α😀𐀀",
+    "α🁠𐀀",
+    2,
+    "😀",
+    "🁠",
+    "6eff60e61064c4be381725f4819d6e6c4621fe27cd89cfb1b31038e256ff236e",
+    [
+      "-α🁠𐀀",
+      "+α😀𐀀"
+    ]
+  ]
+]

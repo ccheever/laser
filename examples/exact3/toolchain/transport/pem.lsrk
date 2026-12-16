@@ -1,3 +1,5 @@
+from "types.lsrk" import XtcSpan
+
 // One input is bounded by the CA bundle reader. Never retain decoded
 // material from other section kinds, even when the parser checks them.
 fn xtc_pem_mask(x, lo, hi: u32) -> u32:
@@ -88,12 +90,16 @@ fn xtc_pem_span(edit info: Slice[u64], start, n, tag: u32) -> u32:
 	info[2]=as_u64(n)
 	return tag
 
-// Three header words and an offset/length pair per certificate. A
-// complete section needs at least 53 bytes even with no body.
+// Keep a single DER buffer. Only the prefix published by info[0] is
+// live. Even an empty certificate consumes at least 53 input bytes.
+fn xtc_pem_publish(edit rows: Slice[XtcSpan], rank, start, length: u32) -> unit:
+	requires rank<rows.len
+	rows[rank]=XtcSpan(start:,length:)
+
 @export_abi
-pub fn xtc_pem_certificates(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+pub fn xtc_pem_certificates(s: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8], edit rows: Slice[XtcSpan], edit info: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if s.len>4194304 or scratch.len<s.len or dst.len<s.len or info.len<3+2*(s.len/53): return 255
+	if s.len>4194304 or scratch.len<s.len or dst.len<s.len or info.len<3 or rows.len<s.len/53: return 255
 	info[0]=0
 	var off: u32=0
 	var label: u32=0
@@ -120,9 +126,9 @@ pub fn xtc_pem_certificates(s: Slice[u8], edit scratch: Slice[u8], edit dst: Sli
 				let status=xtc_pem_decode(s: scratch.take(fill),keep: kind==1,edit dst: dst.tail_mut(written),edit info:)
 				if status!=0: return status
 				if kind==1:
-					let at=3+2*as_u32(info[0])
-					info[at]=as_u64(written)
-					info[at+1]=info[1]
+					let rank=as_u32(info[0])
+					if rank>=rows.len: return 255
+					xtc_pem_publish(edit rows:,rank:,start: written,length: as_u32(info[1]))
 					info[0]+=1
 					written+=as_u32(info[1])
 			label=0

@@ -1,0 +1,31 @@
+{
+  "wasm": 59,
+  "lean_approved": 1268,
+  "lean_total": 2467,
+  "native_lean": {
+    "lean_approved": 1268,
+    "lean_total": 2467
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "files": {
+    "gdr_codec.lsrk": "f288f5e4a5b327dbcb8004ef50dd6b066f7dbfce9fb939ff616aee49a6fb957a",
+    "gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee",
+    "gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1",
+    "gdr_fields.lsrk": "970017b4f02837715207dc212c1f37e928e6ade25c0e571edad6d6f7c3eb5940",
+    "records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d",
+    "shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+    "values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d"
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "tests": 59,
+  "rust_shapes": 33,
+  "declared_names": 30,
+  "command": "./check.sh shared",
+  "rust_reharvested": true,
+  "consumer_sha256": "7f6fc8e6ef0ca069239c19537b62286cc4ed1fd5965c14ec4382e6752a8302a4"
+}

@@ -1,4 +1,4 @@
-"""Exercise just the two writer replacements under the original test binaries."""
+"""Exercise the writers and viewport roots under the original test binaries."""
 import collections
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import tempfile
 
 def summarize(stage):
     failed=[]
-    for label in ("root","dependent","hatch","browser_files"):
+    for label in ("root","dependent","hatch","browser_files","viewport"):
         result=stage[label]
         if "output" in result:
             result["output"]=result["output"].replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
@@ -45,12 +45,23 @@ def mixed(run, work, report):
             src, count = re.subn(r"(?ms)^pub\(crate\) fn "+name+r"\(.*?^\}",
                 "pub(crate) use self::web_projection_adapter::"+name+";",src)
             assert count==1
+        start=src.index("    use std::collections::BTreeSet;",src.index("fn painted_viewport_reads("))
+        end=src.index("    Ok(exact_plan_analysis::viewport_reads::Reads::of_codes(",start)
+        src=src[:start]+"    let (codes, handlers) = "+Path("oracle/adapter/painted.rs").read_text().rstrip()+";\n"+src[end:]
+        start=src.index("fn viewport_inputs(")
+        end=src.index("fn mounted_live_style_choice(",start)
+        src=src[:start]+src[end:]
+        stage["replaced"].extend(["painted_viewport_reads (through Reads inputs)","viewport_inputs"])
+        shutil.copy("../shared/adapter/plan_view.rs",web/"src/projection_plan_view.rs")
+        src+='\n#[path = "projection_plan_view.rs"]\nmod projection_plan_view;\n'
         path.write_text(src+"\nextern crate web_projection_adapter;\n")
         # Keep all tests verbatim. The browser's socket and browser-driver cases need a separate environment.
         base = ["cargo","test","--offline","--locked","--no-fail-fast","-p"]
         webpkg = base+["exact-static-web"]
         cases = [
             ("root",webpkg+["--test","root","--test","root-full","--test","root-multi","--test","scope_publications"]),
+            ("viewport",webpkg+["--test","viewport","--","--exact",
+                "viewport_pointer_css_ignores_unread_topology","viewport_without_reads_has_no_helper_or_listener"]),
             ("dependent",base+["exact-web-routes-check"]),
             ("hatch",webpkg+["--lib","admission::hatch_plan_tests::"]),
             ("browser_files",webpkg+["--test","browser_fixture","--","--exact",
@@ -77,6 +88,8 @@ def mixed(run, work, report):
             if rc or not result["passed"]:
                 result["output"]=text[-2400:].replace(str(tree),"$COPY").replace(str(work),"$TMPDIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
                 if not tests: raise RuntimeError(result["output"])
-        summarize(stage)
         for label in ("root","dependent"):
             assert stage[label]["tests_calling"].get("escape")
+        assert any(stage[b]["tests_calling"].get("record_region_link") for b,_ in cases)
+        assert stage["viewport"]["tests_calling"].get("painted")
+        summarize(stage)

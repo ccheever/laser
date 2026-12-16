@@ -8,13 +8,13 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 |---|---|---|
 | socket, socket_at | ses_socket_feed, ses_socket, ses_directory | K chooses canonical or original input and writes a temporary-directory socket path |
 | id, default_dir | ses_id, ses_default_dir | K hashes canonical bytes and retains the original app spelling for the directory |
-| under_session_root | ses_under_root | K compares components, requesting a resolved fallback only on a miss |
+| under_session_root | ses_under_root, ses_transport_root_step, ses_root_begin, ses_root_finish | K compares components, requesting a resolved fallback only on a miss |
 | ignore_session_root | ses_ignore | K requests exclusive creation, write and release |
 | canonical_destination | ses_absolute_start, ses_absolute_page, ses_destination | K retries shorter prefixes and applies the remaining components in order |
 | Client, Line, connect, over | SesTransportLine, SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
 | call | ses_client_call, ses_client_reply | K spends one sequence before sending. A mismatched success cannot publish. A refused reply can still publish its nonempty checkpoint |
-| checkpoint, refusals | ses_client_checkpoint, ses_client_refusal | K owns the current bytes and ordered error ranges until detach. Callers receive independent copies |
-| ask, verdict, work, outstanding | ses_client_pick | K selects a result or records a refusal and chooses the fallback |
+| checkpoint, refusals | ses_client_checkpoint, ses_client_refusal, ses_log_find | K owns the current bytes and ordered error ranges until detach. Callers receive independent copies |
+| ask, verdict, work, outstanding | ses_client_pick, ses_log_page, ses_client_record, ses_log_publish | K selects a result or records a refusal and chooses the fallback |
 | Engine::Capability, info, deliver | ses_client_info, ses_client_pick | Engine API owns CapabilityInfo. Transport passes a value copy and asks for a verdict |
 | post, run, resize, refuse, acknowledge | ses_client_pick | Engine owns events and presentation. Only run defaults to Idle |
 | sync | ses_client_pick | Return Answered or a verdict |
@@ -35,7 +35,8 @@ no parity conclusion from shared-machine samples.
 ## Calls and data
 
 Stage text, checksum and radix from vendor/base alongside the unchanged session
-types.lsrk. The session build combines absolute.lsrk, directories.lsrk
+types.lsrk and the imported shared/client_log.lsrk and shared/root_choice.lsrk.
+The session build combines absolute.lsrk, directories.lsrk
 and client.lsrk in sources.order and moves imports to the top. No Rust source is
 needed for the library or the frozen replay.
 
@@ -52,7 +53,12 @@ A failed write survives the close.
 
 The directory adapter projects Unix paths into 64 KiB windows. K
 compares components with a pair of 64-bit cursors. It requests a
-canonical lookup once on a lexical miss. The absolute path builder
+canonical lookup once on a lexical miss. A synchronous check owns one
+ticket. Rust canonicalizes only on the pending request, copies the
+request identity into the completion and returns the terminal contained
+bit. A stale completion cannot advance the scan. A failed operation
+consumes the ticket without comparing either name. The single-slice
+ses_under_root entry also serves session/origin. The absolute path builder
 requests the working directory only for relative input, preserves
 two initial slashes and retains parent components for the prefix
 walk. The kernel performs canonicalization, exclusive file creation,
@@ -65,21 +71,29 @@ comparisons can still process the original spelling in pages.
 
 The client requests connect, clone, send, receive and the two drops as
 operations 10 through 15. SesClient.stream names the reader while
-attached. Its checkpoint field is a byte count and refusals is a row
-count. The generated owner retains the state
-and three arenas. A SesTransportFailure row stores a code, a byte
-offset and a length. Append rolls back a partially written message
-on allocation failure. A shorter checkpoint reuses its predecessor's
-capacity. Detach clears all arenas before the native slot is dropped.
-Direct calls return errors. Only Engine calls retain a refusal.
+attached. Its checkpoint field is a byte count. A shorter checkpoint
+reuses its predecessor's capacity. Only Engine calls retain a refusal.
+Each page owns two K arenas for message bytes and SesTransportFailure
+triples of code, offset and length. Its SesClient.refusals counts local
+rows. The shared SesClientLog keeps a u64 published count across pages.
+K requests more directory space when ses_log_page returns zero. Each
+page allows 16 rows and up to u32::MAX bytes, allocated as needed.
+A failed append rolls back the partial bytes. After a successful write,
+K checks the row count and ses_log_publish checks the prior ordinal.
+Reading uses ses_log_find on the captured prefix. Each message and
+checkpoint still crosses the ABI as a single slice.
 
-The native binding lends a single SesTransportLine slot to each
-client. The only handwritten unsafe declaration is in the separate
+The adapter lends the directory storage and allocates opaque page
+handles on K requests. The stream and each page have independent
+SesTransportLine slots. Dropping the handles releases their arenas.
+The ordinary native build links the shared modules directly. A second
+archive supplies the native owner methods because the owner backend
+accepts only record dependencies. The only handwritten unsafe declaration is in the separate
 binding crate in oracle/adapter/send.rs. It permits moving exclusive
 ownership of that allocation between threads. The slot has only
 numeric values and its own arena memory. No input pointer escapes.
-The public Rust Client remains a RefCell around one binding and two
-stream handles. In a wasm32 call a local K owner has the same methods.
+The public Rust Client remains a RefCell around the borrowed storage,
+owner handles and two stream handles. In a wasm32 call a local K owner has the same methods.
 Wasm32 has no persistent native binding.
 
 Rust performs Unix operations, maintains the BufReader and projects
@@ -116,22 +130,22 @@ can link the exact cached TypeScript tools into scratch.
 The harness copies original sources and adds fixture targets only in
 scratch. It removes its temporary capture target before the unfiltered
 package runs. The installed adapter replaces both Rust modules. The
-binding probe uses separate test-only copies with one early return
-each. They include all generated owner methods used by the adapter.
+binding probe separately skips each call and replaces its result after
+execution. It includes all generated owner methods used by the adapter.
 These probes are excluded from the linked suite. The generated
 client example writes a binary transcript with length-prefixed UTF-8
 fields. A byte comparison checks the full result of one million calls
 against stock before reporting the digest. The directory generator
-runs a million seeded pairs across ten operations.
+runs a million seeded pairs across eleven operations.
 
 ## Size
 
-The three implementation files total 552 lines of K. The Rust adapter
-has 619 lines across three files. The oracle's other Rust sources,
-including the binding probe and benchmark, total 739 lines. These
+The three implementation files total 626 lines of K. The Rust adapter
+has 660 lines across three files. The oracle's other Rust sources,
+including the binding probe and benchmark, total 787 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. Test helpers use 392 K lines, 753 Python lines, 17
-JavaScript lines and 43 shell lines including the entry points.
+Rust fixtures. Test helpers use 467 K lines, 766 Python lines, 17
+JavaScript lines and 44 shell lines including the entry points.
 The supplementary registry test vendors the host group's unchanged
 354-line installer and 195-line Rust lease adapter. It uses only the
 installer's lease transform. Five more snapshot 007 providers support

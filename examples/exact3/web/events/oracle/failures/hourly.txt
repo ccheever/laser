@@ -1,4 +1,6 @@
-Compiling ring v0.17.14
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
@@ -31,18 +33,18 @@ warning: constant `CONTROL` is never used
    |                  ^^^^^^^
 
 warning: function `runtime` is never used
-   --> web/src/focus.rs:115:15
+   --> web/src/focus.rs:124:15
     |
-115 | pub(crate) fn runtime(
+124 | pub(crate) fn runtime(
     |               ^^^^^^^
 
 warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 1 suggestion)
-    Finished `test` profile [unoptimized] target(s) in 1m 06s
+    Finished `test` profile [unoptimized] target(s) in 48.30s
      Running tests/dialog_commands.rs ($TMPDIR/linked-build/debug/build/exact-static-web/e092bb3abcf29484/out/dialog_commands-e092bb3abcf29484)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.06s
 
      Running tests/draft.rs ($TMPDIR/linked-build/debug/build/exact-static-web/381a15cc018cc97d/out/draft-381a15cc018cc97d)
 
@@ -54,37 +56,37 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; fini
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
 
      Running tests/events.rs ($TMPDIR/linked-build/debug/build/exact-static-web/d9fb3bbaf826816a/out/events-d9fb3bbaf826816a)
 
 running 2 tests
-test root_all_published_artifacts_keep_main_bytes ... FAILED
 test control_free_apps_keep_current_main_artifacts ... FAILED
+test root_all_published_artifacts_keep_main_bytes ... FAILED
 
 failures:
 
+---- control_free_apps_keep_current_main_artifacts stdout ----
+
+thread 'control_free_apps_keep_current_main_artifacts' (1048315050) panicked at web/tests/events.rs:239:5:
+assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
 ---- root_all_published_artifacts_keep_main_bytes stdout ----
 
-thread 'root_all_published_artifacts_keep_main_bytes' (1036577979) panicked at web/tests/events.rs:239:5:
+thread 'root_all_published_artifacts_keep_main_bytes' (1048315051) panicked at web/tests/events.rs:239:5:
 assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- control_free_apps_keep_current_main_artifacts stdout ----
-
-thread 'control_free_apps_keep_current_main_artifacts' (1036577978) panicked at web/tests/events.rs:239:5:
-assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 1
- right: 0
 
 
 failures:
     control_free_apps_keep_current_main_artifacts
     root_all_published_artifacts_keep_main_bytes
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.13s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.12s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
 error: 1 target failed:

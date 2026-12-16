@@ -7,7 +7,7 @@ This experimental port is partial. The table covers the public Rust surface. See
 | IDENTITY, SEED, REACH, GLIDE, Args.default | Rust identity, ct_launch, CT_REACH, CT_GLIDE, ct_default | immutable configuration |
 | Mood.next, lighting, look, SkyMood, MoodChanged | ct_next, ct_preset | world owns resource and emitted journal |
 | Rover, Arrived, components list | ct_tick and ct_registration | world lends rover and receives edits and events |
-| Courtyard, TheGame, Game.registration, setup, tick, present, view | ct_setup, ct_tick, ct_scene, ct_camera, ct_glow, ct_emission, ct_view | K selects actions, world stores components and renderer consumes instances |
+| Courtyard, TheGame, Game.registration, setup, tick, present, view | ct_setup, ct_turn, ct_draw, ct_rover_draw, ct_scene, ct_camera, ct_glow, ct_emission, ct_view | K selects actions, world stores components and renderer consumes instances |
 | solids, WebGame.renderer, producers, identity, wasm export | ct_shape, ct_material, ct_quality | render backend owns buffers |
 | bindings, main, drive, schema | ct_launch and Rust drive_program | host runs requested game or tool |
 
@@ -24,4 +24,10 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 434 lines of Rust, Python and JavaScript, including 189 Rust lines. The adapter has 166 additional lines including its installation scripts. The committed vectors occupy 911 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 595 lines of Rust, Python and JavaScript, including 280 Rust lines. The adapter has 175 additional lines including its installation scripts. The committed vectors and contract probes occupy 924 lines. All of these counts exclude generated bindings. None count as ported code.
+
+CtTurn embeds the rover fields in fields.lsrk. The World adapter loans those fields to ct_turn. K merges input, advances mood and publishes the updated rover. The launcher gets its constant title from K at build time.
+
+CtDraw holds the global presentation cursor and requests solids, emission or a local lamp. The per-rover request uses its own query and can run when the engine skips the global scope.
+
+Generated terrain, exposure and lamp calculations compare exact f32 bits including signed zero. Arithmetic NaNs compare by class under WORKAROUNDS R4. Copying an emission channel preserves all bits including the payload of a NaN.

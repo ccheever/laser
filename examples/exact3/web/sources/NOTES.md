@@ -33,11 +33,10 @@ generation for plan and census tables would avoid rebuilding those columns.
 The resource quote, transaction probe, turn query and slot selector are
 connected.
 
-For a partial lead join, include expressions and routing before resources
-and sources. Automatic peer selection found draw/bytes.lsrk before
-routing/bytes.lsrk and reported missing web_routing_select. Explicit
-order assembled 84 files including sanitize on the latest run. Native Lean
-reported failed cutpoints 233, 234, 237 and 271 in web_expressions_copy,
-web_expressions_render, web_expressions_read and web_dataset_program.
-The isolated consumer with the resource and sanitize closure verifies on
-both targets. No changes to the other groups were made.
+The lead's joined build at 7602c1a53b (compiler 3214567e) includes every
+landed group with none held, so the earlier partial-join cutpoint failures in
+expressions are superseded. The group check selects the sanitize owner's
+WEB_SANITIZE_PART, web_sanitize_cut and web_escape_inline_script_part with
+web_escape_inline_script. Its Rust bridge maps the resources probe's
+crate::resource_closure calls back to the pinned active functions and stubs
+the peer's observe_call tracer. No change to resources or sanitize is requested.

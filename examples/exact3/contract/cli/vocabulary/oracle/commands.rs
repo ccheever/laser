@@ -13,7 +13,7 @@ fn record(d: &RefCell<String>, args: std::fmt::Arguments, newline: bool) {
     if newline {
         s.push('\n');
     }
-    if !cfg!(any(bench, generated)) {
+    if !cfg!(bench) {
         ORDER.with(|o| o.borrow_mut().push_str(&s[start..]));
     }
 }
@@ -25,9 +25,9 @@ macro_rules! println {
 }
 macro_rules! eprint { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),false)) }; }
 macro_rules! eprintln { ($($a:tt)*) => { crate::ERR.with(|d|crate::record(d,format_args!($($a)*),true)) }; }
-mod vocab;
 #[cfg(trace_k)]
 mod trace;
+mod vocab;
 #[cfg(k)]
 #[allow(unused_imports)]
 mod vocab_k {
@@ -68,11 +68,27 @@ fn main() {
             let calls = trace::Trace::start();
             let got = capture(port::run, &args);
             #[cfg(trace_k)]
-            if calls.skipped() && got == expected && order == ORDER.with(|o| o.borrow().clone()) {
+            let missing = calls.skipped();
+            #[cfg(trace_k)]
+            let discarded = {
+                let before = ORDER.take();
+                trace::mark(true);
+                let altered = capture(port::run, &args);
+                trace::mark(false);
+                let altered_order = ORDER.take();
+                ORDER.set(before);
+                altered != (2, "K".into(), "!".into()) || altered_order != "K!"
+            };
+            #[cfg(trace_k)]
+            if (missing || discarded)
+                && got == expected
+                && order == ORDER.with(|o| o.borrow().clone())
+            {
                 bad += 1;
-                std::eprintln!("mismatch {args:?} missing K call");
+                std::eprintln!("mismatch {args:?} missing or discarded K answer");
             }
-            if got != expected || order != ORDER.take() {
+            let actual_order = ORDER.take();
+            if got != expected || order != actual_order {
                 bad += 1;
                 std::eprintln!("mismatch {args:?} expected {expected:?} got {got:?}");
             }

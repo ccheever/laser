@@ -1,0 +1,51 @@
+// Input nodes have a parent (0xffffffff for roots), text bounds and
+// encoded StyleIr bounds. The mounted order is shared by all slices.
+// Only the returned prefix on success is eligible for publication.
+@export_abi
+pub fn cp_styles_scene(kinds,nodes:Slice[u32], pool,styles:Slice[u8], width,height:i32, edit spans:Slice[u64], edit buckets:Slice[u32], edit sizes:Slice[u32], edit refs:Slice[u64], edit scratch:Slice[u8], edit dst:Slice[u8]) -> u64:
+	facets fuel
+	let n=kinds.len
+	if nodes.len%5!=0 or nodes.len/5!=n: return 13
+	if n>spans.len or n>buckets.len/2 or n>sizes.len or n>refs.len: return 11
+	for i in 0..<buckets.len:
+		buckets[i]=0
+	var texts:Arena[u8]=arena_new(0)
+	var count:u32=0
+	var version:u32=1
+	var extra:u64=4
+	for i in 0..<n:
+		let j=i*5
+		let lo=nodes[j+1]
+		let hi=nodes[j+2]
+		let a=nodes[j+3]
+		let b=nodes[j+4]
+		if lo>hi or hi>pool.len or a>b or b>styles.len: return 13
+		if kinds[i]>1: version=2
+		let id=core_vm_intern(pool:pool.take(hi),at:lo,used:count,edit spans:,edit table:buckets)
+		if id==CORE_NO_PARENT: return 11
+		if id==count:
+			sizes[count]=hi-lo
+			count+=1
+			for k in lo..<hi:
+				if not texts.push(pool[k]): return 11
+		refs[i]=as_u64(id)
+		extra+=92+as_u64(b-a)
+	let v1: u64=20+as_u64(texts.len)+as_u64(count)*5+as_u64(n)*11
+	if v1+extra>4294967295: return 10
+	if v1+extra>as_u64(dst.len) or v1>as_u64(scratch.len): return 11
+	let first=core_vm_text(text:texts.as_slice(),sizes:sizes.take(count),refs:refs.take(n),edit dst:scratch)
+	if first!=0: return as_u64(first)
+	let extended=core_vm_extend(v1:scratch.take(as_u32(v1)),kinds:,edit dst:)
+	if extended!=0: return as_u64(extended)
+	var at=as_u32(v1)+4
+	for i in 0..<n:
+		let j=i*5
+		let a=nodes[j+3]
+		let b=nodes[j+4]
+		let blob=styles.take(b)
+		let len=88+(b-a)
+		core_codec_write(edit dst:,pos:at,width:4,bits:as_u64(len))
+		let status=core_vm_record(kinds:,index:i,parent:nodes[j],version:,w:width,h:height,style:blob.tail(a),edit dst:dst.tail_mut(at+4))
+		if status!=0: return as_u64(status)
+		at+=4+len
+	return as_u64(at)<<32

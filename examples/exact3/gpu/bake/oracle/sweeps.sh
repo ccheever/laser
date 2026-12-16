@@ -26,4 +26,12 @@ for module in coordinate_one compiler rewrite game reflect metal dxil vulkan rou
     rm -f "$report"
     kmutate "$module.lsrk" --root . --run "$command" --out "$report" || test -s "$report"
 done
+for file in owned/*.lsrk; do
+    [[ $file == owned/fields.lsrk ]] && continue
+    name=${file##*/}
+    name=${name%.lsrk}
+    report="$out/$name.tsv"
+    rm -f "$report"
+    kmutate "$file" --root . --run "bash oracle/owned-mutate.sh $name" --out "$report" || test -s "$report"
+done
 python3 oracle/sweep_counts.py "$out"

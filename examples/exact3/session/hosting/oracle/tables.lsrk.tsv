@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+tables.lsrk	10	1	not ses_host_alias(old: before,live: after,same_request: matched)	true	refused	4	if not ses_host_alias(old: before,live: after,same_request: matched): return as_u64(count)
+tables.lsrk	23	1	==	!=	refused	5	if count==rows.len: return 4294967296
+tables.lsrk	43	1	==	!=	refused	5	if row.before.ticket==c.ticket:
+tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	true	refused	5	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+tables.lsrk	47	1	ses_host_equal(a: row.before,b: c,scoped: false)	false	refused	4	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after
+tables.lsrk	63	1	<	<=	refused	0	for i in 0..<count:
+tables.lsrk	64	1	ses_host_equal(a: rows[i],b: c,scoped: false)	true	refused	4	if ses_host_equal(a: rows[i],b: c,scoped: false): return as_u64(count)
+tables.lsrk	65	1	==	!=	refused	5	if count==rows.len: return 4294967296
+tables.lsrk	71	1	capacity==0	true	refused	5	if capacity==0: return 1
+tables.lsrk	72	1	>=	>	refused	5	if capacity>=2147483648: return 4294967295
+tables.lsrk	84	1	<	<=	refused	5	if n>=cursors.len or cursors.len-n<2: return 1
+tables.lsrk	87	1	status==0	false	refused	5	if status==0: cursors[n+1]=cursor
+tables.lsrk	99	1	n>=points.len	false	refused	4	if n>=points.len: return 4294967296
+tables.lsrk	103	1	current<=n	false	refused	4	if current<=n: target.first_secure=current
+tables.lsrk	106	1	keep>0 and edits[keep-1].checkpoint>n	false	refused	5	while keep>0 and edits[keep-1].checkpoint>n:
+tables.lsrk	115	1	saved	false	refused	4	if saved: splice=slot

@@ -80,3 +80,15 @@ motion_slots_fill for computed parts. motion_animation_parse_is_easing
 checks the prefix even when the function arguments contain holes.
 Forward and reverse reachability remain with syntax. Both consumer
 requests are published. Each consumer owns adoption and row credit.
+
+## Joined build at aa4e82d684f
+
+All twelve groups were complete on the integration branch. No group
+file changed since 81fb1a242d and there were no new requests for the
+lead. Keep every ownership row and the shared declarations unchanged.
+
+The lead's argument check rejected `./check.sh build`. Commit 45883f8aca
+adds that mode. It compiles the 78 inputs in [join](join) with the same
+record and storage imports as the combined check. Use it for the
+native64 and wasm32 library builds without a Rust checkout. Run
+`./check.sh` for the group checks and the full replay.

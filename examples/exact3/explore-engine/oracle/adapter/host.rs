@@ -1,3 +1,4 @@
+// Keep the Boundary doctest at the original line so rustdoc reports the same test name.
 use crate::ffi::*;
 use exact_engine_api::*;
 use exact_model::{Answer, Completion, State};

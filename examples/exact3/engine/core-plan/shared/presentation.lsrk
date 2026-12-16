@@ -1,0 +1,60 @@
+// One cursor per candidate. Words are operation, provider, slot id,
+// start, end, flag, turn and names. The slot includes its generation.
+// Only a successful role lookup authorizes show on this exact slot.
+pub fn cp_present_open(turn, names: u32, edit call: Slice[u64]) -> bool:
+	facets no_gc
+	if call.len!=8 or turn==0 or names==0: return false
+	for i in 0..<6: call[i]=0
+	call[6]=as_u64(turn)
+	call[7]=as_u64(names)
+	return true
+
+// Accept only a reply to the outstanding loan. Result is 0 for
+// success, 1 for a present role, 2 for the original provider fault.
+// Return 3 for a stale or malformed answer. Keep its request live.
+pub fn cp_present_reply(op, provider: u32, id: u64, result: u32, edit call: Slice[u64]) -> u32:
+	facets no_gc
+	if call.len!=8 or op<1 or op>5 or result>2: return 3
+	if call[0]!=as_u64(op) or call[1]!=as_u64(provider) or call[2]!=id: return 3
+	if result==1 and op!=4: return 3
+	call[0]=0
+	if result==1: call[0]=6
+	if result==2: call[0]=10
+	return result
+
+// Translate one cp_clocks_advance command into a provider loan.
+// 1 reservation, 2 presence, 3 text, 4 role, 5 show. A clear uses
+// the empty span. Completion closes the cursor even for no changes.
+pub fn cp_present_issue(cmd: u32, id, first, end, size: u64, edit call: Slice[u64]) -> u32:
+	facets no_gc
+	if call.len!=8 or (call[0]!=0 and call[0]!=6): return 12
+	if call[6]==0 or call[7]==0 or cmd>11: return 12
+	if cmd==0 or cmd>=10:
+		call[0]=11
+		if cmd==10: call[0]=10
+		return cmd
+	var op: u64=1
+	var target=call[6]
+	var enabled: u64=0
+	if cmd==3 or cmd==7: op=2
+	else if cmd==4 or cmd==6: op=3
+	else if cmd==9:
+		target=call[7]
+		op=4
+	else if cmd==5 or cmd==8:
+		if call[0]!=6 or id!=call[2]: return 12
+		target=call[7]
+		op=5
+	if cmd==2 or cmd==3 or cmd==5: enabled=1
+	if cmd==2 or cmd==4:
+		if end<first or end>size: return 12
+		call[3]=first
+		call[4]=end
+	else:
+		call[3]=0
+		call[4]=0
+	call[0]=op
+	call[1]=target
+	call[2]=id
+	call[5]=enabled
+	return as_u32(op)

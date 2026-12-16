@@ -1,0 +1,32 @@
+// A prepared install is bound to exactly one renderer and generation of slots.
+@export_abi
+pub fn rc_key_commit(renderer, slots, prepared, count: u64) -> bool:
+	return renderer==prepared and slots==count
+
+@export_abi
+pub fn rc_key_registration(record, pixel, declared: bool) -> u32:
+	if not record: return 1
+	if pixel: return 2
+	if not declared: return 3
+	return 0
+
+@export_abi
+pub fn rc_record_selections(slots: u64) -> bool:
+	return slots==0
+
+@export_abi
+pub fn rc_prepare_keys(made: bool) -> bool:
+	return not made
+
+@export_abi
+pub fn rc_selected_words(src: Slice[u32], timed: bool, edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var n=as_u64(src.len)
+	if timed: n+=2
+	if n>as_u64(dst.len): return n
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	if timed:
+		dst[src.len]=0xffffffff
+		dst[src.len+1]=0
+	return n

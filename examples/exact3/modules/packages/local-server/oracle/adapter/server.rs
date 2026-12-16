@@ -74,6 +74,15 @@ impl Operation {
     }
 }
 use crate::{k::*, Slots};
+fn door_text(tag: u32, id: u64, host: &str, detail: &str) -> (String, String) {
+    let mut code = [0; 32];
+    let mut message = vec![0; crate::capacity(5, host.len() + detail.len())];
+    let sizes = ls_door_error(tag, id, host.as_bytes(), detail.as_bytes(),
+                              &mut code, &mut message).unwrap();
+    (crate::string(&code[..sizes as u32 as usize]),
+     crate::string(&message[..(sizes >> 32) as usize]))
+}
+
 type Reply = Result<Json, DoorError>;
 type Woken = Vec<(u64, LeaseId)>;
 #[derive(Default)]
@@ -138,14 +147,14 @@ impl LocalServerNativeHost {
     ) -> Result<HostReply, DoorError> {
         match ls_preflight(host.as_bytes(), path.as_bytes(), nonce.is_empty(), true).unwrap() {
             0 => self.call(d, c, owner, Operation::new(3, 0, host, path, nonce)),
-            5 => Err(DoorError::Custom {
-                code: "NON_LOOPBACK_REFUSED".into(),
-                message: format!("refused non-loopback bind host {host:?}"),
-            }),
-            6 => Err(DoorError::InvalidArgument {
-                field: "expectedState".into(),
-                reason: "OAuth state nonce must not be empty".into(),
-            }),
+            5 => {
+                let (code, message) = door_text(1, 0, &format!("{host:?}"), "");
+                Err(DoorError::Custom { code, message })
+            }
+            6 => {
+                let (field, reason) = door_text(4, 0, "", "");
+                Err(DoorError::InvalidArgument { field, reason })
+            }
             _ => {
                 let ip = crate::validate_loopback_ip(host).unwrap();
                 let LocalServerError::InvalidArgument(reason) =
@@ -239,13 +248,8 @@ impl LocalServerNativeHost {
                     return Ok((replies.remove(0), replies.remove(0)));
                 }
                 _ => {
-                    return Err(DoorError::Custom {
-                        code: "UNEXPECTED_PENDING".into(),
-                        message: format!(
-                            "request {} is queued behind a held lease",
-                            pending.unwrap()
-                        ),
-                    })
+                    let (code, message) = door_text(3, pending.unwrap(), "", "");
+                    return Err(DoorError::Custom { code, message });
                 }
             };
             match r {
@@ -347,25 +351,15 @@ impl LocalServerNativeHost {
                 5 => (accepted, ready) = d.deliver_reply_waking(c, req, &Ok(value.clone())),
                 6 => {
                     let e = error.take().unwrap();
-                    let mut text = [0; 32];
-                    let end = ls_refusal(
-                        matches!(e, LocalServerError::NonLoopbackRefused(_)),
-                        &mut text,
-                    )
-                    .unwrap();
-                    let code = std::str::from_utf8(&text[..end as usize]).unwrap();
-                    let message = match e {
+                    let (code, message) = match e {
                         LocalServerError::NonLoopbackRefused(h) => {
-                            format!("refused non-loopback bind host {h:?}")
+                            door_text(1, 0, &format!("{h:?}"), "")
                         }
-                        e => format!("binding {host:?} failed: {e:?}"),
+                        e => door_text(2, 0, &format!("{host:?}"), &format!("{e:?}")),
                     };
-                    let (r, w) = d.deliver_reply_waking(c, req, &Err(code.into()));
+                    let (r, w) = d.deliver_reply_waking(c, req, &Err(code.clone()));
                     ready = w;
-                    accepted = r.and(Err(DoorError::Custom {
-                        code: code.into(),
-                        message,
-                    }));
+                    accepted = r.and(Err(DoorError::Custom { code, message }));
                 }
                 7 => {
                     self.session.close_listener(id);
