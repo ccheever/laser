@@ -1,5 +1,17 @@
 ## For the lead
 
+The routing group imports route_run for URL spelling from
+routing_route.lsrk. This is a single side module containing the
+route owner's unchanged join inputs and an import of base_validate.
+The row and record writers call base_quote and produce compact key
+order directly. History's scope_key still expects a mutable Value for
+appending eligible slots and hashing. The regional codec interface
+still consumes Value rows and a Rust CodecSpec. To remove those return
+conversions we need a scope_key accepting the encoded prefix and a codec
+accepting the selected route indices plus the plan projection. Static
+page rows and escape redirects are still supplied as Value by pages.
+Neither those inputs nor duplicate-output state belong to the file map.
+
 The public entry points are web_routes_emit and web_route_requests_emit.
 No shared changes requested. Both consume UTF-8 slices synchronously and
 write caller-owned unpublished output. History must provide the scroll

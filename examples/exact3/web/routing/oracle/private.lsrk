@@ -1079,3 +1079,64 @@ pub fn test_web_routing_empty_frame_list() -> bool:
 	let n=web_routing_landing(root: 9, frames: frames.as_slice().take(0), edit dst: dst.as_mut_slice())
 	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
 	return web_routing_landing(root: 9, frames: frames.as_slice(), edit dst: dst.as_mut_slice())>n
+
+pub fn test_web_routing_url_shapes() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var spans: FixedArray[u32,24]=fixed_new()
+	var heap: FixedArray[u32,1600]=fixed_new()
+	var q: FixedArray[u8,128]=fixed_new()
+	var a: FixedArray[u8,128]=fixed_new()
+	var spell: FixedArray[u8,128]=fixed_new()
+	if web_routing_url(name: b"n", pattern: b"/", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=54: return false
+	if not dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":false,\"parent\":null,\"parts\":[]}"): return false
+	if web_routing_url(name: b"n", pattern: b"/a//:b/", parent: 9, flags: 2, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=65: return false
+	if not dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":false,\"parent\":9,\"parts\":[\"a\",\"\",\":b\",\"\"]}"): return false
+	if web_routing_url(name: b"n", pattern: b"///a b/:x", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=87: return false
+	if not dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":false,\"parent\":null,\"parts\":[\"a b\",\":x\"],\"spell\":[\"a%20b\",\":x\"]}"): return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 4294967295, flags: 3, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=59: return false
+	if not dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":true,\"parent\":4294967295,\"parts\":[]}"): return false
+	if web_routing_url(name: b"n", pattern: b"", parent: 9, flags: 2, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=53: return false
+	if not dst.as_slice().eq_at(0,b"{\"name\":\"n\",\"notfound\":false,\"parent\":9,\"parts\":[\"\"]}"): return false
+	if web_routing_url(name: b"n", pattern: b"/q", parent: 9, flags: 4, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(0), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice().take_mut(0), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice().take_mut(0), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice().take_mut(0), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_routing_url(name: b"n", pattern: b"/a", parent: 9, flags: 0, edit spans: spans.as_mut_slice(), edit heap: heap.as_mut_slice(), edit request: q.as_mut_slice(), edit answer: a.as_mut_slice(), edit spell: spell.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	return true
+
+pub fn test_web_routing_json_rows() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	for i in 0..<7: ends[i]=i
+	rows[0]=9
+	rows[1]=7
+	rows[3]=0
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 0, edit dst: dst.as_mut_slice().take_mut(73))!=73: return false
+	if not dst.as_slice().eq_at(0,b"[[[\"a\",\"b\",9,true,true],[\"c\",\"d\",null,false,false]],[\"e\",\"f\"],false,null]"): return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 1, edit dst: dst.as_mut_slice().take_mut(72))!=72: return false
+	if not dst.as_slice().eq_at(0,b"[[[\"a\",\"b\",9,true,true],[\"c\",\"d\",null,false,false]],[\"e\",\"f\"],true,null]"): return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 2, edit dst: dst.as_mut_slice().take_mut(70))!=70: return false
+	if not dst.as_slice().eq_at(0,b"[[[\"a\",\"b\",9,true,true],[\"c\",\"d\",null,false,false]],[\"e\",\"f\"],false,1]"): return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 3, edit dst: dst.as_mut_slice().take_mut(69))!=69: return false
+	if not dst.as_slice().eq_at(0,b"[[[\"a\",\"b\",9,true,true],[\"c\",\"d\",null,false,false]],[\"e\",\"f\"],true,1]"): return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 0, edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 4, edit dst: dst.as_mut_slice().take_mut(256))!=-3: return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(3), flags: 0, edit dst: dst.as_mut_slice().take_mut(256))!=-3: return false
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(4), rows: rows.as_slice().take(4), flags: 0, edit dst: dst.as_mut_slice().take_mut(256))!=-3: return false
+	if web_routing_record(text: b"a", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 0, edit dst: dst.as_mut_slice().take_mut(256))!=-2: return false
+	if web_routing_record(text: b"", ends: ends.as_slice().take(1), rows: rows.as_slice().take(0), flags: 0, edit dst: dst.as_mut_slice().take_mut(256))!=18: return false
+	if not dst.as_slice().eq_at(0,b"[[],[],false,null]"): return false
+	rows[1]=8
+	if web_routing_record(text: b"abcdef", ends: ends.as_slice().take(7), rows: rows.as_slice().take(4), flags: 0, edit dst: dst.as_mut_slice().take_mut(256))!=-3: return false
+	if web_routing_list(text: b"12", ends: ends.as_slice().take(3), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"[1,2]"): return false
+	if web_routing_list(text: b"", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"[]"): return false
+	if web_routing_list(text: b"a", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_list(text: b"1", ends: ends.as_slice().take(3), edit dst: dst.as_mut_slice())!=-2: return false
+	return true

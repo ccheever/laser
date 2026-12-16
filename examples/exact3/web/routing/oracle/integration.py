@@ -42,11 +42,11 @@ def prepare(w,rust,run):
             start=body.index('    if !plan.nodes.iter().any(|node| entry_frame')
             end=body.index('\n}',start)+2
             body=body[:start]+Path('oracle/adapter/session.rs').read_text()+body[end:]
-            for name in 'multiple_roots entry_frame literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
+            for name in 'record_key url_row multiple_roots entry_frame literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
                 body=replace_function(body,name)
             body+=Path('oracle/adapter/facts.rs').read_text()
             from bridge import script,tables
-            body=tables(script(body))+Path('oracle/adapter/publication.rs').read_text()
+            body=tables(script(body))+Path('oracle/adapter/rows.rs').read_text()+Path('oracle/adapter/publication.rs').read_text()
             file='routing_linked'
         (out/(file+'.rs')).write_text(body)
     from boundary import instrument

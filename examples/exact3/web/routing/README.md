@@ -45,8 +45,7 @@ No external handles survive a call. Shipping Rust stays in place.
   consumes private lengths and indices before publication.
 * Rust still projects the plan, decodes bytecode and lends owner tables, folds sibling facts
   into masks, constructs diagnostics, serializes terms and supplies history,
-  control, codec, expression, fetch and location operations. Rust retains
-  serde_json URL row and record-key values, cache, route hints, frame enumeration, page and
+  control, codec, expression, fetch and location operations. K constructs URL row and record-key JSON. Rust converts the bytes to Value for the existing consumers and retains the cache, route hints, frame enumeration, page and
   census updates, ordered outer document lists, duplicate detection, static
   pages and manifest assembly. The adapter and generated scratch replacements
   are too substantial for an integrated replacement claim.

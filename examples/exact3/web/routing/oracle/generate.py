@@ -28,6 +28,11 @@ fn finish(source:String,flags:u32,root:u32,blur:&str)->Result<String,String>{
     part=a[:a.index('pub(crate) fn startup_activation')]+a[a.index('pub(crate) fn wire_transport'):a.index('fn own_params')]
     part=part.replace('fn launch_template','pub fn launch_template').replace('fn transport_with_headers','pub fn transport_with_headers')
     part+=Path('oracle/adapter/terms.rs').read_text().replace('\nfn decide(', '\npub fn decide(').replace('\nfn js_for_kind(', '\npub fn js_for_kind(')
+    part+=Path('oracle/adapter/rows.rs').read_text().split('pub(crate) fn url_row')[0].replace('\nfn ', '\npub fn ')
+    url=body[body.index('    let parts: Vec<_> = if r.notfound'):body.index('pub(crate) fn emit_url_rows(')]
+    url=url.replace('plan.str(r.name)','name').replace('r.notfound','missing').replace('r.parent.map(|p|p.0)','parent')
+    with (w/'grammar.rs').open('a') as stream:
+        stream.write('fn url_expected(name:&str,pattern:&str,parent:Option<u32>,missing:bool)->serde_json::Value{\n'+url)
     (w/'driver.rs').write_text(part)
     shutil.copy('oracle/generated.rs',w)
     shutil.copy('oracle/adapter/lib.rs',w/'adapter.rs')
