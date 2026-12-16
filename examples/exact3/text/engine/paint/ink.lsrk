@@ -49,6 +49,41 @@ owner TeInkBank:
 	output: Arena[TePlacement]=arena_new(0)
 	spans: Arena[TePlacementSpan]=arena_new(0)
 
+	ranges: Arena[TeRunRange]=arena_new(0)
+	words: Arena[TeSafetyWord]=arena_new(0)
+
+	// A heap lookup borrows only the two boundary words, even when the
+	// prepared run spans an entire paragraph. No full-run copy per line.
+	fn cached(run, lo, hi, a, b, flags, tag: u32, bits: u64, heap: Slice[u64], left, right: u32, capable, whole_run: bool) -> bool:
+		if tag>3 or a<lo or b>hi or a>=b: return false
+		if not te_run_add(edit rows: ranges, start: lo, end: hi, run:): return false
+		let id=te_run_containing(rows: ranges, byte: as_u64(a))
+		if id>=ranges.len or ranges.at(id).run!=run: return false
+		if (flags&4)!=0: return false
+		let joined=(flags&3)!=0
+		if joined and not whole_run: return false
+		var l=a==lo or (flags&1)!=0
+		var r=b==hi or (flags&2)!=0
+		if l and r: return true
+		if not capable: return false
+		var i: u32=0
+		while i<2:
+			var index=left
+			if i==1: index=right
+			if index!=0xffffffff:
+				let first=words.len
+				var count: u32=0
+				if tag==3 and index/64<heap.len:
+					if not te_word_append(edit words:, bits: heap[index/64]): return false
+					index=index&63
+					count=1
+				let row=te_safety(run:, tag:, inline_bits: bits, first:, count:)
+				if te_safety_at(words:, row:, idx: as_u64(index)):
+					if i==0: l=true
+					else: r=true
+			i+=1
+		return l and r
+
 	fn begin(first, end, byte, kind: u32) -> bool:
 		if first>end or cores.len!=0 or kind>3: return false
 		if not te_core_publish(edit rows: cores, core: 0): return false

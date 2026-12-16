@@ -266,3 +266,13 @@ pub fn te_simple_span(cache: TePaintCache, tail: Slice[TePaintSpan], index: u32)
 	requires index<cache.count and index<=tail.len
 	if index==0: return cache.head
 	return tail[index-1]
+
+// Logical cluster keys are ascending. Physical glyph keys descend on RTL
+// runs, where the first glyph strictly below the boundary begins the span.
+@export_abi
+pub fn te_cluster_probe(edit q: TePaintSearch, key, byte: u32, descending: bool) -> bool:
+	if q.lo>=q.hi or q.at<q.lo or q.at>=q.hi: return false
+	if (key<byte)!=descending: q.lo=q.at+1
+	else: q.hi=q.at
+	q.at=q.lo+(q.hi-q.lo)/2
+	return true

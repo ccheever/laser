@@ -4,6 +4,7 @@ pub(in crate::lines) struct SimpleLtrSlice {
     cache: k::TePaintCache,
     runs: Vec<k::TePaintSpan>,
     cells: Vec<k::TePaintCell>,
+    bank: PaintBank,
 }
 
 pub(super) fn lower(p: PreparedRef<'_>, byte: usize) -> usize {
@@ -66,15 +67,17 @@ pub(in crate::lines) fn check_simple_ltr(
     {
         return None;
     }
+    let mut bank = PaintBank::new(first, end, b);
     let cells: Vec<_> = (start..end)
         .map(|i| {
-            let slot = p.flow.cells[i].end_slot(i as u32);
+            bank.project(p, start, i);
+            let [byte, packed, source_start, source_end, _, level] = bank.row(i - start);
             k::TePaintCell {
-                byte: slot.byte,
-                packed: slot.packed,
-                source_start: p.flow.source_start(i) as u32,
-                source_end: p.flow.source_end(i) as u32,
-                level: p.bidi.level(i).map_or(255, u32::from),
+                byte: byte + p.flow.byte(start) as u32,
+                packed,
+                source_start,
+                source_end,
+                level,
             }
         })
         .collect();
@@ -125,15 +128,7 @@ pub(in crate::lines) fn check_simple_ltr(
         if seg.valid == 0 {
             return None;
         }
-        let LineSource::Cached(idx) = r.line_source(
-            style,
-            seg.start as usize..seg.end as usize,
-            p.settings.joining,
-            edges(seg.edges),
-            caps,
-        ) else {
-            return None;
-        };
+        let idx = cached(&mut bank, p, i, seg.start, seg.end, seg.edges, caps)?;
         if idx.end > u32::MAX as usize {
             return None;
         }
@@ -163,6 +158,7 @@ pub(in crate::lines) fn check_simple_ltr(
         cache,
         runs,
         cells,
+        bank,
     })
 }
 
@@ -287,6 +283,19 @@ impl PaintJob {
                 k::te_simple_emit(&mut pen, &slice.cells, &packed, span, rtl, &mut dst).unwrap()
             );
             for (glyph, row) in g.iter().zip(&dst) {
+                assert!(slice
+                    .bank
+                    .0
+                    .place(
+                        0,
+                        0,
+                        glyphs.len() as u32,
+                        row.source_start,
+                        row.source_end,
+                        row.inline_pos,
+                        baseline.raw()
+                    )
+                    .unwrap());
                 glyphs.push(PlacedGlyph {
                     glyph: glyph.clone(),
                     font,
@@ -296,6 +305,7 @@ impl PaintJob {
                 });
             }
         }
+        assert_eq!(slice.bank.0.seal(0).unwrap() as usize, glyphs.len());
         let line = Line {
             bytes: p.flow.byte(self.start)..self.b.byte(),
             source: p.flow.source_start(self.start)..p.flow.source_end(self.end - 1),
@@ -320,4 +330,78 @@ impl PaintJob {
         };
         Some(Poll::Ready((line, m.used)))
     }
+}
+
+fn bound(n: usize, key: impl Fn(usize) -> u32, byte: u32, rtl: bool) -> usize {
+    let mut q = k::te_paint_search(n.try_into().unwrap()).unwrap();
+    while q.lo < q.hi {
+        let value = key(q.at as usize);
+        assert!(k::te_cluster_probe(&mut q, value, byte, rtl).unwrap());
+    }
+    q.at as usize
+}
+
+pub(super) fn cached(
+    bank: &mut PaintBank,
+    p: PreparedRef<'_>,
+    i: usize,
+    start: u32,
+    end: u32,
+    flags: u32,
+    caps: ShaperCapabilities,
+) -> Option<Range<usize>> {
+    use crate::shaping::SafeBits;
+    let r = &p.runs[i];
+    let (tag, bits, heap): (u32, u64, &[u64]) = match &r.safe {
+        SafeBits::AllUnsafe => (0, 0, &[]),
+        SafeBits::AllSafe => (1, 0, &[]),
+        SafeBits::Inline(bits) => (2, *bits, &[]),
+        SafeBits::Heap(words) => (3, 0, words),
+    };
+    let cluster = |j: usize| {
+        r.clusters
+            .as_ref()
+            .map_or_else(|| r.glyphs[j].cluster, |c| c[j])
+    };
+    let count = r.clusters.as_ref().map_or(r.glyphs.len(), |c| c.len());
+    let index = |byte: u32| {
+        if byte == r.run.bytes.start as u32 || byte == r.run.bytes.end as u32 {
+            return u32::MAX;
+        }
+        let j = bound(count, cluster, byte, false);
+        if j < count && cluster(j) == byte {
+            j as u32
+        } else {
+            u32::MAX
+        }
+    };
+    if !bank
+        .0
+        .cached(
+            0,
+            i as u32,
+            r.run.bytes.start as u32,
+            r.run.bytes.end as u32,
+            start,
+            end,
+            flags,
+            tag,
+            bits,
+            heap,
+            index(start),
+            index(end),
+            caps.unsafe_to_break && caps.unsafe_to_concat,
+            p.settings.joining == Joining::WholeRun,
+        )
+        .unwrap()
+    {
+        return None;
+    }
+    let rtl = r.run.level.0 & 1 != 0;
+    let glyph = |byte| bound(r.glyphs.len(), |j| r.glyphs[j].cluster, byte, rtl);
+    Some(if rtl {
+        glyph(end)..glyph(start)
+    } else {
+        glyph(start)..glyph(end)
+    })
 }

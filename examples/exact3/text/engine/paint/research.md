@@ -223,3 +223,13 @@ Pending shapes and cancelled jobs now go through shared wait and lease
 operations. Shared placement spans track typed output IDs. Published
 payloads remain in their host lists. Four K bank tests, eight Rust paint
 tests and 4,096 generated slow cases passed.
+
+## Cached safety after the lead publication
+
+K now searches logical clusters and both physical glyph orders. The
+owner inserts each visited run, locates the clipped span, and looks up
+the needed safety words. Only a rejected cached path can request an
+IsolatedShape from shaping. The fast projection borrows its rows from
+the same cell, level and source operations and records glyph IDs before
+publication. The focused gate passed 32 portable tests, five bank tests,
+eight Rust tests and 4,096 generated comparisons.

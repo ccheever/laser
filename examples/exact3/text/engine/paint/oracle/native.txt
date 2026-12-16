@@ -74,3 +74,5 @@ te_ink_decorate
 te_ink_present
 te_ink_select
 te_ink_pop
+te_cluster_probe
+te_ink_cached

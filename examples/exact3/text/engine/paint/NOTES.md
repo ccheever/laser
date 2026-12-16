@@ -33,3 +33,23 @@ counts the terminal empty lines too and expects 1015, 172 and 698.
 The six paint rows match that convention. Please reconcile bidi's
 counts or standardize the convention across the engine. Running
 `./check.sh joined` uses the group order independently of inventory.
+
+## For the lead
+
+The private paint owner now uses the shared core loan for its candidate
+projection. Please publish the actual PreparedCore slot and a session
+shared by all borrowers, including a final release hook. TeCoreLease
+does not contain the core or provider payload. Paint needs the prepared
+column and level tables as loans from that same owner. TeCellColumn
+starts at byte 0, so a suffix currently has to rebase its bytes. A
+window origin and access to the frozen optional columns would avoid
+reprojecting every candidate. Please expose prepared discretionary rows
+once per paragraph and cell-key lookup in addition to end-key lookup.
+TeShapeWait also needs the shaper's typed completion and failure payloads.
+TePlacement stores only an ID, so published Line buffers still need a
+payload owner and a transfer operation to the layout queue.
+
+For cached runs, expose a constructor for a requested IsolatedShape
+(target, selection and Edges) without calling CachedRun::line_source
+again. IsolatedShape::new is private to shaping.rs. A prepared run
+table loan would let the binary search start directly on shared rows.

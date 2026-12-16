@@ -454,3 +454,17 @@ fn test_te_paint_float_edges() -> bool:
 	if te_paint_min(a: nan, b: tiny, arm: true)!=tiny or te_paint_max(a: nan, b: tiny, arm: false)!=tiny: return false
 	if te_paint_min(a: tiny, b: nan, arm: true)!=tiny or te_paint_max(a: tiny, b: nan, arm: false)!=tiny: return false
 	return te_paint_min(a: 2.0, b: 1.0, arm: true)==1.0 and te_paint_max(a: 1.0, b: 2.0, arm: false)==2.0
+
+@export_abi
+fn test_te_paint_cluster_bounds() -> bool:
+	facets no_gc, fuel
+	for i in 0..<10:
+		var q=te_paint_search(5)
+		while q.lo<q.hi:
+			var key=q.at
+			if i>=5: key=4-q.at
+			if not te_cluster_probe(edit q:, key:, byte: i%5, descending: i>=5): return false
+		if i<5 and q.at!=i: return false
+		if i>=5 and q.at!=10-i: return false
+		if te_cluster_probe(edit q:, key: 0, byte: 0, descending: false): return false
+	return true

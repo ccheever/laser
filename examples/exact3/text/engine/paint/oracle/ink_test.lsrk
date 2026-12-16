@@ -89,3 +89,20 @@ fn test_te_ink_cancel() -> bool:
 	if b.close() or not b.begin(first: 0, end: 0, byte: 0, kind: 3): return false
 	if b.seal()!=0 or not b.shape(run: 1, ready: false): return false
 	return b.close() and not b.shape(run: 1, ready: true)
+
+@export_abi
+fn test_te_ink_safety() -> bool:
+	var b: TeInkBank=TeInkBank()
+	var heap: FixedArray[u64,2]=fixed_new()
+	heap[1]=2
+	for i in 0..<16:
+		let a=i*8
+		var flags: u32=0
+		if i==4: flags=4
+		if i==5 or i==6: flags=3
+		var left: u32=1
+		if i==3 or i==7: left=65
+		if i==10 or i==11: left=64
+		let ok=b.cached(run: i, lo: a, hi: a+8, a: a+1, b: a+7, flags:, tag: i%4, bits: 2, heap: heap.as_slice(), left:, right: left, capable: i!=9, whole_run: i!=5)
+		if ok!=(i==1 or i==2 or i==3 or i==6 or i==7 or i==13 or i==14): return false
+	return true

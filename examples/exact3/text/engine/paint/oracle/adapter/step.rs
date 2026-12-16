@@ -210,8 +210,12 @@
         let flags=k::te_paint_edges(seg.start,stop,r.bytes.start as u32,r.bytes.end as u32,
             fast::cp(p,a.wrapping_sub(1)),fast::cp(p,a),fast::cp(p,z-1),fast::cp(p,z),
             shaping::joining_run(r),self.hyphen_end==Some(stop as usize)).unwrap();
+        if let Some(idx)=fast::cached(&mut self.ink,p,self.run,seg.start,stop,flags,shaper.capabilities()){
+            self.phase=Phase::Glyphs(Glyphs::Cached(idx),0);
+            return 4;
+        }
         match cache.line_source(&p.styles[r.style],seg.start as usize..stop as usize,p.settings.joining,fast::edges(flags),shaper.capabilities()){
-            LineSource::Cached(idx)=>{self.phase=Phase::Glyphs(Glyphs::Cached(idx),0);4}
+            LineSource::Cached(_)=>unreachable!("cache decision differs"),
             LineSource::Shape(shape)=>{assert!(self.ink.0.shape(0,self.run as u32,false).unwrap());self.phase=Phase::Shape(shape);5}
         }
     }
