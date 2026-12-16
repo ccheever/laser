@@ -10,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 from render import replay
+from portable import stage, focused, wasm
+from sweeps import verify, sha
 
 root=Path.cwd()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -18,7 +20,7 @@ if "replay-calls" in sys.argv: dest=target/"transport_frozen"
 if "replay" in sys.argv: dest=target/os.environ.get("SES_REPLAY_DEST","transport_mutation")
 dest.mkdir(exist_ok=True)
 laser=os.environ["LASER"]
-tree=Path(os.environ["RUST_TREE"]).resolve()
+tree=Path(os.environ["RUST_TREE"] or dest/"absent-rust").resolve()
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
 os.environ.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0",CARGO_NET_OFFLINE="true")
 report={"host":platform.platform(),"rust_pin":os.environ["EXACT3_PIN"],
@@ -26,6 +28,7 @@ report={"host":platform.platform(),"rust_pin":os.environ["EXACT3_PIN"],
         "compiler":subprocess.check_output([laser,"--version"],text=True).strip()}
 report["compiler_pin"]=re.search(r"git=(\w+)",report["compiler"])[1]
 assert report["compiler_pin"]==os.environ["K_PIN"]
+report["compiler_sha256"]=sha(shutil.which(laser))
 phase="rung1"
 
 
@@ -49,6 +52,11 @@ def reference():
     lib.write_text("mod directories; pub use directories::*;\npub(crate) fn digest("+digest+"\n}\n")
     with lib.open("a") as out:
         out.write(Path("oracle/paths_api.rs").read_text())
+        original=(src/"directories.rs").read_text()
+        body=original.split("fn canonical_destination(path: &Path) -> io::Result<PathBuf> {",1)[1].split("\n}",1)[0]
+        assert body.count("prefix.canonicalize()")==1
+        out.write("\nuse std::{io,path::Component};\npub fn walk(path: &Path, lookup: impl Fn(&Path) -> io::Result<PathBuf>) -> io::Result<PathBuf> {")
+        out.write(body.replace("prefix.canonicalize()","lookup(prefix)")+"\n}\n")
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=exact_session",lib,
         "-o",dest/"libreference.rlib")
     run("rustc","--edition=2021","oracle/paths.rs","--extern",f"exact_session={dest}/libreference.rlib",
@@ -59,32 +67,20 @@ def reference():
     report[phase]["path_vectors"]=len(data.splitlines())+1
 
 
-def stage():
-    imports=[]
-    shutil.copyfile(Path(os.environ.get("SES_TYPES","../types.lsrk")),dest/"types.lsrk")
-    shared=Path(os.environ.get("SES_SHARED","../shared"))
-    bodies=[]
-    for f in Path("sources.order").read_text().splitlines():
-        if f.startswith("vendor/"): continue
-        for line in Path(f).read_text().splitlines():
-            if line.startswith('from "../shared/'):
-                name=Path(line.split('"')[1]).name
-                shutil.copyfile(shared/name,dest/name)
-                line=line.replace("../shared/","")
-            (imports if line.startswith("from ") else bodies).append(line)
-    for f in Path("vendor/base").glob("*.lsrk"):
-        if mode!="replay":
-            snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
-            assert f.read_bytes()==(snapshot/f.name).read_bytes()
-            report.setdefault("base",{})[f.name]=snapshot.name
-            print(f.name,"matches base",snapshot.name,flush=True)
-        shutil.copyfile(f,dest/f.name)
-    return "\n".join(imports+bodies)+"\n"
-
-
 def main():
     global phase
-    source=stage()
+    if mode not in ("replay","replay-calls"):
+        report["sweeps"]=verify()
+        helpers=[Path("check.sh"),Path("environment.sh"),*Path("oracle").rglob("*"),
+                 *Path("vendor/host/oracle").rglob("*")]
+        report["harness_sha256"]={str(p):sha(p) for p in sorted(helpers)
+                                  if p.suffix in (".rs",".py",".js",".sh",".lsrk")}
+        for f in sorted(Path("vendor/host").rglob("*.lsrk")):
+            original=Path("../host")/f.relative_to("vendor/host")
+            if Path("../host").exists():
+                assert f.read_bytes()==original.read_bytes(),f
+            report.setdefault("host_vendor",{})[str(f)]=sha(f)
+    source=stage(dest,report)
     impl=dest/"transport.lsrk"
     impl.write_text(source)
     if mode=="replay-calls":
@@ -120,6 +116,9 @@ def main():
         with (dest/"transport.rs").open("a") as out:
             bindings=(native/"line.rs").read_text()
             out.write("\n"+bindings[bindings.index("pub mod host {"):])
+        from registry import build_frame,check_timing
+        build_frame(run,dest,laser)
+        report[phase]["host_timing"]=check_timing(run,dest,laser)
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
     if mode not in ("replay","k-only"):
@@ -128,7 +127,7 @@ def main():
         if mode=="bench":
             phase="bench"
             report.setdefault(phase,{}).update(measure(run,dest,True))
-            Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+            store(dest/"bench.json")
             return
         report[phase].update(measure(run,dest,False))
     tests=replay()
@@ -146,15 +145,27 @@ def main():
     report[phase].update(wasm=n,passed=n,arms=stats["arms"],
                          replay_sha256=hashlib.sha256(tests.encode()).hexdigest())
     rejected=[]
+    quick=0
+    files=[Path(n) for n in Path("sources.order").read_text().split() if not n.startswith("vendor/")]
+    for f in files:
+        assert wasm(run,laser,dest,source+focused(tests,f.stem)),f
     for seed in Path("oracle/seeds.tsv").read_text().splitlines():
         old,new=seed.split("\t")
         assert old in source
-        mutant=dest/"mutant.lsrk"
-        mutant.write_text(source.replace(old,new,1)+tests)
-        p=run(laser,"test",mutant,"--json",check=False)
-        assert p.returncode and json.loads(p.stdout)["failed"],(seed,p.stdout[-200:],p.stderr[-300:])
+        changed=source.replace(old,new,1)
+        file=next(f.stem for f in files if old in f.read_text())
+        if not wasm(run,laser,dest,changed+focused(tests,file)):
+            quick+=1
+        else:
+            mutant=dest/"mutant.lsrk"
+            mutant.write_text(changed+tests)
+            p=run(laser,"test",mutant,"--json",check=False)
+            result=json.loads(p.stdout)
+            assert p.returncode==1 and result["failed"] and not result["entry_errors"],seed
+            assert [e["status"] for e in result["entries"]]==["complete"]
         rejected.append(seed)
-    report[phase]["rejected"]=rejected
+    report[phase].update(rejected=rejected,fast_rejected=quick)
+    print(len(rejected),"targeted faults rejected,",quick,"on focused wasm32",flush=True)
     if mode=="k-only":
         print(json.dumps(report,indent=2))
         return
@@ -162,17 +173,19 @@ def main():
         store(dest/"portable.json")
         return
     work=integrate()
-    store(Path("evidence.json"))
+    store(dest/"evidence.json")
+    print("Differential passed", work, "unfiltered rung 3 passed",report["rung3"]["ok"])
     if not work: raise SystemExit(1)
 
 
 def store(path):
     path.write_text(json.dumps(report,indent=2)+"\n")
+    print("Wrote",path,flush=True)
 
 
 def integrate():
     global phase
-    from integration import prepare, integration, compare, configure
+    from integration import prepare, integration, compare, configure, check_gate
     work=prepare(tree,target)
     with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as tmp:
         os.environ["TMPDIR"]=tmp
@@ -190,7 +203,13 @@ def integrate():
         from registry import build_registry,check_registry
         build_registry(run,dest,laser)
         registry_ok=check_registry(run,work,dest,report["rung3"])
-    return compare(report) and registry_ok
+        from witness import installed
+        report["rung3"]["directory_entries"]=installed(run,work,dest)
+    report["differential_ok"]=compare(report) and registry_ok
+    report["rung3"]["ok"] &= report["stock"]["ok"] and report["differential_ok"]
+    if report["differential_ok"]:
+        report["gate_controls"]=check_gate(report)
+    return report["differential_ok"]
 
 
 

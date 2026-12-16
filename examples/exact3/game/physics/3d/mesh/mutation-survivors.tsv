@@ -23,3 +23,5 @@ mesh/exchange/regions.lsrk	8	0	1	initial witness count	p3_scan_hits overwrites c
 mesh/exchange/directory.lsrk	25	0	1	missing loan length	p3_mesh_open rejects both a zero length and a single word before reading the header. Both return the same zero-length view. The other two zero literals are checked separately.
 mesh/exchange/directory.lsrk	31	<	<=	short header	A three-word directory cannot contain a mesh. With zero counts lookup fails. Any positive count gets a zero size from p3_shapes_item on the empty tail.
 mesh/exchange/directory.lsrk	31	3	4	short header	A three-word directory contains no shape payload. The subsequent scan and lookup always return missing for this length.
+mesh/transfer.lsrk	82	>=	>	route edge zero via directory	At feature 3 the unbound path calls p3_mesh_admits directly. A valid view enters p3_mesh_resident whose feature>=3 branch calls the same function on the identical words and local layout.
+mesh/transfer.lsrk	192	>	>=	select the split at equality	The preceding index==split branch consumes equality, so this else-if sees only unequal indices.

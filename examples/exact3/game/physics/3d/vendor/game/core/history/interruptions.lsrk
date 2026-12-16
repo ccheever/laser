@@ -1,0 +1,40 @@
+// The Sim is already under its restore guard. An interrupted callback
+// leaves earlier installations in place and the saved values reusable.
+fn gc_history_restore_caps(edit rows: Arena[GcCapability], edit saved: Arena[GcCapabilityState], interrupt: bool) -> u32:
+	if rows.len!=saved.len: return 0
+	for i in 0..<rows.len:
+		let status=gc_capability_restore(edit rows:, slot: i, saved: saved.at(i), interrupt:)
+		if status!=1: return status
+	return 1
+
+// Each proof of the five-anchor game has its own look directory,
+// dependency bank and pending breaks. The committed batch is borrowed
+// through the last comparison, even if the new batch aborts.
+fn gc_history_begin_proof(edit root: GcProofSnapshot, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit live: Arena[GcLookBox], edit rows: Arena[u64], edit bank: Arena[u64], edit breaks: Arena[u64], scopes, pending: Slice[u64]) -> bool:
+	facets fuel
+	requires cells.len<=pool.limit
+	if live.len>5: return false
+	var slots: FixedArray[u64, 50]=fixed_new()
+	for i in 0..<live.len:
+		let at=i*10
+		let item=live.at(i)
+		slots[at+3]=item.look
+		slots[at+4]=as_u64(as_u32(item.token!=0))
+		slots[at+7]=item.token
+	return gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: slots.as_slice().take(live.len*10), scopes:, pending:, edit rows:, edit bank:, edit breaks:)
+
+fn gc_history_prove_present(edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit batch: Arena[GcLookBox], edit live: Arena[GcLookBox], edit trace: Arena[u64], edit serial: u64, anchors: Slice[u32], stop: u32) -> u32:
+	facets fuel
+	requires cells.len<=pool.limit
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	var dep: FixedArray[u64, 4]=fixed_new()
+	dep[0]=serial
+	if not gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: dep.as_slice(), pending: dep.as_slice().take(0)): return 3
+	var candidate=bank.at(0)
+	let status=gc_history_present(edit pool:, edit rows: cells, edit batch:, edit previous: live, edit trace:, edit serial: candidate, anchors:, stop:)
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return 3
+	if status==1: serial=candidate
+	return status

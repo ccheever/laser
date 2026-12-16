@@ -91,16 +91,22 @@ def build_archive():
 
 def challenge(answers):
     mutant = tmp / "mutant.lsrk"
-    counts = dict.fromkeys(MODULES, 0)
-    for name, before, after in FAULTS:
+    from refusals import verify
+    counts = {}
+    for name in MODULES:
         path = implementation(name)
-        code = path.read_text()
-        assert code.count(before) == 1, before
-        prior, tests = focused(path.stem, answers)
-        mutant.write_text(prior + code.replace(before, after) + tests)
-        run(laser, "test", mutant, "--json", fault=dict(path=str(path), before=before, after=after))
-        counts[path.stem] += 1
-    assert all(counts.values())
+        prior, tests = focused(name, answers)
+        edits = [(old, new) for module, old, new in FAULTS if module == name]
+
+        def run_fault(program, old, new):
+            mutant.write_text(program)
+            run(laser, "test", mutant, "--json",
+                fault=dict(path=str(path), before=old, after=new))
+
+        counts[name] = verify(data, path, prior, tests, edits,
+                              ("oracle/check.py", "oracle/sources.py", "oracle/faults.py"),
+                              run_fault)
+    assert sum(counts.values()) == len(FAULTS)
     return counts
 
 
@@ -180,6 +186,10 @@ if mode == "k":
 from sandbox import work, crate, prepare, root
 
 prepare()
+if mode == "surface-bench":
+    from surface_bench import measure
+    measure(cargo,crate,tmp)
+    sys.exit()
 if mode == "bench":
     from bench import measure
     measure(cargo, crate, tmp)

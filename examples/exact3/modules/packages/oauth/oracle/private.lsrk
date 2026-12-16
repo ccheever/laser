@@ -434,3 +434,38 @@ pub fn test_oa_consume_corrupt_or_last() -> bool:
   let corrupt=b"\x01\x00\x00\x00k\x01\x00\x00\x00v?"
   if oa_consume(old: corrupt, key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=4: return false
   return sizes[0]==11 and sizes[1]==0
+
+pub fn test_oa_messages() -> bool:
+  var d: FixedArray[u8, 128]=fixed_new()
+  for i in 0..<33:
+    let n=oa_message(code: 0, value: b"HtTP://a", edit dst: d.as_mut_slice().take_mut(i))
+    if i<32 and n!=-1: return false
+    if i==32 and n!=32: return false
+  if not d.as_slice().eq_at(0, b"scheme http refused for HtTP://a"): return false
+  for i in 0..<63:
+    let n=oa_message(code: 1, value: b"state", edit dst: d.as_mut_slice().take_mut(i))
+    if i<62 and n!=-1: return false
+    if i==62 and n!=62: return false
+  if not d.as_slice().eq_at(0, b"extra_params may not override reserved OAuth parameter `state`"): return false
+  for i in 0..<41:
+    let n=oa_message(code: 2, value: b"oops", edit dst: d.as_mut_slice().take_mut(i))
+    if i<40 and n!=-1: return false
+    if i==40 and n!=40: return false
+  if not d.as_slice().eq_at(0, b"OS CSPRNG /dev/urandom unavailable: oops"): return false
+  for i in 0..<27:
+    let n=oa_message(code: 3, value: b"bad", edit dst: d.as_mut_slice().take_mut(i))
+    if i<26 and n!=-1: return false
+    if i==26 and n!=26: return false
+  if not d.as_slice().eq_at(0, b"OS CSPRNG read failed: bad"): return false
+  for i in 0..<63:
+    let n=oa_message(code: 4, value: b"", edit dst: d.as_mut_slice().take_mut(i))
+    if i<62 and n!=-1: return false
+    if i==62 and n!=62: return false
+  if not d.as_slice().eq_at(0, b"PKCE verifier must be 43..=128 RFC 7636 unreserved ASCII chars"): return false
+  if oa_message(code: 0, value: b"x", edit dst: d.as_mut_slice())!=-2: return false
+  return oa_message(code: 99, value: b"", edit dst: d.as_mut_slice())==-2
+
+pub fn test_oa_empty_scheme() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  let n=oa_message(code: 0, value: b"://s", edit dst: dst.as_mut_slice())
+  return n==24 and dst.as_slice().eq_at(0,b"scheme  refused for ://s")

@@ -10,6 +10,10 @@ def module(pkg,name,s):
 def prepare(pkg,oracle):
     module(pkg,"answers",(oracle/"answers.rs").read_text()+"\n"+(oracle/"capture.rs").read_text())
     module(pkg,"loan",(oracle/"index_reference.rs").read_text()+(oracle/"adapter/loan.rs").read_text())
+    # The benchmark pays the same owned return cost as the real adapter.
+    adapter=(oracle/"adapter/vectors.rs").read_text().replace("crate::ah_k::","super::k::")
+    (pkg/"src/ah_native").mkdir()
+    (pkg/"src/ah_native/decoded.rs").write_text("use crate::vectors::{VectorTail,VectorTailRow,VectorPartOverride};\n"+adapter)
     extra(pkg,oracle)
     for i,(name,ty,stem) in enumerate(MODULES,1):
         p=pkg/f"src/{name}.rs"
@@ -49,7 +53,11 @@ pub fn encode_symbol(source:&str)->Option<String>{
     return TARGETS
 
 def extra(pkg,oracle):
+    tests=(pkg/"tests/transforms_href.rs").read_text()
+    fixture=tests[tests.index("const TRANSFORM_HREF_APP"):tests.index("const FENCED_HREF_APP")]
     with (pkg/"src/lib.rs").open("a") as out:
+        out.write("\n#[cfg(test)] "+fixture.replace("TRANSFORM_HREF_APP","AH_PRESS_FIXTURE"))
+        out.write("\n"+(oracle/"press.rs").read_text())
         out.write("\n"+(oracle/"boundaries.rs").read_text())
         if (pkg/"src/ah_loan.rs").read_text().find("pub struct Live(")>=0:
             out.write("\n"+(oracle/"index_tests.rs").read_text())
@@ -93,6 +101,7 @@ def install(pkg,oracle):
 }}
 """+load(name))
     return {
+        "ah_media_reserve":("0","video","video_node_admits"),
         "ah_live_index":("0","video","video_node_admits"),
         "ah_live_publish":("true","video","video_node_admits"),
         "ah_live_reset":("true","exact_android","ah_node_set_owner"),
@@ -121,30 +130,52 @@ def focus(name,source,body,lines,root):
     body=body[:body.index("fn ah_media_icon")]+body[body.index("fn ah_media_published"):]
     body="\n".join(l for l in body.splitlines() if "return ah_media_icon(" not in l)
     body=body.partition("// Symbol loan checks")[0]
-    return "\n".join(sources),body,[l for l in lines if not l.startswith("4 ")]
+    joined="\n".join(sources).splitlines()
+    joined.sort(key=lambda line: not line.startswith("from "))
+    return "\n".join(joined),body,[l for l in lines if not l.startswith("4 ")]
 
 def observe_href(s):
-    entry="        if self.sync_auth_fence_at(now_ms)"
-    assert s.count(entry)==1
-    s=s.replace(entry, """        let mut checks=[0u8;4];
-        if {checks[0]=self.sync_auth_fence_at(now_ms) as u8; checks[0]!=0}""")
-    s=s.replace("|| self.engine.seen_auth_epoch() != self.snapshot_auth_epoch",
-                "|| {checks[1]=(self.engine.seen_auth_epoch()!=self.snapshot_auth_epoch) as u8; checks[1]!=0}")
-    s=s.replace("        {\n            return None;\n        }\n        #[cfg(exact_dialogs)]",
-                "        {\n            crate::ah_trace::emit(8,&checks,&[0]); return None;\n        }\n        #[cfg(exact_dialogs)]")
-    s=s.replace("(&self.snapshot, node) {\n            return None;",
-                "(&self.snapshot, node) {\n            checks[2]=1; crate::ah_trace::emit(8,&checks,&[0]); return None;")
-    s=s.replace("        match self.engine.live_external_href(target) {",
-                "        crate::ah_trace::emit(8,&checks,&[1]);\n        match self.engine.live_external_href(target) {")
-    s=s.replace("External(dest) => Some(dest),",
-                "External(dest) => {checks[3]=1; crate::ah_trace::emit(8,&checks,&[2]); Some(dest)},")
-    s=s.replace("Blocked => None,",
-                "Blocked => {checks[3]=2; crate::ah_trace::emit(8,&checks,&[0]); None},")
-    s=s.replace("NotExternal => {","NotExternal => {checks[3]=3; crate::ah_trace::emit(8,&checks,&[3]);")
-    assert s.count("crate::ah_trace::emit(8,")==6
-    return s
+    # Wrap individual provider reads in the reference body, preserving
+    # short circuiting. Record only the operations actually performed.
+    start=s.index("        if self.sync_auth_fence_at(now_ms)")
+    end=s.index("\n    }",start)
+    body=s[start:end]
+    def observe(old,new):
+        nonlocal body
+        assert body.count(old)==1,old
+        body=body.replace(old,new)
+    observe("self.sync_auth_fence_at(now_ms)",
+            "{ops.push(1); x[6]=self.sync_auth_fence_at(now_ms) as u64; x[6]!=0}")
+    observe("self.engine.seen_auth_epoch() != self.snapshot_auth_epoch",
+            "{ops.push(2); x[7]=self.engine.seen_auth_epoch(); x[8]=self.snapshot_auth_epoch; x[7]!=x[8]}")
+    observe("self.dialogs.blocks_background_node(&self.snapshot, node)",
+            "{ops.push(3); x[9]=self.dialogs.blocks_background_node(&self.snapshot,node) as u64; x[9]!=0}")
+    observe("match self.engine.live_external_href(target)", "ops.push(4); match self.engine.live_external_href(target)")
+    observe("External(dest) => Some(dest)", "External(dest) => {x[10]=1; payload.extend_from_slice(dest.as_bytes()); Some(dest)}")
+    observe("Blocked => None", "Blocked => {x[10]=2; None}")
+    observe("let _ = self.press(", "x[10]=3; ops.push(5); x[11]=self.press(")
+    observe("generation, now_ms);", "generation, now_ms) as u64;")
+    return s[:start]+"""
+        let mut x=[self.snapshot.header.session, revision, node as u64, generation as u64,
+                   now_ms, cfg!(exact_dialogs) as u64, 0,0,0,0,0,0];
+        let mut ops=Vec::new();
+        let mut payload=Vec::new();
+        let result=(||{
+""" + body + """
+        })();
+        let mut input=crate::ah_trace::words(&x);
+        input.extend(payload);
+        let mut output=vec![ops.len() as u8];
+        output.extend(ops);
+        output.push(if result.is_some(){6}else{0});
+        output.extend(result.as_deref().unwrap_or("").as_bytes());
+        crate::ah_trace::emit(8,&input,&output);
+        result
+""" +s[end:]
 
 CHANGES=[
+    ("if not num_utf8(src.tail(lo).take(len)): return SC_NONE","if not num_utf8(src.tail(lo).take(len)): return SC_SHORT"),
+    ("if n>0x7fffffff: return 0xffffffff","if n>=0x7fffffff: return 0xffffffff"),
     ("0x45585644","0x45585645"),
     ("magic==AH_VIDEO_TAIL_MAGIC and p!=s.len","magic==AH_VIDEO_TAIL_MAGIC and p>s.len"),
     ("if flags>=2: width=6","if flags>3: width=6"),
@@ -152,7 +183,9 @@ CHANGES=[
     ("if count>(s.len-p)/17","if count>=(s.len-p)/17"),
     ("let scale: f32=1000.0","let scale: f32=100.0"),
     ("if kind==2: c=76","if kind==2: c=77"),
-    ("if outcome==3: return 3","if outcome==3: return 0"),
+    ("if reply==3: return 5","if reply==3: return 0"),
+    ("r.op==2 and reply==epoch","r.op==2 and reply!=epoch"),
+    ("if r.flags!=0: return 3","if r.flags!=0: return 4"),
     ("a=a^0x80000000","a=a^0x00000000"),
     ("if x[p+4]==2: return 1","if x[p+4]==2: return 0"),
     ("let site=x[first+8]","let site=x[first+8]+1"),

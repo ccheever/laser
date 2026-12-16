@@ -134,7 +134,7 @@ pub fn cl_family_stacks(nodes: Slice[u8], bundled: bool, edit dst: Slice[u8]) ->
 // Raw list cache keys have a leading NUL. Keep them separate from the
 // folded lookup for each member, including names containing a comma.
 @export_abi
-pub fn cl_replace_family(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Slice[u8], cache: bool, edit answer: Slice[u32], edit dst: Slice[u8]) -> u64:
+pub fn cl_replace_family(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Slice[u8], cache: bool, edit answer: Slice[u32], edit dst: Slice[u8], edit slots: Slice[u64]) -> u64:
   facets no_gc, fuel
   var a: u32=0
   var b=name.len
@@ -142,11 +142,11 @@ pub fn cl_replace_family(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Sl
     while a<b and name[a]==34: a+=1
     while b>a and name[b-1]==34: b-=1
     let n=cl_put(edit dst:,pos: 0,part: name.take(b).tail(a))
-    return cl_assets_span(a: cl_assets_stack_lookup(keys:,ends:,plans:,pairs:,name:,cache:,edit answer:),b: n)
+    return cl_assets_span(a: cl_assets_stack_lookup(keys:,ends:,plans:,pairs:,name:,cache:,edit answer:,edit slots:),b: n)
   if dst.len<=name.len: return CL_ASSETS_ABSENT
   dst[0]=0
   let n=cl_put(edit dst:,pos: 1,part: name)
-  return cl_assets_span(a: cl_assets_stack_lookup(keys:,ends:,plans:,pairs:,name: dst.take(n),cache:,edit answer:),b: n)
+  return cl_assets_span(a: cl_assets_stack_lookup(keys:,ends:,plans:,pairs:,name: dst.take(n),cache:,edit answer:,edit slots:),b: n)
 
 // Text and embedded string payloads in template order. A dynamic part
 // makes the whole expression runtime, including a nested template.

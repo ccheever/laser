@@ -18,15 +18,15 @@ normal success. Discard unpublished output on a trap.
 | LEASE_WAIT, wait_for_lease | wait | Host attempts first and sleeps for K's requested duration. |
 | MemoryBackend {new, default, set_locked, Debug, TypedBackend} | SecRecords, memory, access | Separate locked bit under host mutex. K owns sorted keys and payloads. |
 | OAuthMemoryStore {new, default, set_locked, Debug, TypedBackend, LeasedBackend} | SecRecords.write with exclusive insertion | Ordinary, credential and flight tables have distinct lifetimes. |
-| ANDROID_SECRETS_STORE_PATH, verify_android_backup_exclusion | path, backup | K owns scanning and section state. Caller lends comment workspace. |
-| LoggedFileBackend {new, clone, journal, oauth_store, TypedBackend} | log, named, entry, missing, temp, store, stage, ancestry, flush, platform | Host holds journal, path and directory descriptors. K drives installation and cleanup. |
-| OAuthFileStore {clone, TypedBackend, LeasedBackend} | lease, binding, attachment, recheck, prune, flight_name, flight, permit, pending, stage, recover, scope | Clones share a host pin. Lease owns pending cleanup. Host executes descriptor operations. |
+| ANDROID_SECRETS_STORE_PATH, verify_android_backup_exclusion | path, backup | K owns scanning and section state. K allocates the comment workspace. |
+| LoggedFileBackend {new, clone, journal, oauth_store, TypedBackend} | log, named, entry, missing, temp, store, stage, ancestry, SecTrail, flush, platform | Host holds journal, path and directory descriptors. K drives installation and cleanup. |
+| OAuthFileStore {clone, TypedBackend, LeasedBackend} | lease, binding, attachment, recheck, prune, flight_name, flight, permit, SecHeld, stage, recover, inspect, scope | Clones share a host pin. SecHeld retains the marker and retry flag. Host executes descriptor operations. |
 | desktop::SecretStoreError {Unavailable, InvalidKey, Corrupted, SymlinkRefused, Io}, Display, Error | route, target and slot statuses | Host carries message or path. |
 | desktop::SecretScope {app_id, drive_scope, app_group, canonical_target_name} | target | Host holds fields. K validates and writes the ordered target. |
 | desktop::DesktopPlatform {WindowsCredentialManager, LinuxSecretService, AppleKeychain}, OsStoreProbe {Available, Locked, Absent} | route | Host supplies platform and current probe. |
 | desktop::OsCredentialBackend {platform, probe, read_target, write_target} | route requests | Host supplies injected backend and owns its values. |
 | desktop::FallbackJournalEvent {seq, event, target_hash} | journal | One event per installed update. Host appends and syncs. |
-| desktop::JournaledFileFallback {open, read, write, read_journal} | open_read, slot_size, slot, latest, commit, journal, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
+| desktop::JournaledFileFallback {open, read, write, read_journal} | open_read, slot_size, slot, slot_text, latest, commit, journal, line, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
 | desktop::DesktopSecretStore {new, read_secret, write_secret, fallback_journal} | route, target, latest | Host retains scope and both handles. Only absent Linux service may use a configured fallback. |
 | windows::WindowsCredentialBackend {new, TypedBackend} | Windows host | Platform interface including service string, wide buffers and CredFree stays native under PORTING.md. |
 
@@ -43,7 +43,7 @@ Run `./check.sh` here and then `./check.sh bench` separately. The latter
 leaves evidence.json unchanged. Both require offline Cargo dependencies,
 clang, rust-lld or a compatible Wasm linker, Python 3 and Node.
 
-The check builds one portable source join and a native SecRecords owner.
+The check builds one portable source join and native SecRecords, SecHeld and SecTrail owners.
 It compares fresh Rust outputs to committed vectors, runs optimized
 native, sanitized native and Pilot, exercises Wasm under Node, and
 compares unmodified test inventories for the crate and local-auth.
@@ -70,6 +70,11 @@ a different possible successful answer for each. Each binding needs
 a trace, a failing test when the call is skipped, and a failing test
 when its successful result changes. The check injects two faulty
 versions of the actual file entry adapter to exercise both guards.
+In addition, every binding has separately compiled callers that
+consume the answer, omit the call or discard its successful result.
+The fixture projections include private action tags. The check also
+validates the pinned hashes in oracle/sweeps before using recorded
+mutation results. The .order files list the K inputs in join order.
 
 ## Ownership
 
@@ -81,8 +86,19 @@ executes the clock and mutex requests. K orders release around a
 reentrant permit and reacquisition before a write. A native path key
 is an opaque byte sequence. Temporary ancestor sets belong to one call.
 
+A SecTrail session keeps ordered link and detour records and the
+path bytes they reference. The replay walk compares identities and
+normalized native components online. The first mismatch persists until
+the walk finishes. A separate session holds selected directory entries
+during pruning. SecHeld retains the attachment bytes and pending unlink
+state between callbacks. The host supplies the OS observations.
+Inspection uses K for the metadata timestamp, marker comparisons,
+history checks, name selection and repair requests.
+
 K owns both temporary slot arenas and calculates the required output
-capacity. Rust supplies the output buffer. K sorts offsets, keeps the
+capacity using actual escape lengths. K formats publication paths
+and validation errors and selects complete journal lines. Rust supplies
+the output buffer. K sorts offsets, keeps the
 last occurrence of each key and computes the checksum. Unknown JSON
 fields use the unchanged base 007 reader.
 On stack exhaustion K retries using a local arena bounded by input size.
@@ -102,13 +118,13 @@ None count as ported Rust.
 
 | Component | Lines |
 |---|---:|
-| Rust vector emitters, generator and additional probes | 1,395 |
-| Rust paired benchmark | 61 |
-| Rust adapter modules and fragments | 991 |
-| Python overlay, observation and controls | 178 + 123 + 50 |
-| Binding inventory including header | 54 |
-| Python runner, batch, file oracle and Darwin linker selector | 264 + 62 + 43 + 11 |
-| Python kmutate commands | 27 + 37 |
-| Wasm runner and shell entry | 11 + 31 |
-| Generated replay vectors | 1,017 |
-| Private K cases and separate limit reproducer | 320 + 6 |
+| Rust emitters, generators and probes | 1,582 |
+| Rust benchmark | 61 |
+| Rust adapter fragments | 1,123 |
+| Python overlay, observation and controls | 441 |
+| Binding inventory and control fixtures including headers | 134 |
+| Python runner, oracle helpers and mutation scripts | 571 |
+| Wasm runner and shell entry | 43 |
+| Generated replay vectors | 1,211 |
+| Additional K cases | 508 |
+| Limit reproducers | 43 |

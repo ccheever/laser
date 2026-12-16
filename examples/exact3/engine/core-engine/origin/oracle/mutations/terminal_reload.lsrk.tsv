@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-terminal_reload.lsrk	9	1	base_validate(url)!=as_u64(url.len)	false	refused	8	if base_validate(url)!=as_u64(url.len): return 0
-terminal_reload.lsrk	10	1	url.len==0	false	refused	8	if url.len==0: return 1
-terminal_reload.lsrk	26	1	true	false	refused	16	if prior==0: return ce_open_terminal_with_surface(reloading:true,opened:)
-terminal_reload.lsrk	27	1	==	!=	refused	8	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	27	1	prior==1 or prior==2	true	refused	5	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	27	1	==	!=	refused	11	if prior==1 or prior==2: return 3
-terminal_reload.lsrk	28	1	prior==3	true	refused	10	if prior==3:
-terminal_reload.lsrk	28	1	==	!=	refused	12	if prior==3:
-terminal_reload.lsrk	33	1	not	(removed)	refused	11	if not success: return 6
-terminal_reload.lsrk	34	1	not	(removed)	refused	10	if not same: return 9
-terminal_reload.lsrk	36	1	==	!=	refused	6	if prior==5:
-terminal_reload.lsrk	39	1	prior==6	true	refused	11	if prior==6:
-terminal_reload.lsrk	39	1	==	!=	refused	16	if prior==6:
-terminal_reload.lsrk	40	1	success	false	refused	9	if success: return 7
-terminal_reload.lsrk	42	1	prior==7	false	refused	10	if prior==7:
-terminal_reload.lsrk	42	1	==	!=	refused	14	if prior==7:
-terminal_reload.lsrk	43	1	success	true	refused	11	if success: return 9
-terminal_reload.lsrk	53	1	routes and router	false	refused	6	if routes and router: return 1
-terminal_reload.lsrk	53	1	routes and router	true	refused	10	if routes and router: return 1
-terminal_reload.lsrk	54	1	url==2	false	refused	8	if url==2: return 2
-terminal_reload.lsrk	56	1	==	!=	refused	13	if prior==1 or prior==2:
-terminal_reload.lsrk	56	1	prior==1 or prior==2	true	refused	12	if prior==1 or prior==2:
-terminal_reload.lsrk	56	1	or	and	refused	6	if prior==1 or prior==2:
-terminal_reload.lsrk	57	1	success	true	refused	11	if success: return 4
-terminal_reload.lsrk	59	1	==	!=	refused	9	if prior==4:
-terminal_reload.lsrk	62	1	prior==5	true	refused	9	if prior==5:
-terminal_reload.lsrk	63	1	success	false	refused	10	if success: return 8
-terminal_reload.lsrk	65	1	prior==6	false	refused	8	if prior==6: return 7
-terminal_reload.lsrk	65	1	prior==6	true	refused	12	if prior==6: return 7
-terminal_reload.lsrk	66	1	prior>=8 and prior<=11	true	refused	9	if prior>=8 and prior<=11: return prior+1
-terminal_reload.lsrk	76	1	==	!=	refused	10	if prior==1:
-terminal_reload.lsrk	77	1	not success	false	refused	14	if not success: return 3
-terminal_reload.lsrk	77	1	not success	true	refused	11	if not success: return 3
-terminal_reload.lsrk	96	1	==	!=	refused	7	if prior==6:
-terminal_reload.lsrk	98	1	closed	true	refused	11	if closed: release=1
-terminal_reload.lsrk	100	1	action==9	true	refused	10	if action==9:
-terminal_reload.lsrk	110	1	data	true	refused	11	if data: enabled=1
-terminal_reload.lsrk	112	1	true	false	SURVIVED	7	let request=ce_request_data(item:,op:11,same:true)
-terminal_reload.lsrk	113	1	engine.session==0	false	refused	16	if engine.session==0: return 6
-terminal_reload.lsrk	113	1	==	!=	refused	10	if engine.session==0: return 6
+terminal_reload.lsrk	9	1	base_validate(url)!=as_u64(url.len)	false	refused	1	if base_validate(url)!=as_u64(url.len): return 0
+terminal_reload.lsrk	10	1	url.len==0	false	refused	1	if url.len==0: return 1
+terminal_reload.lsrk	26	1	true	false	refused	1	if prior==0: return ce_open_terminal_with_surface(reloading:true,opened:)
+terminal_reload.lsrk	27	1	==	!=	refused	1	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	27	1	prior==1 or prior==2	true	refused	1	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	27	1	==	!=	refused	1	if prior==1 or prior==2: return 3
+terminal_reload.lsrk	28	1	prior==3	true	refused	1	if prior==3:
+terminal_reload.lsrk	28	1	==	!=	refused	1	if prior==3:
+terminal_reload.lsrk	33	1	not	(removed)	refused	2	if not success: return 6
+terminal_reload.lsrk	34	1	not	(removed)	refused	1	if not same: return 9
+terminal_reload.lsrk	36	1	==	!=	refused	1	if prior==5:
+terminal_reload.lsrk	39	1	prior==6	true	refused	1	if prior==6:
+terminal_reload.lsrk	39	1	==	!=	refused	1	if prior==6:
+terminal_reload.lsrk	40	1	success	false	refused	1	if success: return 7
+terminal_reload.lsrk	42	1	prior==7	false	refused	1	if prior==7:
+terminal_reload.lsrk	42	1	==	!=	refused	1	if prior==7:
+terminal_reload.lsrk	43	1	success	true	refused	1	if success: return 9
+terminal_reload.lsrk	53	1	routes and router	false	refused	1	if routes and router: return 1
+terminal_reload.lsrk	53	1	routes and router	true	refused	1	if routes and router: return 1
+terminal_reload.lsrk	54	1	url==2	false	refused	1	if url==2: return 2
+terminal_reload.lsrk	56	1	==	!=	refused	1	if prior==1 or prior==2:
+terminal_reload.lsrk	56	1	prior==1 or prior==2	true	refused	1	if prior==1 or prior==2:
+terminal_reload.lsrk	56	1	or	and	refused	1	if prior==1 or prior==2:
+terminal_reload.lsrk	57	1	success	true	refused	1	if success: return 4
+terminal_reload.lsrk	59	1	==	!=	refused	1	if prior==4:
+terminal_reload.lsrk	62	1	prior==5	true	refused	1	if prior==5:
+terminal_reload.lsrk	63	1	success	false	refused	1	if success: return 8
+terminal_reload.lsrk	65	1	prior==6	false	refused	1	if prior==6: return 7
+terminal_reload.lsrk	65	1	prior==6	true	refused	1	if prior==6: return 7
+terminal_reload.lsrk	66	1	prior>=8 and prior<=11	true	refused	1	if prior>=8 and prior<=11: return prior+1
+terminal_reload.lsrk	76	1	==	!=	refused	1	if prior==1:
+terminal_reload.lsrk	77	1	not success	false	refused	2	if not success: return 3
+terminal_reload.lsrk	77	1	not success	true	refused	2	if not success: return 3
+terminal_reload.lsrk	96	1	==	!=	refused	1	if prior==6:
+terminal_reload.lsrk	98	1	closed	true	refused	1	if closed: release=1
+terminal_reload.lsrk	100	1	action==9	true	refused	1	if action==9:
+terminal_reload.lsrk	110	1	data	true	refused	1	if data: enabled=1
+terminal_reload.lsrk	112	1	true	false	SURVIVED	6	let request=ce_request_data(item:,op:11,same:true)
+terminal_reload.lsrk	113	1	engine.session==0	false	refused	1	if engine.session==0: return 6
+terminal_reload.lsrk	113	1	==	!=	refused	1	if engine.session==0: return 6

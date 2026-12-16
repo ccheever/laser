@@ -1,0 +1,93 @@
+// AtJob and AtRequest occupy cells 0..16. The caller installs one
+// child handle in cell 12. The absolute deadline is in cell 17.
+// Phase 1 polls, 2 sleeps, 3 signals and 4 reaps. Inspect errors take
+// precedence over signal errors, but reap errors override both.
+fn at_devices_request(edit job: Slice[u64], phase, op, count: u64) -> u32:
+	job[1]+=1
+	job[2]=phase
+	job[3]=op
+	job[9]=job[0]
+	job[10]=job[1]
+	job[11]=op
+	job[13]=0
+	job[14]=0
+	job[15]=count
+	job[16]=phase
+	return 0
+
+fn at_devices_ack(edit job: Slice[u64], done: Slice[u64]) -> bool:
+	if job[3]==0: return done.len==0 and job[2]==0
+	if done.len!=8: return false
+	for i in 0..<4:
+		if done[i]!=job[9+i]: return false
+	job[3]=0
+	job[6]+=1
+	return true
+
+@export_abi
+pub fn at_simctl_wait(edit job: Slice[u64], done: Slice[u64], now: u64) -> u32:
+	if job.len<18: return 1
+	if job[8]!=0: return 2
+	if not at_devices_ack(edit job:, done:): return 3
+	let phase=job[2]
+	if phase==4:
+		if done[5]!=0: job[4]=4
+		job[8]=1
+		return 0
+	if phase==3:
+		if done[5]!=0 and done[4]!=1 and job[4]==1: job[4]=3
+		return at_devices_request(edit job:, phase: 4, op: 22, count: 0)
+	if phase==1:
+		if done[5]==0 and done[4]!=0:
+			job[8]=1
+			return 0
+		if done[5]!=0: job[4]=2
+		else if now>=job[17]: job[4]=1
+	if job[5]!=0 and job[4]==0: job[4]=5
+	if job[4]!=0: return at_devices_request(edit job:, phase: 3, op: 23, count: 0)
+	if phase==1: return at_devices_request(edit job:, phase: 2, op: 25, count: 20000000)
+	return at_devices_request(edit job:, phase: 1, op: 22, count: 0)
+
+@export_abi
+pub fn at_simctl(first: Slice[u8]) -> u32:
+	if at_devices_same(a: first, b: b"bootstatus"): return 90
+	return 30
+
+// The ordinary start path takes the last colon over all stdout, accepts
+// bare signed i32 values, and records duplicates in launch order.
+@export_abi
+pub fn at_simulator_start(answer: Slice[u8], edit pids: Slice[i32], used: u32) -> u32:
+	facets fuel
+	if used>=pids.len: return 1
+	if base_validate(answer)!=as_u64(answer.len): return 2
+	var start: u32=0
+	for i in 0..<answer.len:
+		if answer[i]==58: start=i+1
+	let tail=answer.tail(start)
+	let r=at_devices_trim(tail)
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: tail.take(r.hi).tail(r.lo), is_signed: true, edit dst: bits.as_mut_slice())!=0: return 2
+	let n=as_i64(bits[0])
+	if n< -2147483648 or n>2147483647: return 2
+	pids[used]=as_i32(n)
+	return 0
+
+@export_abi
+pub fn at_simulator_adopt(pid: i32, edit pids: Slice[i32], used: u32) -> u32:
+	if used>pids.len: return at_devices_bad
+	if pid<=0: return used
+	for i in 0..<used:
+		if pids[i]==pid: return used
+	if used==pids.len: return at_devices_bad
+	pids[used]=pid
+	return used+1
+
+// Only a successful terminate completion authorizes removal.
+@export_abi
+pub fn at_simulator_stop(pid: i32, edit pids: Slice[i32], commit: bool) -> bool:
+	for i in 0..<pids.len:
+		if pids[i]!=pid: continue
+		if commit:
+			for j in i+1..<pids.len: pids[j-1]=pids[j]
+		return true
+	return false

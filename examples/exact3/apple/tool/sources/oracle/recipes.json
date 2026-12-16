@@ -1,0 +1,9 @@
+{
+  "inputs": "027d98f04db254fbc727f78dc5b910b43959c633380a12693ad1a3ad9946a5e4",
+  "results": "5c5148ed14903858477292e8cda47d52464a3f9f075db6f9f1b93b01d50b46fe",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "summary": [
+    "kmutate: recipes.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+  ]
+}

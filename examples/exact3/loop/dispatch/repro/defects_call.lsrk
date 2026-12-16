@@ -1,0 +1,4 @@
+from "defects.lsrk" import lo_defects_step
+
+pub fn request(input:Slice[u8], edit state:Slice[u64], edit bytes:Slice[u8], reply:Slice[u64])->u32:
+	return lo_defects_step(action:0,operation:3,input:,edit state:,edit bytes:,reply:)

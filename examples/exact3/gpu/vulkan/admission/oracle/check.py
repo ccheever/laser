@@ -5,8 +5,12 @@ from pathlib import Path
 root = Path.cwd()
 sys.path.insert(0, str(root.parent / "oracle"))
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
-assert mode in ("record","check","bench","test")
+assert mode in ("record","check","bench","test","audit","k")
 sys.argv[1:] = ["record" if mode=="record" else "check"]
+if mode=="k":
+    # The shared runner resolves a Rust path on import. K-only builds
+    # never open it or invoke a Rust tool.
+    os.environ.setdefault("RUST_TREE",str(Path(os.environ["S"])/"no-rust"))
 import group as g
 import program
 
@@ -16,8 +20,8 @@ work.mkdir(exist_ok=True)
 program.comparator(work.parent/"oracle/compare.in")
 files = Path("join.txt").read_text().splitlines()+Path("owner.txt").read_text().splitlines()
 latest=max(Path("../../../base/snapshot").glob("[0-9][0-9][0-9]"),default=None)
-if latest is None and os.getenv("LANE_ROOT"):
-    latest=max((Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot").glob("[0-9][0-9][0-9]"))
+if latest is None and os.getenv("EXACT3_SNAPSHOTS"):
+    latest=max(Path(os.environ["EXACT3_SNAPSHOTS"]).glob("[0-9][0-9][0-9]"))
 radix=next(Path("../vendor/base").glob("*/radix.lsrk"))
 assert latest and radix.read_bytes()==(latest/"radix.lsrk").read_bytes()
 print("radix matches",latest.name,flush=True)
@@ -25,10 +29,14 @@ providers = [radix, "../vendor/device/types.lsrk", "../core/convert.lsrk"]
 prefix = "\n".join(Path(p).read_text().replace("@export_abi\n","").replace("pub fn ","fn ") for p in providers)
 prefix+="\n"+Path("../vendor/manifest/hash.lsrk").read_text().split("@export_abi",1)[0]
 imports,code=program.stage(g,files,prefix)
+if mode=="k":
+    out=g.run([g.laser,"build",g.S/"unit.lsrk","--release","--lean","--static-lib",g.S/"libunit.a"],"k-only")
+    print(out)
+    sys.exit(0)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards"]
+guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards","draw_guards"]
 (oracle/"guards.lsrk").write_text("".join(Path("oracle/"+name+".lsrk").read_text() for name in guards))
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
@@ -39,6 +47,11 @@ data=dict(compiler=compiler,exact3=os.environ["EXACT3_PIN"],host=platform.system
           rustc=g.run(["rustc","--version"],"rustc").strip())
 data["radix"]=latest.name
 data["lean"],entries=program.build(g,code)
+if mode=="audit":
+    os.chdir(root)
+    import challenges
+    challenges.run(g,files,prefix,entries,imports)
+    sys.exit(0)
 data["native"]=g.native(entries)
 data["native"]["replacements_refused"]=program.controls(g,entries)
 if mode=="test": sys.exit(0)
@@ -57,13 +70,15 @@ if mode in ("check","record"):
     assert passed==report["passed"]
     data["wasm"]=dict(approved=approved,total=total,residual=total-approved,passed=passed)
     data["generated"]=program.generated(g,1000000)
+    from overflow import overflow
+    data["overflow"]=overflow(g)
     import live
     data["adapter_changes_refused"]=live.check(g)
     from integrated import integrated
     data["integration"]=integrated(g)
     from sweep import sweep
     data["mutations"]=sweep(g,files,prefix,entries,imports)
-    data["commands"]=g.commands
+    data["commands"]=[c for c in g.commands if not c["command"].startswith("kmutate ")]
     observed=sorted((file,r["line"],r["was"],r["became"],r["source"]) for file,run in data["mutations"].items()
                     for r in run["survivors"])
     expected=[]
@@ -72,7 +87,8 @@ if mode in ("check","record"):
             assert r["reason"]
             expected.append(tuple(r[k] for k in ("file","line","was","became","source")))
     assert observed==sorted(expected),(observed,expected)
-    Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
+    from verify import evidence
+    evidence(data,mode)
 if mode=="bench":
     unit=g.S/"bench.rs"
     limits=(g.rust/"gpu/vulkan/src/preflight/limits.rs").read_text()
@@ -88,3 +104,6 @@ if mode=="bench":
     import resource
     # Measure just the paired process, independently of previous build children.
     print(g.run(["python3","-c","import subprocess,resource,sys;subprocess.run([sys.argv[1]],check=True);print('maxrss',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)",g.S/"bench"],"timing"))
+    unit.write_text(Path("oracle/growth.in").read_text())
+    g.run(args,"growth-build")
+    print(g.run([g.S/"bench"],"growth"))

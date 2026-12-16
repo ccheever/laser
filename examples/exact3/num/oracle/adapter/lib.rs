@@ -99,16 +99,32 @@ pub fn roundtrip_basis_points(v: f32) -> Option<i32> {
     p.present.then_some(p.value)
 }
 
+// flags() is the pinned stable interface that exposes both Debug hex bits.
+// The K side decodes the flags and formats both fields.
+#[allow(deprecated)]
+fn debug_fields(f: &mut fmt::Formatter<'_>, bits: u64, mode: u32, count: u64) -> fmt::Result {
+    let flags = f.flags();
+    let width = u32::try_from(f.width().unwrap_or(0)).map_err(|_| fmt::Error)?;
+    let precision =
+        u32::try_from(f.precision().unwrap_or(u32::MAX as usize)).map_err(|_| fmt::Error)?;
+    let align = match f.align() {
+        Some(fmt::Alignment::Left) => 0,
+        Some(fmt::Alignment::Center) => 2,
+        _ => 1,
+    };
+    let fill = f.fill() as u32;
+    f.write_str(&try_string(|buf| {
+        k::num_debug(buf, bits, mode, count, flags, width, precision, align, fill)
+    })?)
+}
+
 macro_rules! wrapper {
     ($name:ident,$ty:ty,$mode:expr) => {
         #[derive(Clone, Copy)]
         pub struct $name(pub $ty);
         impl fmt::Debug for $name {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                let pretty = f.alternate();
-                f.write_str(&string(|buf| {
-                    k::num_debug(buf, self.0.to_bits() as u64, $mode, 0, pretty)
-                }))
+                debug_fields(f, self.0.to_bits() as u64, $mode, 0)
             }
         }
     };
@@ -141,11 +157,7 @@ impl fmt::Display for Fixed {
 }
 impl fmt::Debug for Fixed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let pretty = f.alternate();
-        let frac = u32::try_from(self.1).map_err(|_| fmt::Error)?;
-        f.write_str(&string(|buf| {
-            k::num_debug(buf, self.0.to_bits(), 3, frac, pretty)
-        }))
+        debug_fields(f, self.0.to_bits(), 3, self.1 as u64)
     }
 }
 

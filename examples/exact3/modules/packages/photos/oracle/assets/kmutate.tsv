@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+assets.lsrk	13	1	false	true	refused	4	if ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0: return false
+assets.lsrk	13	1	ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0	false	refused	4	if ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0: return false
+assets.lsrk	13	1	!=	==	refused	2	if ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0: return false
+assets.lsrk	13	1	ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0	true	refused	2	if ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0: return false
+assets.lsrk	14	1	>=	>	SURVIVED	7	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	14	1	s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256)	true	refused	5	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	14	1	or	and	SURVIVED	8	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	14	1	false	true	refused	3	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	14	1	s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256)	false	refused	1	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	14	1	>=	>	SURVIVED	14	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+assets.lsrk	20	1	true	false	refused	2	return true
+assets.lsrk	24	1	>	>=	refused	3	if count>as_u64(rows.len) or count>as_u64(ids.len/256): return 4294967294
+assets.lsrk	24	1	count>as_u64(rows.len) or count>as_u64(ids.len/256)	false	SURVIVED	7	if count>as_u64(rows.len) or count>as_u64(ids.len/256): return 4294967294
+assets.lsrk	24	1	>	>=	refused	3	if count>as_u64(rows.len) or count>as_u64(ids.len/256): return 4294967294
+assets.lsrk	24	1	or	and	SURVIVED	11	if count>as_u64(rows.len) or count>as_u64(ids.len/256): return 4294967294
+assets.lsrk	27	1	<	<=	refused	1	for i in 0..<as_u32(count):
+assets.lsrk	28	1	!=	==	refused	5	if i!=0: n=ph_put(edit dst:, at: n, v: b",")
+assets.lsrk	30	1	row.size>256	false	refused	3	if row.size>256: return 4294967294
+assets.lsrk	30	1	>	>=	SURVIVED	10	if row.size>256: return 4294967294
+assets.lsrk	30	1	row.size>256	true	refused	3	if row.size>256: return 4294967294
+assets.lsrk	33	1	length>320	false	refused	4	if length>320: return length
+assets.lsrk	33	1	length>320	true	refused	3	if length>320: return length
+assets.lsrk	33	1	>	>=	SURVIVED	11	if length>320: return length
+assets.lsrk	44	1	s[5]!=0	false	refused	5	if s[5]!=0:
+assets.lsrk	44	1	!=	==	refused	7	if s[5]!=0:
+assets.lsrk	46	1	>	>=	SURVIVED	5	if p>dst.len: return p
+assets.lsrk	46	1	p>dst.len	true	refused	3	if p>dst.len: return p
+assets.lsrk	46	1	p>dst.len	false	SURVIVED	6	if p>dst.len: return p
+assets.lsrk	49	1	code.len==0	true	refused	5	if code.len==0: return ph_array(count: s[3], rows:, ids:, edit dst:)
+assets.lsrk	49	1	code.len==0	false	refused	1	if code.len==0: return ph_array(count: s[3], rows:, ids:, edit dst:)
+assets.lsrk	49	1	==	!=	refused	1	if code.len==0: return ph_array(count: s[3], rows:, ids:, edit dst:)
+assets.lsrk	51	1	first	false	refused	5	if first:
+assets.lsrk	51	1	first	true	refused	5	if first:
+assets.lsrk	54	1	n>dst.len	true	refused	3	if n>dst.len: return n
+assets.lsrk	54	1	>	>=	SURVIVED	4	if n>dst.len: return n
+assets.lsrk	54	1	n>dst.len	false	SURVIVED	8	if n>dst.len: return n
+assets.lsrk	57	1	or	and	refused	2	if n>dst.len or not last: return n
+assets.lsrk	57	1	n>dst.len or not last	true	refused	4	if n>dst.len or not last: return n
+assets.lsrk	57	1	not	(removed)	refused	4	if n>dst.len or not last: return n
+assets.lsrk	57	1	n>dst.len or not last	false	refused	4	if n>dst.len or not last: return n

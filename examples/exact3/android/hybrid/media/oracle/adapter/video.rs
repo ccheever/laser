@@ -1,5 +1,6 @@
 pub fn decode_video_tail(s: &[u8]) -> Option<VideoTail> {
-    let mut dst = vec![0; 3 + s.len() / 2];
+    let words = crate::ah_k::ah_media_reserve(1, s.len().try_into().unwrap(), 0).unwrap();
+    let mut dst = vec![0; words as usize];
     let n = crate::ah_k::ah_video_decode_video_tail(s, &mut dst).unwrap();
     if n == 0 {
         return None;
@@ -9,7 +10,7 @@ pub fn decode_video_tail(s: &[u8]) -> Option<VideoTail> {
     let nr = it.next()?;
     let count = it.next()?;
     let removals = it.by_ref().take(nr as usize).collect();
-    let mut upserts = Vec::new();
+    let mut upserts = Vec::with_capacity(count as usize);
     for _ in 0..count {
         let node = it.next()?;
         let flags = it.next()?;

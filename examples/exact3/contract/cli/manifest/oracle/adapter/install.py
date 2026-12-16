@@ -21,7 +21,7 @@ def replace(path,name,body):
     stop=text.index('\n'+m[1]+'}',m.end())
     file.write_text(text[:m.end()]+'\n'+m[1]+'    '+body+text[stop:])
 
-libs=['entries','grant_text','publication','expression','headers']
+libs=['entries','grant_text','publication','expression','headers','directory','codec']
 for lib in libs:
     assert (Path(os.environ['MF_WORK'])/('lib'+lib+'.a')).is_file()
 import subprocess

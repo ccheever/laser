@@ -104,6 +104,10 @@ impl<C> ResidentPayloads<(C, Seen)> {
         (0..self.index.len() as u32).map(move |i| {
             let slot = self.index.0.borrow_mut().slot(0, i).unwrap();
             let pair = self.payload[(slot-1) as usize].as_ref().unwrap();
+            let key = self.index.0.borrow_mut().key(0, i).unwrap();
+            // Rust readers borrow the key. Check the borrowed field against
+            // K's authoritative key before letting the reference escape.
+            assert_eq!(key, pair.1.capability.ticket, "held ticket differs from K index");
             (&pair.1.capability.ticket, pair)
         })
     }

@@ -4,6 +4,16 @@
     "failed": 0,
     "ignored": 2,
     "bypass_refused": [
+      "ah_index_count",
+      "ah_index_key",
+      "ah_live_has",
+      "ah_live_reset",
+      "ah_path_mark",
+      "ah_path_publish",
+      "ah_path_reset",
+      "ah_path_live",
+      "ah_live_publish",
+      "ah_live_index",
       "ah_jni_ExactNativeViewHost_nativeCapability",
       "ah_nv_split",
       "ah_native_views_decode_native_views_tail",
@@ -93,7 +103,7 @@
     "failed": 0,
     "ignored": 2,
     "detail": {
-      "observed": 1363,
+      "observed": 1369,
       "unique": 236
     }
   },
@@ -107,6 +117,13 @@
       1000000,
       142562,
       857438
+    ],
+    "frames": [
+      1000000,
+      62367,
+      437809,
+      583073,
+      499316
     ]
   },
   "inputs": [
@@ -114,16 +131,19 @@
     "views/vendor/base/order.lsrk",
     "views/codec.lsrk",
     "views/paths.lsrk",
-    "views/writer.lsrk"
+    "views/writer.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/flags_api.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 240,
-      "residual": 344
+      "approved": 304,
+      "residual": 452
     },
     "wasm32": {
-      "approved": 240,
-      "residual": 344
+      "approved": 304,
+      "residual": 452
     }
   },
   "replay": {
@@ -151,6 +171,16 @@
     "node $ROOT/oracle/group.js views",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test native_views --test defect_control_writer_parity --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test native_views --test defect_control_writer_parity",
+    "AH_SKIP=ah_index_count exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_index_key exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_live_has exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_live_reset exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_path_mark exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_path_publish exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_path_reset exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_path_live exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_live_publish exact_android ah_view_paths_remember_cover",
+    "AH_SKIP=ah_live_index native_views native_view_mounts_updates",
     "AH_SKIP=ah_jni_ExactNativeViewHost_nativeCapability exact_android ah_view_boundary",
     "AH_SKIP=ah_nv_split exact_android ah_view_boundary",
     "AH_SKIP=ah_native_views_decode_native_views_tail native_views native_view_mounts_updates",

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+look_error.lsrk	4	1	==	!=	refused	1	if code==751:
+look_error.lsrk	15	1	code==752	true	refused	1	if code==752:
+look_error.lsrk	22	1	code==753	true	refused	1	if code==753:
+look_error.lsrk	29	1	code==754	true	refused	1	if code==754:
+look_error.lsrk	51	1	gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text: dst.take(n), site: 0)!=0	false	refused	1	if gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text: dst.take(n), site: 0)!=0: return 0
+look_error.lsrk	53	1	==	!=	refused	1	if code==751 or code==754: tag=3
+look_error.lsrk	53	1	or	and	refused	1	if code==751 or code==754: tag=3
+look_error.lsrk	54	1	!=	==	refused	1	if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits: a, data: first)!=0: return 0

@@ -1,0 +1,37 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+    "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "table.lsrk": "0973f7e8d0c091c1b995513f504bb0afad928efe936c6ad242a9dc399e594dee",
+    "tests": "eec0bcd4cf03f34525fa3a6164128db9d47002b96c5935d173f1ffcc83b9aa05",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  },
+  "command": [
+    "kmutate",
+    "table.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "60",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' table.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' table.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' table.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' table.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "a68503fa35398f984d40a7e6a7f8757217252319fabdd3a698832785e28bbd1f",
+  "seeded": 40,
+  "refused": 40,
+  "fast_refused": 40,
+  "full_runs": 0,
+  "equivalent": []
+}

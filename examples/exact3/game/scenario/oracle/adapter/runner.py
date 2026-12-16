@@ -6,9 +6,11 @@ def run_overlay(src,body):
     code=p.read_text()
     a=code.index('#[derive(Clone, Copy, Debug)]\nstruct Sample {')
     code=code[:a]+code[code.index('struct Runner {',a):]
-    code=code.replace('samples: Vec<Sample>', 'samples: Vec<scenario_k::ScTickSample>')
+    code=code.replace('samples: Vec<Sample>', 'pending_pins: Vec<scenario_k::ScPinFacts>,\n    samples: Vec<Sample>')
+    code=code.replace('samples: Vec::new(),','pending_pins: Vec::new(),\n            samples: Vec::new(),')
+    code=code.replace('samples: Vec<Sample>' , 'samples: Vec<scenario_k::ScTickSample>')
     code=code.replace('specs: Vec<ViewStart>', 'specs: Vec<Screen>')
-    code=code.replace('specs: start.views.clone()', 'specs: start.views.iter().map(Screen::capture).collect()')
+    code=code.replace('specs: start.views.clone()', 'specs')
     code=body(code,'fn open_refused(',"""
         let mut report=Report::refused(&self.name,&why);
         report.refusal_details.push(why.clone());
@@ -28,6 +30,17 @@ def run_overlay(src,body):
     code=code.replace('self.input(player, InputKind::Pointer(spec.pointer(phase, point)))?;\n        self.ticks(1, true).map(|_| ())','self.input(player, InputKind::Pointer(spec.pointer(phase, point)))')
     code=code.replace('if value.holds {','let verdict=scenario_k::sc_wait(value.holds,elapsed,at_most).unwrap();\n            if verdict==0 {')
     code=code.replace('if elapsed == at_most {','if verdict==1 {')
+    code=body(code,'fn ticks(&mut self,',"""
+        let mut state=[ticks,0];
+        let mut delta=0;
+        loop {
+            match scenario_k::sc_ticks(&mut state,delta).unwrap(){
+                0=>return Ok(state[1]),
+                1=>delta=self.advance_one(committed,committed)?,
+                _=>unreachable!("successful advances are bounded by the final clock")
+            }
+        }""")
+    code=code.replace('let advanced = tick_after.0.saturating_sub(tick_before.0);','')
     code=code.replace('if advanced == 0 {','let refusal=scenario_k::sc_advance(tick_before.0,tick_after.0,self.sim.is_paused()).unwrap();\n        if refusal!=0 {')
     code=code.replace('return Err(if self.sim.is_paused() {','return Err(if refusal==1 {')
     from adapter.run_policy import policy
@@ -35,7 +48,7 @@ def run_overlay(src,body):
     p.write_text(session(policy(code,body),body)+'\n'+(here/'steps.rs').read_text())
 
     p=src/'run/types.rs'
-    code=p.read_text()
+    code=p.read_text().replace('inside_view(mut self','inside_view(self').replace('inside_safe_area(mut self','inside_safe_area(self').replace('at_least(mut self','at_least(self')
     code=body(code,'impl fmt::Display for JournalRange {\n    fn fmt', '''
         let mut bytes=[0;40];
         let (last,ticks)=match self{ Self::SinceLastStep=>(true,0),Self::SinceTicks(t)=>(false,*t) };
@@ -49,6 +62,14 @@ def run_overlay(src,body):
 
     p=src/'run/observe.rs'
     code=p.read_text()
+    code=code.replace('fn pin<G: Game>(&self, pin: &Pin, position: usize, report: &mut Report)', 'fn pin<G: Game>(&mut self, pin: &Pin, position: usize, _report: &mut Report)')
+    i=code.index('        report.pins.push(PinReport::new(')
+    j=code.index('        if pin.world.is_none()',i)
+    code=code[:i]+"""        let at=self.pending_pins.len().try_into().unwrap();
+        self.pending_pins.push(Default::default());
+        assert!(scenario_k::sc_stage_pin(&mut self.pending_pins,at,position as u64,
+                                          self.sim.tick().0,world,emitted).unwrap());
+"""+code[j:]
     start=code.index('            JournalRange::SinceTicks(ticks) =>')
     code=code[:start]+'''            JournalRange::SinceTicks(ticks) => scenario_k::sc_entries(
                 &self.journal.iter().map(|e|e.tick().0).collect::<Vec<_>>(), current, ticks).unwrap() as usize,

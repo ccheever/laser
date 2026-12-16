@@ -21,10 +21,14 @@ mod names {
     include!(concat!(env!("CL_ADAPTER"), "/shown.rs"));
     use super::*;
     use contract_syntax::File;
-    use params::{ParamToken, design_tokens};
+    use params::ParamToken;
+    include!(concat!(env!("CL_ADAPTER"), "/metadata.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/file.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/names.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/resolve.rs"));
+    use params::{Folded,folded_in};
+    include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/written.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/entries.rs"));
 }
 mod word {
@@ -591,6 +595,8 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    metadata_cases();
+    written_cases();
     probes::material();
     probes::checked();
     package_test::check();
@@ -1048,5 +1054,40 @@ mod package_test {
         assert_eq!(d.tokens.len(),2);
         assert_eq!(d.tokens[0].value.value,"3ms");
         assert_eq!(d.tokens[1].name.line,(1<<28)+4);
+    }
+}
+
+fn written_cases() {
+    let mut ps:Vec<_>=["gap","pad","extra"].iter().map(|n|token("app.contract#Tile",n)).collect();
+    for t in &mut ps {
+        t.param.attrs.push(ParamAttr{name:"range".into(),value:ParamValue::Str("0..8".into()),span:Span::default()});
+    }
+    let ids=vec!["app.contract#Tile".into()];
+    let vocab=exact_forma::Vocab::default();
+    let project=|v:Vec<(u32,u32,LowerError)>|v.into_iter().map(|(l,c,e)|(l,c,e.id,e.message,e.span)).collect::<Vec<_>>();
+    for (i,text) in ["  Tile.gap = 12px\n  Tile.pad = 19px\n", "  Tile.gap = 11px\n  Tile.pad = missing.value\n","  Tile.gap = 11px\n  Tile.pad = Tile.gap\n  Tile.extra = 14px\n","  Tile.gap = 5px\n"].iter().enumerate() {
+        let d=exact_forma::parse(&format!("forma app\nparams\n{text}")).unwrap();
+        let expected=project(params::written_ranges(&d,&ps,&ids,&vocab,None));
+        if i==0 {assert_eq!(expected.len(),2);}
+        assert_eq!(project(names::written_ranges(&d,&ps,&ids,&vocab,None)),expected,"{text}");
+    }
+}
+
+fn metadata_cases() {
+    let mut design=contract_syntax::DesignSource{path:"card.forma".into(),home:"kit/card.forma".into(),source_id:7,bindable:false,package:Some("@scope/kit".into()),root:Some("package".into()),text:String::new()};
+    for i in 0..3 {
+        design.text=match i {
+            0=>"forma t\ncomponent Card\n  params\n    pad: length = 2px  in 0..8  step=1  group=Shape\n    gap: length = param.pad\n",
+            1=>"forma t\ncomponent Card\n  params\n    pad: length = param.missing  range=0..8  bad=foo\n",
+            _=>"invalid",
+        }.into();
+        let (expected,want)=params::design_tokens(&design);
+        if i==0 {assert_eq!(expected.len(),2);}
+        if i==1 {assert!(want.len()>=2);}
+        let (got,actual)=names::design_tokens(&design);
+        assert_eq!(errors(actual),errors(want));
+        assert_eq!(got,expected);
+        design.package=None;
+        design.root=None;
     }
 }

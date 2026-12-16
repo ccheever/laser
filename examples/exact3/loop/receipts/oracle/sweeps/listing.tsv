@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+listing.lsrk	14	1	begin<p	true	refused	10	if begin<p:
+listing.lsrk	15	1	>=	>	SURVIVED	13	if n>=fields.len: return false
+listing.lsrk	21	1	>=	>	refused	12	if n>=fields.len: return false
+listing.lsrk	33	1	>	>=	refused	24	if side>2 or cursor>listing.len or result.len<5: return 4
+listing.lsrk	49	1	not	(removed)	refused	23	if side==2 and not partial: continue
+listing.lsrk	77	1	whole or (cargo and lo_inventory_input(path))	true	refused	1	if whole or (cargo and lo_inventory_input(path)): return 0
+listing.lsrk	96	1	<	<=	refused	1	for i in 0..<n:
+listing.lsrk	101	1	delta==1	false	refused	18	if delta==1: yes=false

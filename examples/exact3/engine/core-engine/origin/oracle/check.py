@@ -14,31 +14,18 @@ def clean(s):
         s=s.replace(a,b)
     return s
 
-def run(*cmd,cwd=None,negative=False):
+def run(*cmd,cwd=None,negative=False,stdout_only=False):
     name=clean(shlex.join(map(str,cmd)))
     stage.setdefault("commands",[]).append(name)
     print(name,flush=True)
-    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE if stdout_only else subprocess.STDOUT,text=True)
     if negative:
-        if p.returncode and "FAIL test_ce_" in p.stdout: return p.stdout
+        if p.returncode and re.search(r"AssertionError.*laser_test_ce_",p.stdout): return p.stdout
     elif p.returncode==0: return p.stdout
-    raise RuntimeError(f"{name} returned {p.returncode}\n{clean(p.stdout[-3000:])}")
+    raise RuntimeError(f"{name} returned {p.returncode}\n{clean((p.stdout+(p.stderr or ""))[-3000:])}")
 
-def join():
-    root=P(os.environ.get("CE_ROOT",".."))
-    parts=[root/p[3:] if p.startswith("../") else P(p) for p in P("join.list").read_text().splitlines()]
-    # The standalone archive can use the full unedited plan module.
-    # Only the combined graph needs to avoid the data group's constants.
-    parts=[P("vendor/plan/sources.lsrk") if p==P("support/sources.lsrk") else p for p in parts]
-    # Follow the lead's services join, using the current state provider.
-    publication=subprocess.check_output([sys.executable,"-B","-c",
-        "import sys;sys.path.insert(0,'oracle');import publication_link;print(publication_link.source())"],
-        cwd=root,text=True)
-    bodies=[publication+"\n"+p.read_text() if p==root/"shared/services.lsrk" else p.read_text() for p in parts]
-    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",body,flags=re.M) for body in bodies)+"\n"
-
-    # Match the lead join. Borrowed arena operations remain graph-internal.
-    return re.sub(r"^pub fn (?=.*Arena\[)", "fn ",joined,flags=re.M)
+from vectors import join, tests, focus
+import sweep
 
 def build():
     global stage
@@ -68,31 +55,8 @@ def build():
     assert ("git "+report["compiler"][:12]) in (abi/"origin.rs").read_text().splitlines()[0]
     stage["passed"]=True
 
-def tests():
-    lines=P("oracle/capture.tsv").read_text().splitlines()
-    stage["vectors"]=len(lines)
-    cases=[]
-    for line in lines:
-        op,*fields=line.split()
-        if op=="dark":
-            args=["true" if f=="1" else "false" for f in fields]
-            labels=["initial","dark","changed","expected"]
-        elif op=="clock":
-            args=["true" if fields[0]=="1" else "false",*fields[1:]]
-            labels=["opened","bits","expected","end","start"]
-        elif op in ("write","reply","field","reload","launch","refresh","grid","list","inspect","log","generation","queue"):
-            args=fields
-            labels={"inspect":"opened id state present listed","log":"n start turns heads","generation":"old requested expected","queue":"size drained left","grid":"chord acted prev rev opacity white","list":"rev stamp found scrollable","reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
-        else: raise ValueError(op)
-        assert len(args)==len(labels)
-        params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
-        cases.append(f"\tif not ce_origin_{op}_case({params}): return false")
-    body=P("oracle/replay.lsrk").read_text()+P("oracle/companion_tests.lsrk").read_text()+P("oracle/inspection_tests.lsrk").read_text()
-    for i in range(0,len(cases),16):
-        body+=f"\n@export_abi\npub fn test_ce_origin_replay_{i}() -> bool:\n"+"\n".join(cases[i:i+16])+"\n\treturn true\n"
-    return body
-
 def replay():
+    stage['vectors']=len(P('oracle/capture.tsv').read_text().splitlines())
     source=join()+tests()
     probe.write_text(source)
     if "sweep" in sys.argv:
@@ -111,17 +75,25 @@ def replay():
     if "quick" in sys.argv: return
     wasm=work/"test.wasm"
     run(laser,"build",probe,"--lean","--target=wasm32","--release","-o",wasm)
+    run("node","oracle/empty_reader.js",wasm)
     stage["wasm"]=int(run("node","../oracle/wasm_test.js",wasm))
     assert n==stage["wasm"]
+    stage["sweeps"]=sweep.verify()
+    stage["test_source_sha256"]=sweep.digest(source.encode())
+    stage["oracle_sha256"]={str(p):sweep.digest(p.read_bytes()) for p in sorted(P("oracle").rglob("*"))
+                            if p.is_file() and p.suffix in (".rs",".py",".js",".lsrk",".txt",".tsv")}
     stage["mutations"]=[]
+    programs={}
     for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due"),
                  ("if facts: return 9","if facts: return 10"),("if admitted: return 2","if admitted: return 4"),
                  ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
                  ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2"),
                  ("if painted: return paint","if painted: return style"),("if prior==3: return 4\n\tif prior==4: return 5","if prior==3: return 5\n\tif prior==4: return 5"),
+                 ("if url==2: return 2","if url==1 or url==2: return 2"),
+                 ("if target and handler: return 1\n\tif fallback: return 5","if fallback: return 5\n\tif target and handler: return 1"),
                  ("if modal: return 3","if modal: return 4"),("dialog and cancel","dialog or cancel"),
                  ("if tag==11: return 10","if tag==11: return 0"),("order[count]=order[j]","order[count]=0"),
-                 ("parent.key==r.parent","parent.key!=r.parent"),("r.observed==0","r.observed!=0"),
+                 ("parent.key==r.parent","parent.key!=r.parent"),("parent.observed==0","parent.observed!=0"),
                  ("fences[i]==at","fences[i]!=at"),("return not resolved or","return resolved or"),
                  ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
                  ("if visited.at(pos)!=0","if visited.at(pos)==0"),
@@ -137,10 +109,21 @@ def replay():
                  ("if data: enabled=1","if data: enabled=0"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
-        mutant=work/"mutant.lsrk"
-        mutant.write_text(source.replace(a,b))
-        run(laser,"test",mutant,negative=True)
-        stage["mutations"].append([a,b])
+        name,=[f for f in sweep.files() if a in P(f).read_text()]
+        if name not in programs:
+            programs[name]=focus(name)
+            # The exact unmodified focused program must also pass.
+            check_probe(work/"baseline.lsrk",programs[name],False)
+        assert programs[name].count(a)==1,a
+        result=check_probe(work/"mutant.lsrk",programs[name].replace(a,b),True)
+        failure=re.search(r"laser_(test_ce_\w+)",result)[1]
+        stage["mutations"].append([a,b,failure])
+
+def check_probe(path,program,negative):
+    path.write_text(program)
+    dest=path.with_suffix(".wasm")
+    run(laser,"build",path,"--lean","--target=wasm32","--release","-o",dest)
+    return run("node","../oracle/wasm_test.js",dest,negative=negative)
 
 def main():
     global stage
@@ -156,8 +139,7 @@ def main():
             assert (workspace.rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
         workspace.strings(run,stage)
         workspace.numbers(run,stage)
-        vec=workspace.harvest(run)
-        stage['stock_native_observation']=True
+        vec,stage["stock_native_observation"]=workspace.harvest(run)
         path=P("oracle/capture.tsv")
         if "record" in sys.argv:
             path.write_text(vec)

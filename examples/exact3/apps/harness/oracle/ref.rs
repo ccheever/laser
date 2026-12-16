@@ -194,6 +194,7 @@ fn examples() {
                     .iter()
                     .any(|(kind, model)| kind == "assistant" && model == "mock"));
             }
+            println!("#adapter entry_models {i} {seq} {:?}", data.entry_models());
             steps.push_str(&format!("{seq}\\x00{kind}\\x00{a}\\x00{arg}\\x00"));
             let Value::List(q) = &r[12] else { panic!() };
             let Value::Record(approval) = &r[8] else {
@@ -466,6 +467,9 @@ fn key_edges() {
         let mut m = keys::Keys::load(Some(dir.into()));
         let msg = m.set("A", "fixture").unwrap_err();
         assert!(m.has("A"));
+        // '#adapter' lines are read only through the adapter: they make the
+        // answers of has and entry_models visible to the answer swap.
+        println!("#adapter has {status} {} {}", m.has("A"), m.has("Z"));
         let reason = msg.split_once(": ").unwrap().1;
         println!(
             "ha_errorcase(status: {status},path: b\"{path}\",reason: b\"{}\",expected: b\"{}\")",

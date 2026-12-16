@@ -31,6 +31,8 @@ fn binding_sample() {
     let mut idx=[u32::MAX;2];
     assert_eq!(k::web_census_entries(&data,1,&mut idx).unwrap(),c.emitted.len() as i64);
     assert_eq!(idx[0],0);
+    assert_eq!(k::web_census_heads(key.as_bytes(),&[0,10],&mut dst).unwrap(),1);
+    assert_eq!(dst[0],1);
     let n=k::web_census_events(&data,1,&mut dst).unwrap();
     assert_eq!(&dst[..n as usize],data);
     let row=k::WebCensusEmission{key:0,class_name:1,document:0,destinations:3};
@@ -87,5 +89,6 @@ fn binding_sample() {
     assert_eq!(k::web_census_begin(1,1,&mut state).unwrap(),3);
     assert_eq!(k::web_census_complete(1,1,1,0,&mut state).unwrap(),3);
     assert_eq!(k::web_census_source_index(b"b",b"ab",&[1,2]).unwrap(),1);
+    line(k::web_census_quoted(b"a\nb",&[0,2,2,1],&mut dst).unwrap(),&dst,&format!("{:?}, {:?}","a\n","b"));
     issue_sample(u32::MAX);
 }

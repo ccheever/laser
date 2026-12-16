@@ -1,0 +1,8 @@
+// The generated Rust session refuses lengths above i32::MAX before
+// entering this K method. Stateless slice bindings use u32::MAX.
+owner ClReproLength:
+  seen: u32=0
+
+  fn measure(bytes: Slice[u8]) -> u32:
+    seen=bytes.len
+    return seen

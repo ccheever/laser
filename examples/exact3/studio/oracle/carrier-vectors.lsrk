@@ -1,0 +1,56 @@
+pub fn test_carrier_verdict_0() -> bool:
+	return carrier_label(tag: 0, want: b"Accepted")
+pub fn test_carrier_verdict_1() -> bool:
+	return carrier_label(tag: 1, want: b"Queued")
+pub fn test_carrier_verdict_2() -> bool:
+	return carrier_label(tag: 2, want: b"Idle")
+pub fn test_carrier_verdict_3() -> bool:
+	return carrier_label(tag: 3, want: b"Delayed")
+pub fn test_carrier_verdict_4() -> bool:
+	return carrier_label(tag: 4, want: b"Dropped")
+pub fn test_carrier_verdict_5() -> bool:
+	return carrier_label(tag: 5, want: b"WrongSession")
+pub fn test_carrier_verdict_6() -> bool:
+	return carrier_label(tag: 6, want: b"StaleGeneration")
+pub fn test_carrier_verdict_7() -> bool:
+	return carrier_label(tag: 7, want: b"Suspended")
+pub fn test_carrier_verdict_8() -> bool:
+	return carrier_label(tag: 8, want: b"OwnerGone")
+pub fn test_carrier_verdict_9() -> bool:
+	return carrier_label(tag: 9, want: b"OwnerPaused")
+pub fn test_carrier_verdict_10() -> bool:
+	return carrier_label(tag: 10, want: b"OwnerInactive")
+pub fn test_carrier_verdict_11() -> bool:
+	return carrier_label(tag: 11, want: b"UnknownCapability")
+pub fn test_carrier_verdict_12() -> bool:
+	return carrier_label(tag: 12, want: b"Consumed")
+pub fn test_carrier_verdict_13() -> bool:
+	return carrier_label(tag: 13, want: b"OutOfOrder")
+pub fn test_carrier_verdict_14() -> bool:
+	return carrier_label(tag: 14, want: b"Cancelled")
+pub fn test_carrier_verdict_15() -> bool:
+	return carrier_label(tag: 15, want: b"CommitRefused")
+pub fn test_carrier_verdict_16() -> bool:
+	return carrier_label(tag: 16, want: b"AppRefused")
+pub fn test_carrier_verdict_17() -> bool:
+	return carrier_label(tag: 17, want: b"Ended")
+pub fn test_carrier_verdict_18() -> bool:
+	return carrier_label(tag: 18, want: b"NotEnded")
+pub fn test_carrier_verdict_19() -> bool:
+	return carrier_label(tag: 19, want: b"InvalidOwner")
+pub fn test_carrier_verdict_20() -> bool:
+	return carrier_label(tag: 20, want: b"QueueFull")
+pub fn test_carrier_verdict_21() -> bool:
+	return carrier_label(tag: 21, want: b"ReplyRefused")
+pub fn test_carrier_digest_0() -> bool:
+	return carrier_hash(a: b"", b: b"", want: b"0a99c907b6f64763")
+pub fn test_carrier_digest_1() -> bool:
+	return carrier_hash(a: b"x", b: b"", want: b"c1932f1981870e95")
+pub fn test_carrier_digest_2() -> bool:
+	return carrier_hash(a: b"", b: b"x", want: b"f7f6341be3188cc7")
+pub fn test_carrier_digest_3() -> bool:
+	return carrier_hash(a: b"ab", b: b"c", want: b"20ba9b3025a8b421")
+pub fn test_carrier_digest_4() -> bool:
+	return carrier_hash(a: b"a", b: b"bc", want: b"a0a3542c19b900ab")
+pub fn test_carrier_digest_5() -> bool:
+	return carrier_hash(a: b"alpha", b: b"bravo", want: b"885e74785ab44775")

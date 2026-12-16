@@ -1,0 +1,79 @@
+from "directory.lsrk" import p3_bank_index, p3_bank_grow, p3_bank_scale
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_find
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_lookup, p3_mesh_cluster_root
+
+fn p3_check_directory(s: Slice[u32]) -> bool:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var meshes: Arena[P3MeshView]=arena_new(0)
+	return p3_bank_index(s:, edit rows:, edit meshes:)
+
+pub fn test_p3_empty_and_cuts() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 8]=fixed_new()
+	s[2]=3
+	if not p3_check_directory(s.as_slice().take(3)): return false
+	if p3_check_directory(s.as_slice().take(2)): return false
+	s[2]=2
+	if p3_check_directory(s.as_slice()): return false
+	s[2]=9
+	if p3_check_directory(s.as_slice()): return false
+	s[2]=4
+	if p3_check_directory(s.as_slice()): return false
+	s[0]=1
+	if p3_check_directory(s.as_slice()): return false
+	s[2]=6
+	s[3]=0xffffffff
+	return not p3_check_directory(s.as_slice())
+
+pub fn test_p3_bank_ranges() -> bool:
+	facets fuel
+	// One four-point tetrahedron and one triangular sheet.
+	var s: FixedArray[u32, 137]=fixed_new()
+	s[0]=1
+	s[1]=1
+	s[2]=136
+	s[3]=4
+	s[4]=4
+	s[5]=12
+	s[79]=3
+	s[80]=1
+	s[81]=1
+	s[82]=1
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var meshes: Arena[P3MeshView]=arena_new(0)
+	if not p3_bank_index(s: s.as_slice(), edit rows:, edit meshes:): return false
+	if rows.len!=2 or meshes.len!=1: return false
+	if p3_shape_find(rows:, hulls: 1, kind: 1, ordinal: 0)!=0: return false
+	if p3_shape_find(rows:, hulls: 1, kind: 2, ordinal: 0)!=1: return false
+	if p3_shape_find(rows:, hulls: 1, kind: 1, ordinal: 4294967296)!=2: return false
+	if rows.at(0).length!=76 or rows.at(1).start!=79 or rows.at(1).length!=57: return false
+	let view=meshes.at(p3_mesh_lookup(meshes:, ordinal: 0))
+	if p3_mesh_cluster_root(view:, words: s.as_slice(), cluster: 0)!=120: return false
+	s[82]=2
+	if p3_check_directory(s.as_slice()): return false
+	s[82]=1
+	s[2]=135
+	if p3_check_directory(s.as_slice()): return false
+	s[2]=137
+	return not p3_check_directory(s.as_slice())
+
+pub fn test_p3_capacity() -> bool:
+	if p3_bank_grow(n: 0, least: 128)!=128: return false
+	if p3_bank_grow(n: 63, least: 128)!=128: return false
+	if p3_bank_grow(n: 65, least: 128)!=130: return false
+	if p3_bank_grow(n: 0x7fffffff, least: 0)!=0xfffffffe: return false
+	if p3_bank_grow(n: 0x80000000, least: 0)!=0xffffffff: return false
+	if p3_bank_grow(n: 0xffffffff, least: 1)!=0xffffffff: return false
+	if p3_bank_scale(n: 0x1fffffff, stride: 8)!=0xfffffff8: return false
+	if p3_bank_scale(n: 0x20000000, stride: 8)!=0xffffffff: return false
+	return p3_bank_scale(n: 0x3fffffff, stride: 4)==0xfffffffc
+
+// 12 + 3*1431655766 would truncate to fourteen words in a narrow sum.
+pub fn test_p3_bank_wide() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 17]=fixed_new()
+	s[0]=1
+	s[2]=17
+	s[3]=1431655766
+	return not p3_check_directory(s.as_slice())

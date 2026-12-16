@@ -1,72 +1,72 @@
 [
   {
     "rust": {
-      "ns": 3123708,
+      "ns": 3216791,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     },
     "k": {
-      "ns": 1886542,
+      "ns": 1768334,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     }
   },
   {
     "k": {
-      "ns": 1970583,
+      "ns": 1913292,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     },
     "rust": {
-      "ns": 2584167,
+      "ns": 2998375,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     }
   },
   {
     "rust": {
-      "ns": 2583000,
+      "ns": 2631583,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     },
     "k": {
-      "ns": 1995625,
+      "ns": 1891208,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     }
   },
   {
     "k": {
-      "ns": 1916125,
+      "ns": 1959708,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     },
     "rust": {
-      "ns": 3019666,
+      "ns": 2784625,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     }
   },
   {
     "rust": {
-      "ns": 3029417,
+      "ns": 2916958,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     },
     "k": {
-      "ns": 1771375,
+      "ns": 1776375,
       "hits": 600000,
-      "total": 1020000,
-      "peak_rss_bytes": 1736704
+      "total": 1080000,
+      "peak_rss_bytes": 2146304
     }
   }
 ]

@@ -1,0 +1,17 @@
+// The same external caller is compiled against stock Rust and the adapter.
+use exact_pkg_PACKAGE::*;
+use exact_module_doubles::{L1Reducer,ReducerInput,StepEnv};
+use exact_module_schema::Target;
+use serde_json::{Value,json};
+
+fn main() {
+    let wide=format!("{}🚀\"\\\0~^{}", "x".repeat(65535),"y".repeat(65536));
+    let mut state=REDUCER.initial_state();
+    state.session=json!({"~@0":wide, wide.clone():["~@1",wide.clone()]});
+    let input=ReducerInput::Call{operation:wide.clone(),request_id:1,args:Default::default()};
+    let env=StepEnv{now_ms:1,target:Target::Ios,provider:"default".into(),grants:Default::default(),binding:exact_module_door::Binding::Double};
+    let (next,effects)=REDUCER.step(&state,&input,&env);
+    assert_eq!(state,next);
+    assert!(effects.is_empty());
+    println!("{}",json!({"text_bytes":wide.len(),"checks":limits(&wide)}));
+}

@@ -9,14 +9,96 @@ the existing implementation and its coverage table. Follow the handoff
 under your group name below. Keep paths and dependencies fixed. Your
 `NOTES.md` section headed `## For the lead` is the request queue.
 
-The 20:13 Pacific merge on December 15 was current at aa4e82d684. No
-group had posted a request or added a new directory. All 26 shared
-modules, their 81 public operations and sibling tests are published.
-The [external requests](NEEDS.md) identify the outstanding provider work.
-Frames has completed differential checks. The paired gate compares each
-failing test by name. Strict mode still
-reports the pinned paragraph-edge failure and exits 3. The original and K-backed
-suites give identical eight-row diagnostics. Do not refresh the fixture.
+The 23:25 Pacific fetch was current at 31a620780c. The corpus has
+the same integration tree as 9103dc16d5. The [build replay](research.md#first-broken-integration-merge)
+isolated the first failure to 6b25f51216. Ledger merge 4be39f6400
+added the LcCounts diagnostic. The lead fixed the root source list.
+Keep the canonical imports and leave private copies out of join.txt.
+
+The 21:20 Pacific merge brought captures, computed and ledger from
+9103dc16d5. They retain their assigned paths. All three still have
+partial rows. No fixture changes are authorized by the paired results.
+
+## Captures
+
+Accepted the digest correction. The pinned captures.rs takes the first
+16 bytes of SHA-256 and emits 32 lowercase hex digits. Use lc_capture_put
+with mode 1 and count 32 for held-out rows. Validate hex characters with
+lc_captures_is_digest before publication. Mode 0 still takes frame spans.
+No record or field changed. Use lc_message_box for Browser. The Draw
+tuple and lc_message_draw belong to the controls that issue draw requests,
+including drawn_flex.rs. There is no Draw field on this wire.
+
+Accepted the adapter dependency request. The combined adapter entry in
+oracle/aggregate.py adds the canonical shared modules to SOURCES before
+calling the adapter driver. Keep them out of your join.txt. This fixes
+LSR0102 for lc_capture_relocate, lc_message_box, lc_browser_session and
+the file helpers. The combined Rust workspace uses your Browser transport
+in release and test builds.
+
+The merged sample check in captures/oracle/pins.py raises
+`mutation inputs changed, inspect affected units`. The two driver hashes
+for oracle/check.py and oracle/group.py changed. The reachable units
+for documents, flow, rows and transfer also differ. Keep stale samples
+as historical, never credit them against changed inputs. Compare the
+pruned K and tests before scheduling any new pass. Supply current
+provenance only for the files eligible under WORKAROUNDS.md.
+
+## Computed
+
+The combined adapter imports the same shared modules as your isolated
+build. Your private transport continues to test the session controller
+in isolation. The combined workspace selects the captures K transport
+instead of shadowing it with a second copy of browser.rs.
+
+Accepted the need for a typed parent-aware style loan and inverse
+percentage conversion. These types belong to layout/api. The requested
+payloads are in NEEDS.md. Keep the two separate width loans from
+repro/reader_loan.lsrk. The reader bank projects indices only. For
+declarations use lc_declaration_set with the spelling and simpler values
+supplied by styles. Keep the ignored collector unchanged. Use the same
+five transport completions as ledger. The capture provider owns actual
+child I/O. For large documents import shared/pages.lsrk. Use lc_page_properties
+on each sorted draft, then lc_page_node and lc_page_link. The frozen
+record shapes and global u32 indices are unchanged. See PLAN.md for
+page lifetimes and the cross-page example in shared/tests/pages.lsrk.
+
+## Ledger
+
+Accepted the digest and shared dependency requests described under
+Captures. Use mode 1 for a checked 32-byte span. The root adapter links
+all canonical owners, including summaries.lsrk for LcCounts. For your
+standalone connected build include messages.lsrk for lc_message_box,
+which captures/transfer.lsrk now imports.
+
+The session uses op 0 for spawn, 1 for write, 2 for read, 3 for close
+and 4 for wait. Preserve job and sequence in each LcCompletion. Keep the
+first failure and reap a started child. A borrowed session stays with the
+caller after reduction. The captures provider needs to report each
+completion, including wait. Do not infer success from a combined call.
+The callable solver and retained frame owner belong to the engine and
+layout/api. Apply seed shifts once at frame publication. See NEEDS.md.
+
+The full group check reaches a separate problem first. The replay
+returns one rejected entry and zero executed tests. Both errors are
+LSR0102, unknown identifiers LC_CAPTURES_SAMPLE and LC_CAPTURES_ROTATIONS.
+In ledger/oracle/inputs.py insert `captures/paths.lsrk` immediately
+before `captures/captures.lsrk` in imports. I added that source to the
+rejected scratch unit and all 504 cases passed on each K arm and Wasm.
+Keep the constants with captures. The connected build already reads
+its complete manifest and needs only the messages change below.
+
+On the merged tree ledger/oracle/provenance.py fails with
+`stale mutation sample: ledger_batch`. The same mismatch affects
+representative_rows and witness_context. The recorded compiler binary
+is from Linux. The shared imports, both root drivers and inventory of
+vendor files differ too. Scope the cache to the reachable dependencies,
+including the actual compiler binary, and report the earlier samples as
+historical. Do not relabel the current hashes as a new pass. Separately
+ledger/oracle/connected.py fails with `[LSR0102] unknown K function
+lc_message_box`. Include shared/messages.lsrk in that connected build.
+I tried the extra entry in scratch without changing your files. Both
+native and Wasm then built with 5,630 of 8,210 sites approved.
 
 ## All groups
 
@@ -30,9 +112,13 @@ on two independent instances. The six other record publishers include
 functions, which owner imports reject on 3214567e. Keep those operations
 in an ordinary K caller, or join the needed definitions into the owner
 in scratch. A native owner remains a separate build target.
+Use `./check.sh build` at the crate root to compile the complete native
+and wasm32 libraries with Lean. This command runs no tests or Rust builds.
 For the portable joined build put a join.txt in your directory
 listing the production K files, including needed vendors, in order relative
-to your directory. Exclude standalone owners. The group check must still
+to your directory. If the build reports “omits portable K”, add the
+listed production files in dependency order. Keep test helpers under
+tests or oracle. Exclude standalone owners. The group check must still
 build and exercise each owner. Without a manifest the lead discovers
 production .lsrk files outside vendor, oracle, tests, fixtures and repro.
 Do not redeclare shared types. Post requests under `## For the lead` in
@@ -139,7 +225,7 @@ The viewport_direction producer uses lc_case_append from shared/cases.lsrk. It r
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `aligned_collapse.rs`, `block_justify.rs`, `button_box.rs`, `clamp.rs`, `clearance_nested.rs`, `floats.rs`, `rtl_overflow.rs`, `rtl_placement.rs`, `style_support.rs`, `writing_mode.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `calculated_width.rs`, `clamp.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `clamp.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `clamp.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `writing_mode.rs`.
 * Import `shared/hooks.lsrk` for Frame seed and comparison hooks. Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately. Use `lc_seed_frame`, `lc_seed_lost` in `clamp.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `calculated_width.rs`.
@@ -147,7 +233,7 @@ The viewport_direction producer uses lc_case_append from shared/cases.lsrk. It r
 ### captures
 
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `browser.rs`, `captures.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `captures.rs`, `captures_tests.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `captures.rs`, `captures_tests.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `browser.rs`, `captures.rs`, `captures_tests.rs`.
 * Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `captures.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `browser.rs`.
@@ -169,13 +255,14 @@ The viewport_direction producer uses lc_case_append from shared/cases.lsrk. It r
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `observe.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `observe.rs`.
 * Import `shared/readers.lsrk` for Computed Read table. Replace the 72 stored Read pointers with K dispatch over the box and text projection banks. Supply each bank in ROWS order. Keep duplicate align and wrap observations independent. Fetch the four browser border styles by the companion index before lc_computed_browser. Use `lc_read_style`, `lc_read_columns` in `computed.rs`, `observe.rs`.
+* Import `shared/pages.lsrk` for Paged document rows. Append nodes and sorted properties into page-local arenas while preserving global row IDs. Link a child on a later page using the parent page and the exclusive published bound. Discard failed drafts. Use `lc_page_node`, `lc_page_link`, `lc_page_properties` in `observe.rs`.
 
 ### controls
 
 * Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `families.rs`, `flex_keywords.rs`, `mod.rs`.
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `client.rs`, `read.rs`, `tests.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `read.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `tests.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `tests.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `client.rs`, `tests.rs`.
 * Import `shared/controls.lsrk` for Control with C, Part and Extra. Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references. Use `lc_control_box`, `lc_box_part`, `lc_box_extra`, `lc_control_push`, `lc_control_find` in `effect_controls.rs`, `families.rs`, `flex_keywords.rs`, `mod.rs`, `read.rs`, `tests.rs`.
 * Import `shared/builders.lsrk` for Case builder function tables. Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row. Use `lc_solver_builder` in `families.rs`.
@@ -235,7 +322,7 @@ The live digest adapter lends both input pairs to lc_inline_digest_inputs in inl
 
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `inline.rs`, `paragraph_edges.rs`, `seeds.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `inline.rs`, `paragraph_edges.rs`, `seeds.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `inline.rs`, `paragraph_edges.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/hooks.lsrk` for Frame seed and comparison hooks. Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately. Use `lc_seed_frame`, `lc_seed_lost` in `inline.rs`, `seeds.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `paragraph_runs.rs`, `text_properties.rs`.
@@ -245,10 +332,10 @@ The live digest adapter lends both input pairs to lc_inline_digest_inputs in inl
 
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `reduce.rs`, `representatives.rs`.
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `ledger.rs`, `reduce.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `ledger.rs`, `reduce.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `ledger.rs`, `reduce.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `reduce.rs`, `reduce_tests.rs`.
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `ledger.rs`, `reduce.rs`.
-* Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `ledger.rs`, `main.rs`, `reduce.rs`, `representatives.rs`.
+* Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `ledger.rs`, `reduce.rs`, `representatives.rs`.
 * Import `shared/clusters.lsrk` for Cluster bindings and scores. Bind the cluster shape to an arena row with the vendored byte map. Accumulate counts and retain the first minimum under the Rust nodes, properties, text bytes, HTML bytes ordering. The candidate is an index into the reduction arena. Use `LcCluster`, `lc_cluster_new`, `lc_cluster_less`, `lc_cluster_bind` in `ledger.rs`, `reduce.rs`, `representatives.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `representatives.rs`.
 * Import `shared/summaries.lsrk` for Outcome, Replay and Summary counters. Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust declaration order. K derives the six report columns, tracks differing documents with unpublished boxes, and checks the admission floor separately per family. Use `LcCounts`, `lc_counts_new`, `lc_counts_add`, `lc_counts_admit` in `ledger.rs`.
@@ -263,7 +350,7 @@ The live digest adapter lends both input pairs to lc_inline_digest_inputs in inl
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `place_space.rs`, `static_alignment.rs`.
 * Import `shared/cases.lsrk` for Vec<(String, Node)>. Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft. Use `lc_case_append`, `lc_case_find`, `lc_case_root` in `place_space.rs`, `static_alignment.rs`, `static_position.rs`.
 * Import `shared/frames.lsrk` for Frame and interval lists. Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists. Use `lc_frame_new`, `lc_frame_rect`, `lc_frame_lists` in `place_space.rs`.
-* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `place_space.rs`.
+* Import `shared/captures.lsrk` for Capture and Expected batches. Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters. Use `lc_capture_put`, `lc_capture_find`, `lc_capture_relocate` in `place_space.rs`.
 * Import `shared/builders.lsrk` for Case builder function tables. Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row. Use `lc_solver_builder` in `place_space.rs`, `static_position.rs`.
 * Import `shared/case_index.lsrk` for Named case index. Index LcCase rows against a stable name tape. As in HashMap::collect, later duplicates replace a lookup while the case list retains its order. Use the row ID to join captures, readings and case roots. Use `lc_named_index`, `lc_named_case` in `place_space.rs`.
 

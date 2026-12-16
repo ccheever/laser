@@ -1,3 +1,128 @@
+pub fn test_wire200() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}", edit dst: buf.as_mut_slice())
+	return n==223 and buf.as_slice().eq_at(0, b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}")
+
+pub fn test_wire201() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22outer\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}]}", edit dst: buf.as_mut_slice())
+	return n==412 and buf.as_slice().eq_at(0, b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22outer\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}]}")
+
+pub fn test_wire202() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:12,\x22verdict\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}}", edit dst: buf.as_mut_slice())
+	return n==358 and buf.as_slice().eq_at(0, b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:12,\x22verdict\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}}")
+
+pub fn test_wire203() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22seq\x22:1,\x22checkpoint\x22:\x22c\x22,\x22result\x22:{\x22Ok\x22:{\x22open_done\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}}}}", edit dst: buf.as_mut_slice())
+	return n==280 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22c\x22,\x22result\x22:{\x22Ok\x22:{\x22open_done\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}}}}")
+
+pub fn test_wire204() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0}", edit dst: buf.as_mut_slice())
+	return n==55 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4}")
+
+pub fn test_wire205() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0.5}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire206() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0e0}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire207() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0.0}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire208() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:1}", edit dst: buf.as_mut_slice())
+	return n==76 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:1}")
+
+pub fn test_wire209() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0E+1}", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire210() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}\x0a", edit dst: buf.as_mut_slice())
+	return n==223 and buf.as_slice().eq_at(0, b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}")
+
+pub fn test_wire211() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 41, s: b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22outer\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22related\x22:[],\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}]}\x0a", edit dst: buf.as_mut_slice())
+	return n==412 and buf.as_slice().eq_at(0, b"{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22outer\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}]}")
+
+pub fn test_wire212() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 40, s: b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:12,\x22verdict\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}}\x0a", edit dst: buf.as_mut_slice())
+	return n==358 and buf.as_slice().eq_at(0, b"{\x22handle\x22:\x221\x22,\x22kind\x22:\x22x\x22,\x22host\x22:\x22engine\x22,\x22url\x22:\x22/\x22,\x22started_at_ms\x22:0,\x22state\x22:\x22running\x22,\x22stage\x22:\x22read\x22,\x22stage_elapsed_ms\x22:12,\x22verdict\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}}")
+
+pub fn test_wire213() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 35, s: b"{\x22seq\x22:1,\x22checkpoint\x22:\x22c\x22,\x22result\x22:{\x22Ok\x22:{\x22open_done\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[[\x22E1\x22,\x22finding\x22,\x22error\x22,\x22m\x22,null,null,null,null,[],null,[],\x22d\x22,[]]]}}}}\x0a", edit dst: buf.as_mut_slice())
+	return n==280 and buf.as_slice().eq_at(0, b"{\x22seq\x22:1,\x22checkpoint\x22:\x22c\x22,\x22result\x22:{\x22Ok\x22:{\x22open_done\x22:{\x22result\x22:1,\x22text\x22:\x22t\x22,\x22findings\x22:[{\x22id\x22:\x22E1\x22,\x22class\x22:\x22finding\x22,\x22severity\x22:\x22error\x22,\x22message\x22:\x22m\x22,\x22range\x22:null,\x22lost\x22:null,\x22expected\x22:null,\x22actual\x22:null,\x22related\x22:[],\x22host_fact\x22:null,\x22fixes\x22:[],\x22doc\x22:\x22d\x22,\x22consequences\x22:[]}]}}}}")
+
+pub fn test_wire214() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0}\x0a", edit dst: buf.as_mut_slice())
+	return n==55 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4}")
+
+pub fn test_wire215() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0.5}\x0a", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire216() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0e0}\x0a", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire217() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0.0}\x0a", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire218() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:1}\x0a", edit dst: buf.as_mut_slice())
+	return n==76 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:1}")
+
+pub fn test_wire219() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4,\x22unstored_replies\x22:0E+1}\x0a", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire220() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0,null,7]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire221() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0,null]", edit dst: buf.as_mut_slice())
+	return n==55 and buf.as_slice().eq_at(0, b"{\x22unsaved\x22:1,\x22refused\x22:2,\x22unconfirmed\x22:3,\x22within_ms\x22:4}")
+
+pub fn test_wire222() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0.5]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire223() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0e0]", edit dst: buf.as_mut_slice())
+	return n == -2
+
+pub fn test_wire224() -> bool:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=sa_wire(kind: 49, s: b"[1,2,3,4,0.0]", edit dst: buf.as_mut_slice())
+	return n == -2
+
 pub fn test_send_depth_0() -> bool:
 	var buf: FixedArray[u8, 1024]=fixed_new()
 	var line: FixedArray[u8, 1024]=fixed_new()

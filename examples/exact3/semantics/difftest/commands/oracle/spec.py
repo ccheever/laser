@@ -20,6 +20,40 @@ def routing(src):
     assert len(labels)==14,labels
     return labels
 
+routes={'random':6,'numbers':7,'arith':8,'types':9,'lowering':10,'expansion':12}
+show_expr='args.get(1).map(|s| s.parse::<u64>())'
+
+def blocks(main):
+    for name,tag in routes.items():
+        fn=name if tag!=12 else 'expansion_with'
+        start=main.index('    let mut seed: u64 = 1;',main.index('fn run_'+fn+'('))
+        stop={6:'let size = gen::Size::default();',7:'leanrun::build()?;',8:'leanrun::build()?;',
+              9:'contract_difftest::types::run',10:'let size = gen::Size::default();',
+              12:'let mut cases: Vec<Case> = Vec::new();'}[tag]
+        yield name,main[start:main.index('    '+stop,start)]
+
+def base_block(quick):
+    start=quick.index('    let mut base = None;')
+    return quick[start:quick.index('    let started = Instant::now();',start)]
+
+def extra(main,quick,adapted):
+    body=''
+    for name,stock in blocks(main):
+        tag=routes[name]
+        batch='batch' if tag in (6,10,12) else '0'
+        paths='dirs' if tag==12 else 'Vec::new()'
+        body+=f'pub fn {name}(args:&[String])->Result<(u64,usize,usize,Vec<PathBuf>),String>{{'
+        body+=f'dt_trials({tag},args)' if adapted else stock+f'Ok((seed,count,{batch},{paths}))'
+        body+='}\n'
+    assert main.count('match '+show_expr+' {')==1
+    body+='pub fn show(args:&[String])->Option<u64>{'
+    body+=('dt_show(args)' if adapted else show_expr+'.and_then(Result::ok)')+'}\n'
+    body+='pub fn base(args:&[String])->Result<Option<String>,String>{'
+    body+=('dt_base(args)' if adapted else base_block(quick)+'Ok(base)')+'}\n'
+    if adapted:
+        body+=adapter('trials')+adapter('show')+adapter('base')
+    return body
+
 def install(src,lib):
     cargo=src.parent/'Cargo.toml'
     # Keep src/main.rs available for the source digest. Cargo would
@@ -35,6 +69,19 @@ def install(src,lib):
             for i,label in enumerate(labels,1):
                 text=text.replace('        '+label+' =>','        '+str(i)+' =>')
         path.write_text(text)
+    main=(src/'main.rs').read_text()
+    for name,block in blocks(main):
+        tag=routes[name]
+        batch='batch' if tag in (6,10,12) else '_'
+        paths='dirs' if tag==12 else '_'
+        assert main.count(block)==1
+        main=main.replace(block,f'    let (seed,count,{batch},{paths})=dt_trials({tag},args)?;\n')
+    assert main.count(show_expr)==main.count('Some(Ok(seed)) =>')==1
+    main=main.replace(show_expr,'dt_show(&args)').replace('Some(Ok(seed)) =>','Some(seed) =>')
+    (src/'main.rs').write_text(main+adapter('trials')+adapter('show'))
+    quick=(src/'quick.rs').read_text()
+    quick=quick.replace(base_block(quick),'    let base=dt_base(args)?;\n')
+    (src/'quick.rs').write_text(quick+adapter('base'))
     return lib.replace('mod dt_ffi;', 'pub mod dt_ffi;')
 
 def reference(run,work,src,dest,info):
@@ -54,6 +101,8 @@ def reference(run,work,src,dest,info):
         'corpus':'stock::corpus(root,semantics,watched)',
         'reproduce':'stock::reproduce(name)',
     }
+    for entry in [*routes,'base','show']:
+        replacements[entry]=f'stock::{entry}(args)'
     entries=list(replacements)
     for label in ('stock','adapt'):
         a=label=='adapt'
@@ -66,10 +115,11 @@ def reference(run,work,src,dest,info):
         body+='pub fn corpus(root:&Path,semantics:&Path,watched:&[&String])->Result<Vec<PathBuf>,String>{'
         body+=(adapter('corpus') if a else stock['corpus'])+'}\n'
         body+='pub fn reproduce(name:&str)->String{'+(adapter('reproduce') if a else stock['reproduce'])+'}\n'
+        body+=extra(main,quick,a)
         if a:
             for n in entries:
                 at=body.index('{',body.index('fn '+n+'('))+1
-                val='Err(String::new())' if n in ('corpus','verify') else 'Default::default()'
+                val='Err(String::new())' if n in ('corpus','verify','base',*routes) else 'Default::default()'
                 body=body[:at]+f'if skip("{n}"){{return {val};}}'+body[at:]
         code+=body.replace('p.is_file()','present(&p)').replace('p.is_dir()','present(&p)')+'}\n'
     (work/'rng.rs').write_text((src/'rng.rs').read_text())
@@ -81,10 +131,10 @@ def reference(run,work,src,dest,info):
     count=int(count)
     assert count>=1000000
     (work/'vectors.txt').write_bytes(data)
-    info.update(comparisons=dict.fromkeys(entries,count),bypasses=entries)
+    info.update(comparisons=dict.fromkeys(entries,count),bypasses=entries,narrow_numbers=count)
 
 def replay(data,literal):
-    code=[Path('commands/oracle/replay.lsrk').read_text()]
+    code=[Path('commands/oracle',name+'.lsrk').read_text() for name in ('replay','trial_replay')]
     decode=lambda s:bytes.fromhex(s[1:])
     lit=lambda s:literal(decode(s))
     for i,line in enumerate(data):
@@ -96,6 +146,17 @@ def replay(data,literal):
         if kind=='D': test=f'dt_cli_route(name: {lit(f[0])})=={f[1]}'
         elif kind=='P': test=f'dt_cmd_path(f: {lit(f[0])}, file: {lit(f[2])}, names: {lit(f[3])}, all: {f[1]})'
         elif kind=='R': test=f'dt_cmd_replay(name: {lit(f[0])}, want: {lit(f[1])})'
+        elif kind=='S':
+            test=f'dt_test_show(arg: {lit(f[0])}, ok: {f[1]}, want: {f[2]})'
+        elif kind in ('T','B'):
+            parts=list(map(decode,args.split()))
+            raw=literal(b''.join(parts))
+            lengths=literal(bytes(map(len,parts)))
+            if kind=='T':
+                tag,status,seed,count,batch,paths=f
+                test=f'dt_test_trial(route: {tag}, argv: {raw}, counts: {lengths}, status: {status}, seed: {seed}, count: {count}, batch: {batch}, paths: {lit(paths)})'
+            else:
+                test=f'dt_test_base(argv: {raw}, counts: {lengths}, status: {f[0]}, has: {str(f[1]!="-").lower()}, want: {lit(f[1])})'
         else:
             assert kind in ('V','E')
             parts=list(map(decode,args.split()))
@@ -118,3 +179,16 @@ faults=[("if stop>first+1: end","if false: end"),('b"lowering-corpus"','b"loweri
         ('mask=mask|dt_quick_word','mask=dt_quick_word'),('c+=32','c+=31'),
         ('if mask==0: mask','if mask!=0: mask'),('p>=9 and name.eq_at','p>9 and name.eq_at'),
         ('b" --count 1"','b" --count 2"'),('name.len>=4 and name.eq_at','name.len>4 and name.eq_at')]
+
+faults+=[
+    ('job.len<5','job.len<4'),('op>2: return 8','op>=2: return 8'),
+    ('route<6 or route>10','route<6 or route>11'),('pending>3: return 8','pending>=3: return 8'),
+    ('job[2]=50','job[2]=51'),('job[1]=100000\n','job[1]=10000\n'),
+    ('job[1]=1000000','job[1]=1000001'),('job[2]=25','job[2]=26'),('job[2]=32','job[2]=31'),
+    ('job[4]==0: return 7','job[4]!=0: return 7'),('prefix==0 and number','prefix!=0 and number'),
+    ('number[0]>4294967295: return 6\n\t\tjob','number[0]>=4294967295: return 6\n\t\tjob'),
+    ('job[as_u32(pending)-1]','job[as_u32(pending)]'),('b"--batch"','b"--bAtch"'),
+    ('arg.len==0 or arg[0]!=45','arg.len!=0 and arg[0]!=45'),
+    ('edit dst: seed)==0','edit dst: seed)!=0'),('b"--base"','b"--bAse"'),
+    ('if finish:\n\t\tif pending!=0','if finish:\n\t\tif pending==0'),
+    ('pending=0\n\t\treturn 1','pending=0\n\t\treturn 0')]

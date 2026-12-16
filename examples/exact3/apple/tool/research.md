@@ -611,3 +611,219 @@ The first marker and first following double quote delimit the path, including wh
 ### First matching Cargo artifact
 
 Cargo may emit several receipts naming the same archive. The first matching artifact owns the answer even when its fresh field is absent or malformed. Matching a nested string, discarding a row with no flag, or comparing path spellings byte for byte would change that answer. The archive reader uses the shared Cargo decoder, base pull depth and the catalogue input component comparison. The private scratch arrays can be enlarged without changing the result. Three mutations suppress an early exit after the candidate array has closed. With the parser already in completed phase no later field can produce another string event.
+
+### Cargo build sequence
+
+The cleanup decision cannot follow only Cargo's successful exit. A first fresh receipt on a miss discards the target and triggers one more build. K chooses the cleanup and retry and checks the result. Initial mutations showed that an option array captured after JSON insertion could never end in a bare --config. A raw-array test now checks the missing value and both spellings of a final release config. The generated reader also varies the Unix directory independently of the argument list.
+
+### Allocation failures in the compiler audit
+
+Shortening a scratch slice does not cover failure of an arena push. The test now lends one byte for original path storage and stages a planner with a single byte available for manifest rows. The former must fail without publishing a span. The latter requests retry without issuing a record read. A separate two-byte absolute path leaves enough output space to reveal a lost undeclared-environment failure. The adapter replays a successful observation prefix on every request, which can be quadratic on long streams. The ABI requires u32-addressable input and observation buffers.
+
+### Publishing a wrapper
+
+The existing-file path must check symlink metadata before opening a snapshot. The private overlay exercised a directory, symlink, executable with the wrong permissions, extra mode bits, short file and same-length changed bytes. Only the low nine mode bits matter. On the miss path the pending directory is removed before snapshot validation even after a successful hard link. Cleanup failure does not replace a prior error. The reference harness injects one OS failure per run and records every reached operation.
+
+### Input locks and verification
+
+An archive lock protects the export only. A second lock must stay alive until the caller finishes checking the source and configuration. Consuming a marker before running the command prevents a later reuse after a failed attempt. The two-cache test waited until the original holder released its inputs. The refusal test also restored the original bytes and mtime. On retry it obtained a clean archive. The test's own early-marker seed reproduced the stale reuse.
+
+### Loaded configurations
+
+A prefix match incorrectly accepts a loaded directory when only a descendant was present. It also freezes a nested configuration under an external home when the file's immediate parent differs. Two mutation survivors exposed missing tests for these cases. A private check now covers both. Parent canonicalization can succeed on a symlink alias even though the final component is no longer present. Resolving the entire path would lose this distinction. The current packed array scans the present inputs for each loaded path.
+
+### Ordered symlink resolution
+
+Normalizing a whole path before watching it can bypass a directory that Rust had already visited. Replaying each prefix retains that observation and permits a parent component after a symlink to apply to its target. The request loop reuses the audit normalizer on bounded prefixes. This can take quadratic time in the number of components. The initial vector emitter offered only the final normalized length. Paths containing repeated separators or cancelled components exposed that error. The normalizer needs scratch space equal to its input, and a separate check verifies its negative size reply.
+
+### Cargo home isolation
+
+Copying the configuration bytes alone would change relative paths and silently split package cache locking. The original test constructs an external home, a nested workspace and an alias to a watched ancestor. The K path selection preserves all three cases. Missing lock files still need symlinks, since another Cargo process may create them later. Duplicate frozen configurations keep their observation order, including an empty payload. A synthetic read-directory failure skips only that enumeration.
+
+### Watch events and metadata
+
+Changing a directory's contents alone does not invalidate the watch. Its own move or removal does. The captured traces exercise kqueue, inotify and the metadata fallback. The inotify mask admits bits 10, 11 and 15. A short or failed metadata response is treated as a change. Symlink verification reads the target even when lstat fails, as both operands of the Rust match are evaluated. A failed Darwin registration closes that directory immediately and preserves the first OS error while the queue remains owned by the job.
+
+### Selection order and catalogue identity
+
+Catalogue membership and digest order have different semantics. Package names and targets are two ordered sets. The versioned SHA-256 stream retains the original command order and every duplicate. The joined adapter reuses the catalogue_inputs batch and key providers. The replay uses a deterministic input provider and the original load_recipes, frame, names and directory bodies. The size boundary test projects the production arithmetic over scalar lengths. Short versions of the same function bound the frame arena to one or 26 bytes, or the hash destination to 31. This exercises both allocation refusals and a failed hash without exhausting the machine.
+
+### Staging path extensions
+
+The pinned Unix PathBuf implementation gives different results for a dot stem depending on the original trailing separator. Replacing the extension of /a/..x with building produces /a/.., while ..x/ produces ..building. The initial comparison failed at cases 52 and 53. The new tests cover 21 more spellings and operations, including the analogous private suffix. Removing a prefix compares components but preserves interior repeated separators in the returned suffix.
+
+### Publication after an interrupted compile
+
+The restart uses committed entries from an incomplete publication even though the final stamp was never written. The pending directory is disposable. The machine store has an independent lifetime. The unchanged 34-entry fixture killed its own child after 18 and 29 commits, then checked restart counts of 16 and 5. The separate environment-read fixture expects future admission logic. The pinned Rust auditor presently leaves its archive keyed. Preserve that result in a differential port and keep the unmet assertion visible.
+
+### Host build order
+
+An error preparing the third command prevents execution of the first two. The harness records all configurations before the first execution and checks every failure point. The target is one string even when it contains whitespace. A target equal to a double dash affects the insertion point of Cargo's JSON option. The wrapper request uses the previously selected target throughout.
+
+### Metadata diagnostics
+
+The target lookup runs after canonicalization. Escaped object names and the final occurrence of a repeated key therefore agree with the pinned serde_json reader. The malformed inputs compare the whole diagnostic, including byte columns after multibyte input and the recursion limit. The implementation reuses the unmodified web-bake JSON formatter with the same base scanner that rejects the input.
+
+### Borrowed arguments and loader paths
+
+Empty arguments can share the same raw offset. A borrowed configuration of length zero may therefore be represented by the empty suffix of its predecessor. The adapter returns the exact slice from the selected offset. Command probes observed the real Command environment with no paths, an empty path, mixed empty segments, non-UTF-8 data, NUL and a colon. The OS operation is lent the resulting bytes only after K has validated every offset.
+
+### Cargo values for Rust callers
+
+A formatted JSON round trip can change a floating-point value. The K reader lends original accepted ranges and supplies the type and bits of each number. The unchanged device wrapper test consumes the resulting artifact object through its existing Rust API. The standalone tests also cover negative zero, exponents, overflow, escaped surrogates, duplicate keys, bad rows and deep input.
+
+## Choosing the read result
+
+A declared reader can see an absent private directory, a valid publication
+or an invalid entry. Falling through on all errors would silently hide a
+damaged publication. The handoff loop lends observations to K and retains
+the native error handle until K chooses it. The private-reader test and
+the pre-store stamp test exercise separate entry points. Both lose their
+expected result if their K call is skipped or replaced. Both regain it
+under each isolated Rust substitution. The ordinary replay omits those
+substitutions. Its 44 invocations have distinct keys.
+
+## Catalogue test adapters after integration
+
+Six of the catalogue library cases call target_libraries directly.
+Retaining the stock snapshot would let these pass without testing the
+K directory provider. The file runner borrows the sibling Libraries
+adapter and the K comparison of file observations. It also uses the
+sibling streaming digest, option checks and loader. A changed provider
+split write into a string front end and byte writer. The publisher now
+selects both complete functions.
+
+The source inventory covers 61 original functions. Seven forward calls,
+construct closures or initialize native storage. The recipe directory
+lookup moved into the recipe runner. Reintroducing each of the other
+54 original bodies independently caused the structural guard to fail.
+The guard checks for retained text and missing callers. The isolated
+runtime controls are still necessary to show that returned values matter.
+
+### Snapshot equality and cache isolation
+
+The stock snapshot built all seven archives. A private clone of those
+entries let the linked publisher exercise its restore branch. It restored
+seven of seven and produced the same name-to-digest map. This checks
+selection, content and publication. It gives no evidence for a cold build
+speedup. The ordinary gate copies the committed stock entries, verifies
+both digests, rejects hard links and ignores lock files and staging paths.
+A scratch fixture with a changed source byte, a changed destination byte
+and an incorrect key failed all three checks individually. The unchanged
+fixture passed twice. The pinned library lookup failed before publication
+in both copies. Both supplemental runs used the same installed device
+runtime. See the pinned and supplemental records separately in
+catalogue/oracle/initial-cases.json.
+
+### Watch lookup ownership
+
+An earlier adapter called K for path equality and event matching but
+used Iterator::any and a Rust loop to choose which rows to lend. The
+new adapter reuses the first-change cursor on a single borrowed list
+for both operations. This keeps the list order, stopping condition and
+result in K. I linked the same scripted OS used for stock harvest to
+the standalone ABI and checked full line sequences, including descriptor
+release after registration errors. All 84 matched. These tests can
+exercise Linux responses on macOS. They do not measure kernel behavior.
+
+### Reconstructing sweep inputs
+
+The original ledger recorded providers and filtered tests. Filtering by
+a direct call missed five cases present in the actual compile replay
+and did not track a changed runner. I reconciled 37 raw tables with
+their source lines, compiler identities and the eight follow-up files.
+I also ran the archived focus scripts with the current test bodies and
+captured their staged K before execution. All 33 emitted the same K
+bytes and counts as the current focused driver. The four specialized
+entry scripts matched byte for byte. This reconstruction did not rerun
+the historical mutants. The recorded driver hashes now invalidate
+results if the replay implementation changes.
+
+The 5,232 original rows contained 125 survivors. On eight files I
+rechecked candidate edits at 72 column positions, including ambiguous
+operator positions on the same line. After that work, 94 equivalent
+edits remain and 5,138 are refused. All 37 current input records matched
+on a second pass. In a disposable copy I changed the watch generator,
+raw vector spacing, focus driver, K whitespace and explanation table
+separately. Each invalidated the watch entry. Restoring each file made
+it reusable. The focus run itself passed 86 cases on all three builds.
+
+### Read and configuration order
+
+The path classification actions specified which reads required tracking,
+but the shim still issued watch and read calls in sequence and iterated
+the loaded path list. I moved both sequences into K. The new stock
+fixtures retain the original methods and supply failures at the
+filesystem interface. There are 83 read traces, nine directory and file
+verification traces, and 23 loaded-path comparisons. They include five
+failures with explicit cancellation of later requests. The uninstrumented
+adapter produced all 115 exact traces. Four skip and discard probes
+changed the trace or the returned error. All 20 sampled mutations in
+the two new functions failed. One older release-suffix mutation in the
+40-sample read suite is equivalent. See mutation-survivors.tsv.
+
+### Final paired archive replay
+
+The handover graph completed both simulator and supplemental device
+publication. The linked run used a separate store. The seeding step
+checked the directory key, SHA-256 of every archive, matching digest file
+and distinct file identity for each of 100 entries. The capture-reuse
+case also compared the seven named outputs directly. See
+catalogue/oracle/catalogue-cases.json for all 45 paired outcomes and
+four helper results. Keep the pinned failures when reproducing with
+AT_CATALOGUE_DEVICE_TOOLCHAIN=stable. It affects supplemental child
+processes only.
+
+### Dialog probe boundaries
+
+The simulator tests construct most of their input before acquiring a
+device. The recorder preserves the source replacements and the original
+list of control and fault cases, stops at the host call and reads its
+arguments. The first pass compiled all 37 emitted Swift invocations.
+The lengths and source digests in dialogs/oracle/initial-swift.json
+belong to that first pass. Ad-hoc signing, simulator reports and UIKit
+observations have no recorded success. The accessibility build loop
+also admits a separate check of the actual contract rows without starting
+XCTest. Opaque bundle names preserve the link between its build and
+install requests.
+
+### Reused native bar probe paths
+
+The search and Back seeds overwrite the same Swift path on successive
+iterations. Snapshot each source at the compiler request. Seventeen
+distinct source sets reached Swift via the emitted K arguments. Digest
+the bytes again just before the driver reads them. Callbacks that
+depend on one edited filename would otherwise see only the final edit.
+The product recorder stands in for compile_app_from at the request
+boundary until products lands. The original compile-only test is run
+separately. No simulator status is attributed to the recorder.
+
+### Forms input boundaries
+
+The recorder copies each overwritten Swift variant at command creation.
+A late read of the final file would lose earlier seeds. Product build and
+publication functions have no landed sibling in this checkout. The
+forms recorder substitutes named handles and captures contract digests.
+K owns product requests, anchor replacement, ordered installation,
+profile names and serialization, reply and observer argv. Rust supplies
+the original fixture constructors. All device operations end at the
+command comparison. A refused seed has no subsequent device events.
+
+### Field walk inputs
+
+The 17 field cases construct 115 builds from 28 distinct source texts.
+Input order matters even for repeated walks. The ABI test therefore
+runs all 657 requests, including repeated JSON and profile choices.
+Native and Wasm replay the 415 distinct requests plus 27 controls.
+The 11 plans supply five selection checks each. The request recorder
+has no source for screen pixels or for the delivered text recorded by
+a real application. Its short-lived product handles and the no-op
+device lease substitute only for the product and device boundaries.
+The captured input owner is absent from the checkout. No clipboard or
+frame observations are inferred.
+
+At a count of 4,294,967,295 an injected removal of the in-loop
+capacity guard left billions of invalid iterations. After stopping that
+trial I added an upfront bound. Every checkpoint needs at least its
+terminator. Even the smallest possible output must fit before the
+loop starts.

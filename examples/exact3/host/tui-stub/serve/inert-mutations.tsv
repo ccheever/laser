@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+inert.lsrk	6	1	==	!=	refused
+inert.lsrk	6	1	or	and	refused
+inert.lsrk	6	1	last==2 or last==3 or last==4	true	refused
+inert.lsrk	6	1	last==2 or last==3 or last==4	false	refused
+inert.lsrk	6	1	==	!=	refused
+inert.lsrk	6	1	==	!=	refused
+inert.lsrk	7	1	not ok	true	refused
+inert.lsrk	7	1	not	(removed)	refused
+inert.lsrk	7	1	not ok	false	refused
+inert.lsrk	8	1	last<7	true	refused
+inert.lsrk	8	1	last<7	false	refused
+inert.lsrk	8	1	<	<=	refused
+inert.lsrk	13	1	>	>=	refused
+inert.lsrk	13	1	s.len>dst.len	true	refused
+inert.lsrk	13	1	s.len>dst.len	false	refused
+inert.lsrk	14	1	<	<=	refused
+inert.lsrk	20	1	code==1	true	refused
+inert.lsrk	20	1	==	!=	refused
+inert.lsrk	20	1	code==1	false	refused
+inert.lsrk	21	1	code==2 or code==5	false	refused
+inert.lsrk	21	1	==	!=	refused
+inert.lsrk	21	1	or	and	refused
+inert.lsrk	21	1	code==2 or code==5	true	refused
+inert.lsrk	22	1	code==3 or code==6	false	refused
+inert.lsrk	22	1	code==3 or code==6	true	refused
+inert.lsrk	22	1	or	and	refused
+inert.lsrk	22	1	==	!=	refused
+inert.lsrk	23	1	code==4	true	refused
+inert.lsrk	24	1	==	!=	refused
+inert.lsrk	24	1	code==8	true	refused
+inert.lsrk	24	1	code==8	false	refused
+inert.lsrk	25	1	==	!=	refused
+inert.lsrk	25	1	code==12	false	refused
+inert.lsrk	25	1	code==12	true	refused
+inert.lsrk	26	1	code==13	false	refused
+inert.lsrk	26	1	==	!=	refused
+inert.lsrk	26	1	code==13	true	refused
+inert.lsrk	27	1	==	!=	refused
+inert.lsrk	27	1	code==14	false	refused
+inert.lsrk	27	1	code==14	true	refused

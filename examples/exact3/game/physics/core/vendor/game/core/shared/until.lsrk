@@ -1,0 +1,62 @@
+from "look_buffer.lsrk" import GcLookBuffer, gc_buffer_find
+from "boxes.lsrk" import GcLookBox
+
+pub record GcUntilRule:
+	body: u32
+	remaining: u32
+
+pub record GcLookTrack:
+	start: u64
+	ticks: u32
+	phase: u32
+
+pub record GcUntil:
+	status: u32
+	tick: u64
+
+sum GcUntilBody:
+	Still
+	Tracks
+	Fragile
+	Unknown
+
+fn gc_until_body(tag: u32) -> GcUntilBody:
+	if tag==0: return GcUntilBody.Still
+	if tag==1: return GcUntilBody.Tracks
+	if tag==2: return GcUntilBody.Fragile
+	return GcUntilBody.Unknown
+
+pub fn gc_until_new(body, remaining: u32) -> GcUntilRule:
+	return GcUntilRule(body:, remaining:)
+
+fn gc_until_latest(edit tracks: Arena[GcLookTrack], n: u32) -> GcUntil:
+	facets no_gc, fuel
+	requires n<=tracks.len
+	var latest: u64=0
+	if n==0: return GcUntil(status: 0, tick: 0)
+	for i in 0..<n:
+		let track=tracks.at(i)
+		if track.phase>65535: return GcUntil(status: 3, tick: 0)
+		let delta=as_u64(track.ticks)+as_u64(track.phase!=0)
+		if delta>18446744073709551615-track.start: return GcUntil(status: 0, tick: 0)
+		let end=track.start+delta
+		if end>latest: latest=end
+	return GcUntil(status: 1, tick: latest)
+
+// The caller keeps each track bank with its look claim. A typed empty
+// box has no deadline and must not invoke a fallible callback.
+pub fn gc_look_until(edit rule: GcUntilRule, edit rows: Arena[GcLookBuffer], box: GcLookBox, edit tracks: Arena[GcLookTrack], n: u32) -> GcUntil:
+	facets no_gc, fuel
+	requires n<=tracks.len
+	if box.token==0: return GcUntil(status: 0, tick: 0)
+	let row=gc_buffer_find(edit rows:, token: box.token)
+	if row.claims==0 or row.look!=box.look: return GcUntil(status: 3, tick: 0)
+	match gc_until_body(rule.body):
+		GcUntilBody.Unknown: return GcUntil(status: 3, tick: 0)
+		GcUntilBody.Still: return GcUntil(status: 0, tick: 0)
+		GcUntilBody.Tracks: return gc_until_latest(edit tracks:, n:)
+		GcUntilBody.Fragile:
+			if rule.remaining>0:
+				rule.remaining-=1
+				if rule.remaining==0: return GcUntil(status: 2, tick: 0)
+			return GcUntil(status: 1, tick: row.value&4294967295)

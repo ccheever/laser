@@ -1,0 +1,51 @@
+// Probe first. A reader can be allocated only for a visible simulation.
+@export_abi
+pub fn gwn_admit(world: bool) -> bool:
+	return world
+
+// Hold a clone across the mutable delivery. The session decides whether
+// to invoke the callback. Refusal terminates without a second take.
+@export_abi
+pub fn gwn_take(completed, status: u32) -> u32:
+	if completed==0: return 3
+	if completed==1: return 4
+	return status
+
+@export_abi
+pub fn gwn_count(counts: Slice[u64], i: u32) -> u64:
+	if i>=counts.len: return 18446744073709551615
+	return counts[i]
+
+@export_abi
+pub fn gwn_length(batch: Slice[u8]) -> u32:
+	return batch.len
+
+@export_abi
+pub fn gwn_words(keys: u32) -> u32:
+	return 5*keys
+
+// A check build alone exposes these instructions to the host.
+@export_abi
+pub fn gwn_hold() -> u32:
+	return 1
+
+@export_abi
+pub fn gwn_rewind() -> u32:
+	return 2
+
+@export_abi
+pub fn gwn_confirm() -> u32:
+	return 3
+
+// The web ABI narrows host lengths before computing word counts.
+// Return one beyond the u32 domain when checked multiplication fails.
+@export_abi
+pub fn gwn_abi_len(length: u64) -> u32:
+	return as_u32(length&4294967295)
+
+@export_abi
+pub fn gwn_ledger(length: u64, checked: bool) -> u64:
+	let keys=gwn_abi_len(length)
+	if keys<=858993459: return as_u64(gwn_words(keys))
+	if checked: return 4294967296
+	return (as_u64(keys)*5)&4294967295

@@ -25,6 +25,19 @@ successful editor and opt-in checks, and the expected K bindings. Matching
 a known failing name is evidence about provenance, and leaves the original
 failure visible.
 
+The run saved at 7fdb0114d5 exited 1. The checker looked for five
+Cargo targets at paths inferred from their names. All five ran from
+tests/support, where the manifest places them. The checker now derives
+each source path from Cargo metadata, requires exact batch membership
+and also checks the dependent and documentation. Replaying the recorded
+batches detected [all 89 individual omissions](oracle/target-check.json).
+
+A [K-only run](oracle/k-only.json) used the archived group and its
+dependencies from 7fdb0114d5 with all .rs files excluded, empty caches
+and no RUST_TREE, LANE_ROOT or EXACT3_BASE. Both Lean targets, all 450
+tests and 38 seeded faults reproduced. The Rust harness separately
+regenerates the Unicode table and compares it with committed bytes.
+
 ## 2. macOS linker
 
 When SDKROOT is unset on Darwin, check.sh locates the active SDK through
@@ -37,7 +50,7 @@ lane tested Linux. Actual Darwin linking remains unverified here.
 ## 3. Independent comparisons and binding controls
 
 The Rust test increments a separate counter in each successful checked
-comparison. It reports 18 counters, including the three live streams,
+comparison. It reports 20 counters, including the three live streams,
 and the driver requires at least a million comparisons for each one.
 The old loop-wide count and synthetic zero-argument bypass program are
 gone. The test runs the generated wrappers inside the Cargo harvest.
@@ -76,9 +89,17 @@ the command selects all tests transitively reaching it, including the
 committed vectors, and builds their dependency closure with Lean. A
 separate full replay runs all tests. Each cached execution is keyed by
 the mutated file, selected K program with embedded vectors, compiler,
-vendor bytes and runner. The unchanged diagnostic samples are kept with
-their pin and input digests. [Equivalent changes](mutation-survivors.tsv)
+vendor bytes and runner. Samples whose transitive tests, vectors and declarations remain identical
+are kept with their pin and input digests. [Equivalent changes](mutation-survivors.tsv)
 are recorded per location.
+
+The [trial rows](oracle/prior-mutations.tsv) cover 1,328 of the
+2,378 possible mutations in 15 local implementations. The check refused
+1,307 and individually accounts for 21 equivalent edits. Admission
+covers all 471 candidates, with 464 rejected. Census covers all 335
+with 328 rejected. The quoting and group boundaries have 110 out of
+110 rejected. The sampled files still have untried mutations. The driver
+checks the stored counts and allowed survivors against the raw rows.
 
 ## 5. Reverse-order growth
 
@@ -93,6 +114,12 @@ adapter discards superseded document buffers on reset, appends refusals
 without rebuilding the index and asks K for the ordered view upon read.
 Alternating writes and full reads can still rebuild a full view per read.
 
+The [first census sweep](oracle/failures/census-first.txt) exposed
+unobserved error returns in allocation and merge. Three separate
+borrowed arenas now exercise aggregate, event and merge limits. The
+case with descending labels and equal keys needs no temporary storage
+and retains the first class. Reversed distinct keys need a workspace.
+
 The [overflow check](oracle/overflow.rs) builds the actual Rust method
 and its adapter with overflow checks and debug assertions set oppositely
 in both directions. It compares the state after a caught panic too.
@@ -103,8 +130,14 @@ limit. This is a constraint on both partial rows.
 
 K now constructs the refusal, repeated-site, node-owner and hatch
 messages and uses the diagnostic owner's full tree interface for repeated
-fixes. Rust still supplies Debug quoting, source provenance, typed JSON
-conversion, cache maps, manifest traversal, the mapped compiler and
-publication context. The cache adapter checks K ordering before building
-the ordered Rust snapshot. The missing interfaces and the two executable
+fixes. The [K formatter](quote.lsrk) receives raw word and route bytes.
+Every Unicode scalar is compared against Rust Debug both alone and
+inside a longer string. The [grouping function](groups.lsrk) marks the
+first class of each key. The scratch overlay replaces both sorted cache
+maps with lists and serializes them in K order. The Rust test checks
+duplicates and prefix keys against the original Census maps.
+
+Rust still supplies source provenance, typed JSON conversion, cache
+storage, manifest traversal, the mapped compiler and publication
+context. The missing interfaces and the two executable
 examples are described in [NOTES.md](NOTES.md).

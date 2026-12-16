@@ -15,10 +15,10 @@ fn dt_print_char(c: u8, edit dst: Slice[u8], edit used: u32) -> bool:
 	used+=1
 	return true
 
-fn dt_print_quote(s: Slice[u8], edit dst: Slice[u8], edit used: u32) -> bool:
+fn dt_print_quote(s: Slice[u8], first, last: bool, edit dst: Slice[u8], edit used: u32) -> bool:
 	facets no_gc, fuel
 	if base_validate(s)!=as_u64(s.len): return false
-	if not dt_print_char(c: 34, edit dst:, edit used:): return false
+	if first and not dt_print_char(c: 34, edit dst:, edit used:): return false
 	for i in 0..<s.len:
 		let c=s[i]
 		if c==34 or c==92 or c==10 or c==13 or c==9:
@@ -34,7 +34,7 @@ fn dt_print_quote(s: Slice[u8], edit dst: Slice[u8], edit used: u32) -> bool:
 			if not dt_print_char(c: base_hex_digit(n: as_u32(c)&15, upper: false), edit dst:, edit used:): return false
 		else:
 			if not dt_print_char(c:, edit dst:, edit used:): return false
-	return dt_print_char(c: 34, edit dst:, edit used:)
+	return not last or dt_print_char(c: 34, edit dst:, edit used:)
 
 fn dt_print_number(bits: u64, edit dst: Slice[u8], edit used: u32) -> bool:
 	var x=bits
@@ -44,6 +44,12 @@ fn dt_print_number(bits: u64, edit dst: Slice[u8], edit used: u32) -> bool:
 	if end<0: return false
 	used=as_u32(end)
 	return true
+
+fn dt_print_literal(tag: u8, edit dst: Slice[u8], edit used: u32) -> bool:
+	if tag==1: return dt_print_piece(word: b"false", edit dst:, edit used:)
+	if tag==2: return dt_print_piece(word: b"true", edit dst:, edit used:)
+	if tag==4: return dt_print_piece(word: b"()", edit dst:, edit used:)
+	return dt_print_piece(word: b"none", edit dst:, edit used:)
 
 // The low word counts unvisited children. Once a child finishes, unwind
 // exactly the completed containers. Otherwise separate it from its sibling.
@@ -73,21 +79,15 @@ pub fn dt_observe_value(tape: Slice[u8], edit frames: Slice[u64], edit dst: Slic
 			let bits=as_u64(tape.read_u32_le(at))|(as_u64(tape.read_u32_le(at+4))<<32)
 			at+=8
 			if not dt_print_number(bits:, edit dst:, edit used:): return 0
-		else if tag==1:
-			if not dt_print_piece(word: b"false", edit dst:, edit used:): return 0
-		else if tag==2:
-			if not dt_print_piece(word: b"true", edit dst:, edit used:): return 0
 		else if tag==3:
 			if tape.len-at<4: return 0
 			let n=tape.read_u32_le(at)
 			at+=4
 			if n>tape.len-at: return 0
-			if not dt_print_quote(s: tape.tail(at).take(n), edit dst:, edit used:): return 0
+			if not dt_print_quote(s: tape.tail(at).take(n), first: true, last: true, edit dst:, edit used:): return 0
 			at+=n
-		else if tag==4:
-			if not dt_print_piece(word: b"()", edit dst:, edit used:): return 0
-		else if tag==5:
-			if not dt_print_piece(word: b"none", edit dst:, edit used:): return 0
+		else if tag<6:
+			if not dt_print_literal(tag:, edit dst:, edit used:): return 0
 		else:
 			var count: u32=1
 			var close: u64=41
@@ -115,7 +115,62 @@ pub fn dt_observe_value(tape: Slice[u8], edit frames: Slice[u64], edit dst: Slic
 @export_abi
 pub fn dt_oracle_hash(seed: u64, text: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	var h=0xcbf29ce484222325^(seed*%0x9e3779b97f4a7c15)
+	return dt_oracle_continue(previous: 0xcbf29ce484222325^(seed*%0x9e3779b97f4a7c15), text:)
+
+@export_abi
+pub fn dt_oracle_continue(previous: u64, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h=previous
 	for i in 0..<text.len:
 		h=(h^as_u64(text[i]))*%0x100000001b3
 	return h
+
+// Keep one pair of words per open node. Zero starts a node, 1 requests
+// a string offset, 2 a child index, 3 releases this node. A refusal
+// leaves both words unchanged. The caller publishes only a completed root.
+@export_abi
+pub fn dt_observe_next(tag: u8, payload: u64, part: Slice[u8], edit job: Slice[u64], edit dst: Slice[u8]) -> i64:
+	if job.len<2 or tag>8: return -2
+	let phase=job[0]
+	let index=job[1]
+	var used: u32=0
+	var next: u64=3
+	var cursor: u64=0
+	if phase==0 and index!=0: return -2
+	if tag==3:
+		if phase>1: return -2
+		if phase==1 and (index==0 or index>=payload): return -2
+		if as_u64(part.len)>payload-index: return -2
+		cursor=index+as_u64(part.len)
+		if cursor<payload:
+			if part.len==0: return -2
+			next=1
+		if not dt_print_quote(s: part, first: phase==0, last: next==3, edit dst:, edit used:): return -1
+	else:
+		if part.len!=0: return -2
+		if tag<6:
+			if phase!=0: return -2
+			if tag==0:
+				if not dt_print_number(bits: payload, edit dst:, edit used:): return -1
+			else if not dt_print_literal(tag:, edit dst:, edit used:): return -1
+		else:
+			var count=payload
+			var close: u8=93
+			if tag==8: close=125
+			if tag==6:
+				count=1
+				close=41
+			if phase==0:
+				if tag==6:
+					if not dt_print_piece(word: b"some(", edit dst:, edit used:): return -1
+				else if not dt_print_char(c: close-2, edit dst:, edit used:): return -1
+			else:
+				if phase!=2 or index>=count: return -2
+				cursor=index+1
+				if cursor<count:
+					if not dt_print_char(c: 44, edit dst:, edit used:): return -1
+			if cursor<count: next=2
+			else if not dt_print_char(c: close, edit dst:, edit used:): return -1
+	job[0]=next
+	job[1]=cursor
+	return as_i64(used)

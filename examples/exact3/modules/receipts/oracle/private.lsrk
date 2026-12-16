@@ -149,3 +149,41 @@ pub fn test_rc_reference_bounds() -> bool:
   if rc_reference(edit dst: buf.as_mut_slice(), p: 2, item: 0, pattern: 0)!=RC_FULL: return false
   if rc_reference(edit dst: buf.as_mut_slice(), p: 1, item: 4294967294, pattern: 14)!=6: return false
   return buf.as_slice().read_u32_le(1)==4294967294 and buf[5]==14
+
+pub fn test_rc_pages() -> bool:
+  var b: FixedArray[u64, 2]=fixed_new()
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: 2)!=1: return false
+  b[1]=7
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: 2)!=-4: return false
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: -1)!=-2: return false
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: 1)!=-3: return false
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: 0)!=0: return false
+  if rc_page_step(edit bounds: b.as_mut_slice(),order: 1)!=4: return false
+  if rc_page_step(edit bounds: b.as_mut_slice().take_mut(1),order: 2)!=0: return false
+  if rc_page_compare(left: b"a",right: b"ab")!=-1: return false
+  var c: FixedArray[i32, 6]=fixed_new()
+  if not rc_page_match(order: c.as_slice().take(4),expected: b"",actual: b"",pool: b""): return false
+  if rc_page_match(order: c.as_slice().take(5),expected: b"",actual: b"",pool: b""): return false
+  if not rc_page_match(order: c.as_slice(),expected: b"Unattended",actual: b"Unattended",pool: b"U"): return false
+  if rc_page_match(order: c.as_slice(),expected: b"Unattended",actual: b"Unattended",pool: b"A"): return false
+  if rc_page_match(order: c.as_slice(),expected: b"Attended",actual: b"Unattended",pool: b"A"): return false
+  if not rc_page_match(order: c.as_slice(),expected: b"Attended",actual: b"Attended",pool: b"A"): return false
+  c[5]=1
+  if rc_page_match(order: c.as_slice(),expected: b"Attended",actual: b"Attended",pool: b"A"): return false
+  if rc_page_slot(kind: 0,package: b"@exact/oauth",target: b"",flag: false)!=1: return false
+  if rc_page_slot(kind: 0,package: b"x",target: b"",flag: false)!=-2: return false
+  if rc_page_slot(kind: 1,package: b"x",target: b"ios",flag: false)!=-1: return false
+  if rc_page_slot(kind: 1,package: b"@exact/oauth",target: b"",flag: false)!=-1: return false
+  if rc_page_slot(kind: 1,package: b"@exact/oauth",target: b"ios",flag: false)!=19: return false
+  if rc_page_slot(kind: 1,package: b"@exact/oauth",target: b"web",flag: true)!=24: return false
+  if rc_page_slot(kind: 2,package: b"@exact/oauth",target: b"android",flag: true)!=100: return false
+  let mask=rc_page_mask(mask: 2,text: b"exact_module_doubles",asset: false)
+  if mask!=3: return false
+  var dst: FixedArray[u8, 35]=fixed_new()
+  if rc_page_text(mask: mask, edit dst: dst.as_mut_slice().take_mut(34))!=-1: return false
+  if rc_page_text(mask: mask, edit dst: dst.as_mut_slice())!=35: return false
+  return dst.as_slice().eq_at(0,b"exact_module_doubles\x00L0Interpreter\x00")
+
+pub fn test_rc_empty_roster_destination() -> bool:
+  var buf: FixedArray[u8, 1]=fixed_new()
+  return rc_verify_beta_roster(s: b"\x01\x00\x00\x001",edit dst: buf.as_mut_slice().take_mut(0))==-1

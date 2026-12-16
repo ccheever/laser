@@ -1,0 +1,95 @@
+// A held input lock is transferred to the caller only after export.
+// The archive lock is scoped to this attempt. Observations are failure
+// (0), success (1), or the phase-specific alternative (2). Receipt
+// observations distinguish absent (0), rebuilt (1) and fresh (2).
+// 15 propagates an existing command or configuration error unchanged.
+@export_abi
+pub fn at_catalogue_resident(phase, observed: u32) -> u32:
+	if observed>2: return 0
+	if phase==0:
+		if observed==1: return 1
+		return 0
+	if phase==2 or phase==4:
+		var loan=AtStoreLock(path: 0, file: 0, held: 0)
+		var wait=at_resident_wait_new(file: 0, observe: true)
+		if phase==4: wait.phase=1
+		var error: i32=0
+		if observed==0: error=1
+		let next=at_resident_wait_step(edit call: wait, edit loan:, blocking: phase==4, would_block: observed==2, error:)
+		if next==1: return 5
+		if next==3: return 3
+		if next==4: return 21
+		return 0
+	if phase==6:
+		let row=AtResidentInputs(directory: 0, configuration: 0, _lock: 0)
+		var error: i32=1
+		if observed==1: error=0
+		if observed==2: error=2
+		let next=at_resident_reopen(row:, error:)
+		if next==1: return 8
+		if next==2: return 7
+		return 26
+	if phase==10:
+		if observed==0: return 30
+		if observed==1: return 11
+		return 12
+	if observed==2: return 0
+	if phase==1:
+		if observed==0: return 21
+		return 2
+	if phase==3:
+		if observed==0: return 0
+		return 4
+	if phase==5:
+		if observed==0: return 25
+		return 6
+	if phase==7:
+		if observed==0: return 27
+		return 8
+	if phase==8 or phase==9:
+		if observed==0: return 15
+		return phase+1
+	if phase==11 or phase==12:
+		if observed==0: return 31
+		return phase+2
+	return 0
+
+// Role 1 is the per-key lock. Role 2 names the intermediate directory,
+// role 3 the verification marker, role 4 the archive lock, and role 5
+// the exported private archive. A missing file name is -1.
+@export_abi
+pub fn at_catalogue_resident_path(role: u32, base, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if role==1 or role==2:
+		let size=at_audit_join_path(base:, name: b"inputs-", edit dst:)
+		var suffix: i64=0
+		if role==1: suffix=5
+		let n=size+as_i64(value.len)+suffix
+		if n>as_i64(dst.len): return n
+		for i in 0..<value.len: dst[as_u32(size)+i]=value[i]
+		if role==1:
+			let end=b".lock"
+			for i in 0..<end.len: dst[as_u32(size)+value.len+i]=end[i]
+		return n
+	if role==3: return at_audit_join_path(base:, name: b"verified", edit dst:)
+	if role==4: return at_audit_join_path(base:, name: b"archive.lock", edit dst:)
+	if role==5:
+		let leaf=at_audit_last(file: value)
+		if not leaf.normal: return -1
+		return at_audit_join_path(base:, name: value.tail(leaf.start).take(leaf.end-leaf.start), edit dst:)
+	return 0
+
+@export_abi
+pub fn at_catalogue_resident_text(issue: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if issue==1: return at_audit_path_emit(a: b"cargo::util::context=debug,cargo::context=debug", b: b"", c: b"", d: b"", edit dst:)
+	if issue==3: return at_audit_path_emit(a: b"resident inputs ", b: detail, c: b" are held by another build. Waiting.", d: b"", edit dst:)
+	if issue==21: return at_audit_path_emit(a: b"lock resident inputs: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==25: return at_audit_path_emit(a: b"lock the resident archive: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==26: return at_audit_path_emit(a: b"reopen resident inputs: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==27: return at_audit_path_emit(a: b"discard unverified resident inputs: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==30: return at_audit_path_emit(a: b"Cargo did not report the selected resident archive; rebuild the iOS catalogue", b: b"", c: b"", d: b"", edit dst:)
+	if issue==31: return at_audit_path_emit(a: b"stage the resident archive: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==32: return at_audit_path_emit(a: b"resident archive lacks a name", b: b"", c: b"", d: b"", edit dst:)
+	if issue==33: return at_audit_path_emit(a: b"verify resident inputs: ", b: detail, c: b"", d: b"", edit dst:)
+	return 0

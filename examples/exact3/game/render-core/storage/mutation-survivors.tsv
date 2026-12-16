@@ -1,0 +1,63 @@
+file	line	was	became	reason
+dirty.lsrk	8	or	and	A leaf has no child below size. The next two guards stop the sift before reading either row.
+dirty.lsrk	8	at>=size/2 or at>=runs.len	false	A leaf has no child below size. The next two guards stop the sift before reading either row.
+dirty.lsrk	8	>=	>	A leaf has no child below size. The next two guards stop the sift before reading either row.
+dirty.lsrk	9	at>=2147483647	false	Only at < floor(size/2) reaches this guard. Even at maximum size that excludes 2147483647.
+dirty.lsrk	9	>=	>	Only at < floor(size/2) reaches this guard. Even at maximum size that excludes 2147483647.
+dirty.lsrk	11	>=	>	The parent satisfies at < floor(size/2), so 2*at+1 < size <= runs.len.
+dirty.lsrk	11	or	and	The parent satisfies at < floor(size/2), so 2*at+1 < size <= runs.len.
+dirty.lsrk	13	>=	>	Equal packed intervals are indistinguishable and the subheap already satisfies the heap property.
+dirty.lsrk	30	end>=runs.len or runs.len==0	false	count is in 2..=runs.len and j in 1..<count, so end stays strictly inside the loan.
+dirty.lsrk	30	or	and	count is in 2..=runs.len and j in 1..<count, so end stays strictly inside the loan.
+dirty.lsrk	37	or	and	kept starts at one, increases at most once per j, and stays in 1..=j with j < count <= runs.len.
+dirty.lsrk	37	kept==0 or kept>j or j>=runs.len or kept>=runs.len	false	kept starts at one, increases at most once per j, and stays in 1..=j with j < count <= runs.len.
+dirty.lsrk	43	>	>=	At equal end points storing the same merged word leaves the run unchanged.
+dirty.lsrk	60	<	<=	At equality the replacement lower bound equals the previous one.
+dirty.lsrk	64	>=	>	At 0xfffffffe with an extra spare, the increment returns the same all-ones refusal. No additional word enters the published prefix. This loan would require over 31 GiB.
+mirror.lsrk	33	n>0x40000000	false	The outer guard limits needed to 2^31 and the loop breaks on reaching it. No higher doubling is reachable.
+mirror.lsrk	50	<	<=	On equality the required and retained byte counts coincide.
+mirror.lsrk	63	or	and	required has already rejected addition overflow and its answer bounds m.bytes by data.len.
+mirror.lsrk	67	<	<=	The selected first element is unchanged on equality.
+mirror.lsrk	77	<	<=	The old byte length and the limit are identical on equality.
+mirror.lsrk	93	i>=data.len	false	The loop stops before last, checked against data.len above the fill.
+mirror.lsrk	107	begin>end	false	The initial ticket.first > ticket.end check dominates this repeated test.
+mirror.lsrk	110	or	and	required validated nonzero stride and end <= MAX / stride. The span is no larger than end.
+mirror.lsrk	179	>	>=	An end already equal to the extent is unchanged by clipping.
+query.lsrk	55	half>size	false	The half is size shifted right one bit, hence no greater than size.
+query.lsrk	118	s.len<20	false	The entry guard already checked twenty words. A helper cannot shorten the loan.
+query.lsrk	125	s.len<20	false	The entry guard already checked twenty words. A helper cannot shorten the loan.
+directory.lsrk	130	or	and	The length check admits exactly 4*n bytes for n <= 512. The maximum write index is 4*n-1.
+edits.lsrk	11	n>=9	false	The private plan starts at zero and the longest producer emits fewer than nine triples. The position guard also rejects position 27.
+edits.lsrk	38	>=	>	The nonempty branch already requires at < chunks <= 8388607. Neither at equality is reachable.
+edits.lsrk	38	>=	>	The nonempty branch already requires at < chunks <= 8388607. Neither at equality is reachable.
+edits.lsrk	51	>=	>	Only a split increments the index and it requires chunks < 8388607. Otherwise index is strictly below chunks or zero.
+edits.lsrk	73	p.len<30	false	The entry guard already requires thirty words. No event can change the loan length.
+edits.lsrk	79	at+1>=chunks	false	A nonzero following count is already rejected at the final directory position.
+pages.lsrk	29	w>=words.len	false	The page has at least 64 words and hi <= 4096 bounds the terminal word by 63.
+pages.lsrk	52	bit>=64	false	The selected word is nonzero, so its trailing zero count is at most 63.
+pages.lsrk	52	>=	>	The selected word is nonzero, so its trailing zero count is at most 63.
+pages.lsrk	73	<	<=	When remaining equals 4096 minus lo the computed upper bound is the existing 4096.
+runs.lsrk	89	>=	>	lo < hi <= used <= holes.len and mid is strictly below hi.
+runs.lsrk	104	at>used or at>=holes.len	false	The lower bound returns a position in 0..=used and the caller reserved one spare word.
+runs.lsrk	128	>	>=	pos is at or before the insertion point, at most used, strictly less than the loan length.
+endpoints.lsrk	45	>	>=	At equality both truncation choices produce the same count.
+endpoints.lsrk	49	>=	>	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	or	and	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	i>=src.len or at>0xfffffffc or at+3>=dst.len	false	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	>	>=	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	>=	>	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+endpoints.lsrk	49	or	and	Count is bounded by both complete 10-word input groups and complete 40-byte output groups. Each 4-byte write fits.
+index.lsrk	64	>=	>	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
+index.lsrk	64	or	and	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
+index.lsrk	64	p>=nodes.len or p+1>=nodes.len	false	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
+index.lsrk	64	>=	>	A successful erase yields the detached six-word node in the validated node loan. Both payload words are present.
+walk.lsrk	31	>	>=	This branch follows place == 0 and the earlier guard equates at == 0 with previous == 0. Relaxing either one alone cannot change it.
+walk.lsrk	31	>	>=	This branch follows place == 0 and the earlier guard equates at == 0 with previous == 0. Relaxing either one alone cannot change it.
+sparse.lsrk	33	<	<=	The validated payload has at least 65 words after base, including population.
+sparse.lsrk	33	page.len<64	false	The validated payload has at least 65 words after base, including population.
+sparse.lsrk	41	>=	>	If base equals data.len the second guard still rejects the empty suffix.
+sparse.lsrk	67	>	>=	At zero remaining rc_page_span returns zero, immediately breaking before any probe or write.
+sparse.lsrk	133	>=	>	If base equals data.len the second guard still rejects the empty suffix.
+routing.lsrk	34	>	>=	Equal mirror lengths give the same maximum.
+leases.lsrk	9	>=	>	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.
+leases.lsrk	9	0x7fffffff	0x80000000	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.

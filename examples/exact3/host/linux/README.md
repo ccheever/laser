@@ -39,7 +39,7 @@ presence bit so even node 0 and the largest u32 remain available.
 | wayland::run | platform boundary | Wayland owns seat, protocol, buffers, file descriptors and poll loop |
 | GTK trial desktop::run, main, session::drive, Input::{Press,Edit,Resize,Close}, Face {id,rect,kind,enabled,name,text,placeholder,secure}, Page {pixels,size,faces,edited,shown} | platform trial | GTK owns widgets, channels and display acknowledgements |
 
-The current evidence was made on compiler 335a4d45 and rustc 1.100.1;
+The current evidence was made on compiler 3214567e and rustc 1.100.1;
 AUDIT-RESPONSE.md lists every stage and its counts.
 
 Use the pinned environment with the Exact3 reference checkout.
@@ -72,8 +72,10 @@ named in that row. The complete session and platform have no such claim.
   A pending revision blocks replacement. A missing receipt leaves it
   pending. A successful present takes one revision and clears stale.
   K requests each engine and mailbox operation and orders source refreshes.
-  Rust retains the live engine and applied scene, dispatches effects and
-  acknowledges the revision.
+  K also keeps the table of outstanding calls (lx_call_put, lx_call_take,
+  lx_call_count): which identities are unanswered and the slot of each.
+  Rust keeps the capability in the slot K names, retains the live engine
+  and applied scene, dispatches effects and acknowledges the revision.
 * A separate ten-word loan stores the pressed target, contact and slop.
   Pointer requests choose aim, activation, scroll, settle or no action.
   The adapter lends the presented controls, requests engine flags and
@@ -133,16 +135,22 @@ each answer K returns is used: `LX_ALTER=name` makes a binding return a
 changed value, and `LX_ALTER=name:out` flips a bit in every element of
 each output slice after K wrote it. For every binding the tests visit,
 the harvest must then print a different row or an unmodified stock test
-must fail or hang. An adapter that calls K and then returns the Rust
-answer fails this stage (see AUDIT-RESPONSE.md, Finding F).
+must fail or hang. `LX_TRACE=name` marks each call of a binding in the
+harvest output, and for the twelve bindings whose answers are public
+rows every row of that kind that calls the binding must change. An
+adapter that calls K and returns the Rust answer, always or only for
+some inputs, fails this stage (AUDIT-RESPONSE.md, Finding F and
+Question 1; oracle/faults/).
 
 Generated inputs are compared with the stock debug crate, panics as
 refusals: oracle/generated.rs (chords, widths, wrapping, measurement,
 all Unicode scalars), oracle/geometry.rs (fill, border, invert, text,
 picture, inner, rectangle arithmetic, snap and nearest, with negative
 sizes and the i32 limits), and oracle/fonts.rs (whole BDF fonts through
-the verbatim stock build.rs body, refusal text compared exactly).
-Each runs a million inputs per entry point.
+the verbatim stock build.rs body, refusal text compared exactly, and
+the same fonts again under smaller output limits). Each runs a million
+inputs per entry point. K writes at most 4,294,967,295 bytes of glyph
+table; a larger table is refused with a message saying so.
 
 The mutation command, run once per implementation file from a scratch
 TMPDIR, is
@@ -160,8 +168,11 @@ refused. The intentionally rejected inputs under repro/ are separate
 from the library and tests.
 
 Scaffolding is excluded from the port count. The eight handwritten
-adapter modules contain 783 lines. The installer adds 355 and the
-Cargo file driver adds 55. The rest of the harness, including check.sh,
-the generated-input drivers, mutation probes and K checks, contains 3,912
-lines. These are wc -l counts excluding vectors, results, raw timings,
-vendored sources, reproducers and generated bindings.
+adapter modules (oracle/adapter) contain 783 lines. The installer
+(oracle/install.py) has 372 and the Cargo file driver (oracle/forge.rs)
+55. The rest of the harness contains 4,510 lines. That is check.sh and
+the other Python, Rust, K and JavaScript files under oracle/: the
+harvest, the generated-input drivers, the mutation probes and the K
+checks. These are wc -l counts that leave out vectors, results, raw
+timings, fault diffs, vendored sources, reproducers and generated
+bindings.

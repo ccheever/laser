@@ -4,12 +4,12 @@ running 112 tests
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
 test declared_split::declared_split_byte_record ... FAILED
 test keyboard::seeded_keyboard_hostless_comparison ... FAILED
-{"hostless":1,"frames":2,"ms":17.806999999999988}
+{"hostless":1,"frames":2,"ms":5.841957999999998}
 bun test v1.4.2 (744846f84)
 
 web/tests/saves-recorder.test.mjs:
-(pass) saves slow recorder waits for the server event [0.29ms]
-(pass) a counted seed refuses an absent or duplicate hook [0.91ms]
+(pass) saves slow recorder waits for the server event [0.35ms]
+(pass) a counted seed refuses an absent or duplicate hook [0.20ms]
 
 web/tests/routes-publication.test.mjs:
  8 |   const [output,error]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text()]);
@@ -30,22 +30,15 @@ error: Failed to start server. Is port 0 in use?
       at siteFor ($TMPDIR/tree/web/tests/routes-browser.mjs:13:44)
       at compare ($TMPDIR/tree/web/tests/routes-publication.test.mjs:14:11)
       at <anonymous> ($TMPDIR/tree/web/tests/routes-publication.test.mjs:21:13)
-(fail) routes table serves pattern documents and refuses a root fallback [70.28ms]
-(pass) route commands refuse unexpected, passing, reference and harness failures [47.30ms]
+(fail) routes table serves pattern documents and refuses a root fallback [11.18ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [5.17ms]
 
  3 pass
  1 fail
  5 expect() calls
-Ran 4 tests across 2 files. [5.98s]
+Ran 4 tests across 2 files. [1074.00ms]
 test reference_server_refuses_the_seeded_root_fallback ... FAILED
-{"hostless":2,"frames":4,"ms":35.40787500000002}
-hostless seed refused: entry-on-load
-hostless seed refused: notes-back-request
-hostless seed refused: notes-drop-refresh
-hostless seed refused: notes-late-save
-hostless seed refused: notes-wrong-id
-hostless runner seed refused: skip-launch (newest-save)
-{"hostless":9,"frames":72,"ms":338.91520799999995}
+{"hostless":2,"frames":4,"ms":9.832457999999999}
 hostless seed refused: back-does-not-cancel
 hostless seed refused: double-back
 hostless seed refused: entry-on-load
@@ -62,11 +55,18 @@ hostless seed refused: redo-visit
 hostless seed refused: refused-address
 hostless seed refused: stateless-script
 hostless runner seed refused: skip-launch (counter-back)
-{"hostless":71,"frames":236,"ms":867.088208}
+{"hostless":71,"frames":236,"ms":936.3312500000001}
+hostless seed refused: entry-on-load
+hostless seed refused: notes-back-request
+hostless seed refused: notes-drop-refresh
+hostless seed refused: notes-late-save
+hostless seed refused: notes-wrong-id
+hostless runner seed refused: skip-launch (newest-save)
+{"hostless":9,"frames":72,"ms":265.61625}
 hostless runner seed refused: skip-launch (placeholder-before-reply)
-{"hostless":1,"frames":2,"ms":22.782208999999995}
+{"hostless":1,"frames":2,"ms":13.006083}
 test routes_publication_awaits_named_lowering ... FAILED
-{"hostless":1,"frames":3,"ms":36.30475000000001}
+{"hostless":1,"frames":3,"ms":8.128583000000003}
 hostless seed refused: drops-stack
 hostless seed refused: resurrects-state
 hostless seed refused: survives-visit
@@ -80,14 +80,14 @@ hostless seed refused: reload-initializes
 hostless development seed refused: reload-keeps-root, checkpoint 4: count; "1", expected "0"
 hostless seed refused: reload-keeps-root
 hostless runner seed refused: skip-launch (cold-/products/a)
-{"hostless":17,"frames":61,"ms":671.824292}
+{"hostless":17,"frames":61,"ms":294.46758400000004}
 test tabs::routes_tabs_script_cost ... FAILED
 
 failures:
 
 ---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
 
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1035658416) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1055227786) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -111,24 +111,24 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- declared_split::declared_split_byte_record stdout ----
 
-thread 'declared_split::declared_split_byte_record' (1035661392) panicked at web/tests/routes/declared_split.rs:92:5:
+thread 'declared_split::declared_split_byte_record' (1055228232) panicked at web/tests/routes/declared_split.rs:92:5:
 paired split byte delta differs in ["release"]
 
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (1035687088) panicked at web/tests/routes/keyboard.rs:193:13:
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1055235907) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 
 ---- reference_server_refuses_the_seeded_root_fallback stdout ----
 
-thread 'reference_server_refuses_the_seeded_root_fallback' (1035701053) panicked at web/tests/routes/check.rs:551:5:
+thread 'reference_server_refuses_the_seeded_root_fallback' (1055238515) panicked at web/tests/routes/check.rs:551:5:
 assertion failed: std::process::Command::new("bun").args(["test",
                             "web/tests/routes-publication.test.mjs",
                             "web/tests/saves-recorder.test.mjs"]).current_dir(generate::root()).status().unwrap().success()
 
 ---- routes_publication_awaits_named_lowering stdout ----
 
-thread 'routes_publication_awaits_named_lowering' (1035742421) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (1055255011) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -153,7 +153,7 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
 routes source: 5944 lines
 
-thread 'tabs::routes_tabs_script_cost' (1035769355) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (1055263919) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 
 
@@ -165,7 +165,7 @@ failures:
     routes_publication_awaits_named_lowering
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 97.46s
+test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 48.74s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:

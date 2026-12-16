@@ -1,0 +1,30 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "files": {
+    "fault.py": "cb7c28617a855a0f59e520c9c981447ddf85403cc9fa834d3256962bfe295784",
+    "order": "36a612c8a2cff27af9d0c6c08d56dbc77ab26da969deb4096c8762ca14cf8972",
+    "reads.lsrk": "a345fd1873f1d89477bb1ec2393fdcae8a3834b2c8c86bbc8daa5e20981f8d7e",
+    "vectors": "4cde2f99a857b6b7cd76cdd3aed83235fabb916be28df0b26dd1548985184c3e",
+    "wasm.js": "d6ac69ec1c0c3fd30b85564a946aa1a80ef272fe3037288b9121a7eb204977ca",
+    "width.lsrk": "233d13a49418a1a265cb956bad4e3e6bb37ced85ad69172417317abbe6ddefaa"
+  },
+  "command": [
+    "kmutate",
+    "reads.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py fast",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--out",
+    "$LOG"
+  ],
+  "sha256": "0d4c2723b83ae59142e71bd01bd58147b4759ec5758ce8c95667e870a69845e9",
+  "seeded": 40,
+  "refused": 40
+}

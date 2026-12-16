@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	10	1	false	true	refused	9	if (flags&8)!=0 or (flags&512)!=0: return false
+layout.lsrk	15	1	(flags&128)!=0 or lo_replay_product(flags)	false	refused	9	if (flags&128)!=0 or lo_replay_product(flags): return false
+layout.lsrk	36	1	pooled	true	refused	8	if pooled: decisions+=8
+layout.lsrk	39	1	!=	==	refused	10	if (flags&128)!=0 and key: return decisions+64
+layout.lsrk	75	1	kinds[i]!=0	false	SURVIVED	9	if kinds[i]!=0:

@@ -61,6 +61,7 @@ def sub(file,a,b,expected=1):
     assert s.count(a)==expected, a
     p.write_text(s.replace(a,b))
 
+sub('look_rows.rs','use crate::present::scopes as no;', (here/'look_error.rs').read_text())
 sub('look_rows.rs',", Option<Fragment>);",");")
 sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
 sub('look_rows.rs','struct Part {',"""#[cfg(not(all(test,debug_assertions)))]
@@ -135,12 +136,19 @@ replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
-sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary, describe_resources,')
 sub('authoring.rs','        let reg = G::registration();',"""
-        build::<G,A>(check, G::registration(), None)
+        build::<G,A>(check, G::registration(), None, None)
     }
 """ + (here/'registered.rs').read_text() + """
-    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>, resources: Option<(&crate::List, &[u32])>) -> Result<Description,String> {""")
+sub('authoring.rs','            for r in list.resources {',"""
+            let bindings = resources.filter(|(bound, _)| std::ptr::eq(*bound, *list));
+            for (index,r) in list.resources.iter().enumerate() {""")
+sub('authoring.rs','                let node = d.node(&(r.shape)(), (r.about)());',"""
+                let node = if let Some((_, bodies)) = bindings {
+                    resource_node(&mut d, r.id, *bodies.get(index).ok_or("Missing resource body")?)?
+                } else { d.node(&(r.shape)(), (r.about)()) };""")
 sub('authoring.rs','            let node = d.node(&shape(), about());',"""
             let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
             let node = d.node(&shape, about());""")
@@ -181,13 +189,13 @@ replace('content.rs','                queued: VecDeque::new(),','            Ok(
                 window:Default::default(),rows:Vec::new(),roots:Vec::new(),
             };
             let plan=hook_plan(schema);
-            let mut seeds=Vec::new();
-            for (i,v) in initial.iter().enumerate() {
-                let id=schema.resources[v.slot].id;
-                if k::gc_content_lookup_hook(&plan,id,true).unwrap()!=u32::MAX {
-                    seeds.push(k::GcContentQueued{tick:0,id,digest:v.digest,slot:v.slot.try_into().unwrap(),root:i.try_into().unwrap()});
-                }
-            }
+            let mut seeds=initial.iter().map(|v| k::GcContentQueued{
+                id:schema.resources[v.slot].id, digest:v.digest,
+                slot:v.slot.try_into().unwrap(), ..Default::default()
+            }).collect::<Vec<_>>();
+            let count=k::gc_content_seeds(&plan,&mut seeds).unwrap();
+            assert!(count as usize<=seeds.len());
+            seeds.truncate(count as usize);
             #[cfg(debug_assertions)]
             let duplicate=session.source.2;
             #[cfg(not(debug_assertions))]

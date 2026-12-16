@@ -73,6 +73,9 @@ fn through_shims() {
             .points
             .map(f32::to_bits)
     );
+    let bad = facts::facts_from_holder_pixels(1, 5, f32::MIN_POSITIVE, px).unwrap_err();
+    let expected = reference::facts_from_holder_pixels(1, 5, f32::MIN_POSITIVE, px).unwrap_err();
+    assert_eq!(bad.0.as_str(), expected.0.as_str());
     let code = reference::KEY_TABLE[0].0;
     assert_eq!(
         keys::android_keycode_to_physical(code),
@@ -114,6 +117,13 @@ fn main() {
     );
     let facts = reference::facts_from_holder_pixels(20, 40, 2., [0; 4]).unwrap();
     assert_eq!(ga_facts(20, 40, 2., 0, 0, 0, 0).unwrap().x, facts.points[0]);
+    let view = GhView {
+        x: 10.,
+        y: 20.,
+        scale: 2.,
+        ..Default::default()
+    };
+    assert_eq!(gh_pixels(&view).unwrap().width, facts.pixels().unwrap()[0]);
     assert_eq!(ga_key(reference::KEY_TABLE[0].0).unwrap(), 1);
     let mut audio = ga_audio(&Default::default(), 0, 0).unwrap();
     assert_eq!(
@@ -123,7 +133,10 @@ fn main() {
     audio.foreground = true;
     audio.retry = 100;
     assert!(ga_delay(&audio).unwrap());
-    assert_eq!(ga_caps(0).unwrap(), reference::CAPABILITIES.0);
+    assert_eq!(
+        ga_caps(0).unwrap(),
+        exact_gpu_device::Capabilities::BASE_INSTANCE.0
+    );
     assert_eq!(ga_detach(true, 0, false).unwrap(), 3);
     assert_eq!(ga_launch(3, true, true, true, true).unwrap(), 5);
     assert_eq!(ga_target(true, true, 80, 40).unwrap().op, 3);
@@ -194,6 +207,14 @@ fn main() {
     assert_eq!(s.active, -1);
     let mut q = [GaEvent::default(); 65];
     let mut pads = [0; 130];
+    assert_eq!(
+        ga_batch(
+            &mut GaCarrier::default(), &mut GaDispatch::default(),
+            &mut GaPressure::default(), &mut s, &mut q, &mut pads,
+            &mut [], 0, 0, 2,
+        ).unwrap(),
+        8
+    );
     ga_focus(&mut s, &mut q, &mut pads, 0, true, 0, 0).unwrap();
     assert!(ga_derived(&s).unwrap());
     assert_eq!(

@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 from render import replay
+from join_stage import stage, RESIDENT
 
 here = Path.cwd()
 session = here.parent
@@ -14,16 +15,25 @@ sys.path.insert(0, str(session / "oracle"))
 from combined import assemble, joined
 
 groups = json.loads((session/"joined.json").read_text())["groups"]
-if "resident" not in groups:
-    groups.append("resident")
-tests = replay()
+for name in ("history","selection","resident"):
+    if name not in groups:
+        groups.append(name)
+focused = sys.argv[1:] == ["resident"]
+assert focused or not sys.argv[1:]
+if focused:
+    groups = [name for name in groups if name in RESIDENT]
+    assert set(groups) == RESIDENT
+tests = replay() + "\n" + (session/"oracle/registry_replay.lsrk").read_text()
+for name in ("history", "selection", "notes"):
+    tests += "\n"+Path(f"repro/{name}.lsrk").read_text()
 laser = os.environ["LASER"]
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
-    for name in groups + ["types.lsrk", "shared", "oracle"]:
-        (Path(tmp)/name).symlink_to(session/name)
+    root, providers = stage(session, tmp, groups, focused)
     try:
-        os.chdir(tmp)
+        os.chdir(root)
         report = joined(groups)
+        report["scratch_providers"]=providers
+        report["scope"]="resident" if focused else "lead"
         assert report["ok"], report.get("error")
         work = Path(tmp)/"replay"
         work.mkdir()

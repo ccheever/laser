@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 format.lsrk	27	1	pos>end or end>b.len	true	refused	2	if pos>end or end>b.len: return false
-format.lsrk	34	1	false	true	refused	3	if pos>end or end>dst.len: return false
-format.lsrk	34	1	>	>=	refused	2	if pos>end or end>dst.len: return false
-format.lsrk	34	1	>	>=	refused	2	if pos>end or end>dst.len: return false
+format.lsrk	34	1	false	true	refused	2	if pos>end or end>dst.len: return false
+format.lsrk	34	1	>	>=	refused	3	if pos>end or end>dst.len: return false
+format.lsrk	34	1	>	>=	refused	3	if pos>end or end>dst.len: return false
 format.lsrk	34	1	pos>end or end>dst.len	false	refused	2	if pos>end or end>dst.len: return false
 format.lsrk	41	1	code==SF_NOT_FOUND or code==SF_SHORT_READ	true	refused	2	if code==SF_NOT_FOUND or code==SF_SHORT_READ: return SA_RECOVERY
-format.lsrk	63	1	false	true	refused	2	if dst.len<16: return false
+format.lsrk	63	1	false	true	refused	3	if dst.len<16: return false
 format.lsrk	63	1	<	<=	refused	2	if dst.len<16: return false
-format.lsrk	69	1	false	true	refused	3	return sw_seal(edit dst:, end: 12, enclosing: false)==16
-format.lsrk	82	1	i>=b.len	true	refused	3	if i>=b.len: return SW_SHORT
-format.lsrk	84	1	b.len<12	false	refused	3	if b.len<12: return SW_SHORT
-format.lsrk	86	1	b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12))	false	refused	3	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_BAD_SUM
-format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	true	refused	4	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
-format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	false	refused	3	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
-format.lsrk	91	1	>	>=	refused	2	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
+format.lsrk	69	1	false	true	refused	2	return sw_seal(edit dst:, end: 12, enclosing: false)==16
+format.lsrk	82	1	i>=b.len	true	refused	2	if i>=b.len: return SW_SHORT
+format.lsrk	84	1	b.len<12	false	refused	2	if b.len<12: return SW_SHORT
+format.lsrk	86	1	b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12))	false	refused	2	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_BAD_SUM
+format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	true	refused	3	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
+format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	false	refused	2	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
+format.lsrk	91	1	>	>=	refused	3	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
 format.lsrk	97	1	dst.len<6	false	refused	2	if dst.len<6: return false
 format.lsrk	109	1	as_u64(dst.len)<6+as_u64(key.len)+as_u64(n)	false	refused	2	if as_u64(dst.len)<6+as_u64(key.len)+as_u64(n): return 0
 format.lsrk	110	1	not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:)	false	refused	2	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
-format.lsrk	110	1	not	(removed)	refused	2	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
-format.lsrk	119	1	>	>=	refused	3	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
-format.lsrk	119	1	b.len<6 or fields.len<2 or as_u64(b.len)>size	true	refused	2	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
-format.lsrk	121	1	k>b.len-6	false	refused	2	if k>b.len-6: return 0
-format.lsrk	121	1	>	>=	refused	2	if k>b.len-6: return 0
+format.lsrk	110	1	not	(removed)	refused	3	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
+format.lsrk	119	1	>	>=	refused	2	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
+format.lsrk	119	1	b.len<6 or fields.len<2 or as_u64(b.len)>size	true	refused	3	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
+format.lsrk	121	1	k>b.len-6	false	refused	3	if k>b.len-6: return 0
+format.lsrk	121	1	>	>=	refused	3	if k>b.len-6: return 0
 format.lsrk	124	1	valid.status!=0	false	refused	2	if valid.status!=0: return 0
 format.lsrk	127	1	n!=SW_NONE	true	refused	2	if n!=SW_NONE:
-format.lsrk	142	1	bytes.len>dst.len	true	refused	2	if bytes.len>dst.len: return 4294967296
+format.lsrk	142	1	bytes.len>dst.len	true	refused	3	if bytes.len>dst.len: return 4294967296
 format.lsrk	150	1	>	>=	refused	2	if pos>as_u64(b.len): return false
 format.lsrk	150	1	pos>as_u64(b.len)	false	refused	2	if pos>as_u64(b.len): return false
 format.lsrk	152	1	dst.len>tail.len	true	refused	2	if dst.len>tail.len: return false
-format.lsrk	159	1	!=	==	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
-format.lsrk	159	1	value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4	true	refused	2	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+format.lsrk	159	1	!=	==	refused	2	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+format.lsrk	159	1	value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4	true	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
 format.lsrk	161	1	true	false	refused	2	return true
-format.lsrk	165	1	false	true	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
+format.lsrk	165	1	false	true	refused	2	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
 format.lsrk	165	1	!=	==	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
-format.lsrk	167	1	true	false	refused	2	return true
-format.lsrk	183	1	>	>=	refused	2	if size>4294967295: return 4294963200
+format.lsrk	167	1	true	false	refused	3	return true
+format.lsrk	183	1	>	>=	refused	3	if size>4294967295: return 4294963200
 format.lsrk	192	1	deleted	false	refused	2	if deleted: return size
 format.lsrk	193	1	value>18446744073709551615-size	false	refused	2	if value>18446744073709551615-size: return 0
 format.lsrk	210	1	==	!=	refused	2	requires tables.len==4096
-format.lsrk	217	1	==	!=	refused	2	if result==4294967296: return result
+format.lsrk	217	1	==	!=	refused	3	if result==4294967296: return result

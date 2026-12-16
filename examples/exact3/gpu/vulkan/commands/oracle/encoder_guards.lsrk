@@ -1,0 +1,23 @@
+pub fn test_gv_commands_encoder_stale() -> bool:
+	var a: FixedArray[u64,14]=fixed_new()
+	if gv_commands_encoder(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	q[2]=9
+	q[3]=18446744073709551615
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=3: return false
+	q[3]=0
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=1: return false
+	q[5]=8
+	q[6]=1
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=4: return false
+	q[5]=9
+	q[6]=2
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=4: return false
+	q[6]=1
+	q[4]=1792
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=4: return false
+	q[4]=1801
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=4: return false
+	q[4]=1799
+	if gv_commands_encoder(edit q:q.as_mut_slice())!=0: return false
+	return gv_commands_encoder(edit q:q.as_mut_slice())==4 and q[14]==1

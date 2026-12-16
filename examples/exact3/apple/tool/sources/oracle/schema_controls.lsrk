@@ -1,0 +1,17 @@
+@export_abi
+pub fn test_at_sources_schema_reset() -> bool:
+	var held: FixedArray[AtSourceSnapshot, 1]=fixed_new()
+	if not at_sources_fixture_apply(edit rows: held.as_mut_slice(), whole: true, removed: b"", source_id: 14, style_id: 15, base: 1, start: 2, count: 2, style: 8): return false
+	let other=b"\x0e\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x0f\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x01"
+	if not at_sources_fixture_apply(edit rows: held.as_mut_slice(), whole: false, removed: other, source_id: 14, style_id: 15, base: 0, start: 0, count: 0, style: 0): return false
+	if held[0].style.offset!=8 or held[0].source.offset!=3: return false
+	if at_sources_fixture_same(row: held[0].source, pool: b"abcdx", expected: b"dxz"): return false
+	if at_sources_fixture_same(row: held[0].source, pool: b"abcdx", expected: b"dy"): return false
+	// End with the only matching removal. A wrong stride will miss it.
+	var removals: FixedArray[u8, 132]=fixed_new()
+	removals[120]=14
+	removals[124]=1
+	if not at_sources_fixture_apply(edit rows: held.as_mut_slice(), whole: false, removed: removals.as_slice(), source_id: 14, style_id: 15, base: 0, start: 0, count: 0, style: 0): return false
+	if held[0].source.offset!=0 or held[0].source.size!=0 or held[0].style.size!=72: return false
+	if not at_sources_fixture_apply(edit rows: held.as_mut_slice(), whole: true, removed: b"", source_id: 14, style_id: 15, base: 0, start: 0, count: 0, style: 0): return false
+	return held[0].source.size==0 and held[0].style.size==0 and held[0].style.offset==0

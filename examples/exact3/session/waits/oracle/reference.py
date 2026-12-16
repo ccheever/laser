@@ -117,7 +117,20 @@ def instrument(src):
     # The ffi call contains nested slice initializers. Split at function
     # boundaries instead of depending on their printed layout.
     def mark(m):
-        return m[1]+f'crate::calls::hit("{m[2]}");'
+        symbol=m[2]
+        code=m[1]+f'crate::calls::hit("{symbol}");'
+        if symbol=='ses_wait_paths':
+            # Successful nonempty paths become a valid empty result.
+            when,change='out_ret>0 && out_ret>>32==0','out_ret=0;'
+        elif symbol=='ses_observed':
+            # Remove live bindings without changing the success status.
+            when='out_ret==0 && bindings.iter().any(|&v|v!=u32::MAX)'
+            change='bindings.fill(u32::MAX);'
+        elif symbol in ('ses_wait_source','ses_values','ses_wait_revisions','ses_observation','ses_evaluate'):
+            when,change='out_ret>>32==0','dst[0]=33; out_ret=0x500000001;'
+        else:
+            return code
+        return code+f'if crate::calls::change("{symbol}") && {when} {{ {change} crate::calls::hit("altered"); }}'
     pattern=r'(?ms)(^pub fn (ses_\w+)\((?:(?!^pub fn ).)*?LaserError::from_status\(st\)\?;)'
     bindings=re.sub(pattern,mark,bindings)
     for symbol,_ in PROBES.values():
@@ -129,14 +142,36 @@ def instrument(src):
 
 def bypass():
     src=instrument((d/'adapter.rs').read_text())
+    entries=set()
+    for path in ('condition','observed'):
+        adapter=Path('oracle/adapter',path+'.rs').read_text()
+        entries.update(re.findall(r'^pub(?:\(crate\))? fn (\w+)\(',adapter,re.M))
+    assert entries|{'compile_checked'}==set(PROBES),entries
     for name,(symbol,args) in PROBES.items():
-        pattern=r'((?:pub )?fn '+name+r'\([^{}]*?\) -> Result<[^{}]*?> \{)'
+        pattern=r'(?m)^((?:pub(?:\(crate\))? )?fn '+name+r'\([^{}]*?\) -> Result<[^{}]*?> \{)'
         module='control_observed' if name in ('paths','paths_table','observed') else 'control_condition'
         method='checked' if name=='compile_checked' else name
-        seed='if std::env::var("SKIP_WAIT").as_deref()==Ok("'+name+'"){return Err("skipped K".into());}'
-        seed+='if crate::calls::substitute("'+name+'"){return crate::'+module+'::'+method+'('+args+');}'
-        src,n=re.subn(pattern,lambda m:m[1]+seed,src,count=1)
-        assert n==1,name
+        control=f'crate::{module}::{method}({args})'
+        target='ses_wait_source' if symbol=='ses_wait_read' else symbol
+        loan=','.join(a+'.clone()' if a in ('answer','v') else a for a in args.split(','))
+        def wrap(m):
+            # The discard control runs the entire adapted body first.
+            # Only the public return value comes from the untouched Rust.
+            real=m[1].replace('fn '+name+'(', 'fn port_'+name+'(')
+            return m[1]+f"""
+    let _scope=crate::calls::enter("{name}","{target}");
+    if std::env::var("SKIP_WAIT").as_deref()==Ok("{name}") {{return Err("skipped K".into());}}
+    if crate::calls::substitute("{name}") {{return {control};}}
+    if crate::calls::discard("{name}") {{
+        let _ignored=port_{name}({loan});
+        crate::calls::hit("discarded");
+        return {control};
+    }}
+    port_{name}({args})
+}}
+"""+real
+        src,n=re.subn(pattern,wrap,src)
+        assert n==1,(name,n)
     src=src.replace('let result = condition::checked(app, x, boolean);',
                     'let result = if boolean {condition::compile(app,x)} else {condition::checked(app,x,boolean)};')
     revs=[]
@@ -168,13 +203,15 @@ pub fn paths_table(bytes:&[u8],names:&[u8])->Result<Vec<String>,String>{
     run('rustc','@'+str(d/'skipped.flags'),cwd=d/'workspace')
     expected=''.join(line.split('\t',5)[5]+'\n' for line in Path('oracle/revisions.tsv').read_text().splitlines())
     expected+=Path('oracle/cases.jsonl').read_text()
-    def trial(key=None,name=None):
+    def trial(key=None,name=None,discard=False):
         trace=d/'calls.json'
         trace.unlink(missing_ok=True)
         if key:env[key]=name
+        if discard:env['DROP_WAIT']=name
         try: answer=run(d/'skipped',cwd=d/'workspace')
         finally:
             if key:del env[key]
+            if discard:del env['DROP_WAIT']
         return answer,json.loads(trace.read_text())
     normal,counts=trial()
     assert normal==expected
@@ -199,4 +236,14 @@ pub fn paths_table(bytes:&[u8],names:&[u8])->Result<Vec<String>,String>{
                 assert before>after,(name,symbol,before,after)
                 changes[symbol]=dict(normal=before,substitution=after)
         substitutions[name]=changes
-    return refused,substitutions
+    effects={}
+    for name,(symbol,_) in PROBES.items():
+        altered,live=trial('CHANGE_WAIT',name)
+        assert live.get('altered',0)>0 and altered!=expected, (name,'K result not used')
+        restored,ignored=trial('CHANGE_WAIT',name,discard=True)
+        assert ignored.get('altered',0)>0 and ignored.get('discarded',0)>0
+        assert restored==expected and ignored[symbol]==counts[symbol], (name,'discard control')
+        effects[name]=dict(binding='ses_wait_source' if symbol=='ses_wait_read' else symbol,
+                           alterations=live['altered'],discarded=ignored['discarded'],
+                           changed=altered!=normal,restored=restored==normal)
+    return refused,substitutions,effects

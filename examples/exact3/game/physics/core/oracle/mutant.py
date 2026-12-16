@@ -1,5 +1,5 @@
 """Replay the committed vectors for one implementation module with laser run."""
-import os,re,subprocess,sys
+import json,os,re,subprocess,sys
 from pathlib import Path
 from join import join,reachable
 groups={
@@ -35,13 +35,27 @@ def program(file,ieee=None):
         src+=f'\tlet r{i}=pc_chunk_{i}()\n\tif r{i}!=0: return r{i}\n'
     return src+'\treturn 0\n'
 def policies(file):
-    return (False,True) if file in ('math.lsrk','lanes.lsrk','query/request.lsrk') else (None,)
+    return (False,True) if file in ('math.lsrk','lanes.lsrk','query/request.lsrk') else (False,)
 
 if __name__=='__main__':
     path=Path('trial.lsrk')
     for ieee in policies(sys.argv[1]):
-        path.write_text(program(sys.argv[1],ieee))
+        body=program(sys.argv[1],ieee)
+        path.write_text(body)
         r=subprocess.run([os.environ['LASER'],'run',str(path),'--entry','pc_trial'],text=True,stdout=subprocess.PIPE)
         if r.stdout.strip()!='0' or r.returncode:
             print(r.stdout[:400])
             raise SystemExit(1)
+
+        if '--native' in sys.argv:
+            path.write_text(body+'\npub fn test_mutation() -> bool:\n\treturn pc_trial()==0\n')
+            r=subprocess.run([os.environ['LASER'],'test',str(path),'--target=native64','--json'],
+                             text=True,stdout=subprocess.PIPE)
+            if r.returncode:
+                print(r.stdout[:400])
+                raise SystemExit(1)
+            report=json.loads(r.stdout)
+            assert report['ok'] and report['passed']>=1
+            entry,=report['entries']
+            assert entry['status']=='complete' and entry['path']==str(path)
+            assert any(t['name']=='test_mutation' and t['status']=='passed' for t in entry['tests'])
