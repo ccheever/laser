@@ -16,6 +16,7 @@ K validates, selects and fills the published prefix. Failed requests
 publish no result. Callers drop staging buffers on traps.
 
 | Source | Rust public items | K interface | State owner |
+|---|---|---|---|
 | ratio | `AspectRatio` (`auto`, `ratio`) | `KsAspectRatio` | value caller |
 | ratio | `AspectRatio::parse`, `AspectRatio::css`, `AspectRatio::preferred`, `AspectRatio::defers_to_natural`, `AspectRatio::content_box` | `ks_aspect_ratio_parse`, `ks_aspect_ratio_css`, `ks_aspect_ratio_preferred`, `ks_aspect_ratio_defers_to_natural`, `ks_aspect_ratio_content_box` | value caller |
 | position_try | `PositionTryFallbacks` | `KsPositionTryFallbacks` | value caller |

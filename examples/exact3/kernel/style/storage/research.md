@@ -12,3 +12,23 @@ The group extends the existing implementation from the crate root.
 It uses the same num and kernel/schema providers and base snapshot.
 No private copy of an external helper is needed. The fixed-width input
 and staging conventions follow the storage examples and LLP 0041.
+
+## Inherited projection, validation and patch requests
+
+The first wider run failed with `AssertionError: Rust vector drift`.
+The only differences among 3,971 records were the final sign bits in
+four viewport cases. See [the paired results](oracle/second.txt).
+They came from rustc 1.100.1 on x86-64. Keep the two original zero-tie
+mutations and test the second-operand policy too. The K source is
+identical for both. The adapter supplies the architecture choice.
+
+The 63 inherited rows fit a compact comparison word. K returns the
+ordered IDs and converts the comparison word into StyleMask order.
+Row equality uses the payload owner's semantics. The validation
+continuation carries the next byte offset, rule and StyleId. No
+payload survives a failed check. The patch reader stages typed rows
+until validation. The grid owner gets one request in its original
+position. Encoding chooses a source separately for each set bit.
+The first focused replay passed 18 tests. The first example compile
+failed with `couldn't read kernel/style/examples/../../../tables/schema.json`.
+Correcting the include path fixed the stock example.
