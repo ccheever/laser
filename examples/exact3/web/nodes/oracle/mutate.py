@@ -37,7 +37,7 @@ if __name__=='__main__':
         origin=Path(os.environ['WEB_NODES_ORIGIN'])
         with tempfile.TemporaryDirectory(dir=work.parent) as tmp:
             dest=Path(tmp)
-            for name in ['types.lsrk','sanitize/sanitize.lsrk']:
+            for name in ['types.lsrk','shared/plan_view.lsrk','sanitize/sanitize.lsrk']:
                 shutil.copy(origin.parent/name,dest)
             for path in Path('vendor/base').rglob('*.lsrk'):
                 shutil.copy(path,dest)

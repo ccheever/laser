@@ -1,0 +1,26 @@
+from "aborted.lsrk" import AhAbortQueue, ah_aborts_create, ah_aborts_find, ah_aborts_push, ah_aborts_drain
+
+@export_abi
+pub fn ah_cancel_init(edit st: Slice[u32]) -> bool:
+	if st.len==0: return false
+	let s=ah_aborts_create()
+	st[0]=s.count
+	return true
+
+@export_abi
+pub fn ah_cancel_enqueue(edit st: Slice[u32],edit bank: Slice[u64],id: u64,publish: bool) -> u64:
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=AhAbortQueue(count:st[0])
+	let need=ah_aborts_push(edit s:,edit bank:,id:,publish:)
+	st[0]=s.count
+	return need
+
+@export_abi
+pub fn ah_cancel_take(edit st: Slice[u32],bank: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=AhAbortQueue(count:st[0])
+	if not ah_aborts_find(s:,rank:0): return 0
+	let n=ah_aborts_drain(edit s:,bank:,edit dst:)
+	st[0]=s.count
+	return n

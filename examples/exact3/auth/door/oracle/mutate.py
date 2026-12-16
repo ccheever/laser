@@ -1,11 +1,12 @@
 """Compare the current K with committed replay inputs in a private build."""
 from pathlib import Path
 import os,sys,tempfile,subprocess,json
-from join import join
+from join import join, prepare, direct_tests
 source=join()
 from replay import replay
-tests=Path('oracle/private.lsrk').read_text()+replay(Path('oracle/vectors.tsv').read_text())
+tests=direct_tests()+replay(Path('oracle/vectors.tsv').read_text())
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
+    prepare(Path(d))
     src=Path(d)/'mutant.lsrk'
     src.write_text(source+tests)
     wasm=Path(d)/'mutant.wasm'

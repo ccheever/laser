@@ -3,6 +3,10 @@ fn forma_themes_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var buf: FixedArray[u8,2048]=fixed_new()
 	var err: FixedArray[u8,2048]=fixed_new()
 	var table: FixedArray[u32,512]=fixed_new()
+	if op==46: return forma_theme_axes(s:,edit dst:)
+	if op==45: return forma_test_replies(s:,x:,edit dst:)
+	if op==44: return forma_test_literal(s:,x:,edit dst:)
+	if op==43: return forma_theme_sheet(s:,deep: x.read_u32_le(1),tail: x[0]!=0,edit tab: table.as_mut_slice(),edit dst:)
 	if op==42: return forma_test_origins(s:,x:,edit dst:)
 	if op==41:
 		if dst.len==0: return FORMA_SHORT

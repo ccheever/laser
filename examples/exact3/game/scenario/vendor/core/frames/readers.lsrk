@@ -1,0 +1,45 @@
+// A group retains readers in (dependency, scope) order. The numeric
+// dependency is the stable resource slot for this schema. A resource
+// change appends its readers to the caller's existing target list.
+pub record GcFramesReader:
+	dependency: u64
+	scope: u32
+
+pub record GcFramesWalk:
+	probes: u64
+	appended: u32
+	complete: bool
+
+pub fn gc_frames_subscribe(edit rows: Arena[GcFramesReader], reader: GcFramesReader) -> bool:
+	if rows.len>0:
+		let last=rows.at(rows.len-1)
+		if last.dependency>reader.dependency: return false
+		if last.dependency==reader.dependency and last.scope>=reader.scope: return false
+	return rows.push(reader)
+
+pub fn gc_frames_users(rows: Arena[GcFramesReader], dep: u64, scan: bool, edit targets: Arena[u32]) -> GcFramesWalk:
+	facets fuel
+	var walk=GcFramesWalk(probes: 0, appended: 0, complete: false)
+	var lo: u32=0
+	var hi=rows.len
+	if not scan:
+		// 32 bisections cover every u32 row count.
+		for bit in 0..<32:
+			if lo==hi: break
+			let mid=lo+(hi-lo)/2
+			let r=rows.at(mid)
+			walk.probes+=1
+			if r.dependency<dep:
+				lo=mid+1
+			else:
+				hi=mid
+	for i in lo..<rows.len:
+		let r=rows.at(i)
+		walk.probes+=1
+		if r.dependency!=dep:
+			if scan: continue
+			break
+		if not targets.push(r.scope): return walk
+		walk.appended+=1
+	walk.complete=true
+	return walk

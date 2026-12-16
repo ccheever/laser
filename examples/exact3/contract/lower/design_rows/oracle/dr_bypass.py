@@ -8,7 +8,8 @@ names=(here/'entries.txt').read_text().splitlines()
 
 # These entries publish a u32 count or a refusal. Make an otherwise
 # successful K call return the refusal while retaining its real trace.
-replace_counts={'cl_rows_capture','cl_rows_class','cl_rows_theme',
+replace_counts={'cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
+                'cl_rows_capture','cl_rows_class','cl_rows_theme',
                 'cl_rows_folded','cl_rows_check','cl_rows_first_failing'}
 
 def instrument(code):
@@ -41,7 +42,7 @@ def instrument(code):
         std::fs::write(std::env::var_os("DR_MARKER").unwrap(), "NAME").unwrap();
         return Ok(u32::MAX)
     }
-""".replace("NAME",name)
+""".replace("NAME",name).replace('u32::MAX','u64::MAX' if name=='cl_rows_style' else 'u32::MAX')
         fn=fn.replace('    let st = unsafe',skip+'    let st = unsafe').replace('    Ok(out_ret)',witness+'    Ok(out_ret)')
         assert 'DR_SKIP' in fn
         code=code[:start]+fn+code[end:]

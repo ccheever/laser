@@ -1,0 +1,15 @@
+{
+  "exact-static-web": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib chunk_api::tests",
+    "code": 0,
+    "chunk_tests": 7
+  },
+  "exact-web-bake": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+    "code": 0,
+    "suites": 5,
+    "passed": 7,
+    "failed": 0,
+    "ignored": 0
+  }
+}

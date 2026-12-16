@@ -1,0 +1,15 @@
+pub record CeDrawResource:
+	start: u32
+	size: u32
+	seen: u32
+	ready: u32
+	pending: u64
+	stamp: u64
+
+pub record CeDrawEdge:
+	drawer: u32
+	target: u32
+
+pub record CeDrawTicket:
+	ticket: u64
+	target: u32

@@ -2,15 +2,24 @@
 // K-generated source files. Each LIST response produces new K requests.
 include!("src/abi.rs");
 use std::{fs, path::Path};
+fn queue(op: u32, pending: &[u8], issued: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; wire_capacity(pending.len(), issued.len()).unwrap()];
+    let n = k::dg_queue(op, pending, issued, &mut out).unwrap();
+    assert!(n <= out.len() as u64);
+    out.truncate(n as usize);
+    out
+}
 fn tree(root: &Path) -> Vec<u8> {
-    let mut pending = vec![(2, String::new())];
+    let mut pending = queue(43, &[], &[]);
     let mut files = vec![];
-    while let Some((kind, rel)) = pending.pop() {
+    while let Some((&kind, mut request)) = pending.split_first() {
+        let rel = text(&mut request);
         let path = root.join(&rel);
-        match kind {
+        let issued = match kind {
             1 => {
                 part(&mut files, rel.as_bytes());
                 part(&mut files, &fs::read(path).unwrap());
+                vec![]
             }
             2 => {
                 let mut reply = vec![0];
@@ -27,15 +36,11 @@ fn tree(root: &Path) -> Vec<u8> {
                         }
                     }
                 }
-                let next = run(25, &reply, rel.as_bytes()).expect("invalid directory reply");
-                let mut requests = next.as_slice();
-                while let Some((&tag, rest)) = requests.split_first() {
-                    requests = rest;
-                    pending.push((tag, text(&mut requests)));
-                }
+                run(25, &reply, rel.as_bytes()).expect("invalid directory reply")
             }
             _ => unreachable!(),
-        }
+        };
+        pending = queue(44, &pending, &issued);
     }
     run(21, &files, &[]).unwrap()
 }
@@ -69,11 +74,6 @@ fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
                 eprintln!("error: {}", std::str::from_utf8(&dst[..size]).unwrap());
                 std::process::exit(1);
             }
-            2 => {
-                let offset = u32::try_from(result & u64::from(u32::MAX)).unwrap();
-                eprintln!("error: tables/diagnostics.toml does not parse at byte {offset}");
-                std::process::exit(1);
-            }
             _ => panic!("diagnostic build request {op} refused"),
         }
     }
@@ -82,7 +82,9 @@ fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
 fn main() {
     println!("cargo:rerun-if-changed=tables/diagnostics.toml");
     let table = fs::read("tables/diagnostics.toml").unwrap();
+    build(&table, 42, &[]);
     let dest = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    fs::write(dest.join("applicability.txt"), run(41, &[], &[]).unwrap()).unwrap();
     let fixtures = Path::new("fixtures");
     println!("cargo:rerun-if-changed=fixtures");
     let mut inventory = vec![];
@@ -90,7 +92,7 @@ fn main() {
         let item = item.unwrap();
         part(&mut inventory, item.file_name().as_encoded_bytes());
         inventory.push(u8::from(item.path().join("record.json").is_file()));
-        inventory.push(u8::from(!tree(&item.path().join("input")).is_empty()));
+        inventory.extend(queue(45, &[], &tree(&item.path().join("input"))));
     }
     build(&table, 28, &inventory);
     let schedule = build(&table, 24, &[]);

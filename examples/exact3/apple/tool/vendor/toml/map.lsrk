@@ -1,0 +1,203 @@
+from "reader.lsrk" import base_toml_get, base_toml_balance
+from "text.lsrk" import base_validate, base_compare
+from "diagnostic.lsrk" import base_toml_write
+
+// Construct into a fresh slot. Key and string/path windows refer to text.
+// The parent sentinel distinguishes detached nodes from children of root.
+@export_abi
+pub fn base_toml_new(edit events: Slice[u32], text: Slice[u8], node, key, size, kind, low, high: u32, edit error: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if node%16!=0 or node>events.len or events.len-node<16: return 0
+	if key>text.len or size>text.len-key: return 0
+	if as_u32(base_validate(text.tail(key).take(size)))!=size: return 0
+	if kind!=1 and kind!=5 and kind!=7 and kind!=8 and kind!=9 and kind!=14: return 0
+	if kind==9 and low>1: return 0
+	if kind==14:
+		if low>text.len or high>text.len-low: return 0
+		if as_u32(base_validate(text.tail(low).take(high)))!=high:
+			return -as_i64(base_toml_write(edit dst: error, at: 0, src: b"path contains invalid UTF-8 characters"))
+	for j in 0..<16: events[node+j]=0
+	events[node]=kind
+	if node!=0: events[node+1]=4294967295
+	events[node+2]=key
+	events[node+3]=key+size
+	events[node+4]=size
+	if kind==14:
+		events[node+5]=low
+		events[node+6]=low+high
+		events[node+7]=high
+	else if kind>6:
+		events[node+8]=low
+		if kind!=9: events[node+9]=high
+	return 16
+
+// Match an optional type, normalize table and array variants and return
+// a borrowed view. Copy offsets only. The caller retains the underlying loan.
+@export_abi
+pub fn base_toml_view(events: Slice[u32], node, kind: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if node%16!=0 or node>=events.len or events.len-node<16 or dst.len<12: return false
+	var tag=events[node]
+	if tag==0 or tag>14: return false
+	if tag<=4: tag=1
+	if tag==6: tag=5
+	if kind!=0 and tag!=kind: return false
+	for j in 0..<12: dst[j]=events[node+j]
+	if node==0 and tag==1: dst[6]=0
+	dst[0]=tag
+	return true
+
+// Keyed or ordinal access. Mode 0 is get, 1 is Value indexing, 2 Table.
+@export_abi
+pub fn base_toml_at(events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8], ordinal: bool, index, mode: u32, edit error: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	var node: u32=0
+	if not ordinal: node=base_toml_get(events:, text:, parent:, key:)
+	else if parent<events.len and events.len-parent>=16 and (events[parent]==5 or events[parent]==6) and index<events[parent+8]:
+		node=events[parent+10]
+		for j in 0..<index: node=events[node+11]
+	if node!=0 or mode==0: return as_i64(node)
+	if mode==2: return -as_i64(base_toml_write(edit dst: error, at: 0, src: b"no entry found for key"))
+	return -as_i64(base_toml_write(edit dst: error, at: 0, src: b"index not found"))
+
+fn bm_fix(edit e: Slice[u32], path: Slice[u32], depth: u32) -> bool:
+	facets fuel
+	var i=depth
+	while i>0:
+		i-=1
+		let slot=path[i]
+		let node=e[slot]
+		let top=base_toml_balance(edit e:, n: node)
+		e[slot]=top
+	return true
+
+// Replace a two-child node by its in-order successor, preserving all
+// external value handles. Rebalance the extraction path before grafting.
+fn bm_delete(edit e: Slice[u32], link, old: u32) -> bool:
+	facets fuel
+	let left=e[old+13]
+	let right=e[old+14]
+	if left==0: e[link]=right
+	else if right==0: e[link]=left
+	else:
+		var path: FixedArray[u32, 48]=fixed_new()
+		var depth: u32=0
+		var slot=old+14
+		while e[e[slot]+13]!=0:
+			path[depth]=slot
+			depth+=1
+			slot=e[slot]+13
+		let next=e[slot]
+		e[slot]=e[next+14]
+		let fixed=bm_fix(edit e:, path: path.as_slice(), depth:)
+		e[next+13]=left
+		e[next+14]=e[old+14]
+		let top=base_toml_balance(edit e:, n: next)
+		e[link]=top
+	return true
+
+// Put a detached node or remove by key. The previous value is returned
+// detached. Zero means no previous value. Negative means invalid operation.
+fn bm_change(edit e: Slice[u32], t: Slice[u8], parent: u32, key: Slice[u8], put: u32) -> i64:
+	facets fuel
+	var path: FixedArray[u32, 48]=fixed_new()
+	var depth: u32=0
+	var link=parent+9
+	var prev: u32=0
+	while e[link]!=0:
+		let n=e[link]
+		let cmp=base_compare(a: key, b: t.tail(e[n+2]).take(e[n+4]))
+		if cmp==0: break
+		path[depth]=link
+		depth+=1
+		link=n+13
+		if cmp>0:
+			prev=n
+			link+=1
+	let old=e[link]
+	if old==0 and put==0: return 0
+	if old!=0 and e[old+13]!=0:
+		prev=e[old+13]
+		while e[prev+14]!=0: prev=e[prev+14]
+	var edge=parent+10
+	if prev!=0: edge=prev+11
+	if put==0:
+		let removed=bm_delete(edit e:, link:, old:)
+		e[edge]=e[old+11]
+		if e[parent+12]==old: e[parent+12]=prev
+		e[parent+8]-=1
+	else:
+		e[put+1]=parent
+		e[link]=put
+		if old==0:
+			e[put+15]=1
+			e[put+11]=e[edge]
+			e[parent+8]+=1
+		else:
+			e[put+11]=e[old+11]
+			e[put+13]=e[old+13]
+			e[put+14]=e[old+14]
+			e[put+15]=e[old+15]
+		e[edge]=put
+		if e[put+11]==0: e[parent+12]=put
+	if old!=0:
+		e[old+1]=4294967295
+		e[old+11]=0
+		e[old+13]=0
+		e[old+14]=0
+		e[old+15]=0
+	let balanced=bm_fix(edit e:, path: path.as_slice(), depth:)
+	return as_i64(old)
+
+@export_abi
+pub fn base_toml_remove(edit events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4: return -1
+	return bm_change(edit e: events, t: text, parent:, key:, put: 0)
+
+@export_abi
+pub fn base_toml_insert(edit events: Slice[u32], text: Slice[u8], parent, node: u32) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>6: return -1
+	if node==0 or node%16!=0 or node>=events.len or events.len-node<16 or events[node+1]!=4294967295: return -1
+	var p=parent
+	while p!=0 and p!=4294967295:
+		if p==node: return -1
+		p=events[p+1]
+	if events[parent]>4:
+		let tail=events[parent+12]
+		if tail==0: events[parent+10]=node
+		else: events[tail+11]=node
+		events[parent+12]=node
+		events[parent+8]+=1
+		events[node+1]=parent
+		return 0
+	let k=text.tail(events[node+2]).take(events[node+4])
+	return bm_change(edit e: events, t: text, parent:, key: k, put: node)
+
+@export_abi
+pub fn base_toml_extend(edit events: Slice[u32], text: Slice[u8], parent: u32, nodes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for j in 0..<nodes.len:
+		if base_toml_insert(edit events:, text:, parent:, node: nodes[j])<0: return false
+	return true
+
+@export_abi
+pub fn base_toml_retain(edit events: Slice[u32], text: Slice[u8], parent: u32, keep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if parent%16!=0 or parent>=events.len or events.len-parent<16 or events[parent]==0 or events[parent]>4 or keep.len!=events[parent+8]: return false
+	var node=events[parent+10]
+	for j in 0..<keep.len:
+		let next=events[node+11]
+		if keep[j]==0:
+			let k=text.tail(events[node+2]).take(events[node+4])
+			if bm_change(edit e: events, t: text, parent:, key: k, put: 0)!=as_i64(node): return false
+		node=next
+	return true

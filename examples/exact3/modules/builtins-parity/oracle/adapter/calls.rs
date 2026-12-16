@@ -35,7 +35,7 @@ fn session() -> WakeLockSession {
 }
 check!(
     open,
-    "bi_open",
+    "bi_scheme",
     dispatch_open_url("a:b", &["a".into()].into(), |_| Ok(()))
 );
 check!(
@@ -63,7 +63,23 @@ macro_rules! op {
 }
 op!(backend);
 op!(is_os_lock_active);
-op!(acquire);
+check!(acquire, "bi_acquire", session().acquire());
+check!(rehash, "bi_retry", session().acquire());
+check!(
+    completion,
+    "bi_complete",
+    dispatch_open_url("a:b", &["a".into()].into(), |_| Err("no".into()))
+);
+fn short_payload() -> Result<SharePayload, serde::de::value::Error> {
+    let seq = serde::de::value::SeqDeserializer::new(std::iter::empty::<()>());
+    serde::Deserialize::deserialize(seq)
+}
+check!(sequence, "bi_transfer", short_payload());
+check!(
+    expectation,
+    "bi_expected",
+    short_payload().unwrap_err().to_string()
+);
 op!(release, 1);
 #[test]
 fn destroy() {
@@ -91,3 +107,132 @@ check!(
     >::new("apple-idle-timer"))
     .unwrap()
 );
+
+// Observe the actual static tokens requested from a foreign serializer.
+// The crate has no dependency on serde_json.
+type Tokens = Vec<&'static str>;
+type Error = serde::de::value::Error;
+type Unsupported = serde::ser::Impossible<Tokens, Error>;
+struct Sink(Tokens);
+macro_rules! unused {
+    ($($method:ident($($t:ty),*) -> $result:ty;)+) => {
+        $(fn $method(self,$(_: $t),*)->Result<$result,Error> { unreachable!() })+
+    }
+}
+impl serde::Serializer for Sink {
+    type Ok = Tokens;
+    type Error = Error;
+    type SerializeSeq = Unsupported;
+    type SerializeTuple = Unsupported;
+    type SerializeTupleStruct = Unsupported;
+    type SerializeTupleVariant = Unsupported;
+    type SerializeMap = Unsupported;
+    type SerializeStruct = Self;
+    type SerializeStructVariant = Unsupported;
+    fn serialize_unit_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        token: &'static str,
+    ) -> Result<Tokens, Error> {
+        Ok(vec![token])
+    }
+    fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self, Error> {
+        Ok(self)
+    }
+    fn serialize_some<T: ?Sized + serde::Serialize>(self, _: &T) -> Result<Tokens, Error> {
+        unreachable!()
+    }
+    fn serialize_newtype_struct<T: ?Sized + serde::Serialize>(
+        self,
+        _: &'static str,
+        _: &T,
+    ) -> Result<Tokens, Error> {
+        unreachable!()
+    }
+    fn serialize_newtype_variant<T: ?Sized + serde::Serialize>(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: &T,
+    ) -> Result<Tokens, Error> {
+        unreachable!()
+    }
+    unused! {
+        serialize_bool(bool)->Tokens;
+        serialize_u8(u8)->Tokens;
+        serialize_u16(u16)->Tokens;
+        serialize_u32(u32)->Tokens;
+        serialize_u64(u64)->Tokens;
+        serialize_i8(i8)->Tokens;
+        serialize_i16(i16)->Tokens;
+        serialize_i32(i32)->Tokens;
+        serialize_i64(i64)->Tokens;
+        serialize_f32(f32)->Tokens;
+        serialize_f64(f64)->Tokens;
+        serialize_char(char)->Tokens;
+        serialize_str(&str)->Tokens;
+        serialize_bytes(&[u8])->Tokens;
+        serialize_none()->Tokens;
+        serialize_unit()->Tokens;
+        serialize_unit_struct(&'static str)->Tokens;
+        serialize_seq(Option<usize>)->Unsupported;
+        serialize_tuple(usize)->Unsupported;
+        serialize_tuple_struct(&'static str,usize)->Unsupported;
+        serialize_tuple_variant(&'static str,u32,&'static str,usize)->Unsupported;
+        serialize_map(Option<usize>)->Unsupported;
+        serialize_struct_variant(&'static str,u32,&'static str,usize)->Unsupported;
+    }
+}
+impl serde::ser::SerializeStruct for Sink {
+    type Ok = Tokens;
+    type Error = Error;
+    fn serialize_field<T: ?Sized + serde::Serialize>(
+        &mut self,
+        key: &'static str,
+        _: &T,
+    ) -> Result<(), Error> {
+        self.0.push(key);
+        Ok(())
+    }
+    fn end(self) -> Result<Tokens, Error> {
+        Ok(self.0)
+    }
+}
+check!(
+    backend_output,
+    "bi_variant",
+    serde::Serialize::serialize(&WakeLockBackend::AppleIdleTimer, Sink(vec![])).unwrap()
+);
+check!(
+    payload_output,
+    "bi_transfer",
+    serde::Serialize::serialize(
+        &SharePayload {
+            title: None,
+            text: None,
+            url: None,
+            png_bytes: None
+        },
+        Sink(vec![])
+    )
+    .unwrap()
+);
+
+check!(
+    grant,
+    "bi_grant",
+    dispatch_open_url("a:b", &["a".into()].into(), |_| Ok(()))
+);
+check!(
+    text_window,
+    "bi_text_window",
+    validate_share_payload(&SharePayload {
+        title: None,
+        text: Some("nonempty".into()),
+        url: None,
+        png_bytes: None
+    })
+);
+check!(active_pages, "bi_active", session().is_os_lock_active());
