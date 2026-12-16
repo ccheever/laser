@@ -177,3 +177,4 @@ shutdown	if retain: return 5	if retain: return 0
 retries	return tried+1	return tried+0
 inbox	if s.closed: q[4]=1	if s.closed: q[4]=0
 inbox	s.reading=cell[2]	s.reading=cell[0]
+descriptor	return n-1	return n-0

@@ -128,7 +128,7 @@ def check_overlay(work,run):
     counts, calls, controls, covered = {}, {}, {}, {}
     required=set(Path('oracle/required-calls.txt').read_text().split())
     if sys.platform.startswith('linux'):
-        required.update({'ash_diagnostic','ash_message','ash_sink'})
+        required.update({'ash_diagnostic','ash_message','ash_sink','ash_pipe_access','ash_proc_fd'})
     completed=[]
     test_groups={}
     for name in names:

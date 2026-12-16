@@ -253,3 +253,16 @@ pub fn test_ash_inbox() -> bool:
 	if ash_reading(edit s:, posted: true, initial: false, accepted: false, tag: 8, payload: 0)!=1 or s.has_reading: return false
 	s.thermal_revision=0xffffffffffffffff
 	return ash_reading(edit s:, posted: true, initial: false, accepted: true, tag: 8, payload: 1)==2 and not s.has_reading
+
+pub fn test_ash_descriptor() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,25]=fixed_new()
+	if ash_proc_fd(fd: 0, edit dest: dest.as_mut_slice().take_mut(15))!=0: return false
+	if ash_proc_fd(fd: 0, edit dest: dest.as_mut_slice().take_mut(16))!=15 or dest[14]!=48: return false
+	if ash_proc_fd(fd: 2147483647, edit dest: dest.as_mut_slice())!=24: return false
+	let path=b"/proc/self/fd/2147483647"
+	for i in 0..<24:
+		if path[i]!=dest[i]: return false
+	if ash_pipe_access(access: 0, write: 1, both: 2): return false
+	if not ash_pipe_access(access: 1, write: 1, both: 2): return false
+	return ash_pipe_access(access: 2, write: 1, both: 2)

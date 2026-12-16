@@ -92,6 +92,11 @@ def patch(src, adapter, replace):
                     }
                 }
 ''')
+    s=s.replace('.open(format!("/proc/self/fd/{}", pipe.as_raw_fd()))', '''.open({
+            let mut path=[0u8;25];
+            let n=ash::ash_proc_fd(pipe.as_raw_fd() as u32,&mut path).unwrap();
+            std::str::from_utf8(&path[..n as usize]).unwrap().to_owned()
+        })''')
     path.write_text(s)
     path=src/'android/thermal.rs'
     s=replace(path.read_text(),'                    if status.is_err() {','                    report(status);','''                    let mut live=None;
