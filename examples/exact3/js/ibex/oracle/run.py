@@ -135,7 +135,9 @@ def strings(body):
         log = run(*cargo, "--all-features", "--lib", "harvest", "--", "--test-threads=1", cwd=overlay)
         harvested=totals(log)[0]
         assert harvested and (work/'local.stock').stat().st_size
-        if not subset: generated()
+        if not subset:
+            phase["stock_profiles"]=counter_profiles("stock")
+            generated()
         # Replay only vectors reproduced by the stock Rust run.
         for name in extra + ["wire"]:
             compare_vector(work/(name+"_cases.lsrk"), Path("oracle",name+"_cases.txt"))
@@ -203,6 +205,25 @@ def totals(log):
     return [sum(map(int,col)) for col in zip(*counts)]
 
 
+def counter_profiles(kind):
+    observed=[]
+    for checked,debug in [("true","false"),("false","true")]:
+        trace=work/f"overflow-{checked}.{kind}"
+        trace.unlink(missing_ok=True)
+        os.environ.update(IBX_COUNTER_TRACE=str(trace),IBX_CHECKED=checked)
+        package="profile.test.package.exact-js-ibex."
+        log=run(*cargo,"--config",package+"overflow-checks="+checked,
+                "--config",package+"debug-assertions="+debug,
+                "--all-features","--lib","counter_profiles_only","--","--nocapture",cwd=overlay)
+        (work/f"overflow-{checked}.{kind}.log").write_text(log)
+        assert totals(log)[0] and "counter_profiles_only" in log and trace.stat().st_size
+        if kind=="adapted":
+            assert trace.read_bytes()==trace.with_suffix(".stock").read_bytes()
+        observed.append(dict(overflow_checks=checked,debug_assertions=debug,passed=totals(log)[0],
+                             trace_sha256=sha(trace.read_bytes())))
+    return observed
+
+
 def integration():
     prepare.adapt(abi)
     trace=observe.start(abi)
@@ -247,6 +268,8 @@ def integration():
     phase["supplemental"]=dict(modules=supplemental+["local_trace"],passed=totals(log)[0],
         local_trace_sha256=sha((work/'local.stock').read_bytes()))
     phase["all_calls"]=observe.check(trace)
+    phase["adapted_profiles"]=counter_profiles("adapted")
+    assert phase["adapted_profiles"]==report["rung2"]["stock_profiles"]
     phase["negative_controls"]=observe.reject_missing(phase["all_calls"])
     phase["coverage"]=audit.coverage(rust_tree(),overlay,observe.required_calls())
     phase["manifest_sha256"]=sha(Path("oracle/calls.tsv").read_bytes())

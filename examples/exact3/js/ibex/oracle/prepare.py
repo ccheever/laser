@@ -455,9 +455,14 @@ pub(crate) fn ibx_has_location(name: &str) -> bool {
 
 def local_trace(adapted=False):
     test = Path("oracle/local_trace.rs").read_text()
+    profile = Path("oracle/overflow.rs").read_text()
+    if adapted:
+        profile=profile.replace("host.next","host.ids[0]").replace(
+            "host.pending.keys().copied()", "host.rows.iter().filter(|r|r.live!=0).map(|r|r.id)")
     if adapted:
         test = test.replace("host.next =", "host.ids[0] =")
     with (src/'carrier/local.rs').open("a") as f:
+        print('\n#[cfg(test)] mod counter_probe {',profile,'}',file=f)
         print('\n#[cfg(test)] mod harvest_trace {',test,'}',file=f)
 
 

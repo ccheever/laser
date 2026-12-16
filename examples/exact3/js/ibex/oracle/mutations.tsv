@@ -167,3 +167,4 @@ payloads	: param shape:	: param shapo:
 payloads	: return shape:	: return shapX:
 local	if not wrap: return 4294967294	if wrap: return 4294967294
 local	else: ids[0]=key	else: ids[0]=0
+carrier	counter[0]=0	counter[0]=1
