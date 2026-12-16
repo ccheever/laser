@@ -1,0 +1,129 @@
+from "blockbind_ops.lsrk" import GcPagesCell, GcPagesBlock, GcPagesRead, gc_pages_root, gc_pages_room, gc_pages_digit, gc_pages_blocks_new, gc_paged_map_clone, gc_pages_blocks_drop, gc_pages_block_width, gc_pages_block_write, gc_pages_block_at, gc_pages_swap_plan
+
+// A typed pool uses one width and a disjoint row extent per physical
+// page. Only the live prefix of each leaf holds entries. Parent pages
+// never read their reserved extents. A clone shares the actual Pages
+// root and its bindings until a path is copied.
+pub record GcBoundRow:
+	key: GcPagesCell
+	value: GcPagesCell
+
+pub record GcBoundTable:
+	root: u64
+	width: u32
+	key: u32
+	value: u32
+
+pub fn gc_bound_empty(tag: u32) -> GcBoundRow:
+	let cell=GcPagesCell(tag:, word: 0, integer: 0, number: 0.0)
+	return GcBoundRow(key: cell, value: cell)
+
+// Extend between calls, preserving every initialized row. An incomplete
+// extension can be retried without changing a published root.
+pub fn gc_bound_reserve(edit rows: Arena[GcBoundRow], p: Slice[u64], width: u32) -> bool:
+	facets no_gc, fuel
+	if p.len<4 or (width!=64 and width!=512): return false
+	let n=(p.len-4)/72
+	if n>4294967295/width: return false
+	let empty=gc_bound_empty(0)
+	for i in rows.len..<(n*width):
+		if not rows.push(empty): return false
+	return true
+
+pub fn gc_bound_new(edit p: Slice[u64], size: u64, key, value: u32) -> GcBoundTable:
+	var t=GcBoundTable(root: 0, width: gc_pages_block_width(size), key:, value:)
+	if key==0 or key>4 or value==0 or value>4: return t
+	t.root=gc_pages_blocks_new(edit p:, size:)
+	return t
+
+pub fn gc_bound_clone(edit p: Slice[u64], t: GcBoundTable) -> GcBoundTable:
+	var copy=t
+	copy.root=gc_paged_map_clone(edit p:, h: t.root)
+	return copy
+
+pub fn gc_bound_drop(edit p: Slice[u64], edit t: GcBoundTable) -> bool:
+	if gc_pages_blocks_drop(edit p:, h: t.root)>4294967295: return false
+	t.root=0
+	return true
+
+fn gc_bound_fits(p: Slice[u64], t: GcBoundTable, capacity: u32) -> bool:
+	let a=gc_pages_root(p:, h: t.root)
+	if a==0 or p[a+6]!=as_u64(t.width): return false
+	if t.width!=64 and t.width!=512: return false
+	return (p.len-4)/72<=capacity/t.width
+
+// Translate a live logical block using the same five-bit path as
+// gc_pages_block_write. Never retain this address across a pool edit.
+fn gc_bound_leaf(p: Slice[u64], t: GcBoundTable, block: u32) -> u32:
+	facets fuel
+	var node=as_u32(p[as_u32(t.root)+3])
+	for i in 0..<7:
+		let height=as_u32(p[node+1])
+		if height==0: return (node-4)/72*t.width
+		let at=gc_pages_digit(slot: block, height: height-1)
+		node=as_u32(p[node+7+2*at])
+	return 4294967295
+
+pub fn gc_bound_read(p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], slot: u32) -> GcBoundRow:
+	if not gc_bound_fits(p:, t:, capacity: rows.len): return gc_bound_empty(5)
+	let r=gc_pages_block_at(p:, h: t.root, slot:)
+	if r.action==0: return gc_bound_empty(5)
+	let first=gc_bound_leaf(p:, t:, block: r.block)
+	return rows.at(first+r.row)
+
+// A detached leaf's old binding belongs to an earlier version. Copy
+// only its initialized rows. A trimmed leaf has no surviving prefix.
+fn gc_bound_write(edit p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], slot, op: u32, entry: GcBoundRow) -> bool:
+	facets fuel
+	let block=slot/t.width
+	let row=slot%t.width
+	var old: u32=0
+	if op!=1 or row!=0: old=gc_bound_leaf(p:, t:, block:)
+	let reply=gc_pages_block_write(edit p:, h: t.root, slot:, op:)
+	if reply.action==0 or reply.action==4: return false
+	if reply.trim!=0: return true
+	let first=gc_bound_leaf(p:, t:, block:)
+	if reply.action==3:
+		var n=row
+		if op==0: n+=reply.count
+		for i in 0..<n: rows[first+i]=rows.at(old+i)
+	if op!=2: rows[first+row]=entry
+	return true
+
+// Append at len. On replacement preserve the originally stored key
+// even when Ord treats two different key representations as equal.
+// Return vacant on insertion, the old row on replacement, 5 on refusal.
+pub fn gc_bound_put(edit p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], slot: u32, item: GcBoundRow) -> GcBoundRow:
+	let bad=gc_bound_empty(5)
+	if not gc_bound_fits(p:, t:, capacity: rows.len): return bad
+	if item.key.tag!=t.key or item.value.tag!=t.value: return bad
+	let n=as_u32(p[as_u32(t.root)+2])
+	if slot>n: return bad
+	var entry=item
+	var old=gc_bound_empty(0)
+	var op: u32=1
+	if slot<n:
+		op=0
+		old=gc_bound_read(p:, t:, edit rows:, slot:)
+		entry.key=old.key
+	if not gc_bound_write(edit p:, t:, edit rows:, slot:, op:, entry:): return bad
+	return old
+
+// Reserve both paths before removing anything. On a non-tail removal
+// the caller redirects the moved key to slot in its separate directory.
+pub fn gc_bound_take(edit p: Slice[u64], t: GcBoundTable, edit rows: Arena[GcBoundRow], slot: u32, edit moved: GcBoundRow) -> GcBoundRow:
+	let bad=gc_bound_empty(5)
+	if not gc_bound_fits(p:, t:, capacity: rows.len): return bad
+	let plan=gc_pages_swap_plan(p:, h: t.root, slot:)
+	if plan.kind==0: return bad
+	let node=as_u32(p[as_u32(t.root)+3])
+	let reserve=2*as_u32(p[node+1])+3
+	if slot!=plan.slot and gc_pages_room(p)<2*reserve: return bad
+	let old=gc_bound_read(p:, t:, edit rows:, slot:)
+	let tail=gc_bound_read(p:, t:, edit rows:, slot: plan.slot)
+	if not gc_bound_write(edit p:, t:, edit rows:, slot: plan.slot, op: 2, entry: tail): return bad
+	moved=gc_bound_empty(0)
+	if slot!=plan.slot:
+		if not gc_bound_write(edit p:, t:, edit rows:, slot:, op: 0, entry: tail): return bad
+		moved=tail
+	return old

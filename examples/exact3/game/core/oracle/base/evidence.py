@@ -207,6 +207,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('blockbind', 3, 'words', 120, 'blockbind observations')
+    assert digest(g/'oracle/base/blockbind-input.txt') == digest('blockbind-input.txt')
+    from blockbind_provider import source as blockbind_source
+    assert Path('shared/blockbind_ops.lsrk').read_text() == blockbind_source(g)
     verify_trace('pubshape', 2, 'words', 65, 'pubshape observations')
     assert digest(g/'oracle/base/pubshape-input.txt') == digest('pubshape-input.txt')
     from pubshape_provider import source as pubshape_source

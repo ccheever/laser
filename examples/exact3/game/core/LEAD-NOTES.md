@@ -3903,3 +3903,15 @@ Use the retained declaration when an immutable value is read.
 Identical bytes do not establish shape equality. On absence skip
 both construction of the requested shape and decoding. Keep the
 existing Looks decoder and formatter boundaries for game types.
+
+## Binding the typed Pages leaves
+
+### Pages and World
+
+Use shared/blockbind.lsrk with the existing Pages root and cell
+operations. See EXPORTS.md for one arena per typed pool. The shared
+operations own backing rows, retain and detach through physical
+page identity, and return the moved pair for update_slot. A
+sender of custom Copy values still supplies the retained value
+behind its handle. Set roots remain separate. Use the private
+directory transaction and poison rules around the row calls.

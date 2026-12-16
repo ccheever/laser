@@ -1483,3 +1483,29 @@ absent. Result 0 is absence, 1 selects the requested decoder,
 2 reports a shape mismatch and 9 rejects an invalid binding.
 For gc_pubshape_export supply scratch space for the canonical wire
 shape. Retain the full named declaration for equality and diagnostics.
+
+## Typed page bindings
+
+Import shared/blockbind.lsrk with blockbind_ops from
+oracle/base/blockbind_provider.py. Keep one zeroed Pages pool and
+Arena[GcBoundRow] together. Use a single block width and concrete
+pair of key and value types throughout a pool. Use gc_bound_new
+with the concrete entry size, then gc_bound_reserve with the returned
+width before writing. A root of zero is a refusal. Grow both loans
+between turns, preserving their prefixes. Only gc_bound_clone
+creates a second owner. Call gc_bound_drop on each owner once.
+
+Reserve one extent per physical page, including spare pages and
+branches. Widths are 64 and 512 as in Pages. Each row has two
+GcPagesCell fields. Tags 1 through 3 own u32, i32 and f32 values.
+For tag 4 retain the immutable game value behind its word handle
+until the last referencing root is released. The arena uses physical
+leaf indices privately. Never retain one across a write or release.
+
+Use gc_bound_read with the physical slot from the key directory.
+gc_bound_put appends at len and otherwise replaces only the value,
+returning a vacant pair for insertion and the old pair for replacement.
+gc_bound_take removes a slot and returns the old pair. Redirect the
+moved key to this slot unless moved is vacant. A tag 5 refusal
+requires checking the loans, root, number of free pages, slot and
+declaration. Keep the directory exclusive throughout the edit.

@@ -3667,3 +3667,27 @@ Wasm. Lean approved 866 of 1,875 sites per target. The two
 bypasses failed. The sweep rejected 39 of 40 faults. A six-word
 header without descriptors cannot accept a binding under either
 comparison. The survivor ledger details both outcomes.
+
+## Typed blocks behind the Pages root
+
+The driver uses PagedMap<i32, u32> from the resource test. Rust
+operates on two retained maps and independently tracks physical
+slot order for the comparisons. Across 24 turns it inserts 1,028
+keys, replaces values, clones, removes within and across leaf
+boundaries and recycles dropped roots. Each turn reports the old
+value and each map's live count and fold of stored pairs. The
+K driver uses the actual Pages path copy and release operations.
+
+The backing arena reserves space for every physical page, including
+branches, to make its leaf addresses independent of reallocation
+and avoid a second shared reference count. This trades spare space
+for constant-time binding and constant-time root clone. Only live
+prefixes are copied. The 64-row control checks the bit patterns
+of float fields and detached slots holding opaque handles.
+
+All 120 Rust observations and three K controls matched on native
+and Wasm. Lean approved 164 of 414 sites per target. The two
+bypasses failed. The final sweep rejected 38 of 40 faults. One
+comparison cannot distinguish any representable pool. The other
+edit adds self-copies with no observable effect on bindings or
+published counters. It can affect timing.
