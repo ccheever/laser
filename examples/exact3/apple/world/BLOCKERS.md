@@ -341,3 +341,18 @@ mutable slice. Rust rejected that for AwAnchorRow with E0308. The
 generator now uses the element's Default value. The generated test
 build also caught an ungated test helper referring to a test-only K
 module (E0433). Both the helper and module now use cfg(test).
+
+### Update 7 integration
+
+Before edits stock passed 74/74 and integrated passed 73/74. In the
+final default run each passed 73/74. The only failing test on both was
+m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend at
+tests/d33_and_m3_m4.rs:259.
+
+```
+M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
+```
+
+Isolated M4 passed 0/3 stock and 2/3 integrated. Each of the three
+anchor configurations passed 20/20. The matching failure does not
+identify the cause. No deadlines, filters or test assertions changed.
