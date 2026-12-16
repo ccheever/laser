@@ -14,7 +14,9 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='dxc':
+        if kind=='diagnostic':
+            expr=f'gb_validator_test(op: {a[0]}, detail: {raw(a[1])}, expected: {raw(a[2])})'
+        elif kind=='dxc':
             expr=f'gb_dxc_open(ok: {a[0]}, version: {raw(a[1])})=={a[2]} and gb_dxc_space(group: {a[3]})=={a[4]}'
         elif kind=='target':
             expr=f'gb_target(mode: {a[0]}, count: {a[1]}, stages: {raw(a[2])})=={a[3]}'
@@ -35,7 +37,10 @@ def isolated(name):
     shutil.copyfile('owned/fields.lsrk',directory/'fields.lsrk')
     with (directory/'unit.lsrk').open('w') as out:
         print(Path('owned',name+'.lsrk').read_text(),file=out)
-        for file,names in [('vendor/base/006/text','base_compare|base_find'),('reflect','gb_vertex_kind'),('oracle/replay','gb_unpack|gb_same')]:
+        if name=='diagnostic':
+            print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_put')[0],file=out)
+            print(Path('output.lsrk').read_text().split('@export_abi')[0],file=out)
+        for file,names in [('vendor/base/006/text','base_compare|base_find|base_scalar'),('reflect','gb_vertex_kind'),('oracle/replay','gb_unpack|gb_same')]:
             for part in re.split(r'(?=^(?:pub )?fn )',Path(file+'.lsrk').read_text(),flags=re.M):
                 if re.match(r'(?:pub )?fn ('+names+r')\(',part):
                     print(part.split('@export_abi')[0],file=out)

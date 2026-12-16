@@ -14,6 +14,7 @@ def rows(path):
 def fingerprint(path, compiler):
     files = [path, *sorted(p for p in Path('vendor').rglob('*') if p.is_file())]
     if path.parent == Path('owned'):
+        if path.stem=='diagnostic': files.append(Path('output.lsrk'))
         files.extend([Path('owned/fields.lsrk'), Path('oracle/owned')/path.name,
                       Path('oracle/owned')/(path.stem+'.vectors'), Path('reflect.lsrk'),
                       Path('oracle/replay.lsrk')])
@@ -38,7 +39,8 @@ def counts(directory):
         if path.stem == "coordinate_one" and not report.exists():
             report = directory / "coordinate.tsv"
         data = rows(report)
-        assert len(data) == 40, report
+        # Fewer than 40 candidate changes in the validator formatter.
+        assert len(data) == (36 if path.stem=="diagnostic" else 40), report
         lines = path.read_text().splitlines()
         refused = 0
         for row in data:

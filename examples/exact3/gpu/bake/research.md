@@ -294,3 +294,22 @@ branches. It compares stable digest order and first-occurrence handling
 with Rust sorting and BTreeSet. There are 72 more vectors, one private
 test, 448 total tests across four execution modes and 640 of 1,001
 production sites approved. All 40 new mutations were refused.
+
+## Vulkan transport
+
+The K stage gate now controls compute-only handling and the layout check.
+K orders and deduplicates vertex digests for publication. K formats the
+validator errors, including malformed UTF-8. The first validator write
+previously built one buffer of four times the number of words. The host
+now lends at most 16,384 words per conversion, closes stdin on the first
+write failure and still waits for the child. All 36 possible mutations of
+the diagnostic file were refused. The 491 tests include 42 additional
+Rust-generated vectors and one private misuse test. Lean approved 651 of
+1,012 production sites.
+
+A separate transport observer runs both versions with the same process
+double. It checks bytes from 40,000 words, captures an unsuccessful
+child, bakes vertex and compute modules with duplicate layouts and
+compares both encoded manifests and the empty-module error. This does
+not establish acceptance by the pinned validator. The ordinary ignored
+tests still require SPIRV-Tools 2025.1.

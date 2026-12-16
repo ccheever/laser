@@ -149,23 +149,37 @@
     },
     "sha256": "022fae2354fb6889fa96498e4dd8ea80fc4efda28f8e12e1fa37a85fcc4449dd"
   },
+  "vulkan.bake_vulkan": {
+    "calls": {
+      "gb_key_order": 1,
+      "gb_layout": 1,
+      "gb_target": 1
+    },
+    "sha256": "93ce76e290f7a62ea1af13285b0823a90d952a3a03bb4729e4bafcf7236f7756"
+  },
   "vulkan.open": {
     "calls": {
       "gb_spirv_open": 1
     },
-    "sha256": "ab875fecb4d278deef81f205dc7d7e1e249ac7285aa73dd8efd689f90f52b2b2"
+    "sha256": "9ac2a86e381707fd22387453c04421573b14439e0911f53d2cce152964381548"
   },
   "vulkan.validate": {
     "calls": {
       "gb_spirv_bytes": 1,
       "gb_spirv_validate": 1
     },
-    "sha256": "76b5fbcd755af2ab45adbbfa64461da9791841628e46b1dcaa2a4b1d770253ad"
+    "sha256": "1fccc9c5f173db8d26e47405bdeb5a75f883c38a253cb26874c3b4c62fb87db8"
   },
   "vulkan.validator_args": {
     "calls": {
       "gb_spirv_args": 1
     },
     "sha256": "69aaee7f27bca8ded8332ccd430928e99152d5db3c4ef2b73a88d9ff9f61cb3e"
+  },
+  "vulkan.validator_error": {
+    "calls": {
+      "gb_validator_error": 1
+    },
+    "sha256": "7e2ec217b708687cb2118b374761c229a38a7fb6f53271c8235f584f5f04a7ec"
   }
 }

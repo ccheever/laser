@@ -13,5 +13,5 @@ gpu/bake/src/reflect.rs,504,src,partial,2,reflect.lsrk sampling.lsrk entries.lsr
 gpu/bake/src/rewrite.rs,204,src,partial,2,rewrite.lsrk variants.lsrk,Range union and atomic writer and variant plan. Rust owns frame traversal and final stage checks
 gpu/bake/src/rewrite_tests.rs,37,test,replayed,1,rewrite.lsrk,Live write failure and retry in overlay
 gpu/bake/src/tests.rs,255,test,replayed,1,reflect.lsrk compiler.lsrk,All five live. Translation and Vulkan branch still depend on Rust and host
-gpu/bake/src/vulkan.rs,391,src,partial,2,vulkan.lsrk coordinate_one.lsrk,Validator protocol and coordinate repair. Naga output and artifact assembly remain Rust
+gpu/bake/src/vulkan.rs,391,src,partial,2,vulkan.lsrk coordinate_one.lsrk owned/diagnostic.lsrk owned/dxc.lsrk variants.lsrk,K owns admission and layout order and validator diagnostics and pipe protocol. Naga emission and manifest sealing remain Rust
 gpu/bake/tests/bake.rs,620,test,replayed,1,reflect.lsrk rewrite.lsrk compiler.lsrk,All 13 on macOS. Mixed pipeline

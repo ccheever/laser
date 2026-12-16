@@ -171,3 +171,14 @@ def layout_set(file,artifact):
         reflection: shader.reflection,
         vertex_layouts: order[..n as usize].iter().map(|&i|hashes[i as usize]).collect(),''')
 layout_set('dxil.rs','BakedDxilShader')
+layout_set('vulkan.rs','BakedVulkanShader')
+patch('vulkan.rs','    if shader.reflection.entries.len()', '    let restrict =', '''    let stages=shader.reflection.entries.iter().map(|e|e.stage as u8).collect::<Vec<_>>();
+    match crate::ffi::gb_target(2,shader.module.entry_points.len() as u32,&stages).unwrap() {
+        0=>vertex_types(&shader.module, layouts)?,
+        2=>(),
+        _=>return Err(validator_error(3,&[])),
+    }''')
+patch('vulkan.rs','            .map_err(|err| {', '        Ok(Self(path.into()))','''            .map_err(|err| validator_error(1,err.to_string().as_bytes()))?;
+        if !crate::ffi::gb_spirv_open(result.status.success(),&result.stdout).unwrap() {
+            return Err(validator_error(2,&[]));
+        }''')

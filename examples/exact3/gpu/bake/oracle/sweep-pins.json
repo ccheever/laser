@@ -27,6 +27,10 @@
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "a8691bd67ce78310d671a95132e210e2394ba7b046d94e60551d0ee0eb85a346"
   },
+  "owned/diagnostic.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "168924ca1a5ad9d056ab20abc91959d804839fd0b19b8564076b694f47395f59"
+  },
   "owned/dxc.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "070c85c4477b7c0d1b8d994da1d02a134df5df5f179b57836c827a2fef62d75f"

@@ -71,6 +71,8 @@ def replace(file,name,live,stock):
     elif name=='ordered':
         # This helper replaced all three sorts. Restore their original callers.
         return stock
+    elif name=='validator_error':
+        other=(s/'validator_original.rs').read_text().replace('fn original(', 'fn validator_error(')
     elif name=='validator_args':
         other='fn validator_args(probe:bool)->String{if probe{"--version"}else{"--target-env\\0vulkan1.1\\0-"}.into()}'
     elif name=='filtered_texture_globals':
@@ -112,12 +114,17 @@ if sys.argv[1:]==['--hlsl']:
     shutil.copytree(src,reference)
     enable_dxil(reference)
     for root, prefix in [(reference,'stock-'),(work,'')]:
+        os.environ['GB_TRANSPORT']=prefix+'transport.bin'
+        with (root/'lib.rs').open('a') as f:
+            print(Path('oracle/vulkan_observer.rs').read_text(),file=f)
         build(root)
+        subprocess.run([s/'hlsl-tests','--exact','observe_vulkan_transport','--test-threads=1'],check=True)
         log=s/(prefix+'portable-dxil.log')
         run=subprocess.run([s/'hlsl-tests','dxil::tests','--test-threads=1'],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         log.write_text(run.stdout)
         print(run.stdout)
         assert run.returncode==0 or (run.returncode==101 and 'test result: FAILED' in run.stdout)
+    assert (s/'transport.bin').read_bytes()==(s/'stock-transport.bin').read_bytes()
     sys.exit()
 actual=collect()
 if sys.argv[1:]==['--record']:

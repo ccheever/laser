@@ -57,3 +57,14 @@ fn target(mode:u32, shader:&Input)->u32{
     0
 }
 ''')
+    import re
+    probe=stmt('!result.status.success()', ' {').replace('result.status.success()', 'ok').replace('result.stdout','data')
+    def message(start):
+        return re.search('"'+re.escape(start)+'[^"]*"',text)[0]
+    formats=[message(p) for p in ['cannot run spirv-val: {err}', 'SPIR-V validator version mismatch;', 'Vulkan bake requires vertex', 'cannot run spirv-val: {e}', 'spirv-val: {e}', 'spirv-val rejected the shader:', 'cannot send SPIR-V to spirv-val:']]
+    code='fn probe(ok:bool,data:&[u8])->bool{!('+probe+')}\n'
+    code+='fn original(op:u32,data:&[u8])->String{let e=String::from_utf8_lossy(data);let err=&e; match op {'
+    for tag,fmt in zip([1,2,3,5,6,7,8],formats):
+        code+=f'{tag}=>format!({fmt}'+(',e' if tag==7 else '')+'),'
+    code+='_=>unreachable!()}}'
+    (directory/'validator_original.rs').write_text(code)

@@ -53,6 +53,7 @@ out["rung2"] = dict(
 out["archived_sweeps"] = dict(reproduce="bash oracle/sweeps.sh", files=counts(Path("oracle")))
 assert min(out["rung2"][key] for key in ("coordinate_generated","hlsl_generated"))>=1000000
 out["integration"] = results()
+out["integration"]["vulkan_transport_double_bytes"]=(s/"transport.bin").stat().st_size
 out["integration"]["adapter_controls"] = json.loads((s/"owner-controls.json").read_text())
 bypass = (s / "bypass.log").read_text()
 out["integration"]["bypass_refused"] = int(re.search(r"(\d+) failed;", bypass).group(1))

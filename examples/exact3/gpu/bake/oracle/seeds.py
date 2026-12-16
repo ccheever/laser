@@ -32,6 +32,7 @@ seeds=[
     ('one=b', 'one=a'),
     ('ranges[p]=used-(next-start)', 'ranges[p]=used'),
     ('if job[2]!=0: next=6', 'if job[2]!=0: next=5'),
+    ('b"spirv-val rejected the shader: "','b"spirv-val rejected shader: "'),
     ('if group>=254: return 256','if group>254: return 256'),
     ('if stage==4:\n\t\tif dims[0]', 'if stage==3:\n\t\tif dims[0]'),
 ]
