@@ -22,3 +22,29 @@ succeeds. The scope pass supplies a merged input. Neither is required to
 construct a file for this pass. The oracle and adapter are test scaffolding.
 Run ./check.sh with the port environment and RUST_TREE pointing at Exact3.
 Use ./check.sh build without Rust and ./check.sh bench for paired samples.
+
+## Calling convention
+
+Start with the live prefixes of a checked CsTree and an in-range File
+row. Use UTF-8 recorded by the builder and distinct occurrences for
+mutable subtrees, as in the owned Rust input. The pass reads child IDs
+in postorder. It trusts the input schema, text and spans. It checks the
+root ID and kind. Callers with raw bytes must go through the checked
+builder first.
+
+Supply a u64 scratch slice and separate writable slices for rows,
+payloads, ranges, kinds, edges, bytes and eight u32 length words.
+The length layout and status codes are in [NOTES.md](NOTES.md).
+Capacity failure leaves the lengths untouched. Discard temporary
+contents of every other output on failure and retry from the original
+source generation. K computes the list growth, all offsets and the
+publication point. The caller owns backing storage, retries and release.
+The test adapter grows all loans together by doubling.
+
+The adapter converts NameSpans.vnext and retains unrelated caller
+location tables. It passes private expression occurrence IDs with
+spans. The external differential projects those IDs away on both
+sides because the public Rust constructor cannot restore them.
+The tree codec and walk schema reader provide test-only wire types.
+The production build uses the lead's shared schema and tree builder.
+See [research.md](research.md) for what the checks cover.

@@ -99,10 +99,15 @@ fn cs_norm_emit(edit a: Slice[u64], root: u32, edit t: CsTree, edit rows: Slice[
       t.doc=d
       t.ranges=id+1
     else:
-      let payload=a.tail(cs_norm_data(a:, x:))
-      id=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: k, tag: cs_norm_tag(a:, x:), payload: payload.take(n))
+      id=cs_norm_emit_row(a:, x:, n:, edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:)
       if id==CS_NONE: return CS_NONE
     if cs_norm_len(a:, x: stack)==0: return id
     let parent=cs_norm_get(a:, x: stack, i: cs_norm_len(a:, x: stack)-2)
     cs_norm_set(edit a:, x: parent, i: cs_norm_last(a:, x: stack)-1, v: id)
   return CS_NONE
+
+// End the read loan before editing the next traversal frame. Retaining
+// this view across iterations forces Pilot to copy the whole workspace.
+fn cs_norm_emit_row(a: Slice[u64], x, n: u32, edit t: CsTree, edit rows: Slice[u32], edit cells: Slice[u64], ranges, edges: Slice[u32], kinds: Slice[u8]) -> u32:
+  let payload=a.tail(cs_norm_data(a:, x:))
+  return cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: cs_norm_kind(a:, x:), tag: cs_norm_tag(a:, x:), payload: payload.take(n))
