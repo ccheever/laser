@@ -1,6 +1,6 @@
 // States and derives share a Binding. A declared state type wraps the
 // expression at the declaration site, keeping the initializer's extent.
-fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool) -> u32:
+fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool, edit persist: u32) -> u32:
   let head=p.pos
   let keyword=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -15,6 +15,17 @@ fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
   if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
   var expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
   if expr==CS_NONE: return CS_NONE
+  if cs_p_at_ident(p:, tokens:, text:, word: b"persist"):
+    let t=cs_token_at(tokens:, idx: ident.value)
+    let w=text.tail(keyword.text.start).take(keyword.text.end-keyword.text.start)
+    let raw=text.tail(t.text.start).take(t.text.end-t.text.start)
+    let keep=cs_p_persist_word(edit p:, tokens:, text:, w:, name: raw, edit dst: msg)
+    if keep.status!=0:
+      if keep.value==CS_NONE: return cs_ex_full(edit x:)
+      return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-persist-derive|", n: keep.value)
+    let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: keep.value))
+    persist=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 40, tag: 0, n: 2, a: name, b: site, c: 0, d: 0, e: 0, g: 0)
+    if persist==CS_NONE: return CS_NONE
   let line=cs_p_item_end(edit p:, tokens:, text:)
   if line.status!=0: return CS_NONE
   if ty!=CS_NONE:

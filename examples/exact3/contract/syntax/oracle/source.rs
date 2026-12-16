@@ -330,9 +330,35 @@ fn main() {
                     let mut hash = 0u32;
                     let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
                     for component in &f.components {
+                        for keep in &component.persist {
+                            add(40);
+                            for byte in keep.name.bytes() {
+                                add(byte as u32);
+                            }
+                            add(keep.span.line);
+                            add(keep.span.col);
+                        }
                         for node in &component.view {
                             use contract_syntax::{MatchPattern, Node};
-                            if let Node::Match { some, none, span, .. } = node {
+                            if let Node::Let { name, body, span, .. } = node {
+                                add(9);
+                                add(span.line);
+                                add(span.col);
+                                for byte in name.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(body.len() as u32);
+                            } else if let Node::When { .. } = node {
+                                let mut branch = node;
+                                while let Node::When { then, otherwise, span, .. } = branch {
+                                    add(3);
+                                    add(span.line);
+                                    add(then.len() as u32);
+                                    add(otherwise.len() as u32);
+                                    if otherwise.len() != 1 { break; }
+                                    branch = &otherwise[0];
+                                }
+                            } else if let Node::Match { some, none, span, .. } = node {
                                 add(5);
                                 add(span.line);
                                 for byte in some.0.bytes() {
@@ -390,6 +416,17 @@ fn main() {
                                     add(attr.span.line);
                                     add(attr.span.col);
                                     add(attr.span.end_col);
+                                    if matches!(attr.name.as_str(), "role" | "aria-level") {
+                                        match &attr.value {
+                                            contract_syntax::Expr::Str(value, _) => {
+                                                for byte in value.bytes() {
+                                                    add(byte as u32);
+                                                }
+                                            }
+                                            contract_syntax::Expr::Number(value, _) => add((value.to_bits() >> 32) as u32),
+                                            _ => {}
+                                        }
+                                    }
                                 }
                             }
                         }

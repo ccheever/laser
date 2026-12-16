@@ -312,7 +312,7 @@ the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
-shared/source_matches.lsrk, shared/source_routes.lsrk,
+shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
 shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
@@ -353,7 +353,8 @@ adapter, fixture or host parsing callback enters the module.
   authority, optional second key, partition and ordered field mappings.
   Field 2 stores original list-expression spans for implicit key reads.
   An empty collection table is represented by CS_NONE in NameSpans.
-  Component field 11 holds tasks. Type 52 stores a numeric schedule
+  Component field 6 holds type 40 pairs of the persisted state name
+  and the site of the persist keyword. Component field 11 holds tasks. Type 52 stores a numeric schedule
   kind, optional gate and key, a type 183 timer and type 184 options.
   The duration is in milliseconds. Frame and change have a zero
   placeholder with their own source site. Disabled timer lines with
@@ -376,7 +377,11 @@ adapter, fixture or host parsing callback enters the module.
   values interleaved with named attributes, platform properties, bare
   autofocus, continued attributes and state and part blocks. Each block
   contributes prefixed keys to the same ordered list of type 55 rows.
-  The reader supports if and else branches and for loops
+  The reader folds elif chains right to left into type 54 tag 3.
+  A view let is tag 9 and its body owns the remaining siblings at that
+  indentation. Heading tags h1 through h6 become text elements with
+  role and aria-level after their authored attributes.
+  The reader supports for loops
   with explicit keys or a key inferred from a collection declared before
   or after the component. View matches use type 54 tag 5 for options
   and tag 6 for patterns. A type 185 pair holds the option binder and
@@ -387,7 +392,7 @@ adapter, fixture or host parsing callback enters the module.
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
-  heading rewrites, other declarations and multi-error recovery remain open.
+  view sections, other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk

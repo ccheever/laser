@@ -2,6 +2,38 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component Foo:\n  view:\n    let x = 1\n    text x\n',
+  'component Foo:\n  view:\n    let end = 2\n',
+  'component Foo:\n  view:\n    text "before"\n    let one = 1\n    let two = one + 1\n    text two\n',
+  'component Foo:\n  view:\n    column:\n      let a = 1\n      text a\n    text "outside"\n',
+  'component Foo:\n  view:\n    if ok:\n      let x = 2\n      text x\n    else:\n      text 0\n',
+  'component Foo:\n  view:\n    let name 1\n',
+  'component A:\n  view:\n    h1 "A" color="#f00"\n',
+  'component A:\n  view:\n    h2 "B"\n',
+  'component A:\n  view:\n    h3 "C"\n',
+  'component A:\n  view:\n    h4 "D"\n',
+  'component A:\n  view:\n    h5 "E"\n',
+  'component A:\n  view:\n    h6 "F"\n',
+  'component A:\n  view:\n    h7 "G"\n',
+  'component A:\n  view:\n    h2 role="note"\n',
+  'component A:\n  view:\n    h3 aria-level=4\n',
+  'component A:\n  view:\n    h5 id="x" aria-level=1 role="title"\n',
+  'component A:\n  view:\n    h3 role="heading" aria-level=3\n',
+  'component A:\n  view:\n    h1:\n      :hover:\n        color="#fff"\n      text "T"\n',
+  'component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n',
+  'component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n    else:\n      text 3\n',
+  'component A:\n  view:\n    if a:\n      div\n    elif b:\n      div\n    elif c:\n      div\n    else:\n      div\n    text "after"\n',
+  'component A:\n  view:\n    column:\n      if a:\n        text a\n      elif b:\n        text b\n      else:\n        text c\n',
+  'component A:\n  view:\n    if a:\n      if b:\n        text b\n      elif c:\n        text c\n    elif d:\n      text d\n    else:\n      div\n',
+  'component A:\n  view:\n    if a:\n      div\n    elif b:\n      div\n    else if c:\n      div\n',
+  'component A:\n  state saved = [] persist\n',
+  'component A:\n  state persona = "ada" persist\n',
+  'component A:\n  state count: number = 3 persist\n',
+  'component A:\n  state a = 0 persist\n  state b = 1\n  state c = 2 persist\n',
+  'component A:\n  /- state disabled = true persist\n  state live = false persist\n',
+  'component A:\n  derive x = some(2) persist\n',
+  'component A:\n  state x = 1\n  derive y = x persist\n',
+  'component Foo:\n  view:\n    h1 "Title"\n',
   'component A:\n  action go:\n    if ok:\n      write notes.remove(1)\n',
   'component A:\n  action go:\n    if ok:\n      write result = notes.put(1)\n    else:\n      write notes.remove(2)\n',
   'component A:\n  action go:\n    if ok:\n      let x = 2\n      write notes.put(x)\n      write notes.add(3)\n    write notes.remove(1)\n',
@@ -391,14 +423,14 @@ for (let n=0;n<40;n++) {
 const path=require("node:path")
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
-  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=3584).sort()
-assert.ok(fixtures.length>=164)
+  .map(p=>path.join(contract,p)).sort()
+assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
-const heap=api.memory.grow(128)*65536
+const heap=api.memory.grow(512)*65536
 const trace=[]
 function run(input,mode=0) {
   const b=Buffer.from(input)
@@ -408,26 +440,27 @@ function run(input,mode=0) {
   const small=[32768,4096,8192,4096,4096,4096,4096,
     140,384,384,384,128,1024,1024,384,256,384,1024,384,512,384,1024]
   const wide=[60000,...Array(6).fill(65536),...Array(15).fill(16384)]
+  const large=[524288,...Array(6).fill(262144),...Array(15).fill(65536)]
   const widths=[8,4,4,4,8,4,8,4,4,4,4,4,1,1,4,1,4,1,4,1,4,1,1]
   function loan(off,start,count) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
     return heap+off
   }
-  loan(0,512,b.length)
+  loan(0,8192,b.length)
   loan(8,256,36)
   loan(16,4096,1024)
-  let pos=8192
-  const buffers=(b.length>480?wide:small).map((count,i)=>{
+  let pos=40960
+  const buffers=(b.length>3584?large:b.length>480?wide:small).map((count,i)=>{
     const arg=loan(24+8*i,pos,count)
     pos+=widths[i]*count
     return arg
   })
   assert.ok(heap+pos<=data.length)
-  assert.ok(b.length<=4096-512)
+  assert.ok(b.length<=32768)
   data.fill(0xa5,heap+256,heap+256+36*4)
   data.fill(0x5a,heap+4096,heap+4096+1024)
-  b.copy(data,heap+512)
+  b.copy(data,heap+8192)
   assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,...buffers,heap+208),0,input.toString())
   data=Buffer.from(api.memory.buffer)
   const status=data.readUInt32LE(heap+208)
@@ -447,16 +480,14 @@ function run(input,mode=0) {
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
-let failures=0
 for(const [i,input] of cases.entries()) {
   const actual=run(input)
-  if(actual!==expected[i] && ++failures<10) console.error({input,actual,expected:expected[i]})
+  assert.equal(actual,expected[i],input)
 }
-assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
 assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
-assert.match(run('component Foo:\n  view:\n    h1 "Title"\n'),/^4 0 21$/)
+assert.match(run('component Foo:\n  view:\n    @header:\n      text "Title"\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)

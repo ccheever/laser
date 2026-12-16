@@ -1013,3 +1013,25 @@ Use cs_source_read for writes nested in if, elif, else and both kinds
 of match. The source probe compares the write map and command names
 and arities through nested arms. It includes a disabled body and
 disabled suffixes.
+
+## All pinned Contract source fixtures
+
+### decl
+
+cs_source_binding now calls cs_p_persist_word. It emits type 40
+under Component field 6, preserving the keyword site and source
+order. A disabled state rolls back the persist entry as well.
+
+### view
+
+cs_source_heading uses cs_p_heading_tag to reject the first role or
+aria-level conflict and materialize both implicit attributes. The
+reader folds elif branches as singleton otherwise lists. A suspended
+view let resumes at its parent's dedent via cs_p_parse_view_let_header.
+
+### parse_cases
+
+The regular source check compares all 210 pinned Contract files,
+including the 46 larger examples. Read element, arm and let details
+in the projected type 54 tests. Status 4 is exercised separately
+with an unsupported section. This check compares selected fields.

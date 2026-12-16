@@ -138,8 +138,8 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",19,{
-            "parsed":(655,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",23,{
+            "parsed":(733,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(13,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
@@ -159,7 +159,7 @@ def shared_consumers():
         result[name]=dict(command=f"bash shared/{name}-check.sh",tests=passed,wasm=counts,
                           log_sha256=digest(log))
     files,=numbers("source.log",r"(\d+) pinned Contract files in source suite")
-    assert files>=164
+    assert files>=210
     result["source"]["pinned_files"]=files
     native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")
     assert native==sum(result["source"]["wasm"].values())

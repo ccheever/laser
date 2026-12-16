@@ -24,7 +24,12 @@ fn main() {
         let mut summary = [0xa5a5a5a5; 36];
         let mut output = [0x5a; 1024];
         // Match the explicit scratch loans in shared/source.js.
-        let capacity = |small, large| if len > 480 { large } else { small };
+        let capacity = |small, wide| match len {
+            0..=480 => small,
+            481..=3584 => wide,
+            _ if wide == 60000 => 524288,
+            _ => wide * 4,
+        };
         let status = cs_probe_source(
             src,
             mode,
@@ -64,6 +69,6 @@ fn main() {
         }
         count += 1;
     }
-    assert!(count >= 717);
+    assert!(count >= 795);
     println!("{count} native source and expansion results matched Wasm byte for byte");
 }

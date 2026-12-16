@@ -2570,3 +2570,26 @@ fits in 2048 scratch words, while the two-arm case returns status 2
 there and succeeds at 4096. The test now checks the small refusal
 as well as the larger result. The command projection visits nested
 arm bodies in addition to the collection table.
+
+## All pinned Contract files
+
+The additional 46 source files produced 34 matching projections, six
+capacity refusals and six unfinished components. A larger loan brought
+40 into agreement. Tracing the six component stops by line identified
+three elif chains, one h2 and two persist suffixes. The new reader
+uses a stack for elif arms and lets. Only an elif frame folds into
+a singleton otherwise list. A let owns the rest of the current list
+and cannot consume the next dedent.
+
+The first two heading drafts failed Lean cutpoints with 3454 and 3455
+residual sites. Moving the attribute walk into a separate helper
+allowed certification. An attempted unsupported example using let
+revealed a false success as an ordinary element. A dedicated header
+and body now produce tag 9. The original heading and let probes are
+compared with Rust. The unfinished check uses a section instead.
+
+The regular suite now checks all 210 files plus 523 focused inputs.
+The projection includes persistence names and sites, heading role
+and level values, conditional branch lengths, let names, sites and
+body lengths. Each additional length tier has a separate input loan
+from the output, scratch and document pools.

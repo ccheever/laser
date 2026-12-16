@@ -681,14 +681,44 @@ fn cs_probe_match_node(hash: u32, node: CsAstEntry, edit right: Arena[CsAstEntry
       h=cs_probe_word(hash: h, id: items[j], spans:, bytes:)
   return h
 
+fn cs_probe_block_node(hash: u32, node: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash
+  if node.tag==9:
+    let at=right.at(as_u32(payload[node.start+3]))
+    let body=as_u32(payload[node.start+2])
+    h=(h*%257+%9)*%257+%as_u32(payload[at.start])
+    h=h*%257+%as_u32(payload[at.start+1])
+    h=cs_probe_word(hash: h, id: as_u32(payload[node.start]), spans:, bytes:)
+    return h*%257+%(spans[2*body+1]-spans[2*body])
+  var branch=node
+  while branch.tag==3:
+    let at=right.at(as_u32(payload[branch.start+4]))
+    let yes=as_u32(payload[branch.start+2])
+    let no=as_u32(payload[branch.start+3])
+    h=(h*%257+%3)*%257+%as_u32(payload[at.start])
+    h=h*%257+%(spans[2*yes+1]-spans[2*yes])
+    h=h*%257+%(spans[2*no+1]-spans[2*no])
+    if spans[2*no+1]-spans[2*no]!=1: break
+    branch=right.at(items[spans[2*no]])
+  return h
+
 fn cs_probe_elements(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
   var hash: u32=0
   for i in spans[2*list]..<spans[2*list+1]:
     let comp=right.at(items[i])
+    let keep=as_u32(payload[comp.start+6])
+    for j in spans[2*keep]..<spans[2*keep+1]:
+      let entry=right.at(items[j])
+      let site=right.at(as_u32(payload[entry.start+1]))
+      hash=cs_probe_word(hash: hash*%257+%40, id: as_u32(payload[entry.start]), spans:, bytes:)
+      hash=hash*%257+%as_u32(payload[site.start])
+      hash=hash*%257+%as_u32(payload[site.start+1])
     let view=as_u32(payload[comp.start+16])
     for j in spans[2*view]..<spans[2*view+1]:
       let node=right.at(items[j])
+      if node.tag==3 or node.tag==9:
+        hash=cs_probe_block_node(hash:, node:, edit right:, payload:, spans:, items:, bytes:)
       if node.tag==5 or node.tag==6:
         hash=cs_probe_match_node(hash:, node:, edit right:, payload:, spans:, items:, bytes:)
       if node.tag!=0: continue
@@ -710,6 +740,11 @@ fn cs_probe_elements(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slic
         let at=right.at(as_u32(payload[attr.start+2]))
         for h in 0..<3:
           hash=hash*%257+%as_u32(payload[at.start+h])
+        let key=bytes.tail(spans[2*name]).take(spans[2*name+1]-spans[2*name])
+        if (key.len==4 and key.eq_at(0,b"role")) or (key.len==10 and key.eq_at(0,b"aria-level")):
+          let value=right.at(as_u32(payload[attr.start+1]))
+          if value.tag==0: hash=hash*%257+%as_u32(payload[value.start]>>32)
+          if value.tag==1: hash=cs_probe_word(hash:, id: as_u32(payload[value.start]), spans:, bytes:)
   return hash
 
 fn test_cs_read_element_tags() -> bool:
@@ -935,3 +970,22 @@ fn test_cs_read_collection() -> bool:
   let src=b"collection notes: Note key id origin:\n  order (title desc)\n"
   let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==0 and s[12]==3533632943
+
+fn cs_probe_view_fields(src: Slice[u8], digest: u32) -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[14]==digest
+
+fn test_cs_read_heading() -> bool:
+  return cs_probe_view_fields(src: b"component Foo:\n  view:\n    h1 \x22Title\x22\n", digest: 4132930894)
+
+fn test_cs_read_view_let() -> bool:
+  return cs_probe_view_fields(src: b"component Foo:\n  view:\n    let x = 1\n    text x\n", digest: 659077006)
+
+fn test_cs_read_persist() -> bool:
+  return cs_probe_view_fields(src: b"component A:\n  state saved = [] persist\n", digest: 2368701009)
+
+fn test_cs_read_elif() -> bool:
+  return cs_probe_view_fields(src: b"component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n    else:\n      text 3\n", digest: 3062514706)
