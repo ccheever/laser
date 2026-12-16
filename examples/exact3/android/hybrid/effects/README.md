@@ -53,3 +53,23 @@ The five release files contain 609 K lines. Scaffolding uses 605 Rust
 lines for harvest, marshaling, extra probes, comparison and timing,
 764 Rust lines for the adapter, 463 K replay lines, 223 Python lines
 and 10 shell lines. The parent accounts for shared utilities.
+
+The archived TSV files retain the earlier samples. The separate
+`oracle/current/` directory holds the Update 7 results. The check
+verifies the input fingerprint and each output hash, then requires
+one reason per surviving edit. To repeat a current sample after
+changing an input, work in a scratch copy of the crate and use
+the following command for each release file, replacing clipboard
+with the module name.
+
+```sh
+kmutate effects/clipboard.lsrk --root . --jobs 2 --max 40 \
+  --run 'ulimit -t 25 && CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./effects/check.sh mutant' \
+  --out "$CARGO_TARGET_DIR/clipboard.tsv"
+```
+
+All 396 observed inputs run on the three builds and Wasm. In the
+fresh 200-edit sweep, 198 edits were refused. At the deadline clamp
+the two assignments agree on equality. In decimal output the
+hexadecimal upper-case flag is unused. The rerun caught every other
+edit including six that passed before adding boundary cases.

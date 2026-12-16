@@ -1,0 +1,13 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "70011a9ad44c043af09a66162917e8c5101b8f50fb7904efb35045db2d315ec7",
+  "outputs": {
+    "clipboard.tsv": "35f87fd59fa93ee9e58a37f6d6d64441f7aa1698d7fd6ac42bf5838ca1f6e397",
+    "deadlines.tsv": "8dd150c9bc7263361132e8944c8845b61bbd9d3edc2eb422e26cd242bb74bd55",
+    "http.tsv": "a21714ff212335d8d16a22b0203053851e2c3e61cb7a2ccb161b0a06cac48ec4",
+    "local_calls.tsv": "486106a36d61b30478b4c572ebdba27521e4431c67757a96cb0b1b859a3f4ce6",
+    "transport.tsv": "5226d651665eee3fa9eee466bfa6281f6e749ae8718fcf55900c1675713589cb"
+  },
+  "limit": 40,
+  "jobs": 2
+}
