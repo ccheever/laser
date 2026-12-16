@@ -1,6 +1,7 @@
 """Frame the authentic CLI calls. Preserve encounter order in the replays."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import struct
 import deep
@@ -26,13 +27,13 @@ def decode(raw,answers):
     assert at==len(raw) and reply==len(answers)
 
 
-def emit_vectors(work,oracle,stream=None):
+def emit_vectors(work,oracle,stream=None,*,split=False):
     observed=json.loads((work/'observed.json').read_text())
     output=[]
     plans=[(oracle/'round.in').read_text()]
     lexer=[]
     large=[]
-    sizes=[0]*5
+    sizes={}
     with (work/'cases.bin').open('wb') as cases:
         for group,name,index,count,status in observed:
             root=work/group
@@ -52,8 +53,9 @@ def emit_vectors(work,oracle,stream=None):
                 elif max(caps)>1048576:
                     large.append(deep.test(frame,literal,len(large)))
                 else:
-                    sizes=list(map(max,sizes,caps))
-                    lexer.append(frame)
+                    bucket=max(12,max(caps).bit_length()) if split else 0
+                    sizes[bucket]=list(map(max,sizes.get(bucket,[0]*5),caps))
+                    lexer.append((bucket,frame))
                 entry=widgets.pop(0) if op==6 else b''
                 if body and op in (0,1,6,9,10,11):
                     plans.append(f'pub fn test_cli_plan_{len(plans)}() -> bool:\n\treturn cli_verify_plan(data: {literal(body)},entry: {literal(entry)})\n')
@@ -66,12 +68,19 @@ def emit_vectors(work,oracle,stream=None):
     (work/'round_test.lsrk').write_text('\n'.join(plans))
     (work/'observed.tsv').write_text(''.join('\t'.join(map(str,row))+'\n' for row in output))
     v=(oracle/'syntax/replay.lsrk').read_text().split('fn cs_replay(')[0]
-    for old,new in zip([1720,1024,4096,140,2048],sizes):
-        v=v.replace(', '+str(old)+']',', '+str(new)+']')
     with (work/'tokens_test.lsrk').open('w') as f:
-        f.write((work/'syntax.lsrk').read_text()+'\n'+v)
-        for i,frame in enumerate(lexer):
-            f.write(f'\npub fn test_cli_tokens_{i}() -> bool:\n  return cs_verify_vector({literal(frame)})\n')
+        f.write((work/'syntax.lsrk').read_text()+'\n')
+        # A long view need not force every single-line case to allocate
+        # its buffer sizes. Only capacities change. Inputs stay ordered.
+        def verifier(bucket):
+            return f'cs_verify_vector_{bucket}' if bucket else 'cs_verify_vector'
+        for bucket,caps in sorted(sizes.items()):
+            dims=iter(caps)
+            body=re.sub(r'(FixedArray\[u(?:8|32), )\d+\]',lambda m:m[1]+str(next(dims))+']',v)
+            assert not list(dims)
+            f.write(body.replace('fn cs_verify_vector(',f'fn {verifier(bucket)}(')+'\n')
+        for i,(bucket,frame) in enumerate(lexer):
+            f.write(f'\npub fn test_cli_tokens_{i}() -> bool:\n  return {verifier(bucket)}({literal(frame)})\n')
     (work/'deep_test.lsrk').write_text((work/'syntax.lsrk').read_text()+'\n'+
                                       (oracle/'deep.in').read_text()+'\n'+'\n'.join(large))
     print(len(lexer),len(large),len(plans)-1,'token, large, plan')

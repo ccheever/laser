@@ -8,7 +8,7 @@ from vectors import decode,literal
 
 def generate(cli,work):
     common=cli/'corpus_cases/oracle'
-    assert not vectors.emit_vectors(work,common)
+    assert not vectors.emit_vectors(work,common,split=True)
     for name in ['plan','records']:
         shutil.copyfile(cli/'vendor/plan/shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     for src in [cli/'shared.lsrk',cli/'shared/compile_call.lsrk',cli/'shared/diagnostics.lsrk',

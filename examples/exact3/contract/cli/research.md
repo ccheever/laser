@@ -1246,3 +1246,14 @@ on the imported style name functions. The vocabulary group's approach
 also works here. Joining the base text module in the same source
 makes the calls visible to Lean. The style and syntax providers
 retain their original algorithms and both certificates.
+
+## Sizing lexical replays
+
+One diagnostic fixture needs a 648,037-word lexer stack. Using it
+for every small source made the three-way pass take 250.6 seconds.
+Sizing the buffers by powers of two kept the same input order and
+verified all 1,073 frames in 58.1 seconds in a separate run. This
+timing includes compilation, machine load varied and the second
+run had a higher fuel ceiling. Every frame still compares all raw
+and logical records, errors and decoded bytes. The ABI drivers
+continue to receive the original unsplit stream.
