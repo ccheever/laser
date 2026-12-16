@@ -26,6 +26,7 @@ def controls(tree,work,run,stage):
             assert p.returncode and 'Fail(9091)' in p.stdout,(name,p.stdout[-1000:])
             stage['bypass_refused'].append(name)
         (work/'trace.tsv').unlink(missing_ok=True)
+        (work/'ownership.tsv').unlink(missing_ok=True)
         return run(binary,'--test-threads=1',cwd=tree/pkg)
     try:
         assert capture(tree,work,challenge)==Path("oracle/capture.tsv").read_text()
