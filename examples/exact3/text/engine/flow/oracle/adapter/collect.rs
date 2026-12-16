@@ -7,10 +7,11 @@
     }
 
     fn batch(&mut self, text: &str, source: usize, style: usize, controls: bool) {
-        let owner = self.collector.0.get_mut();
+        let mut owner = self.collector.0.borrow_mut();
         let first = owner.count(0).unwrap();
         assert!(owner.append(0, text.as_bytes(), source.try_into().unwrap(),
                              style.try_into().unwrap(), u32::MAX, controls).unwrap());
+        drop(owner);
         self.project_items(first, None);
     }
 
@@ -21,7 +22,7 @@
     }
 
     pub fn push(&mut self, kind: ItemKind, source: Range<usize>, style: usize) {
-        let owner = self.collector.0.get_mut();
+        let mut owner = self.collector.0.borrow_mut();
         let first = owner.count(0).unwrap();
         let id = u32::try_from(first).unwrap();
         use ItemKind::*;
@@ -43,11 +44,12 @@
         let input = [tag, payload, source.start.try_into().unwrap(), source.end.try_into().unwrap(),
                      style.try_into().unwrap(), node.index, node.generation, paint as u32];
         assert!(owner.insert(0, &input, u32::MAX).unwrap());
+        drop(owner);
         self.project_items(first, Some(kind));
     }
 
     fn project_items(&mut self, first: i64, payload: Option<ItemKind>) {
-        let owner = self.collector.0.get_mut();
+        let mut owner = self.collector.0.borrow_mut();
         let bytes = usize::try_from(owner.length(0).unwrap()).unwrap();
         let mut text = vec![0; bytes - self.text.len()];
         assert!(owner.text(0, self.text.len() as u32, &mut text).unwrap());
@@ -57,7 +59,7 @@
         for start in (first as usize..count).step_by(128) {
             let words = &mut page[..(count-start).min(128)*7];
             assert!(owner.items(0, start as u32, words).unwrap());
-            for row in words.chunks_exact(7) {
+            for (offset, row) in words.chunks_exact(7).enumerate() {
                 use ItemKind::*;
                 let kind = match row[0] {
                     0 => Text,
@@ -83,7 +85,9 @@
                 if let Some(view) = self.contiguous.get_mut() {
                     view.push(item.clone());
                 }
-                self.items.push(item);
+                let page_id = owner.page(0, (start+offset) as u32).unwrap() as usize;
+                if page_id == self.items.len() { self.items.push(Vec::new()); }
+                self.items[page_id].push(item);
             }
         }
     }
@@ -91,11 +95,28 @@
 impl Drop for Items {
     fn drop(&mut self) {
         if let Some(arena) = &self.releases {
-            let owner = self.collector.0.get_mut();
+            let mut owner = self.collector.0.borrow_mut();
             let mut request = [0; 2];
             match owner.release(0, 0, 0, &mut request).unwrap() {
                 1 => (),
-                2 => core::mem::take(&mut self.items).retire(arena),
+                2 => {
+                    drop(owner);
+                    let collector = self.collector.0.clone();
+                    let mut pages = core::mem::take(&mut self.items).into_iter().enumerate();
+                    arena.retire_values(core::iter::from_fn(move || {
+                        let mut owner = collector.borrow_mut();
+                        let id = owner.front(0).unwrap();
+                        if id == u32::MAX {
+                            assert!(pages.next().is_none());
+                            assert!(owner.end_drain(0, &mut request).unwrap());
+                            return None;
+                        }
+                        let (slot, page) = pages.next().expect("missing typed item page");
+                        assert_eq!(id as usize, slot);
+                        assert!(owner.acknowledge(0, id, page.len() as u32, &mut request).unwrap());
+                        Some(page)
+                    }));
+                }
                 _ => panic!("refused item retirement"),
             }
         }

@@ -20,8 +20,9 @@ reported `RuntimeError: missing native K return: te_flow_styles_valid`.
 The lead's integration also runs a supplemental probe. Flow now checks
 this predicate on the original and linked APIs in its separate probe.
 Mutation 18 of whitespace suppressed the malformed input return. Its
-native process was stopped after 177 seconds without termination. Bound
-the native part of each mutation run to 15 seconds and retest the fault.
+native process was stopped after 177 seconds without termination. The bounded replay used a 15-second native limit. A second non-advancing
+mutation in store also needed a 45-second limit around the whole test
+process. See REPORT.md for the separate counts.
 
 ## Linking the collector
 
@@ -46,3 +47,12 @@ TeCellColumn directly for reversed endpoints. The shared file is
 unchanged. The same issue can occur for authored, reversed source
 ranges in shared/item_rows.lsrk. The local collector checks the tag and
 atomic ID before retaining those endpoints.
+
+## Typed release
+
+The shared retirement FIFO now runs under TeItemsOwner. The Rust
+projection groups typed values by the K page ID. It hands deferred
+pages to FragmentArena through an iterator. The iterator borrows the
+next ID, takes exactly that page, acknowledges its length and returns
+the typed page to the layout destructor. After the last page, layout
+polls once more. No change to the lead's generic Parts adapter is needed.

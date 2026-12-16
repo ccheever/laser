@@ -20,8 +20,10 @@ def stage(engine):
                       (adapter / "collector.rs").read_text() + "\n#[derive(Default)]\npub struct Items")
     raw = (raw[:raw.index("    utf16: OnceCell")] + "    collector: Collector,\n"
            + raw[raw.index("}\nimpl core::fmt::Debug for Items"):])
+    raw = raw.replace("items: crate::work::Parts<Item>", "items: Vec<Vec<Item>>")
+    raw = raw.replace("self.items.iter()", "self.items.iter().flatten()")
     raw = raw.replace("self.releases = Some(releases);",
-                      "assert!(self.collector.0.get_mut().attach(0, 0).unwrap());\n        self.releases = Some(releases);")
+                      "assert!(self.collector.0.borrow_mut().attach(0, 0).unwrap());\n        self.releases = Some(releases);")
     raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "collect.rs").read_text()
            + raw[raw.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n#[repr(u8)]"):])
     start = raw.index("    pub fn ch(self)")

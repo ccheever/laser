@@ -22,6 +22,8 @@ fn main() {
             assert!(s.insert(0, &[6,0,i,i+1,0,0,0,0], n).unwrap());
             assert!(s.items(0, i, &mut row).unwrap());
             assert_eq!(row, [6,0,i,i+1,i,i+1,0]);
+            assert_eq!(s.page(0,i).unwrap(),i/256);
+            assert_eq!(s.page(0,i+1).unwrap(),u32::MAX);
             assert_eq!(s.offset(0, i+1).unwrap(), i as i64+1);
         }
         let mut text = vec![0;n as usize];
@@ -38,16 +40,30 @@ fn main() {
             assert_eq!(s.length(0).unwrap(), n as i64);
             fifo[0]=0;
         }
+        assert_eq!(s.front(0).unwrap(),u32::MAX);
+        assert!(!s.acknowledge(0,0,256,&mut fifo).unwrap());
         let status=s.release(0,17,13,&mut fifo).unwrap();
         assert_eq!(status,if pages>8 {2} else {1});
         assert_eq!(s.release(0,17,13,&mut fifo).unwrap(),-1);
         assert!(!s.items(0,0,&mut row).unwrap());
         assert!(!s.attach(0,9).unwrap());
         if pages>8 {
-            for i in 0..pages {assert_eq!(s.drain_step(0,&mut fifo).unwrap(), i as i64);}
-            assert_eq!(s.drain_step(0,&mut fifo).unwrap(), -2);
+            for i in 0..pages {
+                let count=(n-256*i).min(256);
+                assert_eq!(s.front(0).unwrap(),i);
+                assert!(!s.end_drain(0,&mut fifo).unwrap());
+                assert!(!s.acknowledge(0,i+1,count,&mut fifo).unwrap());
+                assert!(!s.acknowledge(0,i,count-1,&mut fifo).unwrap());
+                assert!(!s.acknowledge(0,i,count,&mut []).unwrap());
+                assert_eq!(s.front(0).unwrap(),i);
+                assert!(s.acknowledge(0,i,count,&mut fifo).unwrap());
+            }
+            assert!(!s.acknowledge(0,pages,0,&mut fifo).unwrap());
+            assert!(s.end_drain(0,&mut fifo).unwrap());
         }
-        assert_eq!(s.drain_step(0,&mut fifo).unwrap(), -1);
+        assert_eq!(s.front(0).unwrap(),u32::MAX);
+        assert!(!s.end_drain(0,&mut fifo).unwrap());
+        assert_eq!(s.page(0,0).unwrap(),u32::MAX);
         assert_eq!(fifo[0] as u32,0);
     }
     let mut s=session();
@@ -78,6 +94,6 @@ fn main() {
     assert_eq!(s.length(0).unwrap(),-1);
     assert!(!s.append(0,b"",0,0,3,false).unwrap());
     assert!(!s.insert(0,&[6;8],3).unwrap());
-    assert_eq!(s.drain_step(0,&mut []).unwrap(),-1);
+    assert!(!s.end_drain(0,&mut []).unwrap());
     println!("6");
 }

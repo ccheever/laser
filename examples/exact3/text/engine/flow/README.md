@@ -31,8 +31,11 @@ in the reference.
   An internal allocation failure can invalidate the session. Drop
   unpublished work after a trap. The item payload is a row ID for a
   box or an atomic. Bidi supplies a virtual control batch whose
-  source range is the insertion point. A release decision transfers
-  deferred typed pages to the attached layout arena.
+  source range is the insertion point. Every full page and the last tail have a K release record.
+  On deferred retirement the layout arena requests one Rust page at a
+  time. The K owner checks its ID and count, advances the FIFO and
+  checks the final empty probe. The Rust iterator keeps the K session
+  live until it drains or is cancelled.
 * TeFlowOwner requires the same immutable item on retry. Under a scheduled
   Work it can pause at an item, a scalar, an edge or a lookahead.
   Compaction overwrites only consumed rows. Cell readout returns six
@@ -49,7 +52,7 @@ in the reference.
   Items slices and the public Flow vectors. It mirrors new rows into
   the contiguous view when already initialized. Layout owns live box
   and alignment payloads, ShapeParagraph reference counts and the
-  release queue. Rust constructs Cow and polls the host future.
+  executor for the release queue. Rust constructs Cow and polls the host future.
   K holds the pending charge and supplies the text, hash, cell tags,
   source endpoints, sparse IDs, shape indices and optional table flags.
   The native K edge readers take a completed prefix and sorted edges.

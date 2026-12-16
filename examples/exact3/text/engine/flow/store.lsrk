@@ -1,6 +1,6 @@
 from "item_rows.lsrk" import te_atomic_add, te_item_add, te_item_atomic
 from "shared.lsrk" import TeItem, TeAtomicCell
-
+from "retirement.lsrk" import TeReleasePage, te_retire_page
 // The typed item owner holds text bytes, a materialized contiguous row
 // sequence and the UTF-16 boundary map. Node identity is independent of
 // the edge payload's table index. A failure invalidates unpublished rows.
@@ -172,4 +172,16 @@ fn te_store_atomic(cells: Arena[TeAtomicCell], state: TeStore, index: u32, edit 
 	dst[4]=as_u32(cell.baseline)
 	dst[5]=cell.vertical_align
 	dst[6]=as_u32(cell.out_of_flow)
+	return true
+
+// Add a full page only when the next row has arrived. Even an exact
+// multiple of 256 has a final page. A refusal poisons unpublished work.
+fn te_store_pages(edit pages: Arena[TeReleasePage], edit state: TeStore, count: u32) -> bool:
+	facets no_gc, fuel
+	if count==0: return true
+	let full=(count-1)/256
+	while pages.len<full:
+		if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false):
+			state.state=2
+			return false
 	return true

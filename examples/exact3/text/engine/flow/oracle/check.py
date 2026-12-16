@@ -13,6 +13,7 @@ here = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(here.parent / "oracle"))
 from run import run, literal, commands, scratch, rust_pin, compiler_pin, laser, release
 from workspace import dependency_paths, prepare
+from test_report import checked
 from groups import fragment, members
 import paragraph
 import item_cases
@@ -25,16 +26,8 @@ root = here.parent
 def test(source, name, failure=False):
     path = name + ".lsrk"
     (scratch / path).write_text(source)
-    result = json.loads(run(laser, "test", path, "--target=native64", "--json", failure=failure))
-    entry, = result["entries"]
-    assert entry["path"] == path and entry["status"] == "complete", result
-    assert not result["entry_errors"] and not result["fuel_exhausted"], result
-    assert set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
-    assert len(entry["tests"]) == result["passed"] + result["failed"] > 0
-    if failure:
-        assert not result["ok"] and result["failed"] > 0, result
-    else:
-        assert result["ok"] and result["passed"] and not result["failed"], result
+    result = checked(run, laser, path, failure=failure)
+    assert not result["fuel_exhausted"], result
     return result["failed" if failure else "passed"]
 
 
@@ -192,6 +185,8 @@ def main():
         assert item_owner.count(old)==1, key
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
     for key, old, new in (
+        ("store_full", "let full=(count-1)/256", "let full=count/256"),
+        ("store_page_failure", "state.state=2\n\t\t\treturn false", "state.state=1\n\t\t\treturn false"),
         ("store_atomic", "dst[2]=as_u32(cell.width)", "dst[2]=as_u32(cell.height)"),
         ("store_room_empty", "need=3", "need=2"),
         ("store_wrong_id", "item[1]>=cells.len", "item[1]>cells.len"),

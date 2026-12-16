@@ -1,12 +1,12 @@
 // Typed views have to remain borrowable for &str, &[Item] and iter().
 // K supplies every append and the source, style, kind and UTF-16 rows.
-struct Collector(core::cell::RefCell<paragraph_k::store::host::Session>);
+struct Collector(alloc::rc::Rc<core::cell::RefCell<paragraph_k::store::host::Session>>);
 
 impl Default for Collector {
     fn default() -> Self {
         let mut session = paragraph_k::store::host::Session::new(1).unwrap();
         session.create(0).unwrap();
-        Self(core::cell::RefCell::new(session))
+        Self(alloc::rc::Rc::new(core::cell::RefCell::new(session)))
     }
 }
 

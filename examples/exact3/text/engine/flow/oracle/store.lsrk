@@ -183,3 +183,16 @@ pub fn test_te_empty_allocation() -> bool:
 	msg[0]=2
 	if te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: msg.as_slice(), limit: 3): return false
 	return state.state==2 and rows.len==1
+
+pub fn test_te_store_page_refusal() -> bool:
+	facets no_gc, fuel
+	var pages: Arena[TeReleasePage]=arena_new(1)
+	var state=TeStore(units: 0, state: 1, releases: 0)
+	if not te_store_pages(edit pages:, edit state:, count: 0): return false
+	if not te_store_pages(edit pages:, edit state:, count: 256): return false
+	if te_store_pages(edit pages:, edit state:, count: 257): return false
+	if state.state!=2 or pages.len!=0: return false
+	var batch: Arena[TeReleasePage]=arena_new(0)
+	if not te_store_pages(edit pages: batch, edit state:, count: 513): return false
+	if batch.len!=2: return false
+	return batch.at(0).id==0 and batch.at(1).id==1 and batch.at(1).count==256 and batch.at(1).last==0
