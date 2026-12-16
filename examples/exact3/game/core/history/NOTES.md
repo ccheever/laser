@@ -60,13 +60,23 @@ Queue supplies gc_queue_may_restore, gc_queue_retain and log usage.
 Delivery supplies gc_outbox_take, gc_outbox_discard and gc_delivery_plan.
 
 History consumes shared/arguments.lsrk, look_buffer.lsrk, equality.lsrk,
-boxes.lsrk and payload.lsrk through oracle/imports.lsrk in the graph
-test and through the lead projection in the aggregate. Use disjoint
+boxes.lsrk, payload.lsrk, pending.lsrk, argwire.lsrk, calls.lsrk,
+registration.lsrk, rebuild.lsrk and presentation.lsrk through the graph
+test in oracle/imports.lsrk and through the lead projection in the aggregate. Use disjoint
 arenas for the live queue, staging and retained snapshot. A snapshot
 requires a vacant checkpoint and empty target. Restore slots in schema
 order with gc_history_restore_slots. A replacement owns its own claim
 until commit. A failed suffix leaves all live roots unchanged. On success
 the old claims retire after the last installation.
+
+For the four closed registrations keep the list, world and argument
+arenas with the registration that created them. Admission uses an
+Events batch, a pending directory and a distinct decoded prefix. Only
+the commitment of both prefixes publishes a new token. Keep the
+generation alive until every referencing directory has drained.
+On a tick result of 2 the world may have partially changed. Reject
+future loans and leave the visible clock unchanged. Presentation and
+view failures leave the guard alone. Resize tag 4 is for views only.
 
 A session owns the exclusive serial and the slot table. Transfer one
 reference per populated field at construction, including each alias.

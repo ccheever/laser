@@ -1,3 +1,16 @@
+fn gc_history_check_seen(frame: GcFieldFrame, edit seen: Arena[GcFieldSeen]) -> bool:
+	facets fuel
+	for i in 0..<frame.count:
+		let row=seen.at(i)
+		if not row.changed or row.before!=0 or row.value!=3: return false
+	return true
+
+fn gc_history_capture_game(state: GcGameCalls, edit world: Arena[u64], edit capture: Arena[u64]) -> bool:
+	facets fuel
+	for i in 0..<state.count:
+		if not capture.push(world.at(i)): return false
+	return true
+
 fn gc_history_observe(state: GcGameCalls, edit world: Arena[u64]) -> u64:
 	facets fuel
 	var sum=state.total
@@ -51,17 +64,14 @@ fn gc_history_game_trace(game: u32, name: Slice[u8], count: u32, id: u64, column
 	if size!=change.len or not check.as_slice().eq_at(0, change): return false
 	if not gc_events_release(edit store: batch): return false
 	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=1 or frame.changed!=changed: return false
-	for i in 0..<frame.count:
-		let row=seen.at(i)
-		if not row.changed or row.before!=0 or row.value!=3: return false
+	if not gc_history_check_seen(frame:, edit seen:): return false
 	if gc_history_observe(state:, edit world:)!=value: return false
 	var words: FixedArray[u64, 1]=fixed_new()
 	let pins=words.as_mut_slice()
 	let cp=gc_sim_checkpoint(edit pins:, s: sim)
 	let saved=state
 	var capture: Arena[u64]=arena_new(0)
-	for i in 0..<state.count:
-		if not capture.push(world.at(i)): return false
+	if not gc_history_capture_game(state:, edit world:, edit capture:): return false
 	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=1: return false
 	var restore=gc_history_idle()
 	if gc_sim_restore(edit pins:, edit serial:, edit s: sim, cp:, rows: b"", edit job: restore)!=0: return false
