@@ -157,3 +157,788 @@ pub fn at_vectors(bytes: Slice[u8], edit slots: Slice[u32], edit detail: Slice[u
 		slots[k]=start
 	if pos!=bytes.len: return 7
 	return 0
+
+// The hybrid APK entry walk: verify_hybrid_with from the directory to the
+// DEX numbering. K walks the central directory and decides every refusal
+// and its text. It asks the host for the checks other crates own: the IBC
+// verifier, the font-stacks JSON parser and the resource receipt, each at
+// the point where Rust makes it, and resumes after it.
+// state (24 words): 0 phase (0 start, 1 walking, 2 receipt asked, 3 done),
+// 1 table offset of the next record, 2 records walked, 3 core entries,
+// 4 video bytes, 5 font bytes, 6..14 sizes (apk, android library, surface
+// library, dex, resources, plan, shaders, signature, zip overhead), 15
+// payload end, 16 rows, 17 text length, 18 entries seen (1 manifest, 2
+// resources.arsc, 4 plan, 8 android library), 19 DEX entries, 20 largest
+// DEX index, 21 host request (1 IBC, 2 font stacks, 3 receipt, 4 Debug of
+// the expected bundle path), 22 its row or bundle kind, 23 an entry whose
+// core count waits on the host.
+// A row is eight words: role, DEX index, name offset and length in the
+// table, data offset and length in the payload, method, uncompressed size.
+// Roles: 1 plan, 2 modules, 3 resource inventory, 4 vectors, 5 IBC, 6
+// launch EXLS, 7 font stacks, 8 world name, 9 shaders, 10 assets, 11 android
+// library, 12 surface library, 13 DEX, 14 resource.
+// Returns 0 when done, 1 refused (text), 2 host request, -1 bad buffers,
+// including a text buffer too short for the refusal (the host gives 65792
+// bytes and six per world byte, enough for any name and escaped world).
+fn hv_put(edit text: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets fuel
+	if at>text.len or s.len>text.len-at: return 0xffffffff
+	for i in 0..<s.len:
+		text[at+i]=s[i]
+	return at+s.len
+
+fn hv_num(edit text: Slice[u8], at: u32, n: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let k=base_digits(bits: n,is_signed: false,edit dst: digits.as_mut_slice())
+	if k<0: return 0xffffffff
+	return hv_put(edit text:,at:,s: digits.as_slice().take(as_u32(k)))
+
+fn hv_end(edit state: Slice[u64], at: u32) -> i64:
+	if at==0xffffffff: return -1
+	state[17]=as_u64(at)
+	return 1
+
+fn hv_say(edit state: Slice[u64], edit text: Slice[u8], a, b, c: Slice[u8]) -> i64:
+	var at=hv_put(edit text:,at: 0,s: a)
+	at=hv_put(edit text:,at:,s: b)
+	at=hv_put(edit text:,at:,s: c)
+	return hv_end(edit state:,at:)
+
+fn hv_sayn(edit state: Slice[u64], edit text: Slice[u8], a, b, c: Slice[u8], n: u64, d: Slice[u8]) -> i64:
+	var at=hv_put(edit text:,at: 0,s: a)
+	at=hv_put(edit text:,at:,s: b)
+	at=hv_put(edit text:,at:,s: c)
+	if at!=0xffffffff: at=hv_num(edit text:,at:,n:)
+	at=hv_put(edit text:,at:,s: d)
+	return hv_end(edit state:,at:)
+
+fn hv_invalid(edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	return hv_say(edit state:,edit text:,a: b"hybrid APK ZIP directory is malformed; rebuild the APK",b: b"",c: b"")
+
+fn hv_ends(s, suffix: Slice[u8]) -> bool:
+	return s.len>=suffix.len and s.eq_at(s.len-suffix.len,suffix)
+
+// name is exactly "assets/" + world + ext.
+fn hv_bundle(name, world, ext: Slice[u8]) -> bool:
+	if as_u64(name.len)!=7+as_u64(world.len)+as_u64(ext.len): return false
+	return name.eq_at(0,b"assets/") and name.eq_at(7,world) and hv_ends(s: name,suffix: ext)
+
+fn hv_hex(edit text: Slice[u8], at: u32, c: u32) -> u32:
+	let hex=b"0123456789abcdef"
+	var a=hv_put(edit text:,at:,s: b"\\u{")
+	if c>=16: a=hv_put(edit text:,at: a,s: hex.tail(c>>4).take(1))
+	a=hv_put(edit text:,at: a,s: hex.tail(c&15).take(1))
+	return hv_put(edit text:,at: a,s: b"}")
+
+// Rust's Debug of an Option<String> holding "assets/" + world + ext, for an
+// ASCII world. A world with other bytes is left to the host (request 4).
+fn hv_unexpected(edit state: Slice[u64], edit text: Slice[u8], what, name, world: Slice[u8], has_world: bool, ext: Slice[u8], kind: u32) -> i64:
+	facets fuel
+	var at=hv_put(edit text:,at: 0,s: what)
+	at=hv_put(edit text:,at:,s: name)
+	at=hv_put(edit text:,at:,s: b" (expected ")
+	if not has_world:
+		at=hv_put(edit text:,at:,s: b"None)")
+		return hv_end(edit state:,at:)
+	for i in 0..<world.len:
+		if world[i]>=128:
+			if at==0xffffffff: return -1
+			state[17]=as_u64(at)
+			state[21]=4
+			state[22]=as_u64(kind)
+			return 2
+	at=hv_put(edit text:,at:,s: b"Some(\"assets/")
+	for i in 0..<world.len:
+		let c=world[i]
+		if c==34: at=hv_put(edit text:,at:,s: b"\\\"")
+		else if c==92: at=hv_put(edit text:,at:,s: b"\\\\")
+		else if c==9: at=hv_put(edit text:,at:,s: b"\\t")
+		else if c==13: at=hv_put(edit text:,at:,s: b"\\r")
+		else if c==10: at=hv_put(edit text:,at:,s: b"\\n")
+		else if c==0: at=hv_put(edit text:,at:,s: b"\\0")
+		else if c<32 or c==127: at=hv_hex(edit text:,at:,c: as_u32(c))
+		else: at=hv_put(edit text:,at:,s: world.tail(i).take(1))
+	at=hv_put(edit text:,at:,s: ext)
+	at=hv_put(edit text:,at:,s: b"\"))")
+	return hv_end(edit state:,at:)
+
+fn hv_elf(edit state: Slice[u64], edit text: Slice[u8], code: u32) -> i64:
+	if code==1: return hv_say(edit state:,edit text:,a: b"native library must be an ELF64 AArch64 shared object; rebuild with NDK clang",b: b"",c: b"")
+	if code==2: return hv_say(edit state:,edit text:,a: b"native library has no PT_LOAD segments; rebuild the shared object",b: b"",c: b"")
+	return hv_sayn(edit state:,edit text:,a: b"PT_LOAD #",b: b"",c: b"",n: as_u64(code-3),d: b" has invalid bounds or 16 KiB alignment; relink with -Wl,-z,max-page-size=16384")
+
+fn hv_wgsl(edit state: Slice[u64], edit text: Slice[u8], m: u32) -> i64:
+	let a=b"lib/arm64-v8a/libexact_surface.so contains raw WGSL marker `"
+	let c=b"`; build with --cfg exact_baked_shaders"
+	if m==1: return hv_say(edit state:,edit text:,a:,b: b"@vertex",c:)
+	if m==2: return hv_say(edit state:,edit text:,a:,b: b"@fragment",c:)
+	if m==3: return hv_say(edit state:,edit text:,a:,b: b"@compute",c:)
+	if m==4: return hv_say(edit state:,edit text:,a:,b: b"@workgroup_size",c:)
+	if m==5: return hv_say(edit state:,edit text:,a:,b: b"fn vs_main",c:)
+	if m==6: return hv_say(edit state:,edit text:,a:,b: b"fn fs_main",c:)
+	if m==7: return hv_say(edit state:,edit text:,a:,b: b"@group(",c:)
+	if m==8: return hv_say(edit state:,edit text:,a:,b: b"@binding(",c:)
+	if m==9: return hv_say(edit state:,edit text:,a:,b: b"var<uniform>",c:)
+	if m==10: return hv_say(edit state:,edit text:,a:,b: b"var<storage",c:)
+	if m==11: return hv_say(edit state:,edit text:,a:,b: b"fn exact_cloud_transmittance",c:)
+	if m==12: return hv_say(edit state:,edit text:,a:,b: b"fn fx_translucency",c:)
+	if m==13: return hv_say(edit state:,edit text:,a:,b: b"fn exact_road_elevation",c:)
+	if m==14: return hv_say(edit state:,edit text:,a:,b: b"fn particle_picture",c:)
+	if m==15: return hv_say(edit state:,edit text:,a:,b: b"fn sdf_box",c:)
+	return hv_say(edit state:,edit text:,a:,b: b"lit_payloads[",c:)
+
+// The bundled media limits: 1 when one file is over its own limit, 2 when
+// the running total (which includes it) is over, else 0. Video (media 2):
+// 10 MiB a clip and 32 MiB in all; font (3): 8 MiB a face, 24 MiB in all.
+fn hv_limit(media: u32, len, total: u64) -> u32:
+	if media==2:
+		if len>10485760: return 1
+		if total>33554432: return 2
+		return 0
+	if len>8388608: return 1
+	if total>25165824: return 2
+	return 0
+
+// Count a core (non-image) entry: Rust counts after the entry's own checks.
+fn hv_core(edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	state[3]+=1
+	if state[3]>16: return hv_say(edit state:,edit text:,a: b"hybrid APK has more than 16 non-image entries; rebuild the APK",b: b"",c: b"")
+	return 0
+
+fn hv_entry(payload, table, world: Slice[u8], has_world, cleartext: bool, edit state: Slice[u64], edit names: Slice[u32], edit rows: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	let index=as_u32(state[1])
+	let central=table.tail(index)
+	if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return hv_invalid(edit state:,edit text:)
+	if (at_half(data: central,i: 8)&8)!=0: return hv_say(edit state:,edit text:,a: b"hybrid APK ZIP data descriptors are unsupported; rebuild with the SDK pipeline",b: b"",c: b"")
+	var row: FixedArray[u32,6]=fixed_new()
+	if not at_entry(data: payload,limit: as_u32(state[15]),central:,edit row: row.as_mut_slice()): return hv_invalid(edit state:,edit text:)
+	let name=central.tail(46).take(row[0])
+	let j=as_u32(state[2])
+	for k in 0..<j:
+		if at_eq(a: name,b: table.tail(names[2*k]).take(names[2*k+1])): return hv_say(edit state:,edit text:,a: b"duplicate hybrid APK entry ",b: name,c: b"")
+	names[2*j]=index+46
+	names[2*j+1]=row[0]
+	state[1]=as_u64(index)+as_u64(row[5])
+	state[2]+=1
+	let len=as_u64(row[4])
+	let method=row[1]
+	let empty=row[4]==0 or row[2]==0
+	var core=true
+	var role: u32=0
+	var dex: u64=0
+	if at_eq(a: name,b: b"AndroidManifest.xml"):
+		state[10]+=len
+		state[18]=state[18]|1
+	else if at_eq(a: name,b: b"resources.arsc"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"resources.arsc must be stored uncompressed",b: b"",c: b"")
+		role=14
+		state[10]+=len
+		state[18]=state[18]|2
+	else if at_eq(a: name,b: b"assets/ExactResources.json"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"ExactResources.json must be uncompressed",b: b"",c: b"")
+		role=3
+		state[10]+=len
+	else if at_prefix(s: name,value: b"res/"):
+		if not at_resource(name): return hv_say(edit state:,edit text:,a: b"unsupported Android APK resource ",b: name,c: b"")
+		role=14
+		state[10]+=len
+		core=false
+	else if at_eq(a: name,b: b"assets/app.plan"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/app.plan must be stored uncompressed (aapt2 -0 .plan)",b: b"",c: b"")
+		if row[4]==0: return hv_say(edit state:,edit text:,a: b"assets/app.plan is empty",b: b"",c: b"")
+		role=1
+		state[11]+=len
+		state[18]=state[18]|4
+	else if at_eq(a: name,b: b"assets/app.plan.admission.json"):
+		state[11]+=len
+	else if at_eq(a: name,b: b"assets/vectors.bin"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/vectors.bin must be stored uncompressed (aapt2 -0 .bin)",b: b"",c: b"")
+		if empty: return hv_say(edit state:,edit text:,a: b"assets/vectors.bin is empty",b: b"",c: b"")
+		role=4
+		state[10]+=len
+	else if at_eq(a: name,b: b"assets/ExactModules.json"):
+		if method!=0 or row[4]==0: return hv_say(edit state:,edit text:,a: b"assets/ExactModules.json must be nonempty and stored uncompressed",b: b"",c: b"")
+		role=2
+		state[11]+=len
+	else if at_eq(a: name,b: b"assets/app.ibc"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/app.ibc must be stored uncompressed (aapt2 -0 .ibc)",b: b"",c: b"")
+		if empty: return hv_say(edit state:,edit text:,a: b"assets/app.ibc is empty",b: b"",c: b"")
+		role=5
+		state[11]+=len
+	else if at_eq(a: name,b: b"assets/launch.exls"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/launch.exls must be stored uncompressed (aapt2 -0 .exls)",b: b"",c: b"")
+		if row[4]==0: return hv_say(edit state:,edit text:,a: b"assets/launch.exls is empty (violates P9)",b: b"",c: b"")
+		role=6
+		state[11]+=len
+	else if at_eq(a: name,b: b"assets/font-stacks.json"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/font-stacks.json must be stored uncompressed (aapt2 -0 .json)",b: b"",c: b"")
+		if empty: return hv_say(edit state:,edit text:,a: b"assets/font-stacks.json is empty",b: b"",c: b"")
+		role=7
+		state[10]+=len
+	else if at_eq(a: name,b: b"assets/exact-origin.txt"):
+		if not cleartext: return hv_say(edit state:,edit text:,a: b"release hybrid APK carries the local-dev origin rewrite assets/exact-origin.txt; omit --origin or pass --allow-cleartext for local dev",b: b"",c: b"")
+		state[11]+=len
+	else if at_dex_index(name)!=0:
+		if method!=0: return hv_say(edit state:,edit text:,a: name,b: b" must be stored uncompressed (zip -0)",c: b"")
+		dex=at_dex_index(name)
+		role=13
+		state[9]+=len
+		state[19]+=1
+		if dex>state[20]: state[20]=dex
+	else if at_eq(a: name,b: b"lib/arm64-v8a/libexact_android.so"):
+		if method!=0: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so must be stored uncompressed (zip -0)",b: b"",c: b"")
+		let code=at_elf(payload.tail(row[3]).take(row[4]))
+		if code!=0: return hv_elf(edit state:,edit text:,code:)
+		role=11
+		state[7]=len
+		state[18]=state[18]|8
+	else if at_eq(a: name,b: b"lib/arm64-v8a/libexact_surface.so"):
+		if not has_world: return hv_say(edit state:,edit text:,a: b"non-world APK leaked lib/arm64-v8a/libexact_surface.so (violates P9 zero-world isolation)",b: b"",c: b"")
+		if method!=0: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_surface.so must be stored uncompressed (zip -0)",b: b"",c: b"")
+		let code=at_elf(payload.tail(row[3]).take(row[4]))
+		if code!=0: return hv_elf(edit state:,edit text:,code:)
+		let m=at_wgsl(payload.tail(row[3]).take(row[4]))
+		if m!=0: return hv_wgsl(edit state:,edit text:,m:)
+		role=12
+		state[8]=len
+	else if at_eq(a: name,b: b"assets/world.name"):
+		if not has_world: return hv_say(edit state:,edit text:,a: b"non-world APK leaked assets/world.name (violates P9 zero-world isolation)",b: b"",c: b"")
+		if method!=0: return hv_say(edit state:,edit text:,a: b"assets/world.name must be stored uncompressed",b: b"",c: b"")
+		role=8
+		state[11]+=len
+	else if has_world and hv_bundle(name:,world:,ext: b".shaders"):
+		if method!=0: return hv_say(edit state:,edit text:,a: name,b: b" must be stored uncompressed (aapt2 -0 .shaders)",c: b"")
+		role=9
+		state[12]+=len
+	else if at_prefix(s: name,value: b"assets/") and hv_ends(s: name,suffix: b".shaders"):
+		return hv_unexpected(edit state:,edit text:,what: b"unexpected shader bundle entry ",name:,world:,has_world:,ext: b".shaders",kind: 1)
+	else if has_world and hv_bundle(name:,world:,ext: b".assets"):
+		if method!=0: return hv_say(edit state:,edit text:,a: name,b: b" must be stored uncompressed (aapt2 -0 .assets)",c: b"")
+		role=10
+		state[12]+=len
+	else if at_prefix(s: name,value: b"assets/") and hv_ends(s: name,suffix: b".assets"):
+		return hv_unexpected(edit state:,edit text:,what: b"unexpected asset bundle entry ",name:,world:,has_world:,ext: b".assets",kind: 2)
+	else:
+		let media=at_media(name)
+		if media==1:
+			if empty: return hv_say(edit state:,edit text:,a: b"bundled image asset ",b: name,c: b" is empty")
+		else if media==2:
+			if method!=0: return hv_say(edit state:,edit text:,a: b"bundled video asset ",b: name,c: b" must be stored uncompressed (aapt2 -0 .mp4 -0 .m4v)")
+			if empty: return hv_say(edit state:,edit text:,a: b"bundled video asset ",b: name,c: b" is empty")
+			state[4]+=len
+			let over=hv_limit(media:,len:,total: state[4])
+			if over==1: return hv_sayn(edit state:,edit text:,a: b"bundled video asset ",b: name,c: b" (",n: len,d: b" bytes) exceeds per-clip limit (10485760 bytes)")
+			if over==2: return hv_sayn(edit state:,edit text:,a: b"bundled video assets total (",b: b"",c: b"",n: state[4],d: b" bytes) exceeds limit (33554432 bytes)")
+		else if media==3:
+			if method!=0: return hv_say(edit state:,edit text:,a: b"bundled font asset ",b: name,c: b" must be stored uncompressed (aapt2 -0 .ttf -0 .otf)")
+			if empty: return hv_say(edit state:,edit text:,a: b"bundled font asset ",b: name,c: b" is empty")
+			state[5]+=len
+			let over=hv_limit(media:,len:,total: state[5])
+			if over==1: return hv_sayn(edit state:,edit text:,a: b"bundled font asset ",b: name,c: b" (",n: len,d: b" bytes) exceeds per-file limit (8388608 bytes)")
+			if over==2: return hv_sayn(edit state:,edit text:,a: b"bundled font assets total (",b: b"",c: b"",n: state[5],d: b" bytes) exceeds limit (25165824 bytes)")
+		else:
+			return hv_say(edit state:,edit text:,a: b"unexpected hybrid APK entry ",b: name,c: b"; remove v1 META-INF or unallowlisted assets")
+		state[10]+=len
+		core=false
+	if role!=0:
+		let r=as_u32(state[16])
+		rows[8*r]=role
+		rows[8*r+1]=0xffffffff
+		if dex<=0xffffffff: rows[8*r+1]=as_u32(dex)
+		rows[8*r+2]=index+46
+		rows[8*r+3]=row[0]
+		rows[8*r+4]=row[3]
+		rows[8*r+5]=row[4]
+		rows[8*r+6]=method
+		rows[8*r+7]=row[2]
+		state[16]+=1
+		if role==5 or role==7:
+			state[21]=1
+			if role==7: state[21]=2
+			state[22]=as_u64(r)
+			state[23]=1
+			return 2
+	if core: return hv_core(edit state:,edit text:)
+	return 0
+
+@export_abi
+pub fn at_hybrid_walk(payload, table: Slice[u8], count: u32, apk: u64, world: Slice[u8], has_world, cleartext: bool, edit state: Slice[u64], edit names: Slice[u32], edit rows: Slice[u32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<24: return -1
+	// The host found no directory (directory_in_range refused it).
+	if count==0xffffffff: return hv_invalid(edit state:,edit text:)
+	if count>512 or names.len<2*count or rows.len<8*count: return -1
+	if state[0]==0:
+		for i in 0..<24:
+			state[i]=0
+		let block=at_signature(data: payload,directory: payload.len)
+		if block==0: return hv_say(edit state:,edit text:,a: b"hybrid APK signature block is missing or malformed; sign with apksigner",b: b"",c: b"")
+		state[6]=apk
+		state[13]=as_u64(block)
+		state[15]=as_u64(payload.len-block)
+		state[0]=1
+	if state[0]==1:
+		if state[21]!=0:
+			state[21]=0
+			if state[23]!=0:
+				state[23]=0
+				let c=hv_core(edit state:,edit text:)
+				if c!=0: return c
+		while state[2]<as_u64(count):
+			let r=hv_entry(payload:,table:,world:,has_world:,cleartext:,edit state:,edit names:,edit rows:,edit text:)
+			if r!=0: return r
+		if state[1]!=as_u64(table.len): return hv_invalid(edit state:,edit text:)
+		if (state[18]&15)!=15 or state[19]==0: return hv_say(edit state:,edit text:,a: b"required hybrid APK entries are missing",b: b"",c: b"")
+		state[0]=2
+		state[21]=3
+		return 2
+	if state[0]==2:
+		state[21]=0
+		if state[20]!=state[19]: return hv_say(edit state:,edit text:,a: b"hybrid APK DEX entries must be canonical contiguous classes.dex, classes2.dex, ...",b: b"",c: b"")
+		state[0]=3
+		return 0
+	return -1
+
+// The zip overhead, after every other check of verify_hybrid_with
+// (at_hybrid_after ends in phase 4; the walk's own vectors stop at 3).
+@export_abi
+pub fn at_hybrid_overhead(edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	if state.len<24 or state[0]<3: return -1
+	var used: u64=0
+	for i in 7..<14:
+		used+=state[i]
+	if used>state[6]: return hv_invalid(edit state:,edit text:)
+	state[14]=state[6]-used
+	return 0
+
+// After the walk: every check of verify_hybrid_with from the DEX classes to
+// the manifest, in Rust's order. K decides each class, export, symbol,
+// needed-library, module and world refusal; it asks the host (state[21])
+// for what other crates and tools own and resumes on the answer, given in
+// a and b and consumed by the next step:
+// 5 classes, release class, exports, vectors.bin, plan decode; a = plan
+//   node kinds, b = [has app sources]
+// 6 a = plan package extension ids, b = plan module packages (lists)
+// 7 module release (serde); a = extension ids again, b = [target is
+//   Android], u32 entry count, entries ([view commands] + kind), then ids
+// 8 protocol routes from the app; 9 the app's own release: a = its bytes,
+//   b = [present]; 10 protocol validation; 11 bake: a = canonical vectors
+// 12 IBC export parity; 13 EXLS decode: a = [no pre-URL rows, any
+//   route-dependent row]
+// 14 a = readelf NEEDED of the android library; 15 dynsym (in dynsym)
+// 16 a = readelf NEEDED of the surface library; 17 a = Debug of the
+//   trimmed world.name (payload span in state[22], state[23])
+// 18 shader and asset bundles; 19 inspect, launchable, extraction,
+//   cleartext and protocol on the manifest.
+// Lists are u32 LE lengths, each followed by its bytes. options: 1 expect
+// dynamic colours, 2 native views expected (4 = the expected value), 8
+// unstripped android symbols given, 16 an app directory given. state 24
+// is the step, 25 flags (1 vectors, 2 app sources, 4 plan native views,
+// 8 local calls, 16 local views, 32 plan local module, 64 local ids).
+fn hv_find(s, needle: Slice[u8]) -> u32:
+	facets fuel
+	if needle.len>s.len: return 0xffffffff
+	for i in 0..<s.len-needle.len+1:
+		if s.eq_at(i,needle): return i
+	return 0xffffffff
+
+// The next list item's offset after the one at `at`, 0xffffffff if malformed.
+fn hv_next(list: Slice[u8], at: u32) -> u32:
+	if at>list.len or list.len-at<4: return 0xffffffff
+	let n=list.read_u32_le(at)
+	if n>list.len-at-4: return 0xffffffff
+	return at+4+n
+
+fn hv_has(list, name: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<list.len:
+		let next=hv_next(list:,at:)
+		if next==0xffffffff: return false
+		if at_eq(a: list.tail(at+4).take(list.read_u32_le(at)),b: name): return true
+		at=next
+	return false
+
+// The release's entries: got[0] gets 8 for calls and 16 for views, got[1]
+// the offset of its ids. 1 for an unsupported symbol kind, 2 malformed.
+fn hv_kinds(b: Slice[u8], edit got: Slice[u64]) -> u32:
+	facets fuel
+	if b.len<5 or got.len<2: return 2
+	let entries=b.read_u32_le(1)
+	var flags: u64=0
+	var at: u32=5
+	for e in 0..<entries:
+		if at>=b.len: return 2
+		let next=hv_next(list: b,at: at+1)
+		if next==0xffffffff: return 2
+		let n=b.read_u32_le(at+1)
+		let kind=b.tail(at+5).take(n)
+		if at_eq(a: kind,b: b"operation") or at_eq(a: kind,b: b"published-value") or at_eq(a: kind,b: b"stream"):
+			flags=flags|8
+		else if at_eq(a: kind,b: b"view"):
+			flags=flags|16
+			if b[at]!=0: flags=flags|8
+		else:
+			return 1
+		at=next
+	got[0]=flags
+	got[1]=as_u64(at)
+	return 0
+
+// Rust's `ids.is_empty() || ids != local_ids || target != Android`: the ids
+// from `at` in b against the "local/" items of a. 1 same, 0 not, 2 malformed.
+fn hv_same_ids(a, b: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if b.len==0 or b[0]!=1 or at>=b.len: return 0
+	var i=at
+	while i<b.len:
+		let next=hv_next(list: b,at: i)
+		if next==0xffffffff: return 2
+		let id=b.tail(i+4).take(b.read_u32_le(i))
+		if not at_prefix(s: id,value: b"local/") or not hv_has(list: a,name: id): return 0
+		i=next
+	var j: u32=0
+	while j<a.len:
+		let next=hv_next(list: a,at: j)
+		if next==0xffffffff: return 2
+		let id=a.tail(j+4).take(a.read_u32_le(j))
+		if at_prefix(s: id,value: b"local/") and not hv_has(list: b.tail(at),name: id): return 0
+		j=next
+	return 1
+
+// A local list holds an item beginning "local/".
+fn hv_local(list: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<list.len:
+		let next=hv_next(list:,at:)
+		if next==0xffffffff: return false
+		if at_prefix(s: list.tail(at+4).take(list.read_u32_le(at)),value: b"local/"): return true
+		at=next
+	return false
+
+// The class or one of its nested classes ("name$...").
+fn hv_family(c, f: Slice[u8]) -> bool:
+	return at_prefix(s: c,value: f) and (c.len==f.len or c[f.len]==36)
+
+// Classes of the public API archive that call-only libraries share.
+fn hv_api(c: Slice[u8]) -> bool:
+	return hv_family(c:,f: b"exact.android.ExactModule") or hv_family(c:,f: b"exact.android.ExactModuleEntry") or hv_family(c:,f: b"exact.android.ExactModuleContext") or hv_family(c:,f: b"exact.android.ExactTicket") or hv_family(c:,f: b"exact.android.ExactFrameTick") or hv_family(c:,f: b"exact.android.ExactNativeFactory") or hv_family(c:,f: b"exact.android.ExactNativeApiKt") or hv_family(c:,f: b"exact.android.ExactNativeInstance") or hv_family(c:,f: b"exact.android.ExactNativeEvents")
+
+fn hv_view_class(c: Slice[u8]) -> bool:
+	if hv_family(c:,f: b"exact.android.ExactNativeViewHost") or hv_family(c:,f: b"exact.android.ExactModule") or hv_family(c:,f: b"exact.android.ExactNativeInstance") or hv_family(c:,f: b"exact.android.ExactNativeEvents") or hv_family(c:,f: b"exact.android.ExactNativeContainer") or hv_family(c:,f: b"exact.android.app.GeneratedExactModuleEntry"): return true
+	if hv_family(c:,f: b"exact.android.ExactNativeViewHostStubKt") or hv_family(c:,f: b"exact.android.ExactModuleEntry") or hv_family(c:,f: b"exact.android.ExactModuleContext") or hv_family(c:,f: b"exact.android.ExactTicket") or hv_family(c:,f: b"exact.android.ExactFrameTick") or hv_family(c:,f: b"exact.android.ExactNativeFactory") or hv_family(c:,f: b"exact.android.ExactNativeApiKt"): return true
+	if hv_family(c:,f: b"exact.android.ExactNativeViewHostKt") or hv_family(c:,f: b"exact.android.ExactNativeViewWireKt") or hv_family(c:,f: b"exact.android.NativeViewGeometryKt") or hv_family(c:,f: b"exact.android.NativeViewBackdropKt") or hv_family(c:,f: b"exact.android.NativeViewSpec") or hv_family(c:,f: b"exact.android.SharedNativeModuleState") or hv_family(c:,f: b"exact.android.NativeViewProjection"): return true
+	return hv_family(c:,f: b"exact.android.ParsedNativeViewTail") or hv_family(c:,f: b"exact.android.NativeAffine2D") or hv_family(c:,f: b"exact.android.NativeContainerAxMode") or hv_family(c:,f: b"exact.android.BackdropClipOutScratch") or hv_family(c:,f: b"exact.android.SceneOverflowIndex") or hv_family(c:,f: b"exact.android.OcclusionSyncCache") or hv_family(c:,f: b"exact.android.OcclusionSyncCacheKt")
+
+// One llvm-nm line: its type letter (0 when Rust's parse_nm_symbol_line
+// skips it), with the name's span in span[0..2].
+fn hv_nm(line: Slice[u8], edit span: Slice[u32]) -> u8:
+	facets fuel
+	let a=at_token(s: line,start: 0)
+	let b=at_token(s: line,start: as_u32(a))
+	let c=at_token(s: line,start: as_u32(b))
+	let d=at_token(s: line,start: as_u32(c))
+	let key=as_u32(b>>32)
+	let first=as_u32(c>>32)
+	if as_u32(b)-key!=1 or first>=as_u32(c) or as_u32(d>>32)!=line.len: return 0
+	let ty=line[key]
+	if not ((ty>=65 and ty<=90) or (ty>=97 and ty<=122)) or ty==85 or ty==117: return 0
+	for i in as_u32(a>>32)..<as_u32(a):
+		if base_nibble(as_u32(line[i]))==16: return 0
+	span[0]=first
+	span[1]=as_u32(c)
+	return ty
+
+// A defined (T or W) dynamic symbol with this name.
+fn hv_defined(dynsym, name: Slice[u8]) -> bool:
+	facets fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	var pos: u32=0
+	while pos<dynsym.len:
+		let stop=at_end(s: dynsym,i: pos)
+		let line=dynsym.tail(pos).take(at_line_end(s: dynsym,pos:,stop:)-pos)
+		let ty=hv_nm(line:,edit span: span.as_mut_slice())
+		if (ty==84 or ty==87) and at_eq(a: line.tail(span[0]).take(span[1]-span[0]),b: name): return true
+		pos=stop+1
+	return false
+
+// The first token of an llvm-nm --defined-only export line is the name.
+fn hv_export(exports, name: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<exports.len:
+		let stop=at_end(s: exports,i: pos)
+		let line=exports.tail(pos).take(at_line_end(s: exports,pos:,stop:)-pos)
+		let t=at_token(s: line,start: 0)
+		if as_u32(t>>32)<as_u32(t) and at_eq(a: line.tail(as_u32(t>>32)).take(as_u32(t)-as_u32(t>>32)),b: name): return true
+		pos=stop+1
+	return false
+
+fn hv_platform(name: Slice[u8]) -> bool:
+	return at_eq(a: name,b: b"libaaudio.so") or at_eq(a: name,b: b"libandroid.so") or at_eq(a: name,b: b"libc.so") or at_eq(a: name,b: b"libdl.so") or at_eq(a: name,b: b"liblog.so") or at_eq(a: name,b: b"libm.so") or at_eq(a: name,b: b"libvulkan.so")
+
+// check_platform_needed on llvm-readelf --dynamic output.
+fn hv_needed(edit state: Slice[u64], edit text: Slice[u8], entry, dynamic: Slice[u8]) -> i64:
+	facets fuel
+	var any=false
+	var pos: u32=0
+	while pos<dynamic.len:
+		let stop=at_end(s: dynamic,i: pos)
+		let line=dynamic.tail(pos).take(at_line_end(s: dynamic,pos:,stop:)-pos)
+		pos=stop+1
+		if hv_find(s: line,needle: b"(NEEDED)")==0xffffffff: continue
+		let k=hv_find(s: line,needle: b"Shared library: [")
+		if k==0xffffffff: continue
+		let rest=line.tail(k+17)
+		if rest.len==0 or rest[rest.len-1]!=93: continue
+		let name=rest.take(rest.len-1)
+		if not any:
+			any=true
+		if not hv_platform(name):
+			// Rust collects every name first; only an empty list outranks this.
+			return hv_sayn2(edit state:,edit text:,a: entry,b: b" needs ",c: name,d: b", which Android does not provide; link it statically")
+	if not any: return hv_say(edit state:,edit text:,a: entry,b: b" names no needed platform library",c: b"")
+	return 0
+
+fn hv_sayn2(edit state: Slice[u64], edit text: Slice[u8], a, b, c, d: Slice[u8]) -> i64:
+	var at=hv_put(edit text:,at: 0,s: a)
+	at=hv_put(edit text:,at:,s: b)
+	at=hv_put(edit text:,at:,s: c)
+	at=hv_put(edit text:,at:,s: d)
+	return hv_end(edit state:,at:)
+
+fn hv_row(rows: Slice[u32], n: u64, role: u32) -> u32:
+	facets fuel
+	var r: u32=0
+	while as_u64(r)<n and 8*r+8<=rows.len:
+		if rows[8*r]==role: return r
+		r+=1
+	return 0xffffffff
+
+fn hv_ask(edit state: Slice[u64], q, next: u32) -> i64:
+	state[21]=as_u64(q)
+	state[24]=as_u64(next)
+	return 2
+
+fn hv_put_bool(edit text: Slice[u8], at: u32, b: bool) -> u32:
+	if b: return hv_put(edit text:,at:,s: b"true")
+	return hv_put(edit text:,at:,s: b"false")
+
+@export_abi
+pub fn at_hybrid_after(payload: Slice[u8], rows: Slice[u32], world: Slice[u8], has_world: bool, options: u32, classes, exports, dynsym, symbols, wdebug, a, b: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<32 or state[0]<3 or state[0]>4: return -1
+	if state[0]==3:
+		state[0]=4
+		state[24]=0
+		state[25]=0
+	let n=state[16]
+	let step=as_u32(state[24])
+	state[21]=0
+	let modules=hv_row(rows:,n:,role: 2)
+	let vectors=hv_row(rows:,n:,role: 4)
+	let ibc=hv_row(rows:,n:,role: 5)
+	if step==0: return hv_ask(edit state:,q: 5,next: 1)
+	if step==1:
+		if cl_plan_uses_vectors(a): state[25]=state[25]|1
+		if b.len==1 and b[0]!=0: state[25]=state[25]|2
+		if cl_plan_uses_native_views(a): state[25]=state[25]|4
+		return hv_ask(edit state:,q: 6,next: 2)
+	var flags=state[25]
+	if step==2:
+		if hv_local(a): flags=flags|64
+		if hv_local(b): flags=flags|32
+		state[25]=flags
+		if modules!=0xffffffff: return hv_ask(edit state:,q: 7,next: 3)
+		if (flags&64)!=0: return hv_say(edit state:,edit text:,a: b"missing assets/ExactModules.json for app-owned providers",b: b"",c: b"")
+		if (options&16)!=0: return hv_ask(edit state:,q: 8,next: 5)
+		return hv_ask(edit state:,q: 10,next: 6)
+	if step==3:
+		var walked: FixedArray[u64,2]=fixed_new()
+		let kinds=hv_kinds(b:,edit got: walked.as_mut_slice())
+		if kinds==2: return -1
+		if kinds==1: return hv_say(edit state:,edit text:,a: b"unsupported symbol in assets/ExactModules.json",b: b"",c: b"")
+		flags=flags|walked[0]
+		state[25]=flags
+		let same=hv_same_ids(a:,b:,at: as_u32(walked[1]))
+		if same==2: return -1
+		if same==0: return hv_say(edit state:,edit text:,a: b"assets/ExactModules.json disagrees with the linked Android providers",b: b"",c: b"")
+		if (options&16)!=0: return hv_ask(edit state:,q: 9,next: 4)
+		return hv_ask(edit state:,q: 10,next: 6)
+	if step==4:
+		if b.len!=1 or b[0]==0 or not at_eq(a:,b: payload.tail(rows[8*modules+4]).take(rows[8*modules+5])): return hv_say(edit state:,edit text:,a: b"assets/ExactModules.json disagrees with current Android provider inputs",b: b"",c: b"")
+		return hv_ask(edit state:,q: 10,next: 6)
+	if step==5: return hv_ask(edit state:,q: 10,next: 6)
+	if step==6:
+		if (flags&1)!=0:
+			if vectors==0xffffffff: return hv_say(edit state:,edit text:,a: b"plan declares inline <svg> but assets/vectors.bin is missing",b: b"",c: b"")
+			return hv_ask(edit state:,q: 11,next: 7)
+		if vectors!=0xffffffff: return hv_say(edit state:,edit text:,a: b"assets/vectors.bin present on non-vector plan (violates P9)",b: b"",c: b"")
+		state[24]=8
+		return hv_after_ibc(payload:,rows:,ibc:,flags:,classes:,exports:,edit state:,edit text:)
+	if step==7:
+		if not at_eq(a:,b: payload.tail(rows[8*vectors+4]).take(rows[8*vectors+5])): return hv_say(edit state:,edit text:,a: b"assets/vectors.bin does not match canonical bake of assets/app.plan",b: b"",c: b"")
+		state[24]=8
+		return hv_after_ibc(payload:,rows:,ibc:,flags:,classes:,exports:,edit state:,edit text:)
+	if step==9:
+		if not hv_has(list: classes,name: b"exact.android.IbexNative"): return hv_say(edit state:,edit text:,a: b"assets/app.ibc is present but DEX is missing exact.android.IbexNative",b: b"",c: b"")
+		if not hv_export(exports:,name: b"Java_exact_android_IbexNative_createWithKeptAndIbc"): return hv_say(edit state:,edit text:,a: b"assets/app.ibc is present but lib/arm64-v8a/libexact_android.so is missing JNI export Java_exact_android_IbexNative_createWithKeptAndIbc",b: b"",c: b"")
+		if hv_export(exports:,name: b"Java_exact_android_Native_createInApp") and not hv_export(exports:,name: b"Java_exact_android_IbexNative_createInAppWithIbc"): return hv_say(edit state:,edit text:,a: b"assets/app.ibc is present in a multi-window build but lib/arm64-v8a/libexact_android.so is missing JNI export Java_exact_android_IbexNative_createInAppWithIbc",b: b"",c: b"")
+		return hv_after_exls(payload:,rows:,edit state:)
+	if step==10:
+		if a.len!=2: return -1
+		if a[0]!=0 and a[1]==0: return hv_say(edit state:,edit text:,a: b"assets/launch.exls has zero launch rows (violates P9 zero-cost isolation)",b: b"",c: b"")
+		return hv_ask(edit state:,q: 14,next: 11)
+	if step==11:
+		let c=hv_needed(edit state:,edit text:,entry: b"lib/arm64-v8a/libexact_android.so",dynamic: a)
+		if c!=0: return c
+		return hv_ask(edit state:,q: 15,next: 12)
+	if step==12: return hv_after_symbols(payload:,rows:,world:,has_world:,options:,classes:,dynsym:,symbols:,wdebug:,edit state:,edit text:)
+	if step==13:
+		let c=hv_needed(edit state:,edit text:,entry: b"lib/arm64-v8a/libexact_surface.so",dynamic: a)
+		if c!=0: return c
+		let r=hv_row(rows:,n:,role: 8)
+		if r==0xffffffff: return hv_say(edit state:,edit text:,a: b"world app ",b: wdebug,c: b" is missing assets/world.name")
+		let raw=payload.tail(rows[8*r+4]).take(rows[8*r+5])
+		if base_validate(raw)!=as_u64(raw.len): return hv_say(edit state:,edit text:,a: b"assets/world.name is not valid UTF-8",b: b"",c: b"")
+		let span=at_trim(raw)
+		let first=as_u32(span>>32)
+		let end=as_u32(span)
+		// Valid UTF-8 trims to first<=end (all blank gives first==end==len).
+		let got=raw.tail(first).take(end-first)
+		if not at_eq(a: got,b: world):
+			state[22]=as_u64(rows[8*r+4])+as_u64(first)
+			state[23]=as_u64(got.len)
+			return hv_ask(edit state:,q: 17,next: 14)
+		let shader=hv_row(rows:,n:,role: 9)
+		if shader==0xffffffff:
+			var at=hv_put(edit text:,at: 0,s: b"world app ")
+			at=hv_put(edit text:,at:,s: wdebug)
+			at=hv_put(edit text:,at:,s: b" is missing assets/")
+			at=hv_put(edit text:,at:,s: world)
+			at=hv_put(edit text:,at:,s: b".shaders")
+			return hv_end(edit state:,at:)
+		return hv_ask(edit state:,q: 18,next: 15)
+	if step==14:
+		var at=hv_put(edit text:,at: 0,s: b"assets/world.name contains ")
+		at=hv_put(edit text:,at:,s: a)
+		at=hv_put(edit text:,at:,s: b", expected ")
+		at=hv_put(edit text:,at:,s: wdebug)
+		return hv_end(edit state:,at:)
+	if step==15:
+		if not hv_has(list: classes,name: b"dev.exact.shell.ExactWorldSurface"): return hv_say(edit state:,edit text:,a: b"world app ",b: wdebug,c: b" DEX is missing dev.exact.shell.ExactWorldSurface")
+		return hv_ask(edit state:,q: 19,next: 16)
+	if step==16:
+		state[0]=3
+		return 0
+	return -1
+
+// The IBC parity block, after the vectors.
+fn hv_after_ibc(payload: Slice[u8], rows: Slice[u32], ibc: u32, flags: u64, classes, exports: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	if (flags&2)!=0:
+		if ibc==0xffffffff: return hv_say(edit state:,edit text:,a: b"plan declares app sources but assets/app.ibc is missing",b: b"",c: b"")
+		return hv_ask(edit state:,q: 12,next: 9)
+	if ibc!=0xffffffff: return hv_say(edit state:,edit text:,a: b"assets/app.ibc present on plan with no app sources (violates P9)",b: b"",c: b"")
+	if hv_has(list: classes,name: b"exact.android.IbexNative"): return hv_say(edit state:,edit text:,a: b"non-ibc APK DEX leaked exact.android.IbexNative (violates P9)",b: b"",c: b"")
+	var pos: u32=0
+	while pos<exports.len:
+		let stop=at_end(s: exports,i: pos)
+		let line=exports.tail(pos).take(at_line_end(s: exports,pos:,stop:)-pos)
+		let t=at_token(s: line,start: 0)
+		let first=as_u32(t>>32)
+		if first<as_u32(t):
+			let name=line.tail(first).take(as_u32(t)-first)
+			if at_prefix(s: name,value: b"Java_exact_android_IbexNative_"): return hv_say(edit state:,edit text:,a: b"non-ibc APK lib/arm64-v8a/libexact_android.so leaked JNI export ",b: name,c: b" (violates P9)")
+		pos=stop+1
+	return hv_after_exls(payload:,rows:,edit state:)
+
+fn hv_after_exls(payload: Slice[u8], rows: Slice[u32], edit state: Slice[u64]) -> i64:
+	if hv_row(rows:,n: state[16],role: 6)!=0xffffffff: return hv_ask(edit state:,q: 13,next: 10)
+	return hv_ask(edit state:,q: 14,next: 11)
+
+// Dynamic colours, provider calls, native views and the world, from the
+// shipped dynamic symbols (dynsym) and the unstripped symbols (symbols).
+fn hv_after_symbols(payload: Slice[u8], rows: Slice[u32], world: Slice[u8], has_world: bool, options: u32, classes, dynsym, symbols, wdebug: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	facets fuel
+	let flags=state[25]
+	let expect_dynamic=(options&1)!=0
+	let dynamic=at_dynamic(s: dynsym,expected: expect_dynamic)
+	if dynamic==1: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so dynamic symbol table contains zero parseable symbols; verify packaged JNI exports",b: b"",c: b"")
+	if dynamic==2: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so is missing exported Java_exact_android_DynamicPaletteNative_setDynamicPalette; build with --cfg exact_dynamic_colours and JNI version script",b: b"",c: b"")
+	if dynamic==3: return hv_say(edit state:,edit text:,a: b"lib/arm64-v8a/libexact_android.so leaked Java_exact_android_DynamicPaletteNative_setDynamicPalette into a non-dynamic-colour build (violates P9)",b: b"",c: b"")
+	// The first native-view symbol, and whether the capability is defined.
+	var span: FixedArray[u32,2]=fixed_new()
+	var leak_at: u32=0
+	var leak_len: u32=0
+	var leaked=false
+	var capability=false
+	var pos: u32=0
+	while pos<dynsym.len:
+		let stop=at_end(s: dynsym,i: pos)
+		let line=dynsym.tail(pos).take(at_line_end(s: dynsym,pos:,stop:)-pos)
+		let ty=hv_nm(line:,edit span: span.as_mut_slice())
+		if ty!=0:
+			let name=line.tail(span[0]).take(span[1]-span[0])
+			if at_prefix(s: name,value: b"Java_exact_android_ExactNativeViewHost_"):
+				if not leaked:
+					leaked=true
+					leak_at=pos+span[0]
+					leak_len=name.len
+				if at_eq(a: name,b: b"Java_exact_android_ExactNativeViewHost_nativeCapability") and (ty==84 or ty==87): capability=true
+		pos=stop+1
+	let palette=hv_has(list: classes,name: b"exact.android.DynamicPaletteNative")
+	let helper=hv_has(list: classes,name: b"exact.android.ExactDynamicPalette")
+	if expect_dynamic and not palette: return hv_say(edit state:,edit text:,a: b"dynamic-colour APK DEX is missing exact.android.DynamicPaletteNative",b: b"",c: b"")
+	if not expect_dynamic and palette: return hv_say(edit state:,edit text:,a: b"non-dynamic-colour APK DEX leaked exact.android.DynamicPaletteNative (violates P9 zero-cost isolation)",b: b"",c: b"")
+	if not expect_dynamic and helper: return hv_say(edit state:,edit text:,a: b"non-dynamic-colour APK DEX leaked exact.android.ExactDynamicPalette (violates P9 zero-cost isolation)",b: b"",c: b"")
+	let calls=(flags&40)!=0
+	if hv_has(list: classes,name: b"exact.android.LocalCalls")!=calls: return hv_say(edit state:,edit text:,a: b"Android provider class exact.android.LocalCalls disagrees with the linked calls",b: b"",c: b"")
+	if hv_has(list: classes,name: b"exact.android.app.GeneratedLocalCalls")!=calls: return hv_say(edit state:,edit text:,a: b"Android provider class exact.android.app.GeneratedLocalCalls disagrees with the linked calls",b: b"",c: b"")
+	if hv_defined(dynsym:,name: b"Java_exact_android_LocalCalls_take")!=calls: return hv_say(edit state:,edit text:,a: b"Android provider JNI export Java_exact_android_LocalCalls_take disagrees with the linked calls",b: b"",c: b"")
+	if hv_defined(dynsym:,name: b"Java_exact_android_LocalCalls_complete")!=calls: return hv_say(edit state:,edit text:,a: b"Android provider JNI export Java_exact_android_LocalCalls_complete disagrees with the linked calls",b: b"",c: b"")
+	if hv_defined(dynsym:,name: b"Java_exact_android_LocalCalls_sample")!=calls: return hv_say(edit state:,edit text:,a: b"Android provider JNI export Java_exact_android_LocalCalls_sample disagrees with the linked calls",b: b"",c: b"")
+	let views=(flags&20)!=0
+	if (options&2)!=0 and views!=((options&4)!=0):
+		var at=hv_put(edit text:,at: 0,s: b"plan native-view usage (")
+		at=hv_put_bool(edit text:,at:,b: views)
+		at=hv_put(edit text:,at:,s: b") disagrees with verify-hybrid expectation (")
+		at=hv_put_bool(edit text:,at:,b: (options&4)!=0)
+		at=hv_put(edit text:,at:,s: b")")
+		return hv_end(edit state:,at:)
+	let unstripped=(options&8)!=0
+	let has_view_symbols=hv_find(s: symbols,needle: b"exact_android::native_views::")!=0xffffffff
+	if views:
+		let c=hv_view_classes(classes:,edit state:,edit text:)
+		if c!=0: return c
+		if not capability: return hv_say(edit state:,edit text:,a: b"native-view lib/arm64-v8a/libexact_android.so is missing dynamic export Java_exact_android_ExactNativeViewHost_nativeCapability; rebuild with --cfg exact_native_views",b: b"",c: b"")
+		if unstripped and not has_view_symbols: return hv_say(edit state:,edit text:,a: b"native-view libexact_android.so is missing exact_android::native_views symbols; rebuild with --cfg exact_native_views",b: b"",c: b"")
+	else:
+		var at: u32=0
+		while at<classes.len:
+			let next=hv_next(list: classes,at:)
+			if next==0xffffffff: return -1
+			let c=classes.tail(at+4).take(classes.read_u32_le(at))
+			if not (calls and hv_api(c)) and hv_view_class(c): return hv_say(edit state:,edit text:,a: b"non-native-view APK DEX leaked ",b: c,c: b" (violates P9 zero-native-view isolation)")
+			at=next
+		if leaked: return hv_say(edit state:,edit text:,a: b"non-native-view lib/arm64-v8a/libexact_android.so leaked dynamic symbol ",b: dynsym.tail(leak_at).take(leak_len),c: b" (violates P9 zero-native-view isolation)")
+		if unstripped and has_view_symbols: return hv_say(edit state:,edit text:,a: b"non-native-view libexact_android.so leaked exact_android::native_views symbols (violates P9 zero-native-view isolation)",b: b"",c: b"")
+	if has_world:
+		if hv_row(rows:,n: state[16],role: 12)==0xffffffff: return hv_say(edit state:,edit text:,a: b"world app ",b: wdebug,c: b" is missing lib/arm64-v8a/libexact_surface.so")
+		return hv_ask(edit state:,q: 16,next: 13)
+	if hv_has(list: classes,name: b"dev.exact.shell.ExactWorldSurface"): return hv_say(edit state:,edit text:,a: b"non-world APK DEX leaked dev.exact.shell.ExactWorldSurface (violates P9 zero-world isolation)",b: b"",c: b"")
+	if hv_has(list: classes,name: b"dev.exact.shell.ExactWorldGlyphs"): return hv_say(edit state:,edit text:,a: b"non-world APK DEX leaked dev.exact.shell.ExactWorldGlyphs (violates P9 zero-world isolation)",b: b"",c: b"")
+	return hv_ask(edit state:,q: 19,next: 16)
+
+fn hv_view_classes(classes: Slice[u8], edit state: Slice[u64], edit text: Slice[u8]) -> i64:
+	let m=b"native-view APK DEX is missing "
+	if not hv_has(list: classes,name: b"exact.android.ExactNativeViewHost"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactNativeViewHost",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.ExactModule"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactModule",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.ExactNativeInstance"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactNativeInstance",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.ExactNativeEvents"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactNativeEvents",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.ExactNativeContainer"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactNativeContainer",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.ExactModuleEntry"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.ExactModuleEntry",c: b"")
+	if not hv_has(list: classes,name: b"exact.android.app.GeneratedExactModuleEntry"): return hv_say(edit state:,edit text:,a: m,b: b"exact.android.app.GeneratedExactModuleEntry",c: b"")
+	return 0
