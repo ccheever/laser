@@ -8,6 +8,7 @@ fn literal(bytes:&[u8])->String {
     }).collect()
 }
 fn main(){
+    flight::vectors();
     for (id,field) in private::Field::ALL.into_iter().enumerate(){
         let mut info=CapabilityInfo{ticket:1,session:8,generation:12,owner:17,kind:Kind::OneShot};
         field.alter(&mut info);

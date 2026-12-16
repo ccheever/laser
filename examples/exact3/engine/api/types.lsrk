@@ -653,3 +653,8 @@ pub record EaSummary:
 	findings: u64
 	native: u64
 	sites: u64
+
+record EaFlight:
+	header: EaAcknowledgement
+	taken: bool
+	dialog: bool

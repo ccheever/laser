@@ -4,11 +4,13 @@ from pathlib import Path
 import subprocess
 s=Path(os.environ['EA_BUILD'])
 tests=Path(os.environ['RUST_TREE'])/'engine/api/tests/completions'
+image=(tests/'image_scene.rs').read_text()
+flight=Path('oracle/flight.rs').read_text().replace('// STOCK',image[image.index('    fn check_flight('):image.index('    pub fn image_sizes(')])
 private=(tests/'private_fields.rs').read_text()
 host=(tests/'harness.rs').read_text()
 def block(start,end):
     return host[host.index(start):host.index(end,host.index(start))]
-(s/'fixture_sources.rs').write_text('''#[allow(dead_code)]
+(s/'fixture_sources.rs').write_text(flight+'''#[allow(dead_code)]
 mod private {
 '''+private+'''
 pub fn refusal(field:Field)->Verdict {field.refusal()}

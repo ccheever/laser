@@ -1,3 +1,579 @@
+pub fn test_ea_flight_0() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_1() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=256: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_2() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_3() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=257: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=0: return false
+	return flight.taken==false and flight.dialog==false
+
+pub fn test_ea_flight_4() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_5() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=256: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=0: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_6() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_7() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=257: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=0: return false
+	return flight.taken==false and flight.dialog==false
+
+pub fn test_ea_flight_8() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_9() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_10() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_11() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_12() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_13() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_14() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_15() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_16() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_17() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_18() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_19() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_20() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_21() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_22() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_23() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_24() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_25() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_26() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_27() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_28() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_29() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_30() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_31() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_32() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_33() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_34() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_35() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_36() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_37() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_38() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_39() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_40() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_41() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_42() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_43() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_44() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_45() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_46() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_47() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_48() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_49() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_50() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_51() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_52() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_53() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_54() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_55() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_56() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_57() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_58() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_59() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_60() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_61() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_62() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_63() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
 pub fn test_ea_alter_0() -> bool:
 	facets no_gc
 	var info=EaCapabilityInfo(ticket: 1, session: 8, generation: 12, owner: 17, kind: EA_ONE_SHOT, recovery: 0)
