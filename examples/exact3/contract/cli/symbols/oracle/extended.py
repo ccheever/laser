@@ -37,6 +37,7 @@ def vectors(work,rust,run,report,trials=1_000_000):
         src+=Path('oracle/adapter/lookup.rs').read_text().split('impl Graph')[0]
 
     src+=Path('oracle/adapter/message.rs').read_text().split('fn wording(')[0].replace('super::Pack','Pack')
+    src+=Path('oracle/adapter/shape_index.rs').read_text().split('impl Graph')[0]
     for f in additions():
         src+=Path('oracle/'+Path(f).stem+'.rs').read_text()+'\n'
     src+='\nfn main(){\n'+''.join(Path(f).stem+'('+str(trials)+');\n' for f in additions())+'}\n'
@@ -116,6 +117,13 @@ def directed(site, key, name, rows, report):
     checks=Path('oracle/'+key+'.boundary.js')
     if not checks.exists(): return rows
     (site/'extra.js').write_text((site/'limits.js').read_text()+'\n'+checks.read_text())
+    cache=Path('oracle/mutations')/(name+'.directed.json')
+    scope=hashlib.sha256((site/'extra.js').read_bytes()+cache.with_name(name+'.json').read_bytes()+Path(__file__).read_bytes()).hexdigest()
+    if cache.is_file() and json.loads(cache.read_text())['scope']==scope:
+        item=json.loads(cache.read_text())
+        assert item['tested']==rows
+        report['rungs']['2'].append(item)
+        return item['remaining']
     build=['python3','fault.py']
     test=['node','extra.js']
     subprocess.run(build,cwd=site,check=True)
@@ -137,6 +145,8 @@ def directed(site, key, name, rows, report):
             else: assert 'AssertionError' in trial.stderr,trial.stderr
         finally:
             path.write_text(original)
-    report['rungs']['2'].append(dict(command='python3 fault.py then node extra.js',file=name,
-        extra_sha256=hashlib.sha256((site/'extra.js').read_bytes()).hexdigest(),tested=rows,remaining=alive))
+    item=dict(scope=scope,command='python3 fault.py then node extra.js',file=name,
+        extra_sha256=hashlib.sha256((site/'extra.js').read_bytes()).hexdigest(),tested=rows,remaining=alive)
+    cache.write_text(json.dumps(item,indent=2)+'\n')
+    report['rungs']['2'].append(item)
     return alive

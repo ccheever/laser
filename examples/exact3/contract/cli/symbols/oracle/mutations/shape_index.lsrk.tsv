@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shape_index.lsrk	6	1	!=	==	refused	2	if a!=b:
+shape_index.lsrk	7	1	a==CLI_SYM_NONE	true	refused	3	if a==CLI_SYM_NONE: return -1
+shape_index.lsrk	8	1	b==CLI_SYM_NONE	true	refused	3	if b==CLI_SYM_NONE: return 1
+shape_index.lsrk	8	1	b==CLI_SYM_NONE	false	refused	2	if b==CLI_SYM_NONE: return 1
+shape_index.lsrk	9	1	a<b	true	refused	2	if a<b: return -1
+shape_index.lsrk	16	1	==	!=	refused	3	if i==n: return 1
+shape_index.lsrk	16	1	i==n	true	refused	2	if i==n: return 1
+shape_index.lsrk	17	1	p[x+4+i]<p[y+4+i]	true	refused	3	if p[x+4+i]<p[y+4+i]: return -1
+shape_index.lsrk	17	1	p[x+4+i]<p[y+4+i]	false	refused	2	if p[x+4+i]<p[y+4+i]: return -1
+shape_index.lsrk	18	1	p[x+4+i]>p[y+4+i]	false	refused	3	if p[x+4+i]>p[y+4+i]: return 1
+shape_index.lsrk	18	1	>	>=	refused	2	if p[x+4+i]>p[y+4+i]: return 1
+shape_index.lsrk	27	1	p.len<16	true	refused	2	if p.len<16: return -2
+shape_index.lsrk	27	1	<	<=	refused	3	if p.len<16: return -2
+shape_index.lsrk	30	1	find>1 or count>(p.len-16)/8	true	refused	3	if find>1 or count>(p.len-16)/8: return -2
+shape_index.lsrk	30	1	>	>=	refused	0	if find>1 or count>(p.len-16)/8: return -2
+shape_index.lsrk	31	1	not	(removed)	refused	2	if find==1 and not cli_sym_valid(p:, id: p.read_u32_le(12)): return -2
+shape_index.lsrk	36	1	not	(removed)	refused	3	if not cli_sym_valid(p:, id: p.read_u32_le(at+4)): return -2
+shape_index.lsrk	36	1	not cli_sym_valid(p:, id: p.read_u32_le(at+4))	true	refused	2	if not cli_sym_valid(p:, id: p.read_u32_le(at+4)): return -2
+shape_index.lsrk	37	1	==	!=	refused	2	if find==1:
+shape_index.lsrk	37	1	find==1	true	refused	2	if find==1:
+shape_index.lsrk	38	1	cli_sym_shape_cmp(p:, left: 8, right: at)==0	false	refused	2	if cli_sym_shape_cmp(p:, left: 8, right: at)==0: seen=true
+shape_index.lsrk	38	1	==	!=	refused	2	if cli_sym_shape_cmp(p:, left: 8, right: at)==0: seen=true
+shape_index.lsrk	42	1	<	<=	refused	2	while lo<hi:
+shape_index.lsrk	44	1	<	<=	refused	2	if cli_sym_shape_cmp(p:, left: rows.at(mid), right: at)<0:
+shape_index.lsrk	48	1	lo<rows.len and cli_sym_shape_cmp(p:, left: rows.at(lo), right: at)==0	false	refused	2	if lo<rows.len and cli_sym_shape_cmp(p:, left: rows.at(lo), right: at)==0:
+shape_index.lsrk	51	1	not rows.push(at)	false	refused	3	if not rows.push(at): return -3
+shape_index.lsrk	51	1	not rows.push(at)	true	refused	3	if not rows.push(at): return -3
+shape_index.lsrk	53	1	j>lo	false	refused	2	while j>lo:
+shape_index.lsrk	53	1	>	>=	refused	2	while j>lo:
+shape_index.lsrk	57	1	==	!=	refused	2	if find==1:
+shape_index.lsrk	57	1	find==1	true	refused	2	if find==1:
+shape_index.lsrk	57	1	find==1	false	refused	1	if find==1:
+shape_index.lsrk	60	1	seen	false	refused	2	if seen: dst[0]=49
+shape_index.lsrk	60	1	seen	true	refused	2	if seen: dst[0]=49
+shape_index.lsrk	63	1	<	<=	refused	0	for i in 0..<rows.len:
+shape_index.lsrk	64	1	i!=0	false	refused	3	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+shape_index.lsrk	64	1	i!=0	true	refused	2	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+shape_index.lsrk	64	1	!=	==	refused	2	if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+shape_index.lsrk	66	1	!=	==	refused	3	if w.status!=0: return w.status
+shape_index.lsrk	66	1	w.status!=0	true	refused	3	if w.status!=0: return w.status

@@ -137,3 +137,14 @@ Guard the remaining length before calling eq_at. The rerun passed 1,280
 generated message comparisons and 24 fixed cases. The public diagnostic
 wording is also exercised by the Rust suite. The isolated generator uses
 the same formatting expressions. It does not construct an expanded file.
+
+## Shape publication
+
+[observed] The live adapter replaces the Rust ordered map with an
+unsorted body loan. K owns membership, last-value replacement and
+publication order. The oracle compares sorted ordinals with a Rust
+BTreeMap. It includes empty, prefix, embedded zero and multibyte names
+and sorts absent file IDs first. The 60 fixed and 1,280 generated
+comparisons passed. Keeping sorted arena rows means reverse-order
+insertion can move a quadratic number of rows. Measure the entire
+graph before choosing a persistent representation.

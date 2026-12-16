@@ -25,13 +25,21 @@ def install(work,tree,rust,live):
         text+='\n// '+hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()+'\n'
     else:
         text=text.replace('    fn json(', '    fn original_json(')
-    text+='\n'+(here/'graph.rs').read_text()+'\n'+(here/('live.rs' if live else 'capture.rs')).read_text()
+    graph=(here/'graph.rs').read_text()
+    if live:
+        text=text.replace('type Shapes = BTreeMap<(Option<u32>, String), (Option<String>, String)>;', 'type Shapes = Vec<((Option<u32>, String), (Option<String>, String))>;')
+        graph=graph.replace('p.count(self.shapes.len());','''let order=self.shape_index(None);
+        let mut rows=order.split_terminator(',').map(|s|&self.shapes[s.parse::<usize>().unwrap()]);
+        p.count(rows.clone().count());''').replace('in &self.shapes {','in rows {')
+        graph+='\n'+(here/'shape_index.rs').read_text()
+    text+='\n'+graph+'\n'+(here/('live.rs' if live else 'capture.rs')).read_text()
     (dest/'symbols.rs').write_text(text)
     for name in ('types','hints','partial'):
         a=source/'symbols'/(name+'.rs')
         b=dest/'symbols'/a.name
         txt=a.read_text()
         if live and name=='types':
+            txt=txt.replace('self.graph.shapes.contains_key(&key)','self.graph.shape_index(Some(&key))=="1"')
             txt=txt[:txt.index('/// `shapes`:')]
         if live and name=='partial':
             txt=txt.replace('graph.index.clear();','graph.scope_first=graph.definitions.len();')
