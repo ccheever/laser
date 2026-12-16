@@ -502,3 +502,23 @@ Import `shared/frame_api.lsrk` in flight.rs. On invalidation,
 `ah_dialogs_clear_cache` directs the host to reset the dialog
 extent through `ah_buffer_begin`. Release both frame loans at
 session teardown.
+
+## Previous quiet interval
+
+### Delta
+
+Import `shared/retained_api.lsrk` for delta.rs. Replace the
+insert and comparison of the two quiet endpoints with one
+`ah_retained_update`. Pass both f32 bit patterns without
+normalization. A missing row is a change.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. On invalidation call
+`ah_index_reset` before the next comparison.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Keep a separate
+`AhNodeRows` directory and two words per retained node. Discard
+both with the session.

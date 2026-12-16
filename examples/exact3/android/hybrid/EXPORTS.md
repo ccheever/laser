@@ -250,3 +250,14 @@ to the cache. On encoder action 0 preserve the store. On action
 the exact tail returned by the dialog encoder. Keep the two
 frame loans separate so clearing a projection cannot alter a
 published session delta.
+
+## Compare before replacing a node row
+
+[shared/retained_api.lsrk](shared/retained_api.lsrk) adds
+`ah_retained_update` to the published `AhNodeRows` operations.
+Lend a directory and data bank as for `ah_index_set`. Pass an
+ID and a slice of new words. Zero reports an identical previous
+value. One reports a successful change. A larger result is
+the required directory and data capacity packed as for
+`ah_index_set`. All ones rejects the input. An empty value is
+present. Use `ah_index_set` with erase for removal.

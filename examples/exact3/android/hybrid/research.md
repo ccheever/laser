@@ -1155,3 +1155,18 @@ The original dialog and delta adapters passed 51 and 52 tests
 respectively, with one ignored in each. Four omitted buffer calls
 were refused by the dialog checks. No K source changed in this
 adoption, so no additional mechanical sweep was needed.
+
+## Isolated trial for quiet — Retained scroll endpoints
+
+The previous quiet interval is the two original f32 bit patterns.
+The lookup compares words, so changing the sign of zero or the
+payload of a NaN is a change. The conformance fixture checks
+these values against the original map operation. The isolated
+adapter passed 53 tests with one ignored and refused a skipped
+update. Three shared tests cover a single count word, initial
+growth, malformed directories and comparison of variable-width
+values. A million native operations agreed with a BTreeMap,
+including 214,296 identical writes, 73 growths and 143,430 empty
+values.
+After checking the minimum valid header and an incomplete pair
+at the ABI boundary, the sweep rejected all 52 edits.

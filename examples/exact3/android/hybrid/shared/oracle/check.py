@@ -130,11 +130,14 @@ faces["native"]=dict(comparisons=n,resets=resets,full=full,drops=drops,duplicate
 flags,(n,short,retired,empty)=build("flags","flags_compare.rs")
 assert n>=1000000 and min(short,retired,empty)>0
 flags["native"]=dict(comparisons=n,short=short,retired=retired,empty=empty)
+retained,(n,same,growth,empty)=build("retained","retained_compare.rs")
+assert n>=1000000 and min(same,growth,empty)>0
+retained["native"]=dict(comparisons=n,same=same,growth=growth,empty=empty)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
