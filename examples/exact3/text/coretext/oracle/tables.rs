@@ -207,7 +207,10 @@ fn check(tag: u32, d: &[u8], a: &mut [u64], mut record: Option<&mut Vec<u8>>, fu
         assert!(ok, "rejected {tag} {d:?}");
         assert_eq!(a[6144], flags as u64, "{tag} {d:?}");
         if !full && record.is_none() {
-            for gid in [0, 3, 45, 65535, d.last().copied().unwrap_or(0) as u16] {
+            // Check every glyph-sized field in generated inputs, including
+            // both endpoints of each range and both sides of every pair.
+            let fields = d.chunks_exact(2).map(|w| u16::from_be_bytes([w[0],w[1]]));
+            for gid in [0, 3, 45, 65535, d.last().copied().unwrap_or(0) as u16].into_iter().chain(fields) {
                 for (bank, value) in [
                     (0,Some(touched.contains(gid))),
                     (2,barrier_unsafe.as_ref().map(|set| set.contains(gid))),
