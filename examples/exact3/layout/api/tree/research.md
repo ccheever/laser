@@ -969,3 +969,21 @@ of that failed comparison and restarted the full check with this flag.
 Two new removal samples after the file move required checking that a
 wrong parent cannot publish a child key, and that a saved absolute key
 mismatch prevents a rewind even with a matching slot generation.
+
+The next clean run on 26f53460ff passed 181 replay cases and the
+adapter bypasses. The paid_by_use integration case then reported
+`an example with no leaf links leaf code` with left 2 and right 0.
+The binary exposed the Rc<dyn MeasureLeaf> drop routine through an
+unconditional duplicate source view on HeldFields. JournalLeaves
+already owns the source view under the saved ordinal. Removing the
+redundant Rc keeps its destructor out of empty trees. The unmodified
+paid_by_use test then reported 0, 9 and 56 leaf symbols in no_leaf,
+seeded_leaf_storage and with_leaf respectively. Its three job symbol
+counts were 80, 80 and 88. I stopped the remaining fault workers of
+the failed run and restarted from a clean archive.
+
+The first new child refusal assertion inspected word 72, in the
+rewind block of the two-child fixture. That missed the early write
+to the key list at word 76. The final assertion follows the actual
+list offset in word 27, checks the offset and retains the original
+rewind-block check.

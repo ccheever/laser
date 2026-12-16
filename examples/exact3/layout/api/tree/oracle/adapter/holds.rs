@@ -16,7 +16,6 @@ struct TreeHeap {
 type TreeHeapOwner=alloc::rc::Rc<core::cell::RefCell<TreeHeap>>;
 struct HeldFields {
     meta:[u64;12],ordinal:u64,serial:u64,
-    _source:Option<alloc::rc::Rc<dyn crate::MeasureLeaf>>,
     _pages:Option<admission::PageLease>, owner:TreeHeapOwner, wire:[u64;16] }
 impl Drop for HeldFields {
     fn drop(&mut self){
@@ -85,8 +84,7 @@ impl SimpleTree {
         assert!(tree_k::la_tree_node_push(&image,&mut heap.words,&mut heap.journal,ordinal,
             k.index,k.generation,heap.depth,&mut wire,&mut meta).unwrap());
         let pages=self.node(k).text.as_ref().map(|t|t.pages.clone());
-        let source=self.leaves.as_ref().and_then(|v|v.get(k)).flatten().cloned();
-        HeldFields{_pages:pages,_source:source,owner:self.heap.clone(),wire,meta,ordinal,serial:heap.journal[1]}
+        HeldFields{_pages:pages,owner:self.heap.clone(),wire,meta,ordinal,serial:heap.journal[1]}
     }
     fn exchange_fields(&mut self,k:NodeKey,held:&mut HeldFields){
         self.prepare_fields(k);

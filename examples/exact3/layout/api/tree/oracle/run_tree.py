@@ -359,7 +359,9 @@ def check():
         for result in faults: result.result()
     evidence["mutations_refused"]=len(seeds)
     if "quick" in sys.argv: return
-    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent, field tickets, removed rows and child restoration","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent, field tickets, removed rows and child restoration","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display",
+        "CalcTable storage and resolution","CalcValue installation","calculation intern and rollback",
+        "paged slot and StoredText ownership","field journal and ancestor page transitions"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
