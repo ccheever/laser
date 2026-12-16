@@ -131,3 +131,17 @@ def controls():
         error=run(2,'control_'+name,['./compare',name],exits=(101,))
         assert 'panicked at' in error and name in error
         evidence['rungs']['2'][-1]['refused']=True
+
+
+def gate():
+    """Report a failed suite even if its stock and adapted failures match."""
+    suites = {row['name']: row for row in evidence['rungs']['3']
+              if row['name'] in ('stock', 'adapted')}
+    assert set(suites) == {'stock', 'adapted'}
+    for name, row in suites.items():
+        if (row['exit'] or row['stack_overflow'] or
+                any(row[crate]['failures'] or row[crate]['aborted']
+                    for crate in ('contract', 'exact-agent-mcp')) or
+                any(group['missing_or_failed'] for group in row['assigned'].values())):
+            failures.append(name)
+    evidence['integration_tests_passed'] = not failures

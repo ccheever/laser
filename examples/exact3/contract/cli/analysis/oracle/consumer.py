@@ -1,6 +1,7 @@
 """Check use of every returned K result observed in the integrated suite."""
+import json
 import re
-from integration import binary, env, evidence, failures, run, tree, work
+from integration import binary, env, evidence, failures, helper, oracle, run, tree, work
 
 
 def consumers():
@@ -50,3 +51,44 @@ def consumers():
                          path.exists() and '\t'+entry+'\n' in path.read_text())
         if not step['refused']:
             failures.append('ignored result '+entry)
+
+    bypass(cases)
+
+
+def bypass(cases):
+    # Rebuild only the selected test binaries with an additional early
+    # return before the raw binding. The changed library digest in the
+    # scratch overlay invalidates Cargo's previous build.
+    modules = ['termination', 'collection', 'build_advice', 'lowered', 'placement']
+    run(3, 'install_skip', ['python3', oracle/'adapter/install.py', '--skip-probes', *modules])
+    command = ['cargo', 'test', '--offline', '--locked', '--no-run',
+               '--message-format=json', '-p', 'contract', '--lib']
+    for name in sorted({name for name, _ in cases.values()} - {'unit'}):
+        command.extend(['--test', name])
+    output = run(3, 'build_skip', command, cwd=tree, RUSTC_WRAPPER=str(helper/'compiler.py'),
+                 CLI_WORK=str(work), **env)
+    executables = {}
+    for line in output.splitlines():
+        if not line.startswith('{'):
+            continue
+        msg = json.loads(line)
+        if msg.get('executable') and msg.get('profile', {}).get('test'):
+            target = msg['target']
+            label = 'unit' if target['src_path'].endswith('/src/lib.rs') else target['name']
+            executables[label] = msg['executable']
+    for entry, (name, test) in cases.items():
+        path = work/('skip_' + entry + '.tsv')
+        command = [executables[name], '--exact', test]
+        path.unlink(missing_ok=True)
+        ok = run(3, 'positive_'+entry, command, cwd=tree/'contract/cli',
+                 CLI_ANALYSIS_TRACE=str(path), **env)
+        assert f'test {test} ... ok' in ok and '\t'+entry+'\n' in path.read_text()
+        path.unlink()
+        bad = run(3, 'skip_'+entry, command, cwd=tree/'contract/cli',
+                  CLI_ANALYSIS_TRACE=str(path), CLI_ANALYSIS_SKIP=entry, exits=(0,101), **env)
+        probe = evidence['rungs']['3'][-1]
+        trace = path.read_text() if path.exists() else ''
+        probe['refused'] = (probe['exit'] == 101 and f'test {test} ... FAILED' in bad
+                            and '\tskipped_'+entry+'\n' in trace and '\t'+entry+'\n' not in trace)
+        if not probe['refused']:
+            failures.append('accepted bypass '+entry)

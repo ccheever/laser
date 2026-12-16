@@ -871,20 +871,20 @@
             "calls": {
               "every_check_of_the_ordinary_compile_refuses_on_the_collection_entry": {
                 "cli_compile_publication_in": 10,
-                "cli_compile_loaded": 8,
+                "cli_compile_loaded": 16,
                 "cli_analysis_types": 2,
                 "cli_compile_file_lowered": 8,
                 "cli_collection_begin": 5
               },
               "the_collection_entry_alone_admits_each_defect": {
                 "cli_compile_publication_in": 5,
-                "cli_compile_loaded": 4,
+                "cli_compile_loaded": 8,
                 "cli_analysis_types": 1,
                 "cli_compile_file_lowered": 4
               },
               "an_omitted_style_row_is_in_both_maps": {
                 "cli_compile_path_warned_in": 1,
-                "cli_compile_loaded": 2,
+                "cli_compile_loaded": 4,
                 "cli_analysis_types": 2,
                 "cli_compile_file_lowered": 8,
                 "cli_analysis_views": 2,
@@ -902,42 +902,44 @@
             "calls": {
               "every_web_and_apple_entry_refuses_the_collection_port": {
                 "cli_compile_path_warned_in": 4,
-                "cli_compile_loaded": 5,
+                "cli_compile_loaded": 10,
                 "cli_analysis_types": 5,
                 "cli_compile_publication_in": 1
               },
               "the_port_admitted_on_compile_path_mapped_is_refused": {
                 "cli_compile_path_warned_in": 3,
-                "cli_compile_loaded": 5,
+                "cli_compile_loaded": 10,
                 "cli_analysis_types": 5,
                 "cli_collection_begin": 1,
                 "cli_compile_publication_in": 2,
                 "cli_compile_file_lowered": 4,
                 "cli_analysis_views": 1,
+                "cli_analysis_envelope": 1,
                 "cli_collection_finish": 2
               },
               "the_development_entry_admits_the_port_with_its_source_map": {
                 "cli_collection_begin": 1,
                 "cli_compile_publication_in": 1,
-                "cli_compile_loaded": 1,
+                "cli_compile_loaded": 2,
                 "cli_analysis_types": 1,
                 "cli_compile_file_lowered": 4,
                 "cli_analysis_views": 1,
+                "cli_analysis_envelope": 1,
                 "cli_collection_finish": 2
               },
               "manifest_finalization_keeps_collection_paging": {
                 "cli_collection_begin": 3,
                 "cli_compile_publication_in": 3,
-                "cli_compile_loaded": 3,
+                "cli_compile_loaded": 6,
                 "cli_analysis_types": 3,
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
-                "cli_collection_finish": 6,
-                "cli_analysis_envelope": 2
+                "cli_analysis_envelope": 3,
+                "cli_collection_finish": 6
               },
               "the_development_entry_refuses_an_app_with_no_collection": {
                 "cli_compile_path_warned_in": 1,
-                "cli_compile_loaded": 2,
+                "cli_compile_loaded": 4,
                 "cli_analysis_types": 2,
                 "cli_compile_file_lowered": 8,
                 "cli_analysis_views": 2,
@@ -1021,7 +1023,7 @@
             "calls": {
               "every_app_compiles_to_the_same_plan_through_the_ported_entry": {
                 "cli_compile_path_warned_in": 85,
-                "cli_compile_loaded": 170,
+                "cli_compile_loaded": 340,
                 "cli_analysis_types": 170,
                 "cli_compile_file_lowered": 672,
                 "cli_analysis_router": 88,
@@ -1033,7 +1035,7 @@
               },
               "a_ported_entry_whose_plan_differs_is_refused": {
                 "cli_compile_path_warned_in": 85,
-                "cli_compile_loaded": 170,
+                "cli_compile_loaded": 340,
                 "cli_analysis_types": 170,
                 "cli_compile_file_lowered": 672,
                 "cli_analysis_router": 88,
@@ -1045,7 +1047,7 @@
               },
               "a_ported_entry_that_keeps_no_omissions_is_refused": {
                 "cli_compile_path_warned_in": 85,
-                "cli_compile_loaded": 170,
+                "cli_compile_loaded": 340,
                 "cli_analysis_types": 170,
                 "cli_compile_file_lowered": 672,
                 "cli_analysis_router": 88,
@@ -1057,7 +1059,7 @@
               },
               "a_collection_app_in_the_corpus_is_accepted_and_an_envelope_that_does_not_open_refused": {
                 "cli_compile_path_warned_in": 4,
-                "cli_compile_loaded": 8,
+                "cli_compile_loaded": 16,
                 "cli_analysis_types": 8,
                 "cli_compile_file_lowered": 24,
                 "cli_analysis_views": 6,
@@ -1068,7 +1070,7 @@
               },
               "an_account_app_in_the_corpus_is_opened_through_its_account_framing": {
                 "cli_compile_path_warned_in": 2,
-                "cli_compile_loaded": 5,
+                "cli_compile_loaded": 10,
                 "cli_analysis_types": 5,
                 "cli_compile_file_lowered": 16,
                 "cli_analysis_views": 4,
@@ -1078,7 +1080,7 @@
               },
               "an_app_with_an_origin_collection_compiles_to_its_envelope": {
                 "cli_compile_path_warned_in": 1,
-                "cli_compile_loaded": 2,
+                "cli_compile_loaded": 4,
                 "cli_analysis_types": 2,
                 "cli_collection_begin": 1,
                 "cli_compile_publication_in": 1,
@@ -1090,25 +1092,27 @@
               "an_ordered_collection_compiles_and_opens_in_both_directions": {
                 "cli_collection_begin": 5,
                 "cli_compile_publication_in": 5,
-                "cli_compile_loaded": 5,
+                "cli_compile_loaded": 10,
                 "cli_analysis_types": 5,
                 "cli_compile_file_lowered": 20,
                 "cli_analysis_views": 5,
+                "cli_analysis_envelope": 5,
                 "cli_collection_finish": 10
               },
               "the_implicit_collection_order_has_the_primary_order_plan_bytes": {
                 "cli_collection_begin": 3,
                 "cli_compile_publication_in": 3,
-                "cli_compile_loaded": 3,
+                "cli_compile_loaded": 6,
                 "cli_analysis_types": 3,
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
+                "cli_analysis_envelope": 3,
                 "cli_collection_finish": 6
               },
               "collection_order_refusals_name_the_fix_at_the_order_line": {
                 "cli_collection_begin": 7,
                 "cli_compile_publication_in": 7,
-                "cli_compile_loaded": 4,
+                "cli_compile_loaded": 8,
                 "cli_analysis_types": 4
               }
             }
@@ -1124,7 +1128,7 @@
                 "cli_termination_warning": 10,
                 "cli_compile_file_warned": 22,
                 "cli_compile_path_warned_in": 30,
-                "cli_compile_loaded": 30,
+                "cli_compile_loaded": 60,
                 "cli_analysis_views": 30,
                 "cli_termination_summary": 20,
                 "cli_check_termination": 30,
@@ -1141,12 +1145,12 @@
                 "cli_termination_summary": 2,
                 "cli_check_termination": 3,
                 "cli_compile_path_warned_in": 2,
-                "cli_compile_loaded": 2,
+                "cli_compile_loaded": 4,
                 "cli_analysis_views": 2
               },
               "expanded_copies_share_one_row_finding": {
                 "cli_compile_path_warned_in": 3,
-                "cli_compile_loaded": 3,
+                "cli_compile_loaded": 6,
                 "cli_analysis_types": 3,
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
@@ -1159,7 +1163,7 @@
                 "cli_termination_warning": 1,
                 "cli_compile_file_warned": 1,
                 "cli_compile_path_warned_in": 1,
-                "cli_compile_loaded": 1,
+                "cli_compile_loaded": 2,
                 "cli_analysis_views": 1,
                 "cli_termination_summary": 1,
                 "cli_check_termination": 1
@@ -1172,7 +1176,7 @@
               },
               "range_and_route_row_remedies_clear_their_findings": {
                 "cli_compile_path_warned_in": 6,
-                "cli_compile_loaded": 6,
+                "cli_compile_loaded": 12,
                 "cli_analysis_types": 6,
                 "cli_compile_file_lowered": 24,
                 "cli_analysis_views": 6,
@@ -1182,7 +1186,7 @@
               },
               "outlet_names_the_retained_visits_that_multiply_nested_rows": {
                 "cli_compile_path_warned_in": 5,
-                "cli_compile_loaded": 5,
+                "cli_compile_loaded": 10,
                 "cli_analysis_types": 5,
                 "cli_compile_file_lowered": 20,
                 "cli_analysis_router": 5,
@@ -1192,7 +1196,7 @@
               },
               "length_guard_covers_only_its_true_arm": {
                 "cli_compile_path_warned_in": 3,
-                "cli_compile_loaded": 3,
+                "cli_compile_loaded": 6,
                 "cli_analysis_types": 3,
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
@@ -1201,7 +1205,7 @@
               },
               "constant_outer_loop_keeps_the_inner_region_obligation": {
                 "cli_compile_path_warned_in": 3,
-                "cli_compile_loaded": 3,
+                "cli_compile_loaded": 6,
                 "cli_analysis_types": 3,
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
@@ -1211,7 +1215,7 @@
               "entry_build_collapses_repeated_render_warnings_at_the_authored_loop": {
                 "cli_advice_begin": 6,
                 "cli_advice_resume": 34,
-                "cli_compile_loaded": 6,
+                "cli_compile_loaded": 12,
                 "cli_analysis_types": 16,
                 "cli_compile_file_lowered": 40,
                 "cli_analysis_views": 2,
@@ -1231,9 +1235,9 @@
             "missing_or_failed": [],
             "calls": {
               "build_advice::tests::shared_loading_keeps_the_independent_passes_results": {
-                "cli_advice_begin": 5,
-                "cli_advice_resume": 26,
-                "cli_compile_loaded": 8,
+                "cli_advice_begin": 15,
+                "cli_advice_resume": 68,
+                "cli_compile_loaded": 16,
                 "cli_analysis_types": 8,
                 "cli_compile_file_lowered": 16,
                 "cli_analysis_views": 4,
@@ -1251,18 +1255,18 @@
           }
         },
         "binding_calls": {
-          "cli_analysis_types": 9094,
-          "cli_compile_file_lowered": 31028,
-          "cli_advice_begin": 345,
-          "cli_advice_resume": 1857,
-          "cli_compile_loaded": 4771,
-          "cli_analysis_views": 3151,
+          "cli_analysis_types": 9081,
+          "cli_compile_file_lowered": 31002,
+          "cli_advice_begin": 363,
+          "cli_advice_resume": 1937,
+          "cli_compile_loaded": 9533,
+          "cli_analysis_views": 3150,
           "cli_advice_publish": 279,
-          "cli_compile_path_warned_in": 3991,
+          "cli_compile_path_warned_in": 3985,
           "cli_compile_publication_in": 520,
           "cli_analysis_router": 617,
           "cli_collection_begin": 385,
-          "cli_analysis_envelope": 15,
+          "cli_analysis_envelope": 28,
           "cli_collection_finish": 381,
           "cli_termination_warning": 441,
           "cli_compile_file_warned": 715,
@@ -1554,6 +1558,504 @@
         },
         "exit": 101,
         "refused": true
+      },
+      {
+        "name": "install_skip",
+        "cwd": "$WORK",
+        "command": "python3 $ANALYSIS/oracle/adapter/install.py --skip-probes termination collection build_advice lowered placement",
+        "exit": 0
+      },
+      {
+        "name": "build_skip",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-run --message-format=json -p contract --lib --test collection_checks --test collection_port --test compiled_components --test termination_coverage",
+        "env": {
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "positive_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_begin.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_begin.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_resume",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_publish.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_publish.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_publish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_warning",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_app_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_summary.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_summary.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_summary",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
       }
     ]
   },
@@ -1563,5 +2065,9 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": []
+  "failed_steps": [
+    "stock",
+    "adapted"
+  ],
+  "integration_tests_passed": false
 }

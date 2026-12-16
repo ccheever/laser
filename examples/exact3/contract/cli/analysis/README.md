@@ -62,17 +62,25 @@ publish a plan. Preserve independent diagnostics and completed charges.
   native arms, the joined Wasm replay and the mutation audit.
   `./check.sh` adds the complete stock and adapter suites, recovery,
   generated comparisons and negative controls. Run `./check.sh bench`
-  for the prepared termination workload. Check logs are under
+  for the prepared termination workload, or `./check.sh bench-joined`
+  for the report path over the real Check and Plan objects. Recompute
+  the ratios from both archived samples with `python3 oracle/ratios.py`.
+  Check logs are under
   `$CARGO_TARGET_DIR/cli-analysis`. Each run rebuilds evidence for
-  the selected gates. A successful comparison can include stock test
-  failures. See the names and Cargo exit codes in evidence.json.
+  the selected gates. The full check returns
+  failure if either Cargo suite fails, even for matching failure sets.
+  See the names and Cargo exit codes in evidence.json.
 * The installed adapter changes only the four modules in a scratch
   tree. It links the emitted Rust bindings as a private library to
   preserve Contract's unsafe-code restriction. It keeps in-module
   assertions and compares integration test and dependent sources
   byte for byte. Tests retain their Rust inputs. The trace identifies
   calls by test name. Child cases get a separate process and log.
-  A trace establishes reach, not equality of hidden producer state.
+  The trace establishes reach. Each observed binding also gets a
+  corrupted return after calling K, then a separate early return in
+  a second build. The same Rust case must pass with the fault disabled
+  and fail with it enabled. Hidden producer state remains unverified.
+  The placement audit requires a 64-bit host with anonymous mappings.
 
 ## Boundaries
 
@@ -81,7 +89,7 @@ publish a plan. Preserve independent diagnostics and completed charges.
 | termination | Validates site columns and aggregates list and render work. Publishes eight CliTermination cells | Check, coverage, source and warning objects, manifest walk and entry strings |
 | placement | Chooses capture and retry, checks encoded plan equality, classifies IDs and merges a private suffix | Map lookup, encoded bytes, applied moves and refusal messages |
 | collection | Chooses publication parameters, requests the directory only on a collection, builds the private row store, writes the missing-collection diagnostic | Context, compile and filesystem completions, payload leases, Rust enum and diagnostic materialization |
-| build_advice | Selects independent passes and ranks the warning IDs through the lead's sorter | Surface declarations and standalone lookup bodies, clock and terminal producers, load and warning rank |
+| build_advice | Selects independent passes and ranks the warning IDs through the lead's sorter | Surface declarations, clock and terminal producers, load and warning rank |
 | lowered | Chooses path and manifest policy, typing mode, assertion and lowering calls, view order, route and envelope branches | Actual graph, check, AST rewrites, retention state, error handling, plan assembly, encoding, map and admission providers |
 
 The public table describes the intended interface. Some operations
@@ -95,7 +103,7 @@ returned status determines which slots may be read.
 
 ## Scaffolding
 
-The Rust oracle, comparison and benchmark files contain 507 lines.
-The adapter has 411 Rust lines and 161 Python lines, including its
-observer and installer. Generated bindings and test roots are scratch
-artifacts. No harness or bridge lines count toward production coverage.
+The oracle, comparisons and benchmarks contain 607 Rust lines,
+549 Python lines and a 31-line C boundary probe. The adapter has 474
+Rust lines and 180 Python lines, including its observer and installer.
+Generated bindings and test roots are scratch artifacts. No harness or bridge lines count toward production coverage.

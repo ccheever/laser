@@ -156,11 +156,12 @@ def main():
                 cached.write_text(json.dumps(previous))
         audit(m)
     if sys.argv[1:]!=['--differential']:
-        from integration import integrate, controls
+        from integration import integrate, controls, gate
         integrate(modules)
         controls()
         from consumer import consumers
         consumers()
+        gate()
 
 
 def bench(joined):

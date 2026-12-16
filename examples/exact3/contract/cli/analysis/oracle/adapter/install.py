@@ -12,6 +12,9 @@ src = Path(os.environ['RUST_TREE'])/'contract/cli/src'
 dest = work/'tree/contract/cli/src'
 here = Path(__file__).resolve().parent
 modules = sys.argv[1:]
+skip_probes = '--skip-probes' in modules
+if skip_probes:
+    modules.remove('--skip-probes')
 assert (work/'tree/.cli-scratch-copy').is_file()
 assert dest.resolve()!=src.resolve()
 link=[]
@@ -22,8 +25,6 @@ for m in modules:
         name,params,result=match.groups()
         args=','.join(a.split(':')[0] for a in params.split(','))
         link.append(f'pub fn {name}({params}) -> {result} {{')
-        link.append(f'let value=super::raw_{m}::{name}({args});')
-        link.append(f'super::observe("{name}");')
         # Corrupt only the selected return after a real K call. A caller
         # discarding the K result would still pass the selected Rust test.
         bad={'cli_analysis_types':'2','cli_compile_loaded':'1','cli_analysis_envelope':'1',
@@ -31,6 +32,10 @@ for m in modules:
              'cli_termination_warning':'0','cli_compile_file_warned':'0',
              'cli_check_termination':'0','cli_termination_gather':'0',
              'cli_analysis_views':'-1','cli_collection_error':'-1'}.get(name,'u32::MAX')
+        if skip_probes:
+            link.append(f'if std::env::var("CLI_ANALYSIS_SKIP").as_deref()==Ok("{name}") {{super::observe("skipped_{name}");return Ok({bad});}}')
+        link.append(f'let value=super::raw_{m}::{name}({args});')
+        link.append(f'super::observe("{name}");')
         link.append(f'if std::env::var("CLI_ANALYSIS_CORRUPT").as_deref()==Ok("{name}") {{return Ok({bad});}} value }}')
     link.append('}')
 link.append((here/'observe.rs').read_text())

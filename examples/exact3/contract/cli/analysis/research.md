@@ -147,3 +147,53 @@ bootstrap rule as above. Report the maximum additional capacity held
 by the four vectors and combined peak RSS. The two reducers are optimized
 but the shared workspace providers are Cargo test builds. A deployment
 comparison would also require optimized producers and an integrated CLI.
+
+[observed] The [joined pairs](oracle/joined.csv) give median K/Rust
+4.243, 95% bootstrap interval 3.806 to 4.283. The Rust repeat is 0.998
+with interval 0.990 to 1.002. The [calculation](oracle/ratios.py) keeps
+every pair, including scheduling outliers. For these small plans the
+four conversion vectors together reached 84 bytes of capacity at the
+largest live observation. This excludes allocator metadata, transient
+growth, vector headers and the 64-byte cell array. Both paths return
+the same 296-byte Termination on this host. A second run of the combined
+binary under time -l reached 23,199,744 bytes RSS including fixtures,
+plans and checks. The original summary needs no conversion buffers.
+
+[inferred] The two workloads differ in site distribution and working
+set. Subtracting the ratios would misstate packing cost. Measure each
+allocation, the crossing and the reducer separately after the producer
+join. In particular, let the owner of the bounds expose compatible
+loans and keep the full input validation. These results give no basis
+for adopting this experimental section.
+
+## Integration and evidence limits
+
+[observed] The adapter requests both standalone advice paths from K.
+It retains the original lookup and projection providers. For collection
+envelopes it asks K to choose preservation or either encoding after the
+non-account plan is finalized. The adapter retains the account guard.
+The private enum that carries the independent replies is test plumbing.
+No language change proposed. The two seeded omissions in the public
+app checker have native vector tests but were never requested by the
+assigned Rust suites. They carry no integration claim.
+
+[observed] Evidence is staged. The original Cargo suite ran once on a
+fresh copy. The adapter suite ran again after changes, with the same
+pinned inputs. The final combined evidence uses the last differential
+run, the original stock run, the last adapted run and individual fault
+probes. The input hashes of unchanged mutation samples come from the
+lead's runner. The reports retain both Cargo failures and the tests
+which never returned. No deployment claim depends on an isolated
+rerun of a test after a process abort.
+
+[observed] The unmodified suite as run in this lane exposed 20 binding
+entries. Each of the 20 corrupted returns failed its chosen Rust case.
+A second build inserted a return before each raw binding. All 20 cases
+passed with their ordinary results, then failed on bypass. The observer
+recorded only the skip marker for the selected operation in each faulted
+run. The first attempt to select the unit binary stopped at
+`KeyError: 'unit'` because Cargo lists the library target as rlib. Matching
+the lib.rs source path fixed the test harness. The rerun exercised all
+20 entries. The [report](REPORT.md) records the 116 matched failures,
+two ignored cases, process abort and assigned tests. The whole check
+reports failure even when the failure sets agree.
