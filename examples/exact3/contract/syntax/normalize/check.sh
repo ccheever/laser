@@ -47,7 +47,7 @@ if [[ $failed != 0 ]]; then exit 1; fi
 python3 -B "$group/oracle/guards.py"
 python3 -B "$group/oracle/progress.py"
 python3 -B "$group/oracle/audit.py"
-cat "$group"/oracle/guards/*.lsrk "$group/oracle/progress.lsrk" > guards.lsrk
+cat "$group"/oracle/guards/*.lsrk "$group/oracle"/progress*.lsrk > guards.lsrk
 PYTHONPATH="$group/oracle" python3 -B -c 'from parity import run,Path;run(Path("guards.lsrk"))'
 ./driver generate >generated.log 2>&1 &
 generate_pid=$!

@@ -1,0 +1,24 @@
+// Look through let, with-style and when wrappers for the rows loop.
+// A loop inside a child element belongs to that element.
+fn cs_norm_check_sections(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let iter=cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_norm_text(edit a:, s: b"xs"), f1: 0)
+  let loop_node=cs_norm_row4(edit a:, k: 54, t: 4, f0: 0, f1: 0, f2: 0, f3: iter)
+  let inner=cs_norm_ls1(edit a:, f0: loop_node)
+  let branch=cs_norm_when(edit a:, cond: 0, yes: inner, no: 0, span: 0)
+  let styled=cs_norm_row2(edit a:, k: 54, t: 10, f0: 0, f1: cs_norm_ls1(edit a:, f0: branch))
+  let binding=cs_norm_row3(edit a:, k: 54, t: 9, f0: 0, f1: 0, f2: cs_norm_ls1(edit a:, f0: styled))
+  if cs_norm_each(edit a:, src: cs_norm_ls1(edit a:, f0: binding))!=iter: return false
+  let child=cs_norm_row4(edit a:, k: 54, t: 0, f0: 0, f1: 0, f2: 0, f3: inner)
+  if cs_norm_each(edit a:, src: cs_norm_ls1(edit a:, f0: child))!=0: return false
+  let rows=cs_norm_row4(edit a:, k: 54, t: 11, f0: cs_norm_text(edit a:, s: b"rows"), f1: 0, f2: 0, f3: cs_norm_ls0(edit a:))
+  let node=cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"list"), f1: 0, f2: cs_norm_ls0(edit a:), f3: cs_norm_ls1(edit a:, f0: rows), f4: 0, f5: 0)
+  let stack=cs_norm_ls0(edit a:)
+  cs_norm_sections(edit a:, node:, stack:, dst: cs_norm_ls0(edit a:))
+  // No empty section means no delayed missing-loop diagnostic.
+  return not cs_norm_failed(a:) and cs_norm_len(a:, x: stack)==1 and cs_norm_tag(a:, x: cs_norm_last(a:, x: stack))==6
+
+@export_abi
+pub fn test_cs_norm_sections() -> bool:
+  var work: FixedArray[u64, 1024]=fixed_new()
+  return cs_norm_check_sections(edit a: work.as_mut_slice())

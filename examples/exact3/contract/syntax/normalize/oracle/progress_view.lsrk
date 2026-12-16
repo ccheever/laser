@@ -1,0 +1,14 @@
+// The first job rejects a box property. The next sibling stays pending.
+@export_abi
+pub fn test_cs_norm_rejected_view() -> bool:
+  var work: FixedArray[u64, 4096]=fixed_new()
+  return cs_norm_check_rejected_view(edit a: work.as_mut_slice())
+
+fn cs_norm_check_rejected_view(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let attr=cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"width"))
+  let bad=cs_norm_row3(edit a:, k: 54, t: 10, f0: cs_norm_ls1(edit a:, f0: attr), f1: 0, f2: 0)
+  let next=cs_norm_row1(edit a:, k: 54, t: 8, f0: 0)
+  let src=cs_norm_ls2(edit a:, f0: bad, f1: next)
+  let result=cs_norm_view(edit a:, src:, styles_map: 0, fragments: 0, owner: 0, mode: 0)
+  return a[0]!=0 and a[1]!=0 and cs_norm_len(a:, x: result)==0

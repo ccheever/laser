@@ -1,0 +1,80 @@
+file	line	was	became	test	results
+store.lsrk	19	x==0	false	guards/store.lsrk	mismatch
+store.lsrk	27	and	or	guards/store.lsrk	mismatch
+store.lsrk	27	x!=0 and i<cs_norm_len(a:, x:)	true	guards/store.lsrk	mismatch
+store.lsrk	27	<	<=	guards/store.lsrk	mismatch
+store.lsrk	36	or	and	guards/store.lsrk	mismatch
+store.lsrk	36	x==0 or y==0	false	guards/store.lsrk	mismatch
+objects.lsrk	13	cs_norm_len(a:, x:)==0	false	guards/objects.lsrk	trap
+objects.lsrk	18	>	>=	guards/objects.lsrk	trap
+objects.lsrk	18	cs_norm_len(a:, x:)>0	true	guards/objects.lsrk	trap
+objects.lsrk	26	>	>=	guards/objects.lsrk	mismatch
+objects.lsrk	26	<	<=	guards/objects.lsrk	mismatch
+objects.lsrk	47	a[0]==0	false	guards/objects.lsrk	mismatch
+objects.lsrk	62	x==0	false	guards/objects.lsrk	mismatch
+objects.lsrk	70	or	and	guards/objects.lsrk	mismatch
+objects.lsrk	78	false	true	guards/objects.lsrk	mismatch
+objects.lsrk	88	reverse	false	guards/objects.lsrk	mismatch
+objects.lsrk	212	cs_norm_tag(a:, x:)!=0	false	guards/objects.lsrk	mismatch
+document.lsrk	103	id==CS_NONE	false	guards/document.lsrk	mismatch
+outcome.lsrk	83	t==9 and i==2	false	guards/outcome.lsrk	mismatch
+outcome.lsrk	118	or	and	guards/outcome.lsrk	mismatch,mismatch,mismatch,mismatch
+outcome.lsrk	119	k==79 and not free	false	guards/outcome.lsrk	mismatch
+outcome.lsrk	172	pages!=0	true	guards/outcome.lsrk	mismatch
+outcome.lsrk	174	cs_norm_get(a:, x: pages, i: 4)!=0	false	guards/outcome.lsrk	mismatch
+outcome.lsrk	174	!=	==	guards/outcome.lsrk	mismatch
+normalize.lsrk	28	cs_norm_local(a:, fragments:, owner: cs_norm_get(a:, x: c, i: 0), name: 0)!=0	true	guards/normalize.lsrk	mismatch
+normalize.lsrk	36	cs_norm_failed(a:)	false	guards/normalize.lsrk	mismatch
+normalize.lsrk	37	cs_norm_route(a:, routes: cs_norm_get(a:, x: file, i: 1), name: cs_norm_get(a:, x: c, i: 0))	true	guards/normalize.lsrk	mismatch
+entry.lsrk	6	<	<=	guards/entry.lsrk	mismatch,mismatch
+vocab.lsrk	5	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch,mismatch,mismatch,mismatch,mismatch,mismatch
+vocab.lsrk	5	or	and	guards/vocab.lsrk	mismatch,mismatch,mismatch,mismatch,mismatch,mismatch
+vocab.lsrk	7	k==84	false	guards/vocab.lsrk	mismatch
+vocab.lsrk	8	or	and	guards/vocab.lsrk	mismatch
+vocab.lsrk	8	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch
+vocab.lsrk	9	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch
+vocab.lsrk	13	or	and	guards/vocab.lsrk	mismatch
+vocab.lsrk	15	k==46	false	guards/vocab.lsrk	mismatch
+vocab.lsrk	15	==	!=	guards/vocab.lsrk	mismatch,mismatch
+vocab.lsrk	17	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch
+vocab.lsrk	18	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch
+vocab.lsrk	18	and	or	guards/vocab.lsrk	mismatch,mismatch
+vocab.lsrk	75	k==51 and t==9	false	guards/vocab.lsrk	mismatch
+vocab.lsrk	86	==	!=	guards/vocab.lsrk	mismatch,mismatch,mismatch,mismatch,mismatch,mismatch
+vocab.lsrk	86	or	and	guards/vocab.lsrk	mismatch,mismatch,mismatch,mismatch,mismatch
+inheritance.lsrk	47	true	false	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	82	t==1 or t==9	false	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	102	and	or	progress.lsrk	mismatch
+inheritance.lsrk	120	and	or	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	134	t==5	false	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	144	cs_norm_eq(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: rows, i:), i: 7), y: name)	true	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	145	false	true	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	156	component!=0 and not cs_norm_has(a:, xs: reach, name: component)	true	guards/inheritance.lsrk	mismatch
+inheritance.lsrk	161	false	true	guards/inheritance.lsrk	mismatch
+component.lsrk	30	cs_norm_tag(a:, x: child)==0 and cs_norm_word(a:, x: cs_norm_get(a:, x: child, i: 0), s: b"head")	true	guards/component.lsrk	mismatch
+splits.lsrk	3	cs_norm_tag(a:, x: expr)!=8 or not cs_norm_word(a:, x: cs_norm_get(a:, x: expr, i: 1), s: field_name)	false	guards/splits.lsrk	mismatch
+splits.lsrk	9	cs_norm_tag(a:, x: tpl)!=2	false	guards/splits.lsrk	mismatch
+splits.lsrk	17	cs_norm_tag(a:, x: cond)!=13 or cs_norm_get(a:, x: cond, i: 0)!=5	false	guards/splits.lsrk	mismatch
+splits.lsrk	23	or	and	guards/splits.lsrk	mismatch
+splits.lsrk	43	or	and	guards/splits.lsrk	mismatch,mismatch
+splits.lsrk	49	presentation!=0 and not cs_norm_word(a:, x: presentation, s: b"modal")	false	guards/splits.lsrk	mismatch
+splits.lsrk	54	and	or	guards/splits.lsrk	mismatch,mismatch
+splits.lsrk	86	cs_norm_len(a:, x: args)!=1 or cs_norm_tag(a:, x: first)!=7 or not cs_norm_eq(a:, x: cs_norm_get(a:, x: first, i: 0), y: cs_norm_get(a:, x: routes, i: 0))	false	guards/splits.lsrk	mismatch
+splits.lsrk	86	or	and	guards/splits.lsrk	mismatch,mismatch
+style.lsrk	38	and	or	guards/style.lsrk	mismatch,mismatch
+style.lsrk	40	(l&mask)>9218868437227405312	true	guards/style.lsrk	mismatch
+style.lsrk	41	and	or	guards/style.lsrk	mismatch
+style.lsrk	41	(l&mask)==0 and (r&mask)==0	true	guards/style.lsrk	mismatch
+style.lsrk	42	l!=r	false	guards/style.lsrk	mismatch
+style.lsrk	148	attr==0	false	guards/style.lsrk	mismatch
+view.lsrk	12	==	!=	guards/view.lsrk	mismatch
+view.lsrk	12	cs_norm_tag(a:, x: node)==5	true	guards/view.lsrk	mismatch
+view.lsrk	35	cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 3))>0	true	guards/view.lsrk	mismatch
+view.lsrk	56	cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 3))>0	true	guards/view.lsrk	mismatch
+view.lsrk	56	>	>=	guards/view.lsrk	mismatch
+view.lsrk	71	t==0	true	guards/view.lsrk	mismatch
+view.lsrk	73	false	true	guards/view.lsrk	mismatch
+view.lsrk	90	and	or	progress_view.lsrk	mismatch
+sections.lsrk	13	t==9 or t==10 or t==3	false	guards/sections.lsrk	mismatch
+sections.lsrk	13	t==9 or t==10 or t==3	true	guards/sections.lsrk	mismatch
+sections.lsrk	137	>	>=	guards/sections.lsrk	mismatch

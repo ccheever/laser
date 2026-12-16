@@ -1,5 +1,6 @@
 """Check the exact sampled faults. A timeout is never a refusal."""
 import json
+from progress import samples
 from pathlib import Path
 from guards import group,rows,key,signature,collect,digest
 
@@ -12,13 +13,15 @@ def audit():
         if name in extra:
             assert codes[digest(extra[name][0])]==0,name
     faults=[]
+    retests=['file\tline\twas\tbecame\ttest\tresults']
     for name in names:
         changes=list(rows(Path('mutations')/(name+'.tsv')))
         assert len(changes)==(9 if name=='root.lsrk' else 40),name
         for r in changes:
             assert r['file']==name and r['result'] in ('refused','SURVIVED'),r
             if float(r['seconds'])>=120:
-                assert signature(r)==('inheritance.lsrk','102','and','or') and Path('progress.json').is_file()
+                assert signature(r) in samples and Path('progress.json').is_file()
+                retests.append(key(r)+'\t'+samples[signature(r)]+'\tmismatch')
                 r['result']='guard'
             if r['result']=='SURVIVED':
                 if accepted.get(signature(r)):
@@ -26,8 +29,11 @@ def audit():
                 else:
                     cases=extra[key(r)]
                     assert cases and all(codes[digest(src)] in (1,2) for src in cases),r
+                    results=['mismatch' if codes[digest(src)]==1 else 'trap' for src in cases]
+                    retests.append(key(r)+'\tguards/'+name+'\t'+','.join(results))
                     r['result']='guard'
             faults.append({k:r[k] for k in ['file','line','was','became','result']})
+    Path('retests.tsv').write_text('\n'.join(retests)+'\n')
     return faults
 if __name__=='__main__':
     faults=audit()
