@@ -52,7 +52,13 @@ overflow under all four independent debug and overflow settings. A clean check r
 The local core and summarize modes split that work when running the
 two suites separately. Summarize checks the installed adapter files,
 test sources, vectors, compiler and K hashes before reading the logs.
-Neither mode alone gives a clean run. The graph probe is separate from
+Neither mode alone gives a clean run.
+Both the full check and summarize repeat the worker and toolchain
+child cases with the observation variable restored. A separate set of
+12 three-arm cases uses the landed dispatch, process, storage and
+schedule modules. It reads processor and worker fixtures from the
+pinned test, tests recorded outputs and checks that each of the 14
+original cases reached the artifact bindings directly or in its child. The graph probe is separate from
 the lead's combined check. See NOTES.md for staging details.
 
 Use bash check.sh bench for paired release measurements of libtest_count.
@@ -145,6 +151,6 @@ joined graph with python3 -B oracle/graph.py.
 
 The 19 K files contain 2,308 lines before vendoring. The adapter uses
 638 Rust lines including controls and observation, plus 135 Python
-lines for installation. The oracle has 861 Rust lines, 1,625 Python
-lines, 629 JavaScript lines and 95 K lines. Counts exclude fixtures,
+lines for installation. The oracle has 861 Rust lines, 1,723 Python
+lines, 629 JavaScript lines and 132 K lines. Counts exclude fixtures,
 vendored files, reproducers and generated bindings.

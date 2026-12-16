@@ -410,3 +410,18 @@ at their requested size and excludes foreign allocations. It measures
 neither live bytes nor process RSS. The adapter creates a fresh
 1,024-byte output loan per call. Reusing that storage across commands
 is worth testing after the dispatch lifetime is available.
+
+## Dispatch arrived at 2eb275736a
+
+The original named trace missed two child cases. Each now has an
+additional observation with the original fixture and the same adapter
+binary. The worker values 2 and 1 and the rejected values 0 and wrong
+also reach lo_dispatch_setting. The seven injected topology cases
+from the original test reach lo_dispatch_processor, sampling and
+readings. The fixture passes one or three outputs with CPU time 712,
+elapsed time 1 and status 0 or 7. The check compares sample count,
+budget judgment, charge, excess and disposition. The first hourly
+request exercises operation 4. These 12 tests passed all three arms.
+The original Rust test retains its assertion on the exact text and
+runs real hardware detection. This clears the input replay gap.
+It leaves the integrated dispatch replacement and Plan lease open.
