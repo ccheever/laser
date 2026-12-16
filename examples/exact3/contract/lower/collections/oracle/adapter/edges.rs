@@ -345,3 +345,47 @@ fn report_location() {
         assert!(word[3] > word[2]);
     }
 }
+
+#[test]
+fn origin_services() {
+    // Keep the underlying exports covered as well as the shared job.
+    let mut index = [0; 3];
+    let span = [1, 2, 3, 4];
+    assert!(k::cl_col_read_index(&span, &mut index).unwrap());
+    assert_eq!(k::cl_origin_subject(&span, &index, &span, &mut [0; 5]).unwrap(), 1);
+    assert_eq!(k::cl_col_draft(&[3], 7, &mut [0; 4], &mut [0; 4]).unwrap(), 0x100000007);
+    let mut slots = [0; 5];
+    let mut work = [0; 9];
+    let writes = [1, 2, 3, 4, 0, 1];
+    let events = [6, 0];
+    assert_eq!(k::cl_declare_origin(&events, &span, &writes, &mut [], &mut slots, &mut work).unwrap(), 0);
+    assert_eq!(slots[2], 1);
+    assert_eq!(k::cl_origin_encode(&[0; 6], 1, 1, false, false, false, false, &mut [0; 8], &mut work).unwrap(), 1);
+    let mut job = [0; 24];
+    let mut drafts = [0; 4];
+    let mut buckets = [0; 4];
+    assert_eq!(k::cl_col_job_prepare(29, 11, 0, 12, &span, &writes, &[13], &events,
+        &span, &mut job, &mut [0; 6], &mut index, &mut [], &mut slots, &mut drafts,
+        &mut buckets, &mut work).unwrap(), 1);
+    assert_eq!(k::cl_col_job_draft(&mut job,29,11,7,&[3],&mut drafts,&mut buckets).unwrap(),0x100000007);
+    assert_eq!(k::cl_col_job_named(&job, 29, 11, 0, &[13], &slots).unwrap(), 13);
+    assert_eq!(k::cl_col_job_finish(&mut job, 29, 11, 42, false, u32::MAX).unwrap(), 0xc00000004);
+    assert_eq!(k::cl_col_job_finish(&mut job, 29, 11, 42, false, 1).unwrap(), 0x100000002);
+}
+
+#[test]
+fn wrong_axis() {
+    let source = r#"component App:
+  view:
+    list virtualized=true height=384 estimated-item-width=48:
+      for n in range(10) key=n:
+        text "Row" height=20
+"#;
+    let file = contract_syntax::parse(source).unwrap();
+    let checked = contract_types::check(&file, lower::tags::style).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    let error = lower::lower(&checked, &analysis, None).err().unwrap();
+    assert_eq!(error.id,"lower-collection-estimate");
+    assert_eq!(error.span.line,3);
+    assert_eq!(error.message,"`estimated-item-width` estimates the other axis; this list scrolls vertically, so its estimate is `estimated-item-height`");
+}

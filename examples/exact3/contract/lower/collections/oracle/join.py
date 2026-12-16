@@ -45,6 +45,19 @@ def stage(work):
     try:
         loaders = runpy.run_path(str(lower/'oracle/shared.py'))
         loaders['stage_collection_args'](lower,work)
+        loaders['stage_origin_job'](work,library())
+        ops=work/'origin_job_ops.lsrk'
+        origin=(lower/'shared/origin_job.lsrk').read_text()
+        roots=next(line for line in origin.splitlines() if line.startswith('from "origin_job_ops')).split(' import ')[1].split(', ')
+        code=ops.read_text()
+        for key in re.findall(r'(?m)^pub fn (\w+)',code):
+            if key not in roots:
+                code=code.replace('pub fn '+key+'(', 'fn '+key+'(')
+                continue
+            code=re.sub(r'\b'+key+r'\b','cl_col_dep_'+key,code)
+            origin=re.sub(r'\b'+key+r'\b','cl_col_dep_'+key,origin)
+        ops.write_text(code)
+        (work/'origin_job.lsrk').write_text(origin)
         from cli import reachable
         # The root already defines BaseCursor and the axis checker.
         # Only the formatter and edge-event writer are needed here.
@@ -69,6 +82,8 @@ def stage(work):
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = module
+    from plan import stage as stage_plan
+    stage_plan(lower,work)
     from linked import style
     style(work)
     expression_closure(work/'expressions.lsrk')
@@ -79,8 +94,9 @@ def stage(work):
                  'facts','syntax_index','scope_walk','checked_job','admission'):
         shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     # In a separate module pub functions acquire native symbols. Give
-    # these two already-exported roots private names in their siblings.
+    # these overlapping roots private names in their siblings.
     for key,files in [('base_validate',('text','messages')),
+                      ('cl_put',('collection_ops','collection_args')),
                       ('cl_col_refusal',('collection_ops','collection_args'))]:
         for name in files:
             path=work/(name+'.lsrk')
@@ -108,6 +124,8 @@ def library():
     joined = '\n'.join([foundation['library'](extra=['number']),
         (lower/'locales/intersect.lsrk').read_text(),bad,
         registry[:registry.index('fn cl_atom_close')],style,code,services(lower)])
+    # Explicitly imported record types also used in the foundation are
+    # already supplied by its generated import list.
     return imports + foundation['import_records'](joined)
 
 if __name__ == '__main__':

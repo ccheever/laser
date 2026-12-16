@@ -4,9 +4,7 @@ use contract_syntax::{Attr, CollectionDecl, Expr, File, Node, Span};
 use contract_types::{Scope, StatusRef, Ty};
 use exact_plan::{
     asm::Asm,
-    collection::{
-        AccountPartition, CollectionPlan, Declaration, Operation, Paging, ServedPart, WriteSite,
-    },
+    collection::{CollectionPlan, Declaration, Operation, Paging, ServedPart, WriteSite},
     ActionsId, Code, FetchesId, FieldsId, Opcode, Plan, RegionsId, SlotsId, TypesId, Value,
 };
 mod actions;
@@ -51,7 +49,11 @@ pub(super) struct Origin<'a> {
 pub(super) struct OriginState {
     decl: CollectionDecl,
     paging: Option<Paging>,
-    subjects: Vec<String>,
+    // Only K writes the sealed file lease and the job receipt.
+    receipt: [u32; 24],
+    generation: u32,
+    builder: u32,
+    callback: u32,
     table: Vec<u32>,
     reads: Vec<u32>,
     read_index: Vec<u32>,
@@ -75,26 +77,25 @@ impl Origin<'_> {
         let selected = crate::collection::selected(file)?;
         trace("select");
         Ok(selected.map(|d| {
-            let writes = file.names.collection_writes();
             let reads = spans(file.names.collection_reads());
-            let mut read_index = vec![0; reads.len() / 2 + 1];
-            assert!(k::cl_col_read_index(&reads, &mut read_index).unwrap());
+            let read_index = vec![0; reads.len() / 2 + 1];
             Self {
                 finalize_account: None,
                 state: OriginState {
                     decl: d.clone(),
                     paging: None,
                     table: actions::writes(file.names.collection_writes()),
-                    subjects: writes
-                        .map(|(_, w)| w.result.as_ref().map(|r| r.0.clone()).unwrap_or_default())
-                        .collect(),
+                    receipt: [0; 24],
+                    generation: 0,
+                    builder: crate::collection::collection_generation(),
+                    callback: NONE,
                     reads,
                     read_index,
                     slots: vec![],
                     statuses: vec![],
                     types: None,
                     entities: vec![],
-                    window: [NONE, 0, 0, 0, 0, NONE],
+                    window: [0; 6],
                     drafts: vec![0],
                     draft_index: vec![0; 10],
                     sites: vec![],
@@ -107,38 +108,53 @@ impl Origin<'_> {
             }
         }))
     }
+    pub(super) fn lend(&mut self) -> &mut OriginState {
+        // This origin owns at most one finalizer, for its private builder.
+        self.state.callback = self
+            .finalize_account
+            .as_ref()
+            .map_or(NONE, |_| self.state.builder);
+        &mut self.state
+    }
+
     pub(super) fn encode(
         &mut self,
         mut plan: Plan,
     ) -> Result<(CollectionPlan, Vec<u8>), LowerError> {
-        let mut job = [0; 3];
-        let account = self.state.decl.partition.is_some();
-        let status = k::cl_col_finalize(
-            &mut job,
-            1,
-            1,
-            account,
-            self.finalize_account.is_some(),
+        let state = &mut self.state;
+        let serial = (u64::from(state.generation) << 32) | u64::from(state.builder);
+        let operation = k::cl_col_job_finish(
+            &mut state.receipt,
+            state.generation,
+            state.builder,
+            serial,
             false,
             NONE,
         )
         .unwrap();
-        if status == 3 {
-            let result = self.finalize_account.take().unwrap()(&mut plan);
-            let done = k::cl_col_finalize(
-                &mut job,
-                1,
-                1,
-                account,
-                false,
-                false,
-                u32::from(result.is_err()),
-            )
-            .unwrap();
-            result?;
-            assert_eq!(done, 0);
-        } else {
-            assert_eq!(status, 0)
+        match operation as u32 {
+            1 => {}
+            4 => {
+                assert_eq!((operation >> 32) as u32, state.callback);
+                let result = self.finalize_account.take().unwrap()(&mut plan);
+                let completion = u32::from(result.is_err());
+                let done = k::cl_col_job_finish(
+                    &mut state.receipt,
+                    state.generation,
+                    state.builder,
+                    serial,
+                    false,
+                    completion,
+                )
+                .unwrap();
+                if done as u32 == 2 {
+                    assert_eq!((done >> 32) as u32, completion);
+                    return Err(result.unwrap_err());
+                }
+                assert_eq!(done as u32, 1);
+                result.unwrap();
+            }
+            _ => panic!("unexpected completion {operation}"),
         }
         self.state.encode(plan)
     }
@@ -169,8 +185,21 @@ impl OriginState {
         self.lookup(at) != NONE
     }
     fn subject(&self, list: &Expr, code: &mut [u8]) -> bool {
-        k::cl_origin_subject(&self.reads, &self.read_index, &spans(&[list.span()]), code).unwrap()
-            == 1
+        match k::cl_col_job_read(
+            &self.receipt,
+            self.generation,
+            self.builder,
+            &self.reads,
+            &self.read_index,
+            &spans(&[list.span()]),
+            code,
+        )
+        .unwrap()
+        {
+            0 => false,
+            1 => true,
+            _ => unreachable!(),
+        }
     }
     pub(super) fn list_pitch(&mut self, attrs: &[Attr], children: &[Node]) {
         let [Node::Each { list, .. }] = children else {
@@ -222,22 +251,25 @@ impl OriginState {
         let order = FieldsId(k::cl_col_order_field(&names, schema.start, key.0).unwrap());
         let mut out = [0; 8];
         assert_eq!(
-            k::cl_origin_encode(
+            k::cl_col_job_header(
+                &mut self.receipt,
+                self.generation,
+                self.builder,
                 &self.window,
                 key.0,
                 order.0,
                 served.is_some(),
                 d.order_served,
                 d.descending,
-                d.partition.is_some(),
                 &mut out,
                 &mut self.counts
             )
             .unwrap(),
-            0
+            1
         );
         let bits = u64::from(self.window[2]) | (u64::from(self.window[3]) << 32);
-        let decl = Declaration {
+        let sites = std::mem::take(&mut self.sites);
+        let mut decl = Declaration {
             name: d.name.clone(),
             shape,
             key,
@@ -248,7 +280,7 @@ impl OriginState {
             pending: SlotsId(self.statuses[0]),
             current: SlotsId(self.statuses[1]),
             failure: SlotsId(self.statuses[2]),
-            sites: std::mem::take(&mut self.sites).into(),
+            sites: Default::default(),
             entities: std::mem::take(&mut self.entities),
             served,
         };
@@ -269,17 +301,60 @@ impl OriginState {
             };
         }
         trace("encode");
-        match out[1] {
-            0 => CollectionPlan::from_plan(plan, decl),
-            1 => CollectionPlan::from_plan_paged(plan, decl, self.paging.as_ref().unwrap()),
-            2 => CollectionPlan::from_plan_account(plan, decl, &AccountPartition::keep_sealed()),
-            _ => unreachable!(),
+        let data = plan.encode();
+        let (meta, source, ends, writes) =
+            collection_loan(&decl, out[1], self.paging.as_ref(), &sites);
+        let mut body = vec![0; data.len()];
+        let mut scratch = vec![0; 1024];
+        let mut map = vec![0; 12 + 8 * sites.len()];
+        let mut bytes = vec![0; data.len() + source.len() + writes.len() * 4 + 512];
+        let mut receipt = [0; 12];
+        decl.sites = sites.into();
+        fn grow<T: Default + Copy>(dst: &mut Vec<T>, n: usize) {
+            assert!(n > dst.len());
+            dst.resize(n, T::default());
         }
-        .map_err(|e| LowerError {
-            id: "lower-collection-plan",
-            message: e.to_string(),
-            span: d.span,
-        })
+        loop {
+            let status = k::cl_col_job_save(
+                &meta,
+                &source,
+                &ends,
+                &writes,
+                &data,
+                &mut body,
+                &mut scratch,
+                &mut map,
+                &mut receipt,
+                &mut bytes,
+            )
+            .unwrap();
+            let n = usize::try_from(receipt[0]).unwrap();
+            match status {
+                1 => {
+                    bytes.truncate(n);
+                    let opened = CollectionPlan::collection_install(
+                        plan,
+                        decl,
+                        self.paging.take(),
+                        &receipt,
+                    );
+                    return Ok((opened, bytes));
+                }
+                2 => {
+                    bytes.truncate(n);
+                    return Err(LowerError {
+                        id: "lower-collection-plan",
+                        message: String::from_utf8(bytes).unwrap(),
+                        span: d.span,
+                    });
+                }
+                3 => grow(&mut body, n),
+                4 => grow(&mut scratch, n),
+                5 => grow(&mut map, n),
+                6 => grow(&mut bytes, n),
+                _ => panic!("invalid collection projection"),
+            }
+        }
     }
 }
 
@@ -514,25 +589,44 @@ impl Lowerer<'_> {
         }
         let shape = self.ty_id(&Ty::Record(o.decl.shape.clone()))?;
         let (events, at) = actions::project(self.root);
-        o.slots.resize(3 + 2 * o.subjects.len(), 0);
-        let result = k::cl_declare_origin(
+        let results: Vec<_> = self
+            .collection_file
+            .names
+            .collection_writes()
+            .map(|(_, w)| w.result.as_ref().map(|r| r.0.as_str()))
+            .collect();
+        let subjects = symbols(results.iter().copied());
+        o.generation = self.collection_generation;
+        o.slots.resize(3 + 2 * subjects.len(), 0);
+        let result = k::cl_col_job_prepare(
+            o.generation,
+            o.builder,
+            o.decl.partition.as_ref().map_or(NONE, |_| 0),
+            o.callback,
+            &o.reads,
+            &o.table,
+            &subjects,
             &events,
             &spans(&at),
-            &o.table,
+            &mut o.receipt,
+            &mut o.window,
+            &mut o.read_index,
             &mut vec![0; events.len() * 3],
             &mut o.slots,
+            &mut o.drafts,
+            &mut o.draft_index,
             &mut o.counts,
         )
         .unwrap();
         trace("bound");
-        if result == 1 {
+        if result == 2 {
             return err(
                 "lower-collection-write-limit",
                 "an action can write at most eight points in one turn; split the turn",
                 at[o.slots[0] as usize],
             );
         }
-        assert_eq!(result, 0);
+        assert_eq!(result, 1);
         let p = self.b.plan();
         let fields = p.type_(shape).fields;
         let mut names = symbols(
@@ -611,10 +705,22 @@ impl Lowerer<'_> {
             (failure, self.b.constant(&Value::Option(None))),
         ];
         for i in 0..3 + 2 * o.slots[2] as usize {
-            let owner = k::cl_col_slot_owner(&o.slots, u32::try_from(i).unwrap()).unwrap();
-            let subject = match owner {
-                0 => &o.decl.name,
-                n => &o.subjects[(n - 1) as usize],
+            let subject = if i < 3 {
+                o.decl.name.as_str()
+            } else {
+                let ordinal = u32::try_from((i - 3) / 2).unwrap();
+                let named = k::cl_col_job_named(
+                    &o.receipt,
+                    o.generation,
+                    o.builder,
+                    ordinal,
+                    &subjects,
+                    &o.slots,
+                )
+                .unwrap();
+                let write = (named >> 32) as usize;
+                assert_eq!(subjects[write], named as u32);
+                results[write].unwrap()
             };
             let mut name = vec![0; subject.len() + 32];
             let encoded = k::cl_col_slot(
@@ -879,8 +985,16 @@ impl Lowerer<'_> {
                 let p = self.b.plan();
                 let next = u32::try_from(p.types.len()).expect("projection exceeds u32");
                 let result = loop {
-                    let result =
-                        k::cl_col_draft(numbers, next, cache, &mut state.draft_index).unwrap();
+                    let result = k::cl_col_job_draft(
+                        &mut state.receipt,
+                        state.generation,
+                        state.builder,
+                        next,
+                        numbers,
+                        cache,
+                        &mut state.draft_index,
+                    )
+                    .unwrap();
                     if result != u64::MAX - 1 {
                         assert_ne!(result, u64::MAX, "invalid draft storage");
                         break result;

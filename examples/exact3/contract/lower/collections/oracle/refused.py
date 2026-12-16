@@ -28,8 +28,59 @@ def change(source, before, after):
     return source.replace(before, after)
 
 
-def verify(work):
+def envelope_failures(work):
     stage(work)
+    code=library()
+    # Deterministic allocation refusals on the first attempted append.
+    for name, declaration, args, site in [
+        ('work', 'var work: Arena[u64]=arena_new(0)', 'cl_col_work_cells(edit work:)', 'work.push(0)'),
+        ('site', 'var sites: Arena[PlanWriteSite]=arena_new(0)\n  var words: FixedArray[u32,7]=fixed_new()',
+         'cl_col_sites(writes: words.as_slice(), edit sites:)', 'sites.push(PlanWriteSite(')
+    ]:
+        test=f"""pub fn test_cl_col_push_{name}_0() -> bool:
+  facets fuel
+  {declaration}
+  return not {args}
+"""
+        selected=focus(code,test,'envelope')
+        guard=next(line for line in selected.splitlines() if 'if not '+site in line)
+        assert guard.endswith(': return false')
+        refusal=guard.replace('if not ', 'if i==0 or not ')
+        failed=change(selected,guard,refusal)
+        run(work,'refuse_'+name,failed,1)
+        accepted=change(failed,refusal,refusal.replace('return false','return true'))
+        run(work,'accept_'+name,accepted,1,'push_'+name+'_0')
+
+    # A provider returning PLAN_CAPACITY with both counts zero cannot
+    # be retried by increasing the caller's scratch. No bytes are ready.
+    path=work/'plan.lsrk'
+    original=path.read_text()
+    start=original.index('pub fn plan_open(')
+    at=original.index('\treturn plan_decode_admitted(',start)
+    path.write_text(original[:at]+'\tif data.len==0: return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)\n'+original[at:])
+    try:
+        selected=focus(code,"""
+pub fn test_cl_col_no_growth_0() -> bool:
+  facets fuel
+  var meta: FixedArray[u32,15]=fixed_new()
+  meta[10]=CL_NONE
+  meta[11]=CL_NONE
+  var ends: FixedArray[u32,4]=fixed_new()
+  var body: FixedArray[u8,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  var scratch: FixedArray[u32,1]=fixed_new()
+  var map: FixedArray[u64,1]=fixed_new()
+  var receipt: FixedArray[u64,12]=fixed_new()
+  return cl_col_job_save(meta: meta.as_slice(), source: b"", ends: ends.as_slice(), writes: ends.as_slice().take(0), data: b"", edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit receipt: receipt.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+""",'envelope')
+        run(work,'no_growth',selected,1)
+        run(work,'retry_without_growth',change(selected,'err.x>err.y','err.x>=err.y'),1,'no_growth_0')
+    finally:
+        path.write_text(original)
+
+
+def verify(work):
+    envelope_failures(work)
     code = library()
     tests = (src/'oracle/handles.lsrk').read_text()
     fields = focus(code, tests, 'field_facts')

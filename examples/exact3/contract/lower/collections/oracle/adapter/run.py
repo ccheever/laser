@@ -31,7 +31,7 @@ def replace(path,start,end,name):
 replace('collection.rs','/// Refuse publication','fn is_virtual_list','port.rs')
 from install import install
 install(lower)
-shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
+(lower/'origin.rs').write_text((adapter/'origin.rs').read_text()+'\n'+(adapter/'loan.rs').read_text())
 shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
 (lower/'origin/abi_edges.rs').write_text((adapter/'edges.rs').read_text()+
     '\nuse crate as lower;\n#[test]\n'+(adapter/'live.rs').read_text()+providers.replay(work))

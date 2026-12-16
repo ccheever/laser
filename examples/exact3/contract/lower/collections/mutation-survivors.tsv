@@ -34,3 +34,12 @@ document_view.lsrk	66	<	<=	Rejected by the end check in oracle/refused.py.
 document_view.lsrk	73	node!=attr.node	false	Rejected by the attr check in oracle/refused.py.
 field_facts.lsrk	24	or	and	Rejected by the generation check in oracle/refused.py.
 field_facts.lsrk	13	ty.aux<=1	ty.aux<=2	M8 changes ty.aux<=1 to ty.aux<=2 for tag 1. ct_ty_intern in shared/inferred.lsrk refuses aux>1 before insertion. No interned tag 1 can distinguish the tests.
+job.lsrk	99	or	and	Rejected by test_cl_col_job on an unsealed receipt at finalization. Both connective positions are replayed in check.py.
+job.lsrk	110	or	and	Rejected by test_cl_col_job on an unsealed receipt before the header. Both connective positions are replayed in check.py.
+envelope.lsrk	11	>	>=	The private copy helper receives the twelve-word receipt after the public length guard or via cl_col_plan_error which also requires a nonempty receipt. No caller can supply zero words.
+envelope.lsrk	21	>	>=	A zero-sized capacity refusal now checks that no retry is requested. The named replay mutates the save-error comparison.
+envelope.lsrk	44	false	true	The new site allocation refusal in oracle/refused.py exercises the first failed site push and rejects success.
+envelope.lsrk	50	false	true	The new work allocation refusal in oracle/refused.py exercises the first failed counter push and rejects success.
+envelope.lsrk	56	<	<=	A zero-entity projection has exactly four text ends. With an empty body it requests space. The named replay now rejects this mutation.
+envelope.lsrk	81	>	>=	The new no-growth provider in oracle/refused.py returns capacity with zero required and zero available. The mutation incorrectly requests a retry.
+envelope.lsrk	87	false	true	Every successful writer calls plan_collection_open which always overwrites opened.descending from the order before the receipt reads it. Error paths never read the initializer.

@@ -39,3 +39,121 @@ pub fn test_cl_col_reports() -> bool:
       if pos!=27 or words[4]!=27 or not bytes.as_slice().eq_at(0,b"lower-reorder-group"): return false
     else if pos!=0: return false
   return true
+
+fn cl_col_job_case(generation, builder, partition, callback, size, capacity: u32, limit: bool, edit storage: Slice[u32], edit window: Slice[u32], edit buckets: Slice[u32], edit drafts: Slice[u32], edit index: Slice[u32], edit slots: Slice[u32]) -> u32:
+  facets fuel
+  var write: FixedArray[u32,6]=fixed_new()
+  write[5]=1
+  var subjects: FixedArray[u32,1]=fixed_new()
+  subjects[0]=42
+  var events: FixedArray[u32,18]=fixed_new()
+  for i in 0..<9:
+    events[2*i]=6
+  var stack: FixedArray[u32,1]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  var count: u32=2
+  if limit: count=18
+  return cl_col_job_prepare(generation:, builder:, partition:, callback:, reads: write.as_slice().take(4), writes: write.as_slice(), subjects: subjects.as_slice(), events: events.as_slice().take(count), spans: write.as_slice().take(4), edit state: storage.take_mut(size), edit window: window.take_mut(capacity), edit index:, edit stack: stack.as_mut_slice(), edit slots:, edit drafts:, edit buckets:, edit work: work.as_mut_slice())
+
+pub fn test_cl_col_job() -> bool:
+  facets fuel
+  var storage: FixedArray[u32,25]=fixed_new()
+  var window: FixedArray[u32,7]=fixed_new()
+  var reads: FixedArray[u32,4]=fixed_new()
+  var subjects: FixedArray[u32,1]=fixed_new()
+  subjects[0]=42
+  var index: FixedArray[u32,3]=fixed_new()
+  var slots: FixedArray[u32,5]=fixed_new()
+  var drafts: FixedArray[u32,7]=fixed_new()
+  var buckets: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u64,9]=fixed_new()
+  var dst: FixedArray[u8,8]=fixed_new()
+  for i in 0..<16:
+    var g: u32=7
+    var b: u32=11
+    var size: u32=24
+    var capacity: u32=6
+    var callback: u32=14
+    var partition: u32=9
+    if i==0: g=0
+    if i==1: g=CL_NONE
+    if i==2: b=CL_NONE
+    if i==3: size=23
+    if i==4: size=25
+    if i==5: capacity=5
+    if i==6: capacity=7
+    if i==7: storage[0]=1
+    else: storage[0]=0
+    if i==10: partition=CL_NONE
+    if i==11: callback=CL_NONE
+    for j in 0..<6: window[j]=42
+    drafts[0]=100
+    buckets[0]=99
+    var n: u32=5
+    if i==8: n=4
+    let status=cl_col_job_case(generation: g, builder: b, partition:, callback:, size:, capacity:, limit: i==9, edit storage: storage.as_mut_slice(), edit window: window.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit drafts: drafts.as_mut_slice(), edit index: index.as_mut_slice(), edit slots: slots.as_mut_slice().take_mut(n))
+    if i<=8:
+      if status!=0: return false
+      continue
+    if i==9:
+      if status!=2 or slots[0]!=0: return false
+      continue
+    if status!=1 or drafts[0]!=0 or buckets[0]!=0: return false
+    if window[0]!=CL_NONE or window[5]!=CL_NONE: return false
+    for j in 1..<5:
+      if window[j]!=0: return false
+    let job=cl_col_job_load(storage.as_slice().take(24))
+    if job.builder!=11 or job.partition!=partition or job.origin.finalize_account!=callback: return false
+    if job.prepared!=1 or job.reads!=4 or job.writes!=1 or job.named!=1 or job.used!=0: return false
+    if job.phase!=0 or job.serial!=0 or job.pending!=CL_NONE or job.refusal!=CL_NONE or job.state.outcomes!=0: return false
+    for j in 0..<5:
+      var len: u32=24
+      var generation=g
+      var builder=b
+      if j==1: len=23
+      if j==2: len=25
+      if j==3: generation=8
+      if j==4: builder=12
+      let named=cl_col_job_named(state: storage.as_slice().take(len), generation:, builder:, ordinal: 0, subjects: subjects.as_slice(), slots: slots.as_slice())
+      let read=cl_col_job_read(state: storage.as_slice().take(len), generation:, builder:, reads: reads.as_slice(), index: index.as_slice(), at: reads.as_slice(), edit code: dst.as_mut_slice())
+      let draft=cl_col_job_draft(edit state: storage.as_mut_slice().take_mut(len), generation:, builder:, next: 19, numbers: subjects.as_slice(), edit drafts: drafts.as_mut_slice(), edit buckets: buckets.as_mut_slice())
+      if j==0:
+        if named!=42 or read!=1 or dst[0]!=14 or draft!=0x100000013 or storage[14]!=3: return false
+      else if named!=0xffffffffffffffff or read!=5 or draft!=0xffffffffffffffff: return false
+    let serial: u64=0x1234567887654321
+    if cl_col_job_finish(edit state: storage.as_mut_slice().take_mut(23), generation: g, builder: b, serial:, cancel: false, completion: CL_NONE)!=0: return false
+    storage[1]=0
+    if cl_col_job_finish(edit state: storage.as_mut_slice().take_mut(24), generation: g, builder: b, serial:, cancel: false, completion: CL_NONE)!=0: return false
+    storage[1]=2
+    let first=cl_col_job_finish(edit state: storage.as_mut_slice().take_mut(24), generation: g, builder: b, serial:, cancel: false, completion: CL_NONE)
+    if i<=11:
+      if first!=0xffffffff00000001: return false
+    else:
+      if first!=0xe00000004 or storage[9]!=CL_NONE or storage[18]!=14: return false
+      if cl_col_job_finish(edit state: storage.as_mut_slice().take_mut(24), generation: g, builder: b, serial: serial+1, cancel: false, completion: 0)!=0xe00000006: return false
+      var reply: u32=0
+      if i==13: reply=37
+      let done=cl_col_job_finish(edit state: storage.as_mut_slice().take_mut(24), generation: g, builder: b, serial:, cancel: i==14, completion: reply)
+      if i==13:
+        if done!=0x2500000002 or storage[19]!=37: return false
+      else if i==14:
+        if done!=0xffffffff00000005: return false
+      else if done!=0xffffffff00000001: return false
+    window[0]=77
+    window[1]=1
+    window[4]=23
+    window[5]=12
+    storage[1]=0
+    if cl_col_job_header(edit state: storage.as_mut_slice().take_mut(24), generation: g, builder: b, window: window.as_slice().take(6), key: 1, field: 1, served: false, ordered: false, descending: false, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+    storage[1]=2
+    for j in 0..<3:
+      var k: u32=24
+      if j==0: k=23
+      let result=cl_col_job_header(edit state: storage.as_mut_slice().take_mut(k), generation: g, builder: b, window: window.as_slice().take(6), key: 1, field: 1, served: false, ordered: false, descending: false, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+      if i==13 or i==14 or j!=1:
+        if result!=0: return false
+      else:
+        if result!=1 or storage[15]!=6 or storage[21]!=77 or storage[22]!=23 or storage[23]!=12: return false
+        if i==10 and dst[1]!=1: return false
+        if i!=10 and dst[1]!=2: return false
+  return work[8]==4

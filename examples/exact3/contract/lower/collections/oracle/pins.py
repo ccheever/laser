@@ -26,7 +26,7 @@ def bundle(root, files):
 
 def inputs():
     scripts = [src/'check.sh', src/'sources.txt', lower/'design_rows/oracle/deps.py']
-    scripts += [oracle/(name+'.py') for name in ('check','focus','join','frontend','linked')]
+    scripts += [oracle/(name+'.py') for name in ('check','focus','join','frontend','linked','plan')]
     scripts += [lower/'oracle'/(name+'.py') for name in
                 ('cli','join','shared','linked_style','parity_report')]
     # Include the bytes supplied by the lead even if only selected
@@ -43,7 +43,7 @@ def inputs():
         stage(work)
         joined = library().encode()
         shared = bundle(work, work.glob('*.lsrk'))
-    return dict(vectors=digest((oracle/'vectors.jsonl').read_bytes()),
+    return dict(vectors=bundle(src, [oracle/'vectors.jsonl',oracle/'envelopes.jsonl']),
                 tests=bundle(src, oracle.glob('*.lsrk')),
                 scripts=bundle(lower, scripts),
                 lead=bundle(lower, opened),

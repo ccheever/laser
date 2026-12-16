@@ -26,8 +26,8 @@ def parent(source,work):
     plan=group.parent/'vendor/plan/shared'
     _,live=declarations(source)
     suffix=[]
-    for line in (group/'session.lsrk').read_text().splitlines():
-        if not line.startswith(('from "builder.lsrk"', 'from "tables.lsrk"')):
+    for line in ((group/'session.lsrk').read_text()+'\n'+(group/'envelope.lsrk').read_text()).splitlines():
+        if not line.startswith(('from "builder.lsrk"', 'from "tables.lsrk"', 'from "plan.lsrk"')):
             continue
         module=line.split('"')[1]
         text='\n'.join(joined(plan/p).expandtabs(2) for p in ('records.lsrk',module))
@@ -35,7 +35,7 @@ def parent(source,work):
         _,extra=declarations(reachable(text,roots))
         for name,body in extra.items():
             if name in live:
-                if normalized(body)!=normalized(live[name]):
+                if normalized(body).removeprefix('@export_abi\n')!=normalized(live[name]).removeprefix('@export_abi\n'):
                     raise ValueError(f'Plan declaration mismatch for {name}')
             else:
                 live[name]=body
