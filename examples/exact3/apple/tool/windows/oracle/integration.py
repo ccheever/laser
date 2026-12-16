@@ -59,7 +59,17 @@ def install(trace=False):
     bridge=(adapter/'bridge.rs').read_text()
     if trace:
         abi=(work/'abi/windows.rs').read_text()
-        abi=re.sub(r'(let st = unsafe \{ laser_(at_\w+)\(.*?;)',lambda m:m[1]+' eprintln!("K '+m[2]+'");',abi)
+        def trace_call(m):
+            name=m[2]
+            trace=m[1]+' eprintln!("K '+name+'");'
+            if name=='at_motion_wire_step':
+                mutate='if job[3]!=0 { job[3]=0; eprintln!("changed '+name+'"); }'
+            elif 'LaserMutSlice { ptr: dst.' in trace:
+                mutate='if out_ret>0 && !dst.is_empty() { dst[0]^=1; eprintln!("changed '+name+'"); }'
+            else:
+                return trace
+            return trace+' if st==0 && std::env::var("WINDOWS_CHANGE").as_deref()==Ok("'+name+'") { '+mutate+' }'
+        abi=re.sub(r'(let st = unsafe \{ laser_(at_\w+)\(.*?;)',trace_call,abi)
         bridge=abi+'\n'+bridge.split('\n',1)[1]
     (src/'windows_abi.rs').write_text(bridge)
     shutil.copyfile(reference/'build/swift_hooks.rs',build/'swift_hooks.rs')
@@ -88,7 +98,18 @@ def install(trace=False):
                 target=re.findall(r'k::(at_\w+)\(',code[start:stop])
                 assert target
                 entries[label]=target[0]
-                code=code[:start]+'\nif std::env::var("WINDOWS_BYPASS").as_deref()==Ok("'+label+'") {\n'+body+'\n} else {\n'+code[start:stop]+'\n}'+code[stop:]
+                # Also run the complete adapter on private output arguments and
+                # discard it before returning the stock body. Its trace alone
+                # must never be enough to pass the sensitivity check.
+                shadow=''
+                if 'sources: &mut' in m[0]: shadow+='let sources=&mut sources.clone();\n'
+                if 'out: &mut String' in m[0]: shadow+='let out=&mut out.clone();\n'
+                if label=='select_chrome_badges': shadow+='let saved=self.chrome_badges;\n'
+                ret=m[0].split(') -> ')[-1].split('{')[0].strip() if ') -> ' in m[0] else '()'
+                discard=shadow+'let _=(|| -> '+ret+' {'+code[start:stop]+'})();'
+                if label=='select_chrome_badges': discard+='self.chrome_badges=saved;'
+                control='if std::env::var("WINDOWS_DISCARD").is_ok() {\n'+discard+'\n}'
+                code=code[:start]+'\nif std::env::var("WINDOWS_BYPASS").as_deref()==Ok("'+label+'") {\n'+control+'\n'+body+'\n} else {\n'+code[start:stop]+'\n}'+code[stop:]
         (build/file).write_text(code)
     for file in ['src/build/window_hooks_tests.rs','src/build/scroll_hooks_tests.rs','tests/motion_ios.rs',
                  'tests/motion_ios/probe.rs','tests/motion_ios/probe_round3.rs','tests/scroll_edge.rs']:
@@ -108,30 +129,58 @@ def probes():
     if p.returncode: raise RuntimeError((work/'probe-build.log').read_text()[-3500:])
     binary,=bins
     vector_path=work/'trace.json'
-    def run(bypass):
-        if vector_path.exists(): vector_path.unlink()
-        result=subprocess.run([binary,'windows_reference::windows_reference','--nocapture'],env=dict(env,WINDOWS_ROWS=str(vector_path),WINDOWS_BYPASS=bypass),cwd=tree,capture_output=True,text=True)
+    def run(bypass='',change='',discard=False):
+        provider=vector_path.with_suffix('.providers.json')
+        for f in (vector_path,provider):
+            if f.exists(): f.unlink()
+        settings=dict(env,WINDOWS_ROWS=str(vector_path),WINDOWS_BYPASS=bypass,WINDOWS_CHANGE=change)
+        if discard: settings['WINDOWS_DISCARD']='1'
+        result=subprocess.run([binary,'windows_reference::windows_reference','--nocapture'],env=settings,cwd=tree,capture_output=True,text=True,timeout=120)
         log=result.stderr+result.stdout
-        (work/('trace-'+bypass+'.log')).write_text(log)
-        if result.returncode or '1 passed' not in log: raise RuntimeError(log[-2000:])
-        assert vector_path.read_bytes()==(root/'oracle/vectors.json').read_bytes()
-        assert vector_path.with_suffix('.providers.json').read_bytes()==(root/'oracle/providers.json').read_bytes()
-        return {name:log.splitlines().count('K '+call) for name,call in entries.items()}
-    calls=run('')
-    assert all(calls.values()),calls
-    for label in calls:
-        observed=run(label)
-        assert observed[label]==0 and all(v for k,v in observed.items() if k!=label),observed
+        (work/('trace-'+bypass+'-'+change+'.log')).write_text(log)
+        if change: assert 'changed '+change in log.splitlines(),change
+        if result.returncode or '1 passed' not in log:
+            if change and not discard and 'panicked at' in log: return {},False
+            raise RuntimeError(log[-2000:])
+        same=vector_path.read_bytes()==(root/'oracle/vectors.json').read_bytes() and provider.read_bytes()==(root/'oracle/providers.json').read_bytes()
+        return {name:log.splitlines().count('K '+call) for name,call in entries.items()},same
+    calls,same=run()
+    assert same and all(calls.values()),calls
+    sensitive=[]
+    discarded=[]
+    for label,call in entries.items():
+        observed,same=run(label)
+        assert same and observed[label]==0 and all(v for k,v in observed.items() if k!=label),observed
+        _,unchanged=run(change=call)
+        assert not unchanged,('K answer unused',label)
+        sensitive.append(label)
+        observed,unchanged=run(label,call,True)
+        assert observed[label] and unchanged,('discard control',label)
+        discarded.append(label)
     print('Observed and refused',calls,flush=True)
     install(False)
-    return dict(command=' '.join(cmd),calls=calls,refused=len(calls))
+    return dict(command=' '.join(cmd),calls=calls,refused=len(calls),sensitive=sensitive,discard_refused=discarded)
 
 def prepare():
     source=Path(os.environ['RUST_TREE']).resolve()
     assert tree!=source and tree not in source.parents and source not in tree.parents
+    # Keep only Cargo's content-addressed product caches at their original
+    # absolute paths. Swift sources, link maps, objects and executables must
+    # all be produced anew. PID-specific scroll products are never reused.
+    saved={}
     if tree.exists():
         assert (work/'.windows-copy').exists()
+        for label in ('hello','hello-p9-motion','motion-p9-linked'):
+            cache=tree/'target/skelios'/('simulator-'+label+'-core-release')/'rust-core'
+            if cache.is_dir() and not cache.is_symlink():
+                dest=work/('rust-core-'+label)
+                if not dest.exists():
+                    cache.rename(dest)
+                    saved[cache]=dest
         shutil.rmtree(tree)
     (work/'.windows-copy').touch()
     shutil.copytree(source,tree,symlinks=True,ignore=lambda d,n: {'.git','target'} if Path(d)==source else set())
     subprocess.run(['git','init','-q'],cwd=tree,check=True)
+    for cache,dest in saved.items():
+        cache.parent.mkdir(parents=True,exist_ok=True)
+        dest.rename(cache)

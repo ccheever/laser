@@ -1,0 +1,6 @@
+// The Swift binary requires a leased iOS runtime to observe the UIKit layer.
+extern fn simctl_spawn_motion(lease: u64, binary: u64) -> u32
+
+@export_abi
+pub fn at_motion_observation(lease: u64, binary: u64) -> u32:
+	return simctl_spawn_motion(lease: lease, binary: binary)

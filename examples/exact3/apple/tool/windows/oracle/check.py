@@ -3,7 +3,7 @@ import os, platform, json, shutil, subprocess, sys, re, hashlib, collections
 
 env = os.environ
 work = Path(env['WINDOWS_WORK']).resolve()
-tree = work / 'oracle-tree'
+tree = work / 'integration'
 tool = tree / 'apple/tool'
 root = Path.cwd()
 laser = env['LASER']
@@ -28,21 +28,15 @@ def run(args, cwd=work, settings=native):
     return p.stdout
 
 def harvest():
-    source=Path(env['RUST_TREE']).resolve()
-    assert tree!=source and tree not in source.parents and source not in tree.parents
-    if tree.exists():
-        assert (work/'.windows-oracle').exists()
-        shutil.rmtree(tree)
-    (work/'.windows-oracle').touch()
-    shutil.copytree(source,tree,symlinks=True,ignore=lambda d,n: {'.git','target'} if Path(d)==source else set())
-    subprocess.run(['git','init','-q'],cwd=tree,check=True)
+    import integration as i
+    i.prepare()
     from fixtures import harness
     path=tool/'src/build/swift_hooks.rs'
     original=path.read_bytes()
     harness(tool,root)
     try:
         cmd = ['cargo','test','--offline','--locked','-p','exact-apple-tool','--lib','windows_reference::windows_reference']
-        result = run(cmd,tree,dict(env,WINDOWS_ROWS=str(work/'rows.json')))
+        result = run(cmd,tree,dict(i.env,WINDOWS_ROWS=str(work/'rows.json')))
         assert '1 passed' in result
     finally:
         path.write_bytes(original)
@@ -110,8 +104,15 @@ def combined():
 
 def main():
     from join import join
-    for dep in Path('vendor/base').glob('*.lsrk'):
-        assert dep.read_bytes()==(Path('../../../base/snapshot/007')/dep.name).read_bytes()
+    latest=max((d for d in Path('../../../base/snapshot').iterdir() if d.name.isdigit()),key=lambda d:int(d.name))
+    report['base']={}
+    for dep in sorted(Path('.').glob('**/vendor/base/*.lsrk')):
+        assert dep.read_bytes()==(latest/dep.name).read_bytes(),dep
+        print(dep,'equals base snapshot',latest.name,flush=True)
+        report['base'][str(dep)]=latest.name
+    assert report['base']
+    for dep in Path('oracle/probes/vendor/scene').glob('*.lsrk'):
+        assert dep.read_bytes()==(Path('../../../scene')/dep.name).read_bytes(),dep
     k=join()
     report['k_sha256']=hashlib.sha256(k.encode()).hexdigest()
     (work/'windows.lsrk').write_text(k)
@@ -150,20 +151,24 @@ def main():
         (work/'replay.json').write_text(json.dumps(report,indent=2)+'\n')
         return
     grammar(k)
+    from overflow import check as overflow_check
+    report['route_overflow']=overflow_check(run)
     combined()
     from mutation_check import counts
     report['mutations']=counts(k)
     from probecheck import check as motion_fixtures
-    report['motion_fixtures']=motion_fixtures(run,1000000)
     from hostcheck import check as host_fixtures
+    from probe_sweep import verify as fixture_mutations
+    report['motion_fixtures']=motion_fixtures(run,1000000)
     report['host_fixtures']={name:host_fixtures(run,name,1000000) for name in ('edge','ios')}
+    report['fixture_mutations']={name:fixture_mutations(name) for name in ('motion','round3','edge','ios')}
     report['rung2']=True
     if 'verify' in sys.argv:
         (work/'verified.json').write_text(json.dumps(report,indent=2)+'\n')
         return
     from results import integration
     report['rung3']=integration(report,k)
-    if not report['rung3']:
+    if not report['integration']['parity']:
         raise SystemExit('Integration failures recorded in evidence.json')
 
 if __name__=='__main__':
