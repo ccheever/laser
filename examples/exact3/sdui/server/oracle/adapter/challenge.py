@@ -15,7 +15,7 @@ edits={
     "request_host_name": "let present = present && !challenge();",
     "parse_tex_to_math_ast": 'let s = if challenge() { b"2" as &[u8] } else { s };',
     "compile_tex_to_wire": 'let s = if challenge() { b"2" as &[u8] } else { s };',
-    "lower_math_rules_to_vector": 'let s = if challenge() { &[0,0,0,64,0,0,128,63] as &[u8] } else { s };',
+    "lower_math_rules_to_vector": 'let s = if challenge() { &[0u8,0,0,64,0,0,128,63] as &[u8] } else { s };',
     "layout_diagram": 'let n = if challenge() { 65 } else { n };',
 }
 

@@ -1,9 +1,13 @@
 from pathlib import Path
-import os,sys,subprocess,shutil,re,json,collections
+import fcntl,os,sys,subprocess,shutil,re,json,collections
 base=Path(__file__).resolve().parent
 reference=Path(os.environ["RUST_TREE"]).resolve()
 abi=Path(sys.argv[1]).resolve()
 copy=Path(os.environ["TMPDIR"])/"integration"
+# Two checks can share Cargo artifacts. Serialize changes to the
+# disposable Rust workspace, including both the stock and overlay runs.
+workspace_lock=(copy.parent/"integration.lock").open("a")
+fcntl.flock(workspace_lock,fcntl.LOCK_EX)
 release_target=os.environ["CARGO_TARGET_DIR"]
 integration_target=os.environ.get("SS_INTEGRATION_TARGET",release_target)
 src=copy/"sdui/server/src"
