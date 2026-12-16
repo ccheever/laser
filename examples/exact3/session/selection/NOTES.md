@@ -11,3 +11,7 @@ Please include `selection` in the zero-argument renderer dispatch in
 The editing import resolves to the earlier group's ses_edit_splice in
 the joined image. For the isolated check, stage editing/lines.lsrk with
 its base text imports. The base copy is snapshot 007.
+
+The group check stages its own unmodified copies of the environment,
+test accounting and Wasm helpers and editing/lines.lsrk. The lead's
+isolated directory only stages types.lsrk. No sibling symlink is needed.

@@ -1,6 +1,6 @@
 """Replace private bodies in a disposable workspace. Never edit the oracle."""
 from pathlib import Path
-import importlib.util, shutil
+import hashlib, shutil
 
 def piece(name):
     return Path('oracle/adapter',name+'.rs').read_text()
@@ -44,17 +44,38 @@ def selection(s):
             _=>{}
         }
         let file = files''')
+    s=cut(s,'        let texts = match target','    fn shifted_selection',piece('show'))
+    s=cut(s,'        if !self\n            .engine\n            .scene()', '            return Err(', """
+        let scene=self.engine.scene();
+        let rows=scene.iter().map(|item|k::SesSelectNode{
+            number:item.node.map_or(0,|n|n as u64+1),site:item.site,
+            keys:u32::from(item.keys.as_ref()==Some(&expected.keys)),..Default::default()
+        }).collect::<Vec<_>>();
+        if !k::ses_select_member(&rows,expected.site,expected.node as u64+1,1).unwrap(){""")
+    s=s.replace('let mut identity = sources','let identity = sources').replace(
+        '''.ok_or("the declaration's source is absent; reopen the app")?;''',""";
+        if k::ses_select_identity(identity.is_some(),selected.node.use_id.is_some(),false).unwrap()==0{
+            return Err("the declaration's source is absent; reopen the app".into())
+        }
+        let mut identity=identity.unwrap();""")
+    s=s.replace('.ok_or("the component use has no authored site; reopen the app")?;',""";
+            if k::ses_select_identity(true,true,caller.is_some()).unwrap()==2{
+                return Err("the component use has no authored site; reopen the app".into())
+            }
+            let caller=caller.unwrap();""")
+    s=cut(s,'        let app = self\n            .app','        let held = self.mounted_identity',"""
+        if k::ses_select_style(self.app.is_some(),true,true).unwrap()==3{
+            return Err(no_selection("The session holds no app"))
+        }
+        let app=self.app.as_deref().unwrap();""")
     return s
 
 def style(s):
     s='use ses_bindings as k;\n'+s.replace('//!','//')
     s=cut(s,'    pub(super) fn source_at','    /// A typed edit',piece('replay'))
     s=s.replace('if before.text("app.contract")? != edit.before {','if !k::ses_style_graph(true,before.text("app.contract")?.as_bytes(),edit.before.as_bytes()).unwrap() {')
-    s=cut(s,'        let only_token_edits','        let saved_design',"""
-        let tags=self.between.iter().map(|(_,entry)|match entry.call(){
-            Some(Op::Studio{op:exact_studio::api::Op::Edit{..},..})=>4,_=>0,
-        }).collect::<Vec<_>>();
-        let only_token_edits=k::ses_style_design(&tags,self.design.is_some(),self.kept.is_some()).unwrap();""")
+    s=cut(s,'        let Some(app) = self.app.clone()', '        let place = edit.place()',piece('begin'))
+    s=cut(s,'        let staged = match', '        self.source = Some(match',piece('overlay'))
     s=cut(s,'        self.source = Some(match','        self.journal_call_at',"""
         let (status,written)=match &self.source {
             None=>(0,&[][..]), Some(TrackedFile::UnchangedOutside{written,..})=>(1,written.as_slice()),_=>(2,&[][..])
@@ -74,13 +95,61 @@ def style(s):
     return s
 
 def install(tree,work):
-    spec=importlib.util.spec_from_file_location('link','../checks/oracle/adapter/install.py')
-    link=importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(link)
     shutil.copyfile(work/'libpick.a',work/'libsession.a')
     shutil.copyfile(work/'pick.rs',work/'session.rs')
     src=tree/'session/src'
-    link.overlays=lambda tree:{'board.rs':piece('board'),
+    replacements={'board.rs':piece('board'),
         'selection.rs':selection((src/'selection.rs').read_text()),
         'state/style.rs':style((src/'state/style.rs').read_text())}
-    link.install(tree,work)
+    dest=work
+    session=tree/"session"
+    bindings=session/"ses_bindings"
+    bindings.mkdir()
+    # Different scratch workspaces share a Cargo target and have the
+    # same relative path. Key the package as well as the link name by
+    # its actual inputs, so Cargo cannot reuse a stale build executable.
+    archive=dest/"libsession.a"
+    generated=dest/"session.rs"
+    digest=hashlib.sha256(archive.read_bytes())
+    digest.update(generated.read_bytes())
+    name="ses_bindings_"+digest.hexdigest()[:32]
+    (bindings/"Cargo.toml").write_text(f"""[package]
+name = "{name}"
+version = "0.1.0"
+edition = "2021"
+[lib]
+name = "ses_bindings"
+path = "lib.rs"
+""")
+    from .bypass import bindings as instrument
+    (bindings/"lib.rs").write_text(instrument(generated.read_text()))
+    shutil.copyfile(archive,bindings/("lib"+name+".a"))
+    (bindings/"build.rs").write_text("""fn main() {
+    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    println!("cargo:rustc-link-lib=static=ARCHIVE");
+    println!("cargo:rerun-if-changed=libARCHIVE.a");
+}
+""".replace("ARCHIVE",name))
+    manifest=session/"Cargo.toml"
+    dependency='ses_bindings = {path = "ses_bindings", package = "'+name+'"}'
+    manifest.write_text(manifest.read_text().replace("[dependencies]\n",
+        "[dependencies]\n"+dependency+"\n",1))
+    lock=tree/"Cargo.lock"
+    body=lock.read_text()
+    i=body.index("dependencies = [",body.index('name = "exact-session"'))+len('dependencies = [')
+    lock.write_text(body[:i]+f'\n "{name}",'+body[i:]+
+        f'\n[[package]]\nname = "{name}"\nversion = "0.1.0"\n')
+    for path,body in replacements.items():
+        (src/path).write_text(body)
+
+def reset(tree,source):
+    """Restore only the files this overlay writes in its private tree."""
+    for rel in ('Cargo.lock','session/Cargo.toml','session/src/selection.rs','session/src/board.rs',
+                'session/src/state_tests.rs','session/src/state/style.rs'):
+        path=tree/rel
+        original=source/rel
+        if path.read_bytes()!=original.read_bytes():
+            shutil.copyfile(original,path)
+    bindings=tree/'session/ses_bindings'
+    if bindings.exists():
+        shutil.rmtree(bindings)

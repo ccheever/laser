@@ -1,0 +1,2 @@
+file	line	change	reason
+history.lsrk	56	>= to >	Equal lengths skip the zero-iteration loop and return the same count either way.

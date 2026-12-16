@@ -150,3 +150,40 @@ pub fn ses_select_site(files, source, caller: u32, instance: bool) -> u32:
 	if source>=files: return 1
 	if instance and caller>=files: return 2
 	return 0
+
+// A read guards the mounted tuple separately from the publication guard.
+// A number alone is insufficient across generations.
+@export_abi
+pub fn ses_select_member(scene: Slice[SesSelectNode], site, number: u64, keys: u32) -> bool:
+	for i in 0..<scene.len:
+		let row=scene[i]
+		if row.site==site and row.number==number and row.keys==keys: return true
+	return false
+
+// Missing source, no component, missing caller or complete component.
+@export_abi
+pub fn ses_select_identity(source, component, caller: bool) -> u32:
+	if not source: return 0
+	if not component: return 1
+	if not caller: return 2
+	return 3
+
+// 1 screen, 2 find, 3 text, 4 absorb, 5 select current, 6 absent,
+// 7 deliver the error. A targeted query always absorbs before returning.
+@export_abi
+pub fn ses_select_show(action: u32, targeted, found, ok: bool) -> u32:
+	if action==0:
+		if targeted: return 2
+		return 1
+	if action==2 and found: return 3
+	if action==2 or action==3: return 4
+	if not ok: return 7
+	if targeted and not found: return 6
+	return 5
+
+@export_abi
+pub fn ses_select_style(app, held, inspected: bool) -> u32:
+	if not held: return 1
+	if not inspected: return 2
+	if not app: return 3
+	return 0

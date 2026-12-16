@@ -7,7 +7,7 @@ target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 session=Path(os.environ.get('SES_PARENT','..')).resolve()
-sys.path.insert(0,str(session/'oracle'))
+sys.path.insert(0,'vendor/session')
 from replay_result import complete
 
 def run(*cmd, cwd=None, env=None, reject=False):
@@ -23,7 +23,7 @@ def run(*cmd, cwd=None, env=None, reject=False):
 
 def stage(work):
     shutil.copyfile(session/'types.lsrk',work/'types.lsrk')
-    lines=(session/'editing/lines.lsrk').read_text()
+    lines=(Path('vendor/session/lines.lsrk')).read_text()
     (work/'editing.lsrk').write_text('from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+lines)
     imports,body=[],[]
     for name in Path('sources.order').read_text().split():
@@ -48,6 +48,12 @@ def main():
             phase[arch]=dict(approved=n,residual=v['lean_total_sites']-n)
         run(laser,'build',impl,'--lean','--release','--emit-abi',work,'--static-lib',work/'libpick.a')
         run(laser,'build',impl,'--lean','--release','--target=wasm32','-o',work/'pick.wasm')
+    if mode=='library':
+        library=target/'selection-library'
+        library.mkdir(exist_ok=True)
+        for name in ['pick.rs','libpick.a']:
+            shutil.copyfile(work/name,library/name)
+        return
     if mode=='bench':
         shutil.copyfile('oracle/bench.rs',work/'bench.rs')
         run('rustc','--edition=2021','-Awarnings','-O',work/'bench.rs','-L',work,'-lstatic=pick','-o',work/'bench')
@@ -68,7 +74,7 @@ def main():
     print(stats['passed'],stats['arms'],flush=True)
     if mode=='replay': return
     run(laser,'build',suite,'--lean','--release','--target=wasm32','-o',work/'suite.wasm')
-    n=int(run('node',session/'checks/oracle/wasm.js',work/'suite.wasm'))
+    n=int(run('node',Path('vendor/session/wasm.js'),work/'suite.wasm'))
     assert n==stats['passed']
     phase.update(passed=n,arms=stats['arms'],wasm=n,sha256=hashlib.sha256((source+tests).encode()).hexdigest())
     if mode=='k-only':

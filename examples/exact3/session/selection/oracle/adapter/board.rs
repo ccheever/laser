@@ -49,7 +49,7 @@ impl<E: crate::Carries + Resolved + Provenance> state::State<E> {
             BoardOp::Read => 6,
         };
         let mut b = k::SesSelectBoard::default();
-        k::ses_studio(
+        b.action = k::ses_studio(
             &mut b,
             tag,
             replay,

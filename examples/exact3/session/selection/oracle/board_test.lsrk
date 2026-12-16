@@ -72,3 +72,22 @@ pub fn test_ses_selection_style_publish() -> bool:
 	if not ses_style_design(tags: b"\x03\x05",path: true,kept: true): return false
 	if ses_style_next(entries: b"\x01\x00\x02",cursor: 2,start: 1)!=0: return false
 	return ses_style_next(entries: b"\x01\x00\x02",cursor: 3,start: 1)==3
+
+pub fn test_ses_selection_board_guard() -> bool:
+	var b: SesSelectBoard=SesSelectBoard(generation: 0,live: 0,refreshes: 0,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if ses_studio(edit b:,op: 4,replay: false,opened: false,app: false,config: true,design: false,kept: false,bounds: false,live: 0,refreshes: 0,generation: 7)!=2: return false
+	if ses_studio_resume(edit b:,action: 2,ok: true)!=22: return false
+	if ses_studio(edit b:,op: 4,replay: true,opened: true,app: true,config: true,design: true,kept: false,bounds: true,live: 1,refreshes: 7,generation: 7)!=5: return false
+	if ses_studio_resume(edit b:,action: 5,ok: false)!=26: return false
+	if ses_studio(edit b:,op: 6,replay: false,opened: true,app: true,config: true,design: true,kept: false,bounds: true,live: 1,refreshes: 7,generation: 7)!=21: return false
+	if ses_studio(edit b:,op: 6,replay: false,opened: false,app: true,config: true,design: true,kept: false,bounds: true,live: 1,refreshes: 7,generation: 7)!=4: return false
+	if b.generation!=8 or b.live!=1 or b.refreshes!=7: return false
+	if ses_studio_resume(edit b:,action: 4,ok: true)!=5: return false
+	if ses_studio_resume(edit b:,action: 5,ok: true)!=9: return false
+	if ses_studio_replay(kinds: b"\x01\x00\x01",cursor: 2,start: 1)!=0: return false
+	if ses_studio_replay(kinds: b"\x01\x00\x01",cursor: 4,start: 0)!=0: return false
+	if ses_studio_replay(kinds: b"\x01\x00\x01",cursor: 3,start: 1)!=3: return false
+	var short: FixedArray[u8,3]=fixed_new()
+	if ses_studio_error(action: 25,code: b"",message: b"X",fix: b"Y",edit dst: short.as_mut_slice())!=0xffffffff: return false
+	if ses_studio_error(action: 23,code: b"",message: b"abc",fix: b"Y",edit dst: short.as_mut_slice())!=3: return false
+	return short.as_slice().eq_at(0,b"abc")

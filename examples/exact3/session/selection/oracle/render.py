@@ -46,6 +46,8 @@ pub fn test_ses_select_history() -> bool:
 		if data[i].point.identity!=0 or data[i].point.turn!=0 or data[i].point.serial!=0 or data[i].digest!=0: return false
 	if ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: {length+1},edit dst: dst.as_mut_slice()): return false
 	if ses_select_checkpoint(rows: data.as_slice(),turns: 0xffffffffffffffff,digest: 0,count: 1,edit dst: dst.as_mut_slice()): return false
+	if not ses_select_checkpoint(rows: data.as_slice(),turns: 0xfffffffffffffffe,digest: 0,count: 1,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0xffffffffffffffff: return false
 	var small: FixedArray[u64,1]=fixed_new()
 	return not ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: 0,edit dst: small.as_mut_slice())
 """
