@@ -186,3 +186,7 @@ saved_mutations()
 report['integration']=integrated(tree,work,run)
 verify(work,report,run)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+# A compatibility run is additional evidence. Preserve the upstream status.
+if report['integration']['canvas']['exit']:
+    print('Original canvas target failed. See evidence.json for its output.',file=sys.stderr)
+    sys.exit(report['integration']['canvas']['exit'])

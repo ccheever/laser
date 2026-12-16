@@ -98,6 +98,9 @@ three steps each printed ETIMEDOUT. Following the compiler notes I ran
 them independently. Budgets passed seven categories, caps tests passed
 22 of 22, the issue format check passed, and ref-check reported 337 LLP
 documents, 2307 references in 60942 files, zero errors and zero unchecked.
+A second gate run reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`
+and `2 check(s) failed in 60.01s.` The third invocation finished with
+`All checks passed in 25.68s.` It covered 60945 files after adding fixtures.
 
 ## Socket integration
 
@@ -123,3 +126,21 @@ The board payload is supplied as an input and descriptor outcomes belong
 to the live test. That suite is separate from the 232 portable cases.
 The trickle test uses a separate stream and observes wall time and worker
 release directly. It produces no send-helper transcript row.
+
+## Package checks and remaining work
+
+The manifest registers the parent package's tests/canvas.rs as a separate
+target. The target passes five of seven tests here. The two failures are
+`seeded_canvas_byte_growth_is_refused` and
+`the_canvas_page_holds_its_byte_ceiling`. Each stops at canvas.rs:247:14.
+
+    bun on PATH: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+A second run under Node passed seven of seven with the same Brotli
+expression and an adapter for Bun.stdin.arrayBuffer(). Only the first
+run counts toward the original package result. The browser test needs
+the Linux browser toolchain. The inverse Cargo dependency tree contains
+only exact-studio-server. The package has no downstream Rust suite for
+rung 3. The server still depends on the Rust Studio board and session
+implementations, typed Serde conversion, backing storage and host driver.
+The partial source row is limited to rung 2.

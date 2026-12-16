@@ -71,11 +71,14 @@ The original five tests are kept byte for byte. A test-only format macro
 maps their hardcoded temporary directory into TMPDIR. A second copy logs
 HTTP inputs and replies after replacing the fixture root, port and random
 token. A separate client checks board calls, file replies and startup
-errors. The canvas Rust target tests the web emitter independently.
+errors. The canvas Rust target tests the web emitter independently. When Bun
+is missing, a separate Node run supplies the stdin reader for the same
+Brotli expression. The check records both results in evidence.json and
+returns the original canvas status.
 
 At this revision the six local K sources have 583 lines. Scaffolding is
 separate. The Rust adapter including the build and temporary path helpers
-has 626 lines. The Rust oracle and client sources have 384 lines, the
-Python harness 581 lines, the JS drivers 22 lines and the private K
-checks 265 lines. Stored vectors, generated bindings and dependency
-snapshots earn no port credit.
+has 626 lines. The Rust oracle and client sources have 393 lines, the
+Python harness 585 lines, the JS drivers 22 lines and the private K
+checks 265 lines. The shell entry point has nine lines. Stored vectors,
+generated bindings and dependency snapshots earn no port credit.
