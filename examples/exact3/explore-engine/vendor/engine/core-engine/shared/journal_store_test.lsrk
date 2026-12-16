@@ -1,0 +1,51 @@
+from "types.lsrk" import CeTurnLog, CeSpan
+from "journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_append, ce_turn_suffix, ce_turn_lookup, ce_turn_discard
+
+@export_abi
+fn test_ce_turn_owners() -> bool:
+	var rows: Arena[u32]=arena_new(0)
+	var store=ce_turn_store(turns:22,refused:33)
+	var released: FixedArray[u32,4]=fixed_new()
+	if ce_turn_discard(edit store:,edit rows:,before:9,edit released:released.as_mut_slice())!=0: return false
+	if ce_turn_append(edit store:,edit rows:,handle:0): return false
+	for i in 0..<6:
+		if not ce_turn_append(edit store:,edit rows:,handle:100+i): return false
+	if ce_turn_lookup(store:,edit rows:,index:5)!=105: return false
+	if ce_turn_lookup(store:,edit rows:,index:6)!=0: return false
+	if ce_turn_discard(edit store:,edit rows:,before:100,edit released:released.as_mut_slice())!=5: return false
+	if store.count!=6 or released[0]!=0 or store.log.forgotten!=0: return false
+	if ce_turn_discard(edit store:,edit rows:,before:4,edit released:released.as_mut_slice())!=4: return false
+	for i in 0..<4:
+		if released[i]!=100+i or rows.at(i+2)!=0: return false
+	if store.log.forgotten!=4 or store.count!=2 or store.log.turns!=22 or store.log.refused!=33: return false
+	if ce_turn_lookup(store:,edit rows:,index:3)!=0 or ce_turn_lookup(store:,edit rows:,index:4)!=104: return false
+	if ce_turn_lookup(store:,edit rows:,index:5)!=105 or ce_turn_lookup(store:,edit rows:,index:6)!=0: return false
+	if not ce_turn_append(edit store:,edit rows:,handle:106) or rows.len!=6: return false
+	if ce_turn_discard(edit store:,edit rows:,before:4,edit released:released.as_mut_slice())!=0: return false
+	if ce_turn_discard(edit store:,edit rows:,before:18446744073709551615,edit released:released.as_mut_slice())!=2: return false
+	if store.log.forgotten!=6 or store.count!=1 or rows.at(0)!=106: return false
+	return released[0]==104 and released[1]==105 and rows.at(1)==0 and rows.at(2)==0
+
+@export_abi
+fn test_ce_turn_range() -> bool:
+	let a=ce_turn_suffix(forgotten:4294967297,count:9,start:0)
+	let b=ce_turn_suffix(forgotten:4294967297,count:9,start:4294967305)
+	let c=ce_turn_suffix(forgotten:4294967297,count:9,start:8589934594)
+	if a.first!=0 or a.count!=9 or b.first!=8 or b.count!=1 or c.first!=9 or c.count!=0: return false
+	var rows: Arena[u32]=arena_new(0)
+	let log=CeTurnLog(turns:1,forgotten:18446744073709551614,refused:2,resize_refused:3)
+	var store=CeTurnStore(log:,count:0)
+	if not ce_turn_append(edit store:,edit rows:,handle:1): return false
+	return not ce_turn_append(edit store:,edit rows:,handle:2) and store.count==1
+
+@export_abi
+fn ce_probe_turn_contract(operation: u32) -> u32:
+	var rows: Arena[u32]=arena_new(0)
+	var store=ce_turn_store(turns:1,refused:2)
+	var released: FixedArray[u32,1]=fixed_new()
+	store.count=1
+	if operation==0:
+		if ce_turn_append(edit store:,edit rows:,handle:4): return 1
+		return 0
+	if operation==1: return ce_turn_lookup(store:,edit rows:,index:2)
+	return ce_turn_discard(edit store:,edit rows:,before:0,edit released:released.as_mut_slice())

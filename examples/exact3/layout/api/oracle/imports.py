@@ -53,7 +53,7 @@ def modules(shared):
     return private, "\n".join(declarations), names
 
 
-def consumer(body, fields):
+def consumer(body, fields, module="fields.lsrk"):
     """Import the referenced types and their transitive record fields."""
     records=dict(RECORD.findall(fields.replace("pub record ","record ")))
     def used(text):
@@ -66,7 +66,7 @@ def consumer(body, fields):
         names.update(nested)
     if not names:
         return body
-    header='from "fields.lsrk" import '+", ".join(n for n in records if n in names)
+    header=f'from "{module}" import '+", ".join(n for n in records if n in names)
     return header+"\n"+body
 
 

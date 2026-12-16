@@ -1,0 +1,57 @@
+// Each page uses the existing ses_client_record triples and byte pool.
+// A larger logical log needs no global u32 byte or message cursor.
+pub record SesClientPage:
+	first: u64
+	rows: u32
+	bytes: u32
+
+pub record SesClientLog:
+	count: u64
+	pages: u32
+
+pub fn ses_log_new() -> SesClientLog:
+	return SesClientLog(count: 0,pages: 0)
+
+// Return the one-based page for the next message. Its triple and message
+// must both fit. Zero requests another directory slot or a larger loan.
+pub fn ses_log_page(log: SesClientLog, edit pages: Slice[SesClientPage], size, words, space: u32) -> u32:
+	requires log.pages<=pages.len
+	if size>space or words<3: return 0
+	if log.pages!=0:
+		let tail=pages[log.pages-1]
+		if tail.rows<words/3 and tail.bytes<=space-size: return log.pages
+	if log.pages==pages.len: return 0
+	return log.pages+1
+
+// Only publish after ses_client_record succeeds on the selected page.
+// A stale or repeated completion must not duplicate a refusal.
+pub fn ses_log_publish(edit log: SesClientLog, edit pages: Slice[SesClientPage], expected: u64, page, size, words, space: u32) -> bool:
+	requires log.pages<=pages.len
+	if expected!=log.count or page==0: return false
+	if page!=ses_log_page(log:,edit pages:,size:,words:,space:): return false
+	if page>log.pages:
+		pages[page-1]=SesClientPage(first: log.count,rows: 1,bytes: size)
+		log.pages=page
+	else:
+		let tail=pages[page-1]
+		pages[page-1]=SesClientPage(first: tail.first,rows: tail.rows+1,bytes: tail.bytes+size)
+	log.count+=1
+	return true
+
+// High word is a one-based page. Low word is the page-local row.
+pub fn ses_log_find(log: SesClientLog, pages: Slice[SesClientPage], ordinal: u64) -> u64:
+	requires log.pages<=pages.len
+	facets fuel
+	if ordinal>=log.count: return 0
+	var lo: u32=0
+	var hi=log.pages
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=pages[mid]
+		if ordinal<row.first:
+			hi=mid
+		else:
+			let offset=ordinal-row.first
+			if offset<as_u64(row.rows): return (as_u64(mid+1)<<32)|offset
+			lo=mid+1
+	return 0

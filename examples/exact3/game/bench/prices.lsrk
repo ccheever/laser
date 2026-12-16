@@ -1,0 +1,77 @@
+from "main.lsrk" import gb_added, gb_dearer
+from "readings.lsrk" import GbCopyTime, GbJoinTime
+
+record GbPrices:
+	clustered: f64
+	wide: f64
+	narrow: f64
+	jwide: f64
+	jnarrow: f64
+	fullwide: f64
+	fullnarrow: f64
+	fulljwide: f64
+	fulljnarrow: f64
+	ratio: f64
+	dearer: f64
+	every: f64
+	quarter: f64
+	best: f64
+
+record GbPair:
+	added: f64
+	journal: f64
+	tick: f64
+
+// The CLI uses the first matching row. A cell which was never run
+// contributes NaN, including when the baseline alone is absent.
+fn gb_pair(copies: Slice[GbCopyTime], big, percent, clustered, rows: u32) -> GbPair:
+	let missing=f64_from_bits(0x7ff8000000000000)
+	var base=missing
+	var tick=missing
+	var journal=missing
+	var have_base=false
+	var have_tick=false
+	for i in 0..<copies.len:
+		let c=copies[i]
+		if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+		if c.cadence==0 and not have_base:
+			base=c.tick
+			have_base=true
+		if c.cadence==1 and not have_tick:
+			tick=c.tick
+			journal=c.journal
+			have_tick=true
+	return GbPair(added: gb_added(tick:, base:), journal: gb_added(tick: journal, base:), tick:)
+
+fn gb_read_time(joins: Slice[GbJoinTime], big, rows, one_in: u32) -> f64:
+	for i in 0..<joins.len:
+		let j=joins[i]
+		if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+	return f64_from_bits(0x7ff8000000000000)
+
+fn gb_better(wide, narrow: f64) -> f64:
+	if wide!=wide or narrow<wide: return narrow
+	if wide==0.0 and f64_to_bits(narrow)==0x8000000000000000: return narrow
+	return wide
+
+@export_abi
+pub fn gb_prices(copies: Slice[GbCopyTime], joins: Slice[GbJoinTime], big: u32) -> GbPrices:
+	facets fuel
+	let clustered=gb_pair(copies:, big:, percent: 1, clustered: 1, rows: 512)
+	let wide=gb_pair(copies:, big:, percent: 1, clustered: 0, rows: 512)
+	let narrow=gb_pair(copies:, big:, percent: 1, clustered: 0, rows: 64)
+	let a=gb_pair(copies:, big:, percent: 100, clustered: 1, rows: 512)
+	let b=gb_pair(copies:, big:, percent: 100, clustered: 1, rows: 64)
+	let every=gb_dearer(narrow: gb_read_time(joins:, big:, rows: 64, one_in: 1), wide: gb_read_time(joins:, big:, rows: 512, one_in: 1))
+	let quarter=gb_dearer(narrow: gb_read_time(joins:, big:, rows: 64, one_in: 4), wide: gb_read_time(joins:, big:, rows: 512, one_in: 4))
+	return GbPrices(clustered: clustered.added, wide: wide.added, narrow: narrow.added, jwide: wide.journal, jnarrow: narrow.journal, fullwide: a.added, fullnarrow: b.added, fulljwide: a.journal, fulljnarrow: b.journal, ratio: wide.added/narrow.added, dearer: gb_dearer(narrow: b.tick, wide: a.tick), every:, quarter:, best: gb_better(wide: wide.added, narrow: narrow.added))
+
+// At print time only earlier rows are available. Without a baseline
+// Rust uses this row's own tick, including its signed zero.
+@export_abi
+pub fn gb_baseline(prior: Slice[GbCopyTime], cell: GbCopyTime) -> f64:
+	for i in 0..<prior.len:
+		let r=prior[i]
+		if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+		if r.clustered==cell.clustered and r.rows==cell.rows: return r.tick
+	return cell.tick

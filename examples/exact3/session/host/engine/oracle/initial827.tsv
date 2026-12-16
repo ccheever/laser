@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+replies.lsrk	25	1	>	>=	refused	15	if item.key.kind>3: return false
+replies.lsrk	31	1	==	!=	refused	14	if item.tag==4: return item.detail==0
+replies.lsrk	48	1	!=	==	refused	14	if (item.tag&1)!=0 and base_validate(body)!=as_u64(body.len): return SE_NONE
+replies.lsrk	66	1	index>=slots.len	true	refused	13	if index>=slots.len: return SE_NONE
+replies.lsrk	71	1	>	>=	SURVIVED	15	if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len: return SE_NONE
+replies.lsrk	90	1	==	!=	refused	17	if step==0: return next-1

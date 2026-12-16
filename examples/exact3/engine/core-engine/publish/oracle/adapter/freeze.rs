@@ -14,10 +14,10 @@
             if effects&4!=0 {self.retire_image_sizes(next.unwrap());}
             if effects&8!=0 {
                 self.resolve_host_commands();
-                if plan(!self.window.resolved_host_commands.is_empty())&16!=0 {
+                if plan(self.window.resolved_host_commands.ready())&16!=0 {
                     let h=next.unwrap().header;
                     let ack=exact_scene::Acknowledgement::new(h.session,h.revision,h.generation);
-                    self.window.in_flight_host_commands=Some((ack,core::mem::take(&mut self.window.resolved_host_commands)));
+                    self.window.resolved_host_commands.bind(ack);
                 }
             }
         }

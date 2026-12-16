@@ -91,9 +91,38 @@ fn xtc_capacity(cancel: bool) -> bool:
 	if cancel: return j[15]==99 and j[10]==2
 	return j[15]==98 and j[10]==1
 
+fn xtc_host_entries() -> bool:
+	facets no_gc, fuel
+	if xtc_entry_mode(raw: 0x81ed)!=0x81ed: return false
+	if xtc_entry_mode(raw: 0x100000410)!=0xa000: return false
+	if xtc_entry_mode(raw: 0x100000010)!=0x4000: return false
+	if xtc_entry_mode(raw: 0x100000080)!=0x8000: return false
+	var buf: FixedArray[u8,5]=fixed_new()
+	for i in 0..<5:
+		buf[i]=92
+	if xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 6,n: 0,raw: 0): return false
+	if xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 5,raw: 0): return false
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 5,n: 0,raw: 0): return false
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 4,raw: 0x8000): return false
+	if buf[4]!=92: return false
+	buf[2]=97
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 4,raw: 0x100000080): return false
+	if not buf.as_slice().eq_at(0,b"\x5c/a//"): return false
+	var j: FixedArray[u64,33]=fixed_new()
+	j[22]=32
+	j[23]=31
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	j[23]=33
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	j[23]=32
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x01\x00\x00\x00",id: 0): return false
+	if not xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	return j[22]==33 and not xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0)
+
 @export_abi
 pub fn xtc_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_host_entries(): return false
 	// The longest API spelling must round-trip through the private writer.
 	var part: FixedArray[u8,14]=fixed_new()
 	part[13]=243

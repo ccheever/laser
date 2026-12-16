@@ -1,0 +1,92 @@
+const ga_named: u32=64
+const ga_kept: u32=256
+
+@export_abi
+pub fn ga_readings(n: u64, enabled: bool) -> u32:
+	if n>64: return 1
+	if n!=0 and not enabled: return 2
+	return 0
+
+// Finish validating before the count check. Rust's collect reports
+// the first malformed token even when it follows the 64th request.
+@export_abi
+pub fn ga_ticks(text: Slice[u8], edit dst: Slice[u64]) -> GaTicks:
+	facets fuel
+	var answer=GaTicks(count: 0, start: 0, end: 0, status: 0)
+	if base_validate(text)!=as_u64(text.len):
+		answer.status=4
+		return answer
+	var at: u32=0
+	var slot: FixedArray[u64,1]=fixed_new()
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		if base_whitespace(as_u32(next)):
+			at=as_u32(next>>32)
+			continue
+		let start=at
+		at=as_u32(next>>32)
+		while at<text.len:
+			let point=base_scalar(s: text, at:)
+			if base_whitespace(as_u32(point)): break
+			at=as_u32(point>>32)
+		if base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0:
+			answer.status=3
+			answer.start=start
+			answer.end=at
+			return answer
+		if answer.count<dst.len: dst[answer.count]=slot[0]
+		answer.count+=1
+	if answer.count>dst.len: answer.status=5
+	return answer
+
+fn ga_piece(edit buf: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<text.len:
+		buf[pos+i]=text[i]
+	return pos+text.len
+
+fn ga_num(edit buf: Slice[u8], pos: u32, n: u64) -> u32:
+	facets fuel
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let len=gd_decimal(edit dst: tmp.as_mut_slice(), n:)
+	return ga_piece(edit buf:, pos:, text: tmp.as_slice().take(len))
+
+fn ga_hex(edit buf: Slice[u8], pos: u32, n: u64) -> u32:
+	facets fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	let len=gd_hex16(edit dst: tmp.as_mut_slice(), n:)
+	return ga_piece(edit buf:, pos:, text: tmp.as_slice().take(len))
+
+// Frame, tick, retained hash, overwrite summary. Longest row fits
+// three decimal u64s plus the 35 bytes of the summary's fixed text.
+@export_abi
+pub fn ga_line(kind: u32, a,b,c: u64, present: bool, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if buf.len<96: return 0
+	var pos: u32=0
+	if kind==0: pos=ga_piece(edit buf:, pos:, text: b"frame ")
+	else if kind==1: pos=ga_piece(edit buf:, pos:, text: b"tick ")
+	else if kind==2:
+		if not present: return 0
+		pos=ga_piece(edit buf:, pos:, text: b"hash ")
+	else: pos=ga_piece(edit buf:, pos:, text: b"overwritten frames ")
+	pos=ga_num(edit buf:, pos:, n: a)
+	if kind==3:
+		if present:
+			pos=ga_piece(edit buf:, pos:, text: b" ticks ")
+			pos=ga_num(edit buf:, pos:, n: b)
+			pos=ga_piece(edit buf:, pos:, text: b" hashes ")
+			pos=ga_num(edit buf:, pos:, n: c)
+	else:
+		pos=ga_piece(edit buf:, pos:, text: b" ")
+		if kind!=2:
+			pos=ga_num(edit buf:, pos:, n: b)
+			pos=ga_piece(edit buf:, pos:, text: b" ")
+		if kind==0:
+			pos=ga_num(edit buf:, pos:, n: c)
+			if present: pos=ga_piece(edit buf:, pos:, text: b" true")
+			else: pos=ga_piece(edit buf:, pos:, text: b" false")
+		else if present: pos=ga_hex(edit buf:, pos:, n: c)
+		else: pos=ga_piece(edit buf:, pos:, text: b"-")
+	buf[pos]=10
+	return pos+1

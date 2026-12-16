@@ -1,4 +1,5 @@
 """Rebuild from K and compare the committed streams with a fresh Rust harvest."""
+from test_report import checked
 import verify
 import proof
 import overlay
@@ -35,7 +36,8 @@ def run(*cmd, reject=False, suite=False, cwd=root):
     if suite:
         return result
     if reject:
-        if result.returncode and b'"failed":' in result.stdout and json.loads(result.stdout)['failed']>0:
+        if result.returncode==1 and result.stdout:
+            checked(json.loads(result.stdout),cmd[2],fault=True)
             return
     elif result.returncode == 0:
         return result.stdout
@@ -118,6 +120,7 @@ def check_unit(name):
     program = run('python3','-B','oracle/replay.py',name,build).decode()
     replay.write_text(program)
     test = json.loads(run(laser,'test',replay,'--json'))
+    checked(test,replay)
     assert test['ok'] and test['passed'] and len(test['arms'])==3
     stats.update(tests=test['passed'], arms=test['arms'])
     wasm = replay.with_suffix('.wasm')
@@ -167,9 +170,10 @@ def main():
         target=Path('../..')/path.relative_to('vendor')
         if path.parent.name=='base':
             latest=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
-            print(path,'snapshot',latest.name)
-            assert Path('vendor/base/SNAPSHOT').read_text().strip()==latest.name
             target=latest/path.name
+            assert target.read_bytes()==path.read_bytes(),(path,latest.name)
+            print(path,'snapshot',latest.name)
+            evidence.setdefault('base',{})[path.name]=latest.name
         assert target.read_bytes()==path.read_bytes(),path
     evidence['checked_provider']=proof.probe(run,build/'proof')
     print('Contract provider',evidence['checked_provider'],flush=True)

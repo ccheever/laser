@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/analysis/src/canvas_performance.rs,70,src,complete,3,canvas_performance.lsrk,Metric names kinds and diagnostics
-plan/analysis/src/delivery.rs,547,src,partial,3,delivery.lsrk strings.lsrk authority.lsrk,Runtime bodies in K. Alternate const API uses Rust representation for development_linked and is_development
+plan/analysis/src/delivery.rs,547,src,complete,3,delivery.lsrk strings.lsrk authority.lsrk linked.lsrk,Const and runtime authority calls execute K Wasm bytecode. Native K owns admission and receipt parsing
 plan/analysis/src/device.rs,925,src,complete,3,device.lsrk device_table.lsrk,All platform columns and ordered diagnostics
 plan/analysis/src/lib.rs,166,src,complete,3,lib.lsrk scans.lsrk,Press and placeholder resolution and vocabulary
 plan/analysis/src/page.rs,76,src,complete,3,page.lsrk vendor/plan/page.lsrk,Page export and projections

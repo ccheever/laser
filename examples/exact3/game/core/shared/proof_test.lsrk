@@ -1,0 +1,178 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_find, gc_buffer_put, gc_buffer_release
+from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_proof_retire
+
+fn gc_proof_case(n: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires dst.len>=120
+	requires n<12
+	var pool=gc_buffer_new(4)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var live: FixedArray[u64, 30]=fixed_new()
+	for i in 0..<3:
+		if i==1: continue
+		let at=i*10
+		live[at+1]=(as_u64(i)<<32)|1
+		live[at+3]=17
+		live[at+4]=as_u64(i)+1
+		live[at+5]=4
+		live[at+7]=gc_buffer_put(edit pool:, edit rows: cells, look: 17, value: as_u64(n+i))
+		live[at+8]=gc_buffer_put(edit pool:, edit rows: cells, look: 17, value: as_u64(n+i)+50)
+		live[at+9]=1
+	// Removed slot with stale bits. Its handles must be ignored.
+	live[17]=99
+	live[18]=101
+	live[19]=1
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	scopes[3]=11
+	var pending: FixedArray[u64, 1]=fixed_new()
+	pending[0]=(as_u64(7)<<32)|as_u64(n)
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	if not gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: pending.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	if not root.active or root.settings!=32 or root.faults!=0 or root.entries!=1 or root.breaks!=1 or root.row_words!=30: return false
+	if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: pending.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	let base=n*10
+	var same=true
+	for i in 0..<30:
+		if rows.at(i)!=live[i]: same=false
+	dst[base]=as_u64(same)
+	scopes[3]=0
+	pending[0]=0
+	if bank.at(3)!=11: return false
+	for i in 0..<3:
+		if i==1: continue
+		let at=i*10
+		if not gc_buffer_release(edit pool:, edit rows: cells, token: live[at+7]): return false
+		if not gc_buffer_release(edit pool:, edit rows: cells, token: live[at+8]): return false
+		live[at+4]=0
+		let a=gc_buffer_find(edit rows: cells, token: rows.at(at+7))
+		let b=gc_buffer_find(edit rows: cells, token: rows.at(at+8))
+		if a.claims!=1 or b.claims!=1: return false
+		dst[base+1+i*2]=as_u64(i)
+		dst[base+2+i*2]=rows.at(at+4)
+		dst[base+3+i*2]=a.value
+		dst[base+4+i*2]=b.value
+	dst[base+9]=breaks.at(0)
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	if gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	for i in 0..<cells.len:
+		if cells.at(i).claims!=0: return false
+	return not root.active and root.row_words==0 and root.entries==0 and root.breaks==0 and root.faults==0 and root.settings==32
+
+@export_abi
+pub fn gc_proof_trace(edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=120: return false
+	for i in 0..<12:
+		if not gc_proof_case(n: i, edit dst:): return false
+	return true
+
+pub fn test_gc_proof_clone() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 120]=fixed_new()
+	if not gc_proof_trace(edit dst: dst.as_mut_slice()): return false
+	for i in 0..<12:
+		let at=i*10
+		if dst[at]!=1 or dst[at+1]!=0 or dst[at+2]!=1 or dst[at+3]!=as_u64(i) or dst[at+4]!=as_u64(i)+50: return false
+		if dst[at+5]!=2 or dst[at+6]!=3 or dst[at+7]!=as_u64(i)+2 or dst[at+8]!=as_u64(i)+52: return false
+		if dst[at+9]!=30064771072+as_u64(i): return false
+	return true
+
+pub fn test_gc_proof_rollback() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	let token=gc_buffer_put(edit pool:, edit rows: cells, look: 11, value: 0)
+	var live: FixedArray[u64, 20]=fixed_new()
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	live[3]=11
+	live[4]=1
+	live[7]=token
+	live[13]=12
+	live[14]=2
+	live[17]=token
+	live[19]=1
+	for fault in 0..<4:
+		if fault==1: live[13]=11
+		var m: u32=20
+		var n: u32=4
+		if fault==2: m=19
+		if fault==3: n=3
+		if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice().take(m), scopes: scopes.as_slice().take(n), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+		if root.active or cells.at(0).claims!=1: return false
+	live[18]=token
+	scopes[0]=83
+	if not gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	if cells.at(0).claims!=4 or bank.at(0)!=83 or breaks.at(0)!=83: return false
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	return cells.at(0).claims==1
+
+pub fn test_gc_proof_space() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	var live: FixedArray[u64, 10]=fixed_new()
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var tiny: Arena[u64]=arena_new(1)
+	if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows: tiny, edit bank:, edit breaks: rows): return false
+	if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank: tiny, edit breaks: bank): return false
+	if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks: tiny): return false
+	return not root.active and tiny.len==0 and rows.len==10 and bank.len==4
+
+pub fn test_gc_proof_hidden_slots() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	let token=gc_buffer_put(edit pool:, edit rows: cells, look: 0, value: 9)
+	var live: FixedArray[u64, 90]=fixed_new()
+	var scopes: FixedArray[u64, 12]=fixed_new()
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	live[3]=11
+	live[4]=1
+	live[7]=token
+	live[8]=token
+	if gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	live[3]=0
+	if not gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	if root.entries!=3 or root.row_words!=90 or cells.at(0).claims!=2: return false
+	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	return cells.at(0).claims==1
+
+// Deliberately corrupt just one saved token after capture. A failed
+// release must report the damaged bank and must not mark it reusable.
+pub fn test_gc_proof_invalid_release() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var cells: Arena[GcLookBuffer]=arena_new(0)
+	let token=gc_buffer_put(edit pool:, edit rows: cells, look: 0, value: 12)
+	var live: FixedArray[u64, 10]=fixed_new()
+	var scopes: FixedArray[u64, 4]=fixed_new()
+	var root=gc_proof_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var bank: Arena[u64]=arena_new(0)
+	var breaks: Arena[u64]=arena_new(0)
+	live[4]=1
+	live[7]=token
+	live[8]=token
+	live[9]=1
+	if not gc_proof_snapshot(edit root:, edit pool:, edit cells:, live: live.as_slice(), scopes: scopes.as_slice(), pending: scopes.as_slice(), edit rows:, edit bank:, edit breaks:): return false
+	if rows.len!=10: return false
+	rows[7]=0
+	if gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	if cells.at(0).claims!=3 or not root.active: return false
+	rows[7]=token
+	rows[8]=0
+	if gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return false
+	return cells.at(0).claims==2 and root.active

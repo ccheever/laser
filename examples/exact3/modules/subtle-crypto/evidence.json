@@ -184,19 +184,19 @@
     "crate": [
       "tests::aes_gcm_128_and_256_match_nist_vectors_and_refuse_tampering",
       "tests::hmac_matches_rfc_4231_case_2_and_refuses_forged_tag",
-      "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
-      "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
       "tests::hkdf_matches_rfc_5869_case_1_and_pbkdf2_matches_rfc_6070_sha256",
+      "tests::seeded_aes_gcm_refuses_tampered_ciphertext_aad_and_bad_iv_or_key",
+      "tests::seeded_rsa_verify_refuses_corrupt_key_and_signature",
       "tests::ed25519_matches_rfc_8032_vector_1_and_ecdsa_p256_verifies_and_refuses_tamper"
     ],
     "crate_passed": 6,
     "dependent": [
-      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -231,7 +231,7 @@
       "calls::sign",
       "calls::verify"
     ],
-    "instrumented_sha256": "d3ff1a14016cf7ca50e4d7b15e870f716adedc88ddcc3dd9d7c7bbed741d54ce",
+    "instrumented_sha256": "f4af706cf553360d8e33d95c85949a2fc52bd31641e03fe7c72f9f7e938bd724",
     "k_calls": [
       "calls::debug",
       "calls::decrypt",

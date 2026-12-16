@@ -374,7 +374,7 @@ def current_paths():
             if (Path(fresh)/joined).read_bytes() != (artifacts/built).read_bytes():
                 return False
     return all((driver/'adapter/directory'/f).read_bytes()==(artifacts/'cli_fs'/f).read_bytes()
-               for f in ('mod.rs','host.rs'))
+               for f in ('mod.rs','host.rs','walk.rs'))
 
 
 def integrate(groups='render'):

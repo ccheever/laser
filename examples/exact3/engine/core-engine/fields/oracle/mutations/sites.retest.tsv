@@ -1,4 +1,0 @@
-file	line	column	was	became	result
-sites.lsrk	214	14	>	>=	refused
-sites.lsrk	235	5	capacity==0	false	refused
-sites.lsrk	243	5	row.len<5 or slot.len<5 or row[0]==0	false	refused

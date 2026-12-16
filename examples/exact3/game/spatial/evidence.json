@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Darwin 27.2.0 arm64",
   "crate": "exact-game-spatial",
   "command": "bash check.sh",
@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 1010,
-        "residual": 756,
-        "total": 1766,
-        "functions": 290
+        "approved": 1065,
+        "residual": 773,
+        "total": 1838,
+        "functions": 304
       },
       "wasm_checks": 227,
       "wasm_lean": {
-        "approved": 1293,
-        "total": 2083,
-        "residual": 790
+        "approved": 1348,
+        "total": 2155,
+        "residual": 807
       },
       "wasm_scope": "Geometry, root streams and order. Also replays a Rust batch using growing arenas.",
       "digest_wasm": {
@@ -78,6 +78,8 @@
         "laser test boundaries.lsrk --target=native64",
         "bash oracle/refused_query.sh",
         "bash oracle/selection.sh",
+        "bash oracle/contacts.sh",
+        "bash oracle/caller.sh",
         "bash oracle/turn.sh spatial",
         "bash oracle/generated.sh"
       ],
@@ -183,11 +185,32 @@
         ],
         "mutations_rejected": 1
       },
-      "total_three_arm_tests_excluding_controls": 716,
+      "total_three_arm_tests_excluding_controls": 734,
       "portable_repeats": [
         "test_space_answers_every0"
       ],
-      "total_mutations_rejected": 60,
+      "total_mutations_rejected": 66,
+      "live": {
+        "three_arm_tests": 6,
+        "imported_repeats": 2,
+        "mutations_rejected": 5,
+        "failures": [
+          "test_space_contact_order",
+          "test_space_contact_winner",
+          "test_space_impact",
+          "test_space_axis_loan",
+          "test_space_capability"
+        ]
+      },
+      "caller": {
+        "harvest": 4,
+        "narrow_phase": 10,
+        "seeded": {
+          "nearest": 1,
+          "candidates": 1
+        },
+        "mutations_rejected": 1
+      },
       "libm": "libm v0.2.16",
       "trig": [
         "sinf, 1000014 exact libm matches, 59 platform differences, max 1 ULP",
@@ -208,9 +231,10 @@
         "cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer",
         "cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin",
         "cargo run --release --offline --locked -p exact-game-spatial --example geometry",
+        "bash oracle/disabled_live.sh",
         "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
       ],
-      "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.",
+      "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also contact sorting, first-hit selection, hit delivery, sorted axis counts, reverse moves, capability actions, mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.",
       "comparison_driver_repeat": 13,
       "printed_digest": "0xb69420f927aa4289",
       "formatted_lines": 72,
@@ -237,19 +261,30 @@
         "oracle/adapter/script.rs",
         "oracle/adapter/spatial_digest.rs",
         "oracle/adapter/near.rs",
-        "oracle/adapter/live.patch"
+        "oracle/adapter/live.patch",
+        "oracle/adapter/query.patch",
+        "oracle/adapter/axis.patch",
+        "oracle/adapter/capability.patch"
+      ],
+      "impacts": 100000,
+      "disabled_live": [
+        "game_space_capability answers::every_query_answers_as_a_brute_scan_does",
+        "game_space_axis answers::every_query_answers_as_a_brute_scan_does",
+        "game_space_contact_order answers::every_query_answers_as_a_brute_scan_does",
+        "game_space_first_offer answers::every_query_answers_as_a_brute_scan_does",
+        "game_space_impact answers::every_query_answers_as_a_brute_scan_does"
       ],
       "cargo_passes_including_repeats": 203,
       "primary_cargo_passes": {
         "spatial": 123,
         "steer": 65
       },
-      "passed": 135,
+      "passed": 138,
       "failed_at_disabled_entry": {
-        "spatial": 108,
+        "spatial": 111,
         "steer": 27
       },
-      "outside_entry_count": 53,
+      "outside_entry_count": 50,
       "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."
     }
   },

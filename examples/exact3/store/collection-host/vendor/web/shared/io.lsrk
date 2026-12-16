@@ -1,0 +1,49 @@
+// One request K makes of the host's files. K fills the row and the
+// host performs it, then answers it; K reads the answer and frees the
+// row. The host never chooses an operation, a file, an offset or a
+// length. The operation codes belong to the module that asks; tag and
+// count name the rows the operation covers there: a pointer, or an
+// extent's first member and how many follow it. Answer carries the
+// host's number where the operation has one: a checksum or a count.
+// States: 0 free, 1 asked, 2 done, 3 short, 4 refused by the host.
+pub record SwIo:
+	op: u32
+	file: u32
+	offset: u64
+	length: u64
+	answer: u64
+	tag: u32
+	count: u32
+	state: u32
+
+// A free row.
+pub fn sw_io_new() -> SwIo:
+	return SwIo(op: 0, file: 0, offset: 0, length: 0, answer: 0, tag: 0, count: 0, state: 0)
+
+// Asks for one operation. An asked row is still the host's and is
+// never overwritten: the ask fails and leaves it. No operation is 0.
+pub fn sw_io_ask(edit r: SwIo, op, file: u32, offset, length: u64, tag, count: u32) -> bool:
+	if op==0 or r.state==1: return false
+	r=SwIo(op:, file:, offset:, length:, answer: 0, tag:, count:, state: 1)
+	return true
+
+// The host's answer to an asked row: 2 done, 3 short or 4 refused,
+// with its number. A row not asked takes no answer.
+pub fn sw_io_answer(edit r: SwIo, state: u32, answer: u64) -> bool:
+	if r.state!=1 or state<2 or state>4: return false
+	r.state=state
+	r.answer=answer
+	return true
+
+// Whether the row is asked, or answered, for operation `op` at `tag`.
+pub fn sw_io_holds(r: SwIo, op, tag: u32) -> bool:
+	return r.state!=0 and r.op==op and r.tag==tag
+
+// Takes an answered row's state and frees the row, keeping its
+// fields for the reader. An asked row is not the host's to give back
+// yet and a free row answers nothing: both take 0.
+pub fn sw_io_take(edit r: SwIo) -> u32:
+	let state=r.state
+	if state<2: return 0
+	r.state=0
+	return state
