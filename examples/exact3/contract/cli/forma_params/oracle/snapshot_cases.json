@@ -348,5 +348,43 @@
       false,
       0
     ]
+  ],
+  "forma_params_tools::a_design_named_apart_is_admitted_alone": [
+    [
+      1,
+      0,
+      false,
+      0
+    ]
+  ],
+  "forma_params_tools::a_lint_after_an_earlier_refusal_names_a_param_in_full": [
+    [
+      1,
+      2,
+      false,
+      0
+    ]
+  ],
+  "forma_params_tools::an_icon_param_naming_another_reads_its_svg_as_a_source": [
+    [
+      2,
+      0,
+      false,
+      0
+    ]
+  ],
+  "forma_params_tools::an_images_rows_take_params_and_only_its_symbol_source_names_one": [
+    [
+      1,
+      0,
+      false,
+      0
+    ],
+    [
+      1,
+      0,
+      false,
+      0
+    ]
   ]
 }

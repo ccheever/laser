@@ -10,6 +10,9 @@ fn snapshot(path: &Path, errors: &[contract::CompileError]) {
     let design = path.with_extension("forma");
     inspect(path, errors, &design, 0)
 }
+fn observe_design(path: &Path) {
+    inspect(path, &[], &path.parent().unwrap().join("bad.forma"), 0)
+}
 fn inspect(path: &Path, errors: &[contract::CompileError], source: &Path, plan_strings: usize) {
     let app = forma_params::params_of(path);
     let text = std::fs::read_to_string(source).ok();

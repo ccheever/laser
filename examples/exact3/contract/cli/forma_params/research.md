@@ -266,3 +266,12 @@ Probes are bounded even in a full table.
 The last native case contains seven separate refusals. Four loads yield
 a parameter row and three fail before publishing any. All seven compare
 the rendered diagnostic using the stock source coordinates.
+
+Four tool cases supply five more snapshots. For the separately named
+design, the replay loads bad.forma explicitly, independently of app.forma.
+The CLI still checks the original diagnostic and exit status. The other
+cases cover an earlier lint refusal, an icon source and two image plans.
+
+In the tools comparison the Notes fixture again exceeded its budget on
+the adapter only. The recorded failure was “33854782 instructions exceed
+33762858”. No threshold or comparison rule changed.

@@ -84,20 +84,22 @@
     "3": [
       {
         "command": "python3 -Bu oracle/integrate.py",
-        "exit": 0,
+        "exit": 1,
         "detail": "oracle/integration.json",
-        "sha256": "841270b11afb0e5a518d0b327b8b7fa8383f6776ae9c4a47aa80bab4d2927063",
+        "sha256": "719c6f72f123d73824374bad1b02b42761b47f2da9abad0c3e5b834acbfc9d90",
         "rung3": false,
         "only_stock": [],
-        "only_adapted": [],
+        "only_adapted": [
+          "compile_cost"
+        ],
         "runs": [
           {
             "stage": "stock",
             "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
             "exit": 101,
             "contract": {
-              "passed": 2273,
-              "failed": 118,
+              "passed": 2274,
+              "failed": 117,
               "ignored": 2
             },
             "exact-agent-mcp": {
@@ -112,8 +114,7 @@
             ],
             "recovered": 516,
             "output": [
-              "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6662154) has overflowed its stack",
+              "thread '<unknown>' (6825830) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -121,9 +122,9 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (6664124) has overflowed its stack",
+              "thread '<unknown>' (6834050) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
-              "error: 7 targets failed:"
+              "error: 6 targets failed:"
             ]
           },
           {
@@ -148,7 +149,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6691455) has overflowed its stack",
+              "thread '<unknown>' (6895053) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -156,7 +157,7 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (6702109) has overflowed its stack",
+              "thread '<unknown>' (6903336) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
             ]
@@ -554,9 +555,47 @@
           false,
           0
         ]
+      ],
+      "forma_params_tools::a_design_named_apart_is_admitted_alone": [
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::a_lint_after_an_earlier_refusal_names_a_param_in_full": [
+        [
+          1,
+          2,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::an_icon_param_naming_another_reads_its_svg_as_a_source": [
+        [
+          2,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params_tools::an_images_rows_take_params_and_only_its_symbol_source_names_one": [
+        [
+          1,
+          0,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
       ]
     },
-    "snapshots": 52,
+    "snapshots": 57,
     "columns": [
       "parameters",
       "diagnostics",
