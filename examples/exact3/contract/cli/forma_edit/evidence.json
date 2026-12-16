@@ -8,14 +8,14 @@
       {
         "command": "$LASER build forma_edit.lsrk --lean --release --emit-abi abi --static-lib libforma_edit.a",
         "exit": 0,
-        "approved": 2405,
-        "residual": 1482
+        "approved": 2425,
+        "residual": 1494
       },
       {
         "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 6294,
-        "residual": 1626
+        "approved": 6550,
+        "residual": 1650
       },
       {
         "command": "$LASER build fault_missing_restore.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
@@ -44,25 +44,25 @@
       {
         "command": "$LASER build fault_component.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_component.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_colon.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_colon.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 500,
+        "approved": 504,
         "residual": 174
       },
       {
@@ -80,13 +80,13 @@
       {
         "command": "$LASER build fault_m2.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_m2.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
@@ -104,37 +104,37 @@
       {
         "command": "$LASER build fault_m11.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
         "command": "$LASER build fault_m11.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
         "command": "$LASER build fault_m12.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
         "command": "$LASER build fault_m12.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 722,
+        "approved": 739,
         "residual": 141
       },
       {
         "command": "$LASER build fault_m13.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
         "command": "$LASER build fault_m13.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
@@ -248,25 +248,25 @@
       {
         "command": "$LASER build fault_param.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_param.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_word.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
         "command": "$LASER build fault_word.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 501,
+        "approved": 505,
         "residual": 174
       },
       {
@@ -284,13 +284,13 @@
       {
         "command": "$LASER build fault_state.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
         "command": "$LASER build fault_state.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm -o tests.wasm",
         "exit": 0,
-        "approved": 723,
+        "approved": 740,
         "residual": 141
       },
       {
@@ -400,6 +400,14 @@
         "exit": 0
       },
       {
+        "command": "rustc --edition=2024 -Awarnings -O key_sweep.rs -L native=. -l static=forma_edit",
+        "exit": 0
+      },
+      {
+        "command": "./key_sweep 2000000",
+        "exit": 0
+      },
+      {
         "command": "rustc --edition=2024 -Awarnings -O edit_sweep.rs -L native=. -l static=forma_edit",
         "exit": 0
       },
@@ -434,8 +442,8 @@
       {
         "command": "$LASER test replay.lsrk",
         "exit": 0,
-        "passed": 414,
-        "tests": 414
+        "passed": 438,
+        "tests": 438
       },
       {
         "command": "node wasm.js",
@@ -853,43 +861,43 @@
           "-p contract --test vnext"
         ],
         "output": [
-          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34306944 instructions exceed 33762858; reduce compile work\"",
-          "thread '<unknown>' (219218384) has overflowed its stack",
+          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33831576 instructions exceed 33762858; reduce compile work\"",
+          "thread '<unknown>' (221149152) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`",
-          "thread 'compile_cost' (219167915) panicked at contract/cli/tests/compile_cost.rs:87:23:",
-          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34306944 instructions exceed 33762858; reduce compile work\"",
+          "thread 'compile_cost' (221134057) panicked at contract/cli/tests/compile_cost.rs:87:23:",
+          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33831576 instructions exceed 33762858; reduce compile work\"",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (219220151) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:",
+          "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (221149973) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:",
           "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timelin",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'plain_plans_keep_their_wire_image' (219223662) panicked at contract/cli/tests/pages.rs:317:5:",
+          "thread 'plain_plans_keep_their_wire_image' (221151513) panicked at contract/cli/tests/pages.rs:317:5:",
           "assertion `left == right` failed",
           "  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
           " right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"",
-          "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (219224914) panicked at contract/cli/tests/ported.rs:159:5:",
+          "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (221152224) panicked at contract/cli/tests/ported.rs:159:5:",
           "[",
           "    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
           "    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",",
-          "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (219225543) panicked at contract/cli/tests/ported.rs:125:76:",
+          "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (221152326) panicked at contract/cli/tests/ported.rs:125:76:",
           "called `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]",
           "",
           "",
-          "thread 'llp1223_001::llp1223_first_class_typed_ast' (219231644) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+          "thread 'llp1223_001::llp1223_first_class_typed_ast' (221154121) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
           "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (219231677) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+          "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (221154126) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
           "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
           "",
           "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----",
-          "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (219231704) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:",
+          "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (221154138) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:",
           "assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`",
           "  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
           " right: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
-          "thread 'style_chrome_a11y_api_query' (219231764) panicked at contract/cli/tests/vnext/main.rs:38:6:",
+          "thread 'style_chrome_a11y_api_query' (221154171) panicked at contract/cli/tests/vnext/main.rs:38:6:",
           "runner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
           "",
           ""
@@ -911,11 +919,11 @@
           "-p contract --test it"
         ],
         "output": [
-          "thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (219242130) panicked at contract/cli/tests/it/forma_icons.rs:830:5:",
+          "thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (221157557) panicked at contract/cli/tests/it/forma_icons.rs:830:5:",
           "assertion `left == right` failed",
           "  left: Some(\"symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg\")",
           " right: Some(\"symbol:sf/bubble.left\")",
-          "thread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' (219256458) panicked at contract/cli/tests/it/forma_var.rs:149:5:",
+          "thread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' (221164082) panicked at contract/cli/tests/it/forma_var.rs:149:5:",
           "`color=\"var(--ink, #111)\"`: `--ink` is no token of this app's design; this app has no design: a `var(--name)` names a token its `app.forma` declares; the fallback is not used for a name the design lacks, so a misspelt name never ships it",
           "",
           ""
@@ -937,11 +945,11 @@
           "-p contract --test it"
         ],
         "output": [
-          "thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (219287510) panicked at contract/cli/tests/it/forma_icons.rs:830:5:",
+          "thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (221171128) panicked at contract/cli/tests/it/forma_icons.rs:830:5:",
           "assertion `left == right` failed",
           "  left: Some(\"symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg\")",
           " right: Some(\"symbol:sf/bubble.left\")",
-          "thread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' (219312625) panicked at contract/cli/tests/it/forma_var.rs:149:5:",
+          "thread 'forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind' (221174960) panicked at contract/cli/tests/it/forma_var.rs:149:5:",
           "`color=\"var(--ink, #111)\"`: `--ink` is no token of this app's design; this app has no design: a `var(--name)` names a token its `app.forma` declares; the fallback is not used for a name the design lacks, so a misspelt name never ships it",
           "",
           ""
@@ -1073,43 +1081,43 @@
           "-p contract --test vnext"
         ],
         "output": [
-          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35361219 instructions exceed 33762858; reduce compile work\"",
-          "thread '<unknown>' (219411030) has overflowed its stack",
+          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35035236 instructions exceed 33762858; reduce compile work\"",
+          "thread '<unknown>' (221202534) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`",
-          "thread 'compile_cost' (219349610) panicked at contract/cli/tests/compile_cost.rs:87:23:",
-          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35361219 instructions exceed 33762858; reduce compile work\"",
+          "thread 'compile_cost' (221183656) panicked at contract/cli/tests/compile_cost.rs:87:23:",
+          "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35035236 instructions exceed 33762858; reduce compile work\"",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (219414352) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:",
+          "thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (221202848) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:",
           "format_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timelin",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'plain_plans_keep_their_wire_image' (219418131) panicked at contract/cli/tests/pages.rs:317:5:",
+          "thread 'plain_plans_keep_their_wire_image' (221203384) panicked at contract/cli/tests/pages.rs:317:5:",
           "assertion `left == right` failed",
           "  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"",
           " right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"",
-          "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (219419849) panicked at contract/cli/tests/ported.rs:159:5:",
+          "thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (221204067) panicked at contract/cli/tests/ported.rs:159:5:",
           "[",
           "    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",",
           "    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",",
-          "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (219420429) panicked at contract/cli/tests/ported.rs:125:76:",
+          "thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (221204355) panicked at contract/cli/tests/ported.rs:125:76:",
           "called `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]",
           "",
           "",
-          "thread 'llp1223_001::llp1223_first_class_typed_ast' (219429122) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+          "thread 'llp1223_001::llp1223_first_class_typed_ast' (221208350) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
           "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
           "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "",
-          "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (219429142) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
+          "thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (221208356) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:",
           "runner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"",
           "",
           "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----",
-          "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (219429178) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:",
+          "thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (221208385) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:",
           "assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`",
           "  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
           " right: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\",
-          "thread 'style_chrome_a11y_api_query' (219429230) panicked at contract/cli/tests/vnext/main.rs:38:6:",
+          "thread 'style_chrome_a11y_api_query' (221208471) panicked at contract/cli/tests/vnext/main.rs:38:6:",
           "runner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
           "",
           ""
@@ -1127,33 +1135,7 @@
   "failed_steps": [],
   "base": "007",
   "literal_vectors": 10,
-  "mutation_files": [
-    "contract.lsrk",
-    "packet.lsrk",
-    "ops.lsrk",
-    "lines.lsrk",
-    "history.lsrk",
-    "rows.lsrk",
-    "param_edit.lsrk",
-    "split.lsrk",
-    "compare.lsrk",
-    "placements.lsrk",
-    "state.lsrk",
-    "diff.lsrk",
-    "requests.lsrk",
-    "selection.lsrk",
-    "comments.lsrk",
-    "owned.lsrk",
-    "spelling.lsrk",
-    "plan.lsrk",
-    "retain.lsrk",
-    "scope.lsrk",
-    "freeze.lsrk",
-    "graph.lsrk",
-    "diagnostic.lsrk",
-    "app.lsrk",
-    "line_loan.lsrk"
-  ],
+  "mutation_files": [],
   "captured_cases": [
     "forma_rows_bound::a_design_refusal_precedes_an_earlier_row",
     "forma_rows_bound::a_bound_records_field_has_its_own_type",
@@ -1171,26 +1153,26 @@
     "forma_rows_bound::an_asset_refusal_precedes_a_newly_broken_row",
     "forma_rows_bound::an_existing_build_failure_precedes_a_newly_broken_row",
     "forma_rows_bound::an_inner_binding_shadows_the_outer",
-    "forma_rows_bound::reused_lowering_matches_fresh_lowering_after_design_and_source_edits",
     "forma_rows_bound::an_if_in_a_region_and_a_region_in_an_instance_are_judged",
+    "forma_rows_bound::reused_lowering_matches_fresh_lowering_after_design_and_source_edits",
     "forma_rows_check::a_bound_literal_is_not_judged_as_the_rows",
     "forma_rows_check::a_computed_call_is_the_builds",
     "forma_rows_bound::the_first_refusal_keeps_its_package_source",
     "forma_rows_check::a_computed_row_the_build_accepts_is_accepted",
     "forma_rows_check::a_computed_row_the_check_cannot_type_is_the_builds",
     "forma_rows_check::a_computed_number_row_is_judged_against_every_number_token",
-    "forma_rows_check::a_deletable_rows_look_yields",
     "forma_rows_check::a_family_lowering_cant_read_leaves_the_rows_inside_it",
-    "forma_rows_check::a_file_whose_build_fails_leaves_its_rows_to_the_build",
+    "forma_rows_check::a_deletable_rows_look_yields",
     "forma_rows_check::a_folded_labels_arms_are_the_builds",
-    "forma_rows_check::a_hand_written_swipes_row_yields_its_look",
+    "forma_rows_check::a_file_whose_build_fails_leaves_its_rows_to_the_build",
     "forma_rows_check::a_font_choice_is_judged_whole",
+    "forma_rows_check::a_hand_written_swipes_row_yields_its_look",
     "forma_rows_check::a_kind_change_is_refused_in_the_compilers_words",
     "forma_rows_check::a_literal_arm_beside_a_computed_one_is_judged",
     "forma_rows_check::a_marked_box_in_a_plain_section_keeps_its_look",
     "forma_rows_check::a_marked_box_outside_a_section_keeps_its_look",
-    "forma_rows_check::a_module_tags_text_row_is_not_judged",
     "forma_rows_check::a_marked_wrapper_in_a_swipe_keeps_its_look",
+    "forma_rows_check::a_module_tags_text_row_is_not_judged",
     "forma_rows_check::a_nested_swipe_components_content_yields_its_look",
     "forma_rows_check::a_nested_instance_of_a_yielding_row_keeps_its_look",
     "forma_rows_check::a_plain_row_and_an_arm_alike_keep_their_places",
@@ -1225,15 +1207,15 @@
     "forma_rows_style::an_unused_an_overridden_and_a_chosen_style_row_are_not_judged",
     "forma_rows_style::a_style_row_under_a_for_or_match_is_judged",
     "forma_set_param::a_contract_edit_is_read_again_by_the_next_request",
-    "forma_rows_style::refusals_come_in_the_order_the_build_reaches_them",
     "forma_set_param::a_duration_set_reaches_the_row_and_one_transaction_writes_one_line",
     "forma_set_param::a_param_may_read_a_dial_only_params_read",
+    "forma_rows_style::refusals_come_in_the_order_the_build_reaches_them",
     "forma_set_param::a_param_set_out_of_range_or_by_an_unknown_name_is_refused",
     "forma_set_param::a_token_edit_names_the_params_it_reaches_in_full",
     "forma_set_param::every_write_keeps_a_param_in_range_at_the_line_that_breaks_it",
     "forma_set_param::reads_by_an_ambiguous_name_are_refused_and_an_icon_alias_follows_its_set",
-    "forma_set_param::a_re_scope_between_a_param_and_its_token_is_one_transaction_and_one_undo",
     "forma_set_param::round_two_a_dominated_token_an_ambiguous_line_branch_pins_and_an_icon_file",
+    "forma_set_param::a_re_scope_between_a_param_and_its_token_is_one_transaction_and_one_undo",
     "forma_set_param::the_build_takes_the_apps_value_and_warns_of_one_no_param_answers",
     "forma_set_param::the_walk_follows_the_design_a_manifest_and_a_late_root",
     "forma_set_param::set_param_writes_the_apps_value_and_undo_restores_the_default"
@@ -1258,6 +1240,13 @@
   "capture_command": "cargo test --offline --locked -p contract --test it -- forma_rows_ forma_set_param:: --test-threads=2",
   "calls": 340,
   "unique_ops": 64,
+  "key_sweep": {
+    "iterations": 2000000,
+    "per_mode": 1000000,
+    "seed": "8157f3da",
+    "raw_hits": 480110,
+    "path_hits": 871648
+  },
   "projected_edits": {
     "per_operation": 1000000,
     "add_accepted": 501937,
@@ -1298,7 +1287,7 @@
   "comment_vectors": 24,
   "state_vectors": 38,
   "laser_test_sdk": "MacOSX26.5.sdk",
-  "wasm_cases": 414,
+  "wasm_cases": 438,
   "directed": {
     "total": 31,
     "run": [
@@ -1339,8 +1328,8 @@
   "mutants": 31,
   "adapter_controls": {
     "command": "contract-test fe_runtime --nocapture --test-threads=1",
-    "answers": 78,
-    "sha256": "6864b2b0b4b01f98d990cc0c69bb67b0f7d6c99b3922060cab4c552eb46dfdb6",
+    "answers": 88,
+    "sha256": "c71d0c97199a90ee3e23ca7ef1581af9b41f5d567d27d133bcb8f97a24dc122f",
     "bypassed": {
       "cli_attr_at": "answer changed",
       "replace cli_attr_at": "answer changed",
@@ -1370,6 +1359,8 @@
       "replace cli_fe_history_line": "answer changed",
       "cli_fe_index": "test failed",
       "replace cli_fe_index": "test failed",
+      "cli_fe_keys": "test failed",
+      "replace cli_fe_keys": "test failed",
       "cli_fe_member": "answer changed",
       "replace cli_fe_member": "answer changed",
       "cli_fe_plan_piece": "answer changed",
@@ -1452,11 +1443,22 @@
     "removed": [],
     "added": []
   },
+  "matched_baselines": [
+    "forma",
+    "adapted"
+  ],
   "comparison": {
     "named_status_multisets_equal": true,
     "added_failures": [],
     "missing_failures": [],
     "new_forma_failures": []
+  },
+  "key_mutations": {
+    "command": "python3 -B oracle/lookup.py",
+    "mutations": 40,
+    "refused": 39,
+    "equivalent": 1,
+    "unexplained": []
   },
   "sampled_mutations": {
     "command": "./check.sh audit",

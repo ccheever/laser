@@ -25,12 +25,23 @@ planned interface, including the shared records that await a full store pass.
 
 ## What runs
 
-The files in sources.txt form one K module. The first imports the
+oracle/lookup.py joins lookup.lsrk and the ordered core in sources.txt.
+It moves the base_map_bytes import beside the core imports. The first
+core file imports the
 text and SHA-256 providers from base snapshot 007 and cs_state_of from
 Contract syntax. oracle/vendor.py stages the state API with its constant
 and four helpers from unchanged syntax files. At the crate join, stage
 the providers once and use the group's order after shared.lsrk.
 
+* cli_fe_keys borrows bytes, ranges, opaque values and disjoint table
+  backing. It clears the buckets, interns a prefix and resolves a suffix
+  without inserting misses. OS paths use Unix component equality. An
+  initial relative dot, the root and parent components remain distinct.
+  Graph IDs and token keys compare raw bytes. A repeated snapshot path
+  selects the last successfully parsed file. Within that file the first
+  line for a token wins. Style declarations and current history files
+  also use the first occurrence. The Rust loader still accepts a path
+  map of the overlays selected by K.
 * K decodes the eleven design operations and Contract requests, orders
   digest maps, selects files and checks history pairs. It uses file and
   token keys to resolve the spelling left by earlier operations. A set
@@ -112,13 +123,15 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
 | python3 -B oracle/diff_progress.py && ./check.sh audit | Up to 40 seed-6 kmutate samples per changed production file, two jobs, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| python3 -B oracle/lookup.py | Verify or regenerate the separate 40-fault lookup ledger with its table dependency and fixed replay. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
 | ./check.sh bench | Nine alternating optimized sample pairs and a separate paired-process memory measurement. |
 
-The default exits 0 for a clean pass, 1 for discrepancies or a harness
-error and 2 for reproduced baseline failures. The underlying Cargo exits,
+The comparison exits 0 when stock and both adapters agree. Exit 1
+indicates a discrepancy or harness error. Exit 2 indicates an unpaired
+failure. A matching stock failure still blocks rung 3. The Cargo exits,
 failed test names, status differences and target failures are recorded.
 See AUDIT-RESPONSE.md and mutation-survivors.tsv. The K-only run needs no Rust checkout. It imports the lead modules listed
 in oracle/shared.txt from the parent CLI tree. The scratch build stages
@@ -138,6 +151,13 @@ join with additional guards. The directed cache stores hashes of both
 the original and mutated joins. A directed refusal requires a failing
 vector after a successful baseline and two successful builds.
 
+The lookup trials use only lookup.lsrk and the published table module.
+The core trials continue to run their original join. The production
+replay and both adapters use the combined sources. The lookup ledger
+records the input, command and result hashes. The linked native oracle
+compares batches against Rust BTreeMap for a million raw and a million
+Unix path inputs, with both keep-first and replace policies.
+
 The default whole check runs the two additional focused probes before
 the general ledger. The diff probe checks backward progress before
 entering the suffix loop. The line probe reruns the current helper with
@@ -155,14 +175,14 @@ and build output.
 
 | Source | Lines |
 |---|---:|
-| Production K in sources.txt | 2,380 |
-| Rust adapters | 1,303 |
-| Other Rust oracle code | 1,007 |
-| Python harness | 1,762 |
-| K guards and tests | 1,020 |
+| Production K in sources.txt and lookup.lsrk | 2,434 |
+| Rust adapters | 1,394 |
+| Other Rust oracle code | 1,088 |
+| Python harness | 1,900 |
+| K guards and tests | 1,085 |
 | Node harness | 8 |
 | Shell entry | 39 |
-| Provider probes | 73 |
+| Provider probes | 97 |
 | Vendored base | 563 |
 | Vendored syntax | 1,590 |
 | Vendored forma | 3,906 |

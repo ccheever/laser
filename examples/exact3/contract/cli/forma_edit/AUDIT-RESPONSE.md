@@ -82,9 +82,9 @@ the required hit set.
 Run `./check.sh` with the compiler, Lean checker, toolchain pins,
 scratch directories and RUST_TREE provided by the environment.
 `./check.sh --k-only` unsets the Rust tree and replays committed data.
-The latest base snapshot is compared byte for byte. The default gate
-uses exit 2 for stock failures reproduced by the adapters, and exit 1
-for a discrepancy or an incomplete comparison.
+The latest base snapshot is compared byte for byte. The current gate
+accepts a completed comparison with identical named outcomes and
+failed targets. A discrepancy or an unpaired failure stays nonzero.
 
 ## Sweep and cache evidence
 
@@ -120,7 +120,7 @@ standalone replay with the added tests passed 435 group cases and
 suites contributed eight more three-arm tests. All production sources
 were identical across these runs.
 
-## Final linked comparison
+## Linked comparison at the audit revision
 
 The group and combined probes each matched all 78 stock answers.
 Every binding failed its skip and replacement controls as intended,
@@ -134,3 +134,13 @@ test. All three Forma runs recorded 409 passes and two failures.
 The test names and statuses matched exactly. The full `./check.sh`
 exited 2 for reproduced stock failures. No comparison step differed.
 [REPORT.md](REPORT.md) lists the remaining dependencies and costs.
+
+## Subsequent ownership pass
+
+The new key table reached 81 assigned cases. Both adapters matched
+88 stock answers, with skip and replacement controls for all 50 group
+and 54 combined bindings. The table's separate mutation ledger records
+39 refusals and one redundant precondition. The unchanged core retained
+its verified 1,000 samples. All 31 directed faults were caught again.
+The comparison now exits 0 for the matching results in REPORT.md.
+The underlying Cargo failures still hold every row below rung 3.

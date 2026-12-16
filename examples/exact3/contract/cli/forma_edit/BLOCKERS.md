@@ -43,6 +43,12 @@ three callers. Moving the insertion loop into cli_fe_param_attrs passed
 the Lean gate. A diagnostic identifying the rejected loop and carry
 values would help keep the two traversals together.
 
+The first in-place Unix path normalizer used nested cursor loops. Lean
+reported "cli_fe_path_key (function 0) failed Lean cutpoint check".
+A counted loop carrying the component-start flag now verifies with
+the remaining range checks enabled. The first failure identified the
+function but did not identify which nested back edge needed changing.
+
 ## Unavailable providers
 
 Run python3 -B repro/providers.py from forma_edit. The published
@@ -87,7 +93,10 @@ The compiler reports the primary source to the bridge after resolving
 its private source IDs. K cannot borrow the full source table across
 that call. NOTES.md describes the exact missing loans for each row.
 
-The host pins immutable fields, cache buffers, typed payloads, loaded
+K now computes first and last occurrences, keyed membership and Unix
+path identity using the base table. The session resolver still takes
+a BTreeMap of the selected PathBuf and Arc values. The host pins
+immutable fields, cache buffers, typed payloads, loaded
 files and design metadata. It still discovers packages, decodes
 manifest JSON, performs I/O, formats some diagnostics and publishes the
 transaction. The K retained-snapshot operation requests metadata and
@@ -100,12 +109,16 @@ cannot make a single round trip. Fallible packet writers check limits,
 allocation and negative statuses. Infallible private callers rely on
 well-formed projections and sufficient storage. The u32 limit tests
 exercise the arithmetic and failure paths without a 4 GiB allocation.
+The new table accepts byte offsets within one u32 loan. Combining
+keys into a single projection still requires representable offsets
+and enough backing. The planner's chunked path comparison does not
+remove that limit from session, graph or token projections.
 
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,306,944 instructions against a ceiling of 33,762,858.
-The group-linked run used 35,361,219 instructions, 3.1% more than stock.
+notes app used 33,831,576 instructions against a ceiling of 33,762,858.
+The group-linked run used 35,035,236 instructions, 3.6% more than stock.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
@@ -120,20 +133,26 @@ session.lsrk and graph.lsrk consumers illustrate the missing dependency.
 The integration gate affects every line of the assigned tests for
 coverage purposes. No line is ported as test source.
 
-| Test file | Coverage held below full replay |
-|---|---:|
-| forma_rows_bound.rs | 474/474 |
-| forma_rows_check.rs | 1,130/1,130 |
-| forma_rows_shorthand.rs | 130/130 |
-| forma_rows_style.rs | 208/208 |
-| forma_set_param.rs | 716/716 |
+| Test file | Lines held | Capability required | Reproducer |
+|---|---:|---|---|
+| forma_rows_check.rs | 1,130/1,130 | Evaluate reached rows against a folded design, including lazy before judgements | rows.lsrk |
+| forma_set_param.rs | 716/716 | Load parameter declarations and values with checked package ownership | params.lsrk |
+| forma_rows_bound.rs | 474/474 | Complete a session build with typed bounds and diagnostic origins | session.lsrk |
+| forma_rows_style.rs | 208/208 | Compile the edited style overlay and return a checked plan | session.lsrk |
+| forma_rows_shorthand.rs | 130/130 | Format the rewritten shorthand against the parsed syntax tree | format.lsrk |
+
+Each reproducer lives under repro/. The direct budget fixture starts
+with 102 unevaluated rows. cl_rows_request asks for their judgements
+and requests the prior design only after a failure. cl_rows_check
+takes those judgements as inputs. The small probe passed all three
+arms with supplied verdicts. The lowerer still has to produce them.
 
 ## Observed test calls
 
-The combined adapter matched all 78 stock answers. Each of 53
-binding skips and 53 post-call replacements changed an answer or
+The combined adapter matched all 88 stock answers. Each of 54
+binding skips and 54 post-call replacements changed an answer or
 failed a test. In the isolated integration trace 81 of 82 cases
-reached at least one K binding.
+reached cli_fe_keys and at least one other K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
 |---|---:|---:|
