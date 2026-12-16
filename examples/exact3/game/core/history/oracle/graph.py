@@ -25,7 +25,7 @@ def check_graph(core, group, work, laser):
     project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
     diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
     for script in ('wire_provider.py', 'shape.py', 'save_provider.py', 'mail_provider.py',
-                   'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
+                   'rigslot_provider.py', 'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
     # Load and Make share the same Work record and resolver. Project
     # their existing Content definitions once for this combined graph.

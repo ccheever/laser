@@ -251,6 +251,8 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
 mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
 mutations.append(('return f.receipt_len','return f.text_len'))
 mutations.extend([
+    ('if not complete: return false', 'if false: return false'),
+    ('frame.cleared=view.emptied', 'frame.cleared=0'),
     ('keep: fault==14', 'keep: false'),
     ('if row.tag!=6: continue', 'if row.tag==6: continue'),
     ('let owner=candidate.source','let owner: u64=0'),

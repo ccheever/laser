@@ -21,7 +21,7 @@ def case(op, *v):
         'tally': 'before value kept opened',
         'interrupt': 'which start now next cause',
         'loaded': 'bytes ticks opened restored different confirmed next',
-        'retry': 'ticks rerun delta shown held changed armed reset empty now',
+        'retry': 'ticks rerun delta shown held changed armed reset empty now held_x final_x',
         'retire': 'level start now count order',
     }
     if op == 'hooks':

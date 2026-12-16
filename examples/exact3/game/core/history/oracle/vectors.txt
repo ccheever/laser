@@ -168,9 +168,9 @@ tally 18446744073709551615 1 1 18446744073709551615
 capture 0 12 10 0 10 0
 capture 1 14 12 1 12 1
 capture 7 26 24 7 24 7
-retry 0 5 1 1938434 true true false true true 2
-retry 2 5 1 3845058 true true false true true 4
-retry 7 5 1 8611618 true true false true true 9
+retry 0 5 1 1938434 true true false true true 2 0 1073741824
+retry 2 5 1 3845058 true true false true true 4 1073741824 1082130432
+retry 7 5 1 8611618 true true false true true 9 1088421888 1091567616
 physics 0 18314452369309669465
 physics 1 10589747919174461772
 physics 2 10535796078920350080

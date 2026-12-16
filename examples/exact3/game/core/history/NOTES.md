@@ -5,6 +5,15 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Poison — The retry fixture now retains an independent Touchy row through
+the shared overlay root, closes its ticket and checks restart. The
+fixed orthographic rig projects Brittle's position for the tested ticks.
+The private projection accepts ticks through u32. Brittle sets a camera
+directly and its real callback can unwind. RigSlot currently supplies
+Counter and two Inset bodies. Full replay needs the direct ViewTick
+camera path, multiple prior overlay values and the actual panic and
+drop completions from the registered games.
+
 Simulation — After pause validation K selects the static listing or
 propagates the callback refusal. Rust still produces the original
 Fragment and obtains the game-specific description digest. A custom
