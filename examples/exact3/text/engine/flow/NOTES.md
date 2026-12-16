@@ -56,3 +56,26 @@ pages to FragmentArena through an iterator. The iterator borrows the
 next ID, takes exactly that page, acknowledges its length and returns
 the typed page to the layout destructor. After the last page, layout
 polls once more. No change to the lead's generic Parts adapter is needed.
+
+### Items after adopting the published types
+
+The shared slot functions now decode the public cell predicates.
+TeItemsOwner.descriptor reads the shared TeItem and resolves an atomic
+through te_item_atomic. Page positions come from the owner. The five
+published modules supply storage and transitions but three operations
+are still missing for items.rs.
+
+* Provide a read-only UTF-8 loan and an ordered typed Item loan lasting
+  until the next mutable access to Items. An ID or a copied seven-word
+  projection cannot supply the existing Rust references.
+* Expose the box table's direction, continuation, edges, paint and
+  vertical alignment by checked payload ID. TeAtomicCell.vertical_align
+  currently indexes the attached layout value. A typed release of
+  those holds needs an acknowledgement from FragmentArena.
+* Supply a layout paragraph handle that retains its data while a Flow
+  is borrowed, plus a way to keep public cell and edge edits in sync
+  with the sealed K columns. Direct edits can currently bypass any K
+  owner. A slot supplies a copy and has no write-back or invalidation
+  operation on the public vectors.
+
+Keep the earlier source-endpoint relaxation for both source files.

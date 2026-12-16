@@ -106,7 +106,7 @@ def mutations():
 
 
 def sources():
-    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", *members("flow")])
+    return "\n".join(fragment(p) for p in [root / "vendor/base/007/text.lsrk", root / "shared.lsrk", root / "shared/flow.lsrk", *members("flow")])
 
 
 def access_source():

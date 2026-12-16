@@ -29,3 +29,25 @@ impl Clone for Items {
         copy
     }
 }
+
+impl Items {
+    pub(crate) fn descriptor(&self, i: usize, item: &Item, styles: &[TextStyle]) -> [u32;10] {
+        let (node, paint) = match item.kind {
+            ItemKind::InlineBoxStart {node, paint_only, ..} => (node, paint_only),
+            ItemKind::InlineBoxEnd {node, ..} => (node, false),
+            _ => (NodeKey::default(), false),
+        };
+        let mode = styles.get(item.style).map_or(u32::MAX, |s| s.white_space as u32);
+        let mut row = [0;10];
+        assert!(self.collector.0.borrow_mut().descriptor(
+            0, i.try_into().unwrap(), mode, node.index, node.generation, paint, &mut row,
+        ).unwrap());
+        row
+    }
+
+    pub(crate) fn projected_item(&self, i: u32) -> &Item {
+        let page = self.collector.0.borrow_mut().page(0, i).unwrap();
+        let offset = self.collector.0.borrow_mut().position(0, i).unwrap();
+        &self.items[page as usize][offset as usize]
+    }
+}

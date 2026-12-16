@@ -37,8 +37,8 @@ def mutations():
         ("item_end", "if n==pairs.len: return -2\n\tpairs", "if n==pairs.len: return -1\n\tpairs"),
         ("item_virtual", "if kind==3: return 0x2060", "if kind==3: return 0x2061"),
         ("item_control", "payload<=0x10ffff", "payload<0x2066"),
-        ("cell_tag", "return (word>>24)>=8", "return (word>>24)>=7"),
-        ("cell_char", "return word&0x1fffff", "return word&0x7f"),
+        ("cell_tag", "return te_slot_place(te_slot(index: 0, byte: 0, packed: word))", "return (word>>24)>=7"),
+        ("cell_char", "return te_slot_scalar(te_slot(index: 0, byte: 0, packed: word))", "return word&0x7f"),
         ("cell_mark", "kind==8 and (cp==0x200e", "kind==8 and (cp==0x200c"),
     ]
 
@@ -50,7 +50,7 @@ def store_source():
     import retire
     unit = retire.source() + "\n" + "\n".join(fragment(here / p) for p in (
         "vendor/base/007/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
-        "shared/item_rows.lsrk", "shared/retirement.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
+        "shared/flow.lsrk", "shared/item_rows.lsrk", "shared/retirement.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
 

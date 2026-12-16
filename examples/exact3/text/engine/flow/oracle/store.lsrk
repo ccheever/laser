@@ -196,3 +196,27 @@ pub fn test_te_store_page_refusal() -> bool:
 	if not te_store_pages(edit pages: batch, edit state:, count: 513): return false
 	if batch.len!=2: return false
 	return batch.at(0).id==0 and batch.at(1).id==1 and batch.at(1).count==256 and batch.at(1).last==0
+
+pub fn test_te_store_width_and_batch_guards() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var opens: Arena[TeStoreOpen]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	var item: FixedArray[u32, 8]=fixed_new()
+	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"\xf0\x90\x80\x80", source: 0, style: 0, limit: 4, virtual_edge: false): return false
+	if state.units!=2: return false
+	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"\xe2\x80\x8e", source: 3, style: 1, limit: 7, virtual_edge: true): return false
+	if rows.at(1).source_start!=3 or rows.at(1).source_end!=3: return false
+	if te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind: 8, payload: 128, lo: 0, hi: 0, style: 0, limit: 8): return false
+	if te_store_width(2047)!=2 or te_store_width(2048)!=3: return false
+	state.state=3
+	item[0]=5
+	if te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 20): return false
+	var page: FixedArray[u32, 7]=fixed_new()
+	if te_items_items(rows:, state:, at: 0, edit dst: page.as_mut_slice()): return false
+	state.state=1
+	if te_items_items(rows:, state:, at: 3, edit dst: page.as_mut_slice()): return false
+	return not te_items_items(rows:, state:, at: 0, edit dst: item.as_mut_slice())

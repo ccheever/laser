@@ -98,3 +98,36 @@ owner TeItemsOwner:
 		facets no_gc
 		if head.next!=pages.len: return false
 		return te_retire_step(edit job: drain, edit fifo:)==-2
+
+	// Only boxes refer to a caller's paint and node data. Other
+	// payloads and both source and byte ranges belong to this owner.
+	fn descriptor(at, mode, node, generation: u32, paint: bool, edit dst: Slice[u32]) -> bool:
+		facets no_gc
+		if state.state!=1 or at>=rows.len or dst.len!=10: return false
+		let row=rows.at(at)
+		var flag: u32=0
+		if row.kind==1: flag=as_u32(paint)
+		if row.kind==3: flag=row.payload
+		if row.kind==4:
+			let id=te_item_atomic(rows:, cells:, index: as_u64(at))
+			if id>=cells.len: return false
+			flag=as_u32(cells.at(id).out_of_flow)
+		var white=mode
+		if row.start==row.end: white=0
+		if white>5: return false
+		dst[0]=row.kind
+		dst[1]=flag
+		dst[2]=white
+		dst[3]=row.style
+		dst[4]=row.source_start
+		dst[5]=row.source_end
+		dst[6]=node
+		dst[7]=generation
+		dst[8]=row.start
+		dst[9]=row.end
+		return true
+
+	fn position(at: u32) -> u32:
+		facets no_gc
+		if state.state!=1 or at>=rows.len: return 0xffffffff
+		return at%256

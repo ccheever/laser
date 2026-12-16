@@ -23,6 +23,8 @@ fn main() {
             assert!(s.items(0, i, &mut row).unwrap());
             assert_eq!(row, [6,0,i,i+1,i,i+1,0]);
             assert_eq!(s.page(0,i).unwrap(),i/256);
+            assert_eq!(s.position(0,i).unwrap(),i%256);
+            assert_eq!(s.position(0,i+1).unwrap(),u32::MAX);
             assert_eq!(s.page(0,i+1).unwrap(),u32::MAX);
             assert_eq!(s.offset(0, i+1).unwrap(), i as i64+1);
         }
@@ -64,6 +66,7 @@ fn main() {
         assert_eq!(s.front(0).unwrap(),u32::MAX);
         assert!(!s.end_drain(0,&mut fifo).unwrap());
         assert_eq!(s.page(0,0).unwrap(),u32::MAX);
+        assert_eq!(s.position(0,0).unwrap(),u32::MAX);
         assert_eq!(fifo[0] as u32,0);
     }
     let mut s=session();
@@ -87,7 +90,20 @@ fn main() {
     assert!(s.insert(0,&[4,0,1,2,3,0,0,0],3).unwrap());
     assert!(s.atomic(0,0,&mut dst).unwrap());
     assert_eq!(dst,[42,9,(-5i32) as u32,20,u32::MAX,7,1]);
+    let mut row=[0;10];
+    assert!(s.descriptor(0,0,5,0,0,false,&mut row).unwrap());
+    assert_eq!(row,[4,1,5,3,1,2,0,0,0,3]);
+    assert!(!s.descriptor(0,1,0,0,0,false,&mut row).unwrap());
+    assert!(!s.descriptor(0,0,6,0,0,false,&mut row).unwrap());
+    assert!(!s.descriptor(0,0,0,0,0,false,&mut dst).unwrap());
+    assert!(s.insert(0,&[1,1,7,7,9,42,6,1],6).unwrap());
+    assert!(s.descriptor(0,1,u32::MAX,42,6,true,&mut row).unwrap());
+    assert_eq!(row,[1,1,0,9,7,7,42,6,3,3]);
+    assert!(s.insert(0,&[3,1,8,8,0,0,0,0],6).unwrap());
+    assert!(s.descriptor(0,2,2,0,0,false,&mut row).unwrap());
+    assert_eq!(row,[3,1,2,0,8,8,0,0,3,6]);
     assert_eq!(s.release(0,u32::MAX,0,&mut []).unwrap(),1);
+    assert!(!s.descriptor(0,0,0,0,0,false,&mut row).unwrap());
     assert!(!s.atomic(0,0,&mut dst).unwrap());
     assert_eq!(s.add_atomic(0,1,1,0,0,0,0,false).unwrap(),-1);
     assert_eq!(s.offset(0,0).unwrap(),-1);
