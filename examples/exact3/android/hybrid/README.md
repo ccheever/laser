@@ -9,12 +9,17 @@ Count each Rust path once across the tree.
 
 ## Verified scope
 
-All 14 groups passed the combined check on compiler `335a4d45`.
-Of 74 files, 36 reached rung 2. These include eight complete source
-files, 22 partial source files and six replayed test files. The
-remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-on-compiler-update-6)
-separate the portable comparisons from the Rust adapter tests.
+All 14 groups passed the [combined check](evidence.json) on compiler
+`3214567e`. Of 74 Rust files, 37 reached rung 2, covering 15,721
+lines. These include eight complete source files, 22 partial source
+files and seven replayed test files. The two remaining JNI sources
+and 35 test files are at rung 0, covering 24,012 lines. Counts
+refer to whole Rust files, including unported portions of partial
+files. No files are at rungs 1, 3 or 4.
+
+The joined host suite passed 178 tests with 12 ignored. The
+[results by group](research.md#combined-results-on-compiler-update-7)
+separate standalone differential checks from the joined adapter suite.
 
 The complete sources cover fields, clipboard, navigation entries,
 JNI measurement, layout motion, symbols, video and vectors. The session, engine,

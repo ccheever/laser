@@ -1662,3 +1662,57 @@ invoker detach and frame writer. The same three stores participated
 in the joined suite. This raises adopted local seams from four to
 seven, with 36 others published for group adoption. The source row
 remains partial while the live snapshot and engine supply loans.
+
+## Combined results on compiler update 7
+
+The first `./check.sh incremental` run on this branch ran all 14
+standalone checks. It reused no group receipts. See the [combined
+evidence](evidence.json) for the individual commands and exit codes.
+Laser was `3214567e49a7c269f30b969994aa3e2fde1541a2` and Exact3 was
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The host was Linux x86_64
+with Rust 1.100.1. Every vendored base file matched snapshot 007.
+
+The table reports isolated group checks. Each replay vector also ran
+in Wasm. Tests count three-arm cases once. Native counts refer to
+the main comparison loops. The last column counts substitutions
+caught in standalone adapter tests. Navigation has separate checks
+in the joined adapter.
+
+| Group | Vectors | Tests | Native comparisons | Directed faults rejected | Bypasses rejected |
+|---|---:|---:|---:|---:|---:|
+| lead | 768 | 14 | 4,000,000 | 30 | 8 |
+| effects | 385 | 13 | 4,000,000 | 12 | 32 |
+| text | 277 | 12 | 2,000,000 | 8 | 9 |
+| motion | 125 | 10 | 1,000,000 | 12 | 14 |
+| colours | 507 | 16 | 3,000,000 | 21 | 16 |
+| media | 386 | 15 | 4,000,000 | 14 | 12 |
+| views | 236 | 9 | 2,000,000 | 12 | 7 |
+| navigation | 586 | 13 | 1,000,000 | 14 | 0 |
+| dialogs | 340 | 18 | 3,000,000 | 23 | 42 |
+| delta | 2,579 | 16 | 2,000,000 | 20 | 24 |
+| flight | 293 | 7 | 1,000,000 | 16 | 21 |
+| session | 255 | 7 | 1,000,000 | 18 | 10 |
+| window | 64 | 8 | 1,000,000 | 16 | 11 |
+| jni | 82 | 6 | 4,000,000 | 20 | 13 |
+| **Total** | **6,883** | **164** | **33,000,000** | **236** | **219** |
+
+The joined build approved 3,734 of 6,601 Lean sites per target.
+A second build with RUST_TREE and LANE_ROOT unset produced identical
+K input, static library and Wasm bytes. The field replay passed 768
+vectors in nine cases, the navigation replay passed 586 joined Wasm
+vectors and the native field comparison matched four million inputs.
+The joined field run rejected 23 directed faults. These overlap
+standalone work and are excluded from the totals above.
+
+The joined selection of 47 reference tests passed. With all selected
+adapters installed the complete package ran 178 passing tests and
+12 ignored platform tests. The alternate tab selection passed 12
+with one ignored. All 15 field and navigation bypass controls failed
+as expected. There is no workspace dependent of exact-android, so
+the host suite does not establish rung 3.
+
+The group ledgers now supply all rows of the aggregate. Regenerating
+coverage from scratch gave identical bytes. The 37 rung 2 files
+contain 15,721 Rust lines. The other 37 contain 24,012 lines at
+rung 0. Physical totals include entire partial files. External
+loans and platform gaps are listed in [NEEDS.md](NEEDS.md).
