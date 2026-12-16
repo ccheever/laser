@@ -18,12 +18,16 @@ def scalar_entry(code):
     return code.replace("fn tui_wire_walk(edit w:", "fn tui_wire_cursor(edit w:")
 
 
-def storage():
+def storage(included=None):
     """Surface's two owners and its diagnostic formatter, in dependency order."""
     from runpy import run_path
     folder = Path("surface/storage")
     parts = []
-    for path in run_path("surface/oracle/transport.py")["FORMAT"]:
+    formatter = run_path("surface/oracle/transport.py")["FORMAT"]
+    owners = [folder / (name + ".lsrk") for name in ("registry", "transport", "messages")]
+    if included is not None:
+        included.update(p.resolve() for p in formatter + owners)
+    for path in formatter:
         # The Plan snapshot includes five files from the same decimal
         # formatter. The newer records module appends NumAction.
         if path.name.startswith("num_") and Path("vendor/num").is_dir():
@@ -32,14 +36,28 @@ def storage():
                 raise ValueError(f"{path} differs from {provider}")
         else:
             parts.append(path.read_text())
-    for name in ("registry", "transport", "messages"):
-        code = (folder / (name + ".lsrk")).read_text()
+    for path in owners:
+        code = path.read_text()
         # The two adapters have distinct internal algorithms for
         # traversal and formatting. Retain the public scalar names.
         parts.append(code.replace("tui_wire_walk(", "tui_wire_cursor(")
                      .replace("tui_wire_kind(", "tui_wire_value_kind(")
                      .replace("tui_wire_debug(", "tui_wire_value_debug("))
     return parts
+
+
+def check_sources(included):
+    # Discover each landed group independently of GROUPS.tsv. A missing
+    # manifest entry can otherwise leave a smaller, compilable program.
+    roots = {p.parent for p in Path(".").glob("*/check.sh")} | {Path("vendor")}
+    sources = set(Path(".").glob("*.lsrk"))
+    for root in roots:
+        sources.update(p for p in root.rglob("*.lsrk")
+                       if not {"oracle", "tests", "repro"}.intersection(p.parts))
+    sources.discard(Path("shared/text_test.lsrk"))
+    missing = sorted(str(p) for p in sources if p.resolve() not in included)
+    if missing:
+        raise ValueError("unjoined production sources: " + ", ".join(missing))
 
 
 def stage(out):
@@ -80,23 +98,27 @@ def stage(out):
                 included.add(canonical)
 
     parts.extend(p.read_text() for p in controllers)
-    parts.extend(storage())
+    included.update(p.resolve() for p in controllers)
+    parts.extend(storage(included))
 
     # Keep live imports. K rejects unused imports, so include the
     # published modules that have no consumer as source in the entry.
     imports = {file for part in parts for file in re.findall(r'(?m)^from "([^"]+)" import ', part)}
-    shutil.copyfile("types.lsrk", out / "types.lsrk")
-    shutil.copyfile("shared/text.lsrk", out / "text.lsrk")
+    for path in (Path("types.lsrk"), Path("shared/text.lsrk")):
+        shutil.copyfile(path, out / path.name)
+        included.add(path.resolve())
     with Path("shared/catalog.tsv").open() as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             file = row["module"] + ".lsrk"
             path = Path("shared", file)
+            included.add(path.resolve())
             if file in imports:
                 shutil.copyfile(path, out / file)
             else:
                 # Arena operations are internal to a K call. Keeping them
                 # public in the entry would expose an invalid Wasm ABI.
                 parts.append(re.sub(r"(?m)^pub fn ", "fn ", path.read_text()))
+    check_sources(included)
     entry = out / "joined.lsrk"
     entry.write_text(combine(parts))
     return entry
