@@ -1,9 +1,12 @@
 """Join shared private records and the transitive declarations used from vendor."""
 from pathlib import Path
-import platform, re
+import re, subprocess
 
 def right_tie():
-    return platform.machine().lower() in ('x86_64','amd64')
+    arch=subprocess.check_output(['clang','-dumpmachine'],text=True).strip().split('-')[0]
+    if arch in ('x86_64','amd64'): return True
+    if arch in ('arm64','aarch64'): return False
+    raise ValueError(f'Unverified Rust zero tie for {arch}')
 
 def joined(right=None):
     if right is None: right=right_tie()

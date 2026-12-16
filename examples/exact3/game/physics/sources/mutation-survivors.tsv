@@ -10,3 +10,4 @@ slots.lsrk	261	state[5]!=cap to true	The live slice is immutable and appended ro
 terrain.lsrk	75	> to >=	The preceding i!=j already excludes equality.
 prepare.lsrk	6	> to >=	The extra assignment is executed only when the two indices are equal, leaving the same maximum.
 owners.lsrk	95	> to >=	The extra swap executes only when owner equals other. Exchanging equal u64 values preserves both keys and the original owner.
+providers.lsrk	37	2-(request&1) to wrapping subtraction	P2 is equivalent because the masked request is zero or one. Subtracting either value from two cannot underflow.

@@ -17,6 +17,18 @@ fn exceptional_windows() {
     let mut current = Pose::IDENTITY;
     current.rotation.x = f32::NAN;
     windows(b, Motion::Advance { previous, current }, false, |_| {});
+    // The audit printed the quaternion to six decimal places. Also
+    // keep the full binary32 rotation by 30 degrees about (1, 1, 1).
+    let previous = Pose {
+        rotation: Quat {
+            x: 0.14942925,
+            y: 0.14942925,
+            z: 0.14942925,
+            w: 0.9659258,
+        },
+        ..previous
+    };
+    windows(b, Motion::Advance { previous, current }, false, |_| {});
     // Give every coordinate of both poses and both boxes an independent
     // exceptional input, with finite neighbours that expose a dropped lane.
     let xyz = |a: &[f32]| Vec3::new(a[0], a[1], a[2]);

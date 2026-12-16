@@ -1,7 +1,8 @@
 import shutil, argparse, hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
 from overlay import routes, attempt, geometry, private, work, game, log, capture, root
-from join import joined
+from join import joined, right_tie
+from vectors import rows, canonical, align, verify_stream
 env=os.environ
 laser=env['LASER']
 parser=argparse.ArgumentParser()
@@ -47,6 +48,8 @@ def run(*args,cwd=work,reject=False,label=None):
         entries=result['entries']
         if result['entry_errors'] or result['fuel_exhausted'] or len(entries)!=1 or entries[0]['path']!=args[2] or entries[0]['status']!='complete':
             raise RuntimeError('incomplete K test run '+s[:1600])
+        if reject=='first' and result['ok'] and p.returncode==0 and result['passed'] and not result['failed']:
+            return result
         if reject:
             if p.returncode!=1 or result['ok'] or not result['failures']:
                 raise RuntimeError('undetected or invalid mutation '+s[:800])
@@ -58,15 +61,8 @@ def run(*args,cwd=work,reject=False,label=None):
     return s.strip()
 def cargo(*args):
     return run('cargo','test','--locked','--offline',*args,cwd=game)
-def rows(data):
-    i=0
-    while i<len(data):
-        op,n,m=struct.unpack_from('<III',data,i)
-        j=i+12+4*(n+m)
-        assert j<=len(data)
-        yield data[i:j]
-        i=j
 def harvest():
+    for path in work.glob('zero-exact-game-physics-?d.bin'): path.unlink()
     capture()
     tiers=['-p','exact-game-physics-2d','-p','exact-game-physics-3d']
     cargo(*tiers,'--test','source_ground','--','--include-ignored','--test-threads=2')
@@ -92,11 +88,14 @@ def harvest():
         evidence[name+'_tests']=generated.count(b'pub fn test_')
     assert (work/'routes.lsrk').read_bytes()==(root/'extra/routes.lsrk').read_bytes()
     evidence['route_tests']=(work/'routes.lsrk').read_bytes().count(b'pub fn test_')
-    return b''.join(sorted(set(row for path in log.iterdir() for row in rows(path.read_bytes()))))
-def suite(data):
+    observations=[(work/f'zero-exact-game-physics-{tier}d.bin').read_bytes() for tier in (2,3)]
+    verify_stream(*observations)
+    (work/'zero.bin').write_bytes(observations[0])
+    evidence['rust_zero_sha256']=[hashlib.sha256(d).hexdigest() for d in observations]
+    return b''.join(sorted(set(canonical(row) for path in log.iterdir() for row in rows(path.read_bytes()))))
+def suite(data,edge):
     cases=list(rows(data))
     txt=(root/'replay.lsrk').read_text()
-    edge=(root/'zero.bin').read_bytes()
     literal=''.join('\\x%02x'%b for b in edge)
     txt+=f'\npub fn test_ps_zero_words() -> bool:\n\treturn ps_replay(b"{literal}")\n'
     evidence['zero_vectors']=len(list(rows(edge)))
@@ -142,7 +141,25 @@ def main():
         (work/'windows.bin').write_bytes(harvest())
         return
     data=vectors.read_bytes()
-    tests=suite(data)
+    right=right_tie()
+    evidence['right_tie']=right
+    archive=(root/'zero.bin').read_bytes()
+    assert align(archive,False)==archive
+    edge=align(archive,right)
+    if mode in ('check','strict','differential'):
+        evidence['rustc']=run('rustc','--version')
+        fresh=harvest()
+        verify_stream(fresh,data)
+        actual=(work/'zero.bin').read_bytes()
+        evidence['host_zero_rows']=verify_stream(actual,edge)
+        run('rustc','--edition','2021','-O',root/'tie_probe.rs','-o','tie_probe')
+        standalone=[list(map(int,line.split())) for line in run('./tie_probe').splitlines()]
+        reference=[list(struct.unpack_from('<6I',row,60)[::3]) for row in list(rows(actual))[:4]]
+        assert len(standalone)==len(reference)==4
+        evidence['zero_probe']=dict(optimized=standalone,consumer=reference,agree=standalone==reference)
+
+        edge=b''.join(canonical(row) for row in rows(actual))
+    tests=suite(data,edge)
     evidence['window_vectors']=len(list(rows(data)))
     print(evidence['window_vectors'],'window vectors')
     if mode=='replay':
@@ -161,24 +178,41 @@ def main():
     evidence['three_arm_tests']=ok
     evidence['wasm_rows']=int(run('node',root/'wasm.js',vectors))
     assert evidence['wasm_rows']==evidence['window_vectors']
-    assert int(run('node',root/'wasm.js',root/'zero.bin'))==evidence['zero_vectors']
+    (work/'target-zero.bin').write_bytes(edge)
+    assert int(run('node',root/'wasm.js','target-zero.bin'))==evidence['zero_vectors']
+    # Replay both settings in every complete check, with exactly the same
+    # production K bodies. Only the target data bit and tie observations vary.
+    other=align(archive,not right)
+    alt=joined(not right)
+    (work/'opposite.lsrk').write_text(alt+(root/'replay.lsrk').read_text()+
+        (root/'extra/window_edges.lsrk').read_text()+
+        '\npub fn test_ps_other_tie() -> bool:\n\treturn ps_replay(b"'+
+        ''.join('\\x%02x'%b for b in other)+'")\n')
+    opposite=run(laser,'test','opposite.lsrk','--json')
+    assert opposite['passed']==len(opposite['entries'][0]['tests'])
+    evidence['opposite_tie_tests']=opposite['passed']
+    evidence['opposite_rows']=len(list(rows(other)))
+    evidence['opposite_sha256']=hashlib.sha256(alt.encode()).hexdigest()
+    # The exact audit edit matters on minNum targets. On a right-tie
+    # target its equal branch already returns b, so run this fault on
+    # the minNum instantiation as well as the host NaN propagation edits.
+    rule='pub fn gm_min(a, b: f32) -> f32:\n\tif a==b:'
+    arm=joined(False)
+    assert arm.count(rule)==1
+    w9=arm.replace(rule,rule.replace('a==b:', 'a==b or a!=a:'))
+    (work/'w9.lsrk').write_text(w9+(root/'extra/window_edges.lsrk').read_text())
+    fault=run(laser,'test','w9.lsrk','--json',reject=True)
+    evidence['audit_w9']=[row['test'] for row in fault['failures']]
+    assert 'test_ps_audit_w9' in evidence['audit_w9']
     from wasm_suite import wasm_suite
     evidence['wasm_tests']=wasm_suite(run,laser,src+tests)
     assert evidence['wasm_tests']==ok
     if mode=='k-only':
         write_evidence()
         return
-    assert mode in ('check','differential','mutations')
-    if mode!='mutations':
-        evidence['rustc']=run('rustc','--version')
-        assert harvest()==data, 'Rust results differ from the committed trace'
-    for i,(a,b) in enumerate(json.loads((root/'mutations.json').read_text())):
-        assert a in src, a
-        print(i+1,a,flush=True)
-        (work/'mutant.lsrk').write_text(src.replace(a,b,1)+tests)
-        run(laser,'test','mutant.lsrk','--json',reject=True)
-        evidence['commands'][-1]['change']=[a,b]
-    evidence['mutants_refused']=sum('change' in row for row in evidence['commands'])
+    assert mode in ('check','strict','differential','mutations')
+    from negative import challenges
+    challenges(root,work,src,tests,run,laser,evidence)
     if mode in ('mutations','differential'):
         write_evidence()
         return
@@ -187,5 +221,6 @@ def main():
         passed=integrated(run,evidence)
     finally:
         write_evidence()
-    if not passed: sys.exit('Dependent gate failed. See the evidence file and the stock and adapter logs in $WORK.')
+    if not passed or (mode=='strict' and not evidence['rung3_passed']):
+        sys.exit('Dependent check failed. See the stock and adapter logs in $WORK.')
 if __name__=='__main__': main()

@@ -82,5 +82,16 @@ def integrated(run,evidence):
         assert set(changed)==affected,(entry,changed)
         evidence['skip'][entry]=dict(binary='ps_binding',failed=changed)
     print('Matching cases and assertions:',evidence['same_outcomes_and_assertions'])
-    return evidence['same_outcomes_and_assertions'] and all(
-        row['exit']==0 and row['passed'] for row in evidence['commands'] if 'suite' in row)
+    suites={row['suite']:row for row in evidence['commands'] if 'suite' in row}
+    assert set(suites)=={'sources','wide','stock','adapter'}
+    evidence['rung3_passed']=evidence['same_outcomes_and_assertions'] and all(
+        row['exit']==0 and row['passed']>0 for row in suites.values())
+    # Differential success requires the identical failing tests AND operands.
+    # A build failure, crash, missing suite or new failed assertion never qualifies.
+    def completed(label):
+        result=suites[label]
+        failures=evidence[label]['failures']
+        assert result['passed'] and result['failed']==len(failures),label
+        return result['exit']==(101 if failures else 0)
+    return (evidence['same_outcomes_and_assertions'] and completed('stock') and completed('adapter')
+            and all(suites[n]['exit']==0 and suites[n]['passed']>0 for n in ('sources','wide')))
