@@ -191,3 +191,24 @@ prevented from running.
   of the repository, or a supplied EXACT_LOOP_ROWS selection and runnable
   tools. A disposable index has no original history. Running the entire
   workload would exceed this lane's tool and process allowances.
+
+## Second pass on main.rs
+
+The pre-edit check on the environment compiler reproduced 190 tests on
+each arm and Wasm, four million generator trials and both 12-case suites.
+The first follow-up moves option precedence, Unix byte joins and default
+paths into a K array of the lead's LoSpan. It moves queue report iteration,
+timing conversion, ordering and line publication into one K function.
+The adapter lends buffers and prints the resulting bytes. It converts the
+other groups' options and serializes their returned values.
+
+The new run passed 194 K tests, 4,096 verdict comparisons, 146 exit cases,
+nine empty responses and 210 float edge comparisons. Both elapsed inputs
+include signed zeros, infinities, NaN and signed subnormals as raw bits.
+The outputs are integer milliseconds and text. Overflow probes used
+opposing overflow and debug settings. Twenty-two entries, including four
+now called internally by K, rejected default, substituted and discarded
+results. The 80 new mutations produced 76 refusals and four documented
+equivalences. The prior records retain their original digest and pin in
+oracle/sweeps/prior.json. A changed source or effective test input triggers
+a new sweep with a file-specific fast path.

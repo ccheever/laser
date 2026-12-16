@@ -1,4 +1,4 @@
-use exact_loop::checks::{check, default_deny, CheckOptions};
+use exact_loop::checks::{check, CheckOptions};
 use exact_loop::hourly::{hourly_with_selection, Pruning, Tier};
 use exact_loop::queue::{self, SubmitOptions};
 use exact_loop::{gate_report, GateOptions};
@@ -7,6 +7,8 @@ use std::{path::PathBuf, time::Duration};
 #[path = "cli.rs"]
 mod k;
 include!("loans.rs");
+include!("paths.rs");
+#[cfg(test)]
 include!("rank.rs");
 
 fn dispatch(
@@ -30,31 +32,20 @@ fn dispatch(
         11 => return exact_loop::hourly::refresh_apple_trace(&current, &list()),
         _ => {}
     }
-    let root = part(23).map_or_else(|| current.clone(), PathBuf::from);
-    let cache = part(24)
-        .map(|p| current.join(p))
-        .or_else(|| std::env::var_os("EXACT3_GATE_CACHE").map(PathBuf::from))
-        .unwrap_or_else(|| {
-            std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .unwrap_or_default()
-                .join(".cache/exact3/gate")
-        });
-    let deny = part(25)
-        .map(|p| {
-            if s[17] <= 2 {
-                current.join(p)
-            } else {
-                PathBuf::from(p)
-            }
-        })
-        .or_else(default_deny);
+    let (root, cache, deny, base) = resolve(
+        input,
+        s,
+        current.as_os_str(),
+        std::env::var_os("HOME").as_deref(),
+        std::env::var_os("EXACT3_GATE_CACHE").as_deref(),
+        std::env::var_os("EXACT3_PRIVACY_DENY").as_deref(),
+    );
     match s[17] {
         1 => Ok(serde_json::to_value(gate_report(&GateOptions {
             root,
             cache,
             deny,
-            base: part(26).unwrap_or("main").into(),
+            base,
             budget: Duration::from_millis(s[20]),
             build_budget: Duration::from_millis(s[21]),
             all: s[22] != 0,
@@ -89,72 +80,53 @@ fn dispatch(
                 4 => queue::submit(&opts),
                 _ => queue::check_admission(&opts, s[22] != 0),
             };
+            let mut text = String::new();
+            let mut misses = Vec::new();
+            let mut times = Vec::new();
             for m in &v.budget_misses {
-                let line = render(|dst| {
-                    k::lo_cli_miss(
-                        m.unit.as_bytes(),
-                        m.observed_ms,
-                        m.measured_ms,
-                        v.landed.is_some(),
-                        v.cost.units_run != 0,
-                        dst,
-                    )
-                    .unwrap()
-                });
-                if !line.is_empty() {
-                    eprintln!("{line}");
-                }
+                misses.extend([span(&mut text, 0, &m.unit), m.observed_ms, m.measured_ms]);
             }
-            if v.landed.is_some() {
-                let line = render(|dst| {
-                    k::lo_cli_landing(
-                        v.wall_ms,
-                        v.cost.units_run as u64,
-                        v.cost.units_reused as u64,
-                        v.budget_misses.len() as u64,
-                        v.phase_seconds["ref_update"].to_bits(),
-                        cfg!(cli_checked),
-                        dst,
-                    )
-                    .unwrap()
-                });
-                assert!(!line.is_empty());
-                eprintln!("{line}");
-                if v.cost.units_run != 0 {
-                    let gate = v
-                        .gate
-                        .as_ref()
-                        .expect("a landing has an integrated gate verdict");
-                    let attempts = gate.verdict.unit_times.iter().map(|t| {
-                        (
-                            t.unit.as_str(),
-                            UnitCost {
-                                total_ms: k::lo_cli_millis(
-                                    t.build_seconds.to_bits(),
-                                    t.test_seconds.to_bits(),
-                                    true,
-                                )
-                                .unwrap(),
-                                prerequisite_steps_ms: t.prerequisite_steps_ms,
-                                estimated_waiting_ms: t.estimated_waiting_ms,
-                            },
-                        )
-                    });
-                    for (name, c) in largest_unit_costs(attempts) {
-                        eprintln!(
-                            "{}",
-                            render(|dst| k::lo_cli_cost(
-                                name.as_bytes(),
-                                c.total_ms,
-                                c.prerequisite_steps_ms,
-                                c.estimated_waiting_ms,
-                                dst
-                            )
-                            .unwrap())
-                        );
-                    }
-                }
+            for t in v.gate.iter().flat_map(|g| &g.verdict.unit_times) {
+                times.extend([
+                    span(&mut text, 0, &t.unit),
+                    t.build_seconds.to_bits(),
+                    t.test_seconds.to_bits(),
+                    t.prerequisite_steps_ms,
+                    t.estimated_waiting_ms,
+                ]);
             }
+            let counters = [
+                v.wall_ms,
+                v.cost.units_run as u64,
+                v.cost.units_reused as u64,
+                v.phase_seconds
+                    .get("ref_update")
+                    .copied()
+                    .unwrap_or_default()
+                    .to_bits(),
+            ];
+            let count = times.len() / 5;
+            let mut rows = vec![0; count * 4];
+            let mut slots = vec![0; count * 2];
+            let mut totals = vec![0; count * 3];
+            let diagnostic = render(|dst| {
+                let n = k::lo_cli_queue(
+                    text.as_bytes(),
+                    &counters,
+                    &misses,
+                    &times,
+                    v.landed.is_some(),
+                    cfg!(cli_checked),
+                    &mut rows,
+                    &mut slots,
+                    &mut totals,
+                    dst,
+                )
+                .unwrap();
+                assert_ne!(n, u32::MAX);
+                n
+            });
+            eprint!("{diagnostic}");
             Ok(serde_json::to_value(&v).unwrap())
         }
         6 => {

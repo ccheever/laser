@@ -6,18 +6,18 @@
   "rung1": {
     "native": {
       "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
-      "approved": 1300,
-      "residual": 937
+      "approved": 1365,
+      "residual": 979
     },
     "wasm": {
       "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
-      "approved": 1300,
-      "residual": 937
+      "approved": 1365,
+      "residual": 979
     },
     "wasm_with_tests": {
       "command": "laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm --json",
-      "approved": 4428,
-      "residual": 1081
+      "approved": 4565,
+      "residual": 1130
     }
   },
   "inventory": {
@@ -45,13 +45,14 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 190,
+    "passed": 194,
     "generated": {
       "argv": 1000000,
       "diagnostics": {
         "finish": 146,
         "hourly": 9,
-        "queue": 4096
+        "queue": 4096,
+        "timings": 210
       },
       "document": 1000000,
       "drift": 1000000,
@@ -60,7 +61,7 @@
       "seed": 48291273
     },
     "generate": "cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate",
-    "wasm": 190,
+    "wasm": 194,
     "vectors_by_source": {
       "responses": 4,
       "ranking": 19,
@@ -139,6 +140,18 @@
         "refused": 40,
         "survivors": 0,
         "record": "oracle/sweeps/render.json"
+      },
+      "paths": {
+        "seeded": 40,
+        "refused": 39,
+        "survivors": 1,
+        "record": "oracle/sweeps/paths.json"
+      },
+      "verdict": {
+        "seeded": 40,
+        "refused": 37,
+        "survivors": 3,
+        "record": "oracle/sweeps/verdict.json"
       }
     },
     "controls": {
@@ -155,7 +168,29 @@
         "millis",
         "miss",
         "part",
+        "paths",
         "problem",
+        "queue",
+        "rank",
+        "reading",
+        "reason",
+        "record",
+        "report",
+        "selection",
+        "sort",
+        "step"
+      ],
+      "adapter": [
+        "document",
+        "drift",
+        "empty",
+        "failure",
+        "finish",
+        "measurement",
+        "part",
+        "paths",
+        "problem",
+        "queue",
         "rank",
         "reading",
         "reason",
@@ -166,11 +201,22 @@
         "step"
       ],
       "counts": {
-        "call": 20,
-        "default": 20,
-        "reference": 20
+        "call": 22,
+        "default": 22,
+        "reference": 22,
+        "discard": 22
       }
-    }
+    },
+    "overflow": [
+      {
+        "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no --cfg cli_checked overflow.rs -L . -lstatic=cli && ./overflow",
+        "cases": 9
+      },
+      {
+        "command": "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L . -lstatic=cli && ./overflow",
+        "cases": 9
+      }
+    ]
   },
   "rung3": {
     "claimed": false,
@@ -243,6 +289,7 @@
         "finish": 5,
         "measurement": 16,
         "part": 10,
+        "paths": 3,
         "problem": 10,
         "rank": 4,
         "reading": 243,
@@ -253,6 +300,6 @@
         "step": 120
       }
     },
-    "full_run": "Separate run in oracle/full.json. Use bash check.sh full to repeat."
+    "full_run": "Previous baseline at a00eaf5b06 in oracle/full.json. Use bash check.sh full to repeat."
   }
 }

@@ -25,7 +25,7 @@ producers. The adapter calls their pinned Rust operations.
 
 ## Invocation and scratch
 
-Stage the eleven [fragments](order) as one module. Keep the base sources
+Stage the thirteen [fragments](order) as one module. Keep the base sources
 and the lead's declarations separate from the CLI. In a standalone build
 [stage.py](oracle/stage.py) joins the four unchanged base files into one
 provider. The combined driver uses the same names and a larger provider.
@@ -52,10 +52,21 @@ short loans and publish only on fit. The largest supported output is
 | 3 selections | Three u64 words give presence, requested and configured margin. Word 16 publishes the checked margin. | Tag 26 requests the unit budget projection. K orders row indices and renders selection JSON. |
 | 4 landing | Pure functions. Rank rows carry a span and three costs. Lend at least one hash slot and three total words per attempt, plus twelve output words. | No step call. K returns up to three indices with totals. The host looks up verdict data and prints the diagnostic bytes. |
 
+## Paths and verdicts
+
+`lo_cli_paths` takes cwd, HOME, EXACT3_GATE_CACHE and EXACT3_PRIVACY_DENY
+as opaque Unix bytes. Presence bits 1, 2 and 4 distinguish absent and
+empty environment values. Four local LoSpan rows publish root, cache,
+deny and base in one backing loan. A short loan publishes no spans.
+`lo_cli_queue` takes wall ms, run and reuse counts, raw ref_update bits,
+three words per miss and five per attempt. K converts LoUnitTime values,
+aggregates repeated names, ranks costs and emits the entire stderr stream.
+The test-only Rust UnitCost struct remains for the original binary test.
+
 ## Remaining Rust
 
 The adapter still loads Units, projects catalog rows, retains file and
-response buffers, implements OS path defaults, calls the missing gate,
+response buffers, reads environment variables and performs OS calls, calls the missing gate,
 queue, dispatch, checks and artifact providers and handles I/O and time.
 Rust builds GateOptions and SubmitOptions, maps Tier and Pruning and
 serializes upstream verdicts, including summary filtering and the hourly
@@ -65,9 +76,9 @@ covers a subset of toml_edit. See [research](research.md) for limits.
 The standalone historical replay projects the immutable timing fixture.
 The unmodified historical Rust test exercises its original helper.
 
-The 1,123 production K lines exclude 680 handwritten Rust adapter lines
-and the oracle. The oracle contains 945 other Rust lines, 857 Python
-lines, 355 K fixture and test lines and 14 JavaScript lines. These physical
+The 1,227 production K lines exclude 694 handwritten Rust adapter lines
+and the oracle. The oracle contains 1,069 other Rust lines, 901 Python
+lines, 485 K fixture and test lines and 14 JavaScript lines. These physical
 counts omit generated bindings, captured data and vendored base code.
 
 ## Reproduction

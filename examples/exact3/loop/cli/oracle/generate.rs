@@ -43,7 +43,14 @@ fn port(args: &[String]) -> Result<Value, String> {
         .copied()
         .map(view)
         .collect::<Vec<_>>();
-    let cwd = PathBuf::from("/cwd");
+    let (root, cache, deny, base) = resolve(
+        &input,
+        &s,
+        "/cwd".as_ref(),
+        None,
+        Some("cache".as_ref()),
+        None,
+    );
     let kind = s[17];
     Ok(match kind {
         7 => json!([7, (s[38] != 0).then_some(s[37])]),
@@ -52,14 +59,10 @@ fn port(args: &[String]) -> Result<Value, String> {
         10 | 11 => json!([kind, list]),
         _ => json!([
             kind,
-            val(23).unwrap_or("/cwd"),
-            val(24).map_or_else(|| PathBuf::from("cache"), |p| cwd.join(p)),
-            val(25).map(|p| if kind <= 2 {
-                cwd.join(p)
-            } else {
-                PathBuf::from(p)
-            }),
-            val(26).unwrap_or("main"),
+            root,
+            cache,
+            deny,
+            base,
             val(27),
             val(28),
             val(29),
@@ -76,6 +79,10 @@ fn port(args: &[String]) -> Result<Value, String> {
             list
         ]),
     })
+}
+
+fn trials() -> usize {
+    std::env::var("CLI_TRIALS").map_or(1_000_000, |v| v.parse().unwrap())
 }
 
 fn main() {
@@ -248,9 +255,9 @@ fn main() {
         "lane/",
         "+",
     ];
-    let mut trials = 0;
+    let mut attempts = 0;
     let mut refusals = 0;
-    for _ in 0..1_000_000 {
+    for _ in 0..trials() {
         let mut args = heads[pick(heads.len())]
             .split(' ')
             .map(String::from)
@@ -274,10 +281,10 @@ fn main() {
             shlex::try_quote(&name).unwrap_or_default(),
             "{name:?}"
         );
-        trials += 1;
+        attempts += 1;
     }
     println!(
         "{}",
-        json!({"diagnostics":output_checks::compare(),"document":measurements,"drift":measurements,"argv":trials,"refusals":refusals,"quote":trials,"seed":48291273})
+        json!({"diagnostics":output_checks::compare(),"document":measurements,"drift":measurements,"argv":attempts,"refusals":refusals,"quote":attempts,"seed":48291273})
     );
 }

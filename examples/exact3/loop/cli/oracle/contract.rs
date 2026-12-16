@@ -55,6 +55,31 @@ fn main() {
         }
         _ => {
             let n = match target.as_str() {
+                "lo_cli_paths" => k::lo_cli_paths(
+                    b"",
+                    &[u64::MAX; 27],
+                    b"/cwd",
+                    b"",
+                    b"cache",
+                    b"",
+                    2,
+                    &mut dst,
+                    &mut tmp,
+                )
+                .unwrap(),
+                "lo_cli_queue" => k::lo_cli_queue(
+                    b"a b",
+                    &[250, 2, 3, 0.125f64.to_bits()],
+                    &[3, 7, 2],
+                    &[],
+                    false,
+                    true,
+                    &mut [],
+                    &mut [],
+                    &mut [],
+                    &mut dst,
+                )
+                .unwrap(),
                 "lo_cli_problem" => k::lo_cli_problem(16, b"", b"", &mut dst).unwrap(),
                 "lo_cli_reason" => k::lo_cli_reason(2, b"", 0, 0, &mut dst).unwrap(),
                 "lo_cli_empty" => k::lo_cli_empty(0, 1, &mut dst).unwrap(),
@@ -118,11 +143,12 @@ fn main() {
             String::from_utf8(dst[..n as usize].to_owned()).unwrap()
         }
     };
-    let answer = if args[2] == "reference" {
+    let answer = if matches!(args[2].as_str(), "reference" | "discard") {
         &args[3]
     } else {
         &result
     };
     assert_eq!(answer, &args[3], "response differs");
     assert_eq!(ENTERED.load(Ordering::Relaxed), 1, "no K call");
+    assert_eq!(result, *answer, "discarded K response");
 }

@@ -2,21 +2,42 @@ import csv,hashlib,json,os,subprocess,sys
 from pathlib import Path
 folder=Path('oracle/sweeps')
 
-def digest(file):
-    h=hashlib.sha256(os.environ['K_PIN'].encode())
-    paths=[Path('order'),*(Path(n) for n in Path('order').read_text().splitlines()),
-           *Path('vendor/base').glob('*.lsrk'),Path('oracle/wasm.js'),Path('oracle/wasm.py'),
-           Path('oracle/common.py'),Path('oracle/stage.py'),Path('oracle/replay.py'),
-           Path('oracle/sweep.py')]
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def inputs(file):
     from wasm import vectors
-    h.update(vectors(file).encode())
-    paths+=[Path('oracle/'+n) for n in ['rank.jsonl','args.json','measurements.json','traces.json','responses.json']]
-    for p in sorted(paths):
-        h.update(str(p).encode()+b'\0'+p.read_bytes())
+    return dict(source=sha(Path(file+'.lsrk').read_bytes()),vectors=sha(vectors(file).encode()))
+
+def digest(file,pin):
+    paths=[*Path('vendor').rglob('*.lsrk'),*(Path('oracle',p) for p in
+           ('wasm.js','wasm.py','common.py','stage.py','replay.py','sweep.py'))]
+    # Only the transitive K inputs of this replay affect its fingerprint.
+    import re
+    sources={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
+    names={name:p for p,src in sources.items() for name in re.findall(r'(?:fn|const) (\w+)',src)}
+    pending=[file+'.lsrk']
+    checked=set()
+    while pending:
+        p=pending.pop()
+        if p in checked: continue
+        checked.add(p)
+        pending.extend(names[n] for n in re.findall(r'\b(?:lo_cli_|LO_CLI_)\w+',sources[p]) if n in names)
+    paths.extend(Path(p) for p in checked)
+    h=hashlib.sha256(pin.encode()+json.dumps(inputs(file),sort_keys=True).encode())
+    for p in sorted(paths): h.update(str(p).encode()+b'\0'+p.read_bytes())
     return h.hexdigest()
 
+def current(file,meta):
+    record=json.loads(meta.read_text())
+    if 'pin' in record:
+        return record['digest']==digest(file,record['pin'])
+    prior=json.loads((folder/'prior.json').read_text())
+    return prior['files'].get(file)==dict(inputs(file),record=sha(meta.read_bytes()))
+
 def sweep(file):
-    cmd=['kmutate',file+'.lsrk','--root','.','--run','python3 -B oracle/wasm.py '+file,
+    cmd=['kmutate',file+'.lsrk','--root','.','--fast','python3 -B oracle/wasm.py '+file,
+         '--run','bash check.sh fault',
          '--max','40','--jobs','2','--timeout','45','--seed','73','--out',str(folder/(file+'.tsv'))]
     print(' '.join(cmd),flush=True)
     result=subprocess.run(cmd)
@@ -24,7 +45,7 @@ def sweep(file):
     tsv=(folder/(file+'.tsv'))
     rows=list(csv.DictReader(tsv.open(),delimiter='\t'))
     assert rows and all(r['result'] in ('SURVIVED','refused') for r in rows)
-    (folder/(file+'.json')).write_text(json.dumps(dict(command=cmd,digest=digest(file),
+    (folder/(file+'.json')).write_text(json.dumps(dict(command=cmd,pin=os.environ['K_PIN'],digest=digest(file,os.environ['K_PIN']),
         trials=len(rows),survivors=sum(r['result']=='SURVIVED' for r in rows),
         results=hashlib.sha256(tsv.read_bytes()).hexdigest()),indent=2)+'\n')
 if __name__=='__main__':

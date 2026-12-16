@@ -14,7 +14,7 @@ def install(dest,folder):
     main=src/'main.rs'
     stock=main.read_text()
     main.write_text(Path('oracle/adapter/main.rs').read_text()+'\n'+stock[stock.index('#[derive(Default)]'):stock.index('fn main()')])
-    return dict(RUSTFLAGS='--cfg cli_checked -L native='+str(folder)+' -l static=cli')
+    return dict(RUSTFLAGS='-C overflow-checks=yes --cfg cli_checked -L native='+str(folder)+' -l static=cli')
 
 filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
     'prepare_command_classification','selection_cli_prices_and_renders_with_one_projection',

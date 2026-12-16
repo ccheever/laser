@@ -45,6 +45,17 @@ def build(folder):
                           residual=b['lean_total']-b['lean_approved'])
     return builds
 
+def overflow(folder):
+    shutil.copy('oracle/overflow.rs',folder)
+    rows=[]
+    for checked,debug in [('yes','no'),('no','yes')]:
+        flags=['--cfg','cli_checked'] if checked=='yes' else []
+        command=['rustc','--edition=2021','-O','-C','overflow-checks='+checked,
+                 '-C','debug-assertions='+debug,*flags,'overflow.rs','-L','.','-lstatic=cli']
+        run(command,folder)
+        rows.append(dict(command=' '.join(command)+' && ./overflow',cases=int(run(['./overflow'],folder))))
+    return rows
+
 def main(mode):
     if not __debug__ or mode not in ('fault','record','bench','full','check'):
         raise RuntimeError('Run with assertions and a supported check mode')
@@ -75,7 +86,7 @@ def main(mode):
             if mode=='record': path.write_text(content+'\n')
             assert path.read_text()==content+'\n',path
         assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote'))
-        assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue'))
+        assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue','timings'))
         from audit import inventory,mutations
         from bypass import controls
         evidence['inventory']=inventory(tree,run)
@@ -99,6 +110,7 @@ def main(mode):
             approved=replay['lean_approved'],residual=replay['lean_total']-replay['lean_approved'])
         evidence['rung2']['mutations']=mutations()
         evidence['rung2']['controls']=controls(folder,run)
+        evidence['rung2']['overflow']=overflow(folder)
         evidence['rung3']=dict(claimed=False,reason='No dependent at this pin')
         from integrate import suites
         lib=work/'focus-lib'
@@ -110,7 +122,7 @@ def main(mode):
             from full import full
             evidence['rung3']['full']=full(tree,work,lib,cargo)
         else:
-            evidence['rung3']['full_run']='Separate run in oracle/full.json. Use bash check.sh full to repeat.'
+            evidence['rung3']['full_run']='Previous baseline at a00eaf5b06 in oracle/full.json. Use bash check.sh full to repeat.'
         print('Differential',counts,'checks',evidence['rung2']['passed'])
         print('Adapter controls',evidence['rung2']['controls']['counts'])
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

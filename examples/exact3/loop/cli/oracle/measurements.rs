@@ -142,7 +142,7 @@ fn measured() -> usize {
         (seed >> 32) as usize % n
     };
     let mut n = 0;
-    for _ in 0..1_000_000 {
+    for _ in 0..trials() {
         let mut raw = String::new();
         for _ in 0..pick(6) {
             raw.push_str(

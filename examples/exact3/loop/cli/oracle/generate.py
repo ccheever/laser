@@ -34,7 +34,7 @@ def generate(run,overlay,folder):
     src.mkdir(exist_ok=True)
     main=(dest/'loop/src/main.rs').read_text()
     import diagnostics
-    (src/'generate.rs').write_text(project(main)+Path('oracle/generate.rs').read_text()+measurements(dest)+Path('oracle/render.rs').read_text()+diagnostics.source(main))
+    (src/'generate.rs').write_text(project(main)+Path('oracle/adapter/paths.rs').read_text()+Path('oracle/generate.rs').read_text()+measurements(dest)+Path('oracle/render.rs').read_text()+diagnostics.source(main))
     shutil.copy(folder/'abi/cli.rs',src)
     cmd=['cargo','rustc','--release','--offline','--locked','-p','exact-loop','--example','generate','--message-format=json','--','-L',str(folder),'-lstatic=cli']
     log=run(cmd,dest,CARGO_TARGET_DIR=str(dest.parent/'release-build'))

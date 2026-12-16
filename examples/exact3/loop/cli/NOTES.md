@@ -14,3 +14,10 @@ The separate joined check with group launches disabled passed native
 and Wasm compilation, the three test arms and the shared-record probe.
 The full indexed Cargo comparison recorded the same 39 failures on
 both builds. See oracle/full.json and the two failure logs.
+
+The CLI consumes LoSpan and LoUnitTime from the frozen declarations.
+Please expose the PLAN step interfaces for queue and dispatch with
+LoSubmitOptions input, LoQueueVerdict output and the LoTier parse
+completion, plus the backing table accessors for gate/check/hourly
+results. No local copy of a group-owned type is needed. The standalone
+build stages the unchanged vendor/types.lsrk, checked against the lead.

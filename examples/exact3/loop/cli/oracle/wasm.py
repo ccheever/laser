@@ -16,7 +16,7 @@ def vectors(file):
     if file in ('parse','bytes','step','landing','finish','all'): base+=parser()
     if file in ('all','parse','step'): base+=Path('oracle/parse_checks.lsrk').read_text()
     if file in ("all","measure","step","bytes","edit"): base+=traces()
-    for name in ("measure","step","finish","reading","edit","landing","bytes","document","render"):
+    for name in tuple(Path(p).stem for p in Path('order').read_text().splitlines() if p not in ('rank.lsrk','parse.lsrk')):
         p=Path("oracle/"+name+"_checks.lsrk")
         if file in (name,"all") and p.exists(): base+=p.read_text()
     if file in ('render','all','finish','bytes'): base+=responses()
