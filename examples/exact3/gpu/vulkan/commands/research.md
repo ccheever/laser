@@ -1,13 +1,14 @@
-# Commands evidence limits
+# Recording study
 
-K consumes typed device command tags. It determines Work, native-present tail, remaining recording work and borrowed-target acceptance in one pass. It also emits the two zero-block words and converts viewports to Vulkan coordinates. No serialized command bytes are decoded here.
+The original three exports replay 386 rows including four projections of
+the source fixture from ffi/borrowed/tests.rs. The Rust extraction runs the
+original functions in a test of the pinned crate. It observes words and
+status, including the sign of zero. It does not show lazy iterator behavior.
 
-Executing the rest requires the live preflight view, resource and barrier tables, a native command pool and a driver to submit and read pixels. The borrowed presentation target includes an ignored driver test. The Rust library gate removes these cases on this host.
-
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
-
-Ordered pairs exercise empty writes, transient textures, shared and native
-targets and recorded work on both sides of a present. The longer traces
-distinguish the first native tail from later native presents. The viewport
-cases compare signed zeros and finite overflow by bit pattern.
+[Raw viewport samples](oracle/viewport-samples.txt) record ten alternating
+pairs after warmup. Each call consumes and returns six words. Both paths
+use stack storage and no per-call heap allocation. Process high water
+marks include startup. Code layout, boundary cost, load on the shared
+host and the very small kernel preclude a performance conclusion. The
+first bench build failed with E0463 for ash. Passing Cargo's actual rlib
+directories to rustc resolved the transitive dependency search.

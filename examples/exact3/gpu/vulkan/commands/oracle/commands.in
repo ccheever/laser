@@ -60,3 +60,28 @@ fn viewport_values(){
         }
     }
 }
+
+#[test]
+fn borrowed_frames() {
+    // Replay the original fixture and the three edits from borrowed/tests.rs.
+    let mut frame = source();
+    let shared = frame.commands[2].clone();
+    for step in 0..4 {
+        let seq: Vec<_> = frame.commands.iter().map(|c| match c {
+            Command::CreateTexture(_, d) => (1, d.usage.0 as u64, 0),
+            Command::WriteTexture(_, _, bytes, ..) => (11, bytes.length as u64, 0),
+            Command::Present {target: PresentTarget::SharedTexture(_)} => (25,1,0),
+            Command::Present {target: PresentTarget::Surface {..}} => (25,0,1),
+            _ => unreachable!(),
+        }).collect();
+        check(&seq);
+        match step {
+            0 => {frame.commands.pop();}
+            1 => frame.commands.push(Command::Present {
+                target: PresentTarget::Surface { surface: SurfaceId(1), texture: Handle::new(0,1) }
+            }),
+            2 => frame.commands.push(shared.clone()),
+            _ => {}
+        }
+    }
+}

@@ -1,0 +1,23 @@
+commands lean
+commands bridge
+commands dependencies
+commands bench-build
+commands samples
+viewport 500000 calls, nanoseconds, rust k control
+6028210 5454979 2464800
+5861739 5457733 2100473
+5795440 5318785 2367424
+5840278 5449311 2333253
+5507929 5307017 2108114
+5494068 5100997 2248144
+6098215 5440097 2382437
+5871464 5533588 2226542
+5680438 5362821 2279782
+5914940 5446977 2415987
+
+commands memory-idle
+idle VmHWM:	    2224 kB
+commands memory-rust
+rust VmHWM:	    2224 kB
+commands memory-k
+k VmHWM:	    2228 kB
