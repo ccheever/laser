@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CAP'])
 laser = os.environ['LASER']
 sys.path.append(str(root.parent/'oracle'))
-import native_report, project
+import compiler_guard, project, results, generate, trace, more, mutate, controls
 
 def run(args, cwd=work):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -20,35 +20,28 @@ def source():
     imports = re.findall('^from .*$', code, re.M)
     return '\n'.join(imports)+'\n'+project.dependencies(code)+re.sub('^from .*$', '', code, flags=re.M)
 
-def reference(bench=False):
+def benchmark():
     folder = Path(os.environ['RUST_TREE'])/'apple/tool/src/build'
     def lines(name,a,b):
         return ''.join((folder/(name+'.rs')).read_text().splitlines(True)[a-1:b])
-    # Standalone bootstrap for the emitter, using the original definitions.
+    # Compile the original emitter and use the same fixed root on both sides.
     harness = (lines('captured_inputs',3,7)+lines('swift_link',1068,1076)
         +'fn root()->PathBuf { PathBuf::from("workspace") }\n'
         +'mod sharing { use super::*;\n'+lines('sharing',40,105)+'}\n'
-        +Path('oracle/reference.rs').read_text()+'fn main(){share(&mut std::io::stdout());}\n')
-    if bench:
-        import random, statistics
-        harness = harness.split('fn main()')[0]+Path('oracle/bench.rs').read_text()
-        (work/'bench.rs').write_text(harness)
-        run(['rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=capture','-o','bench'])
-        rows = [list(map(int,l.split())) for l in run([work/'bench']).splitlines()]
-        rng = random.Random(42)
-        ratios = [b/a for a,b,*_ in rows]
-        med = statistics.median
-        ci = sorted(med(rng.choices(ratios,k=len(rows))) for _ in range(5000))
-        result = dict(workload='captured sharing, 2048 calls',columns='rust_ns k_ns control_ns rust_allocs k_allocs rust_bytes k_bytes',
-                      rows=rows,median=med(ratios),interval95=[ci[125],ci[4874]],noise=med(c/a for a,b,c,*_ in rows))
-        print(json.dumps(result))
-        Path('baseline.json').write_text(json.dumps(result,indent=2)+'\n')
-        return
-    (work/'ref.rs').write_text(harness)
-    run(['rustc','--edition=2021','ref.rs','-o','ref'])
-    return run([work/'ref'])
-
-from vectors import replay
+        +Path('oracle/reference.rs').read_text())
+    import random, statistics
+    harness +=Path('oracle/bench.rs').read_text()
+    (work/'bench.rs').write_text(harness)
+    run(['rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=capture','-o','bench'])
+    rows = [list(map(int,l.split())) for l in run([work/'bench']).splitlines()]
+    rng = random.Random(42)
+    ratios = [b/a for a,b,*_ in rows]
+    med = statistics.median
+    ci = sorted(med(rng.choices(ratios,k=len(rows))) for _ in range(5000))
+    result = dict(workload='captured sharing, 2048 calls',columns='rust_ns k_ns control_ns rust_allocs k_allocs rust_bytes k_bytes',
+                  rows=rows,median=med(ratios),interval95=[ci[125],ci[4874]],noise=med(c/a for a,b,c,*_ in rows))
+    print(json.dumps(result))
+    Path('baseline.json').write_text(json.dumps(result,indent=2)+'\n')
 
 def compile_k(code, flags):
     (work/'capture.lsrk').write_text(code)
@@ -58,25 +51,70 @@ def compile_k(code, flags):
     a,n = [int(v) for v in match.groups() if v]
     return dict(command='laser '+' '.join(args),approved=a,residual=n-a)
 
-def main():
-    code = source()
-    native = compile_k(code,['--static-lib','libcapture.a','--emit-abi','abi'])
-    if sys.argv[1:]==['build']: return
-    if sys.argv[1:]==['bench']: return reference(True)
+def check_reference():
     from workspace import prepare
     from harvest import harvest
-    if sys.argv[1:]==['replay']:
-        data=Path('oracle/vectors.tsv').read_text()
-    else:
-        prepare()
-        data=harvest()
-    if data != Path('oracle/vectors.tsv').read_text(): raise ValueError('Rust vectors changed')
-    (work/'replay.lsrk').write_text(code+replay(data))
-    n = native_report.run(work,os.environ,'replay.lsrk',len(data.splitlines()))
-    result = dict(k_pin=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],host=platform.platform(),
-        rustc=run(['rustc','--version']).strip(),native=native,
-        replay=dict(command=native_report.command('replay.lsrk'),passed=n))
-    print(result)
+    prepare()
+    if harvest()!=Path('oracle/vectors.tsv').read_text():
+        raise ValueError('Rust vectors changed. Compare actual.tsv to the committed cases.')
+    if trace.trace()!=Path('oracle/attach.tsv').read_text(): raise ValueError('clipboard trace changed')
+    if more.more()!=Path('oracle/more.tsv').read_text(): raise ValueError('link reference changed')
+
+def link_checks():
+    from suites import suites,extended
+    from adapter.install import install
+    from adapter.bypass import probe
+    results.join()
+    for label in ('stock','adapted'):
+        if label=='adapted': install()
+        results.save(label,suites(label))
+        results.worker(label)
+        extended(label)
+    results.save('bypass',probe())
+    return results.summary()
+
+def fixed(code):
+    data=''.join(Path('oracle/'+name+'.tsv').read_text() for name in ['vectors','attach','more'])
+    result=results.replay_native(code,data)
+    print(result,flush=True)
+    return result
+
+def main():
+    mode=sys.argv[1:]
+    if mode not in [[],['bench'],['build'],['replay']]:
+        raise SystemExit('usage: ./check.sh [build|bench|replay]')
+    pin=compiler_guard.identity()
+    code=source()
+    native=compile_k(code,['--static-lib','libcapture.a','--emit-abi','abi'])
+    print(native,flush=True)
+    if mode==['build']: return
+    if mode==['bench']: return benchmark()
+    if mode==['replay']: return fixed(code)
+    check_reference()
+    parity=fixed(code)
+    generated=generate.generated()
+    faults=controls.survivors(work,code,root,mutate.sweep())
+    integration=link_checks()
+    compiler_guard.verify(pin)
+    report(pin,native,parity,generated,faults,integration)
+
+def report(pin,native,parity,generated,faults,integration):
+    import csv,hashlib
+    from workspace import original
+    inventory=list(csv.DictReader(Path('coverage.csv').open()))
+    assert len(inventory)==len(set(r['rust_path'] for r in inventory))==7
+    for row in inventory:
+        path=original/row['rust_path']
+        assert int(row['rust_lines'])==len(path.read_bytes().splitlines()),path
+        for k in row['k_paths'].split(): assert Path(k).is_file()
+    snapshot=max(p for p in Path('../../../base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    assert (snapshot/'text.lsrk').read_bytes()==Path('../vendor/base/text.lsrk').read_bytes()
+    print('Lead text provider matches base',snapshot.name)
+    result=dict(**pin,exact3_pin=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
+                host=platform.platform(),base=snapshot.name,
+                rung1=native,rung2=dict(reference='cargo test --offline --locked -p exact-apple-tool --lib capture_reference::capture_reference',
+                replay=parity,generated=generated,mutations=faults),integration=integration,
+                coverage=inventory)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 
 if __name__=='__main__': main()

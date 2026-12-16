@@ -43,3 +43,14 @@ if __name__=='__main__':
     import json
     label=sys.argv[1]
     (work/(label+'.json')).write_text(json.dumps(suites(label)))
+
+def extended(label):
+    result={}
+    for key,args in [
+        ('library',['--lib','--','--test-threads=1','--skip','terminating_an_exited_process_is_done_and_a_refused_signal_is_not']),
+        ('release',['--test','open_url','--','--test-threads=1','open_url_release_links_only_for_url_opens'])
+    ]:
+        result[key]=suite(label,key,['exact-apple-tool']+args)
+        import json
+        (work/(label+'-extended.json')).write_text(json.dumps(result))
+    return result

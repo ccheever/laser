@@ -68,6 +68,7 @@ fn main() {
         "",
     ];
     let mut calls = 0u64;
+    let mut lists = 0u64;
     let mut args = Vec::new();
     for i in 0..1_000_000 {
         let mut rows = [("", 0); 9];
@@ -118,6 +119,7 @@ fn main() {
             check_clock(a, capture, archive, &args).err(),
             "clock {a} {capture:?} {archive} {args:?}"
         );
+        lists += 1;
     }
-    println!("{calls}");
+    println!("{calls} {lists}");
 }

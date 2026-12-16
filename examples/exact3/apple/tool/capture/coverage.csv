@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/captured_inputs.rs,1500,src,partial,1,selection.lsrk links.lsrk fields.lsrk extras.lsrk render.lsrk,Provider facts and plan storage from host. Clock adapter pending.
-apple/tool/src/build/clipboard.rs,121,src,partial,1,clipboard.lsrk render.lsrk,Registration replayed. Stamp and schema providers external.
-apple/tool/src/build/open_url_tests.rs,133,test,untouched,0,,Host test pending
-apple/tool/src/build/sharing.rs,185,src,partial,1,sharing.lsrk write.lsrk render.lsrk,Classification and emit replayed. Core plan traversal remains external.
-apple/tool/tests/clipboard.rs,53,test,untouched,0,,Host test pending
-apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Host test pending
-apple/tool/tests/open_url.rs,67,test,untouched,0,,Host test pending
+apple/tool/src/build/captured_inputs.rs,1500,src,partial,2,selection.lsrk links.lsrk fields.lsrk extras.lsrk render.lsrk,Provider facts and plan storage from host. Clock and field failures replayed.
+apple/tool/src/build/clipboard.rs,121,src,partial,2,clipboard.lsrk render.lsrk,Registration replayed. Stamp and schema providers external.
+apple/tool/src/build/open_url_tests.rs,133,test,replayed,2,sharing.lsrk,All three cases and their command inputs. Admission remains external.
+apple/tool/src/build/sharing.rs,185,src,partial,2,sharing.lsrk write.lsrk render.lsrk,Classification and emit replayed. Core plan traversal remains external.
+apple/tool/tests/clipboard.rs,53,test,untouched,0,,Contract replayed. Device pasteboard unavailable.
+apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Control fixtures replayed. Device reports outside capture.
+apple/tool/tests/open_url.rs,67,test,untouched,0,,Swift opener is outside the K link selector.

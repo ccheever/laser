@@ -1,0 +1,3 @@
+file	line	change	reason
+fields.lsrk	61	f.canvas!=0 to f.canvas==0	The guard only skips completion paths. Those require companion==0, which already makes the inner disjunction true. If companion is set there are no later source writes. The other != site on this line is checked independently.
+render.lsrk	17	and to or	The callee only writes on op==8, op==9 or op==10. Widening this outer guard calls a no-op for every other opcode.

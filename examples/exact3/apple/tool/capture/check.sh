@@ -2,7 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ -n ${LANE_ROOT:-} ]]; then
+    # The lead may already have allocated a per-group Cargo target.
+    target=${CARGO_TARGET_DIR:-}
     source "$LANE_ROOT/lane-env.sh"
+    export CARGO_TARGET_DIR="${target:-$CARGO_TARGET_DIR}"
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
     export TMPDIR="$LANE_ROOT/scratch"
 fi

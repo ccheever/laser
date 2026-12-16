@@ -11,8 +11,8 @@ def generated():
     (work/'generated.rs').write_text(source)
     cmd=['rustc','--edition=2021','-O','generated.rs','-L','.','-lstatic=capture','-o','generated']
     subprocess.run(cmd,cwd=work,check=True)
-    count=int(subprocess.check_output([work/'generated'],text=True))
-    assert count>=1000000
-    return dict(command=' '.join(cmd),calls=count)
+    count,lists=map(int,subprocess.check_output([work/"generated"],text=True).split())
+    assert count>=1000000 and lists==1000000
+    return dict(command=' '.join(cmd),calls=count,command_lists=lists,clock_traces=lists)
 
 if __name__=='__main__': print(generated())
