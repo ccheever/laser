@@ -104,13 +104,14 @@ def finish():
     evidence['mutations']=dict(command="kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
                                 files=mutate.results(),equivalence='mutation-survivors.tsv',
                                 storage_guard='python3 -B oracle/capacity.py',driver='oracle/mutate.py')
-    evidence['integration']=suites.compare()
+    evidence['integration']=suites.collect()
     evidence['group_build']=json.loads((work/'joined.json').read_text())
     evidence['integration']['build']='python3 -B oracle/join_edits.py'
     for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
         approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
         evidence['integration'][variant]=dict(approved=approved,residual=total-approved)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    suites.require_match(evidence['integration'])
     if any(r['tried']!=r['refused']+r['equivalent'] for r in evidence['mutations']['files'].values()):
         raise SystemExit('Mutation sample has unclassified outcomes')
 

@@ -99,6 +99,13 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 | ./check.sh bench | Record alternating pairs for retained regions in baseline.json and edit tables in values.json. |
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and require equal failure names and test totals against stock. A passing comparison leaves the underlying Rust failures open. |
 
+For a separate investigation of the variable matrix failure, run
+`TMPDIR="$CARGO_TARGET_DIR/web-design" python3 -B oracle/matrix.py`
+after the main check. It stages stock and linked sources in the same
+scratch workspace. It records the isolated case and a traced token_shape
+control separately from the full suite. The report writes all observed
+totals and failure names before rejecting any difference.
+
 The broad link replaces the design decisions and uses the edits group's
 K range writer. The supplemental link adds K source projection, direct
 script lookup, verdict storage, the full paint adapter and the Forma
@@ -118,7 +125,7 @@ The packed streaming adapter scans the borrowed log.
 
 There are 1,353 lines of production K here, excluding vendor copies.
 The adapter has 868 lines of Rust and 329 of Python. The rest of the
-oracle has 2,099 lines of Rust, 1,488 of Python, 1,015 of K test fixtures,
+oracle has 2,099 lines of Rust, 1,523 of Python, 1,015 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.

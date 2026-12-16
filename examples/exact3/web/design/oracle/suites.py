@@ -99,7 +99,7 @@ def diagnostics(run):
                               and line.strip()!='Blocking waiting for file lock on package cache').strip()
     return rows
 
-def compare():
+def collect():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',
             'linked-forma','extended-unit','linked-owner','owner-unit','capture-owner','capture-linked','capture-stock','stock-dependent','bypass']}
     result['stock-web']=read('stock-web')
@@ -128,17 +128,29 @@ def compare():
         assert run['failed']==len(run['failures']),name
         assert run['exit']==(101 if run['failed'] else 0),name
         if name.startswith('capture-') or name.endswith('-unit'): assert not run['exit'],name
+    mismatches={}
     for name,base in [('linked','reference'),('linked-forma','reference'),('linked-owner','reference'),
                       ('dependent','stock-dependent'),('linked-web','stock-web')]:
         a,b=result[name],result[base]
         for field in ('passed','failed','ignored','failures','binaries','exit'):
-            assert a[field]==b[field],(name,field,a[field],b[field])
+            if a[field]!=b[field]:
+                mismatches.setdefault(name,[]).append(field)
+    result['mismatched_fields']=mismatches
     assert result['bypass']['failures']==['kept_style_edits_compare_script_parts_and_viewport_policy']
     result['linked_sites']={k:json.loads((work/(k+'.sites')).read_text()) for k in ('broad','scoped','owners')}
     for profile,sites in result['linked_sites'].items():
         for op in ['web_design_payload','web_design_event','web_design_table','web_design_prepare_token_edit']:
             found=[n for name,n in sites.items() if name.endswith(':'+op)]
             assert found and all(found),(profile,op,found)
+    return result
+
+def require_match(result):
+    if result['mismatched_fields']:
+        raise SystemExit('Linked and stock suites differ: '+str(result['mismatched_fields']))
+
+def compare():
+    result=collect()
+    require_match(result)
     return result
 
 def broad():
@@ -156,7 +168,7 @@ def run():
     broad()
     scoped()
     negative()
-    return compare()
+    # check.finish writes the observations before enforcing the same comparison.
 
 if __name__=='__main__':
     for step in sys.argv[1:]:

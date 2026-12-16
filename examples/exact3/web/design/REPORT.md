@@ -65,7 +65,7 @@ independent controls and evidence from the lead's assembler.
 | Assigned tests, stock and each of three links | 4 | 1 | 0 |
 | exact-web-routes-check, stock and linked | 85 | 6 | 21 |
 | Full web, linked | 1,038 | 46 | 250 |
-| Full web, first stock run | 1,037 | 47 | 250 |
+| Full web, each of two stock runs | 1,037 | 47 | 250 |
 
 All red suites returned Cargo exit 101. The resident helper assertion
 at token_edits.rs:463 saw zero copies of host-edit-ranges.js instead of
@@ -78,7 +78,20 @@ The [first stock run](oracle/failures/stock-web-first.txt) also failed
 every_mechanism_and_pair_publishes at mechanism_matrix.rs:208. It
 reported BadColor for conditional-region+design-mode and counted 2,700
 of 2,701. The linked build passed this case. The strict count comparison
-failed and prompted a second complete stock run.
+failed. The [second full stock run](oracle/failures/stock-web.txt)
+reported the same totals and failure names. The pair in its BadColor
+diagnostic changed to event-multiple+design-mode. The full linked
+failure set is a proper subset of stock. The [comparison](oracle/failures/comparison.txt)
+exits 1 and the recorded evidence retains the mismatched fields.
+
+## Repository check
+
+The combined npm run check exhausted its 60-second budget in the LLP
+reference step. All four components passed individually. The cap tests
+passed 22 of 22. The standalone metadata check found no errors or
+unchecked references across 337 documents, 2,371 references and
+66,368 files. [Gate output](oracle/failures/repository.txt) retains
+the timeout and all four separate runs.
 
 ## What still blocks this row
 
