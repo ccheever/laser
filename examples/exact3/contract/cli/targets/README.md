@@ -45,3 +45,6 @@ The graph and declaration leases outlive the synchronous checks. K owns
 scratch, retries and publication within the admission pass. A short byte
 loan returns -1, invalid text -2 and overflow -3. Consumers discard failed
 attempts. Storage belongs to the caller again after the call.
+
+Run `./check.sh` with the environment in PORTING.md. The first slice
+covers raw sidecar path creation. All other logic remains in Rust.
