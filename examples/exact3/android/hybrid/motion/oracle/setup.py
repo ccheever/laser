@@ -11,7 +11,7 @@ def prepare(pkg,oracle):
     s=p.read_text().replace("fn decode_reorder_sync(","pub(crate) fn decode_reorder_sync(")
     s=s.replace("let Some((lists, handles)) = decode_reorder_sync(bytes)", """#[cfg(test)] crate::ah_trace::emit(1,bytes,&crate::ah_native::canonical(&decode_reorder_sync(bytes)));
         let Some((lists, handles)) = decode_reorder_sync(bytes)""")
-    p.write_text(observe(pkg,oracle,trace_tail(s)))
+    p.write_text(observe(pkg,oracle,trace_tail(s))+"\n"+(oracle/"cache_test.rs").read_text())
     return TARGETS
 
 def cut(s,a,b,new):
@@ -60,15 +60,27 @@ def install(pkg,oracle):
         s=s.replace(name+".max(self.engine.now())","f64::from_bits(k::ah_gestures_advance("+name+".to_bits(),self.engine.now().to_bits()).unwrap())")
     s=cut(s,"    let push_u32 = |b:","\n}",adapt("tail"))
     s=cut(s,"fn decode_reorder_sync(","#[cfg(test)]",adapt("decode"))
-    p.write_text(s)
+    lib=pkg/"src/lib.rs"
+    text=lib.read_text().replace("prev_gesture_styles: HashMap<u32, (u8, [u32; 6])>", "prev_gesture_styles: gestures::Styles")
+    text=text.replace("prev_gesture_styles: HashMap::new()", "prev_gesture_styles: gestures::Styles::default()")
+    assert text.count("prev_gesture_styles: gestures::Styles")==2
+    lib.write_text(text+"\nmod ah_rows;\n")
+    (pkg/"src/ah_rows.rs").write_text((oracle.parents[1]/"shared/oracle/rows.rs").read_text())
+    s=s.replace("prev_gesture_styles: &mut std::collections::HashMap<u32, (u8, [u32; 6])>", "prev_gesture_styles: &mut Styles")
+    assert s.count("prev_gesture_styles: &mut Styles")==1
+    p.write_text(s+"\n"+adapt("styles"))
     return FAULTS
 
 def extra(pkg,oracle):
     host(pkg)
     with (pkg/"src/gestures.rs").open("a") as out:
+        out.write((oracle/"cache_test.rs").read_text().replace(".copied()", ""))
         out.write((oracle/"extra.rs").read_text().replace("slop_trace!(slop, default, got);",""))
 
 FAULTS={key:(val,"exact_android",test) for key,val,test in [
+    ("ah_index_reset","true","ah_cached_styles_retire"),
+    ("ah_index_get","u64::MAX","ah_cached_styles_retire"),
+    ("ah_index_set","0","ah_cached_styles_retire"),
     ("ah_layout_motion_observe","0","layout_interrupts"),
     ("ah_android_transition","0","ordinary_scale_interrupts"),
     ("ah_gesture_tail","0","gesture_table_projects"),
