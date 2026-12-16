@@ -242,13 +242,16 @@ pub fn session(kind:u32, s:&str, flags:u32, web:bool) -> Result<Vec<Row>, &'stat
                 let word = &s[state[11] as usize..state[12] as usize];
                 reply = request_color(v.payload, word);
             }
-            22 => return Err("unlinked grammar"),
+            22 => return Err("`-webkit-text-stroke` is not linked into this artifact"),
             code => return Err(PAINT[code as usize]),
         }
     }
 }
 pub fn stroke(s: &str) -> Result<(f32, Option<ColorValue>), &'static str> {
-    let rows = paint(3, s)?;
+    stroke_linked(s,0,false)
+}
+pub fn stroke_linked(s:&str, flags:u32, web:bool) -> Result<(f32, Option<ColorValue>), &'static str> {
+    let rows = session(3,s,flags,web)?;
     Ok((f32::from_bits(rows[0].0[1]), rows[0].1))
 }
 pub fn text(kind: u32, rows: impl Iterator<Item = Row>, mode: ColorText) -> String {

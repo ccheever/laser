@@ -181,3 +181,8 @@ used by the Rust tests supplies the published bit explicitly.
 word and for each subsequent continuation. The shared link mask
 distinguishes an unlinked palette from a rejected token. The public
 Rust return type maps both to None.
+
+[observed] Stroke reads use ks_stroke_parse on every step. The
+unlinked return carries the original public stroke message. A
+failed scheme-aware word still takes the legacy path before K
+returns the grammar error.

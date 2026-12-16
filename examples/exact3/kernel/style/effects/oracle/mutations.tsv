@@ -90,3 +90,4 @@ scalarError	detail: row,needed: 0,available: 0	detail: 0,needed: 0,available: 0
 axisLink	axis: kind==3,css: s	axis: kind==2,css: s
 filterState	ks_backdrop_parse(state: KsGrammar(flags: as_u64(flags))	ks_backdrop_parse(state: KsGrammar(flags: 0)
 paletteLink	ks_symbols_linked(state: KsGrammar(flags: as_u64(flags))	ks_symbols_linked(state: KsGrammar(flags: 0)
+strokeLink	ks_stroke_parse(state: KsGrammar(flags: as_u64(flags))	ks_stroke_parse(state: KsGrammar(flags: 0)

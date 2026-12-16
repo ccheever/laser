@@ -33,10 +33,7 @@ fn route(publish:bool)->u32 {
         ('','rotate(','''super::fx::transform(2,text,LINKED.lock().unwrap()[0],cfg!(target_arch="wasm32")).map(|v|([v[0],v[1],v[2]],v[3]))'''),
         ('','f32_row(','super::fx::value(style,value,route(false)!=0,super::stroke::parse)')
     ])
-    forward('stroke',[('','parse(','''if route(false)==0 {
-        return Err("`-webkit-text-stroke` is not linked into this artifact")
-    }
-    grammar(text)''')])
+    forward('stroke',[('','parse(','grammar(text)')])
     forward('symbols',[('impl SymbolPalette','parse(','''Self::grammar(css)''')])
     for owner,kind in [('impl BoxShadows',1),('impl TextShadow',2)]:
         path=root/'shadow.rs'
