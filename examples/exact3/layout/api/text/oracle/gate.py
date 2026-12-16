@@ -246,6 +246,9 @@ def main():
     e["rung2"]["wasm_vectors"]=count
     e["rung2"]["vectors_sha256"]=sha256(data.encode()).hexdigest()
     e["rung2"]["line_vectors"]=data.count('{"data"')
+    from sweeps import verify
+    e["rung2"]["sweep_records"]=verify()
+    e["rung2"]["commands"].append("oracle/sweeps.py checks kmutate reports and input hashes")
     joined=join()
     for group in ("lengths","lists","tree","graph"):
         directory=API/group

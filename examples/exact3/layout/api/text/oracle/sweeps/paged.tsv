@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+text/oracle/paged.lsrk	5	1	!=	==	refused	1	if size!=actual or size>0x80000000 or (size&0x7f800000)==0x7f800000: return false
+text/oracle/paged.lsrk	5	1	or	and	refused	1	if size!=actual or size>0x80000000 or (size&0x7f800000)==0x7f800000: return false
+text/oracle/paged.lsrk	6	1	end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:)	false	refused	1	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+text/oracle/paged.lsrk	6	1	or	and	refused	1	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+text/oracle/paged.lsrk	6	1	end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:)	true	refused	1	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+text/oracle/paged.lsrk	6	1	>	>=	refused	1	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+text/oracle/paged.lsrk	6	1	false	true	refused	1	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+text/oracle/paged.lsrk	12	1	or	and	refused	1	if at<start or at>=end or at>length or (byte&192)==128: return false
+text/oracle/paged.lsrk	12	1	or	and	refused	1	if at<start or at>=end or at>length or (byte&192)==128: return false
+text/oracle/paged.lsrk	14	1	==	!=	refused	1	if (level&1)==1 and cluster>previous: return false
+text/oracle/paged.lsrk	14	1	>	>=	refused	1	if (level&1)==1 and cluster>previous: return false
+text/oracle/paged.lsrk	15	1	(level&1)==0 and cluster<previous	false	refused	1	if (level&1)==0 and cluster<previous: return false
+text/oracle/paged.lsrk	15	1	and	or	refused	1	if (level&1)==0 and cluster<previous: return false
+text/oracle/paged.lsrk	15	1	false	true	refused	1	if (level&1)==0 and cluster<previous: return false
+text/oracle/paged.lsrk	15	1	<	<=	refused	1	if (level&1)==0 and cluster<previous: return false
+text/oracle/paged.lsrk	16	1	!=	==	refused	1	return (advance&0x7f800000)!=0x7f800000 and (x&0x7f800000)!=0x7f800000 and (y&0x7f800000)!=0x7f800000
+text/oracle/paged.lsrk	16	1	!=	==	refused	1	return (advance&0x7f800000)!=0x7f800000 and (x&0x7f800000)!=0x7f800000 and (y&0x7f800000)!=0x7f800000
+text/oracle/paged.lsrk	23	1	>=	>	refused	1	requires cursor.len>=4
+text/oracle/paged.lsrk	26	1	b<a	false	refused	1	if b<a: return false
+text/oracle/paged.lsrk	26	1	<	<=	refused	1	if b<a: return false
+text/oracle/paged.lsrk	26	1	false	true	refused	1	if b<a: return false
+text/oracle/paged.lsrk	29	1	b-a<=as_u64(tail.len)	false	refused	1	if b-a<=as_u64(tail.len):
+text/oracle/paged.lsrk	29	1	b-a<=as_u64(tail.len)	true	refused	1	if b-a<=as_u64(tail.len):
+text/oracle/paged.lsrk	32	1	==	!=	refused	1	if (level&1)==1:
+text/oracle/paged.lsrk	32	1	(level&1)==1	false	refused	1	if (level&1)==1:
+text/oracle/paged.lsrk	34	1	<	<=	refused	1	while j<tail.len and (tail[j]&192)==128: j+=1
+text/oracle/paged.lsrk	34	1	==	!=	refused	1	while j<tail.len and (tail[j]&192)==128: j+=1
+text/oracle/paged.lsrk	34	1	j<tail.len and (tail[j]&192)==128	false	refused	1	while j<tail.len and (tail[j]&192)==128: j+=1
+text/oracle/paged.lsrk	35	1	false	true	refused	1	if j==tail.len: return false
+text/oracle/paged.lsrk	35	1	==	!=	refused	1	if j==tail.len: return false
+text/oracle/paged.lsrk	39	1	head.len<=tail.len	false	refused	1	if head.len<=tail.len: return false
+text/oracle/paged.lsrk	39	1	false	true	refused	1	if head.len<=tail.len: return false
+text/oracle/paged.lsrk	41	1	n>0 and (head[n]&192)==128	false	refused	1	while n>0 and (head[n]&192)==128: n-=1
+text/oracle/paged.lsrk	41	1	==	!=	refused	1	while n>0 and (head[n]&192)==128: n-=1
+text/oracle/paged.lsrk	42	1	n==0	true	refused	1	if n==0: return false
+text/oracle/paged.lsrk	42	1	n==0	false	refused	1	if n==0: return false
+text/oracle/paged.lsrk	42	1	false	true	refused	1	if n==0: return false
+text/oracle/paged.lsrk	52	1	<	<=	refused	1	for i in 0..<(words.len/5):
+text/oracle/paged.lsrk	54	1	origin>0xffffffff-as_u64(words[j])	false	refused	1	if origin>0xffffffff-as_u64(words[j]): return false
+text/oracle/paged.lsrk	56	1	true	false	refused	1	return true

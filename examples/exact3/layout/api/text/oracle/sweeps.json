@@ -1,0 +1,62 @@
+{
+  "span": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "oracle/fast.py": "9c15954fb311b498e379cb76faa330210a90b635333181dedd57aa677308380c",
+      "oracle/span.lsrk": "94f234792ef3ee2aa4b70875cf6d12472e315345849aac74f4fb49665b858706",
+      "oracle/span_tests.lsrk": "1deb098663a4b31d4deff52b6391e2c786db9be07526d3acc937f0191d1d41fd",
+      "oracle/vectors.jsonl": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
+      "oracle/witness.mjs": "a7c8efb824b59dec44f03924e3846dd2f1225ab282a39e558f8fa620fbff5f2a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "follow_up": {
+      "oracle/fast.py": "85b742a84cea808bd2cb32d6603881d164d44477edeb40d50d891d36884a2f80"
+    },
+    "report": "574f89ba0781badeb7c7bf295c972381a986ccc1d00d0ad4317dd726a678255e"
+  },
+  "owner": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "../core/budget.lsrk": "4128efb0abd3af57fa3d2d52a70f7e3981fba06f38188b71d03c73b4624bc72e",
+      "../core/lib.lsrk": "717423ca2dc0d1950fefae3ea6b0f7a67d5b648a71a21787d912ab268377b410",
+      "../core/pages.lsrk": "8e5081feb8d4a088b26269603f02a5e25b2cf8c61b1e21e015b452ce408568b4",
+      "../shared.lsrk": "5bd3c2c521bab84278117ee6e4be8b5cfd1cd1d2c3b00f0ce844068b05243941",
+      "../shared/inline_cache.lsrk": "42a46f9ebc44b97408f804bd351172a844c2af4460a4f03684d9d323a053ecf4",
+      "../shared/line_holds.lsrk": "9841beb6ed6b1af1606950371e06257e538b2ac174fa5f114cbb9f06632e3f13",
+      "index.lsrk": "2983c5f02513acf3eb40d4816d94009313af5c230f79ee77e75135c65521d6b1",
+      "intern.lsrk": "fef569f21692a91e5633c9d9ee9b04b413403bb9eb91e2e942c92c453c23edde",
+      "lines.lsrk": "7e56c3bb89f0b214cae30da519620a4d4b02ae8e16318afb5e9310fac1d56784",
+      "oracle/fast.py": "9c15954fb311b498e379cb76faa330210a90b635333181dedd57aa677308380c",
+      "oracle/line_abi.lsrk": "0fc27acde2e204d720b283799e801d0d16acab87808c8212e727fbd2ec021f69",
+      "oracle/owner.lsrk": "94361d1e812cf068f0ec7b281d8c1a21576c80c1f466e56a088bee2c9e70d581",
+      "oracle/owner.py": "008465ed70e176281947293c0398779c5e64b9be9d8c4edd73250a46bd2aeaa6",
+      "oracle/owner_tests.lsrk": "c3b3676393cdfab40076ae73ea0dec7a190617cb3d7c9f4075eb8791bdeaf262",
+      "oracle/shape_abi.lsrk": "2ef1adc31c7abb987da132a7e56b189fe6ace636a8f200a636316bafd63e5c44",
+      "oracle/vectors.jsonl": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
+      "oracle/witness.mjs": "a7c8efb824b59dec44f03924e3846dd2f1225ab282a39e558f8fa620fbff5f2a",
+      "paragraph.lsrk": "33059e77510a4b88718e3af2f06f8a2f6af8384cd55a4557e8fcffd75ee49699",
+      "shaper.lsrk": "93f2f3deaa3e678497ab0793c59c5c10c682b71340f02aa445110aff18dd937e",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "follow_up": {
+      "oracle/fast.py": "85b742a84cea808bd2cb32d6603881d164d44477edeb40d50d891d36884a2f80",
+      "oracle/owner.py": "a0bf73092f902ab895f61880be79dcea7b4efaa2a7fc3ce417c478ac2c933137",
+      "oracle/owner_tests.lsrk": "4770d0d204bd09859ee9b1ecf1563e8dd40f6f105db0c8ed159d96b2596af687"
+    },
+    "report": "1520cd38bc771bde1a9afa8efb779f7f15d907e0bff62502a8f1ef9bc8d0a187"
+  },
+  "paged": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "oracle/fast.py": "85b742a84cea808bd2cb32d6603881d164d44477edeb40d50d891d36884a2f80",
+      "oracle/paged.lsrk": "be14add51c0e79bdc44ac6707a5c0d0b0425baf01613261b631af5fe4ad32f38",
+      "oracle/paged_tests.lsrk": "7816c8b4e7a150d0528708598145e3440d6ee9691aadc6d030a2487e2ba476d1",
+      "oracle/span.lsrk": "94f234792ef3ee2aa4b70875cf6d12472e315345849aac74f4fb49665b858706",
+      "oracle/vectors.jsonl": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
+      "oracle/witness.mjs": "a7c8efb824b59dec44f03924e3846dd2f1225ab282a39e558f8fa620fbff5f2a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "follow_up": {},
+    "report": "df83109fbfe4cb3e15f3d01a21ee719a22ab44fafd22fb28c33953f121485b27"
+  }
+}
