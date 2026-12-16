@@ -31,3 +31,32 @@ owners in the [crate table](../README.md). All records use the frozen
 [declarations](../types.lsrk). A suspended job holds IDs into its generation.
 No borrow across a call is stored in the job. Traps discard private state
 and lose the exact charge. No adapter or oracle counts toward the port.
+
+## Running the checks
+
+Use `./check.sh fast` to replay the committed vectors and private tests
+without Rust. The default `./check.sh` builds the unmodified reference
+offline and checks the stock corpus, K replay, mutations and integrated
+suites. `./check.sh sweep` renews the separate compiler-bound mutation
+archive. `./check.sh bench` prints paired package lookup samples and
+the combined process peak RSS in the host's getrusage units.
+
+The entry ABI covers the component predicates, options, stop and drain
+operations, package_line, hole and provenance guards, expansion choices,
+row depth and description-list context, and final refusal ordering.
+The adapter calls the K evaluator in styles for keyframes::constant.
+The Rust test programs, public signature types and physical typed
+payloads remain in the overlay. The adapter exposes the two Rust const
+tier predicates as runtime methods there. Their original const-call
+surface is outside this experiment. [Integration notes](NOTES.md)
+describe the open visitors and unconnected K jobs.
+
+The harness records 106 boundary and option vectors in vectors.tsv.
+A dash in the final TSV field represents the absence of a gate message.
+The three integration binaries contribute 34 cases in fixtures.tsv.
+Input records include source, design text and press edits. Results
+include encoded Plan SHA-256, site presence, refusal order and requested
+warnings. K checks the claimed decisions. The integrated fixture run
+also uses Rust. A matching digest does not establish a K-owned plan.
+The separate constant compatibility test checks each generated value
+against its test-local Rust evaluator.

@@ -1,0 +1,61 @@
+// Fields changed by lower_element_node, including the two optional
+// route contexts that must be restored on a child refusal.
+record ClEntryParent:
+  svg: u32
+  positioned: u8
+  button: u32
+  menu: u32
+  bounded: u8
+  stacks: u8
+  nav: u32
+  axis: u32
+  rows: u8
+  site: u32
+  group: bool
+  route: u32
+
+fn cl_entry_root() -> ClEntryParent:
+  return ClEntryParent(svg: 0, positioned: 1, button: CL_NONE, menu: CL_NONE, bounded: 0, stacks: 1, nav: 0, axis: 0, rows: 0, site: CL_NONE, group: false, route: CL_NONE)
+
+// Low byte is row depth. Bit eight is the description list context.
+// The caller lends interned tag bytes, including an empty absent parent.
+@export_abi
+pub fn cl_entry_child(depth, rows: u8, parent, tag: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(parent) or not cl_text(tag): return CL_NONE
+  let column=cl_same(a: tag, b: b"column")
+  var next=as_u32(rows)
+  if rows==0 and depth!=0:
+    if depth!=2 or column: next=as_u32(depth)-1
+  if cl_same(a: parent, b: b"dl"):
+    if column or cl_same(a: tag, b: b"view") or cl_same(a: tag, b: b"row"): next+=256
+  return next
+
+fn cl_entry_enter(edit stack: Arena[ClEntryParent], edit current: ClEntryParent, step: ClElementStep, parent, tag: Slice[u8]) -> u32:
+  facets fuel
+  if step.id==CL_NONE or step.enters>1 or step.positioned>1 or step.bounded>1 or step.stacks>1: return 5
+  let below=cl_entry_child(depth: current.rows, rows: step.rows, parent:, tag:)
+  if below==CL_NONE or current.svg>CL_NONE-as_u32(step.enters): return 5
+  if not stack.push(current): return 2
+  var button=step.button_context
+  if button==CL_NONE: button=current.button
+  current=ClEntryParent(svg: current.svg+as_u32(step.enters), positioned: step.positioned, button:, menu: step.menu_parent, bounded: step.bounded, stacks: step.stacks, nav: step.nav_place, axis: step.horizontal_flex, rows: as_u8(below&255), site: step.id, group: below>=256, route: CL_NONE)
+  return 0
+
+fn cl_entry_leave(edit stack: Arena[ClEntryParent], edit current: ClEntryParent, site: u32) -> bool:
+  if stack.len==0 or current.site!=site: return false
+  current=stack.at(stack.len-1)
+  stack.pop()
+  return true
+
+const CL_IMPLIED: bool=false
+
+fn cl_style_row(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, id: u32, expr: PlanCode, written: bool, limit: u32) -> bool:
+  facets fuel
+  if id>65535: return false
+  return cl_bind_push(edit batch:, edit cells:, generation:, kind: 1, id:, offset: expr.offset, length: expr.len, written:, limit:)
+
+fn cl_prop_row(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, id: u32, expr: PlanCode, written: bool, limit: u32) -> bool:
+  facets fuel
+  if id>65535: return false
+  return cl_bind_push(edit batch:, edit cells:, generation:, kind: 0, id:, offset: expr.offset, length: expr.len, written:, limit:)

@@ -1,0 +1,60 @@
+# Integration notes
+
+Use the manifest in [sources.txt](sources.txt) as the last group in
+[PLAN.md](../PLAN.md). The group reuses the lead's frozen types, foundation,
+design package policy, checked jobs, CLI preparation, Plan admission and
+bindings. Tests and adapter modules are private to the group.
+
+## For the lead
+
+No change to the frozen records. Keep row zero available as the empty
+range for context vectors and a default Left. Use CL_NONE for None.
+ClLowerOptions.stop and ClLowerCx.stop hold the optional ClStopMode
+tag directly (0 through 2, absent CL_NONE). The CLI builder instead
+takes zero for normal operation and 1 through 3 for the stops.
+ClEntryParent holds just the fields changed by an element descent.
+After successful preparation, call cl_entry_enter, visit the children
+with a fresh order counter, then cl_entry_leave even on refusal. A
+failed enter leaves both parent and stack unchanged.
+
+The entry group needs the following providers to connect the complete
+K path, as tracked in [NEEDS.md](../NEEDS.md).
+
+* Elements must deliver the prepared ClElementStep and the child walk for
+  the active checked file and builder, including region scopes, conditional
+  arms, slot order and SVG substitutions. There is no elements manifest at
+  the tested integration revision.
+* The syntax and types owners must supply selective and inline expansions
+  and live scoped inference. A closed file may need a fresh checked
+  expansion. Do not retain the old expression or builder indices across it.
+* The design and Forma owners must supply the materialized folding walk,
+  including the parameter and package reference facts, plus typed scan
+  and row payloads. Assets must provide the retained icon observations.
+* The declaration and expression owners must populate the actual Plan
+  tables and submitted bodies. Collections needs a live account callback
+  and CollectionPlan validation and encoding. The ordinary Plan builder
+  alone does not produce that envelope.
+
+The request constructors select a policy. The adapter uses the synchronous
+preparation and revisit operations. For the joined path call
+cl_lower_for_port_tier after hole and port checks. Use cl_cli_plan_reply
+for the actual preparation passes. At phase 13 begin cl_lower_with_sites
+on the sealed file. Require app.phase 1 before cl_entry_open, lend the
+active checked job to each region, and drive cl_lower_body with real
+declaration and view replies. Use cl_cli_build_admit, cl_cli_build_encode
+and cl_cli_build_publish for phases 37, 39 and 41. No phase 13 success
+reply is supplied by this group. A claimed success without a sealed
+output is a misuse. Discard a failed generation, including its indices,
+builder tables and output suffix.
+
+Drain capture once on return from the body, even on an empty refusal.
+The recipient retains the generation containing those six rows. Keep
+the warning view separate from the selected expansion. Merge asset,
+body and unnamed refusals before display rewriting. cl_entry_finish
+requires an authentic output range for successful publication and an
+idle checked job. On cancellation drop private stores after closing
+their operations. A trap invalidates all unpublished state.
+
+The disposable adapter uses a compiler wrapper for its generated Rust
+bindings. It uses a separate Cargo target
+to isolate adapters with overlapping dependencies.

@@ -1,0 +1,26 @@
+const CL_MAX_REFUSALS: u32=20
+
+// One diagnostic per occurrence. Hole checks precede the collection
+// port and have no refusal cap. Mapped provenance comes after the port.
+@export_abi
+pub fn cl_entry_gate(holes: u32, mapped, instances: bool, edit text: Slice[u8]) -> u64:
+  facets fuel
+  var n: u32=0
+  var count=holes
+  if holes!=0:
+    n=cl_put(edit dst: text, pos: 0, part: b"lower-typed-hole\x00typed hole `?` cannot be lowered into a plan: replace `?` with a concrete expression before release build (`P13`)")
+  else if mapped and not instances:
+    count=1
+    n=cl_put(edit dst: text, pos: 0, part: b"lower-source-sites\x00mapped lowering needs source provenance from `check_all(file, true)`")
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(count)<<32)|as_u64(n)
+
+// Input order is assets, body, unnamed. Preserve empty early stops.
+// The high word selects failure. Rewrite displayed names after selection.
+@export_abi
+pub fn cl_finish_lower_result(built: bool, data: Slice[u8], rows: Slice[u32], assets: u32, edit order: Slice[u32]) -> u64:
+  facets fuel
+  let n=cl_merge_refusals(data:, rows:, split: assets, limit: CL_MAX_REFUSALS, edit order:)
+  if n==CL_NONE: return 0xffffffffffffffff
+  if built and n==0: return 0
+  return 4294967296|as_u64(n)
