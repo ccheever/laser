@@ -5,4 +5,4 @@
             2 => return Err("Vulkan generation exhausted; fix: open a new device".into()),
             _ => unreachable!(),
         }
-        let generation = row[3] as u32;
+        let generation = u32::try_from(row[3]).unwrap();

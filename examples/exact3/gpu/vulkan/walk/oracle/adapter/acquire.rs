@@ -15,11 +15,12 @@
             for (i, slot) in self.slots.iter_mut().enumerate() {
                 slot.acquired = q[7 + i] != 0;
             }
-            let index = q[2] as usize;
+            let index = usize::try_from(q[2]).unwrap();
             match op {
                 0 => {
-                    self.pending = Some((index, q[3] as u32));
-                    return Ok((index, q[3] as u32, q[15] != 0));
+                    let image = u32::try_from(q[3]).unwrap();
+                    self.pending = Some((index, image));
+                    return Ok((index, image, q[15] != 0));
                 }
                 4 => panic!("fewer than three frames outstanding"),
                 5 => return Err(effect.unwrap_err()),

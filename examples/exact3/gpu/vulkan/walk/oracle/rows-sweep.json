@@ -3,12 +3,13 @@
   "files": {
     "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
     "generation.lsrk": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+    "loans.cjs": "db475e3bb856238dc60dc26289f0ba2079a62782925e244529034b2b3b4b74d9",
     "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
-    "rows.lsrk": "a6ab5ef20578a9d3891b28c791cf219c798389fe2b3535a33428023385fda990",
+    "rows.lsrk": "a77c2279bb8bcc73f42f4fb76c31cf64f6c86a54e1e00f575b9dc9ecc113ff6b",
     "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
     "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
     "tail": "40840bc7bbd3879250c4a48067a26730a7dd28d0bd1c26f2037fa9f39927521f",
-    "tests": "87b11a264adfa9fdba40835bc149be56f65e3d987942369d4a5d0388e5a0efd3",
+    "tests": "1c345f63295ed5d7a179cab5df43a88dd6259185c8545f9cc072e5740b9b0c45",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -25,65 +26,25 @@
     "--timeout",
     "60",
     "--fast",
-    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat rows.lsrk tail tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat rows.lsrk tail tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm && node loans.cjs mutated.wasm",
     "--run",
     "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat rows.lsrk tail tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "4cd747338fc91326e57e79e28cdf06c38d56943c35e30234297bcc0708e50610",
+  "inputs_sha256": "ca3206d8db9d0e0b5a63ba0e32aae5af892fe349a8fc194b545ce9ff92177171",
   "seeded": 40,
-  "refused": 34,
-  "fast_refused": 34,
-  "full_runs": 6,
+  "refused": 39,
+  "fast_refused": 39,
+  "full_runs": 1,
   "equivalent": [
     {
       "file": "rows.lsrk",
-      "line": "9",
+      "line": "10",
       "was": "0",
       "became": "1",
       "result": "SURVIVED",
       "source": "return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)"
-    },
-    {
-      "file": "rows.lsrk",
-      "line": "9",
-      "was": "0",
-      "became": "1",
-      "result": "SURVIVED",
-      "source": "return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)"
-    },
-    {
-      "file": "rows.lsrk",
-      "line": "9",
-      "was": "0",
-      "became": "1",
-      "result": "SURVIVED",
-      "source": "return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)"
-    },
-    {
-      "file": "rows.lsrk",
-      "line": "9",
-      "was": "0",
-      "became": "1",
-      "result": "SURVIVED",
-      "source": "return GvContextLease(generation: 0, instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)"
-    },
-    {
-      "file": "rows.lsrk",
-      "line": "14",
-      "was": "0",
-      "became": "1",
-      "result": "SURVIVED",
-      "source": "var row=GvGenerationState(session: 0, generation: as_u32(q[0]), context: 0, surfaces: 0, pending: as_u32(q[3]), reason_start: 0, reason_count: 0, lost: as_u32(q[1]))"
-    },
-    {
-      "file": "rows.lsrk",
-      "line": "38",
-      "was": "0",
-      "became": "1",
-      "result": "SURVIVED",
-      "source": "var row=GvSurfaceEntry(view: as_u32(q[0]), native: 0, width: 0, height: 0, format: 0, chain: as_u32(q[1]), retired: as_u32(q[2]), readback: 0, status: as_u32(q[3]))"
     }
   ]
 }

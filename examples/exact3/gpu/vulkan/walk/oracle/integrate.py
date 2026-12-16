@@ -67,6 +67,23 @@ def fallback_controls(g, calls):
     return refused
 
 
+def limits(g, mode):
+    crate = g.S / "gpu/vulkan"
+    tests = crate / "tests"
+    source = (crate / "src/present.rs").read_text()
+    acquire = source[source.index("    fn acquire("):source.index("    fn touched(")]
+    shim = Path("../present/oracle/acquire.in").read_text().split("#[test]")[0]
+    body = (tests / "presentation.rs").read_text() + Path("oracle/limits.rs").read_text()
+    body += "\nmod slots {\n" + shim + "impl Swapchain {\n" + acquire + "}\n"
+    body += Path("oracle/slots.rs").read_text() + "}\n"
+    (tests / "gv_limits.rs").write_text(body)
+    binary = compile_test(g, "gv_limits", "limits-build-" + mode)
+    log = g.run([binary, "walk_limit_", "--test-threads=1"], "limits-" + mode)
+    cases = sorted(re.findall(r"^test (.*?) \.\.\. ok$", log, re.M))
+    assert cases == ["slots::walk_limit_slots", "walk_limit_faults", "walk_limit_recovery"]
+    return cases
+
+
 def run(g):
     args = ["cargo", "test", "--offline", "--locked", "--release", "--manifest-path",
             g.rust / "gpu/Cargo.toml", "-p", "exact-gpu-vulkan"]
@@ -77,7 +94,9 @@ def run(g):
                  "support/presentation_alphabet.rs", "support/presentation_walk.rs",
                  "support/presentation_witnesses.rs"):
         assert (tests/path).read_bytes() == (g.rust/"gpu/vulkan/tests"/path).read_bytes()
+    cases = limits(g, "stock")
     install(g)
+    assert limits(g, "overlay") == cases
     binary = compile_test(g, "presentation", "overlay-build")
     calls = g.S / "overlay-calls"
     calls.unlink(missing_ok=True)
@@ -89,6 +108,6 @@ def run(g):
         g.run([binary, "--exact", "blocking_presentation_sample", "--nocapture"],
               "overlay-wrong-" + name, (101,), {"GV_WALK_WRONG": name})
         assert "blocking_presentation_sample ... FAILED" in (g.S / ("overlay-wrong-" + name + ".log")).read_text()
-    return dict(tests=names(log), calls=counts, corruptions_refused=ENTRIES,
+    return dict(tests=names(log), limits=cases, calls=counts, corruptions_refused=ENTRIES,
                 fallbacks_refused=fallback_controls(g, g.S / "fallback-calls"),
                 physical_discovered=len(re.findall(r"^surfaces::walk::.*: test$", native, re.M)))

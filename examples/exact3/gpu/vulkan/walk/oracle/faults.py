@@ -21,7 +21,9 @@ def files_for(g):
 
 def campaign(g):
     files = files_for(g)
-    cmds = fault.commands("cat rows.lsrk tail tests > mutated.lsrk && ")
+    files["loans.cjs"] = Path("oracle/loans.cjs").read_bytes()
+    fast, full = fault.commands("cat rows.lsrk tail tests > mutated.lsrk && ")
+    cmds = (fast + " && node loans.cjs mutated.wasm", full)
     path = Path("oracle/rows-sweep.json")
     saved = json.loads(path.read_text()) if path.exists() else None
     key = "walk/rows"

@@ -28,3 +28,56 @@ pub fn test_gv_walk_idle() -> bool:
 	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=33 or q[20]!=56: return false
 	if gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=35: return false
 	return gv_submit_next(edit q: q.as_mut_slice(), status: 0, code: 0)==92 and q[9]==0
+
+@export_abi
+pub fn test_gv_walk_gate_limits() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=4294967295
+	q[3]=4294967295
+	if gv_walk_gate(edit q: q.as_mut_slice())!=1 or q[3]!=4294967295 or q[4]!=1: return false
+	q[1]=1
+	q[2]=1
+	q[3]=42
+	if gv_walk_gate(edit q: q.as_mut_slice())!=2 or q[3]!=42 or q[4]!=0: return false
+	q[0]=4294967294
+	if gv_walk_gate(edit q: q.as_mut_slice())!=0 or q[3]!=4294967295: return false
+	for i in 0..<4:
+		var bad: FixedArray[u64,5]=fixed_new()
+		bad[i]=4294967296
+		if i==1 or i==2: bad[i]=2
+		bad[4]=77
+		let old=bad[i]
+		if gv_walk_gate(edit q: bad.as_mut_slice())!=3 or bad[i]!=old or bad[4]!=77: return false
+	return true
+
+@export_abi
+pub fn test_gv_walk_result_limits() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=39
+	q[1]=4294967295
+	q[2]=1
+	if gv_walk_result(edit q: q.as_mut_slice())!=0 or q[3]!=39 or q[4]!=4294967295 or q[5]!=0: return false
+	q[5]=55
+	q[1]=4294967296
+	if gv_walk_result(edit q: q.as_mut_slice())!=3 or q[5]!=55: return false
+	q[1]=4294967292
+	q[2]=2
+	return gv_walk_result(edit q: q.as_mut_slice())==3 and q[5]==55 and q[2]==2
+
+@export_abi
+pub fn test_gv_walk_install_limits() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	for i in 0..<5:
+		q[i]=4294967295
+	q[3]=1
+	if gv_walk_install(edit q: q.as_mut_slice())!=1 or q[3]!=0: return false
+	for i in 0..<5:
+		var bad: FixedArray[u64,5]=fixed_new()
+		bad[1]=22
+		bad[2]=4294967295
+		bad[3]=2
+		bad[i]=4294967296
+		if i==3: bad[i]=3
+		let old=bad[i]
+		if gv_walk_install(edit q: bad.as_mut_slice())!=3 or bad[i]!=old: return false
+	return true
