@@ -48,6 +48,7 @@
       "eo_envelope",
       "eo_field_number",
       "eo_hash",
+      "eo_key_error",
       "eo_launch",
       "eo_layout",
       "eo_measure",
@@ -59,7 +60,9 @@
       "eo_set_places",
       "eo_shape_id",
       "eo_signed",
+      "eo_slots",
       "eo_store_cursor",
+      "eo_style_host",
       "eo_unbits",
       "eo_wall",
       "eo_window",
@@ -97,19 +100,19 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 406,
-    "sites": 670,
+    "approved": 411,
+    "sites": 675,
     "residual": 264,
-    "sha256": "39d8c59c7d47f939d68049e36f21d2942884cf8556ac75a8b91ba40c514d4485",
+    "sha256": "5f1a951c84c94bc5770a48db00613d5f53e65972535fa8ac4634577cc574cfef",
     "wasm_tests": {
-      "approved": 3960,
-      "sites": 5188,
+      "approved": 3972,
+      "sites": 5200,
       "residual": 1228,
-      "tests": 552
+      "tests": 553
     },
     "wasm": {
-      "approved": 406,
-      "sites": 670,
+      "approved": 411,
+      "sites": 675,
       "residual": 264
     }
   },
@@ -122,7 +125,7 @@
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 552,
+    "passed": 553,
     "mutations": [
       [
         "place+1",
@@ -420,7 +423,7 @@
       ],
       "eo_bind": [
         "exact_engine_origin",
-        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_bins": [
         "exact_engine_origin",
@@ -612,7 +615,7 @@
       ],
       "eo_row": [
         "exact_engine_origin",
-        "development_tests::a_changed_app_reply_retries_the_owed_collection_failure"
+        "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
       ],
       "eo_run": [
         "exact_engine_origin",
@@ -628,7 +631,7 @@
       ],
       "eo_select": [
         "exact_engine_origin",
-        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_set_places": [
         "exact_engine_origin",
@@ -645,6 +648,10 @@
       "eo_signed": [
         "exact_engine_origin",
         "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+      ],
+      "eo_slots": [
+        "exact_engine_origin",
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_source": [
         "exact_engine_origin",
@@ -785,6 +792,10 @@
         "origin_endpoints"
       ],
       "eo_shape_id": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_slots": [
         "eo_endpoints",
         "origin_endpoints"
       ],

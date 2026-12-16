@@ -56,6 +56,24 @@ each passed 177 origin and five dependent tests. The comparison
 includes individual test names and outcomes, all nine fixtures and
 the three early Plan refusals. No stage or time limit was removed.
 
+The final ordinary ./check.sh ran from a separate archive after the
+EoSlots change. The comparison inputs for the new library came from
+the separate replay, wasm build and generator. The full run recomputed
+them, passed the evidence comparisons and wrote the checked-in result.
+It reported 553 origin and four Plan tests, 74,998 observations,
+193 successful call traces, 72 skipped-call failures, 27 changed-result
+failures and 46 single-word failures. All six default endpoints and
+both native endpoints passed. The generated comparison now includes
+30 entries. It counts distinct K entries called in the million-iteration
+loop. The previously checked-in list included 27, while the review
+described 23.
+
+The final linked check passed with all six dependency libraries and
+the same origin library hash. It matched the ordinary suite, both
+ignored models, six default endpoints, nine fixture outputs and the
+same three sets of negative controls. The two native endpoints run
+only in the ordinary check.
+
 ### Limits and sample provenance
 
 * The original styled interface rejected a 2^32 site count with LSR0105.
@@ -105,8 +123,9 @@ the raw trailing colon, hidden empty ports, cleaned empty authority,
 explicit port and the long path controls. The driver also prints the
 separate compile failures for the remaining dependency and ABI gaps.
 
-The earlier automatic audit covered 14 implementation files. The current
-sample and the separately archived rows have five equivalent changes in total, explained individually
+Across 14 modules the current compiler sample refused 359 of 360
+changes. The earlier pin accounts for 184 of 188 separately. No sample
+timed out. All five equivalents are explained individually
 in [mutation-survivors.tsv](mutation-survivors.tsv). The raw outcomes
 are in [oracle/mutation-results.tsv](oracle/mutation-results.tsv).
 
