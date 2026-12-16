@@ -2490,3 +2490,23 @@ dispatch. Template, nested and inset refusals share the same writer.
 The vocabulary group still owns its event wording. A successful
 write consumes the request and a failed append leaves it available.
 The job still needs the actual spans and inferred key display.
+
+## Active element, targets and control roles at 31a620780c
+
+### attributes, controls and tags
+
+Use shared/element_scope.lsrk with pool, types, base text and checksum.
+stage_element_scope(work) in oracle/shared.py writes element_ops.lsrk.
+See the active element section of EXPORTS.md. cl_target_enter saves
+the element, surface instance, fonts, typing, interned tag and control
+and the already admitted range on a builder-specific stack. The parent
+frame survives a nested callback and is restored by cl_target_leave.
+
+cl_target_select replaces the standalone target ordinal lookup and
+pre-lookup special dispatch. Use cl_target_current before lending
+the frame to typed_value or check_style. cl_target_handler reads the
+selected descriptor's event from the catalogue and uses the active
+control before action lookup. cl_target_placeholder calls the field
+provider with the same control and presence bit. Keep the existing
+attribute checks for inherited rows, global title and unsupported
+targets. Nested frames do not create or admit a second Plan batch.

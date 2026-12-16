@@ -1,0 +1,102 @@
+from "types.lsrk" import ClTyping, ClAttrTarget
+from "pool.lsrk" import ClPool, cl_pool_find
+from "element_ops.lsrk" import cl_attrs, cl_attrs_target, cl_tags_entry, cl_handlers, cl_fields_placeholder_refusal
+
+// The active element belongs to one generation and builder. Its parent
+// is restored on exit. Never recycle frame IDs before the job ends.
+pub record ClElementScope:
+  generation: u64
+  builder: u32
+  active: u32
+  count: u32
+
+pub record ClTargetFrame:
+  parent: u32
+  element: u32
+  instance: u32
+  fonts: u32
+  typing: ClTyping
+  tag: u32
+  control: u32
+  first: u32
+  count: u32
+
+pub fn cl_target_begin(generation: u64, builder: u32) -> ClElementScope:
+  requires builder<4294967295
+  return ClElementScope(generation:, builder:, active: 4294967295, count: 0)
+
+pub fn cl_target_enter(edit scope: ClElementScope, edit frames: Arena[ClTargetFrame], generation: u64, builder, parent, element, instance, fonts: u32, typing: ClTyping, tag, control, first, count: u32) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if scope.generation!=generation or scope.builder!=builder or scope.active!=parent: return none
+  if frames.len!=scope.count or element==none or tag==none or count>none-first: return none
+  let id=frames.len
+  let frame=ClTargetFrame(parent:, element:, instance:, fonts:, typing:, tag:, control:, first:, count:)
+  if not frames.push(frame): return none
+  scope.count=frames.len
+  scope.active=id
+  return id
+
+pub fn cl_target_leave(edit scope: ClElementScope, frames: Arena[ClTargetFrame], generation: u64, builder, id: u32) -> bool:
+  if scope.generation!=generation or scope.builder!=builder or scope.active!=id: return false
+  if frames.len!=scope.count or id>=frames.len: return false
+  scope.active=frames.at(id).parent
+  return true
+
+// The argument strings are borrowed for this call. Verify them against
+// the active frame's interned IDs before dispatching any group operation.
+pub fn cl_target_current(scope: ClElementScope, frames: Arena[ClTargetFrame], builder, id: u32, pool: ClPool, bytes: Arena[u8], spans: Arena[u32], tag, control: Slice[u8]) -> bool:
+  facets fuel
+  if scope.generation!=pool.generation or scope.builder!=builder or scope.active!=id: return false
+  if frames.len!=scope.count or id>=frames.len: return false
+  let row=frames.at(id)
+  if cl_pool_find(pool:, bytes:, spans:, word: tag)!=row.tag: return false
+  if row.control==4294967295: return control.len==0
+  return cl_pool_find(pool:, bytes:, spans:, word: control)==row.control
+
+// action 0 is an unknown attribute, 1..6 name the pre-lookup routes
+// from cl_attrs, 7 selects a catalogue target and 8 is an empty reset.
+// A missing frame denotes failure. Payload is a stable K catalogue
+// ordinal, never a pointer into the temporary descriptor bytes.
+pub record ClTargetChoice:
+  generation: u64
+  builder: u32
+  frame: u32
+  action: u32
+  target: ClAttrTarget
+
+pub fn cl_target_select(scope: ClElementScope, frames: Arena[ClTargetFrame], builder, id: u32, pool: ClPool, bytes: Arena[u8], spans: Arena[u32], tag, control, name, text: Slice[u8], nodes: Slice[u32], edit descriptor: Slice[u8]) -> ClTargetChoice:
+  facets fuel
+  let none: u32=4294967295
+  var reply=ClTargetChoice(generation: scope.generation, builder:, frame: none, action: 0, target: ClAttrTarget(tag: none, payload: none))
+  if not cl_target_current(scope:, frames:, builder:, id:, pool:, bytes:, spans:, tag:, control:): return reply
+  let action=cl_attrs(tag:, name:)
+  if action==none: return reply
+  reply.action=action
+  if action==0:
+    let index=cl_attrs_target(name:, text:, nodes:)
+    if index!=0:
+      let n=cl_tags_entry(ordinal: index-1, edit dst: descriptor)
+      if n==0 or n==none: return reply
+      let kind=as_u32(descriptor[0])
+      reply.target=ClAttrTarget(tag: kind, payload: index-1)
+      reply.action=7
+      if kind==0 and n==1: reply.action=8
+  reply.frame=id
+  return reply
+
+// Re-read the event from the catalogue. Never use a caller's event
+// spelling to validate a different target after entering a child.
+pub fn cl_target_handler(scope: ClElementScope, frames: Arena[ClTargetFrame], choice: ClTargetChoice, pool: ClPool, bytes: Arena[u8], spans: Arena[u32], tag, control: Slice[u8], edit event: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if choice.generation!=scope.generation or choice.action!=7 or choice.target.tag!=3: return bad
+  if not cl_target_current(scope:, frames:, builder: choice.builder, id: choice.frame, pool:, bytes:, spans:, tag:, control:): return bad
+  let n=cl_tags_entry(ordinal: choice.target.payload, edit dst: event)
+  if n==4294967295 or n<2 or event[0]!=3: return bad
+  return cl_handlers(tag:, event: event.take(n).tail(1), control:, edit dst:)
+
+pub fn cl_target_placeholder(scope: ClElementScope, frames: Arena[ClTargetFrame], builder, id: u32, pool: ClPool, bytes: Arena[u8], spans: Arena[u32], tag, control, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_target_current(scope:, frames:, builder:, id:, pool:, bytes:, spans:, tag:, control:): return 4294967295
+  return cl_fields_placeholder_refusal(name:, tag:, control:, present: frames.at(id).control!=4294967295, edit dst:)

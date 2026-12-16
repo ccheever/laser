@@ -1,0 +1,21 @@
+from "types.lsrk" import ClTyping
+from "element_scope.lsrk" import ClTargetFrame, ClElementScope, cl_target_begin, cl_target_enter, cl_target_leave
+
+@export_abi
+pub fn cl_element_scope_guard(op, value: u32) -> bool:
+  let scope=cl_target_begin(generation: as_u64(op), builder: value)
+  return scope.count==0 and scope.active==4294967295
+
+@export_abi
+pub fn cl_element_scope_capacity() -> bool:
+  facets fuel
+  var scope=cl_target_begin(generation: 42, builder: 0)
+  var frames: Arena[ClTargetFrame]=arena_new(0)
+  let none: u32=4294967295
+  let typing=ClTyping(scope: 0, shapes: 1)
+  if cl_target_enter(edit scope:, edit frames:, generation: 42, builder: 0, parent: none, element: 1, instance: none, fonts: 0, typing:, tag: 2, control: none, first: 0, count: 1)!=0: return false
+  if cl_target_enter(edit scope:, edit frames:, generation: 42, builder: 0, parent: 0, element: 2, instance: none, fonts: 0, typing:, tag: 3, control: none, first: 1, count: 1)!=none: return false
+  if scope.active!=0 or scope.count!=1 or frames.len!=1: return false
+  if cl_target_leave(edit scope:, frames:, generation: 43, builder: 0, id: 0): return false
+  if cl_target_leave(edit scope:, frames:, generation: 42, builder: 1, id: 0): return false
+  return cl_target_leave(edit scope:, frames:, generation: 42, builder: 0, id: 0)

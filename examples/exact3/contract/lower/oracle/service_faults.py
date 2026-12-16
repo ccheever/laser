@@ -15,6 +15,7 @@ def check_faults(root, name):
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
                       'cli_sites': ('cli_sites', 2), 'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
+                      'element_scope': ('element_scope', 1),
                       'collection_args': ('collection_args', 1), 'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -37,7 +38,7 @@ def check_faults(root, name):
                      'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
                      'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
                      'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
-                     'collection_args', 'collection_ops',
+                     'collection_args', 'collection_ops', 'element_scope', 'element_ops',
                      'element_attrs', 'element_attrs_test', 'pool', 'param_visit', 'param_visit_test', 'rewrite_ops',
                      'file_tokens', 'token_ops', 'param_folded', 'folding', 'checksum', 'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
@@ -70,6 +71,8 @@ def check_faults(root, name):
                      ('or not refused.push(name):','or name==42 or not refused.push(name):')]
         elif service=='component_names':
             changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
+        elif service=='element_scope':
+            changes=[('if not frames.push(frame):','if (generation==42 and id==1) or not frames.push(frame):')]
         elif service=='param_visit':
             changes=[('if not parts.push(part):','if (lease.generation==41 and parts.len==1) or not parts.push(part):'),
                      ('if not issues.push(ClParamIssue(', 'if (generation==42 and issues.len==2) or not issues.push(ClParamIssue(')]

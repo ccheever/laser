@@ -60,6 +60,20 @@ def builder_sources(src, source):
     return modules,suffix
 
 
+def service_source():
+    from groups import assemble
+    return import_records(assemble()[0])
+
+
+def stage_element_scope(work,source=None):
+    if source is None:
+        source=service_source()
+    roots=['cl_attrs','cl_attrs_target','cl_tags_entry','cl_handlers','cl_fields_placeholder_refusal']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    body=body.replace('pub fn base_', 'fn base_')
+    (work/'element_ops.lsrk').write_text(body)
+
+
 def stage_collection_args(src, work):
     deps=('collections/flow', 'collections/refusals', 'vocabulary/tables', 'vocabulary/editor_grammar', 'vocabulary/vocab')
     text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in deps)
@@ -79,14 +93,15 @@ def stage_param_visit(work,params):
     (work/'rewrite_ops.lsrk').write_text(body.replace('@export_abi\n',''))
 
 
-def stage_file_tokens(work):
+def stage_file_tokens(work,source=None):
     # Use the same state parser, tag expansion, Forma spelling and physical
     # row predicates as the production join. Include the two consumers.
-    from groups import assemble
+    if source is None:
+        source=service_source()
     roots=('base_append', 'base_write_le', 'cs_state_of', 'cl_motion_is_row', 'cl_tags_rows', 'cl_theme_inherit_kind',
            'cl_var_tokens_tokens_from_parsed', 'forma_kind_name',
            'cl_var_tokens_rewrite', 'cl_var_tokens_refusal')
-    body=reachable(import_records(assemble()[0]),roots)
+    body=reachable(source,roots)
     (work/'token_ops.lsrk').write_text(body.replace('@export_abi\n',''))
 
 
@@ -266,7 +281,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -304,7 +319,9 @@ def shared_checks(run, src, work, laser):
     stage_term_emit(src,work)
     stage_route_lower(src,work)
     stage_forma(src,work)
-    stage_file_tokens(work)
+    source=service_source()
+    stage_file_tokens(work,source)
+    stage_element_scope(work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)

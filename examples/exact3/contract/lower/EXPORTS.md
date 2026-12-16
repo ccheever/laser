@@ -1478,3 +1478,35 @@ text go into the job's ClMessage and byte arenas with the original span.
 * Success returns the message index and consumes the pending code.
   On 4294967295 discard the scratch contents. Both arenas and the
   pending record retain their previous values for retry.
+
+## Active element and target
+
+Import ClElementScope, ClTargetFrame, ClTargetChoice and the
+cl_target functions from [element_scope.lsrk](shared/element_scope.lsrk).
+Stage types, pool, base text and checksum. Use stage_element_scope(work)
+in oracle/shared.py for element_ops.lsrk, which selects the original
+attributes, controls and tags operations for the sibling consumer.
+
+* Begin with the job generation and builder ID. Use one empty
+  Arena[ClTargetFrame] per scope. Enter with the active parent
+  (4294967295 at the root), element, surface instance, fonts,
+  ClTyping, tag and control IDs from the job's pool, and the admitted
+  binding range. Use 4294967295 for an absent control. A failed
+  enter leaves the parent active and returns the absent ID.
+* Pass the active ID and the borrowed tag and control bytes to
+  cl_target_current before reading the frame. Use an empty control
+  slice when absent. On success the frame lends its element, instance,
+  fonts, typing and binding range to typed_value and check_style.
+* cl_target_select first dispatches the six special binding routes,
+  then calls the valued target catalogue on its expression triples.
+  A missing frame in the reply means failure. Action zero is unknown,
+  1–6 are the cl_attrs routes, 7 selects a descriptor and 8 is an
+  empty style reset. ClAttrTarget.payload holds the catalogue ordinal.
+  Call cl_tags_entry to read its bytes again. Apply the attribute
+  group's inherited filter and title override at their normal stages.
+* cl_target_handler re-reads the selected event into the event loan.
+  It runs the early control-specific checks before action lookup.
+  cl_target_placeholder uses the same resolved control for field
+  checks. The group operations retain their result conventions.
+  Leave only the active frame. Its parent becomes current again.
+  Keep frame IDs and their pool private to the job until release.
