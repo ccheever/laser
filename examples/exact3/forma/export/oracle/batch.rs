@@ -1,18 +1,18 @@
 fn batches(){
     use crate::{Op,Vocab,Diagnostic};
-    let base="forma t\n\ndials\n  c: color = #000000\n\naxes\n  variant = x | y\n\ntheme\n  a = c\n    when variant=y: #111111\n  b = #222222\n  other = #333333\n";
+    let base="forma t\n\ndials\n  c: color = #000000\n  n: number = 0.2  in 0..1\n\naxes\n  variant = x | y\n\ntheme\n  a = c\n    when variant=y: #111111\n  b = #222222\n  other = #333333\n";
     let design=crate::parse(base).unwrap();
     let packet=crate::samples::projection::design(&design,&Vocab::default());
     let mut members=vec![];
     let mut ops=vec![];
-    for (i,name) in ["a","b","c","a"].iter().enumerate(){
-        let op=if *name=="c"{Op::SetDial{name:name.to_string(),value:"red".into()}}else{
+    for (i,name) in ["a","b","c","a","t","n"].iter().enumerate(){
+        let op=if *name=="c" || *name=="n"{Op::SetDial{name:name.to_string(),value:"red".into()}}else{
             Op::SetToken{name:name.to_string(),value:"red".into(),when:vec![],at:None,comment:None}
         };
         members.push(vec![op]);word(&mut ops,i+1);field(&mut ops,name.as_bytes())
     }
     let refs:Vec<_>=members.iter().enumerate().map(|(i,m)|(i,m.as_slice())).collect();
-    for lines in [&[][..],&[1],&[4],&[9],&[10],&[11],&[12],&[13],&[4,10,11,12],&[12,10,11],&[10,6]]{
+    for lines in [&[][..],&[1],&[4],&[5],&[9],&[10],&[11],&[12],&[13],&[14],&[4,10,11,12],&[12,10,11],&[10,6]]{
         let mut x=vec![];field(&mut x,&ops);
         let all=lines.iter().map(|&l|{u(&mut x,l);Diagnostic::new("test","",l,1)}).collect::<Vec<_>>();
         let mut out=vec![];
