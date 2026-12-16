@@ -34,7 +34,7 @@ mod original {
     use super::digest;
 ''' +key+'''}
 mod port {
-    use super::{fw,digest};
+    use super::fw;
 ''' +lane.retention_port(key)+'''}
 ''' +digest+base+(lane.base/'capture.rs').read_text()
     replay='''
@@ -48,7 +48,30 @@ fn the_retention_build_says_what_the_whole_build_does(){
     }
 }
 '''
-    return preamble+replay
+    return preamble+replay+limits()
+
+def limits():
+    src=testfile('limits')
+    names=['a_profile_colour_past_the_bound_is_refused_by_the_build_too',
+           'many_profile_colours_are_taken_in_moments',
+           'the_builds_scheme_and_retention_walks_are_linear',
+           'the_build_refuses_past_the_axes_and_when_caps']
+    items=[]
+    for name in names:
+        # These extra copies only harvest. No timing assertion in the
+        # Cargo control or adapter is changed or run under instrumentation.
+        body=item(src,'fn '+name+'()')
+        spans=[]
+        start=0
+        writes=list(re.finditer(r'std::fs::write\([\s\S]*?\.unwrap\(\);',body))
+        for i,m in enumerate(writes):
+            bit=body[start:m.end()]
+            if i: bit=bit[bit.index('    let mut src ='):]
+            spans.append(bit+'\n    observe(&dir,"'+name+'","design'+str(i)+'");\n')
+            start=m.end()
+        assert spans
+        items.append('#[test]\n'+''.join(spans)+'    let _=std::fs::remove_dir_all(dir);\n}\n')
+    return '\n'.join(items)
 
 def run():
     p=lane.cli/'tests/fw_watch_capture.rs'
@@ -64,7 +87,7 @@ def run():
     assert len(rows)>0
     ids={(r['case'],r['state']) for r in rows}
     assert len(ids)==len(rows)
-    assert all((k,state) in ids for k,_ in ids for state in ('before','after'))
+    assert all((k,state) in ids for k,role in ids if role in ('before','after') for state in ('before','after'))
     result['observations']=rows
     (lane.work/'input-replay.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
