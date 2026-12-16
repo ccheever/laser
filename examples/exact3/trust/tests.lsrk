@@ -376,3 +376,26 @@ pub fn test_trust_ed25519_last_whole() -> bool:
   let _=trust_edge_message(edit msg:)
   var st: FixedArray[u64,8]=fixed_new()
   return trust_ed25519_last(key: key.take(32),sig: sig.take(64),data: msg.as_slice(),edit state: st.as_mut_slice(),before: 0)
+
+// y=2 has no x on the curve ((y²-1)/(d·y²+1) is not a square mod p);
+// y=3 has one.
+pub fn test_trust_ed25519_off_curve_key() -> bool:
+  facets no_gc, fuel
+  var key: FixedArray[u8,32]=fixed_new()
+  var f: FixedArray[u64,405]=fixed_new()
+  key[0]=2
+  if trust_init_point(edit f:,key: key.as_slice()): return false
+  var g: FixedArray[u64,405]=fixed_new()
+  key[0]=3
+  return trust_init_point(edit f: g,key: key.as_slice())
+
+// S = L with R = 0: refused before any point arithmetic. Without that
+// refusal the unset field state would encode R = 0 and accept.
+pub fn test_trust_ed25519_zero_r_high_s() -> bool:
+  facets no_gc, fuel
+  let order: Slice[u8]=b"\xed\xd3\xf5\x5c\x1a\x63\x12\x58\xd6\x9c\xf7\xa2\xde\xf9\xde\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10"
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4"
+  var sig: FixedArray[u8,64]=fixed_new()
+  for i in 0..<32:
+    sig[32+i]=order[i]
+  return not trust_ed25519(key:,msg: b"m",sig: sig.as_slice())
