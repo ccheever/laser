@@ -52,12 +52,12 @@ commands. Astra 6.3, Fable and Neon seats remain open.
 ## Correctness and authoring
 
 [observed] On the pinned arm64 host, the 12 individual Lean verifies
-approved 577 sites and retained 762 runtime checks. This excludes
+approved 581 sites and retained 762 runtime checks. This excludes
 repeated dependencies in the library builds. No per-module approval
 count fell from the preceding group evidence. The native test driver
-reports every named test and all three arms. The nine suites also ran
-on Wasm. The oracle reproduced all 302 transcript rows including nine
-refused manifests. The four seeded sweeps each ran a million inputs.
+reports every named test and all three arms. The ten suites also ran
+on Wasm. The oracle reproduced 302 original transcript rows including nine
+refused manifests, plus 21 unfilled web tuples from the lead. The four seeded sweeps each ran a million inputs.
 The face sweep checks canonical text, type spelling, signature and hash
 per input. The reader matched 490,066 errors, including 92,697 invalid
 UTF-8 inputs. The bytecode sweep included 129,016 sends. The manifest
@@ -69,8 +69,8 @@ words where even a root needs six. Both changes to those refusals
 failed the rerun. Short output attempts now assert all five published
 cursor words before retry. The web test checks the full selected
 manifest body, including rebased nested objects, and every incomplete
-output node. The final samples rejected 454 of 475 faults with zero
-timeouts. See [the ledger](mutation-survivors.tsv) for the other 21.
+output node. The final samples rejected 455 of 475 faults with zero
+timeouts. See [the ledger](mutation-survivors.tsv) for the other 20.
 These are sampled mutations. Unsampled changes remain a risk.
 
 [observed] The compiler required explicit imports of CliToolBatch even
@@ -80,6 +80,36 @@ worked. Wasm's arena layout disallowed a stack override, so the replay
 now uses smaller fixture buffers sized against the same vectors. The
 first reduced signature loan failed fixture 29. Restoring the original
 face buffers fixed it. Production uses dynamic loans throughout.
+
+## Reconciling the shared tool interfaces
+
+[observed] Both sides of the integration merge had already moved the
+retry checkpoint and web materialization into K. Nesting the operations
+would stage and extract the same append twice. The merged group keeps
+one append and one web writer. It checks the tuple's exclusive end
+against the staged cursor before publication, finds the typed name
+handle and checks digest presence. The typed row expires with its
+immutable source. Rust never selects tools from the original manifest.
+
+[observed] All 39 manifest tests and 21 direct tuple tests ran on
+each target. The five extra controls skipped the transaction, replaced
+its result, changed one published tool, skipped the web call or
+replaced its returned tuple. All were caught. The first test helper
+passed two named arguments in the wrong order. After correcting it,
+every replay entry completed. The manifest's Lean approvals increased
+from 60 to 64 with 104 residual sites.
+
+[observed] The edited agent_manifest.lsrk rejected 37 of 40 seeded
+mutations. The first comparison with the old ledger reported
+audit_agent_manifest. The new sample moved the lookup check and
+changed which two comparisons survived. The signature word count
+is positive on success and the digest is always 64 bytes. The third
+mutation suppresses an unreachable missing-handle branch. The other
+11 K files keep their earlier measurements from 02b30ad327. Each
+historical digest was checked with the original dependency tree
+and the current test, vectors, command and compiler. The routes,
+schema and tool_schema samples imported the prior manifest writer.
+All three ran the normal replay with the new writer.
 
 ## Timing and memory
 
@@ -94,10 +124,10 @@ medians can therefore differ in sign from the paired statistic.
 
 | Notes workload | Rust µs | K µs | Paired change | 95% interval | Median absolute Rust control | Median process peak MiB, Rust / K |
 |---|---:|---:|---:|---:|---:|---:|
-| First face digest | 4.44 | 3.30 | −27.7% | −29.7 to −25.7% | 1.8% | 9.02 / 9.05 |
-| Build manifest | 159.17 | 134.38 | −15.6% | −23.6 to −14.2% | 16.0% | 9.23 / 9.62 |
-| Public web manifest | 63.78 | 77.58 | +21.3% | +20.7 to +22.4% | 3.0% | 9.22 / 9.50 |
-| Build and project | 223.26 | 217.86 | +7.3% | −4.2 to +54.2% | 25.3% | 9.50 / 9.81 |
+| First face digest | 4.30 | 3.24 | −25.6% | −26.7 to −24.7% | 1.0% | 9.02 / 9.09 |
+| Build manifest | 157.07 | 133.50 | −14.8% | −22.9 to +49.2% | 19.5% | 9.36 / 9.66 |
+| Public web manifest | 64.13 | 76.43 | +18.3% | +7.1 to +20.1% | 8.0% | 9.25 / 9.55 |
+| Build and project | 250.10 | 218.06 | −6.0% | −24.2 to +11.1% | 41.2% | 9.48 / 9.81 |
 
 [observed] Each peak is the median of three child process high-water
 marks, including fixture compilation. It does not isolate allocation
