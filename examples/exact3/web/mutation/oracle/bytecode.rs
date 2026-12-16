@@ -98,6 +98,20 @@ fn generated_gate_walk(){
             }) as i64
         }else{invalid+=1;-3};
         assert_eq!(got,want,"case {i} query {query} {code:?}");
+        // Reach the same singleton through an ordinary handler and a
+        // resource argument, or through the region owner's routed roots.
+        let none=u32::MAX;
+        let nodes=[0,none,none,0,0,0,0,1];
+        let handlers=[0,0,0,1];
+        let actions=[0,0,0,0,len as u32];
+        let routed=(state&1) as u8;
+        let packed=[len as u64];
+        let resource=[0,0,1,0,0,0,0];
+        let mut scratch=[0;4];
+        let selected=k::web_mutation_view_walk(code,&rows[1..2],query,routed,0,
+            &nodes,&[],&[],&[],&handlers,&actions,&[],&[],&[],0,99,&[],&packed,&[0],&[],
+            &resource,&packed,&[],&mut scratch).unwrap();
+        assert_eq!(selected,want,"shared view {i} query {query} {code:?}");
     }
     println!("mutation_walk {valid} {invalid}");
 }

@@ -174,7 +174,7 @@ def prepare(work,reference,run):
         file='web/src/'+file+'.rs'
         result=patch((rust/file).read_text())
         if not capture: result+='\nuse crate::mutation_bridge as k;\n'
-        if not capture and patch==host:
+        if not capture and patch in (host,gates):
             view=Path('../shared/adapter/plan_view.rs').resolve()
             result+=f'\n#[path = "{view}"] mod mutation_view;\n'
         (tree/file).write_text(result)

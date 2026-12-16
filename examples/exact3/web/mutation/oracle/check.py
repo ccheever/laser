@@ -83,6 +83,8 @@ def stage():
     helpers=append[append.index('fn web_sources_put'):append.index('fn web_sources_number')]
     helpers+=append[append.index('fn web_sources_valid'):append.index('fn web_sources_section')]
     helpers+=gates[gates.index('pub fn web_sources_request_mount'):gates.index('pub fn web_sources_scalar_gate_rows')]
+    active=Path('../active/walk.lsrk').read_text()
+    helpers+=active[active.index('@export_abi\npub fn web_active_resource_inputs'):active.index('// Mode 0 publishes')]
     path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')]+helpers)
     return path
 
@@ -249,7 +251,10 @@ def main():
                 del env['AUDIT_ONLY']
                 resume.seal(root,stamp)
                 reused=True
-        if not reused: mutants.audit(source,cases,5)
+        if not reused:
+            if mode=='resume' and env.get('MUTATION_REQUIRE_SAMPLE'):
+                raise RuntimeError('Current inputs do not match the selected mutation results')
+            mutants.audit(source,cases,5)
         audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
         report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin)
         if reused and (root/'source_logs.json').exists():
