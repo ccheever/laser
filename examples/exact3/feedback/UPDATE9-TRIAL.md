@@ -21,7 +21,7 @@ on a port join, and it takes no `--symbol-prefix`.
 | Port and join | Unchanged script on the trial | `build --join-beam=std.lsr` native64, wasm32 | Three-arm replay |
 |---|---|---|---|
 | [data/crypto replay](../data/crypto/oracle/kreplay.sh) | ``crypto.lsrk: [LSR0102] unknown K function `validate_utf8_range` `` | pass, pass (`LEAN 689/751`) | no route |
-| [trust replay](../trust/oracle/kreplay.sh) | ``trust.lsrk: [LSR0102] unknown K function `sha256_digest` `` | pass, wasm32 not finished | no route |
+| [trust replay](../trust/oracle/kreplay.sh) | ``trust.lsrk: [LSR0102] unknown K function `sha256_digest` `` | pass; wasm32 stops on a replay test's stack frame, below | no route |
 | [web/output trust](../web/output/oracle/adapter/bootstrap.py) | ``web_output.lsrk: [LSR0102] unknown K function `sha256_digest` `` | pass, pass (`LEAN 973/1371`) | no route; the script also needs `--symbol-prefix` |
 | [delivery transfer](../delivery/oracle/check.py) | ``del_transfer.lsrk: [LSR0102] unknown K function `sha256_compress` `` | pass, pass (`LEAN 206/255`) | no route |
 | [delivery trust](../delivery/oracle/check.py) | ``del_trust.lsrk: [LSR0102] unknown K function `sha256_compress` `` | pass, pass (`LEAN 1008/1426`) | no route |
@@ -252,3 +252,83 @@ The arms agree in each case.
 beside `"o3_success":true,"checked_success":true`. Status 1 is the
 bounds trap. Pilot names the trap. Two reviewers read the native row
 as a successful return.
+
+## 6. Existing ports
+
+[observed] **Seven of the eleven joined builds pass on both compilers
+and none loses an approval. The trial approves 298 more of the same
+68,964 sites.** `plan` gains 252, `android/hybrid` 24. The other four
+inputs do not reach a joined build at `31a620780c` with either compiler.
+One fresh build per compiler, pin first, each with its own cache.
+
+| Crate | Joined input | Result | Lean approved | Residual | C changed | Wall s | CPU s |
+|---|---|---|---:|---:|---:|---:|---:|
+| `android/hybrid` | `hybrid.lsrk` | pass → pass | 4,024 → 4,048 | 3,097 → 3,073 | 1/12 | 38.19 → 31.36 | 11.09 → 10.02 |
+| `layout/block` | `combined.lsrk`, owner `LbBands` | pass → pass | 11,991 → 11,992 | 9,144 → 9,143 | 1/1 | 14.17 → 58.38 | 10.32 → 11.91 |
+| `layout/flex` | `link_native64.lsrk` | pass → pass | 12,635 → 12,635 | 9,310 → 9,310 | 1/1 | 19.35 → 18.63 | 11.15 → 12.63 |
+| `layout/grid` | `joined.lsrk` | pass → pass | 3,981 → 3,991 | 2,143 → 2,133 | 0/1 | 5.78 → 4.94 | 3.61 → 3.79 |
+| `gpu/metal` | `metal_joined.lsrk` | pass → pass | 942 → 943 | 626 → 625 | 0/64 | 5.57 → 6.45 | 9.54 → 8.36 |
+| `plan` | `all.lsrk` | pass → pass | 7,237 → 7,489 | 3,229 → 2,977 | 1/1 | 28.71 → 43.87 | 10.13 → 9.27 |
+| `store/file-host` | `joined.lsrk` | pass → pass | 354 → 364 | 251 → 241 | 1/8 | 13.16 → 7.53 | 1.59 → 1.46 |
+| **Total** | | **7 → 7** | 41,164 → 41,462 | 27,800 → 27,502 | | 124.93 → 171.16 | 57.43 → 57.44 |
+| `layout/corpus` | `corpus.lsrk` | fail → fail | | | | | |
+| `contract/syntax` | not staged | | | | | | |
+| `kernel/style` | not staged | | | | | | |
+| `toolchain` | not staged | | | | | | |
+
+[observed] The staged `layout/corpus` join gives
+``[LSR0101] unknown type `LcCounts` `` on both compilers. Three gates
+stop before their joined build with the pin standing in for every
+earlier compiler call: `contract/syntax` with
+`inline/outlets.lsrk:175: unresolved call to cs_norm_row7`,
+`kernel/style` with `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`
+in its seam check, and `toolchain` with
+`ValueError: transport must stage the dependency xtc_download.lsrk in its join.order`.
+These are port states at this checkout, not compiler results.
+
+[observed] Each input is staged by running the crate's
+`check.sh build` in a clone at `a1e8633c28` until it calls the joined
+native build, with the pin answering every earlier call. That command
+then runs once with each compiler in fresh output and cache
+directories. C changed counts generated `.c` files that differ after
+their first two lines, which hold the banner and provenance. CPU is
+`wait4` user plus system time with children.
+
+[inferred] The CPU totals agree to 0.01 s. Wall time rose 37%, with
+`layout/block` alone accounting for 44 s. One round at load averages
+between 75 and 120 cannot establish a speed change. The approval gains
+are those of the first trial: `plan` reached 7,489 there as well.
+
+## For the fleet
+
+[inferred] **Do not move the fleet to `5c29b7f1`.** The trial breaks
+the same four ports as the first trial and closes no partial row.
+
+- **Ports that break.** The three-arm replays of `data/crypto`,
+  `trust`, `web/output`'s vendored trust and `delivery` transfer and
+  trust stop at ``[LSR0102] unknown K function `...` `` during
+  `lower-k`. `--join-beam` builds each join on both targets, but
+  `laser test` refuses it and `lower-k --join-beam` cannot print these
+  joins. A fleet move needs `laser test FILE.lsrk --join-beam=FILE.lsr`,
+  or `lower-k` that accepts declared standard functions.
+- **Lanes that gain.** No lane gains a finished line. The host route
+  runs the color seam natively but frees none of its 5,391 lines, nor
+  the 9,771 and 5,218 of the other two seams. Request 14's wider
+  payloads let `engine-core-engine-g-publish` and
+  `engine-core-engine-g-input` flatten `SlotId` into a variant. Their
+  seam files, 1,497 and 1,496 lines, still wait on record, float and
+  view payloads. The seven measured ports gain 298 approvals. The
+  first trial's owner builds, 16,771 lines across 11 lanes, were not
+  re-measured here.
+- **CPU the one-arm screen would save.** It lost no kill in 64 valid
+  mutants. Over the three crates it saved 8.4% of sweep CPU, from 22%
+  to 24% where nine mutants in ten died to 14% more where half
+  survived. With sweeps at about 40% of port CPU that is about 3% of
+  port CPU, up to 10% for crates whose mutants mostly die. Wall time
+  fell 49%. Using the screen needs the trial compiler and so waits on
+  request 87.
+- **Arm disagreements.** None of the five reports is an arm
+  disagreement on this machine. Three are native trap rows that read
+  as successes ([90](COMPILER-REQUESTS.md#90-name-the-trap-in-native-test-failures)).
+  One is an interface hash ([91](COMPILER-REQUESTS.md#91-identify-the-body-in-build-provenance)).
+  The `memmove` link failure needs LLD 18 to reproduce.

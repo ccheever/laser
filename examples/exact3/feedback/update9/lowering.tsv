@@ -52,3 +52,4 @@ trust	86b54e80d08a	5c29b7f1	laser lower-k trust.lsrk	1	trust.lsrk: [LSR0102] unk
 trust	86b54e80d08a	5c29b7f1	laser lower-k trust.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	69.5
 trust	86b54e80d08a	5c29b7f1	laser test trust.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
 trust	86b54e80d08a	5c29b7f1	laser build trust.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built trust (-O3, compiled, … ms, elided=753, emitted=504, cache=23863 KiB)	236.8
+trust	86b54e80d08a	5c29b7f1	laser build trust.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	1	<stdin>:17946:17: error: stack frame size (65840) exceeds limit (65536) in 'laser_trust_replay_fit' [-Werror,-Wframe-larger-than]	70.3
