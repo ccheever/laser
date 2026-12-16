@@ -2414,3 +2414,61 @@ Median times were 9.358 ms for K, 3.201 ms for Rust and 3.571 ms for
 the Rust control. Median peak RSS was 6,062,080 bytes in K and 6,045,696
 in both Rust runs. Repository checks passed 22 of 22 tests and checked
 2,305 references across 337 design documents.
+
+## Imported arrays and the payload file loan on 3214567e
+
+[observed] The probe in oracle/records.py lends a two-row local
+destination to a sibling and checks both the copied value and its
+untouched neighbor. All 26 declarations in types.lsrk work this way
+on the three test arms and Wasm. Each function needs just one source
+and two destination rows. Reusing the numeric declarations avoids a
+duplicate definition. Private helpers, sums and owner methods still
+need their original module. BLOCKERS.md contains the seven retests.
+The binding layouts remain frozen.
+
+[observed] The old directory protocol held a sentinel, every path and
+the entire current file in one u32-indexed byte slice. For a single Unix
+entry named a that left 4,294,967,282 bytes for the file. Rust copied
+the just-read Vec into the same buffer. The new protocol leaves the
+Vec in place and lends its bytes once per completion. K compares the
+length, chooses the parser and preserves the selected error. The file
+remains available for the size and fill passes of the diagnostic.
+The stack request saturates at u32::MAX before reporting exhaustion.
+
+[observed] The standalone check passed all 35 targeted changes,
+538 fixed comparisons, 11 million generated cases, six live pairs
+and the full scalar scan. Lean approved 1,945 sites with 913 residual,
+compared with 1,943 and 917 previously. The five new synthetic file
+sizes straddle 2 GiB, the former one-character limit and u32::MAX.
+They use an anonymous zero mapping. Rust and K agree on every field
+of the malformed Android ELF error. K also produced the expected
+kind, failure status, unchanged name and lifetime for each directory
+read. This only touches the beginning of each loan. Actual files or
+name pools at 2^32 bytes and above still require a paged protocol.
+
+[observed] The [live benchmark](oracle/bench-walk-3214567e.txt)
+alternates four processes in rotating order over one 32 MiB regular
+file. Eight runs per arm yielded the following medians. The previous
+bridge came from the merged tree before the file-loan change. Both
+builds used the same compiler, source fixture and machine.
+
+| Arm | Milliseconds | Peak process RSS in bytes |
+|---|---:|---:|
+| Rust | 3.608 | 39,657,472 |
+| Rust repeat | 3.832 | 39,657,472 |
+| Previous K bridge | 6.745 | 73,187,328 |
+| Separate file loan | 4.737 | 39,600,128 |
+
+[inferred] The drop in peak memory is consistent with eliminating
+the second copy. This measures cached filesystem reads on a shared
+host. The file needs no parser and the run does not establish a
+general speedup for binary validation.
+
+[observed] The first 40-fault walker sample rejected 36. Two
+guard changes, a cancellation change and a check of an unused
+completion word survived. New private tests cover all three short
+loans, cancellation with an outstanding read and a successful open
+with an unused error pointer. Repeating exactly the same 40 edits
+rejected all 40 at the fast stage. No generated comparison or Rust
+build ran for a fault. The separate cache controls detected changes
+to ten inputs, a changed compiler pin and a refusal edited to success.

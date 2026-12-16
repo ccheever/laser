@@ -62,6 +62,8 @@ def review(root):
     assert linked['compiler_sha256'] == combined['tools_sha256']['LASER']
     assert linked['rungs']['2']['passed']
     assert combined['seams'] == seam_table(root)
+    from sweep_inputs import verify
+    assert combined['pinned_samples'] == verify(root)
     records = combined['records']
     assert records['records'] == records['local_row_copies'] == records['wasm_local_row_copies'] == 26
     assert records['native_row_copies'] == 26 and records['empty_row_refusals'] == 52
@@ -110,6 +112,11 @@ def review(root):
         if name == 'payload':
             assert two['directories_sha256'] == sha(oracle/'directories.jsonl')
             assert data['coverage_sha256'] == sha(group/'coverage.csv')
+            loan = two['file_loan']
+            assert loan['driver_sha256'] == sha(root/'oracle/loan.rs')
+            assert loan == linked['rungs']['2']['file_loan']
+            if os.name=='posix' and sys.maxsize>2**32:
+                assert loan['comparisons']==5 and loan['largest']==2**32-1
             for field in ('unicode_debug', 'vectors', 'directories_sha256', 'sha256', 'generated', 'mutations_refused'):
                 assert two[field] == linked['rungs']['2'][field], field
         for field, path in [('mutations_sha256', 'seeds.json'), ('seeds_sha256', 'seeds.json'),

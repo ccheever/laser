@@ -122,7 +122,9 @@ and seeded mutations. Shipping Rust stays in place.
 Call with a two-byte component and strictness header followed by the
 target UTF-8 bytes. Begin with 32 zero words and an empty name record
 (four zero bytes) at byte offset zero. Preserve the input across calls.
-For the payload driver the operation numbers are local to the group.
+The final argument of `xtc_payload_step` is an independent read-only
+`file: Slice[u8]`. It is empty on entry, on errors and after a new
+request. Operation numbers are local to this group.
 
 | Op | Request | Completion |
 |---|---|---|
@@ -131,15 +133,18 @@ For the payload driver the operation numbers are local to the group.
 | 12 | Read one name through handle in word 2 | result 1 and relative name at data ID, or 0 at end |
 | 3 | Close handle in word 2 | completion releases the slot |
 | 4 | Stat word 4 without following links | raw Unix mode and size |
-| 8 | Read the entire named file | data ID |
+| 8 | Read the entire named file | lend the bytes as file, set reply word 7 to the length |
 | 0 | Finish | inspect status and publication before consuming output |
 | 255 | Invalid call or stale completion | discard malformed completion, preserve outstanding ticket |
 
 Append the host error text to the loan on error. Keep bytes through
-word 7 before executing each new operation. K retains the name pool and
-drops file data after inspection. Words 15..17 carry a diagnostic tag
-and two input IDs (name and detail) until xtc_diagnostic renders the
-reason and remedy. The private header holds component, target, policy,
+word 7 before executing each new operation. An op 8 success with a
+length different from the file loan leaves the read outstanding and
+returns 255. The name pool stays live independently of the file. Words
+15..17 carry a diagnostic tag and two input IDs (name and detail).
+For tag 80 the current file supplies the detail directly. Keep it
+through both calls to xtc_diagnostic. Release it on the next request
+or after rendering the refusal. The private header holds component, target, policy,
 mobile count, stack height, sibling boundary, cleanup tag and binary kind.
 Words 32 onward are the K stack. Requesting close while canceled keeps
 the handle live until its completion. Drop the whole job after finish.

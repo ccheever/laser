@@ -9,6 +9,14 @@ loans. All 26 declarations remain in the original shared module.
 All 26 layouts also support local arrays passed directly for editing
 in a sibling. See PLAN.md for the joining contract and bounds.
 
+## Payload read completion
+
+The last argument to xtc_payload_step now borrows an immutable file.
+On a successful operation 8, supply the byte count in reply word 7.
+Pass the file straight through to xtc_diagnostic on tag 80. The name
+pool keeps only names and error text. No shared row or symbol changed.
+See PLAN.md for the complete lifetime rules.
+
 ## Outstanding calls after the joined run
 
 The unmodified toolchain suite passed 96 cases on both builds. It called

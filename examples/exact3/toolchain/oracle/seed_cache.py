@@ -68,8 +68,8 @@ def reuse(root, group, work, source, rungs, count):
     two['mutation_inputs_sha256'] = key
     if os.environ.get('XTC_REFRESH_SEEDS') or not two.get('wasm32'):
         return False
-    # Keep the transition from the last uncached run auditable. The original
-    # receipts predate input keys. Their exact commands are pinned separately.
+    # The driver now schedules small batches. Existing receipts can cross that
+    # change only when both input keys, the original file and every verdict match.
     prior = json.loads((root/'oracle/seed-locks.json').read_bytes())['groups'].get(group)
     paths = [root/'evidence.json'] if group=='joined' else [
         root/group/'evidence.json', root/'oracle/rechecks'/group/'evidence.json']
@@ -79,14 +79,13 @@ def reuse(root, group, work, source, rungs, count):
         data = json.loads(path.read_bytes())
         old = data['rungs']['2']
         if (data['compiler'] != os.environ['K_PIN'] or data['rust'] != os.environ['EXACT3_PIN']
-                or data['source_sha256'] != digest(source.encode())
+                or data['source_sha256'] != digest((work/'xtc.lsrk').read_bytes())
                 or not old.get('wasm32') or not (data.get('passed') or old.get('passed'))):
             continue
-        if 'mutation_inputs_sha256' in old:
-            if old['mutation_inputs_sha256'] != key:
-                continue
+        if old.get('mutation_inputs_sha256') == key:
             expected = old['mutation_commands_sha256']
-        elif prior and prior['inputs'] == key and prior['receipt'] == digest(path.read_bytes()):
+        elif (prior and prior['inputs'] == key and prior['receipt'] == digest(path.read_bytes())
+              and prior['previous_inputs'] == old.get('mutation_inputs_sha256')):
             expected = prior['commands']
         else:
             continue

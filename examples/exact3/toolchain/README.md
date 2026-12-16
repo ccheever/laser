@@ -111,7 +111,7 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
 | `./check.sh web` | Rebuild and run the supplementary packed web dependent with toolchain |
-| `./oracle/sweep.sh` | Sample six faults per payload implementation file with kmutate and one worker |
+| `./oracle/sweep.sh walk` | Sample up to 40 faults on the named changed payload source with two workers |
 | `python3 -B oracle/review_sweeps.py` | Check the saved samples, K source hashes and explanations for surviving changes |
 | `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
@@ -128,9 +128,26 @@ toolchain pins and records the hash of every group ledger. The
 for every Unicode scalar with Target::parse.
 It checks the compiler and Lean checker digests between groups and
 after linking. A deployment during the run invalidates that result.
-From storage through publish the fault runner uses up to two workers,
-bounded by CARGO_BUILD_JOBS. Each edits its own copy of the input
-graph and compiles a fresh Wasm module. The reports keep seed order.
+The runner checks saved Wasm refusals against the assembled source,
+all reachable modules, vendor copies, test drivers, vectors, both pins
+and tool hashes. It verifies the ordered build and refusal commands
+and reports the reused count as `cached_mutations`. A cache miss runs
+the affected replay again. The runner processes at most 40 edits per
+batch using at most two workers, bounded by CARGO_BUILD_JOBS. Each
+edits its own copy and compiles a fresh Wasm module. Rotation includes
+freshly generated keys and runs its seven edits against the live cases.
+Set `XTC_REFRESH_SEEDS=1` for the coordinator's freeze run.
+
+For a changed payload source, `oracle/sweep.sh` uses the isolated
+fixed-vector Wasm check first. Only accepted edits need the joined
+replay. [The walker sample](oracle/sweep-inputs.json) pins this recipe,
+its vectors, both assemblies and the saved results. The root check
+verifies these digests without repeating the sample. The older
+samples in `oracle/sweep-pins.tsv` remain historical. Run
+`python3 -B oracle/cache_controls.py` to test stale input detection.
+Run `python3 -B oracle/bench_walk.py` after the standalone payload
+check to compare the live directory walk with Rust. Its optional
+argument is the previous standalone build directory.
 Use `./check.sh harvest` only to regenerate reviewed vector files. The
 ordinary check compares them byte for byte before using them. Cargo outputs stay in CARGO_TARGET_DIR. The integration
 workspaces, generated K, host driver and Cargo logs are under xtc/
@@ -212,7 +229,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,154 | 660 |
+| oracle | 3,672 | 673 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |
