@@ -120,9 +120,15 @@ for entry in sorted(entries):
             break
 assert set(probes)==entries, entries-set(probes)
 replaced={}
+preferred={
+    'rc_deadline_admit':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
+    'rc_uniform_publish':'displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild',
+    'rc_motion_probe':'pose_filter::seeded_probe_of_every_mover_is_refused',
+}
 for entry in sorted(extras | {'rc_slot_find','rc_deadline_admit','rc_uniform_publish'}):
     candidates=sorted((case for case,hit in calls.items() if entry in hit),
                       key=lambda s: ('seeded' in s,len(calls[s]),s))
+    candidates.sort(key=lambda case: case!=preferred.get(entry))
     for case in candidates:
         try:
             output=run(suite,'--exact',case,'--test-threads=1',cwd=cwd,

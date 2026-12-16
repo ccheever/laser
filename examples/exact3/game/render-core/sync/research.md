@@ -173,3 +173,23 @@ from the unmodified programs that exercise real registrations. The
 fixed tests reject wrong renderers, holes, unknown fields, a full
 arena and a failed registration that would incorrectly set the latch.
 All 40 mutations were refused by the fast replay.
+
+## Update 7 follow-up on renderer/sync.rs
+
+The Rust adapter no longer retains a second known-key table in a OnceCell.
+It converts a snapshot only for the duration of a typed loan. Replaced
+the placement sort and deduplication with the same K ordered owner set,
+using a single constant look id. The transfer incurs a full key copy.
+Motion owns the ordered sequence visited by ProbeEveryMover, computes
+the placement write request and compares all ten raw pose components
+as binary32. One million generated pose pairs use the pinned Pose
+PartialEq, with both zeros, infinities, NaNs and subnormals in every
+component. Equal break notifications are distinct from actual changes.
+Probe, placement and motion tests each ran a million observations.
+The shared scope accumulator remains a Records and Geometry loan. Sim's
+public advance-around hook cannot be selected at K compile time.
+
+The slot's pose subscription is read from RcRegistry with the renderer
+identity and producer index via selector 2. The joined suites passed
+500 and 236 tests. All 82 observed bypasses and 12 substituted answers
+failed a previously passing test. Motion refused 40 mutations.

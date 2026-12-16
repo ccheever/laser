@@ -3,7 +3,6 @@
 #[derive(Default)]
 struct KnownSet {
     session: Option<std::cell::RefCell<sync_host::host::Session>>,
-    loan: std::cell::OnceCell<Vec<(Owner, u64)>>,
 }
 
 impl KnownSet {
@@ -20,7 +19,6 @@ impl KnownSet {
         self.edit(row, false)
     }
     fn edit(&mut self, row: &(Owner, u64), add: bool) -> bool {
-        self.loan.take();
         let s = self
             .session
             .get_or_insert_with(|| {
@@ -43,38 +41,34 @@ impl KnownSet {
         }
     }
 
-    fn iter(&self) -> std::slice::Iter<'_, (Owner, u64)> {
-        self.loan
-            .get_or_init(|| {
-                let Some(session) = &self.session else {
-                    return Vec::new();
+    fn snapshot(&self) -> Vec<(Owner, u64)> {
+        let Some(session) = &self.session else {
+            return Vec::new();
+        };
+        let mut s = session.borrow_mut();
+        (0..s.known_len(0).unwrap())
+            .map(|i| {
+                let mut row = [0; 4];
+                assert!(s.known_row(0, i, &mut row).unwrap());
+                let [tag, scope, len, look] = row;
+                let (hi, lo) = ((scope >> 32) as u32, scope as u32);
+                let owner = match tag {
+                    1 => Owner::Entity(exact_game_core::Entity {
+                        index: hi,
+                        generation: lo,
+                    }),
+                    2 => {
+                        let mut bytes = vec![0; len as usize];
+                        assert!(s.known_key(0, i, &mut bytes).unwrap());
+                        Owner::Instance {
+                            scope: (hi, lo),
+                            key: bytes.into(),
+                        }
+                    }
+                    _ => unreachable!(),
                 };
-                let mut s = session.borrow_mut();
-                (0..s.known_len(0).unwrap())
-                    .map(|i| {
-                        let mut row = [0; 4];
-                        assert!(s.known_row(0, i, &mut row).unwrap());
-                        let [tag, scope, len, look] = row;
-                        let (hi, lo) = ((scope >> 32) as u32, scope as u32);
-                        let owner = match tag {
-                            1 => Owner::Entity(exact_game_core::Entity {
-                                index: hi,
-                                generation: lo,
-                            }),
-                            2 => {
-                                let mut bytes = vec![0; len as usize];
-                                assert!(s.known_key(0, i, &mut bytes).unwrap());
-                                Owner::Instance {
-                                    scope: (hi, lo),
-                                    key: bytes.into(),
-                                }
-                            }
-                            _ => unreachable!(),
-                        };
-                        (owner, look)
-                    })
-                    .collect()
+                (owner, look)
             })
-            .iter()
+            .collect()
     }
 }

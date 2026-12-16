@@ -75,10 +75,10 @@ def witness(binding,unit="owner",source=None):
         })();
         if check==3 && result.is_ok() {
             eprintln!("REPLACED ENTRY");
-            return Ok(Default::default());
+            return Ok(SUBSTITUTE);
         }
         result
-'''.replace('ENTRY',entry)
+'''.replace('ENTRY',entry).replace('SUBSTITUTE', '4294967296u64' if entry=='rc_motion_probe' else 'Default::default()')
     result,n=re.subn(r'^(    pub fn r#(\w+)\([^\n]+\{\n)((?:        [^\n]*\n)+)',instrument,binding.read_text(),flags=re.M)
     assert n and n==len(re.findall(r'^\tfn ',source or (group/'native/owner.lsrk').read_text(),re.M))
     path=binding.parent/'traced.rs'

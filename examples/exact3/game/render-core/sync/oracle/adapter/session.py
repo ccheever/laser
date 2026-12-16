@@ -50,9 +50,17 @@ def install(src):
         handle.write(Path(__file__).with_name('known.rs').read_text())
 
     path=src/'renderer.rs'
+    change('    moved_entities: Vec<u32>,', '    motion: motion_host::host::Session,')
+    change('            moved_entities: Vec::new(),','''            motion: {
+                let mut motion=motion_host::host::Session::new(1).unwrap();
+                motion.create(0).unwrap();
+                motion
+            },''')
     change('    revision: Revision,','    clock: crate::rc_native::RcSyncClock,')
     change('            revision: Revision(0),','            clock: crate::rc_native::rc_renderer_new().unwrap(),')
     path=src/'renderer/world.rs'
+    change('for (owner, look) in given.iter() {','let snapshot=given.snapshot();\n        for (owner, look) in &snapshot {')
+    change('for key in self.given.iter() {\n                self.known.insert(key.clone());', 'for key in self.given.snapshot() {\n                self.known.insert(key);')
     change('''        let over = !same || looks.starts_over(self.serial);
         if over || sim.tick() != self.tick || self.fault(RenderFault::CountsPresents) {''','''        let counts=self.fault(RenderFault::CountsPresents);
         let phase=crate::rc_native::rc_sync_world(&mut self.clock,same,looks.starts_over(self.serial),sim.tick().0,counts).unwrap();
@@ -79,3 +87,53 @@ def install(src):
     assert path.read_text().count(skip)==2
     path.write_text(path.read_text().replace(skip,
         '!crate::rc_native::rc_renderer_advance(sim.tick().0,last,self.fault(RenderFault::ViewsRunOnce)).unwrap()'))
+    change('for (owner, look) in seat.known.iter() {','let snapshot=seat.known.snapshot();\n        for (owner, look) in &snapshot {')
+    change('let Rows { mut by, mut placed }', 'let Rows { mut by, placed }')
+    change('self.moved_entities.clear();','''let probe=self.fault(RenderFault::ProbeEveryMover);
+        assert!(self.motion.begin(0,probe).unwrap());''')
+    change('''if self.fault(RenderFault::ProbeEveryMover) {
+            self.moved_entities.push(slot);
+        }''','assert!(self.motion.record_mover(0,slot).unwrap());')
+    change('''        #[cfg(debug_assertions)]
+        let probe_all = self.fault(RenderFault::ProbeEveryMover);''','')
+    change('''if probe_all {
+                    for index in &self.moved_entities {''','''{
+                    let mut cursor=0;
+                    while let Ok(index)=u32::try_from(self.motion.probe(0,cursor).unwrap()) {
+                        cursor+=1;''')
+    change('index: *index,','index,')
+    change('''let equal = self.observed(index) == pose;
+            if breaks || !equal {
+                self.moved(index, &pose, equal);
+            }''','''let old=pose_map::bits(&self.observed(index));
+            match self.motion.compare(0,&old,&pose_map::bits(&pose),breaks).unwrap() {
+                0=>(), 1=>self.moved(index,&pose,false), 2=>self.moved(index,&pose,true),
+                _=>unreachable!(),
+            }''')
+    change('if self.observed(slot) != now {','''let old=pose_map::bits(&self.observed(slot));
+                if self.motion.compare(0,&old,&pose_map::bits(&now),false).unwrap()==1 {''')
+    change('''        placed.extend(self.poses.taken().into_iter().map(|(_, owner)| owner));
+        exact_game_core::data::shared_sort_by_with(&mut placed, &mut self.sort, Ord::cmp);
+        placed.dedup();
+        for owner in placed {''','''        let mut pending=KnownSet::default();
+        for owner in placed.into_iter().chain(self.poses.taken().into_iter().map(|(_,owner)|owner)) {
+            pending.insert((owner,0));
+        }
+        for (owner,_) in pending.snapshot() {''')
+    change('''            match looks.row::<Place>(&owner).filter(|_| !gone) {
+                Some((place, _)) => self.write_pose(slot, place.0, breaks),
+                None if self.fault(RenderFault::KeepsRemovedPose) => {}
+                None => self.write_pose(slot, Pose::IDENTITY, true),
+            }''','''            let value=looks.row::<Place>(&owner);
+            let keep=self.fault(RenderFault::KeepsRemovedPose);
+            match self.motion.place(0,value.is_some(),gone,keep).unwrap() {
+                0=>(), 1=>self.write_pose(slot,Pose::IDENTITY,true),
+                2=>self.write_pose(slot,value.unwrap().0.0,breaks),
+                _=>unreachable!(),
+            }''')
+    path=src/'renderer/pose_map.rs'
+    change('fn bits(pose:', 'pub(super) fn bits(pose:')
+
+    path=src/'renderer/sync.rs'
+    change('crate::rc_native::rc_registration_has(slot.registered.header,2).unwrap()',
+           'self.state.selector(self.identity,producer as u32,2)')
