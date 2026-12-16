@@ -50,3 +50,9 @@ if state.phase==1:	if state.phase==0:
 cannot make an empty path	cannot make a blank path
 if last and page.len!=0	if not last and page.len!=0
 if cwd[n-1]==47	if cwd[n-1]!=47
+if not page and line.stream==0	if not page or line.stream==0
+return ses_log_new()	return SesClientLog(count: 1,pages: ses_log_new().pages)
+return n*2+1	return n*2
+let page=ses_log_page(log:,edit pages:,size:,words: 48	let page=ses_log_page(log:,edit pages:,size:,words: 51
+return ses_log_publish(edit log:,edit pages:,expected: plan.expected	return ses_log_publish(edit log:,edit pages:,expected: plan.expected+1
+return ses_log_find(log:,pages:,ordinal:)	return ses_log_find(log:,pages:,ordinal: ordinal+1)

@@ -49,8 +49,8 @@ A tag and index suffice for the K choice. The adapter still calls
 the API's send and receive, converts Engine payloads and invokes Rust
 Debug for a mismatched Answer. The code and size fields of each
 local refusal and all its retained bytes now live in K. The ABI
-takes one slice at a time. A client retaining over 4 GiB of refusal
-text still needs pages. To reproduce the single-slice limit run
+takes one slice at a time. The shared log now spans multiple pages. An
+individual message or checkpoint must still fit a u32 slice. Run
 `laser check repro/wide.lsrk`.
 
 ```text
@@ -75,3 +75,12 @@ result from a fresh view of the same address fixed the observed
 and the returned byte are still checked. The native generated Session
 owns a NonNull allocation. A generated Send implementation conditional
 on the stored types would avoid the small binding assertion in send.rs.
+
+The owner backend rejects an import of the lead's executable log module
+with "owner dependencies must contain only public records and imports".
+I used the regular compiler for the directory and built the owner methods
+in a second archive. A single native owner build accepting function
+imports would avoid the split. Local fixed record arrays can lend a
+whole mutable slice. Chaining take_mut on the loan failed with LSR0107.
+The tests therefore use separate capacities and transfer the first row
+to model the growth already exercised by the live adapter.

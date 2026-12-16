@@ -134,6 +134,14 @@ pub fn test_ses_transport_storage() -> bool:
 	if ses_client_record(edit line:,code: 1,text: b"",edit rows:,edit data:,max_rows: 2,max_bytes: 0)!=1: return false
 	if line.refusals!=1 or data.len!=1 or rows.len!=1: return false
 	if ses_client_record(edit line:,code: 1,text: b"yz",edit rows:,edit data:,max_rows: 2,max_bytes: 3)!=0: return false
+	// A snapshot can expose fewer rows than the physical storage.
+	var prefix=line
+	prefix.refusals=1
+	if ses_client_refusal(line: prefix,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	prefix.refusals=3
+	if ses_client_refusal(line: prefix,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 2,text: b"")!=2: return false
+	if ses_transport_copy(edit dst: dst.as_mut_slice(),at: 1,text: b"x")!=2: return false
 	if ses_client_refusal(line:,index: 0,rows:,data:,edit dst: dst.as_mut_slice())!=34359738369 or dst[0]!=120: return false
 	if ses_client_refusal(line:,index: 1,rows:,data:,edit dst: dst.as_mut_slice())!=4294967298 or not dst.as_slice().eq_at(0,b"yz"): return false
 	if ses_client_refusal(line:,index: 2,rows:,data:,edit dst: dst.as_mut_slice())!=-1: return false
@@ -390,3 +398,39 @@ pub fn test_ses_transport_root_leaf() -> bool:
 	var dst: FixedArray[u8, 2]=fixed_new()
 	if ses_destination(absolute: b"/x",prefix: 1,resolved: b"/",edit dst: dst.as_mut_slice())!=2: return false
 	return dst.as_slice().eq_at(0,b"/x")
+
+pub fn test_ses_transport_pages() -> bool:
+	var pages: FixedArray[SesClientPage,3]=fixed_new()
+	var first: FixedArray[SesClientPage,1]=fixed_new()
+	var log=ses_transport_log()
+	var store: SesTransportLine=SesTransportLine()
+	if not store.init_page() or store.init_page() or store.attach(supplied: true)!=0: return false
+	var live: SesTransportLine=SesTransportLine()
+	if live.attach(supplied: true)!=11 or live.init_page(): return false
+	if ses_transport_growth(n: 0)!=1 or ses_transport_growth(n: 0xffffffff)!=0: return false
+	if ses_transport_growth(n: 0x7fffffff)!=0xffffffff or ses_transport_growth(n: 0x80000000)!=0xffffffff: return false
+	if log.count!=0 or log.pages!=0: return false
+	for i in 0..<16:
+		let plan=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+		if plan.grow!=0 or plan.page!=1 or plan.row!=i or plan.create!=(i==0): return false
+		if plan.expected!=as_u64(i): return false
+		if store.record_error(code: 9,text: b"x") or store.error_count()!=i: return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i): return false
+		if not store.record_error(code: 2,text: b"x"): return false
+		if not ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: store.error_count()): return false
+		if ses_transport_commit(edit log:,edit pages: first.as_mut_slice(),plan:,size: 1,written: i+1): return false
+	pages[0]=first[0]
+	if pages[0].bytes!=16 or log.count!=16: return false
+	let prefix=log
+	let need=ses_transport_reserve(log:,edit pages: first.as_mut_slice(),size: 1)
+	if need.grow!=3 or need.page!=0 or need.create: return false
+	let big=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 0xffffffff)
+	if big.page!=2 or big.row!=0 or not big.create: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: big,size: 0xffffffff,written: 1): return false
+	let next=ses_transport_reserve(log:,edit pages: pages.as_mut_slice(),size: 1)
+	if next.page!=3 or not next.create or next.expected!=17: return false
+	if not ses_transport_commit(edit log:,edit pages: pages.as_mut_slice(),plan: next,size: 1,written: 1): return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 15)!=4294967311: return false
+	if ses_transport_find(log: prefix,pages: pages.as_slice(),ordinal: 16)!=0: return false
+	if ses_transport_find(log:,pages: pages.as_slice(),ordinal: 16)!=8589934592: return false
+	return ses_transport_find(log:,pages: pages.as_slice(),ordinal: 17)==12884901888

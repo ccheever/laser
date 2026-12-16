@@ -1,27 +1,27 @@
 ## For the lead
 
-Use sources.order and oracle/render.py. Copy checksum.lsrk and radix.lsrk
-from vendor/base to the module directory if they are not yet staged.
-No layout changes requested.
+Line.refused now uses shared/client_log.lsrk. The K owner still stores
+each page of triples and message bytes. The adapter lends a contiguous
+array of SesClientPage and opaque owner handles. K chooses its growth,
+the target page, the visible prefix and each lookup. The live comparison
+matched 1,000,000 calls including the complete refusal transcripts.
 
-The joined suite currently selects group renderers by name. Add
-`"transport"` to the tuple that uses oracle/render.py in cases()
-in session/oracle/suite.py. No source transform beyond the normal
-vendor and import handling is needed. The client file also uses the
-private completion check from directories.lsrk. Join absolute.lsrk, directories.lsrk and client.lsrk in that order.
+Client still needs an API Answer projection that retains all variant
+payloads, transfers a matching result to Engine and spells an unexpected
+answer exactly as Rust Debug. The log accepts the resulting text but
+cannot derive it from a foreign Answer. Session API send and receive
+and Engine conversions still run in Rust. Each message or checkpoint
+must fit one u32 slice. The shared directory removes the aggregate
+byte constraint.
 
-I staged checks, archive, sources, waits, carriers, transport, jobs and
-editing via combined.assemble in scratch. The resulting session.lsrk
-had SHA-256 606ece156688f6df8fd62b09912e6241262fda292823b9f941eb27073b198344.
-Both targets verified with Lean at 3,496 approved sites of 5,831.
-The group's check uses the cached browser and TypeScript helpers locally.
+For the isolated transport copy, please stage client_log.lsrk under
+../shared in oracle/index.py prepare(), or set SES_SHARED to the
+published shared directory. The regular joined build resolves imports
+from their paths. The current session renderer includes transport.
 
-The transport client now retains SesClient and SesRequest in
-SesTransportLine. Its three arenas contain checkpoint bytes, message
-bytes and typed SesTransportFailure rows. Use the owner methods within
-a call or build the native owner as in oracle/run.py. The leading
-transport function names remain available inside the joined module.
-For a future shared projection, please coordinate a session API Answer
-tag and payload index with a lossless diagnostic spelling for the
-mismatch path. The current API port keeps the Rust Answer. There is
-no local redefinition of it.
+For SES_TRANSPORT in checks/oracle/adapter, also link libline.a from
+the native owner build and expose its generated host module and the
+Send declaration in ses_bindings. The combined normal archive supplies
+the ordinary functions. The current checks installer copies the adapter
+files but its regular library has no native owner host module. See
+oracle/run.py and oracle/adapter/install.py for the two build steps.
