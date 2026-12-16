@@ -1,16 +1,20 @@
-# Forma edit shared records
+# Forma edit audit and integration results
 
-**No rows were promoted.** The four affected sources now use the lead’s
-AtRow, ParamLine, Read and StateEdit records. All remain partial at
-rung 2. The trace recorded K calls in 81 of 82 assigned cases.
-The complete transaction still depends on Rust.
+All ten assigned files remain partial. The five sources have direct
+Rust comparisons at rung 2. The five integration files remain at
+rung 0. The isolated trace observed K in 81 of 82 cases. The lowerer
+budget test calls a library entry outside the CLI binary.
 
-| Source | Shared behavior now executed in K | Remaining dependency |
-|---|---|---|
-| forma_contract.rs | Validate and freeze selected rows and parameter lines, resolve the selected position and pass the original operation ID | A transaction-wide store and compiler callback, package discovery and formatting |
-| forma_history.rs | Read literal and spread membership, compare rest and edit IDs, resolve current rows and common-border order | Parsed style and literal projections, grouped unsets and JSON serialization |
-| forma_rows.rs | Check file digest, reject duplicate coordinates and apply the shared permutation | Attribute and expression spans, paint classification and lowered style IDs |
-| forma_param_lines.rs | Validate words, order eight syntax attributes, append lines and find removals | A source parser returning component and parameter spans or the original error |
+The new planner and parameter checks reject all three answer-changing
+review mutations. The wire replay also rejects the extra missing-file
+step produced by removing the early exit. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+lists each case, its provenance and the remaining limits.
+
+The group now imports the CLI lowerer's style expansion, single-site
+admission, resolver and fold-source operations. The adapter transports
+large path tables with bounded byte comparisons. K also determines
+whether the decoded package name is a string. Rust retains the source
+walk, JSON decoding, application loading, evaluation and compilation.
 
 | Highest rung | Files | Original Rust lines |
 |---|---:|---:|
@@ -27,29 +31,29 @@ compiler and shared record definitions stayed unchanged.
 
 ## Results
 
-* The standalone replay passed 401 group cases and 64 design cases
-  in optimized native, sanitized native, Pilot and Wasm in Node.
-  Lean approved 1,655 of 2,603 group sites and 673 of 1,435 design
+* The initial whole run passed 414 group cases. After new
+  mutation tests, the standalone replay passed 435 group and 64 design
+  cases in optimized native, sanitized native, Pilot and Wasm in Node.
+  Eight additional CLI lowerer tests passed the three native checks.
+  Lean approved 2,405 of 3,887 group sites and 673 of 1,435 design
   sites. All residual guards are enabled.
-* Stock and linked assigned runs passed 82 tests each. The nine Rust
-  boundary probes passed. Capture recorded 339 calls and 64 distinct
-  operation packets.
-* The line, operation, wire and design sweeps each compared one million
-  inputs. The operation parser accepted 319,498 and refused
-  680,502. The design sweep accepted 266,246 and refused
-  733,754. It checked 11,694 edits and 11,694 reversions.
-* Both adapters matched the same 68 stock answers. Every one of
-  47 group and 51 combined skipped calls changed an answer or failed a
-  test. Both runs detected all 26 post-call replacements.
-* The changed-file sweep sampled twelve mutations per edited file
-  across 6 files. The ledger retains results for the unchanged
-  files with their original compiler pins. Across the ledger,
-  296 of 300 mutations were refused and 4 were equivalent.
-  See mutation-survivors.tsv. All 6 directed changes were refused.
-* The prior paired baseline for 80,000 literal conversions had medians
-  of 10.661 ms in Rust and 6.185 ms in K. Peak backing was 32 and 80
-  bytes respectively. Paired RSS was 2,457,600 bytes. These figures
-  predate the shared-record integration.
+* Stock and linked assigned runs passed 82 tests each. Nine boundary
+  tests passed. Capture recorded 340 calls and 64 distinct operation packets.
+* The line, operation, wire and design sweeps each compared a million
+  inputs. The operation parser accepted 319,498 and refused 680,502.
+  The design sweep accepted 266,246 and refused 733,754. It checked
+  11,694 edits and 11,694 reversions. Two additional million-case
+  sweeps compared add and remove against pinned Rust bodies with
+  supplied declaration spans. They accepted 501,937 and 522,608 cases.
+* Both adapters matched all 78 stock answers. Skipping and replacing
+  each of the 49 group and 53 combined bindings changed an answer or
+  failed the probe.
+* The sweep tested 40 seed-6 mutations on each of 25 production files.
+  981 were refused and 19 were equivalent. No timeout or unexplained
+  survivor remains. The separate directed check caught 31 of 31 faults.
+* Nine alternating pairs of 80,000 literal conversions had median times
+  of 10.835 ms in Rust and 6.555 ms in K. Peak result backing was 32
+  and 80 bytes respectively. Paired process RSS was 2,473,984 bytes.
 
 ## Runtime coverage
 
@@ -61,12 +65,13 @@ compiler and shared record definitions stayed unchanged.
 | forma_rows_style | 7/7 | 7 | 7 |
 | forma_set_param | 12/12 | 12 | 12 |
 
-Of the 82 assigned cases, 78 reached the graph, retention and app
-bindings. The write-budget case goes directly to the lowerer and did
-not reach a K binding. The assigned cases did not call cli_fe_freeze,
-cli_history_compare, cli_splice or cli_line_of. The separate linked
-probes exercised those bindings, checked their answers against Rust
-and detected both skipped calls and post-call replacements.
+The assigned tests exercised 21 of 53 combined bindings. Graph,
+retention and app each ran in 78 cases, with 76 cases reaching all
+three. The write-budget case calls the lowerer directly and recorded
+no K call. Separate probes exercised all 53 bindings, including the
+32 absent from the assigned trace, such as cli_fe_styles, cli_fe_freeze,
+cli_history_compare and cli_splice. They compared the answers with
+Rust and detected both skipped calls and post-call replacements.
 
 | Suite | Passed | Failed | Ignored | Dependent passes included | Cargo exit |
 |---|---:|---:|---:|---:|---:|
@@ -78,31 +83,28 @@ and detected both skipped calls and post-call replacements.
 | Forma with design provider | 409 | 2 | 0 | 0 | 101 |
 
 The stock, group and combined notes app instruction counts were
-34,301,479, 35,438,706 and 35,165,555 against a ceiling of
-33,762,858. See evidence.json and oracle/trace.json for failed targets,
-stack overflows, assertion excerpts and the exact comparisons.
+34,306,944, 35,361,219 and 35,230,094 against a ceiling of
+33,762,858. The group used 3.1% more instructions than stock.
+See evidence.json and oracle/trace.json for failed targets, stack
+overflows, assertion excerpts and the exact comparisons.
 
 ## Check status
 
-The full check exited 1 on the initial mutation findings. The
-package and dependent suites matched the stock named results and failed targets. The linked group
-used 3.3% more instructions than stock for the notes app.
+The package and dependent comparison and the separate Forma runs
+reproduced all stock test names and statuses, including failures.
+The default check reports exit 2 for this result. The original
+mutation sample identified 68 surviving changes and one timeout.
+The follow-up uses the exact changed tests and a bounded last-line
+probe before the diff loop. A separate one-byte arena checks the
+line admission failure. The complete ledger and the two special
+replay commands are in oracle/.
 
-Of the 72 mutations on the six changed K files, seven exposed test
-gaps. The eighth surviving change
-was redundant for the single-row lookup. The retry on the three
-affected files caught all seven. The final sample detected 71 of 72
-changes. See evidence.json under mutation_followup.
-The standalone check was repeated with the added cases. It passed
-on all four targets. The one-byte arena experiment is separate from
-the ordinary replay and runs in the history mutation harness.
-
-The repository command npm run check exceeded its 60-second limit
-during the cap tests. Running all four constituent commands separately
-succeeded. Budgets passed in seven categories, 22 of 22 cap tests
-passed and issue format passed. Reference validation checked 337 LLP
-documents and 2,305 references in 60,867 files with zero errors or
-unchecked references. A final npm run check passed in 36.10 seconds.
+Two npm runs timed out at 60 seconds during reference validation.
+The four commands passed separately and the final `npm run check`
+passed in 33.89 seconds. Seven budget categories and 22 cap tests
+passed. Issue format passed. Reference validation
+checked 337 LLP documents and 2,475 references in 74,432 files, with
+zero errors or unchecked references.
 
 ## What still waits
 
@@ -124,7 +126,7 @@ unchecked references. A final npm run check passed in 36.10 seconds.
   projections and typed backing between calls. A transaction-wide K
   store lending the same arenas through validation and refusal remains
   open. See NOTES.md for the request by row and repro/providers.json
-  for the five unresolved producer symbols.
+  for the observed request signatures and missing producer results.
 * The dependent links the library. It cannot establish execution of
   the private binary modules. The separate per-test trace is therefore
   needed to identify the specific operations each case exercised.

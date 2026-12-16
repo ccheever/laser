@@ -119,3 +119,18 @@ standalone replay with the added tests passed 435 group cases and
 64 design cases in all four execution modes. The two CLI lowerer
 suites contributed eight more three-arm tests. All production sources
 were identical across these runs.
+
+## Final linked comparison
+
+The group and combined probes each matched all 78 stock answers.
+Every binding failed its skip and replacement controls as intended,
+49 in the group and 53 with the design provider. Of 82 passing
+assigned cases, 81 reached K. The budget case used the lowerer
+directly. See [the per-test trace](oracle/trace.json).
+
+Stock, group and combined package runs each recorded 1,813 passes
+(including 19 exact-agent-mcp tests), 82 failures and one ignored
+test. All three Forma runs recorded 409 passes and two failures.
+The test names and statuses matched exactly. The full `./check.sh`
+exited 2 for reproduced stock failures. No comparison step differed.
+[REPORT.md](REPORT.md) lists the remaining dependencies and costs.

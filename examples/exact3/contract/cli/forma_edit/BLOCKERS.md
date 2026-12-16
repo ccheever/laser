@@ -104,8 +104,8 @@ exercise the arithmetic and failure paths without a 4 GiB allocation.
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,301,479 instructions against a ceiling of 33,762,858.
-The group-linked run used 35,438,706 instructions, 3.3% more than stock.
+notes app used 34,306,944 instructions against a ceiling of 33,762,858.
+The group-linked run used 35,361,219 instructions, 3.1% more than stock.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
@@ -130,8 +130,8 @@ coverage purposes. No line is ported as test source.
 
 ## Observed test calls
 
-The combined adapter matched all 68 stock answers. Each of 51
-binding skips and 26 post-call replacements changed an answer or
+The combined adapter matched all 78 stock answers. Each of 53
+binding skips and 53 post-call replacements changed an answer or
 failed a test. In the isolated integration trace 81 of 82 cases
 reached at least one K binding.
 
