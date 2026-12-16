@@ -87,11 +87,21 @@ def triple():
     log=run(laser,'test',suite,'--json')
     (d/'test.json').write_text(log)
     tests=json.loads(log)
-    assert tests['ok'] and tests['passed']==suite.read_text().count('pub fn test_')>0
+    assert tests['ok'] and tests['test_report_version']==2
+    assert not tests['entry_errors'] and not tests['failed'] and not tests['fuel_exhausted']
+    entry,=tests['entries']
+    assert Path(entry['path']).resolve()==suite.resolve() and entry['status']=='complete'
+    names=re.findall(r'^(?:pub )?fn (test_\w+)\(',suite.read_text(),re.M)
+    assert sorted(names)==sorted(t['name'] for t in entry['tests'])
+    assert tests['passed']==len(names)>0 and all(t['status']=='passed' for t in entry['tests'])
     assert set(tests['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    counts={k:tests[k] for k in ('arms','passed','failed','fuel_exhausted')}
+    counts={k:tests[k] for k in ('arms','passed','failed','fuel_exhausted','test_report_version','entry_errors')}
     run(laser,'build',suite,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o',d/'suite.wasm')
     counts['wasm32']=int(run('node','oracle/wasm.js',d/'suite.wasm',str(tests['passed'])))
+    counts['entry']=dict(path=suite.name,status=entry['status'],tests=len(entry['tests']))
+    run(laser,'build','repro/ios.lsrk','--release','--lean','--target=wasm32','-o',d/'ios.wasm')
+    counts['ios_argv_checks']=int(run('node','oracle/ios.js',d/'ios.wasm'))
+    assert counts['ios_argv_checks']==4
     print(lean,counts,flush=True)
     return lean,counts
 

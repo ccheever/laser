@@ -65,7 +65,10 @@ linkage for helpers outside the exported ABI would remove this step.
   `repro/ios.lsrk` emits the first two argument lists. The test
   must open a real app, preserve its running schema across an edit
   and check the checkpoint after the original source is restored.
-  All four K checks for the argument probe pass on compiler 91ed8193.
+  On 3214567e the probe passes native and wasm32 builds and Lean
+  approves all four sites. The wasm32 check in oracle/ios.js verifies
+  exact argv bytes and short buffers for both operations. These four
+  checks exercise the ABI only.
   This Linux machine has no xcrun. Cargo reports
   `hourly_ios_wait_refuses_a_running_plan_with_reordered_fields ... ignored, requires a dedicated iOS simulator`.
 

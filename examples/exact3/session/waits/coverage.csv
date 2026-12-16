@@ -3,4 +3,4 @@ session/src/condition.rs,182,src,partial,2,condition.lsrk compile.lsrk snapshot.
 session/src/condition_tests.rs,69,test,replayed,2,condition.lsrk compile.lsrk snapshot.lsrk,All four cases through K including stale state and applied without presentation
 session/src/observed.rs,167,src,complete,2,observed.lsrk schedule.lsrk,K owns Plan decoding path traversal scope indices routes and evaluation. Rust lends typed pools projects Bool tags and type kinds and prints Trap Debug
 session/src/observed_tests.rs,153,test,replayed,2,observed.lsrk schedule.lsrk vendor/observe/codec.lsrk,Six cases including native cursor limits and read counts through K. Large decoder limits only run natively
-session/tests/wait_conditions.rs,238,test,partial,0,condition.lsrk compile.lsrk observed.lsrk schedule.lsrk,Three engine and two hourly browser cases exercised. Dedicated simulator unavailable for iOS wrapper lines 161-165
+session/tests/wait_conditions.rs,238,test,partial,0,condition.lsrk compile.lsrk observed.lsrk schedule.lsrk,Three engine and two hourly browser cases passed. Four argv checks cannot run the iOS host. Lines 161-165 need a dedicated simulator and xcrun
