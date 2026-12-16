@@ -46,6 +46,7 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
+run(laser,"check",here/"prices.lsrk")
 source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
@@ -94,6 +95,7 @@ for target in ("native64","wasm32"):
 run(laser,"build",k,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","library.wasm")
 evidence["rungs"][1]=lean
 main=(game/crate/"src/main.rs").read_text()
+exec((here/"oracle/price_check.py").read_text())
 (out/"verdict.rs").write_text(main[main.index("fn verdict("):main.index("fn joins(")])
 os.environ["VERDICT"]=str(out/"verdict.rs")
 copies=(game/crate/"src/copies.rs").read_text()

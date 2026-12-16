@@ -8,6 +8,8 @@ into typed journal storage and executes packed and bitmap-driven joins. The time
 one elapsed time per host callback. A capture action orders release and
 capture around a simulation tick. K also supplies forest transforms,
 parent links, movers and the timing schedule for both simulations.
+The CLI retains the measured fields in K-defined rows. K selects the
+first applicable baseline and computes the copy and join comparisons.
 
 In the adapter Rust still owns Sim, checkpoint handles, live component
 columns, the production query traversal, retained page payloads, clocks
@@ -89,7 +91,7 @@ which also contain private vendor types.
 | joins | Shape.law, Law(matched, words, pages), Counts(inspected, words, written, marked, prepared), count | gb_join_law, GbJoinLaw, GbCounts, gb_count | K predicts work independently of observed counters. |
 | joins | read, read_each, read_by_hand, read_packed, write, write_each, write_packed | gb_read, gb_read_each, gb_hand, gb_read_packed, gb_write, gb_write_each, gb_write_packed | Borrow pages for each query, edit C only on a write. |
 | joins | Row(shape, rows, write, law, counts, iter, each, hand, packed), measure | GbRow, gb_join_measure | Runner owns packed baselines and times. |
-| main | main (binary) | gb_report | Host prints measurement rows and bars. |
+| main | main (binary) | gb_baseline, gb_prices, GbCopyTime, GbJoinTime | K reads the measured rows in arrival order. Rust lends both buffers and prints the result. |
 
 ## Additional implemented entries
 

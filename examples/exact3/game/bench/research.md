@@ -99,6 +99,23 @@ The 96 generated float probes cover packed joins and timer reduction.
 Both orders of signed zero use the runtime Rust fold on the pinned host.
 Arithmetic NaNs compare by class. Other results compare by bits.
 
+## Report tables
+
+The CLI projects each measurement once into a typed K row. The K baseline
+search consumes the prefix seen so far, falling back to the current tick
+when no matching uncaptured row exists. The final summary selects the
+first matching cells at the larger size. It excludes writes when looking
+up join times. Missing observations give NaN. Rust still constructs and
+times the engine and formats the results, including per-row
+ratios. K chooses the lower of the two scattered costs.
+
+The oracle lifts the original closures from main.rs. It supplies 4,096
+generated tables to both implementations and compares all 57,344 final
+fields, plus the baseline of each printed copy row. Those tables include
+absent and repeated measurements, both signs of zero, both infinities,
+NaN and a subnormal. The binary's supplemental test runs only in the
+early-return experiment, after the original suite has been counted.
+
 ## Recorded run
 
 The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).

@@ -145,3 +145,36 @@ while op.op!=0 {
 }
 Row{grove,rows:op.rows,tick:op.tick,idle:op.idle}
 """)
+# The binary and the library share the one generated ABI. Only the
+# optional early-return run supplies the supplemental binary test.
+p=src/"lib.rs"
+p.write_text(p.read_text().replace("mod laser_lane {","pub mod laser_lane {"))
+p=src/"main.rs"
+s=p.read_text()
+a=s.index("        let same =")
+b=s.index("        let ms =",a)
+s=s[:a]+"""        let price=copy_time(&cell,&times);
+        let base=baseline(&all,&price);
+"""+s[b:]
+s=s.replace("Vec<(Cell, copies::Times)>","Vec<k::GbCopyTime>").replace("all.push((cell, times));","all.push(price);")
+s=s.replace("Vec<joins::Row>","Vec<k::GbJoinTime>").replace("rows.push(row);","rows.push(join_time(&row));")
+a=s.index("    // One cell's times")
+b=s.index('    println!("\\n## Bars',a)
+s=s[:a]+"    let r=summary(&copied,&joined,big);\n"+s[b:]
+s=s[:s.index("    let join = |rows:")]+s[s.index('    println!(\n        "- 64-row pages against'):]
+for old,new in [
+    ("added(1, true, 512)","r.clustered"),
+    ("added(1, false, 512), added(1, false, 64)","r.wide, r.narrow"),
+    ("journal(1, false, 512), journal(1, false, 64)","r.jwide, r.jnarrow"),
+    ("added(100, true, 512), added(100, true, 64)","r.fullwide, r.fullnarrow"),
+    ("journal(100, true, 512), journal(100, true, 64)","r.fulljwide, r.fulljnarrow"),
+    ("wide.min(narrow)","r.best"),
+    ("wide / narrow","r.ratio"),
+    ("dearer(tick(100, true, 64, Cadence::EveryTick), tick(100, true, 512, Cadence::EveryTick))","r.dearer"),
+    ("dearer(join(64, 1), join(512, 1))","r.every"),
+    ("dearer(join(64, 4), join(512, 4))","r.quarter"),
+    ("if reading <= bar","if k::gb_met(reading,bar).unwrap()"),
+]:
+    assert s.count(old)==1,old
+    s=s.replace(old,new)
+p.write_text(s+"\n"+(here/"oracle/adapter/prices.rs").read_text())
