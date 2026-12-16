@@ -187,3 +187,10 @@ pub fn test_nt_retry_stream() -> bool:
   if nt_batch(edit state: s.as_mut_slice(), op: 35)!=0: return false
   if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"a", label: b"", flag: true, has_url: true, url: b"", data: b"", edit dst: d.as_mut_slice())!=0: return false
   return nt_take(edit state: s.as_mut_slice())==as_u64(d.as_slice().read_u32_le(0))+4
+
+pub fn test_nt_oversized_cursor() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  s[2]=4294967296
+  var d: FixedArray[u8, 40]=fixed_new()
+  if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"X", label: b"", flag: false, has_url: false, url: b"", data: b"", edit dst: d.as_mut_slice())!=-1: return false
+  return s[2]==4294967296 and s[0]==0
