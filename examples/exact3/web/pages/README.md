@@ -77,6 +77,8 @@ unset. Full Cargo runs disable networking, including loopback.
   `./check.sh differential` also checks the extracted Rust leaves, generated
   cases and file mutations, writing pages-tmp/differential.json under
   CARGO_TARGET_DIR. The full check additionally recaptures the test inputs.
+* `python3 -B oracle/invalidation.py` simulates file changes in memory
+  and checks which mutation results expire. It also checks owner drift.
 * `./check.sh bench` prints paired optimized fragment validation timings,
   checksums and process peak memory. [Raw sample](oracle/baseline.txt).
 * For split runs only, `oracle.results.reference()` with oracle on
@@ -104,7 +106,7 @@ files, logs, vectors and dependency copies.
 | Adapter Rust | 1,615 |
 | Adapter installer and embedded templates | 154 |
 | Rust drivers and observer fragments | 2,189 |
-| Python drivers | 1,359 |
+| Python drivers | 1,412 |
 | K replay tests | 732 |
 | Wasm runner | 15 |
 | Shell scripts | 22 |

@@ -114,6 +114,9 @@ overlay uses the same location URL and store sources as the route
 library. The records join now stages both shared imports through its
 owner's stage function. Its new plan_view import was missing in the first
 attempt. The pages.rs row names the K overlay separately.
+[The invalidation test](oracle/invalidation.py) changed nine cache
+inputs and eight vendored files in memory. Each selected the expected
+files for a new sweep or raised the expected owner-drift error.
 
 ### G3 — Decisions compared with the pinned Rust tree
 
