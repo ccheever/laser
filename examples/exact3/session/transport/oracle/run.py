@@ -49,6 +49,11 @@ def reference():
     lib.write_text("mod directories; pub use directories::*;\npub(crate) fn digest("+digest+"\n}\n")
     with lib.open("a") as out:
         out.write(Path("oracle/paths_api.rs").read_text())
+        original=(src/"directories.rs").read_text()
+        body=original.split("fn canonical_destination(path: &Path) -> io::Result<PathBuf> {",1)[1].split("\n}",1)[0]
+        assert body.count("prefix.canonicalize()")==1
+        out.write("\nuse std::{io,path::Component};\npub fn walk(path: &Path, lookup: impl Fn(&Path) -> io::Result<PathBuf>) -> io::Result<PathBuf> {")
+        out.write(body.replace("prefix.canonicalize()","lookup(prefix)")+"\n}\n")
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=exact_session",lib,
         "-o",dest/"libreference.rlib")
     run("rustc","--edition=2021","oracle/paths.rs","--extern",f"exact_session={dest}/libreference.rlib",

@@ -5,6 +5,7 @@ import sys
 
 
 def measure(run,dest,bench):
+    shutil.copyfile("oracle/walk.rs",dest/"walk.rs")
     shutil.copyfile("oracle/measure.rs",dest/"measure.rs")
     shutil.copyfile("oracle/paths_host.rs",dest/"paths_host.rs")
     shutil.copyfile("oracle/adapter/directories.rs",dest/"directories_adapter.rs")
@@ -16,10 +17,12 @@ def measure(run,dest,bench):
     if not bench:
         host_cases=int(run(exe,"host",cwd=dest).stdout)
         counts=run(exe,"generated",cwd=dest).stdout.split()
-        n,match=map(int,counts)
+        n,match,fallback,*walk=map(int,counts)
+        assert n==fallback==sum(walk) and min(walk)>0
         assert n>=1000000 and 0<match<n
         return dict(generated_per_entry=n,entries=["ses_under_root","ses_transport_root_step","ses_destination","ses_default_dir","ses_root","ses_ignore","ses_id","socket_at","ses_socket_feed + ses_socket","ses_directory_page","absolute"],
-                    prefix_matches=match,host_cases=host_cases)
+                    prefix_matches=match,host_cases=host_cases,invalid_input_socket=fallback,
+                    ancestor_walk=dict(zip(("root","partial_prefix","full_prefix","denied","missing"),walk)))
     data={"workload":"8192 socket paths per sample, canonicalize missing, derive and compare owned paths",
           "columns":["rust_ns","k_ns","rust_control_ns"]}
     for arm in ("rust","k"):
