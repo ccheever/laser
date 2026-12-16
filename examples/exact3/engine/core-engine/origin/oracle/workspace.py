@@ -148,7 +148,7 @@ def strings(run,stage):
     run("rustc","--edition=2021","-O","strings.rs","-L","abi","-lstatic=origin",cwd=work)
     n,bad=map(int,run(work/"strings",cwd=work).split())
     assert n>=1000000 and bad>0
-    stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword","ce_own_app_sources","ce_has_app_sources","ce_act_by_name"])
+    stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword","ce_own_app_sources","ce_has_app_sources","ce_act_by_name","ce_origin_catalog"])
 
 def numbers(run,stage):
     shutil.copy("oracle/numbers.rs",work)

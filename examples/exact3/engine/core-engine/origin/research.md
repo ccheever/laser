@@ -203,3 +203,22 @@ to `lo<=hi` while searching for a stale edge. I stopped my stalled Node
 process and discarded the sweep. The first lookup in the new test now
 also checks the position beyond the last key. The same mutation then
 reads past the end immediately. Only the independent rerun counts.
+
+## Terminal catalogue
+
+The companion bridge used to assemble a Rust TerminalNodeMeta for every
+candidate and retain an Option of each node until sorting. K now receives
+typed rows and nine text ranges per input. It sorts by number and input
+position, keeps the last row, selects TestId or the role name, removes an
+empty href and packs the eight retained fields into the caller's buffer.
+It binary searches the prior revision's typed rows by host number. Rust
+converts the completed prefix to the API's BTreeMap and String results.
+K also emits the literal command names and scheme arguments.
+
+The first catalogue sweep accepted two changes. Ignoring absence on line
+43 passed when every absent span happened to be zero. Rejecting an empty
+span at the end on line 46 also passed. The added cases use an absent
+span with an unusable payload and an empty present span at the exact end.
+A Rust compile gave E0599, no method named push found for a tuple. The
+style tuple shadowed the text field vector. Giving the tuple a distinct
+name resolved that issue.

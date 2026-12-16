@@ -45,3 +45,12 @@ observation kind and a single resolution of the live target. CeOriginEvent
 is local until that provider exists. For retained hooks the host needs
 a registration with an explicit lifetime and a typed completion on
 invocation. A private named operation covers only the closed visitors.
+
+### Terminal reader and publication
+
+The catalogue borrows converted rows from one style reader epoch.
+Please provide a shared K reader for the carried property ranges, role
+names, handlers, paints and scroll bounds, and a publication loan that
+keeps the node and UTF-8 output slices alive for host/terminal.
+CeOriginEntry uses the shared CeTerminalNodeMeta without redefining it.
+The existing Rust boundary still needs to return owned BTreeMap values.

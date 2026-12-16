@@ -121,7 +121,8 @@ def replay():
                  ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
                  ("if visited.at(pos)!=0","if visited.at(pos)==0"),
                  ("if e.tag==2: generation=live","if e.tag==1: generation=live"),
-                 ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
+                 ("entry.meta=meta","entry.meta=source[0].meta"),("return fields[base+8]","return fields[base]"),
+                 ("if row.number==number:","if row.number!=number:"),("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
         mutant.write_text(source.replace(a,b))

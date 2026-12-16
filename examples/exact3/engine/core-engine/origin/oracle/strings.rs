@@ -99,6 +99,52 @@ fn main() {
             (app, app, action),
             "{i} {name:?} {candidate:?} {seed}"
         );
+        let mut rows = [CeOriginEntry::default(); 2];
+        let mut source = rows;
+        let mut fields = [CeOriginText::default(); 18];
+        let mut labels = [CeOriginText::default(); 16];
+        let mut text = vec![0; input.len() * 2];
+        let span = CeOriginText {
+            first: 0,
+            count: input.len() as u32,
+            present: 1,
+        };
+        source[0].number = seed;
+        source[1].number = if i % 3 == 0 { seed } else { !seed };
+        source[1].meta.flags = 1;
+        fields[0] = span;
+        fields[17] = span;
+        let mut order = [0; 2];
+        let count = ce_origin_catalog(
+            &source,
+            &fields,
+            &input,
+            &mut order,
+            &mut rows,
+            &mut labels,
+            &mut text,
+        )
+        .unwrap();
+        if url == 0 {
+            assert_eq!(count, 2u64 << 32, "{i} {input:?}");
+        } else {
+            let expected = std::collections::BTreeMap::from([(seed, 0u32), (source[1].number, 1)]);
+            assert_eq!(count, expected.len() as u64, "{i} {input:?}");
+            for (pos, (key, which)) in expected.into_iter().enumerate() {
+                assert_eq!(
+                    (rows[pos].number, rows[pos].meta.flags),
+                    (key, which),
+                    "{i} {input:?}"
+                );
+                let label = labels[pos * 8 + which as usize];
+                assert_eq!(label.present, 1);
+                assert_eq!(
+                    &text[label.first as usize..(label.first + label.count) as usize],
+                    input,
+                    "{i} {input:?}"
+                );
+            }
+        }
         n += 1;
     }
     println!("{n} {invalid}");
