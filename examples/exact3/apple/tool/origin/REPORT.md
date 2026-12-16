@@ -1,103 +1,121 @@
 # Apple tool origin report
 
-This is a partial experimental port. Keep the shipping Rust path. All
-nine assigned files have rows in coverage.csv and individual limitations
-in BLOCKERS.md. No shared layouts, upstream tests or Rust sources changed.
+Keep shipping Rust. The origin group is experimental and all nine files
+remain partial. No upstream source, test, shared layout or compiler was
+edited. This lane has no live qualification or reviewer authorization.
 
-| Highest rung | Files | Rust lines | Status |
-|---|---:|---:|---|
-| 0 | 0 | 0 | |
-| 1 | 6 | 3,459 | Partial tests and helpers |
-| 2 | 3 | 878 | Partial implementation |
-| 3 or 4 | 0 | 0 | No adoption or review claim |
-| Total | 9 | 4,337 | |
+| Highest evidence | Files | Rust lines |
+|---|---:|---:|
+| Rung 1 | 2 | 1,228 |
+| Rung 2 | 7 | 3,109 |
+| Rungs 0, 3 and 4 | 0 | 0 |
+| Total | 9 | 4,337 |
 
-## Reproduction and results
+The lead inventory matched 274 paths and 117,666 lines. The nine paths
+owned here match the pinned source lengths and the K paths in coverage.csv.
 
-Use the origin group's check.sh from the sourced lane environment.
-The captured run split the focused and broad stages. After wiring the
-published Contract span helper and eight additional K queries, the
-linked arms ran again against the same stock control logs. The collector
-checked the raw counts, failure names and traces and returned nonzero.
-The ordinary entry runs the stages serially and reports any broad failure.
-The compiler reported 3214567e and Rust 1.100.1 at Exact3 fa6a2bcc.
-See evidence.json for full pins, commands and results.
+## What moved
 
-* The lead inventory verified 274 paths and 117,666 lines. The nine local
-  rows also match the reference line counts and all listed paths exist.
-* All 342 differential rows and eight state tests passed on all three
-  native arms and on Wasm. Lean approved 356/452 standalone, 7,600/12,405
-  joined and 2,117/2,213 in the Wasm test image.
-* Four queries passed a million seeded inputs each. The bounded sweep
-  rejected all 17 mutations. Each of the 29 public K entries had a
-  separate fault rejected. The ROM edit was rejected too.
-* Both standalone and joined adapters passed 48 library tests, four
-  account integration tests and one focused CLI test. Six library and
-  two integration cases were ignored. These runs overlap the broad
-  results. The supplemental paired fixture matched 342 rows and 36
-  archive outcomes, including four errors. A recorded Cargo completion
-  confines the archive check to the request and reply boundary.
-* All 16 Rust bypasses removed the expected K call while preserving the
-  original test result. The observer detected 42 deleted trace keys.
-* The complete exact-cli table passed 44/44 on each arm. The final
-  linked table logged 66 K calls. The library ran 467 tests per arm
-  including 43 ignored. Both passed 422 and failed two with exit 101.
-  The linked library logged 1,092 K calls. The excluded process test
-  attempts to signal PID 1, outside the lane's process authority.
+| Raised from rung 1 to partial rung 2 | Differential work now in K |
+|---|---|
+| tests/account_simulator.rs | Nine checkpoint records, ordered account lists, event order and 13 law results over 38 projected journeys. |
+| src/build/origin_product_tests.rs | 45 live name selections and two bundle byte comparisons. These include four opener variants and complete wake tables. |
+| tests/account_origin.rs | The four original synthetic map inputs and additional account and non-account cases run through K. |
+| tests/account_origin/link.rs | A sorted arena of spans owns archive extraction, duplicate elimination, forbidden units, prefix order and rendering across 17 projected maps. |
 
-## Failures and corrections
+The three production rows retain partial rung 2. Account selection scans
+handler tags in K and emits restriction order and sign-in records, including
+fragmented fields. Origin publishes one candidate after the provider and
+admission checks. The product builder edits AtJob across completions,
+serializes provider flags and selects startup source slots. The two
+remaining test files have individual call evidence. Setup-only directory
+creation, a deliberately independent selection seed and a Swift hook test
+do not enter K. See BLOCKERS.md for each affected range and minimal file.
 
-The two broad failures remain in broad.json and evidence.json. The first
-comes from prebuilt_tests.rs:261 in the image source stamp test. Git
-returned `fatal: not a git repository (or any of the parent directories): .git`.
-The disposable pin has no Git directory. The same unmodified assertion
-passed separately on both arms with an empty index under scratch and the
-pin as work tree. See stamp.json. The second comes from
-ratchets_tests.rs:119 in the proxy test. The unchanged diagnostic was
-`Swift has 23066 lines, ceiling 23000; reduce its source`.
+## Evidence
 
-Early CLI table runs passed 40 and failed four per arm with
-`path must be shorter than SUN_LEN`. The shorter absolute target path
-also failed because the bind uses a staging directory. The test runner
-now names the same scratch target relative to the CLI directory.
-long-temp.json retains the failed outputs.
+The initial Update 7 baseline was recorded at a24e2fc92d before the
+ownership changes. It passed 350 primary replays and four million
+generated comparisons. The former broad gate returned 1 for matching
+stock failures. The current gate checks both raw exits, test names and
+counts, preserves the failures and withholds rung 3.
 
-The initial account fixture gave `341/344 passed` with
-`FAIL test_origin_lacking_292`, `FAIL test_origin_account_message_293`
-and `FAIL test_origin_account_message_295`. Reading the real field
-policy predicate corrected the input. The first fault run missed
-manifest status, an asset key, the entitlement terminal stage and the
-Swift extension boundary. A malformed scalar mutation looped until the
-lane stopped its own process. New refusal and order cases exposed them.
-The former range comparison survivor recomputed an identical endpoint
-on equality. It was removed along with the local helper. The negative
-overlay initially reported `E0425` for `collection` and `timer`.
-Destructuring the original tuple in that overlay fixed the harness.
-The query extractor's `ValueError: substring not found` was a missing
-preceding newline on the first function and was fixed at the boundary.
+The final run used ./check.sh in the sourced environment. See evidence.json
+for complete pins and commands. Laser reported 3214567e and rustc 1.100.1
+at Exact3 fa6a2bcc. Cargo ran offline and locked.
 
-## Repository gate
+* All 342 primary rows and 14 private checks passed on optimized native,
+  checked sanitizer, Pilot and Wasm. The offline suite passed 102 Rust
+  observations and one credit test on the same paths. Lean approved
+  407/514 standalone sites, 7,651/12,467 joined sites, 2,229/2,338
+  primary Wasm sites and 4,886/5,053 offline Wasm sites.
+* Eight generated queries passed one million comparisons each, including
+  906,673 expected sign-in record refusals. No float parameter appears.
+* The per-file receipts show 26 production and 12 offline mutations
+  refused, 32 production and five offline targeted faults refused and
+  one additional ROM fault refused. No survivor remained in these
+  bounded samples. Only changed inputs required new sweeps.
+* The focused linked runs passed 48 library, four account integration
+  and one CLI test. Six library and two integration cases remained
+  ignored. Of the three audited library modules, K calls were visible
+  in 20/21 origin, 11/13 account and 6/7 product cases. The separate
+  fixture suite compares 342 rows, 36 archive outcomes including four
+  errors, and adapter outputs. It controls external Cargo completion.
+* Seventeen original-method bypasses and eight controlled fixture
+  bypasses reduced the expected calls while preserving the Rust answer.
+  They cover all 22 non-forwarding public adapter entries and three
+  private paths. Three other overloads only forward. Perturbing the
+  result after each of 32 K calls changed an observation or failed an
+  assertion. Dropped trace keys independently check the observer.
+* The observer caught 43 missing trace keys. The broad linked library
+  recorded 1,011 calls and the CLI table recorded 65. Each arm of
+  the library ran 467 cases with 422 passing, 43 ignored and two
+  failing, exit 101. Both CLI tables passed 44/44. Focused results
+  overlap these totals. Both library commands excluded the case
+  that attempts to signal PID 1.
+* A separate ./check.sh build with an unavailable Rust tree passed.
+  The nine small provider-boundary examples passed laser check.
 
-Both runs of `npm run check` returned 1 with
-`Gate exceeded its 60-second budget.` at 60.01 seconds. The first
-reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
-The second ran out of time during the caps tests and timed out in the
-remaining two stages. All seven budgets passed. The first run passed
-22 caps tests and the issue format check. Running `python3 -B ref-check`
-separately reported 337 LLP documents and 2,475 references in 74,477
-files, zero errors and zero unchecked references. The combined gate
-remains over budget on the shared machine.
+## Failures retained
 
-## Decision and handoff
+The library failed the same two tests on both arms.
 
-The measured median paired K/Rust elapsed ratios were 1.55 for
-transport, 5.23 for record construction and 1.68 in the reservation
-experiment. Requested Rust heap bytes for one record were 373 on
-stock, 506 through the adapter and 245 with reservation. The experiment
-does not demonstrate integrated parity. See research.md and the raw CSVs.
+* build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp reports
+  `fatal: not a git repository (or any of the parent directories): .git`.
+  A separate scratch Git directory with an empty index and the pin as
+  work tree passed the original assertion on both arms. See stamp.json.
+* ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result reports
+  `Swift has 23066 lines, ceiling 23000; reduce its source`.
+  The pinned source and threshold are unchanged.
 
-The remaining work requires a live Contract and product job with shared
-ownership, host completion and cleanup, and a permitted SDK and Simulator
-worker for eight ignored cases. The original Swift ratchet also blocks
-the full suite. NOTES.md describes the lead handoff. No review panel
-or independent review ran under the lane's no-reviewer rule.
+The original suite exits and diagnostic output remain in evidence.json
+and broad.json. Earlier CLI failures under long temporary paths are
+in long-temp.json. The short relative target name used on both arms
+preserves the same target directory. The first adapter argument fixture
+used two different output roots. Supplying a common scratch directory
+fixed the absolute-path comparison without normalizing the answers.
+New cases for surviving mutations are recorded in research.md. The
+entitlement borrow error and fix are in BLOCKERS.md.
+
+The latest npm run check passed all seven budget categories, 22 caps
+tests and issue formatting. It exited 1 with
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` at 60.01 seconds. This is the third
+timeout on the shared machine. Running python3 -B ref-check separately
+passed 337 LLP documents and 2,475 references across 74,505 files with
+zero errors and zero unchecked references.
+
+## Performance and handoff
+
+The prior transport median was 1.55 times Rust. The current owned
+record median was 1.57 times Rust over 21 pairs, down from 5.23 in
+the earlier adapter. The K bridge requested 245 bytes in three calls
+for the 90-byte record, compared with 373 in six calls for Rust.
+See research.md for sample variation and the limits of these numbers.
+The integrated cost and peak memory of a complete build remain open.
+
+The blockers are retained Contract and product ownership, missing
+inputs from independent Rust fixture providers, physical SDK builds,
+real link maps and a permitted live Simulator session. Full-width
+behavior outside the chunked record writer also needs evidence.
+NOTES.md describes the lead handoff. No reviewer or panel ran.

@@ -44,6 +44,7 @@
     "at_origin_message": 16,
     "at_selected": 5,
     "at_origin_command": 109,
+    "at_origin_fragment": 37,
     "at_build_target_origin_archive": 290,
     "at_origin_recipe_flags": 70,
     "at_origin_suffix": 70,
@@ -170,6 +171,9 @@
     ],
     "at_origin_facts": [
       ".account"
+    ],
+    "at_origin_fragment": [
+      ".adapters"
     ],
     "at_origin_lacking": [
       ".account"

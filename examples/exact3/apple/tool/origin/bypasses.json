@@ -1,19 +1,19 @@
 {
   "command": "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_negative",
-  "refused": 16,
+  "refused": 17,
   "cases": [
     {
       "method": "account_origin.record",
       "test": "every_secret_the_app_keeps_is_granted_once",
       "entry": "at_origin_record",
-      "positive": 3,
+      "positive": 1,
       "bypassed": 0
     },
     {
       "method": "account_origin.unsupported",
       "test": "seeded_account_selection_ignoring_the_archive_is_refused",
       "entry": "at_origin_lacking",
-      "positive": 100,
+      "positive": 5,
       "bypassed": 0
     },
     {
@@ -67,6 +67,13 @@
     },
     {
       "method": "origin.select",
+      "test": "an_origin_refusal_keeps_its_sentence_when_the_location_compile_fails",
+      "entry": "at_origin_select",
+      "positive": 2,
+      "bypassed": 0
+    },
+    {
+      "method": "origin.select_with_account",
       "test": "a_resident_app_source_refuses_its_collection_before_publication",
       "entry": "at_origin_select",
       "positive": 2,
@@ -97,7 +104,7 @@
       "method": "origin_product.startup",
       "test": "scroll_reports_use_the_origin_session_for_every_callback",
       "entry": "at_origin_startup",
-      "positive": 8,
+      "positive": 10,
       "bypassed": 0
     },
     {

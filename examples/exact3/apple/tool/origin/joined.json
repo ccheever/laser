@@ -100,6 +100,7 @@
     "at_build_target_origin_archive",
     "at_origin_appkit",
     "at_origin_build",
+    "at_origin_fragment",
     "at_origin_link",
     "at_origin_product_error",
     "at_origin_recipe_flags",
@@ -113,8 +114,8 @@
       "admission",
       "origin"
     ],
-    "paths": 227,
-    "sha256": "3aacbe4228bc7af36e7dbfb97e6ca4eb2630beabd113494854879946519ca424"
+    "paths": 228,
+    "sha256": "a99d3eb339404da0bdd82b0deef31a68f0d9cbd88b3efb11854e82dd98b29140"
   },
-  "lean": "built 2 modules (-O3, 1/2 CAS hits, 11062.14 ms, elided=2999, emitted=4668, cache=177555 KiB, LEAN 7625/12438)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=01260dc594dd.., elided=2999, emitted=4668)\n"
+  "lean": "built 2 modules (-O3, 1/2 CAS hits, 10858.11 ms, elided=3017, emitted=4671, cache=284331 KiB, LEAN 7651/12467)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=7e261f79f310.., elided=3017, emitted=4671)\n"
 }
