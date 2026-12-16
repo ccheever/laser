@@ -527,3 +527,12 @@ runner reports `AssertionError: stale source_sha256, regenerate with ./check.sh 
 at oracle/check.py:46. The committed receiver describes a21bfe0dd9bc.
 The current production input starts with b74e5e629eb6. Both groups
 have the requested changes in LEAD-NOTES.md.
+
+## Input receiver digest resolved at 2eb275736a
+
+The new production digest starts with b6b3b3e1 and the full replay
+with ceaaa413. Both agree with the committed report. The K check
+passed 195 tests and all 35 fixed controls failed as expected.
+The header model matched the original million-step trace. This
+resolves the prior digest failure. Native and routes still need
+their group-owned vendor refreshes.

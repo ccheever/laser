@@ -1463,3 +1463,23 @@ compiler refusals. The manifest pins on control_input and reorder
 are older. The group's evidence records their replay on 3214567e.
 Keep publishing the full receiver and replay hashes alongside
 the manifests. I left the group's launcher unchanged.
+
+### Drawing and publish owner trials
+
+The scratch ledger passed nine cases with ce_drawer_page_rank as a
+sibling import. For the native owner, join the single routine into
+ledger.lsrk as owners.stage already does for the canvas routines.
+I verified that archive too. For publication, replacing the three
+slice operations with the arena ones removes five copy loops. Keeping
+all existing short loan checks gave 238 passes per arm and Wasm
+and a working CePublishView archive. You can apply these changes in
+your groups without modifying the shared records.
+
+### Inspect
+
+I now set CE_EVIDENCE to the private group report path and stage
+plan/observe plus contract/cli/locations and both shared declaration
+files for the existing vendor comparisons. Keep the clean and passed
+fields separate. The combined check preserves the stock comparison
+and blocks integration when rung3_clean is false. No group edits
+are required for this change.
