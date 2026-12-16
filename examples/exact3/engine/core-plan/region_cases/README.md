@@ -70,7 +70,7 @@ uses the original constant ROLES, generated from the K catalogue.
 For each reached entry, the runner starts a separate test process with
 one binding forced to return early. It also removes that entry from
 a successful trace and requires the missing return to be detected.
-The original 92 witnesses in oracle/entries.json remain mandatory if
+All 99 witnesses in oracle/entries.json remain mandatory if
 the adapter changes. Additional entries get a witness from this run.
 The Rust tests keep their literal inputs and reference comparisons.
 The observer also captures compiled plans, source, actual outcomes

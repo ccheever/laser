@@ -318,3 +318,31 @@ the shared inventory and assignments. The all-group invocation
 stopped at clocks/coverage.csv. Its reference to session/live_store.lsrk
 resolves as clocks/session/live_store.lsrk. This group's rows use
 only local K paths. There is no change to another writer's ledger.
+
+### Merged checkout
+
+The archive of 8f58d8e7ba reached seven more session entries for the
+before step, hook commit and mode, state borrow and layout, and view
+copy and step. There were 2,289 distinct case and entry pairs across
+99 entries. Use the same selected case for each new entry in the
+committed witness table. The first 92 remain required.
+
+The component test now passes in the full run. Without CP_CASE_TRACE
+and CP_CASE_SKIP the four remaining unit failures reproduced in the
+same linked binary. Work counters and both tab allocation pairs
+matched the full run. The dependent held 155184 bytes for one row
+and 81683268 for 10,000 rows. Stock held 149552 and 81677636. Both
+add 8153 bytes per row. Stock and linked census candidates both start
+with 83 apps and match byte for byte. The expected ledger has 81.
+The repository check completed in 30.72 seconds with 22 cap tests,
+seven budget categories, issue formatting and 2371 references in
+337 LLP documents. The full core-plan gate remains blocked by
+the allocation differences detailed in BLOCKERS.md.
+
+All 73 assigned tests passed and the observer streams matched exactly.
+All 99 early returns produced exit 101 for the selected original test.
+All 99 successful traces failed validation with the selected receipt
+removed. After freezing the seven new witnesses, the final table
+matched every command and receipt in evidence.json. Validation against
+that table also rejected each individual deletion. The pre-run and
+post-run archive manifests were identical for 68,812 paths.
