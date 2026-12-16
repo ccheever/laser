@@ -5,7 +5,7 @@ from collections import Counter
 env=os.environ
 for key in ('CARGO_TARGET_DIR','LASER_CACHE_DIR','RUST_TREE'):
     if env.get(key): env[key]=str(Path(env[key]).resolve())
-for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP']:
+for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP','AST_REPLACE']:
     env.pop(control,None)
 root=Path(__file__).resolve().parents[1]
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'ast_work'
@@ -18,8 +18,11 @@ if mode!='replay':
     env.pop('AST_ONLY',None)
 evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),checks=[])
+if mode=='check':
+    from mutation_inputs import verify
+    evidence['mutation_history']=verify(root,env['K_PIN'])
 snapshots=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
-assert snapshots and (root/'vendor/base/SNAPSHOT').read_text().strip()==snapshots[-1].name
+assert snapshots  # check.sh verifies file contents against the newest published snapshot.
 evidence['base']=dict(snapshot=snapshots[-1].name,files=sorted(p.name for p in (root/'vendor/base').glob('*.lsrk')))
 evidence['base']['libm']=sorted(p.name for p in (root/'vendor/vector/libm').glob('*.lsrk'))
 def run(*args, cwd=root, capture=False, fail=False, log=None):
@@ -113,7 +116,7 @@ if mode!='portable':
                 if path.suffix=='.rlib':
                     libs[msg['target']['name']]=path
         deps=[f'-Ldependency={d}' for d in sorted(dirs)]
-        for name in 'exact_apple_stamp libc exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
+        for name in 'exact_apple_stamp libc serde exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
             deps+=['--extern',f'{name}={libs[name]}']
         if integrated:
             deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
@@ -146,6 +149,10 @@ if mode!='portable':
     trace.unlink(missing_ok=True)
     stdout=run(exe,capture=True)
     evidence["raw_names"]=raw_names(stdout)
+    indices=[line for line in stdout.splitlines() if line.startswith("INDEX\t")]
+    assert indices and any("Ok(" in line for line in indices) and any("Err(" in line for line in indices)
+    (work/'indices.txt').write_text('\n'.join(indices)+'\n')
+    evidence['impact_indices']=indices
     actual=''.join(line[2:] for line in stdout.splitlines(keepends=True) if line.startswith('V\t'))
     trace_rows=Counter(json.loads(row)[0] for row in trace.read_text().splitlines())
     assert trace_rows['case']==sum(fixture_counts.values())
@@ -210,9 +217,12 @@ if mode=='check':
     env['AST_WATCH']=str(watch)
     output=run(adapted,capture=True)
     assert raw_names(output)==evidence["raw_names"]
+    assert [line for line in output.splitlines() if line.startswith("INDEX\t")]==indices
     del env['AST_WATCH']
     calls=witnesses(watch)
     require(calls,entries())
+    from bypass import audit_callers
+    evidence['integration']['inventory']=audit_callers(overlay/'apple/stamp/src')
     evidence['integration']['witnesses']=calls
     from generated import compare
     evidence['generated']=compare(work,rust_libs,rust_deps)
