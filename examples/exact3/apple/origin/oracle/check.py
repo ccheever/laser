@@ -96,11 +96,20 @@ def test(src,negative=False):
     env=os.environ.copy()
     if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     res=json.loads(run([laser,'test',file,'--json'],rung=2,negative=negative,env=env))
+    assert res['test_report_version']==2 and res['entry_errors']==0
+    entry,=res['entries']
+    assert entry['status']=='complete' and Path(entry['path'])==file
+    expected=re.findall(r'^(?:pub )?fn (test_\w+)\(',src,re.M)
+    assert sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert sum(t['status']=='failed' for t in entry['tests'])==res['failed']
+    assert res['passed']+res['failed']==len(expected)>0
     if negative:
-        assert res['failed']>0
+        assert not res['ok'] and res['failed']>0
         return res['failures']
     assert res['ok'] and res['passed']==src.count('pub fn test_ao_')
     assert set(res['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    report['test_report_version']=res['test_report_version']
     report['tests']=res['passed']
     report['arms']=res['arms']
 
@@ -177,11 +186,19 @@ def generated(tree):
           '--extern','exact_store_file_host='+str(libs['exact_store_file_host']),
           '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
-    shutil.copyfile('oracle/generated.rs',work/'generated.rs')
+    for name in ('exact_engine_api','exact_scene'):
+        args+=['--extern',name+'='+str(libs[name])]
+    clock=(tree/'apple/origin/src/clock.rs').read_text()
+    limit=(tree/'engine/origin-state/src/time.rs').read_text()
+    originals=[re.search('pub const MAX_CLOCK_MS:.*',limit).group()]
+    originals+=[re.search('fn '+n+r'\(.*?\n}',clock,re.S).group()
+                for n in ('boot_clock','bracket_wall')]
+    (work/'generated.rs').write_text('\n'.join(originals+[Path('oracle/floats.rs').read_text(),
+                                                       Path('oracle/generated.rs').read_text()]))
     run(args)
-    n,converted,invalid=map(int,run([work/'generated'],rung=2).split())
+    n,converted,invalid,floats=map(int,run([work/'generated'],rung=2).split())
     assert n>=1000000
-    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid)
+    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid,float_triples=floats)
 
 def wasm(suite):
     (work/'wt.lsrk').write_text(suite.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
@@ -207,11 +224,8 @@ def sample(src):
     assert count==src.count('pub fn test_ao_') and count>0
 
 def mutate():
-    table=work/'sweep.tsv'
-    if table.exists(): table.unlink()
-    run([root/'oracle/mutate.sh',table],root,rung=2)
-    report['kmutate']=seeds.sweep(table)
-    shutil.copyfile(table,'mutation-sweep.tsv')
+    import mutations
+    report['kmutate']=mutations.refresh(source,replay,work,root,run)
     print(report['kmutate'],flush=True)
 
 def main():

@@ -96,5 +96,5 @@ fn main() {
         );
         checked += 1;
     }
-    println!("{checked} {rewritten} {invalid}");
+    println!("{checked} {rewritten} {invalid} {}",floats());
 }
