@@ -12,7 +12,7 @@ from adapter.audit import CONTRACT
 from case_reports import SUITES
 from preflight import validate
 from scope import check_receipt, scope, seam_table
-from source import assemble, plan
+from source import assemble, plan, groups
 
 
 def sha(path):
@@ -58,6 +58,7 @@ def review(root):
     assert linked['published']=={f.name:published_receipt(f,linked) for f in published(root)}
     verify_graph(root, linked)
     print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
+    assignments = {r["group"]:r["state"] for r in groups(root)}
     sources = plan(root)
     assert sources.keys() == combined['groups'].keys()
     owners = {}
@@ -69,10 +70,13 @@ def review(root):
         for path in paths:
             for symbol in re.findall(r'^pub fn (xtc_\w+)\(', path.read_text(), re.M):
                 owners[symbol] = name
-        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name))
+        receipt = root/linked[name]['file']
+        assert receipt in (group/'evidence.json',root/'oracle/rechecks'/name/'evidence.json'), name
+        assert item['state'] == assignments[name], name
+        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name),receipt)
         assert digest == item['evidence_sha256'] == linked[name]['sha256'], name
         assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
-        data = read(group/'evidence.json')
+        data = read(receipt)
         assert linked[name]['passed'] and data['rustc'] == linked['rustc'], name
         verify_graph(root, data, None if name == 'rotation' else {name})
         oracle = (root if name == 'payload' else group)/'oracle'
@@ -103,7 +107,7 @@ def review(root):
         assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
         assert not row['unreached_cases'], suite
     for group, suites in SUITES.items():
-        observed = read(root/group/'oracle/case-replay.json')
+        observed = read(root/'oracle/rechecks'/group/'case-replay.json')
         for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
             assert observed[field] == linked[field], (group, field)
         for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):

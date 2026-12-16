@@ -906,7 +906,7 @@ take decoded values and do not deserialize the app.
 
 ## Publish a checked sibling stack for ordered payload traversal
 
-Payload can import XtcDirectoryEntries from shared/entries. Use job
+Payload imports XtcDirectoryEntries from shared/entries. Use job
 words 23 and 22 for the floor and top. Retain the original byte loan
 while a parent or child still references a name.
 

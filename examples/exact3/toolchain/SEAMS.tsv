@@ -37,7 +37,7 @@ StagedAt	storage	toolchain/src/trust_publish_origin.rs	1211	published
 CatalogPage	payload	toolchain/src/catalog.rs	1194	published
 catalog::verifier	callback	toolchain/src/catalog.rs	1194	published
 Update	payload	toolchain/src/lib.rs,toolchain/src/update.rs	1097	published
-payload::directory_entries	storage	toolchain/src/payload.rs	1008	published
+payload::directory_entries	storage	toolchain/src/payload.rs	1008	adopted
 app_exchange::Checkpoint	payload	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs	886	published
 app_exchange::Identity	payload	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs	886	published
 app_exchange::Recorded	payload	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs	886	published
