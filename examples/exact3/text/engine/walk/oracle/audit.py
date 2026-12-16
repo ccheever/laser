@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import groups
 import owner
@@ -95,6 +96,26 @@ def arena_checks():
     return dict(proof=proof,passed_per_arm=passed,wasm=wasm)
 
 
+def joined_engine(order):
+    # The itemize manifest currently omits its buffer owner. Add it to
+    # this join only. Keep the lead's source, import and duplicate checks.
+    members = groups.members
+    additional = []
+
+    def including_buffer(group, native=False):
+        paths = members(group, native)
+        buffer = here / "itemize/buffer.lsrk"
+        if group == "itemize" and native and buffer.is_file() and buffer not in paths:
+            paths.append(buffer)
+            additional.append(str(buffer.relative_to(here)))
+        return paths
+
+    with patch.object(groups, "members", including_buffer):
+        joined = groups.joined(order)
+    joined["additional_owners"] = additional
+    return joined
+
+
 def main():
     version=run(laser,"--version").strip()
     pin=re.search(r"git=([0-9a-f]{40})",version)[1]
@@ -138,7 +159,7 @@ def main():
     data["rungs"]["1"]["retained"]=arena_checks()
     with (here/"GROUPS.tsv").open() as f:
         order=[r["group"] for r in csv.DictReader(f,delimiter="\t")]
-    joined=groups.joined(order)
+    joined=joined_engine(order)
     joined["proof"]={t:seams.verify(run,laser,"joined.lsrk",t) for t in ("native64","wasm32")}
     data["rungs"]["1"]["joined"]=joined
     data["rungs"]["1"]["commands"].extend(commands)
