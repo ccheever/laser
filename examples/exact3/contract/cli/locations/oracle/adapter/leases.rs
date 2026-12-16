@@ -216,8 +216,10 @@ impl SourceMap {
     fn loc_designs(&self, omissions: bool) -> Vec<(usize, Option<&str>, &str)> {
         let mut homes = vec![];
         let mut windows = vec![];
-        for home in &self.sources.homes {
-            let bytes = home.as_deref().unwrap_or_default().as_bytes();
+        // A provider may omit trailing home slots. Use the same
+        // source-ID domain as the table even for anonymous units.
+        for id in 0..self.sources.paths().len() {
+            let bytes = self.sources.home(id).unwrap_or_default().as_bytes();
             windows.extend([homes.len() as u32, bytes.len() as u32]);
             homes.extend_from_slice(bytes);
         }
