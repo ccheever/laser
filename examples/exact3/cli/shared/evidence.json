@@ -270,5 +270,37 @@
       "approved": 27,
       "residual": 10
     }
+  },
+  "fix_rows_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 13,
+      "residual": 3
+    },
+    "wasm32": {
+      "approved": 13,
+      "residual": 3
+    }
+  },
+  "fix_controller_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 34,
+      "residual": 5
+    },
+    "wasm32": {
+      "approved": 34,
+      "residual": 5
+    }
   }
 }
