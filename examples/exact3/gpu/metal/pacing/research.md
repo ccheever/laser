@@ -16,3 +16,13 @@ were 15.95 ms Rust and 10.40 ms K. Peak process RSS medians were
 2,179,072 bytes for Rust and 2,113,536 bytes for K. This is a
 noisy shared host. A separate process measures runtime and adapter
 overheads together. It does not measure GPU latency or establish parity.
+
+The lifecycle slice passed 414 observations in 43 batches. It refused
+20 seeded changes. The 23 default pacing and fault tests passed on the
+group overlay. The unmodified Shared, Pacer and Paced methods see a
+texture loan, weak-link probe and thread double in the differential run.
+A real callback enters the generated GmPacingSlot binding under the
+existing lock. A separate presence bit preserves serial zero. The lead's
+gm_visitors calls gm_pacing_step, so importing the visitor into that file
+would form a cycle. The owner imports both as siblings. No declarations
+are duplicated and no K sources are concatenated for production.

@@ -1,0 +1,109 @@
+"""Check the group in isolation, then use the lead's archive for Cargo."""
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import spec
+
+work = Path(os.environ["TMPDIR"]).resolve()
+laser = os.environ["LASER"]
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
+mac = platform.system()=="Darwin"
+commands = []
+providers = [Path("../shared.lsrk"),Path("../shared/rows.lsrk"),Path("../shared/gm_visitors.lsrk")]
+modules = list(map(Path,Path("join.txt").read_text().splitlines()))
+files = [*providers,*modules,Path("link.lsrk")]
+
+def run(args, log, *, expected_failure=False, **kwargs):
+    p = subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**kwargs)
+    (work/log).write_text(p.stdout)
+    name = " ".join(map(str,args)).replace(str(work),"$TMPDIR").replace(laser,"$LASER")
+    commands.append(dict(command=name,exit=p.returncode))
+    if bool(p.returncode)!=expected_failure:
+        print(p.stdout[-4000:],file=sys.stderr)
+        sys.exit(f"{name} exited {p.returncode}")
+    return p.stdout
+
+def generate():
+    expr = Path("oracle/vectors").read_text().splitlines()
+    pieces = [p.read_text() for p in sorted(Path("oracle").glob("*replay.lsrk"))]
+    lines = "\n".join(pieces).splitlines()
+    rows = sorted(lines,key=lambda line:not line.startswith("from "))
+    for i in range(0,len(expr),10):
+        rows += [f"pub fn test_gm_pacing_{i}() -> bool:", "\tfacets fuel"]
+        rows += [f"\tif not ({e}): return false" for e in expr[i:i+10]]
+        rows.append("\treturn true")
+    (work/"cases.lsrk").write_text("\n".join(rows)+"\n")
+    return len(expr)
+
+def test(negative=False):
+    data=json.loads(run([laser,"test",work/"cases.lsrk","--json"],"fault.log" if negative else "replay.log",expected_failure=negative))
+    assert set(data["arms"])=={"pilot","native-o3","native-asan-ubsan"}
+    assert len(data["entries"])==1 and data["entries"][0]["status"]=="complete",data
+    assert data["ok"]!=negative and not data["fuel_exhausted"]
+    if negative:
+        assert data["failed"]>0
+        return data["failed"]
+    assert data["passed"]>0
+    return {k:data[k] for k in ("arms","passed","failed")}
+
+def mutations():
+    results={}
+    for before,after in spec.faults:
+        module,=[work/p.name for p in modules if before in p.read_text()]
+        original=module.read_text()
+        assert original.count(before)==1, before
+        try:
+            module.write_text(original.replace(before,after))
+            results[before+" -> "+after]=test(True)
+        finally:
+            module.write_text(original)
+    return results
+
+def main():
+    assert mode in ("check","build","replay","record","harvest","bench","integrate","differential")
+    for p in files:
+        shutil.copyfile(p,work/p.name)
+    if mode=="replay":
+        print(generate(),test(),flush=True)
+        return
+    output=run([laser,"build",work/"link.lsrk","--release","--lean","--emit-abi",work/"abi",
+                "--static-lib",work/"libcandidate.a"],"build.log")
+    approved,total=map(int,re.search(r"LEAN (\d+)/(\d+)",output).groups())
+    assert all((work/"abi"/(p.stem+".rs")).exists() for p in files)
+    if mode=="build": return
+    if mode=="bench":
+        subprocess.run([sys.executable,"oracle/bench.py"],check=True)
+        return
+    root=Path(os.environ["RUST_TREE"]).resolve()/"gpu/metal"
+    (work/"original.rs").write_text(spec.source(root))
+    for path in Path("oracle").glob("*.rs"):
+        shutil.copyfile(path,work/path.name)
+    run(["rustc","--edition=2024","-O",*spec.flags,work/"reference.rs","-o",work/"reference"],"rustc.log")
+    observed=run([work/"reference"],"observed")
+    saved=Path("oracle/vectors")
+    if mode in ("record","harvest"):
+        assert mac, "The resume seed requires an Apple host"
+        saved.write_text(observed)
+    expected=saved.read_text()
+    if not mac:
+        expected=spec.host_filter(expected)
+    assert observed==expected,"Rust output differs from committed vectors"
+    if mode=="harvest": return
+    n=generate()
+    tests=test()
+    print("pacing",n,tests,flush=True)
+    refused=mutations()
+    report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
+                exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
+                commands=commands,rung1=dict(approved=approved,residual=total-approved),
+                rung2=dict(vectors={"pacing":n},refused=refused,**tests))
+    if not mac: report["rung2"]["skipped"]=["macOS ResumeKeepsGeneration Rust seed (K replayed)"]
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+if __name__=="__main__":
+    main()

@@ -1,6 +1,8 @@
 mod oracle {
     use std::sync::{Condvar, Mutex, MutexGuard};
     include!("original.rs");
+    include!("host.rs");
+    include!("lifecycle.rs");
     type Claim = ();
     #[derive(Clone, Copy)]
     struct DisplayUpdate {
@@ -12,6 +14,7 @@ mod oracle {
         preferred: f32,
     }
     mod ffi {
+        include!("loans.rs");
         pub struct SendDrawable(pub Option<Texture>);
         pub struct Texture(pub usize, pub usize);
         impl Texture {
@@ -39,6 +42,15 @@ mod oracle {
         }
     }
     pub fn run() {
+        lifecycle();
+        let mut seed = 0x9e3779b9u32;
+        for _ in 0..64 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            println!(
+                "gm_pacing_latency(bits: {seed})=={}",
+                validate_latency(f32::from_bits(seed)).is_ok()
+            );
+        }
         for (w, h) in [(0, 0), (32, 32), (16, 32), (256, 256), (u32::MAX, 1)] {
             for (width, height) in [
                 (w as usize, h as usize),
@@ -61,7 +73,8 @@ mod oracle {
         }
         for bits in [
             0, 1, 0x80000000, 0x3f000000, 0x3f7fffff, 0x3f800000, 0x3f800001, 0x3fc00000,
-            0x40000000, 0x40000001, 0x40400000, 0x7f800000, 0xff800000, 0x7fc00001,
+            0x40000000, 0x40000001, 0x40400000, 0x40800000, 0x41f00000, 0x42700000, 0x7f800000,
+            0xff800000, 0x7fc00001,
         ] {
             let x = f32::from_bits(bits);
             println!(
