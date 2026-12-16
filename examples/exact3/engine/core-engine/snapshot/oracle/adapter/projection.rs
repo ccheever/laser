@@ -32,7 +32,7 @@ fn lend<T>(pool: &mut Vec<T>, v: T) -> Build<u32> {
 // Typed payloads outlive their K handles. Borrowed Rust results are
 // materialized on demand, only once the K tables are immutable.
 pub(super) struct Projection {
-    k: RefCell<ProjectionSession>,
+    k: Rc<RefCell<ProjectionSession>>,
     values: Vec<Value>,
     codes: Vec<Code>,
     strings: Vec<String>,
@@ -43,12 +43,12 @@ pub(super) struct Projection {
 pub(crate) struct DevFrame(u32);
 
 impl Projection {
-    fn new() -> Build<Self> {
-        let mut k = storage(ProjectionSession::new(1))?;
-        storage(k.create(0))?;
-        accepted(k.begin(0))?;
+    fn new(eval: &EvalState) -> Build<Self> {
+        // ce_builder_new borrows evaluation 1 from this same owner.
+        // Drop the loan before any expression can call back into Scope.
+        accepted(eval.k.borrow_mut().begin(0))?;
         Ok(Self {
-            k: RefCell::new(k),
+            k: Rc::clone(&eval.k),
             values: vec![],
             codes: vec![],
             strings: vec![],
@@ -76,7 +76,7 @@ impl Projection {
             Some((s, v)) => (lend(&mut self.strings, s)?, lend(&mut self.values, v)?),
             None => (0, 0),
         };
-        handle(self.k.get_mut().push_frame(
+        handle(self.k.borrow_mut().push_frame(
             0,
             prev,
             tag,
@@ -91,11 +91,11 @@ impl Projection {
     }
     fn bind(&mut self, leaf: u32, kind: u32, key: u32, value: Value) -> Build<()> {
         let h = lend(&mut self.values, value)?;
-        accepted(self.k.get_mut().bind(0, leaf, kind, key, h))
+        accepted(self.k.borrow_mut().bind(0, leaf, kind, key, h))
     }
     fn code(&mut self, leaf: u32, key: u32, code: Code) -> Build<()> {
         let h = lend(&mut self.codes, code)?;
-        accepted(self.k.get_mut().bind(0, leaf, 5, key, h))
+        accepted(self.k.borrow_mut().bind(0, leaf, 5, key, h))
     }
     fn activate(
         &mut self,
@@ -103,7 +103,7 @@ impl Projection {
         arm: usize,
         caller: Option<ComponentUsesId>,
     ) -> Build<()> {
-        handle(self.k.get_mut().activate(
+        handle(self.k.borrow_mut().activate(
             0,
             region.0,
             arm as u64,
@@ -114,7 +114,7 @@ impl Projection {
     }
     fn note(&mut self, text: String) -> Build<()> {
         let h = lend(&mut self.strings, text)?;
-        accepted(self.k.get_mut().note(0, h))
+        accepted(self.k.borrow_mut().note(0, h))
     }
     fn put_token(
         &mut self,
@@ -128,7 +128,7 @@ impl Projection {
             .map(|n| lend(&mut self.strings, n))
             .collect::<Build<Vec<_>>>()?;
         let h = lend(&mut self.strings, text)?;
-        accepted(self.k.get_mut().put_token(0, id, style as u32, h, &labels))
+        accepted(self.k.borrow_mut().put_token(0, id, style as u32, h, &labels))
     }
     fn view(&self, id: u32) -> Option<[u32; 7]> {
         let mut v = [0; 7];

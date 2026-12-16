@@ -30,6 +30,17 @@ def exercise(rust, work, tree, abi, parts):
     assert code.count(marker) == 1
     code = code.replace(marker, '6 if crate::fault("skip-run") => lend(&mut values, Value::Unit)?,\n' + marker)
     module.write_text(code)
+    builder = folder/'builder.rs'
+    text = builder.read_text()
+    marker = 'let result=self.eval.eval_in(self.plan, b.expr, Some((&self.sites,frames)));'
+    assert text.count(marker) == 1
+    builder.write_text(text.replace(marker, """
+        let result = if crate::fault("skip-binding") {
+            Err("binding did not run".into())
+        } else {
+            let value = self.eval.eval_in(self.plan,b.expr,Some((&self.sites,frames)));
+            if crate::fault("replace-binding") { Ok(Value::Unit) } else { value }
+        };"""))
     (src/'bindings.rs').write_text(''.join(
         f'pub mod {part} {{ include!({json.dumps(str(abi / ("snapshot_"+part+".rs")))}); }}\n'
         for part in parts))
@@ -51,7 +62,7 @@ def exercise(rust, work, tree, abi, parts):
     count = int(subprocess.check_output([binary], cwd=cwd, text=True))
     assert count > 0
     refused = []
-    for fault in ('skip-eval','replace-lookup','skip-run'):
+    for fault in ('skip-eval','replace-lookup','skip-run','skip-binding','replace-binding'):
         result = subprocess.run([binary,fault], cwd=cwd, capture_output=True, text=True)
         assert result.returncode and 'stock mismatch at' in result.stderr, (fault,result.stderr)
         refused.append(fault)

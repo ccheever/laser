@@ -12,21 +12,32 @@ archive does not emit host. In oracle/check.py keep --target=native64
 for verify. For the combined native build only, when the source contains
 owner CeSnapshotMount, pass --lean --owner CeSnapshotMount in place of
 --lean --target=native64. Keep --release, --emit-abi and --static-lib.
-3214567e refuses --target with --owner. Wasm is unchanged. The 184-file production
+3214567e refuses --target with --owner. Wasm is unchanged. At 03cc742837 the 232-file production
 join built in scratch with the owner flag. The generated combined.rs and
-libcombined.a passed the same ten native vector replays as the separate
+libcombined.a passed the same 13 native vector replays as the separate
 snapshot archives.
 
-For the 488-line builder, CeDevBuilder now owns the operation sequence
+The 488-line builder now uses the same CeSnapshotMount session for
+CeDevBuilder and CeEvalState. All seven evaluation sites lend their
+current lexical leaf to ce_eval_scope. This covers arguments, initializers,
+region subjects, row keys, mode pins, ordinary bindings and list subjects.
+The generated adapter and stock snapshots disagreed under an omitted
+binding or a substituted Value::Unit. These tests exercise evaluation.
+They cannot yet establish ownership of property conversion.
+
+CeDevBuilder owns the operation sequence
 and CeDevSlotLink owns the lexical caller. The shared operation payload
 is a u32. It still needs the actual StyleOp arena and StyleTree apply
 and query operations. exact-plan-kernel-helpers must supply prop_value,
 icon_source, atom_face_paint, pinned, theme_table_at, set_binding_style
 and KeyframesTable.resolve with ordered errors. exact-kernel-style must
 supply StyleProps and the tuple-scoped theme recorder, including missing
-token reads. Without those providers the bridge still evaluates and
-converts bindings and drives the recursive walk. The omitted conversion
-control cannot establish K ownership yet. Keep builder.rs partial.
+token reads. The published CLI KsTreeBatch updates graph columns and action
+destinations. It leaves the typed patches with the caller. KsThemeBinding
+restores a table but does not report token reads. The snapshot needs
+ks_style_tree_node with a borrowed computed node, ks_style_theme_recorded
+with ordered names, and the conversion providers above. Keep builder.rs
+partial.
 
 The 1,353-line mod.rs uses shared/evaluation.lsrk and
 shared/scope_cache.lsrk directly in mount.lsrk. Both constructors
@@ -40,7 +51,12 @@ published seams need no field changes.
 
 Keep mod.rs partial. The remaining calls need exact-core-eval run and
 Scope with a borrowed CeDevScope, the original trap including pc,
-and a typed Value result. A K plan provider must retain Code and Value
+and a typed Value result. core-eval/shared/eval.lsrk now offers
+ce_eval_resume on projected bytes. It needs a plan and value wire bridge
+and a handler for the Scope request and reply protocol, including live
+route metadata and trap conversion. The core-eval trial changes the
+visibility of private core-route fields in scratch. The engine join
+still needs a provider for these loans. A K plan provider must retain Code and Value
 handles, including String, Option, Record and List projections, shared
 constants and release. Resource failure records still need conversion
 to the three typed fields. The live session and route launcher still

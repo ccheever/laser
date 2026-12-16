@@ -25,6 +25,8 @@ fn check(plan: Plan, urls: &[&str]) -> usize {
             }}
         }
         compare!(roots());
+        compare!(find_views_by_test_id("a"));
+        compare!(find_views_by_test_id("b"));
         assert_eq!(
             b.journal().collect::<Vec<_>>(),
             a.journal().collect::<Vec<_>>(),
@@ -41,9 +43,8 @@ fn check(plan: Plan, urls: &[&str]) -> usize {
         for d in &plan.derives {
             compare!(derive(plan.str(d.name)));
             compare!(eval_root(d.body));
-            let tracked = |r: Result<_, String>| r;
-            let expected = tracked(a.eval_root_tracking(d.body).map(|v| (v.value, v.reads)));
-            let got = tracked(b.eval_root_tracking(d.body).map(|v| (v.value, v.reads)));
+            let expected = a.eval_root_tracking(d.body).map(|v| (v.value, v.reads));
+            let got = b.eval_root_tracking(d.body).map(|v| (v.value, v.reads));
             assert_eq!(got, expected, "stock mismatch at {url} tracked");
             cases += 1;
         }

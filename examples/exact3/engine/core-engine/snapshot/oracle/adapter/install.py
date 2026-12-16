@@ -120,7 +120,8 @@ def attach(source):
     text=splice(text,'        if key_code.len == 0','    fn emit_node(',snippet('key')+'\n')
     text=splice(text,'        let mut tuple = parent_tuple;', '        let prev_tuple',snippet('pins'))
     text=text.replace('for b_id in row.bindings.iter() {','for cmd in commands {\n            let b_id=ids[cmd[1] as usize];')
-    text=text.replace('match b.kind {','match cmd[0] {').replace('BindingKind::Prop => match','2 => match').replace('BindingKind::Style => {','_ => {')
+    text=splice(text,'            let val = match self.eval.eval_in', '                BindingKind::Style => {',snippet('binding'))
+    text=text.replace('BindingKind::Style => {','_ => {')
     text=splice(text,'                    if res.is_ok()', '        bridge::set_tuple(prev_tuple);', '''                    let effect=k::ce_snapshot_binding_result(false,true,res.is_ok(),!names.is_empty(),authored_text.is_some()).unwrap();
                     if effect>=4 { has_style=true; }
                     if effect>=5 {

@@ -107,7 +107,7 @@ No separate Rust test file belongs to this assignment.
 | --- | --- | --- |
 | helpers.rs | Parses the whole address, strips row decorations, formats all key types, validates initial values, constructs typed defaults and viewport records, resolves prior-resource links and produces placeholder flags. | Adapter projects the first tagged scalar and admitted plan columns, loans capacity and reifies returned bytes as Rust values. |
 | index.rs | Orders children, chooses first Each, groups scoped initializers, computes constant closure, selects programs, lowers cached and uncached steps, reports decoder errors and builds lazy two-word directories, symbol pools and first-match indexes. | The bridge projects plan columns and loans backing storage. It reifies typed children, Values and Rc arrays using the evaluator's handler table. |
-| builder.rs | Traverses node, region, use and slot edges, selects arms, shares frame links, builds view-parent paths, caps cold collections, formats fallback keys, retains slot callers, batches operation handles, schedules mode and binding passes and chooses token, reset and animation effects. | The bridge still evaluates subjects, arguments and initializers, converts properties, installs themes, records names during binding, resolves keyframes and emits typed style operations. Direct traversal replay consumes observed subjects. |
+| builder.rs | Traverses node, region, use and slot edges, selects arms, shares frame links, builds view-parent paths, caps cold collections, formats fallback keys, retains slot callers, batches operation handles, schedules mode and binding passes and chooses token, reset and animation effects. | All seven evaluation sites use the snapshot K job protocol. The bridge still executes Step callbacks, converts properties, installs themes, records names during binding, resolves keyframes and emits typed style operations. Direct traversal replay consumes observed subjects. |
 | harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
 | mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
 
@@ -135,7 +135,7 @@ typed Value and Code storage, exact-core-eval execution and style providers. The
 kernel style README lists the intended entry points. The [theme probe](repro/builder.lsrk)
 needs the token reads made while applying a typed binding. That affects
 builder.rs lines 313–395 (83/488, 17.0%). The [tree probe](repro/snapshot.lsrk)
-needs StyleTree application and computed node access. That affects
+needs computed node access after typed patch application. The shared CLI batch supplies topology and action destinations. That affects
 mod.rs lines 617–671, 700–705, 916–923, 1100–1104, 1134–1152,
 1191–1193 and 1289–1293 (101/1,353, 7.5%). These spans include some
 ported decisions. The percentages describe dependency exposure only.
@@ -173,7 +173,7 @@ selects a separate output directory when comparing compiler pins. No generated b
 | `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |
 
 [Audit results](AUDIT-RESPONSE.md) describe the per-entry seeded generator,
-stress checks and seven skip controls. The automatic mutation campaign
+stress checks and the original skip controls. The current driver also checks the evaluation and builder ABI against the stock fixtures, with skipped and substituted results. The automatic mutation campaign
 is recorded in
 [oracle/mutation-results.tsv](oracle/mutation-results.tsv). The driver
 compares packed integers, UTF-8 and wire values byte for byte. Numeric
@@ -183,10 +183,10 @@ arithmetic NaN payload. Serialized inputs and operands retain every bit
 including the sign of zero. Row-key formatting intentionally maps
 negative zero to 0, as in the Rust helper.
 
-The eight implementation files total 1,734 K lines. This excludes
+The eight implementation files total 1,898 K lines. This excludes
 vendor/ and 285 lines selected from it in support/. The Rust oracle
-and benchmark use 1,884 lines including 73 for the benchmark. The
-adapter adds 1,158 Rust and 492 Python lines. The remaining oracle
-scaffolding uses 480 Python, 17 shell, 16 JavaScript and 1,187 K test
+and benchmark use 2,026 lines including 73 for the benchmark. The
+adapter adds 1,403 Rust and 620 Python lines. The remaining oracle
+scaffolding uses 486 Python, 17 shell, 16 JavaScript and 1,263 K test
 lines. The launcher is 25 shell lines. Generated code and vector data
 are excluded from the source counts.

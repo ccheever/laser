@@ -1,5 +1,6 @@
                     let mut row=[0;5];
-                    match storage(self.sites.k.get_mut().slot(0,slot_links,sl.def.0,&mut row))? {
+                    let status=storage(self.sites.k.borrow_mut().slot(0,slot_links,sl.def.0,&mut row))?;
+                    match status {
                         0=>{},
                         1=>{
                             let [prev,arm,leaf,caller,present]=row;

@@ -1,7 +1,7 @@
 // Value, Routes and the physical Step callbacks still belong to the
 // external providers. The K tables are the only indexes into these loans.
 pub(super) struct EvalState {
-    k: RefCell<ProjectionSession>,
+    k: Rc<RefCell<ProjectionSession>>,
     pool: Vec<Value>,
     roots: RefCell<Vec<Value>>,
     routes: Option<Rc<Routes>>,
@@ -37,7 +37,7 @@ impl EvalState {
             index.const_derives.get_or_init(|| RefCell::new(cache));
         }
         Ok(Self {
-            k: RefCell::new(k),
+            k: Rc::new(RefCell::new(k)),
             pool: vec![Value::Unit, Value::Bool(false), Value::Bool(true), Value::NONE],
             roots: RefCell::new(vec![]),
             routes,
@@ -47,7 +47,7 @@ impl EvalState {
 
     fn set_slot(&mut self, id: usize, v: Value) -> Build<()> {
         let h = lend(&mut self.pool, v)?;
-        accepted(self.k.get_mut().write_slot(0, word(id)?, h))
+        accepted(self.k.borrow_mut().write_slot(0, word(id)?, h))
     }
 
     fn slot(&self, id: usize) -> Option<&Value> {
@@ -61,7 +61,7 @@ impl EvalState {
         let failure = failure.map(|message| lend(&mut self.pool, Value::some(Value::record(vec![
             Value::str("error"), Value::str(&message), Value::str(""),
         ])))).transpose()?.unwrap_or(0);
-        accepted(self.k.get_mut().add_resource(0, h, failure, placeholder, pending, current))
+        accepted(self.k.borrow_mut().add_resource(0, h, failure, placeholder, pending, current))
     }
 
     fn resource(&self, id: u32, part: u32) -> (u32, Option<&Value>) {
@@ -75,7 +75,7 @@ impl EvalState {
             Value::Option(None) => 0,
             v => lend(&mut self.pool, v)?,
         };
-        accepted(self.k.get_mut().add_mutation(0, pending, h))
+        accepted(self.k.borrow_mut().add_mutation(0, pending, h))
     }
 
     fn mutation(&self, id: usize, query: u32) -> Value {
@@ -85,7 +85,7 @@ impl EvalState {
 
     fn tail(&mut self, index: u32, flags: [Value; 5]) -> Build<()> {
         let [a,b,c,d,e] = flags.map(|v| lend(&mut self.pool, v));
-        accepted(self.k.get_mut().put_tail(0, index, a?, b?, c?, d?, e?))
+        accepted(self.k.borrow_mut().put_tail(0, index, a?, b?, c?, d?, e?))
     }
 
     fn eval_in(&self, plan: &Plan, code: Code, frames: Frames<'_>) -> Build<Value> {

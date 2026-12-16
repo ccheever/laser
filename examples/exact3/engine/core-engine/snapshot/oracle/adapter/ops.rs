@@ -2,11 +2,11 @@
     // is moved once, in the batch order returned by CeSnapshotMount.
     pub(super) fn emit(&mut self, op: Op) -> Build<()> {
         let id = lend(&mut self.payloads, Some(op))?;
-        accepted(self.sites.k.get_mut().append_op(0, id))
+        accepted(self.sites.k.borrow_mut().append_op(0, id))
     }
 
     pub(super) fn batch(&mut self) -> Build<Vec<Op>> {
-        let k = self.sites.k.get_mut();
+        let mut k = self.sites.k.borrow_mut();
         let mut handles = vec![0; storage(k.pending(0))? as usize];
         accepted(k.batch(0, &mut handles))?;
         handles

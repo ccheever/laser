@@ -288,3 +288,31 @@ and replaced resource, mutation and tail reads. The adapted library
 passed 94 cases with four ignored. The first separate comparison failed
 with E0463 because its rustc search path listed only rlib output
 directories. Using every Cargo artifact directory resolved the failure.
+
+## One candidate for the builder and evaluation
+
+The builder now borrows the K session initialized by the snapshot.
+Its evaluation handle 1 addresses the retained CeEvalState in that
+same session. The seven expression sites all pass the current leaf,
+including the temporary row used to evaluate a key and the caller leaf
+used to evaluate a component argument. The Rust slot callback releases
+the mutable owner borrow before nested traversal. A K binding decision
+selects the trap journal, accepted property and rejected property paths.
+
+The comparison now includes rendered test IDs. It passed 581 checks and
+detected both an omitted binding and a substituted unit value in addition
+to the three evaluator controls. The 232-file engine join at 03cc742837
+built with the owner flag and passed the 13 generated host vectors.
+One of 40 mount mutants survived. The reporting command initially failed
+on it. The first conjunct of dark() cannot affect the answer because
+ce_builder_publish always writes dark zero, matching both constructors.
+The combined transcript has 315 refusals and five documented survivors.
+Only mount.lsrk changed in this pass.
+
+The published style consumer module now has a CLI graph transaction and
+theme table restoration. Neither gives the snapshot a computed node loan
+or the token reads of a typed binding. Both probes still fail after
+generating the current tree and theme entries together. The core-eval
+consumer module offers a resumable evaluator over serialized inputs.
+The shared CeDevScope is a handle descriptor. Adapting that module
+requires the live plan, value and route projections listed in NOTES.md.
