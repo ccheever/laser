@@ -85,5 +85,5 @@ fn main() {
         assert_eq!(result(got),result(want),"{i} {s:?} {:?} {:?} {ids:?}",file.library_packages,file.library);
         count+=1;
     }
-    println!("{count}");
+    println!("{count} {}", check_hosts());
 }

@@ -20,3 +20,4 @@ class_rows.lsrk
 viewport.lsrk
 view.lsrk
 membership.lsrk
+slot_hosts.lsrk

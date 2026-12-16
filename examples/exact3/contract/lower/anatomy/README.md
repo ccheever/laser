@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,860 lines including benchmark code.
-The adapter has 555 Rust and 407 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,952 lines including benchmark code.
+The adapter has 575 Rust and 428 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -238,6 +238,17 @@ The shared view arena computes parents, ordinals and subtree limits.
   give the message end and event index. CL_NONE selects the component.
   Discard partial outputs and retry on status two.
 
+* cl_anatomy_slot_hosts takes the successful placement path, tag bytes
+  and four words per event. An element supplies its nonempty UTF-8
+  range and two zero attribute bounds. Other events have no tag.
+  Supply one index word per event, five node words and one SVG byte
+  per non-list node, and one output byte per path element. The return
+  value is the path length or CL_NONE on invalid input or short space.
+  Discard all output on failure. The byte includes both inherited SVG
+  context and the current tag's standalone SVG status. The latter
+  never propagates to descendants. Class overrides use the separate
+  cl_anatomy_slot_attrs path.
+
 Each call uses one fresh arena. This keeps the borrowed handles valid
 only for the current input. The adapter still serializes the syntax
 and interns names and spans. The Rust Lowerer still owns the component
@@ -307,3 +318,11 @@ build directory. Review the results before copying them to
 `oracle/membership-mutations.tsv` and `oracle/membership-hashes.json`.
 The default check compares the staged sources, replay and compiler
 with those hashes.
+
+Run `python3 -B oracle/host_mutations.py` for the slot host sweep.
+It assembles the same shared view and host modules with the forest
+builder and graphics predicate, then tests just the host vectors.
+The Rust oracle reads the transform rows from the original chain_rows
+on each path. The native limit run also compares a million generated
+tag sets with the pinned Rust node-type predicate and rejects malformed
+UTF-8 at the byte boundary.

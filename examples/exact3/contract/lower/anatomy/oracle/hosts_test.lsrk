@@ -1,0 +1,31 @@
+fn cl_anatomy_test_hosts(data, payload, text, elements, path, want: Slice[u8]) -> bool:
+  facets fuel
+  var events: FixedArray[u32,224]=fixed_new()
+  var fields: FixedArray[u32,64]=fixed_new()
+  var tags: FixedArray[u32,128]=fixed_new()
+  var ids: FixedArray[u32,16]=fixed_new()
+  var index: FixedArray[u32,32]=fixed_new()
+  var nodes: FixedArray[u32,160]=fixed_new()
+  var svg: FixedArray[u8,32]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: events.as_mut_slice())
+  let m=cl_anatomy_unpack(src: payload,edit dst: fields.as_mut_slice())
+  let e=cl_anatomy_unpack(src: elements,edit dst: tags.as_mut_slice())
+  let k=cl_anatomy_unpack(src: path,edit dst: ids.as_mut_slice())
+  let input=events.as_slice().take(n)
+  let words=fields.as_slice().take(m)
+  let spans=tags.as_slice().take(e)
+  if want.len!=k: return false
+  for i in 0..<k: dst[i]=7
+  if cl_anatomy_slot_hosts(data: input,payload: words,text:,elements: spans,path: ids.as_slice().take(k),edit index: index.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit svg: svg.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(k))!=k: return false
+  if not dst.as_slice().eq_at(0,want): return false
+  if k==0: return true
+  if cl_anatomy_slot_hosts(data: input,payload: words,text:,elements: spans,path: ids.as_slice().take(k),edit index: index.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit svg: svg.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(k-1))!=CL_NONE: return false
+  if cl_anatomy_slot_hosts(data: input,payload: words,text:,elements: spans,path: ids.as_slice().take(k),edit index: index.as_mut_slice().take_mut(n/7-1),edit nodes: nodes.as_mut_slice(),edit svg: svg.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_anatomy_slot_hosts(data: input.take(n-1),payload: words,text:,elements: spans,path: ids.as_slice().take(k),edit index: index.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit svg: svg.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  ids[0]=0
+  ids[1]=n/7
+  ids[2]=CL_NONE
+  for i in 0..<3:
+    if cl_anatomy_slot_hosts(data: input,payload: words,text:,elements: spans,path: ids.as_slice().tail(i).take(1),edit index: index.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit svg: svg.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return true

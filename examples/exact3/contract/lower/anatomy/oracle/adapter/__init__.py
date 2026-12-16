@@ -187,8 +187,9 @@ def limits(tree,work,run,lib):
     (work/'limits.rs').write_text(reference+groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
     run('rustc','--edition=2024','-O','limits.rs','-o','limits','-L','.', '-l','static='+lib)
     storage,words,determinants,membership=map(int,run('./limits',log='limits.log').split())
+    params,hosts=parameter_limits(work,run,lib,source,slot)
     return dict(storage=storage,word=words,group=words,determinant=determinants,membership=membership,
-                parameters=parameter_limits(work,run,lib,source))
+                parameters=params,slot_hosts=hosts)
 
 
 def membership(path):
@@ -214,11 +215,14 @@ def membership(path):
     path.write_text(text+'\n'+(here/'membership.rs').read_text()+(here/'selection.rs').read_text())
 
 
-def parameter_limits(work, run, lib, source):
+def parameter_limits(work, run, lib, source, slot):
     import json
     start=source.index('pub(crate) fn param_lines(')
     original=source[start:source.index('\n}',start)+2]
-    (work/'param_limits.rs').write_text(original+'\n'+(here.parent/'param_limits.rs').read_text())
+    start=slot.index('fn is_svg(')
+    original+='\n'+slot[start:slot.index('\n}',start)+2]
+    (work/'param_limits.rs').write_text(original+'\n'+(here.parent/'param_limits.rs').read_text()
+                                       +(here.parent/'host_limits.rs').read_text())
     shutil.copyfile(here/'param_lines.rs',work/'param_lines.rs')
     dirs=set()
     libs={}
@@ -236,7 +240,7 @@ def parameter_limits(work, run, lib, source):
     for path in sorted(dirs):
         args+=['-L','dependency='+str(path)]
     run(*args)
-    return int(run('./param_limits',log='param_limits.log'))
+    return map(int,run('./param_limits',log='param_limits.log').split())
 
 
 def membership_sweep():

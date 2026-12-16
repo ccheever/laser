@@ -4,7 +4,7 @@ src=Path(__file__).resolve().parent.parent
 root=src.parent
 sys.path.insert(0,str(root/'oracle'))
 import join
-from shared import stage_component_names, declarations
+from shared import stage_component_names, declarations, stage_host_rows, service_source
 sys.path.pop(0)
 
 def dependencies(roles=False):
@@ -52,6 +52,9 @@ def stage(work,body,roles=True):
     imports=re.findall(r'^from .+',body,re.M)
     body=re.sub(r'^from .+','',body,flags=re.M)
     prefix=dependencies(roles)
+    if 'host_rows.lsrk' in modules:
+        stage_hosts(work)
+        prefix+='\n'+join.joined(root/'graphics/tags.lsrk')+'\n'
     if 'component_names.lsrk' in modules:
         # Import the same declarations that the lead stages transitively.
         # Keeping the flat exports too would produce two ABI symbols.
@@ -75,3 +78,15 @@ def stage(work,body,roles=True):
         prefix=symbols.sub(r'cl_anatomy_local_\1',prefix)
         body=symbols.sub(r'cl_anatomy_local_\1',body)
     return '\n'.join(imports)+'\n'+join.import_records(prefix+body)
+
+def stage_hosts(work):
+    import re
+    sys.path.insert(0,str(root/'oracle'))
+    try:
+        stage_host_rows(work,service_source())
+    finally:
+        sys.path.pop(0)
+    # The isolated component-name and host closures both pull in base.
+    # Give the host closure's private dependencies distinct link names.
+    path=work/'host_ops.lsrk'
+    path.write_text(re.sub(r'\b(BaseCursor|base_\w+)\b',r'cl_anatomy_host_\1',path.read_text()))

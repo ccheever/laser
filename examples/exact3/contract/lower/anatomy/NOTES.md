@@ -51,9 +51,8 @@ For slot.rs the adapter now lends the raw declaration lists in file
 order and the selected class names. K builds ClClassSource rows per
 node, binds duplicate handles, keeps the exact font override and
 returns ordered attribute handles to chain_rows. The same K leaf
-reader runs on every returned value. To remove the remaining Rust
-chain walk please supply Node and Use child lists, SVG tag context,
-the style target and shorthand components, and per-tuple and per-scale
+reader runs on every returned value. The remaining row expansion needs the
+style target and shorthand components, and per-tuple and per-scale
 kernel results for the current and previous Folding. Each class span
 is currently a handle into the borrowed declaration list.
 
@@ -118,3 +117,31 @@ each call. Please expose the checked callable and action edges with
 callee, argument index, formal binding, lexical scope and original
 span for each body. The outer held-name and inject loop still runs
 in Rust. The earlier request for package lookup is closed.
+
+### Slot hosts on 6af607bf61
+
+The request for SVG context is closed. Load the shared views and host
+rows services, the graphics group's cl_svg_is_element and the anatomy
+sources in sources.txt. The isolated build calls stage_host_rows and
+qualifies the base helpers in its generated dependency closure. The
+host and view modules are unmodified. cl_anatomy_slot_hosts indexes
+the host walk by the placement handles. Only a literal svg starts an
+inherited scope. The graphics predicate applies to the current tag.
+
+Keep the slot partition in class_rows.lsrk. It selects the last
+declaration through ClClassSource and applies cl_anatomy_surviving
+before returning the kept handles. Passing explicit names directly
+to cl_filter_class would suppress an overridden font. The slot pass
+retains that token for its possible leading and compares shorthand
+coverage in the same state layer. Host lint visits every declaration.
+
+For slot.rs please expose the checked Foldings by generation for both
+the proposed and previous design. The check_slots entry receives the
+two Foldings without the original designs or their full vocabulary.
+forma_check_probe can start from a materialized design and bindings.
+The host output cannot reconstruct those inputs. We need the ordered
+token references, tuple and scale values, source lines and per-value
+font, length and transform results or errors for the same generation.
+Rust still maps attribute shorthands and leaf spellings into rows and
+runs the live denial and snapshot checks. No change to ClViewRow or
+cl_host_walk is needed.
