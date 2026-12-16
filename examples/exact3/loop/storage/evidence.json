@@ -17,6 +17,7 @@
     "./bench generate",
     "cargo test --offline --locked -p exact-loop --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
     "cargo test --offline --locked -p exact-loop --test hourly_prune -- --test-threads=2",
+    "laser build load.lsrk --release --lean --emit-abi abi --static-lib libload.a --json",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test hourly_prune -- --test-threads=2",
     "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib --no-run --message-format=json",
@@ -36,6 +37,18 @@
     "LO_STORAGE_DISABLE=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
     "LO_STORAGE_DISABLE=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
     "LO_STORAGE_DISABLE=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib --no-run --message-format=json",
+    "$CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_entries $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_keep $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact units::storage_load_contract",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test hourly_prune --no-run --message-format=json",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/c3dde641c1fbd672/out/hourly_prune-c3dde641c1fbd672 --exact cargo_fixture_has_no_implicit_package_row_on_macos",
+    "LO_STORAGE_DISABLE=lo_units_load_unit $CARGO_TARGET_DIR/debug/build/exact-loop/c3dde641c1fbd672/out/hourly_prune-c3dde641c1fbd672 --exact timing_paths_plan_private_targets_without_parsing_dispatch_timings",
+    "cargo test --offline --locked -p exact-loop --test storage_alias -- --exact storage_case_alias_inputs",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test storage_alias -- --exact storage_case_alias_inputs",
     "cargo metadata --offline --locked --no-deps --format-version 1"
   ],
   "passed": true,
@@ -98,6 +111,33 @@
     "generated_sets": 1000000
   },
   "vectors": 77,
+  "loader": {
+    "approved": 78,
+    "residual": 45,
+    "inputs": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "../shared/unit_load.lsrk": "d201bb40d7876e16d3305bc779de5ead7f5b5704408aa91f1c986553c08cc942",
+      "../units/load.lsrk": "c1a14875e7fd53f5a26eb8121161e57c55779f4f4fd833a3aad20c2e38283a15",
+      "../units/oracle/load.py": "1110a57d4ec70f8066c8a873feb6a6bc1199ad1e507308527c124269313cc5aa",
+      "../units/oracle/load_adapter.rs": "e3914d1a08ca07d991d36ad4e0c8b38fb0757c1ba8dde7975a75e4258802918b"
+    }
+  },
+  "planning": {
+    "loader_bypasses": [
+      "lo_units_load_entries",
+      "lo_units_load_keep",
+      "lo_units_load_message",
+      "lo_units_load_unit"
+    ],
+    "duplicate_target_bypass": "hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target",
+    "planning_bypasses": [
+      "cargo_fixture_has_no_implicit_package_row_on_macos",
+      "timing_paths_plan_private_targets_without_parsing_dispatch_timings"
+    ],
+    "additional_alias": [
+      "storage_case_alias_inputs"
+    ]
+  },
   "rung3": {
     "stock": [
       14,

@@ -84,6 +84,8 @@ def controls(cargo,profile,dest,run,calls,tree,overlay):
         log=run([binary,'--exact',case],dest/'loop',True,LO_STORAGE_DISABLE=name)
         assert '1 failed' in log and case in log and 'Fail(123)' in log,log[-900:]
     for name in calls: reject(unit,contract,name)
+    duplicate='hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target'
+    reject(unit,duplicate,'lo_units_load_unit')
     integration=test_binary(cargo+profile+['--test','hourly_prune','--no-run','--message-format=json'])
     for case in plan: reject(integration,case,'lo_units_load_unit')
     other=overlay('alias-reference')
@@ -93,4 +95,4 @@ def controls(cargo,profile,dest,run,calls,tree,overlay):
     stock=integrate.cases(run(cargo+args,other))
     actual=integrate.cases(run(cargo+profile+args,dest))
     assert stock==actual==[alias]
-    return dict(loader_bypasses=calls,planning_bypasses=plan,additional_alias=actual)
+    return dict(loader_bypasses=calls,duplicate_target_bypass=duplicate,planning_bypasses=plan,additional_alias=actual)
