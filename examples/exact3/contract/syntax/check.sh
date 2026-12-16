@@ -50,6 +50,7 @@ if [[ $# == 0 ]]; then
     bash "$src/shared/check.sh" | tee shared.log
     bash "$src/shared/diagnostics-check.sh" | tee diagnostics.log
     bash "$src/shared/partial-check.sh" | tee partial.log
+    bash "$src/shared/source-check.sh" | tee source.log
     python3 -B "$src/oracle/inspection.py" | tee inspection.log
     mkdir records
     (cd records && python3 -B "$src/oracle/imports.py") | tee records.log

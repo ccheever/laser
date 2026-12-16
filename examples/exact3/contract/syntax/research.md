@@ -1973,3 +1973,23 @@ The public records and slices have numeric fields. The new private
 unsigned payload option cannot cross the module boundary. Fixed
 arrays of nested records cannot replace the dynamically sized tree.
 The published lease layout stays unchanged.
+
+## December 16 source reader and retained files
+
+The lexer, parser, step parser and normalizer can now run from the
+same K import graph through shared/source.lsrk. The vendor script
+takes the transitive closure of two K entries. The test lends small
+fixed arrays to both generations. Its first Wasm build exceeded the
+64 KiB frame limit. Reducing test scratch let the normal linker and
+three-arm test run unmodified. Callers choose their own slice sizes.
+
+The first run compared 108 source projections to parse_source at
+source ID 47 in Rust, including list and location counts or the first
+diagnostic code, message and coordinates. Five refusal checks cover
+unknown productions, malformed UTF-8, growth and generation reuse.
+For these inputs normalization leaves the raw content unchanged,
+checked through the cleared-file comparator. Its own 19 Wasm probes
+also vary span occurrences, source map ordering, design and package
+designs, numeric bits, redirection and expiry. The parser.rs claim
+stays partial. Whole-file recovery, component and other production
+integration still need work.

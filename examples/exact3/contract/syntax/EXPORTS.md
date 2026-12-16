@@ -302,3 +302,33 @@ occurrence. Columns are 1-based byte positions. Use cs_ast_spelling with
 the matching source ID and source bytes. shared/locations.lsrk provides
 ordered span keys and replacement. SourceMap itself, including paths,
 app root, tools and translations, belongs to contract/cli/src/map.rs.
+
+## source.lsrk
+
+Run `python3 -B shared/source-vendor.py DEST` from this crate. Vendor
+the three siblings source.lsrk, document.lsrk and the generated
+grammar.lsrk in DEST. This joins production K functions, including
+the lexer, expression, declaration, steps and normalize groups. No Rust
+adapter, fixture or host parsing callback enters the module.
+
+* cs_source_read accepts UTF-8 bytes, source_id and a fresh nonzero
+  generation. Lend an empty CsAstLease, empty entry and link arenas,
+  scratch raw, tokens, errors, stack, side, lines, prior, text and msg,
+  then the six document pools in cs_ast_open order. It reads through
+  EOF, copies declaration and expression locations into NameSpans,
+  and publishes the raw File or diagnostics through document.lsrk.
+* cs_source_normalize accepts a clean, unedited raw lease and its
+  rows, cells, ranges, edges and text. Supply a different generation,
+  empty destination lease and arenas, u64 scratch and six fresh
+  document pools. It runs normalize_merged once, rechecks the
+  replacement and withholds the root on a normalization error.
+  This entry also accepts complete merged documents from other builders.
+* CsSourceReply has u32 status, pos and production. Status 0 commits
+  a File, 1 commits diagnostics only, 2 asks for more storage and 3
+  rejects invalid input. Discard temporary storage on failure or trap.
+  Status 4 is an unfinished declaration at token pos, with production
+  from cursor/declarations.lsrk. It leaves the lease empty. The
+  current reader handles separators, disabled declarations, use
+  (including groups), timeline, sound, font and test. Other declarations
+  and full multi-error recovery are outstanding. First refusal is
+  available for these forms. No complete arbitrary-source claim.

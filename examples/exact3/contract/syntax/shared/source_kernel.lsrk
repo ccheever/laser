@@ -1,0 +1,235 @@
+// Joined to the production grammar by source-vendor.py. No host child
+// callback. All tokens, occurrence logs and document rows are local to
+// this attempt. A pending production returns its ordinal with no file.
+record CsSourceItem:
+  field: u32
+  row: u32
+
+const CS_SOURCE_ERRORS: Slice[u8]=b"syntax-expected\x00syntax-expected-name\x00syntax-expected-name\x00syntax-expected-newline\x00\x00\x00syntax-expected-path\x00contract-no-imports\x00\x00\x00syntax-expected-declaration\x00syntax-legacy-shape\x00syntax-legacy-enum\x00syntax-duplicate-declaration\x00route-duplicate\x00"
+const CS_SOURCE_STEPS: Slice[u8]=b"syntax-expected-step\x00syntax-expected-name\x00syntax-expected-newline\x00syntax-expected\x00syntax-expected-string\x00syntax-json-depth\x00syntax-font-weight\x00syntax-font-faces\x00syntax-duplicate-declaration\x00syntax-empty-block\x00"
+
+fn cs_source_error(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], table: Slice[u8], code: u32, message: Slice[u8], at: CsSpan) -> u32:
+  var index: u32=0
+  var start: u32=0
+  for i in 0..<table.len:
+    if table[i]!=0: continue
+    if index==code and i>start:
+      let key=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: table.tail(start).take(i-start))
+      let value=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: message)
+      let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: at)
+      return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 145, tag: 0, n: 3, a: key, b: value, c: span, d: 0, e: 0, g: 0)
+    start=i+1
+    index+=1
+  return CS_NONE
+
+fn cs_source_import(tokens: Slice[u32], text: Slice[u8], decl: Slice[u32], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32]) -> u32:
+  let count=decl[2]
+  if count>stack.len: return CS_NONE
+  for i in 0..<count:
+    let idx=decl[3+2*i]
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: idx)
+    var alias=CS_NONE
+    if decl[4+2*i]!=CS_NONE:
+      alias=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: decl[4+2*i])
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: idx))
+    stack[i]=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 28, tag: 0, n: 3, a: name, b: alias, c: span, d: 0, e: 0, g: 0)
+  let names=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(count))
+  let path=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: decl[1])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: decl[0]))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 27, tag: 0, n: 3, a: names, b: path, c: at, d: 0, e: 0, g: 0)
+
+// The side log uses token pairs. Emit sorted name keys and expression
+// extents in nonzero occurrence order, including an empty source entry.
+fn cs_source_maps(tokens: Slice[u32], side: Slice[u32], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], empty, source_id: u32) -> u32:
+  var payload: FixedArray[u64,7]=fixed_new()
+  for i in 0..<4: payload[i]=as_u64(empty)
+  payload[5]=4294967295
+  payload[6]=4294967295
+  let logs=x.logs
+  if logs>stack.len: return CS_NONE
+  for group in 0..<3:
+    var n: u32=0
+    for i in 0..<logs:
+      if side[4*i]!=group: continue
+      var a=side[4*i+1]
+      var b=side[4*i+2]
+      if group==0:
+        if a!=n+1: return CS_NONE
+        a=b
+        b=side[4*i+3]
+      let first=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a))
+      let last=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: b))
+      stack[n]=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 173, tag: 0, n: 2, a: first, b: last, c: 0, d: 0, e: 0, g: 0)
+      n+=1
+    let ids=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(n))
+    if group==0:
+      let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 175, tag: 0, n: 2, a: source_id, b: ids, c: 0, d: 0, e: 0, g: 0)
+      let map=cs_ex_one(edit x:, edit ranges:, edit kinds:, edit edges:, id: pair)
+      payload[4]=as_u64(cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 17, tag: 0, n: 1, a: map, b: 0, c: 0, d: 0, e: 0, g: 0))
+    else:
+      payload[group-1]=as_u64(ids)
+  if x.status!=0: return CS_NONE
+  var t=x.tree
+  let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 16, tag: 0, payload: payload.as_slice())
+  x.tree=t
+  return result
+
+fn cs_source_seal(tokens: Slice[u32], side: Slice[u32], edit items: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], source_id: u32) -> u32:
+  let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
+  let names=cs_source_maps(tokens:, side:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, empty:, source_id:)
+  if names==CS_NONE or items.len>stack.len: return CS_NONE
+  var fields: FixedArray[u64,29]=fixed_new()
+  fields[0]=as_u64(names)
+  let count=items.len
+  for field in 1..<29:
+    var n: u32=0
+    for i in 0..<count:
+      let item=items.at(i)
+      if item.field!=field: continue
+      stack[n]=item.row
+      n+=1
+    if field==1 or field==15 or field==16 or field==27:
+      fields[field]=4294967295
+      if n>1: return CS_NONE
+      if n==1: fields[field]=as_u64(stack[0])
+    else if n==0:
+      fields[field]=as_u64(empty)
+    else:
+      fields[field]=as_u64(cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(n)))
+  if x.status!=0: return CS_NONE
+  var t=x.tree
+  let root=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 20, tag: 0, payload: fields.as_slice())
+  x.tree=t
+  return root
+
+fn cs_source_lengths(x: CsEx, edit lengths: Slice[u32], root, errors: u32) -> u32:
+  if x.status!=0: return 2
+  let t=x.tree
+  let d=t.doc
+  lengths[0]=d.rows
+  lengths[1]=d.cells
+  lengths[2]=t.ranges
+  lengths[3]=d.edges
+  lengths[4]=d.bytes
+  lengths[5]=root
+  lengths[6]=errors
+  if errors!=0: return 1
+  if root==CS_NONE: return 2
+  return 0
+
+fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, source_id: u32, edit decl, edit stack, edit side, edit lines, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+  var items: Arena[CsSourceItem]=arena_new(0)
+  var x=cs_ex_new()
+  var p=cs_p_init(count)
+  p.source=src.len
+  var timelines: u32=0
+  var events: FixedArray[u32,1]=fixed_new()
+  while p.pos<count:
+    let saved=p
+    var child=cs_p_declaration(edit p:, tokens:, text:, has_routes: false)
+    let head=p.pos
+    let discard=head!=saved.pos
+    let op=child.value
+    lengths[7]=head
+    lengths[8]=op
+    var slot: u32=0
+    var result=CS_NONE
+    var n: u32=0
+    let before=x
+    if child.status==0:
+      if op==CS_D_END:
+        let root=cs_source_seal(tokens:, side:, edit items:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit stack:, source_id:)
+        return cs_source_lengths(x:, edit lengths:, root:, errors: 0)
+      if op==CS_D_SEPARATOR:
+        p.pos=p.pos+1
+        continue
+      if op==CS_D_USE:
+        child=cs_p_use_decl(edit p:, tokens:, text:, edit decl:)
+        if child.status==CS_P_GROUPED:
+          var frame: FixedArray[u32,32]=fixed_new()
+          child=cs_p_parse_grouped_use_names(edit p:, tokens:, text:, edit f: frame.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events: events.as_mut_slice())
+          if child.status==CS_VIEW_NAME or child.status==CS_VIEW_EXPECT:
+            n=frame[3]
+            var code=CS_P_EXPECTED_NAME
+            if child.status==CS_VIEW_EXPECT: code=CS_P_EXPECTED
+            child=CsResult(status: code, value: child.value)
+          else if child.status==0:
+            child=cs_p_use_tail(edit p:, tokens:, text:, start: head, count: child.value, edit decl:)
+        if child.status==0:
+          slot=2
+          result=cs_source_import(tokens:, text:, decl:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:)
+      else if op==CS_D_TIMELINE:
+        var seen=timelines
+        if discard: seen=0
+        child=cs_p_timeline(edit p:, tokens:, text:, prior: prior.take(seen))
+        if child.status==0:
+          if not discard:
+            if timelines>=prior.len: return 2
+            prior[timelines]=head
+            timelines+=1
+          slot=13
+          let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head+1)
+          let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+          result=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 31, tag: 0, n: 2, a: name, b: span, c: 0, d: 0, e: 0, g: 0)
+      else if op==CS_D_FONT or op==CS_D_SOUND or op==CS_D_TEST:
+        var step: u32=1
+        slot=23
+        if op==CS_D_FONT or op==CS_D_SOUND:
+          step=op+2
+          slot=op+3
+        var t=x.tree
+        var logs=x.logs
+        child=cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len: n, op: step, context: b"")
+        x.tree=t
+        x.logs=logs
+        result=child.value
+      else:
+        return 4
+    if child.status!=0:
+      let code=child.status
+      if code<8: return 2
+      var idx=child.value
+      if code==CS_P_DUPLICATE: idx=head
+      if code<501 and n==0: n=cs_p_decl_message(p:, tokens:, text:, head:, result: child, edit dst: msg)
+      if n>msg.len or idx>=count or prior.len==0: return 2
+      let at=cs_ex_token_span(tokens:, i: idx)
+      if code>=501:
+        result=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_STEPS, code: code-501, message: msg.take(n), at:)
+      else:
+        result=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_SOURCE_ERRORS, code: code-8, message: msg.take(n), at:)
+      if result==CS_NONE: return 2
+      prior[0]=result
+      return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: 1)
+    if result==CS_NONE or p.pos<=head: return 2
+    if discard:
+      let end=p.pos
+      p=saved
+      p.pos=end
+      x=before
+      continue
+    if slot==13 or (slot==2 and decl[2]!=0):
+      var name=head+1
+      if slot==2: name=decl[3]
+      if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: name, c: 0): return 2
+    if not items.push(CsSourceItem(field: slot, row: result)): return 2
+  return 3
+
+pub fn cs_source_kernel(src: Slice[u8], source_id: u32, edit raw, edit tokens, edit errors, edit stack, edit side, edit lines, edit prior: Slice[u32], edit text, edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+  if lengths.len<9: return 2
+  if cs_invalid_utf8(src)!=CS_NONE: return 3
+  let lex=cs_lex(src:, line: 1, col: 1, source_id:, mode: 0, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+  if lex.status!=0: return 2
+  if lex.errors!=0:
+    if prior.len<lex.errors: return 2
+    var x=cs_ex_new()
+    let count=lex.errors
+    for i in 0..<count:
+      let error=cs_error_at(errors:, idx: i)
+      let span=error.message
+      let id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: CS_LEX_IDS, code: error.id-1, message: text.tail(span.start).take(span.end-span.start), at: error.span)
+      if id==CS_NONE: return 2
+      prior[i]=id
+    return cs_source_lengths(x:, edit lengths:, root: CS_NONE, errors: count)
+  let expanded=cs_ex_expand(count: lex.count, bytes: lex.bytes, edit tokens:, edit text:, edit tmp: msg, edit raw:, edit stack:)
+  if expanded.count==0: return 2
+  return cs_source_declarations(src:, text: text.take(expanded.bytes), tokens: tokens.take(expanded.count*11), count: lex.count, source_id:, edit decl: raw, edit stack:, edit side:, edit lines:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)

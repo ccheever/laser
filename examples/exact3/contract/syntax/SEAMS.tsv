@@ -15,13 +15,13 @@ discarding	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blo
 pending_calls	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
 hidden_declarations	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	published
 file_or_partial	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	published
-file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
+file_all	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	partial
 attribute_value	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
 margin_values	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	adopted
 source_lines	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/migration.rs	1745	open
-declaration_children	callback	contract/syntax/src/parser.rs	1430	open
+declaration_children	callback	contract/syntax/src/parser.rs	1430	partial
 view_children	callback	contract/syntax/src/parser.rs	1430	open
-normalize_merged	callback	contract/syntax/src/parser.rs	1430	open
+normalize_merged	callback	contract/syntax/src/parser.rs	1430	adopted
 collection_writes	map	contract/syntax/src/parser.rs	1430	open
 span_constructor	object	contract/syntax/src/lib.rs	369	open
 debug_formatter	callback	contract/syntax/src/lib.rs	369	open
