@@ -67,3 +67,188 @@ change to one command. Its replay tests, which are the port's check,
 cannot run. A fleet move breaks the four test gates, as at the first
 trial. The [command table](update9/lowering.tsv) gives every command,
 input hash, exit status, first line and wall time.
+
+[observed] The joined trust replay builds on native64 with
+`--join-beam=std.lsr`. On wasm32 Clang stops in two generated replay
+tests: `stack frame size (65840) exceeds limit (65536) in 'laser_trust_replay_fit' [-Werror,-Wframe-larger-than]`.
+The trust script builds no wasm32 replay, so this is outside its gate.
+
+## 2. One test arm in mutation sweeps
+
+[observed] **The one-arm screen loses no kill in 64 valid mutants.
+It saves 22% to 24% of CPU where most mutants die, and costs 14% more
+where most survive.** Every killed mutant failed on all three arms.
+No mutant was killed by Pilot alone or by the sanitizer arm alone.
+
+| Crate | Unit mutated | Mutants (valid) | Kills, three arms | Kills, `native-o3` | Kills that differ | CPU s, three arms each | CPU s, screen | Wall s, three arms each | Wall s, screen |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `color` | `hue.lsrk` | 24 (24) | 22 | 22 | 0 | 218.1 | 169.3 (−22.4%) | 1,500.7 | 590.4 (−60.7%) |
+| `engine/core-regions` | `forest.lsrk` | 24 (24) | 22 | 22 | 0 | 168.1 | 128.4 (−23.6%) | 1,597.5 | 458.6 (−71.3%) |
+| `web/output` | `delivery.lsrk` | 24 (16) | 8 | 8 | 0 | 255.0 | 289.8 (+13.6%) | 1,613.5 | 1,360.9 (−15.7%) |
+| **Total** | | 72 (64) | 52 | 52 | 0 | 641.2 | 587.5 (−8.4%) | 4,711.7 | 2,409.9 (−48.9%) |
+
+[observed] Each crate's test input is the joined K and replay its own
+oracle passes to `laser test`: `color/oracle/sweep.py` with the x86-64
+cases, `engine/core-regions` `join()` plus `oracle/private.lsrk` and
+`oracle/vectors.lsrk` (117 tests), and `web/output` `stage()` plus
+`replay.tests()` (640 tests). [sweep_stage.py](update9/sweep_stage.py)
+writes each. [sweep_run.py](update9/sweep_run.py) takes kmutate's
+faults for the unit with seed 1, alternating conditions, arithmetic
+and constants, and runs each mutant with `laser test M --json` and
+then with `laser test M --arm native-o3 --json`. Each mode keeps its
+own cache. CPU is `wait4` user plus system time of the compiler and its
+children. The [per-mutant table](update9/sweeps.tsv) gives every row.
+
+[observed] The screen column counts the unmutated file on three arms
+once, every mutant on `native-o3` and the three-arm run of each mutant
+`native-o3` did not kill. Those three-arm costs are the measured runs
+of the first column, not repeated runs. Eight `web/output` mutants
+were rejected before any arm ran: six changed `-` to `+` and two
+changed `..<` to `..<=`. For example
+``[LSR0013] expected expression; found `+` ``. They cost under 0.3 s each
+way and count as invalid.
+
+[observed] One `web/output` mutant, `delivery.lsrk:39` `1` to `2`, ran
+past the sweep's 360 s limit on three arms and was killed. `native-o3`
+passed it in 98 s. A rerun passed 640 tests on three arms in 11 s, and
+Pilot alone and the sanitizer arm alone passed in 2.5 s and 5.3 s. It
+survives every arm. The timeout came from this machine's load.
+
+[observed] Per valid mutant the three arms cost 8.6, 6.6 and 14.7 CPU
+seconds and `native-o3` alone 5.8, 4.4 and 9.3. The optimized native
+arm is 63% to 68% of the CPU. Its wall time is about a third of the
+three-arm wall time on this loaded host.
+
+[inferred] The screen pays for survivors twice. It saves CPU only where
+more than about a third of the mutants die. Kill rates here were 92%,
+92% and 50%. Sweeps are about 40% of the port's CPU, so a fleet using
+the screen with these kill rates would save about 3% to 10% of port
+CPU. The wall time saving is larger, 16% to 71%, because the arms
+run one after another.
+
+## 3. Host calls with borrowed data (request 17)
+
+[observed] The trial lends `Slice[u8]` and `Slice[u32]` inputs to a
+synchronous host on native targets. The three largest open host seams
+from the first trial were rewritten under that route. Each builds with
+`laser build FILE --host --release --emit-abi "$OUT"` on native64.
+None reaches the port: the same four refusals stop all three.
+
+| Seam | Lines | Lent-input file | native64 | wasm32 | What stops it |
+|---|---:|---|---|---|---|
+| ColorValue::parse_light_dark | 5,391 | [color](repro/trial2-host/color_lent.lsrk) | builds; a Rust host runs it | `host operation: borrowed host inputs require a native target` | no test arm, no joined caller, no wasm32 |
+| web expr-eval `constant` | 9,771 | [web](repro/trial2-host/web_lent.lsrk): source bytes and the code range as words, plan and scope as handles | builds | same | as above, and the plan and scope stay host handles |
+| StyleProps::row_projection | 5,218 | [row](repro/trial2-host/row_lent.lsrk): style words lent, one `u32` back | builds | same | the borrowed `RowValue` reply: [reply](repro/trial2-host/row_reply.lsrk) gives `host operation: K line 2: use extern fn operation(inputs) -> scalar without a body` |
+
+[observed] The [Rust driver](repro/trial2-host/color_lent_driver.rs),
+compiled with `rustc --edition=2024 color_lent_driver.rs -Lnative=. -lstatic=color_lent`
+beside the generated `color_lent.rs`, prints
+`Ok(true) Ok(false) Ok(false) calls=2 seen=  light-dark(red, blue)`.
+The host saw the lent bytes after the K offset. The call with offset 99
+returned false without entering the host.
+
+[observed] Three refusals keep the route from replacing Rust lines:
+
+- `laser test color_lent.lsrk --json` gives
+  `color_lent.lsrk: K line 2: host operations need standalone check or build --host`.
+  The route has no Pilot or sanitizer arm and no Lean evidence.
+- A K caller that imports the host unit, [caller](repro/trial2-host/caller.lsrk),
+  gives `caller.lsrk: K line 1: .../color_lent.lsrk: K line 2: expected fn or pub fn`.
+  The seam's K cannot join the crate that needs the call.
+- The first trial's [web](repro/trial-host/web.lsrk) and
+  [row](repro/trial-host/row.lsrk) reductions still give
+  `host operation: expected a fixed-width integer or bool in a host signature, got Code`
+  and `... got RowValue`.
+
+[inferred] **The lent-input route frees no Rust line in these three
+seams.** The color seam is closest: its call shape is right on native
+code. It needs a test arm, a joined caller and wasm32 before the
+5,391 lines can move. The other two also need host handles for plan,
+scope and style objects and a structured reply.
+
+## 4. Sum payloads (request 14)
+
+[observed] Private sums now carry several labelled fixed-width integer
+or `bool` fields, `u64` included. All three reproducers check on the
+trial. On the pin [the wide payload](repro/14-wide-payload.lsrk) gives
+`K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)`.
+The other two check on both.
+
+[observed] The two seam files with the most waiting lines are
+`engine/core-engine/src/publication.rs` (1,497 lines, `scene_delta::NodeEdit`)
+and `engine/core-engine/src/input.rs` (1,496 lines, `plan::Value` among
+four payload seams). The trial gives:
+
+| Payload as Rust has it | File | Trial |
+|---|---|---|
+| `Removed(SlotId)`, a record payload | [record](repro/trial2-sums/edit_record.lsrk) | `K line 6: expected a fixed-width integer or bool payload` |
+| `Number(f64)` | [number](repro/trial2-sums/value_number.lsrk) | `K line 3: expected a fixed-width integer or bool payload` |
+| inline text as a byte view | [text](repro/trial2-sums/value_text.lsrk) | `K line 4: expected a fixed-width integer or bool payload` |
+| `SlotId` split into `slot, generation: u32` | [flat](repro/trial2-sums/edit_flat.lsrk) | three arms pass, wasm32 `LEAN 4/4` |
+| `f64` carried as `u64` bits | [bits](repro/trial2-sums/value_bits.lsrk) | three arms pass, wasm32 `LEAN 3/3` |
+
+[observed] A variant with one payload must be matched as
+`Value.Number(x)`. A labelled binding gives
+`K line 8: bind one payload explicitly with Type.Variant(name):`.
+Public sums stay refused.
+
+[inferred] The trial removes the narrowest limit: a lane can now flatten
+a small record into scalar fields, as `NodeEdit` shows for `SlotId`.
+`TextNode` itself carries text, properties and an optional layout, and
+`plan::Value` carries text, lists and records. Neither seam file closes.
+The remaining need is a record, a float and a borrowed view in a
+variant.
+
+## 5. Signed zero and NaN
+
+[observed] The trial adds no operation. Its tie and signed-zero tests
+spell each policy as an ordinary private K function over
+`f64_to_bits`. The [worked example](repro/trial2-zero/zero.lsrk) runs
+on this x86-64 machine against the [Rust probe](repro/trial2-zero/zero_probe.rs)
+built with `rustc 1.100.1 -O`:
+
+| Expression | Rust x86-64 | K, all three arms | K wasm32 |
+|---|---|---|---|
+| `max(+0, -0)`, second-zero policy | `8000000000000000` | `8000000000000000` | same |
+| `max(+0, -0)`, ordered policy | `8000000000000000` | `0000000000000000` | same |
+| `0.0/0.0` | `fff8000000000000` | `7ff8000000000000` | same |
+| `f64::from_bits(0x7ff8000000000001) + 1.0` | `7ff8000000000001` | `7ff8000000000000` | same |
+| `f64::from_bits(0x7ff8000000000001).to_bits()` | `7ff8000000000001` | `7ff8000000000000` | same |
+
+[observed] Rust keeps the second of two unlike zeros in both `min` and
+`max` here ([output](repro/trial2-zero/rust-x86_64.txt)). The arm64
+review reports `-0` for `min` and `+0` for `max` in both orders. That
+is the ordered policy. Four K tests return the XOR of the result with
+the Rust x86-64 answer, and `test_max_ordered` returns its bits. The
+three NaN tests fail with the same nonzero value on every arm and on
+wasm32 ([wasm32 output](repro/trial2-zero/wasm32.txt)).
+
+[inferred] **No spelling makes K agree with Rust bit for bit on both
+architectures.** K now gives one answer everywhere, and a port can
+pick the zero policy one architecture's Rust uses. Rust itself gives
+different zeros on x86-64 and arm64, and K has no target constant to
+follow it. `f64_to_bits` returns the canonical NaN `7ff8000000000000`
+for every NaN. That matches arm64's default NaN and neither x86-64's
+`fff8000000000000` nor any preserved payload. A port can agree on both
+architectures only by comparing NaNs by class and by giving the Rust
+reference the same explicit zero policy.
+
+## Arm disagreements
+
+[observed] All five reports were rerun on the trial. Three of them
+are one presentation defect and are filed as
+[90](COMPILER-REQUESTS.md#90-name-the-trap-in-native-test-failures).
+The arms agree in each case.
+
+| Report | Reduction | Trial result | Verdict |
+|---|---|---|---|
+| `engine-core-regions` G3, N4 | [short work slice](repro/90-short-work.lsrk) | Pilot `slice.set(3) out of bounds (len=3)`. Both native arms `test_short_work 1 0` | All arms trap. Through the C ABI the call returns `status 1` (`LASER_TRAP_BOUNDS`) and the word after the 3-word window keeps its value |
+| `engine-core-plan-g-links` Finding 1, M4 | [wrapping guard](repro/90-native-trap-row.lsrk) | Pilot `slice.take(4294967295) out of bounds (len=4)`. Both native arms `test_take_past_end 1 1` | All arms trap. [The C driver](repro/90-native-trap-driver.c) prints `status 1 out 77` |
+| `web-g-design` prior F6 | [eq_at](../web/design/repro/eq_at.lsrk) | Pilot `slice.take(2) out of bounds (len=1)`. Both native arms `test_overrun 1 0` | All arms trap. Same as the pin |
+| `web-g-split`, stale hash | [body hash](repro/91-body-hash.lsrk) | `lsri_hash=ff3f076e…` in the generated `.c`, `.h` and `.rs` before and after changing `40` to `41`, also with a fresh cache. The object hash changes | Not stale. The provenance names an interface hash only. Filed as [91](COMPILER-REQUESTS.md#91-identify-the-body-in-build-provenance) |
+| `apple-tool-g-catalogue_inputs` F6, memmove | [row copy](repro/59-row-copy.lsrk) | Builds and imports nothing with Clang 21.1.8 or Clang 20 and LLD 22.1.6, on both compilers | Not reproduced here. No LLD 18 on this machine. Item 59 stands as recorded. The `game/render-core` joined build was not run |
+
+[observed] Each native failure row has the form `NAME STATUS VALUE`
+beside `"o3_success":true,"checked_success":true`. Status 1 is the
+bounds trap. Pilot names the trap. Two reviewers read the native row
+as a successful return.
