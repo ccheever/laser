@@ -1,0 +1,32 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "cargo_kind.lsrk" import AtCargoKind, at_cargo_kind_new, at_cargo_kind_append, at_cargo_kind_find, at_cargo_kind_used, at_cargo_kinds_used
+
+@export_abi
+pub fn test_at_kind_edges() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoKind]=arena_new(0)
+	let dev: u32=4294967294
+	let absent: u32=4294967295
+	let a=at_cargo_kind_new(kind: absent, target: absent)
+	let b=at_cargo_kind_new(kind: dev, target: 0)
+	let c=at_cargo_kind_new(kind: 0, target: absent)
+	if a.kind!=absent or b.target!=0: return false
+	if not at_cargo_kind_append(edit rows:, row: a): return false
+	if not at_cargo_kind_append(edit rows:, row: b): return false
+	if not at_cargo_kind_append(edit rows:, row: c): return false
+	if not at_cargo_kind_append(edit rows:, row: a): return false
+	if not at_cargo_kind_used(row: a, dev:) or at_cargo_kind_used(row: b, dev:): return false
+	let kinds=AtCargoRange(first: 1, count: 3)
+	if at_cargo_kind_find(rows:, kinds:, kind: absent, target: absent)!=3: return false
+	if at_cargo_kind_find(rows:, kinds:, kind: dev, target: 0)!=1: return false
+	if at_cargo_kind_find(rows:, kinds:, kind: dev, target: absent)!=absent: return false
+	if at_cargo_kind_find(rows:, kinds:, kind: 0, target: absent)!=2: return false
+	if not at_cargo_kinds_used(rows:, kinds:, dev:): return false
+	if not at_cargo_kind_append(edit rows:, row: b): return false
+	if not at_cargo_kind_append(edit rows:, row: b): return false
+	if at_cargo_kinds_used(rows:, kinds: AtCargoRange(first: 4, count: 2), dev:): return false
+	if at_cargo_kinds_used(rows:, kinds: AtCargoRange(first: 1, count: 1), dev:): return false
+	if at_cargo_kinds_used(rows:, kinds: AtCargoRange(first: 2, count: 0), dev:): return false
+	let invalid=AtCargoRange(first: 2, count: 5)
+	if at_cargo_kind_find(rows:, kinds: invalid, kind: 0, target: absent)!=absent: return false
+	return not at_cargo_kinds_used(rows:, kinds: invalid, dev:)

@@ -15,6 +15,9 @@ canonical_routes.lsrk
 canonical_data.lsrk
 canonical_scene.lsrk
 timer_views.lsrk
+timer_table.lsrk
+timer_gate.lsrk
+region_loans.lsrk
 journal.lsrk
 frames.lsrk
 settlement.lsrk
@@ -24,6 +27,7 @@ fold.lsrk
 answers.lsrk
 image.lsrk
 run.lsrk
+bound.lsrk
 intents.lsrk
 gate.lsrk
 parameters.lsrk
@@ -38,4 +42,7 @@ effects.lsrk
 agenda.lsrk
 region_work.lsrk
 dispatch.lsrk
+live_store.lsrk
+live_owner.lsrk
+timer_owner.lsrk
 owner.lsrk

@@ -1,0 +1,31 @@
+// Resource zero and u32::MAX both exist. Encode Some as id + 1.
+@export_abi
+pub fn cr_resource(body: Slice[u8]) -> u64:
+	if body.len!=6 or body[0]!=8 or body[5]!=40: return 0
+	return as_u64(body.read_u32_le(1))+1
+
+// Format 7 stdlib indices. Keep this a positive list so future calls
+// cannot be assumed independent of the session.
+fn cr_pure(id: u32) -> bool:
+	if id>=1 and id<=7: return true
+	if id>=20 and id<=24: return true
+	if id>=28 and id<=30: return true
+	if id>=33 and id<=41: return true
+	if id>=45 and id<=58: return true
+	return id==62
+
+@export_abi
+pub fn cr_own(body: Slice[u8], index: bool) -> bool:
+	facets fuel
+	var pc: u32=0
+	var args: FixedArray[u64, 4]=fixed_new()
+	while pc<body.len:
+		let next=ce_instruction(s: body, pc:, edit args: args.as_mut_slice())
+		if next==CE_BAD: return false
+		pc=next
+		let op=as_u32(args[0])
+		if op<=5 or (op>=12 and op<=28) or op==32 or (op>=36 and op<=40): continue
+		if (op==10 or (index and op==47)) and args[1]==0: continue
+		if op==33 and cr_pure(as_u32(args[1])): continue
+		return false
+	return true

@@ -1,0 +1,31 @@
+from "history_read.lsrk" import CliHistoryKey, CliHistoryItem, CliHistoryRead, cli_history_read, cli_history_note, cli_history_find
+
+fn cli_read_item(style,state,row,lit: u32, spread: bool) -> CliHistoryItem:
+	let k=CliHistoryKey(style: style,state: state,row: row)
+	return CliHistoryItem(key: k,literal: lit,spread: spread,border: false)
+
+pub fn test_cli_history_keys() -> bool:
+	facets no_gc, fuel
+	var items: Arena[CliHistoryItem]=arena_new(0)
+	var a=cli_history_read(items:,rest: 7)
+	let missing: u32=4294967295
+	let x=cli_read_item(style: 2,state: 3,row: 4,lit: 6,spread: false)
+	if a.rest!=7 or a.first!=0 or a.count!=0: return false
+	if not cli_history_note(edit items:,edit read: a,item: x): return false
+	var b=cli_history_read(items:,rest: 0)
+	if cli_history_find(items:,read: b,key: x.key,spread: false)!=missing: return false
+	if cli_history_note(edit items:,edit read: b,item: cli_read_item(style: 2,state: 3,row: 4,lit: missing,spread: false)): return false
+	if not cli_history_note(edit items:,edit read: b,item: cli_read_item(style: 1,state: 3,row: 4,lit: 5,spread: false)): return false
+	if not cli_history_note(edit items:,edit read: b,item: cli_read_item(style: 2,state: 0,row: 4,lit: 5,spread: false)): return false
+	if not cli_history_note(edit items:,edit read: b,item: cli_read_item(style: 2,state: 3,row: 5,lit: 5,spread: true)): return false
+	if not cli_history_note(edit items:,edit read: b,item: cli_read_item(style: 2,state: 3,row: 4,lit: missing,spread: true)): return false
+	if not cli_history_note(edit items:,edit read: b,item: x) or not cli_history_note(edit items:,edit read: b,item: x): return false
+	if cli_history_note(edit items:,edit read: a,item: x): return false
+	if b.count!=6 or b.first!=1 or items.at(5).literal!=6: return false
+	if cli_history_find(items:,read: a,key: x.key,spread: false)!=0 or cli_history_find(items:,read: a,key: x.key,spread: true)!=missing: return false
+	if cli_history_find(items:,read: b,key: x.key,spread: false)!=5 or cli_history_find(items:,read: b,key: x.key,spread: true)!=4: return false
+	b.count+=1
+	if cli_history_find(items:,read: b,key: x.key,spread: false)!=missing: return false
+	var small: Arena[CliHistoryItem]=arena_new(1)
+	var c=cli_history_read(items: small,rest: 3)
+	return not cli_history_note(edit items: small,edit read: c,item: x) and c.count==0

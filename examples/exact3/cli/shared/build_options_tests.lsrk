@@ -1,0 +1,48 @@
+from "build_options.lsrk" import XcliBuildOptions, xcli_build_options, xcli_build_allowed, xcli_build_identity, xcli_build_accepts, xcli_build_release
+
+pub fn test_build_flags() -> bool:
+	facets fuel
+	for i in 0..<9:
+		var f: FixedArray[u32,10]=fixed_new()
+		f[i]=1
+		let o=xcli_build_options(platform: 0,flags: f.as_slice())
+		if o.platform!=0 or o.profile!=(i==1) or o.release!=(i==2) or o.dmg!=(i==3): return false
+		if o.identity!=(i==4) or o.notary!=(i==5) or o.export_pack!=(i==6): return false
+		if o.plan!=(i==7) or o.destination!=(i==8) or o.first!=0 or o.length!=0: return false
+		if (xcli_build_release(o:)==1)!=(i==2): return false
+		if xcli_build_allowed(o:)!=(i<3 or i>6): return false
+		if not xcli_build_allowed(xcli_build_options(platform: 3,flags: f.as_slice())): return false
+	return true
+
+pub fn test_build_steps() -> bool:
+	facets fuel
+	var f: FixedArray[u32,10]=fixed_new()
+	for i in 0..<80:
+		let platform=i/16
+		f[9]=i%8
+		f[7]=(i/8)%2
+		let o=xcli_build_options(platform:,flags: f.as_slice())
+		if o.phase!=i%8 or o.platform!=platform: return false
+		var mask: u32=1
+		if platform==0 and f[7]==0: mask=241
+		if platform==2:
+			mask=15
+			if f[7]!=0: mask=7
+		if xcli_build_accepts(o:)!=(((mask>>o.phase)&1)!=0): return false
+	return true
+
+pub fn test_build_identity() -> bool:
+	var f: FixedArray[u32,10]=fixed_new()
+	f[4]=1
+	var o=xcli_build_options(platform: 3,flags: f.as_slice())
+	if not xcli_build_identity(edit o:,original: b" abc",first: 1,length: 3): return false
+	if xcli_build_identity(edit o:,original: b" abc",first: 2,length: 3): return false
+	if xcli_build_identity(edit o:,original: b" abc",first: 5,length: 0): return false
+	if o.first!=1 or o.length!=3: return false
+	if not xcli_build_identity(edit o:,original: b" abc",first: 4,length: 0): return false
+	return o.identity and o.first==4 and o.length==0
+
+@export_abi
+pub fn xcli_test_build_options() -> bool:
+	facets fuel
+	return test_build_flags() and test_build_steps() and test_build_identity()

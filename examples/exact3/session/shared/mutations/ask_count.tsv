@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/ask_count.lsrk	10	1	false	true	refused	2	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	not live or saved or delivered or not configured	true	refused	2	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	not	(removed)	refused	2	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	not	(removed)	refused	1	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	or	and	refused	2	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	not live or saved or delivered or not configured	false	refused	1	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	10	1	or	and	refused	1	if not live or saved or delivered or not configured: return false
+shared/ask_count.lsrk	12	1	true	false	refused	1	return true

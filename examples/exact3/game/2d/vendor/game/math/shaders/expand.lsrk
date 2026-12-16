@@ -43,12 +43,6 @@ fn gm_next_parameter(defs: Slice[u8], at: u32) -> u32:
 		if defs[i]==44: return i+%1
 	return 0
 
-fn gm_comparison(s: Slice[u8], at: u32) -> bool:
-	for i in at..<s.len:
-		if s[i]==59 or s[i]==123: break
-		if gm_matches(s: s, at: i, token: b"<=") or gm_matches(s: s, at: i, token: b">=") or gm_matches(s: s, at: i, token: b"==") or gm_matches(s: s, at: i, token: b"!="): return true
-	return false
-
 fn gm_indent(edit dst: Slice[u8], at, count: u32) -> u32:
 	var pos=at
 	for i in 0..<count:
@@ -144,6 +138,8 @@ pub fn gm_shader_fns(s, defs: Slice[u8], edit stack: Slice[u32], edit dst: Slice
 			if keyword:
 				pos=gm_copy(edit dst:, pos:, s: b" ")
 			continue
+		// Only doubled operators short-circuit. Preserve single | and &
+		// for both eager booleans and integer bitwise expressions.
 		if gm_matches(s: s, at: i, token: b"||") or gm_matches(s: s, at: i, token: b"&&"):
 			skip=i+%2
 			if c==124: pos=gm_copy(edit dst:, pos:, s: b" or ")
@@ -151,10 +147,6 @@ pub fn gm_shader_fns(s, defs: Slice[u8], edit stack: Slice[u32], edit dst: Slice
 			continue
 		if c==33 and not gm_matches(s: s, at: i, token: b"!="):
 			pos=gm_copy(edit dst:, pos:, s: b"not ")
-			continue
-		// The common mix definitions combine pure comparisons with |.
-		if c==124 and gm_comparison(s:, at: i):
-			pos=gm_copy(edit dst:, pos:, s: b" or ")
 			continue
 		pos=gm_token(edit dst:, pos:, s:, start: i, end: i+%1)
 	if indent!=0 or depth!=0 or pos>dst.len: return 0

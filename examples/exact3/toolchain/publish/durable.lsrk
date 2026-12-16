@@ -1,0 +1,26 @@
+from "xtc_durable.lsrk" import XtcDurable, xtc_durable_new, xtc_durable_finish, xtc_durable_take
+
+// Reply 0 begins a settle or append. Reply 1 completes an operation,
+// 2 fails it, and 3 consumes the permit immediately before exposure.
+@export_abi
+pub fn xtc_publish_durable(append: bool, reply: u32, edit token: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if token.len!=3 or token[1]!=0: return 255
+	var row=xtc_durable_new(append:)
+	let op=token[0]
+	if reply==0:
+		if op!=0 or token[2]!=0: return 255
+	else if reply==3:
+		if op!=7: return 255
+		row.pending=op
+		if not xtc_durable_take(edit row:): return 255
+	else:
+		if op<row.pending or op>row.pending+2: return 255
+		if reply>2: return 255
+		row.pending=op
+		let _=xtc_durable_finish(edit row:,op:,ok: reply==1)
+	token[0]=row.pending
+	token[1]=row.failed
+	token[2]=0
+	if row.pending==4: token[2]=384
+	return row.pending

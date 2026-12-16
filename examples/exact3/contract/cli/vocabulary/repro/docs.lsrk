@@ -1,4 +1,9 @@
-// tests/it/docs.rs, every_pattern_compiles_with_expected_diagnostics.
-// The driver must compile the published starter at this path.
-pub fn cli_v_repro_pattern() -> u32:
-	return cli_compile_path_all(b"contract/reference/docs/patterns/tabs/app.contract",false)
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// every_pattern_compiles_with_expected_diagnostics. The path names a
+// starter. Even given a read lease, lowering must supply the plan.
+pub fn test_cli_v_pattern_needs_lowering() -> bool:
+	var turn=cli_compile_begin(kind: 5,path: 0,source: 4294967295,mapped: false)
+	if turn.stage!=10: return false
+	if not cli_compile_resume(edit turn:,stage: 10,value: 1,map: 4294967295,errors: 0): return false
+	return turn.stage==11 and turn.warned and turn.plan==4294967295

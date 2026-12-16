@@ -1,9 +1,8 @@
 use super::k;
-#[cfg(test)]
-use std::ops::Range;
 use crate::Result;
+#[cfg(test)]
+use std::{collections::BTreeSet, ops::Range};
 use std::{
-    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
 };
@@ -118,13 +117,15 @@ pub(super) fn require_verifier_success(
     })
     .map(drop)
 }
-pub(super) fn expected_world_exports(s: &str) -> Result<BTreeSet<String>> {
-    Ok(
-        k::strings(&k::bytes(|d| k::at_world_exports(s.as_bytes(), d))?)
-            .into_iter()
-            .collect(),
-    )
+#[cfg(test)]
+pub(super) fn expected_world_exports(s: impl AsRef<str>) -> Result<BTreeSet<String>> {
+    Ok(k::strings(&k::bytes(|d| {
+        k::at_world_exports(s.as_ref().as_bytes(), d)
+    })?)
+    .into_iter()
+    .collect())
 }
+#[cfg(test)]
 pub(super) fn verify_isolated_exports(s: &str, expected: &BTreeSet<String>) -> Result<()> {
     let want = k::frame(expected);
     k::bytes(|d| k::at_world_verify(s.as_bytes(), &want, d)).map(drop)

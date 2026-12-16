@@ -1,0 +1,77 @@
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_begin, cli_tools_add, cli_tools_find, cli_tools_stage, cli_tools_commit
+
+fn cli_example_tool(name: u32) -> CliToolEntry:
+	return CliToolEntry(name: name,title: 1,description: 2,consequence: 3,additive: 1,idempotent: 0,closed: 0,has_available_guard: 1,has_fails_guard: 0,input_schema: 4,parameter_entities: 5,output_schema: 6,annotations: 7,doors: 8,face_digest: 9)
+
+pub fn test_cli_tool_store() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliToolEntry]=arena_new(0)
+	var short: Arena[CliToolEntry]=arena_new(1)
+	var a=cli_tools_begin(rows)
+	if cli_tools_add(edit rows: short,edit batch: a,tool: cli_example_tool(3)): return false
+	if a.first!=0 or a.count!=0: return false
+	if not cli_tools_add(edit rows:,edit batch: a,tool: cli_example_tool(3)): return false
+	var b=cli_tools_begin(rows)
+	if b.first!=1 or b.count!=0: return false
+	if not cli_tools_add(edit rows:,edit batch: b,tool: cli_example_tool(2)): return false
+	if not cli_tools_add(edit rows:,edit batch: b,tool: cli_example_tool(3)): return false
+	if cli_tools_add(edit rows:,edit batch: a,tool: cli_example_tool(4)): return false
+	if a.count!=1 or b.count!=2 or rows.len!=3 or rows.at(1).title!=1: return false
+	if cli_tools_find(rows:,batch: a,name: 2)!=4294967295 or cli_tools_find(rows:,batch: a,name: 3)!=0: return false
+	return cli_tools_find(rows:,batch: b,name: 2)==1 and cli_tools_find(rows:,batch: b,name: 3)==2
+
+pub fn test_cli_tool_transaction() -> bool:
+	facets no_gc, fuel
+	var used: FixedArray[u32,5]=fixed_new()
+	var staged: FixedArray[u32,5]=fixed_new()
+	used[0]=18
+	used[1]=7
+	used[3]=12
+	used[4]=4294967294
+	if cli_tools_stage(used: used.as_slice().take(4),edit staged: staged.as_mut_slice()): return false
+	if cli_tools_stage(used: used.as_slice(),edit staged: staged.as_mut_slice().take_mut(4)): return false
+	if cli_tools_commit(edit used: used.as_mut_slice().take_mut(4),staged: staged.as_slice(),result: 0)!=-2: return false
+	if cli_tools_commit(edit used: used.as_mut_slice(),staged: staged.as_slice().take(4),result: 0)!=-2: return false
+	for i in 0..<9:
+		if not cli_tools_stage(used: used.as_slice(),edit staged: staged.as_mut_slice()): return false
+		for j in 0..<5:
+			if staged[j]!=used[j]: return false
+		staged[0]=30
+		staged[1]=8
+		staged[4]=4294967295
+		var result: i64=30
+		if i==0: result=-1
+		if i==1: result=-2
+		if i==2: result=31
+		if i==3:
+			staged[0]=18
+			result=18
+		if i==4: staged[1]=6
+		if i==5: staged[2]=1
+		if i==6: staged[3]=0
+		if i==7: staged[4]=0
+		if i==8: result=0
+		let status=cli_tools_commit(edit used: used.as_mut_slice(),staged: staged.as_slice(),result:)
+		if (i==0 and status!=-1) or (i!=0 and status!=-2): return false
+		if used[0]!=18 or used[1]!=7 or used[2]!=0 or used[3]!=12 or used[4]!=4294967294: return false
+	staged[1]=7
+	if cli_tools_commit(edit used: used.as_mut_slice(),staged: staged.as_slice(),result: 30)!=30: return false
+	if used[0]!=30 or used[1]!=7 or used[4]!=4294967295: return false
+	staged[0]=36
+	return cli_tools_commit(edit used: used.as_mut_slice(),staged: staged.as_slice(),result: 36)==-2
+
+pub fn test_cli_tool_cursor_limits() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliToolEntry]=arena_new(0)
+	let batch=cli_tools_begin(rows)
+	if cli_tools_find(rows:,batch:,name: 0)!=4294967295: return false
+	var used: FixedArray[u32,6]=fixed_new()
+	var staged: FixedArray[u32,6]=fixed_new()
+	staged[0]=6
+	staged[4]=1
+	if cli_tools_commit(edit used: used.as_mut_slice(),staged: staged.as_slice().take(5),result: 6)!= -2: return false
+	if cli_tools_commit(edit used: used.as_mut_slice().take_mut(5),staged: staged.as_slice(),result: 6)!= -2: return false
+	if cli_tools_commit(edit used: used.as_mut_slice().take_mut(4),staged: staged.as_slice().take(5),result: 6)!= -2: return false
+	if cli_tools_commit(edit used: used.as_mut_slice().take_mut(5),staged: staged.as_slice().take(4),result: 6)!= -2: return false
+	return used[0]==0 and used[4]==0
