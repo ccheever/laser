@@ -32,4 +32,6 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 
 The full check exits unsuccessfully if the stock tests fail, including when spirv-val is absent. See evidence.json for both sets of failures.
 
-The harness has 515 lines of Rust, Python and JavaScript, including 221 Rust lines. The adapter has 337 additional lines including its installation scripts. The committed vectors occupy 186 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 517 lines of Rust, Python and JavaScript, including 221 Rust lines. The adapter has 337 additional lines including its installation scripts. The committed vectors occupy 186 lines. All of these counts exclude generated bindings. None count as ported code.
+
+The shared GbEntry and GbStore records live in fields.lsrk. K owns both directories, their used lengths and offsets into the two byte loans. The adapter converts VertexLayout fields and grows the loans on request. The static target names come from a build of gb_name. No Rust name cache is retained.
