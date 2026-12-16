@@ -1,0 +1,89 @@
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_edit, ct_scope_resolve
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find
+
+// The public syntax owner can lend a visible binding for a spelling,
+// but no iterator over private scope frames. Rebuild the visible
+// projection with all intervening regions, including empty ones.
+fn cl_sharing_level(generation, scope, distance: u32, visible: Slice[u32], edit scopes, edit bindings: Slice[u32]) -> bool:
+  facets fuel
+  requires scopes.len>=7
+  var position: u32=0
+  for i in 0..<visible.len/3:
+    let tag=visible[3*i]
+    let index=visible[3*i+1]
+    if tag==0: continue
+    if tag>11: return false
+    if tag>=8 and tag<=10:
+      if index!=distance: continue
+    else if scope!=1:
+      continue
+    if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name: i,kind: tag-1,index:,ty: visible[3*i+2]): return false
+    position+=1
+  return true
+
+fn cl_sharing_directory(generation, depth: u32, visible: Slice[u32], edit scopes, edit bindings: Slice[u32]) -> u32:
+  facets fuel
+  requires scopes.len>=7
+  if not ct_scope_create(edit scopes:,generation:): return CL_NONE
+  for j in 0..<visible.len/3:
+    let tag=visible[3*j]
+    if tag>=8 and tag<=10 and visible[3*j+1]>depth: return CL_NONE
+  var scope: u32=0
+  for level in 0..<(depth+1):
+    scope=ct_scope_child(edit scopes:,generation:,parent: scope,kind: as_u32(level!=0))
+    if scope>=4294967293: return CL_NONE
+    if not cl_sharing_level(generation:,scope:,distance: depth-level,visible:,edit scopes:,edit bindings:): return CL_NONE
+  return scope
+
+// The reader and owner have independent directories. Resolve both
+// into the same sequence of six-word reads for cl_sharing_reads.
+// Scope events are read, push, pop with spelling and type IDs.
+@export_abi
+pub fn cl_sharing_scope(generation, depth: u32, owner: bool, visible, events: Slice[u32], edit scopes, edit bindings, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or visible.len%3!=0 or events.len%3!=0: return CL_NONE
+  if scopes.len<11 or depth>(scopes.len-11)/4: return CL_NONE
+  let current=cl_sharing_directory(generation:,depth:,visible:,edit scopes:,edit bindings:)
+  if current==CL_NONE: return CL_NONE
+  var walk=cl_walk_open(generation:,component: 1)
+  walk.scope=current
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var frame=CL_NONE
+  var count: u32=0
+  for i in 0..<events.len/3:
+    let op=events[3*i]
+    let name=events[3*i+1]
+    if op==2:
+      if frame==CL_NONE: return CL_NONE
+      if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op: 2,pairs: events.take(0)): return CL_NONE
+      frame=frames.at(frame).parent
+      continue
+    if name>=visible.len/3: return CL_NONE
+    if op==1:
+      let pairs=events.tail(3*i+1).take(2)
+      if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op: 68,pairs:): return CL_NONE
+      var base: u32=0
+      if frame!=CL_NONE: base=frames.at(frame).locals
+      frame=cl_locals_push(edit frames:,edit names:,generation: as_u64(generation),parent: frame,scope: walk.scope,base:,mode: 0,motion: false,pairs:)
+      if frame==CL_NONE: return CL_NONE
+      continue
+    if op!=0: return CL_NONE
+    if cl_locals_find(frames:,names:,generation: as_u64(generation),frame:,name:)!=CL_NONE: continue
+    let hit=ct_scope_resolve(scopes:,bindings:,generation:,scope: walk.scope,name:)
+    if hit.status==3 or count>=dst.len/6: return CL_NONE
+    let p=6*count
+    if owner and dst[p+1]!=name: return CL_NONE
+    dst[p]=0
+    dst[p+1]=name
+    let q=p+2+2*as_u32(owner)
+    dst[q]=0
+    dst[q+1]=0
+    if hit.status==2:
+      dst[q]=hit.kind+1
+      dst[q+1]=hit.index
+    count+=1
+  if frame!=CL_NONE: return CL_NONE
+  return count

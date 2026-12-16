@@ -24,6 +24,7 @@ def parser(rust,work,run):
                     paths.add(P(path).parent)
                     libs[event['target']['name']]=P(path)
     text+=events(source,scene)
+    text+='mod subjects {\n'+P('oracle/subjects.rs').read_text()+part('fn subject_reads(', '#[cfg(test)]\nmod tests;')+'}\n'
     (work/'parser.rs').write_text('include!("abi/inspect.rs");\n'+text+P('oracle/parser.rs').read_text())
     args=[]
     for parent in sorted(paths):

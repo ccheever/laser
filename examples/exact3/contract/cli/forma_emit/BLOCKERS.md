@@ -26,14 +26,12 @@ The reduction above reproduces with the current pin:
 
 ## Integration and missing providers
 
-At integration commit b6a8643bd the CLI driver, Forma design
-lookup/server and params of an app have no K entry points in their
-coverage tables. The Forma export and DTCG tables still have no K
-implementations of dtcg, reimport_against, or pen::import_with.
-The trial adapter can pass token and operation views and individual
-results. It cannot transfer an owned graph through those absent calls.
-The lead owns changes to the effect protocol. The four private command
-modules are also absent from the public library interface of contract.
+The lead's parameter table, session, callback protocol and diagnostics
+are now in use. A completed loader row carries identities for storage
+that each producer must still supply. An operation request by itself
+cannot load an app, compile the proposed source or return a checked
+design. These are private binary commands. The CLI library doesn't
+export them and the lead owns the shared effect protocol.
 
 The control suite on the unmodified Exact3 pin fails in compile_cost,
 it, llp1248_wave1, pages, ported, and vnext. The it process aborts
@@ -42,7 +40,7 @@ test selected. Its expected source is Some("symbol:sf/bubble.left").
 The actual value is Some("symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg").
 No CLI conversion is called in that case.
 
-## Update 6 disposition
+## Update 7 disposition
 
 No compiler limitation blocks the conversion code below. These are
 unavailable integration entry points at the last merge. Each probe names
@@ -53,31 +51,50 @@ complete or replayed. They include work already running in K.
 |---|---:|---|---|
 | tests/it/forma_icons.rs | 1125 | cli_compile_path | repro/icons.lsrk |
 | src/forma_gen.rs | 622 | cli_params_of | repro/gen.lsrk |
-| src/forma_import_css.rs | 582 | cli_compile_session_check_path_source_with_overlays | repro/css.lsrk |
+| src/forma_import_css.rs | 582 | cli_compile_path_all_in | repro/css.lsrk |
 | src/forma_import.rs | 542 | forma_import_dtcg_import_with | repro/import.lsrk |
 | src/forma_export.rs | 349 | forma_export_dtcg | repro/export.lsrk |
 | tests/it/forma_motion.rs | 306 | cli_motion_sites | repro/motion.lsrk |
 
 - tests/it/forma_icons.rs calls contract::compile_path and icon layout. The full app fixture needs a K compiler plan before the bake and icon assertions can observe K. The check and eval verbs also live outside this group.
 - src/forma_gen.rs calls contract::forma_params::params_of. The projection needs the checked app and package parameters. Rust still supplies resolved non-colour values, app lookup, checking and filesystem calls.
-- src/forma_import_css.rs calls admission_with_overlay. The retry loop needs a compiler result for each proposed design edit with original file and line identities.
+- src/forma_import_css.rs now uses shared operation 34 and with_context for the staged design. The lead still marks forma_import_css::admission_with_overlay open. Rust supplies the compiler, the cache it reads, the isolated workspace and SVG copies, evaluator, location and file operations. The scratch overlay bridge borrows a fresh cache and calls compile_path_all_in directly. See NOTES.md for the producer contract.
 - src/forma_import.rs calls dtcg::import_with. A plan cannot publish Import rows without the DTCG provider. Rust retains serde_json::Value, the isolated worker and importer calls.
 - src/forma_export.rs calls exact_forma::export::dtcg. The generator consumes a checked folding. K has no provider for the DTCG payload or its design digest.
 - tests/it/forma_motion.rs calls contract::forma_uses::motion_sites. The motion fixtures need the app parameter index and compiler. None calls this group’s conversion functions.
 
-The staged adapter retains 177 original lines in forma_gen.rs, 314 in
-forma_import_css.rs, 394 in forma_import.rs and 259 in forma_export.rs.
-These are line matches against the pin with Python SequenceMatcher and
-autojunk disabled. They include comments, braces, declarations, I/O and
-in-file tests, so they cannot be attributed entirely to missing providers.
-The two untouched fixtures retain all 1,125 and 306 lines respectively.
+Run `python3 -B repro/check.py` to scan the provider directories
+for each of these public functions. The imports are interface requests,
+not evidence of a compiler defect. At 03cc742837 all six are unavailable.
+The two untouched fixtures exercise different command paths and cannot
+gain replay coverage merely by passing in the Rust suite.
+
+In the adapted tree, Python SequenceMatcher with autojunk off finds
+169 matching original lines in forma_gen.rs, 271 in forma_import_css.rs,
+394 in forma_import.rs and 259 in forma_export.rs. These include
+comments, declarations, test code and braces, so they do not measure
+how much logic each provider blocks.
+
+### Width limits
+
+The adapter uses u32 field ends. An end at 2^32 cannot fit, and the
+conversion in packet.rs panics. A name that cannot reserve four times
+its length within the remaining u32 budget gets -3, also fatal in the
+adapter. These are inferred differences from the Rust types. No multi-GiB
+allocation was attempted. The arithmetic limit is exercised on both
+sides in oracle/misuse.lsrk. The budget passed to cli_fe_charge starts at
+64 MiB and never increases, so the auditor's differences above i64::MAX
+are unreachable from kept. The width restrictions still block any claim
+of unrestricted input parity.
+
+### Compiler friction
 
 The arena example under repro still gets LSR1005. It blocks zero lines.
 The command-level compiler and Forma APIs above are owned elsewhere.
 No machine-dependent feature or language extension would provide their
 semantics. The CLI lead has the required interfaces in NOTES.md.
 
-### Friction on Update 6
+### Scratch word views
 
 The temporary declaration tables in forma_import_css.rs need a mutable
 word slice at the existing Exchange interface. In repro/words.lsrk the

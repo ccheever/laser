@@ -1,4 +1,4 @@
-fn build_witness_with_digest(plan:&exact_plan::Plan,artifact_sha256:String,recipe_digest:&str)->LoweringWitness {
+fn witness_inputs(plan:&exact_plan::Plan)->(Vec<u8>,Vec<u32>,Vec<u32>,Vec<u8>){
     let mut text=plan.code.to_vec();
     let mut strings=Vec::new();
     for s in plan.strings.iter() {
@@ -12,6 +12,10 @@ fn build_witness_with_digest(plan:&exact_plan::Plan,artifact_sha256:String,recip
         rows.extend([strings[i],strings[i+1],code.offset,code.len,args]);
     }
     let slots:Vec<_>=plan.slots.iter().flat_map(|s|[plan.type_(s.ty).kind as u8,s.persist as u8]).collect();
+    (text,strings,rows,slots)
+}
+fn build_witness_with_digest(plan:&exact_plan::Plan,artifact_sha256:String,recipe_digest:&str)->LoweringWitness {
+    let (text,strings,rows,slots)=witness_inputs(plan);
     let (data,idx)=publish(&artifact_sha256,recipe_digest,&text,&strings,&rows,
         plan.derives.len().try_into().unwrap(),&slots,plan.router.is_some());
     let get=|i:usize| {

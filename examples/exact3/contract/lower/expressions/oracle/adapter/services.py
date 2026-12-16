@@ -88,3 +88,43 @@ def connect(lower,part):
     ident=ident.replace('asm.load_param(crate::operand(', 'let param:u16=crate::operand(').replace('})?);\n                t.clone()', '})?;\n                reference(asm,6,param.into(),t,*locals,visit)')
     s=s[:start]+ident+s[end:]
     path.write_text(s+'\n'+part('functions')+'\n'+part('visits'))
+
+    checked_inputs(lower,part)
+
+def checked_inputs(lower,part):
+    import subprocess,sys
+    from pathlib import Path
+    codec=Path(__file__).resolve().parents[4]/'syntax/tree/oracle/adapter/codec.py'
+    subprocess.run([sys.executable,'-B',str(codec)],cwd=lower,check=True)
+    (lower/'expression_document.rs').write_text(part('document'))
+    types=lower.parent.parent/'types/src/lib.rs'
+    with types.open('a') as f:
+        f.write("""
+impl Scope {
+    /// Borrow declarations in source order without performing any lookup.
+    pub fn lowering_frames(&self)->impl Iterator<Item=(bool,&[(String,Ref,Ty)])>{
+        self.frames.iter().map(|f|(f.region,f.names.as_slice()))
+    }
+}
+""")
+    path=lower/'expr.rs'
+    s=path.read_text()
+    s=s.replace('scope.lookup(name)','lookup(scope,name)').replace('scope.lookup(n)','lookup(scope,n)')
+    s=s.replace('l.types.shapes.member(&t, field)', 'member(&l.types.shapes,&t,field,*span)?')
+    s=s.replace('l.types.shapes.field(shape, "length")','member(&l.types.shapes,&t,"length",span)?')
+    start=s.index('        let mut inner = Scope::default();',s.index('let param_tys ='))
+    end=s.index('        let body = compile_value',start)
+    s=s[:start]+'''        let (inner,inside)=bind(scope,base.into(),1,motion,
+            f.params.iter().zip(param_tys).map(|(p,t)|(p.name.clone(),t)).collect());
+        *locals=inside;
+'''+s[end:]
+    for fn,expr,args,stop in [('compile_opt_match','subject','var.to_owned(),bound_ty','let ta = compile_projected'),
+                             ('compile_let','value','name.to_owned(),ty','let ty = compile_projected')]:
+        start=s.index('    let index = crate::next_local',s.index('fn '+fn+'('))
+        end=s.index('    '+stop,start)
+        s=s[:start]+f'''    let base=crate::next_local(locals,{expr}.span())?;
+    let (inner,inside)=bind(scope,base.into(),0,motion,vec![({args})]);
+    *locals=inside;
+'''+s[end:]
+    assert 'scope.lookup(' not in s and '.shapes.member(' not in s
+    path.write_text(s+'\n#[path="expression_document.rs"] pub(crate) mod document;\n'+part('checked'))

@@ -1,0 +1,104 @@
+// The projection lists unary operators outside in. Only negation
+// (kind 10) over a numeric leaf (4) forms a numeric literal.
+@export_abi
+pub fn cl_values_numeric_literal(kinds: Slice[u8], bits: u64, edit number: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if kinds.len==0 or number.len==0: return false
+  var value=bits
+  for i in 0..<kinds.len:
+    if kinds[i]==4 and i+1==kinds.len:
+      number[0]=value
+      return true
+    if kinds[i]!=10: return false
+    value=value^0x8000000000000000
+  return false
+
+@export_abi
+pub fn cl_values_whole_i64(bits: u64) -> bool:
+  let magnitude=bits&0x7fffffffffffffff
+  if magnitude==0 or bits==0xc3e0000000000000: return true
+  let exp=as_u32(magnitude>>52)
+  if exp>=1086 or exp<1023: return false
+  if exp>=1075: return true
+  return (bits&((as_u64(1)<<(1075-exp))-1))==0
+
+@export_abi
+pub fn cl_values_split_width(kind: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind!=4: return CL_NONE
+  return cl_values_number(bits:, edit dst:)
+
+@export_abi
+pub fn cl_values_literal_text(kind: u32, text: Slice[u8], bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind==4: return cl_values_number(bits:, edit dst:)
+  if kind==1: return cl_values_fmt(edit dst:, fmt: b"\x22\x01\x22", a: text, b: b"", c: b"")
+  if kind==2: return cl_put(edit dst:, pos: 0, part: b"false")
+  if kind==3: return cl_put(edit dst:, pos: 0, part: b"true")
+  return cl_put(edit dst:, pos: 0, part: b"\xe2\x80\xa6")
+
+@export_abi
+pub fn cl_values_constant_text(kind: u32, parts, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind!=1 and kind!=11: return CL_NONE
+  for i in 0..<parts.len:
+    if parts[i]!=1 and parts[i]!=11: return CL_NONE
+  return cl_put(edit dst:, pos: 0, part: text)
+
+// Preorder. Kinds 7,8,9 are choices and let (initializer then body).
+// Compute subtree ends and spacing_tree backwards. Then skip condition
+// initializers and emit -1 replacements in left-to-right error order.
+@export_abi
+pub fn cl_values_glass_group(kinds: Slice[u8], args: Slice[u64], text: Slice[u8], edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let n=kinds.len
+  if n==0 or args.len!=n or plan.len<n: return CL_TAGS_BAD
+  var i=n
+  while i>0:
+    i-=1
+    let k=kinds[i]
+    var end=i+1
+    var spacing: u32=0
+    if k==4: spacing=1
+    if k==1:
+      let a=as_u32(args[i]>>32)
+      let b=as_u32(args[i])
+      if a>b or b>text.len: return CL_TAGS_BAD
+      let word=text.take(b).tail(a)
+      if not cl_text(word): return CL_TAGS_BAD
+      if cl_same(a: word, b: b"auto"): spacing=1
+    if k>=7 and k<=9:
+      if end>=n: return CL_TAGS_BAD
+      let right=as_u32(plan[end]>>32)
+      if right>=n: return CL_TAGS_BAD
+      if k==9 or as_u32(plan[end])==1: spacing=as_u32(plan[right])
+      end=as_u32(plan[right]>>32)
+    plan[i]=cl_values_range(a: end, b: spacing)
+  if as_u32(plan[0]>>32)!=n: return CL_TAGS_BAD
+  while i<n:
+    let k=kinds[i]
+    let sp=as_u32(plan[i])
+    plan[i]=0
+    if k==9 and as_u32(plan[i+1])==0:
+      let right=as_u32(plan[i+1]>>32)
+      i+=1
+      while i<right:
+        plan[i]=0
+        i+=1
+      continue
+    if k==1:
+      if sp==0:
+        let word=text.take(as_u32(args[i])).tail(as_u32(args[i]>>32))
+        let size=cl_values_fmt(edit dst:, fmt: b"`glassGroup` takes a spacing in points or `\x22auto\x22`; given `\x22\x01\x22`", a: word, b: b"", c: b"")
+        return cl_values_height_result(tag: i+1, n: size)
+      plan[i]=0xbff0000000000000
+    if k==4:
+      let x=f64_from_bits(args[i])
+      if not (x>=0.0 and x<=10000.0):
+        var buf: FixedArray[u8,384]=fixed_new()
+        let len=cl_values_number(bits: args[i], edit dst: buf.as_mut_slice())
+        if len==CL_NONE: return CL_TAGS_BAD
+        let size=cl_values_fmt(edit dst:, fmt: b"`glassGroup` takes a spacing from 0 to 10000 points, or `\x22auto\x22`; given \x01", a: buf.as_slice().take(len), b: b"", c: b"")
+        return cl_values_height_result(tag: i+1, n: size)
+    i+=1
+  return 0

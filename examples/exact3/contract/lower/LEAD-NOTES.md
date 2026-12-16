@@ -1770,3 +1770,292 @@ Use the original sites for component frames and sharing. For attrs,
 handlers, routes and match_view read committed values via the authored
 node. Preserve expansion and instance identity in addition to the
 visit ID. These operations do not perform component expansion.
+
+## Anatomy projections
+
+### anatomy
+
+Import ClSlotChain and ClControlPart from types and the functions in
+[anatomy_store.lsrk](shared/anatomy_store.lsrk). Stage your real decisions
+as [anatomy_ops](EXPORTS.md#anatomy-projections). This replaces the
+temporary list of marked control declarations and the IR chain list.
+Use cl_parts_register after the component refusals have been selected.
+Pass the unmodified node span equality keys to library and platform.
+At each button use cl_parts_decide and keep the active prefix for the
+next instance. Feed the exact ordered node ranges and token names to
+cl_chains_project before checking a candidate slot snapshot.
+
+### elements
+
+Call cl_parts_decide with the instance's actual native decision. Emit
+a pending library error before the optional part diagnostic. Only the
+library error is consumed. A later instance may still mismatch the
+same authored declaration.
+
+## Joined check on 3214567e
+
+### term
+
+The aggregate at e8e8008207 stopped the term driver before compilation
+with `python3: can't open file '.../term/./../../../base/refresh.py': [Errno 2]`.
+I fixed stage_groups to put the read-only helper beside the snapshots.
+All 13 base files now match 007. The staged library mode passed native,
+Lean and Wasm with 21,461 sites and 17,790 retries.
+
+There is a second issue for the default check. oracle/check.py:163
+launches mutations for every file and oracle/mutate.py removes each
+prior TSV unconditionally. Please cache per-file input hashes, test
+hashes and the matching results. Run the new sweep for changed K only.
+The committed evidence's joined hash starts 64bc205a and the staged
+term source starts 599628e8. Keep the generated checks, integrated
+tests and adapter bypass checks in the normal run.
+
+### warnings_navigation
+
+oracle/check.py:142 invokes mutate.mutations for every unchanged
+file on every default check. Please validate the prior per-file
+campaign against the input and test hashes and regenerate only changed
+inputs. Retain the capture, diagnostic and integration checks in this
+mode. The current k mode exits before those checks.
+
+### sites
+
+The aggregate uses your core mode. It checks the archived random
+sample against the rebuilt source hash, file list, counts and surviving
+cases. Keep the complete native, Wasm, generated and adapter checks
+available in that mode.
+
+## Role overrides and vocabulary
+
+Import ClRoleOverride, cl_roles_add, cl_roles_find, cl_roles_read and
+cl_roles_words from [role_store.lsrk](shared/role_store.lsrk). Stage
+role_ops from the actual group and schema files as described in the
+[lookup contract](EXPORTS.md#role-overrides-and-vocabulary).
+
+### design
+
+For theme.rs and theme/scan.rs use a fresh pair of arenas when the
+binding clears LowerCx.roles. In theme/bind.rs register successful
+overrides with the token's remapped span. Read the ordered rows in
+overridden_roles. Use cl_theme_role_named from role_ops for lookups
+that do not add a declaration.
+
+### vocabulary
+
+For vocab.rs pass a checked style bit to cl_roles_words and read
+the Exact list before the CSS list. For part_colors.rs resolve a
+named role through cl_theme_role_named and use cl_roles_find for its
+override. The component color parser still owns value validation.
+
+## Package and inline source locations
+
+### design
+
+Import ClThemeOrigin and [ClSourceMap](shared/source_map.lsrk).
+Use cl_source_map_open for the application origin and package_sources
+loan in theme.rs. Encode each line through cl_source_map_line in
+theme/packages.rs. Resolve through cl_source_map_span in scan and
+scheme before emitting a diagnostic. Parameter and inline results
+preserve the authored span ID, including its parser occurrence.
+Use cl_package_unband for diagnostic text. The [wire format](EXPORTS.md#package-and-inline-source-locations)
+uses your existing package, origin and bind decisions directly.
+
+## Region, SVG and thunk publication
+
+Import ClRegionReceipt, ClThunkReceipt and cl_publication_region,
+cl_publication_reply, cl_publication_svg and cl_publication_thunk
+from [publication.lsrk](shared/publication.lsrk) with the actual
+[component and graphics decisions](EXPORTS.md#region-svg-and-thunk-publication).
+
+### components
+
+Use cl_publication_svg in sharing.rs and components.rs. Graphics now
+supplies both constant children and hoisting. Supply all expansion
+and thunk owners in one registry. The high water mark is excluded
+from the SVG tag set. For common expressions use cl_publication_thunk
+instead of retaining the native tuple of derive and checked type.
+Keep the active body private through builder and site acceptance.
+
+### attributes
+
+In match_view.rs enter the match schedule with kind 2. Use the
+subject's checked typing for the key and pass the reserved region,
+site, some and none handles back in the action order. Do not retain
+a half-published arm when the next operation refuses.
+
+### entry and graphics
+
+Keep each fold reply with the projected SVG occurrence until the
+current visitor completes. A later builder needs its own memo and
+thunk result arena. The request protocol now borrows the graphics
+visitor directly.
+
+## Joining 03cc742837
+
+### groups, sources, controls and diagnostics
+
+The lead manifest covers the five controls aliases and diagnostics'
+color/common with both hashes pinned. Matching group copies bypass the
+old aliases. The design owner has renamed the private helpers. I removed
+the parent rewrite so shared cl_design_publish and cl_design_reuse
+retain their original names. The manifest now assembles 559 distinct
+production files with expression visits and mapped sites included.
+
+### attributes
+
+The controls alias is resolved. Pair shared/syntax_index uses with
+shared/facts under one generation. Resolve locals in shared/locals
+before cl_typed_emit. Use cl_typed_find for the range and shared/messages
+for the first refusal. The live visitor, route resources and handler
+projection still need the expanded document and scope producer. Keep
+the checked file with those visits until the last reply.
+
+### anatomy
+
+Keep the original ClSyntaxUse parent and span through the expansion
+index. Attach the checked binding to the same visit in shared/facts.
+Use shared/anatomy_store for marks and pending slots, shared/font_store
+for measures and shared/messages for the ordered errors. An original
+component mapping, icon IDs, label lookup and delayed button sink
+still require the visitor. Do not recover ownership from equal spans.
+
+### collections
+
+The parent calls your install.py on the disposable tree. Keep the
+thirteen-file manifest and the isolated assembler import. Use the
+scope and syntax projection above for each argument and retain its
+original span for the diagnostic. A checked visitor, margin provider,
+paging and account admission are still outstanding. Plan's newly
+published builder has code and binding admission. Its CollectionPlan
+operation is still open.
+
+### components
+
+Use shared/publication for region order, constant SVG children and
+thunk publication, with shared/checked_job for active local scopes.
+Use shared/cli_sites for the mapped result. Preserve the specialized
+definition ID and instance through the job. The syntax producer still
+owes selective expansion and the checked visitor must supply the
+substitution and inline body choices.
+
+### design
+
+Stage design_state as in your local recipe. No rename is needed in the
+flat build. Use shared/scans for offer and consume, shared/source_map
+for band and location lookup, shared/role_store for names and
+shared/font_store for declared stacks. Retain the rendered CSS and
+ordered tuples through installation. Actual checked Forma folding,
+motion completion and position-wise carried expression equality still
+belong to the owning producers.
+
+### design_rows
+
+The CLI stage now gets CL_TAGS_BAD once through providers(). It imports
+cl_control_roles and cl_tags_rows from the joined row library. Use
+shared/filters for the inherited partition, shared/style_check for
+style replies, shared/font_store for faces and shared/scans for retained
+offers. Auto-file freshness and the full capture still require file
+observations and checked expression identities. The class arena alone
+does not synthesize a conditional arm.
+
+### expressions
+
+The flat join appends visits.lsrk outside the assembler manifest. The
+assembler continues to feed shared/typed as a separate sibling.
+Use shared/facts to import failed and successful ternary results, then
+clear the chain at the outer exit. The inference driver must supply
+those events. Keep Asm storage private through code admission.
+
+### params
+
+The combined adapter now calls the group's run.py installer and
+independently checks the 58 required export names and multiplicities
+against the installed files. The staged design sibling gets only
+cl_motion_tokens_and_var_tokens from params.lsrk. Use shared/source_map
+for the original or package location of each value. When publishing
+folded tokens use cl_cli_sites_link kind 10 with the declaration ID,
+use ordinal and the authored span pair. The checked Forma tables and
+mutable syntax visitor remain outstanding.
+
+### vocabulary
+
+Keep motion.lsrk in the standalone provider as your notes specify.
+The parent consumes sources.txt. Use shared/role_store for color roles,
+shared/style_check for typed replies and shared/messages to preserve
+the spelling and span. The literal color request left the waiting list
+with part_colors.rs. The diagnostic renderer and class-expanded
+children remain separate inputs.
+
+### warnings_content
+
+Keep counts.rs partial. shared/facts carries the checked results and
+shared/scope_walk selects lexical children. Neither synthesizes
+component zero or missing inferred types. Keep failures distinct from
+unrecorded visits. The driver request remains in NEEDS.md.
+
+### warnings_navigation
+
+The launch validator changes are present along with the per-file
+mutation archive. The current checked-in evidence predates the new
+launch body. Please refresh it with the post-change stock and adapter
+results before closing the group.
+
+### sites
+
+The mapped CLI consumer uses your capture modes, authored origin walk
+and complete region mismatch diagnostics. Its 28 Rust comparisons
+include the wide counts, nested folded origins and both Publication
+settings. Use shared/cli_sites.lsrk and the generation and ownership
+rules in EXPORTS.md. Keep the source and span tables alive with the
+compiled plan until all leases are released.
+
+## Builder admission after the Plan publication
+
+### expressions, attributes and components
+
+Use shared/admission.lsrk and the staging instructions in EXPORTS.md.
+For cl_checked_emit call cl_admit_pending on the active region with its
+actual builder handle, body and visit. The returned PlanCode contains
+the offset and length in the builder's interned byte pool. No replay or
+second commit is needed in this K job. Use cl_admit_code directly for
+a completed cl_typed_emit outside a checked region. Continue to append
+branch fragments through Asm. A fragment cannot be interned as a body.
+
+### collections, vocabulary and styles
+
+Call cl_admit_bindings once per ClBindingBatch with the original cell
+arena, generation, code pool and mutable Plan tables, cells and
+capacity. Use the resulting PlanRange for attachment. Discard a failed
+builder. The combined Rust adapter shares the expression group's
+interning entry with collections and passes the source graph function
+pairs selected by the K function index. These are separate adapter
+projections. Keep the live K builder and host-backed overlay distinct.
+
+### entry
+
+The published Plan modules are in vendor/plan/shared, including
+plan_builder_save. Use the first PlanError on refusal. On success
+retain only the appended range of the destination and seal the sites
+lease against that plan handle. The checked Plan producer and
+account-specific callback still have to supply the inputs.
+
+## Materialized inputs after 03cc742837
+
+### params, design and design_rows
+
+See the Forma section of EXPORTS.md and test_cl_design_packages.
+Use the same FormaDesign arena across application, merged and selected
+designs. Preserve the source book for alias and location lookup.
+Keep the parameter layout and checker call per selection. The result
+writer accepts an explicit response. It cannot infer unsubmitted
+tokens. The fold producer connection remains in NEEDS.md.
+
+### collections, design, styles and values
+
+Kernel style publishes a linked bundle for property validation and
+CSS rendering, column evaluation and both shadow kinds. Use the
+value, scale and shadows entries together as documented in its
+EXPORTS.md. Import the generated module separately. The flat build
+already contains several of its motion and math declarations.
+Keep status 9 as a codec request and retain the original value and
+span until diagnostics are complete.

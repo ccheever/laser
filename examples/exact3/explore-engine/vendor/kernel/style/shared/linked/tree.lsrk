@@ -1,0 +1,91 @@
+// Operations use the eight words of KsStyleOp in declaration order.
+// The old version stays immutable. The result publishes all staged
+// columns together only on status zero, including the payload edits.
+pub record KsTreeBatch:
+	status: u32
+	operation: u32
+	id: u32
+	required: u32
+	nodes: u32
+	edges: u32
+	roots: u32
+
+pub fn ks_style_tree_new() -> KsTreeBatch:
+	return KsTreeBatch(status: 0,operation: 0,id: 0,required: 0,nodes: 0,edges: 0,roots: 0)
+
+fn ks_batch_refuse(status,operation,id,required: u32) -> KsTreeBatch:
+	return KsTreeBatch(status:,operation:,id:,required:,nodes: 0,edges: 0,roots: 0)
+
+pub fn ks_style_op_set(edit ops: Slice[u32],at: u32,op: KsStyleOp) -> bool:
+	if at>=ops.len/8 or op.tag>4: return false
+	let p=8*at
+	ops[p]=op.tag
+	ops[p+1]=op.id
+	ops[p+2]=op.kind
+	ops[p+3]=op.prop
+	ops[p+4]=op.value
+	ops[p+5]=op.patch
+	ops[p+6]=op.first
+	ops[p+7]=op.count
+	return true
+
+fn ks_batch_edit(ops: Slice[u32],i: u32) -> KsStyleOp:
+	let p=8*i
+	return KsStyleOp(tag: ops[p],id: ops[p+1],kind: ops[p+2],prop: ops[p+3],value: ops[p+4],patch: ops[p+5],first: ops[p+6],count: ops[p+7])
+
+fn ks_batch_seed(before: KsTreeBatch,oldNodes: Slice[u64],oldEdges,oldRoots: Slice[u32],edit nodes: Slice[u64],edit edges: Slice[u32],edit roots: Slice[u32]) -> bool:
+	facets fuel
+	if before.status!=0 or before.nodes>oldNodes.len/2 or before.nodes>nodes.len/2: return false
+	if before.edges>oldEdges.len or before.edges>edges.len: return false
+	if before.roots>oldRoots.len or before.roots>roots.len: return false
+	for i in 0..<(2*before.nodes):
+		nodes[i]=oldNodes[i]
+	for i in 0..<before.edges:
+		edges[i]=oldEdges[i]
+	for i in 0..<before.roots:
+		roots[i]=oldRoots[i]
+	return true
+
+@export_abi
+pub fn ks_style_tree_apply(before: KsTreeBatch,oldNodes: Slice[u64],oldEdges,oldRoots,ops,children: Slice[u32],edit nodes: Slice[u64],edit index: Slice[u64],edit edges: Slice[u32],edit roots: Slice[u32],edit actions: Slice[u64]) -> KsTreeBatch:
+	facets fuel
+	let invalid=ks_batch_refuse(status: 12,operation: 0,id: 0,required: 0)
+	if ops.len%8!=0: return invalid
+	let n=ops.len/8
+	if actions.len<n: return ks_batch_refuse(status: 14,operation: 0,id: 0,required: n)
+	if not ks_batch_seed(before:,oldNodes:,oldEdges:,oldRoots:,edit nodes:,edit edges:,edit roots:): return invalid
+	if before.nodes>index.len/2: return ks_batch_refuse(status: 9,operation: 0,id: 0,required: 2*before.nodes)
+	var head: FixedArray[u32,4]=fixed_new()
+	head[0]=before.nodes
+	head[1]=before.edges
+	head[2]=before.roots
+	head[3]=index.len
+	for i in 0..<index.len:
+		index[i]=0
+	for i in 0..<before.nodes:
+		let id=ks_tree_node(at: i,nodes:).id
+		if not ks_tree_put(edit index:,id:,slot: i+1): return invalid
+	for i in 0..<n:
+		let op=ks_batch_edit(ops:,i:)
+		if op.first>children.len or op.count>children.len-op.first:
+			return ks_batch_refuse(status: 12,operation: i,id: op.id,required: 0)
+		let step=ks_tree_apply(op:,kids: children.tail(op.first).take(op.count),edit head: head.as_mut_slice(),edit nodes:,edit index:,edit edges:,edit roots:)
+		let status=as_u32(step>>32)
+		if status>5: return ks_batch_refuse(status:,operation: i,id: op.id,required: as_u32(step))
+		actions[i]=step
+	return KsTreeBatch(status: 0,operation: n,id: 0,required: 0,nodes: head[0],edges: head[1],roots: head[2])
+
+pub fn ks_style_tree_find(tree: KsTreeBatch,index: Slice[u64],id: u32) -> u32:
+	if tree.status!=0: return 0
+	let slot=ks_tree_find(index:,id:)
+	if slot>tree.nodes: return 0
+	return slot
+
+pub fn ks_style_tree_root(tree: KsTreeBatch,roots: Slice[u32],at: u32) -> u64:
+	requires tree.roots<=roots.len
+	if tree.status!=0 or at>=tree.roots: return 0
+	return 4294967296|as_u64(roots[at])
+
+pub fn ks_style_tree_error(tree: KsTreeBatch,edit dst: Slice[u8]) -> u64:
+	if tree.status!=6 and tree.status!=7: return 0
+	return ks_tree_error(code: tree.status,id: tree.id,edit dst:)

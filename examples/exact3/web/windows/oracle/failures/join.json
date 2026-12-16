@@ -1,0 +1,325 @@
+{
+  "base": "549c1a092f",
+  "windows": "0b1c13d059",
+  "order": "GROUPS.tsv",
+  "commands": [
+    "oracle.join.assemble(groups, dest, log)",
+    "$LASER verify webjoined.lsrk --target=<native64|wasm32> --lean --json"
+  ],
+  "by_requested_count": {
+    "42": {
+      "excluded": [],
+      "sources": 632,
+      "native64": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "certification_errors": [
+          "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 17: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 21: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 25: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 28: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 31: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 32: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 33: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 34: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 39: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 61: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 66: [LSR0102] unknown K function `cl_assets_ci`",
+          "images.lsrk: K line 80: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 80: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 83: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 84: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 84: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 86: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 88: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 89: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 90: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 93: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 94: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 96: [LSR0102] unknown K function `cl_put`"
+        ],
+        "messages": [
+          "module `images` does not export public symbol `web_assets_url_for`"
+        ]
+      },
+      "wasm32": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "certification_errors": [
+          "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 17: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 21: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 25: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 28: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 31: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 32: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 33: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 34: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 39: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 61: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 66: [LSR0102] unknown K function `cl_assets_ci`",
+          "images.lsrk: K line 80: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 80: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 83: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 84: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 84: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 86: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 88: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 89: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 90: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 93: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 94: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 96: [LSR0102] unknown K function `cl_put`"
+        ],
+        "messages": [
+          "module `images` does not export public symbol `web_assets_url_for`"
+        ]
+      }
+    },
+    "38": {
+      "excluded": [
+        "css",
+        "history",
+        "modules",
+        "styles"
+      ],
+      "sources": 593,
+      "native64": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "certification_errors": [
+          "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 17: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 21: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 25: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 28: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 31: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 32: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 33: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 34: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 39: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 61: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 66: [LSR0102] unknown K function `cl_assets_ci`",
+          "images.lsrk: K line 80: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 80: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 83: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 84: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 84: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 86: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 88: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 89: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 90: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 93: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 94: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 96: [LSR0102] unknown K function `cl_put`"
+        ],
+        "messages": [
+          "module `images` does not export public symbol `web_assets_url_for`"
+        ]
+      },
+      "wasm32": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "certification_errors": [
+          "images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 17: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 21: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 25: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 28: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 31: [LSR0102] unknown K function `cl_same`",
+          "images.lsrk: K line 32: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 33: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 34: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 35: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 39: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 61: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 66: [LSR0102] unknown K function `cl_assets_ci`",
+          "images.lsrk: K line 80: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 80: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 83: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 84: [LSR0102] unknown K function `cl_text`",
+          "images.lsrk: K line 84: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 86: [LSR0102] unknown identifier `CL_NONE`",
+          "images.lsrk: K line 88: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 89: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 90: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 93: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 94: [LSR0102] unknown K function `cl_put`",
+          "images.lsrk: K line 96: [LSR0102] unknown K function `cl_put`"
+        ],
+        "messages": [
+          "module `images` does not export public symbol `web_assets_url_for`"
+        ]
+      }
+    },
+    "6": {
+      "excluded": [
+        "active",
+        "bindings",
+        "census",
+        "chunks",
+        "controls",
+        "css",
+        "data",
+        "derives",
+        "design",
+        "draw",
+        "edits",
+        "events",
+        "history",
+        "hooks",
+        "images",
+        "modes",
+        "modules",
+        "mutation",
+        "nodes",
+        "output",
+        "pages",
+        "projection",
+        "publication",
+        "records",
+        "regions",
+        "resources",
+        "routespec",
+        "routing",
+        "shapes",
+        "sources",
+        "split",
+        "styles",
+        "surfaces",
+        "timers",
+        "transaction",
+        "viewport"
+      ],
+      "sources": 137,
+      "peer_groups": [],
+      "native64": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "lean_approved_sites": 7666,
+        "lean_total_sites": 10833,
+        "certification_errors": [
+          "webjoined.function 590 failed Lean cutpoint check",
+          "webjoined.function 591 failed Lean cutpoint check",
+          "webjoined.function 596 failed Lean cutpoint check",
+          "webjoined.function 597 failed Lean cutpoint check",
+          "webjoined.function 628 failed Lean cutpoint check",
+          "webjoined.function 1024 failed Lean cutpoint check",
+          "webjoined.function 1025 failed Lean cutpoint check",
+          "webjoined.function 1026 failed Lean cutpoint check",
+          "webjoined.function 1062 failed Lean cutpoint check",
+          "webjoined.function 1098 failed Lean cutpoint check",
+          "webjoined.function 1101 failed Lean cutpoint check",
+          "webjoined.function 1102 failed Lean cutpoint check",
+          "webjoined.function 1219 failed Lean cutpoint check",
+          "webjoined.function 1220 failed Lean cutpoint check",
+          "webjoined.function 1222 failed Lean cutpoint check"
+        ],
+        "messages": [
+          "unknown K function `web_part_rule`",
+          "integer literal -3 does not fit `u32`",
+          "unknown K function `web_edits_part`"
+        ]
+      },
+      "wasm32": {
+        "ok": false,
+        "lean_certify_ok": false,
+        "lean_approved_sites": 7666,
+        "lean_total_sites": 10833,
+        "certification_errors": [
+          "webjoined.function 590 failed Lean cutpoint check",
+          "webjoined.function 591 failed Lean cutpoint check",
+          "webjoined.function 596 failed Lean cutpoint check",
+          "webjoined.function 597 failed Lean cutpoint check",
+          "webjoined.function 628 failed Lean cutpoint check",
+          "webjoined.function 1024 failed Lean cutpoint check",
+          "webjoined.function 1025 failed Lean cutpoint check",
+          "webjoined.function 1026 failed Lean cutpoint check",
+          "webjoined.function 1062 failed Lean cutpoint check",
+          "webjoined.function 1098 failed Lean cutpoint check",
+          "webjoined.function 1101 failed Lean cutpoint check",
+          "webjoined.function 1102 failed Lean cutpoint check",
+          "webjoined.function 1219 failed Lean cutpoint check",
+          "webjoined.function 1220 failed Lean cutpoint check",
+          "webjoined.function 1222 failed Lean cutpoint check"
+        ],
+        "messages": [
+          "unknown K function `web_part_rule`",
+          "integer literal -3 does not fit `u32`",
+          "unknown K function `web_edits_part`"
+        ]
+      }
+    },
+    "36": {
+      "excluded": [
+        "css",
+        "history",
+        "modules",
+        "nodes",
+        "projection",
+        "styles"
+      ],
+      "sources": 571,
+      "peer_groups": [
+        "history"
+      ],
+      "native64": {
+        "ok": true,
+        "lean_certify_ok": true,
+        "lean_approved_sites": 36422,
+        "lean_total_sites": 52545,
+        "certification_errors": []
+      },
+      "wasm32": {
+        "ok": true,
+        "lean_certify_ok": true,
+        "lean_approved_sites": 36422,
+        "lean_total_sites": 52545,
+        "certification_errors": []
+      },
+      "actual_groups": 37,
+      "actual_exclusions": [
+        "css",
+        "modules",
+        "nodes",
+        "projection",
+        "styles"
+      ]
+    },
+    "37": {
+      "excluded": [
+        "css",
+        "history",
+        "modules",
+        "nodes",
+        "styles"
+      ],
+      "conflicts": [],
+      "assembly_error": "no vendor file for webnodes.lsrk"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/haptics.lsrk	8	3	0	1	refused	1	return AhCueRequest(op:14,node:0)
+shared/haptics.lsrk	8	3	14	15	refused	2	return AhCueRequest(op:14,node:0)
+shared/haptics.lsrk	8	3	14	13	refused	2	return AhCueRequest(op:14,node:0)
+shared/haptics.lsrk	14	1	<=	<	refused	1	requires kind<=3
+shared/haptics.lsrk	14	3	3	2	refused	2	requires kind<=3
+shared/haptics.lsrk	14	3	3	4	SURVIVED	2	requires kind<=3
+shared/haptics.lsrk	16	2	+	-	refused	2	s.op=7+kind
+shared/haptics.lsrk	16	3	7	8	refused	2	s.op=7+kind
+shared/haptics.lsrk	16	3	7	6	refused	2	s.op=7+kind
+shared/haptics.lsrk	19	1	count>1431655763	false	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	1	count>1431655763	true	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	1	>	>=	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	3	1431655763	1431655762	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	19	3	1431655763	1431655764	refused	1	if count>1431655763: return 0xffffffffffffffff
+shared/haptics.lsrk	20	2	+	-	refused	2	return 5+3*count
+shared/haptics.lsrk	20	3	3	2	refused	2	return 5+3*count
+shared/haptics.lsrk	20	3	5	6	refused	1	return 5+3*count
+shared/haptics.lsrk	20	3	3	4	refused	2	return 5+3*count
+shared/haptics.lsrk	20	3	5	4	refused	2	return 5+3*count

@@ -151,3 +151,7 @@ storage	if remaining>65536: return 65536	if remaining>65536: return 65535
 storage	page[i]=bytes[i]	page[i]=bytes[0]
 storage	if index>=64: return false	if index>64: return false
 storage	page[pos+192+i]=page[pos+i]	page[pos+192+i]=page[pos]
+session	s.window=(flags&2)!=0	s.window=false
+session	s.save_suffix=applied+1	s.save_suffix=applied
+session	s.overflow=0	s.overflow=1
+session	if s.loss_waits:	if not s.loss_waits:

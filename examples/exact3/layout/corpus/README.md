@@ -123,7 +123,7 @@ See the [inline research](inline/research.md) for the boundaries.
 
 K renders declaration values, simplifies properties and produces HTML.
 Its generator constructs the ordered tree of each seed. The live style
-writer still uses Rust. The integrated variety check uses K shape strings.
+writer still uses Rust. K builds and counts the three sets of keys for each population.
 The engine bridge sends raw fragment, job and line events to K, which
 selects continuation, reconstructs legacy ranges, rounds font and scroll
 measurements, validates piece indices and publishes frames. Rust retains
@@ -183,9 +183,9 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 1,914 |
+| frames | 579 | 752 | 443 | 1,933 |
 | styles | 312 | 182 | 62 | 68 |
-| generator | 522 | 200 | 59 | 59 |
+| generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
 | captures | 98 | 488 | 98 | 122 |
 | computed | 76 | 349 | 25 | 118 |
@@ -427,15 +427,15 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `document::viewport` | `lc_document_viewport` | styles |
 | `document::control_document` | `lc_document_control_document` | styles |
 | `generate::Family` | `u32 (0..18)` | generator |
-| `generate::Family::LEGACY` | `lc_generate_family_legacy` | generator |
-| `generate::Family::minimum_admitted` | `lc_generate_family_minimum_admitted` | generator |
-| `generate::Family::refusal` | `lc_generate_family_refusal` | generator |
-| `generate::Family::for_seed` | `lc_generate_family_for_seed` | generator |
+| `generate::Family::LEGACY` | `lc_ranges_families` | generator |
+| `generate::Family::minimum_admitted` | `lc_generate_minimum` | generator |
+| `generate::Family::refusal` | `lc_generate_refusal` | generator |
+| `generate::Family::for_seed` | `lc_generate_family` | generator |
 | `generate::generate` | `lc_generate_generate` | generator |
-| `generate::style_families::probe_refusal` | `lc_style_families_probe_refusal` | generator |
-| `generate::Family::strata` | `lc_generate_family_strata` | generator |
+| `generate::style_families::probe_refusal` | `lc_generate_probe_refusal` | generator |
+| `generate::Family::strata` | `lc_generate_strata` | generator |
 | `generate::stratum` | `lc_generate_stratum` | generator |
-| `generate::variety` | `lc_generate_variety` | generator |
+| `generate::variety` | `lc_generate_population` | generator |
 | `generate::Family::fmt` | `lc_generate_family_name` | generator |
 | `scenarios::WRAPPING` | `LC_SCENARIOS_WRAPPING` | generator |
 | `scenarios::wrapping` | `lc_scenarios_wrapping` | generator |
@@ -458,7 +458,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `style_families::BUTTON` | `LC_STYLE_FAMILIES_BUTTON` | generator |
 | `style_families::GRID` | `LC_STYLE_FAMILIES_GRID` | generator |
 | `style_families::MATH` | `LC_STYLE_FAMILIES_MATH` | generator |
-| `style_families::probe_refusal` | `lc_style_families_probe_refusal` | generator |
+| `style_families::probe_refusal` | `lc_generate_probe_refusal` | generator |
 | `style_families::document` | `lc_style_families_document` | generator |
 | `columns::STRATA` | `LC_COLUMNS_STRATA` | generator |
 | `columns::document` | `lc_columns_document` | generator |

@@ -1,0 +1,89 @@
+pub fn test_la_grid_question_yield() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 37]=fixed_new()
+	words[0]=2
+	words[2]=1
+	words[4]=1
+	words[5]=77
+	words[36]=0xffffffff0000001a
+	let space=la_space_read(words.as_slice())
+	var spaces: FixedArray[u64, 512]=fixed_new()
+	let id=la_space_interner_intern_hashed(edit a: spaces.as_mut_slice(), value: space, hash: la_constraint_space_hash(space))
+	if id==LA_LISTS_NONE: return false
+	let input=LaIntrinsicInput(writing: space.writing, epoch: 0x300000001, env: 6, percent_basis: space.percent_basis, definite_block: LaOptionalUnit(present: true, raw: -5), ignore_preferred_inline_size: true, ignore_inline_bounds: false)
+	var q=LaQuestion(solver: 7, node: LaNodeKey(index: 3, generation: 88), kind: LaQuestionKind.Layout, space:, intrinsic: input)
+	var slot=la_grid_question_new(job: 0x400000003, frame: 17, initial: q)
+	var hold=LaOptionalId(present: true, id:)
+	var returned_id=LaOptionalId(present: false, id: 0)
+	var got=q
+	var layout=LaAnswer(tag: LaFrameAnswer.Layout, fragment: 0, sizes: LaMinMaxSizes(min_content: 0, max_content: 0))
+	let intrinsic=LaAnswer(tag: LaFrameAnswer.Intrinsic, fragment: 22, sizes: LaMinMaxSizes(min_content: -8, max_content: 33))
+	if slot.pending or slot.answered or slot.key.sequence!=0 or slot.hold.present: return false
+	if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice().take(194), edit hold:): return false
+	if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice().take(195), edit hold:): return false
+	var bad=space
+	bad.env=7
+	q.space=bad
+	if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+	q.space=space
+	hold.id=id+1
+	if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+	hold.id=id
+	if not hold.present or la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold: returned_id): return false
+	for i in 0..<4:
+		if i>=2: q.kind=LaQuestionKind.Measure
+		if not la_grid_ask(edit slot:, q:, spaces: spaces.as_slice().take(as_u32(spaces[0])), edit hold:): return false
+		let key=slot.key
+		if key.sequence!=as_u64(i)+1 or key.job!=0x400000003 or key.frame!=17 or hold.present: return false
+		if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+		got.space=bad
+		if not la_grid_pending(slot:, key:, edit q: got) or got.space.env!=space.env or got.node.generation!=88 or got.solver!=7: return false
+		if not la_grid_pending(slot:, key:, edit q: got): return false
+		for j in 0..<3:
+			var stale=key
+			if j==0: stale.sequence=stale.sequence-1
+			if j==1: stale.job=3
+			if j==2: stale.frame=18
+			if la_grid_pending(slot:, key: stale, edit q: got): return false
+			if la_grid_cancel_question(edit slot:, key: stale, edit returned: hold): return false
+			if la_grid_reply(edit slot:, key: stale, answer: layout, edit returned: hold): return false
+		hold.present=true
+		if la_grid_cancel_question(edit slot:, key:, edit returned: hold): return false
+		hold.present=false
+		if la_grid_reply(edit slot:, key:, answer: intrinsic, edit returned: hold): return false
+		if i%2==0:
+			if not la_grid_cancel_question(edit slot:, key:, edit returned: hold): return false
+			if la_grid_take_answer(edit slot:, key:, edit answer: layout): return false
+		else:
+			if not la_grid_reply(edit slot:, key:, answer: layout, edit returned: hold): return false
+			if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+			var answer=intrinsic
+			if not la_grid_take_answer(edit slot:, key:, edit answer:) or answer.fragment!=0 or la_grid_sizes(answer.tag): return false
+			if la_grid_take_answer(edit slot:, key:, edit answer:): return false
+		if la_grid_cancel_question(edit slot:, key:, edit returned: returned_id) or la_grid_reply(edit slot:, key:, answer: layout, edit returned: returned_id): return false
+		if not hold.present or hold.id!=id or slot.hold.present or la_grid_pending(slot:, key:, edit q: got): return false
+	q.kind=LaQuestionKind.Intrinsic
+	if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+	if la_space_interner_release(edit a: spaces.as_mut_slice(), id: hold.id)!=2: return false
+	if not la_grid_ask(edit slot:, q:, spaces: spaces.as_slice().take(0), edit hold: returned_id): return false
+	let ticket=slot.key
+	if not la_grid_pending(slot:, key: ticket, edit q: got) or got.intrinsic.epoch!=0x300000001: return false
+	if la_grid_reply(edit slot:, key: ticket, answer: layout, edit returned: returned_id): return false
+	if not la_grid_reply(edit slot:, key: ticket, answer: intrinsic, edit returned: returned_id) or returned_id.present: return false
+	if not la_grid_take_answer(edit slot:, key: ticket, edit answer: layout): return false
+	return layout.sizes.min_content==-8 and layout.sizes.max_content==33 and la_grid_sizes(layout.tag)
+
+pub fn test_la_grid_question_overflow() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 37]=fixed_new()
+	let space=la_space_read(words.as_slice())
+	let input=LaIntrinsicInput(writing: space.writing, epoch: 5, env: 0, percent_basis: space.percent_basis, definite_block: LaOptionalUnit(present: false, raw: 0), ignore_preferred_inline_size: false, ignore_inline_bounds: true)
+	let q=LaQuestion(solver: 5, node: LaNodeKey(index: 1, generation: 1), kind: LaQuestionKind.Intrinsic, space:, intrinsic: input)
+	var slot=la_grid_question_new(job: 5, frame: 9, initial: q)
+	slot.key=LaGridTicket(job: 5, frame: 9, sequence: 0xfffffffffffffffe)
+	var hold=LaOptionalId(present: false, id: 0)
+	if not la_grid_ask(edit slot:, q:, spaces: words.as_slice(), edit hold:): return false
+	let key=slot.key
+	if key.sequence!=0xffffffffffffffff or la_grid_ask(edit slot:, q:, spaces: words.as_slice(), edit hold:): return false
+	if not la_grid_cancel_question(edit slot:, key:, edit returned: hold): return false
+	return not hold.present and not la_grid_ask(edit slot:, q:, spaces: words.as_slice(), edit hold:)

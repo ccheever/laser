@@ -232,3 +232,24 @@ sample. The leaf selector follows the theme reader's own environment.
 The free-read consumer now inspects cl_occ_resolve directly. The
 visit sweep includes its 42 Rust vectors and a private case separating
 a local name, an unrelated binding and an already published name.
+
+## Slot class source selection
+
+The 64 linked Rust cases vary duplicate styles, empty replacements,
+missing names, shorthand overrides, font and state layers. The oracle
+retains attribute identity and order, including a repeated longhand.
+The adapter passes all style declarations and own rows. K partitions
+each list with the current overrides and binds the last declaration
+in the shared class index. This costs a pass over even unselected
+styles per chain node. It avoids keeping aliases into an earlier job.
+The full visitor and the kernel fold remain outside this comparison.
+
+## Viewport expressions
+
+The private Scan visitor is compiled directly from the reference.
+Fifty-six inputs vary the incoming held set, repeated function names,
+absent arguments, match arm scopes, nested let shadowing and choices.
+K uses the incoming binding on the body or some arm to find the
+initializer through the expansion index. A monotone pass handles
+forward child references and earlier binding values in the same tree.
+This comparison excludes statement publication and provider discovery.

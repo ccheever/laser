@@ -5,6 +5,15 @@ use crate::{
 };
 use contract_syntax::{parse, Expr, Span};
 pub fn run() {
+    let source = "component Shop\n  state total = 1\n  derive due = total + 2\n  action take(amount: number)\n    total = amount\n  view\n    text \"pay\"\n";
+    let component_file = parse(source).unwrap();
+    let checked = crate::check_all(&component_file, false, |_| false, None).unwrap();
+    let scope = checked
+        .types
+        .component_scope(&checked.expanded.root, &checked.types.components[0]);
+    for name in ["total", "due", "take", "missing"] {
+        println!("{name} {:?}", scope.lookup(name));
+    }
     let span = Span::point(8, 1);
     let num = Expr::Number(33., span);
     let text = |s: &str| Expr::Str(s.into(), span);

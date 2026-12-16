@@ -1,6 +1,6 @@
-// Validate the largest slice (13 u32s per TOML event) before allocation.
+// Validate the largest slice (16 u32s per TOML event) before allocation.
 fn event_capacity(n: usize) -> Result<usize, &'static str> {
-    let words = n.checked_mul(13).ok_or("TOML event capacity overflow")?;
+    let words = n.checked_mul(16).ok_or("TOML event capacity overflow")?;
     u32::try_from(words).map_err(|_| "TOML events exceed ABI capacity")?;
     Ok(words)
 }

@@ -20,6 +20,7 @@ if [[ ${1:-} != k ]]; then
 fi
 cd "$(dirname "$0")"
 export NUM_DIR="$PWD"
+python3 oracle/snapshot.py
 if [[ ${1:-} == k ]]; then
     bash oracle/join.sh
     for target in native64 wasm32; do
@@ -40,11 +41,13 @@ bash oracle/harvest.sh | tee "$d/harvest.log"
 cmp "$d/extra.lsrk" oracle/vectors.lsrk
 bash oracle/join.sh
 cat "$d/direct.lsrk" "$d/extra.lsrk" > "$d/literals.lsrk"
-"$LASER" test "$d/literals.lsrk" --target=native64 --json | tee "$d/literals.json"
+"$LASER" test "$d/literals.lsrk" --target=native64 --json > "$d/literals.json"
+python3 oracle/results.py "$d/literals.lsrk" "$d/literals.json"
 bash oracle/build.sh | tee "$d/normal.log"
 cp "$d/replay-build.json" "$d/normal-build.json"
 bash oracle/build.sh --force-all-checks | tee "$d/all-checks.log"
 bash oracle/integrate.sh 2>&1 | tee "$d/adapter.log"
+python3 oracle/observe.py | tee "$d/observe.log"
 python3 oracle/sensitivity.py | tee "$d/sensitivity.log"
 python3 -u oracle/mutate.py | tee "$d/refused.log"
 python3 oracle/batches.py | tee "$d/three-arm.log"

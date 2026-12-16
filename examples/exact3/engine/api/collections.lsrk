@@ -133,7 +133,9 @@ pub fn ea_origin_detail(tag: u32, index: u64, detail: u32, app, name: Slice[u8],
 @export_abi
 pub fn ea_page_message(kind, detail: u32, actual, limit: u64, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	let why=EaReplaceRefusal(kind:, detail:, actual:, limit:)
+	var tag=kind
+	if kind==4 and detail==10: tag=5
+	let why=EaReplaceRefusal(kind: tag, detail:, actual:, limit:)
 	return ea_refusal_text(why: EaPageRefused(different_rows: kind==0, why:), edit dst:)
 
 @export_abi
