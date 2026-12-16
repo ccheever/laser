@@ -16,7 +16,7 @@ Volume.segs (Seg)	map	store/file-host/src/native/log.rs,store/file-host/src/nati
 Work.by	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs	2862	published
 Handles.open	map	store/file-host/src/native/handles.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2781	published
 Descriptor	storage	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2737	published
-OpenReader and range visitor	callback	store/file-host/powercut/guest.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2571	open
+OpenReader and range visitor	callback	store/file-host/powercut/guest.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2571	published
 NativeDirectory	object	store/file-host/src/lib.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	2567	open
 Witness.window	object	store/file-host/src/lib.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2512	open
 Volume.roots and heads	storage	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	2477	open

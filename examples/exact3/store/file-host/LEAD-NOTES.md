@@ -301,6 +301,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 | `src/native/mod.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/mod.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/mod.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
 
 ### store
 
@@ -311,6 +312,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/lib.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/lib.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
 | `src/lib.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `src/lib.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
 
 ### probes
 
@@ -318,3 +320,4 @@ keep their coverage status until their adapters invoke the shared owners.
 |---|---|---|
 | `powercut/guest.rs` | [`shared/directory_owner.lsrk`](shared/directory_owner.lsrk) | Use directory_new and directory_configure for the Directory builder. Use directory_native to choose the construction branch and retain the web options with their provider. |
 | `powercut/guest.rs` | [`shared/handle_owner.lsrk`](shared/handle_owner.lsrk) | Use handle_open and handle_find for per-generation state. Use handle_charge for peak held bytes and handle_slices for the take-and-reset counter. |
+| `powercut/guest.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |

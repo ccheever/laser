@@ -3,3 +3,6 @@ shared/entry_map.lsrk	20	false	true
 shared/read_trace.lsrk	19	false	true
 shared/fill_owner.lsrk	28	full	true
 shared/use_order.lsrk	10	r.stamp==stamp	true
+shared/inspect.lsrk	37	error!=0	true
+shared/inspect.lsrk	40	s.op==4 and row	s.op==4 or row
+shared/inspect.lsrk	40	row and error==0	row or error==0

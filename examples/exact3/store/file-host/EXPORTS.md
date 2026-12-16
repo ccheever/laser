@@ -130,3 +130,9 @@ Use use_place and use_forget for Handles.open in increasing use order. Pass the 
 [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) exports `descriptor_new`, `descriptor_close`, `descriptor_install`.
 
 Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership.
+
+### OpenReader and range visitor
+
+[`shared/inspect.lsrk`](shared/inspect.lsrk) exports `Inspection`, `inspect_begin`, `inspect_next`.
+
+Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure.
