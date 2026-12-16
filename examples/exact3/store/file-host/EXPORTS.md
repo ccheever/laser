@@ -178,3 +178,9 @@ Use pending_insert, pending_find and pending_remove for file numbers waiting for
 [`shared/admission.lsrk`](shared/admission.lsrk) exports `AdmissionCall`, `admission_begin`, `admission_empty`, `admission_read`, `admission_synced`.
 
 Use admission_empty for the initial creation decision and admission_read after the guarded reread. Pass a sync refusal to admission_synced and keep the API batch with its provider.
+
+### Resolution
+
+[`shared/resolution.lsrk`](shared/resolution.lsrk) exports `PendingClass`, `resolve_class`, `resolve_take`, `resolve_complete`.
+
+Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure.

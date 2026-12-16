@@ -263,6 +263,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/open.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 | `src/native/open.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/heads.rs`, `src/native/open.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/heads.rs`, `src/native/open.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
 
 ### fill
 
@@ -298,6 +299,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
 | `src/native/volume.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
 | `src/native/volume.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/volume.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
 
 ### native
 
