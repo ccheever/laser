@@ -6,7 +6,7 @@ engine/core-cost/examples/hello_core_flex.rs,44,example,complete,2,examples.lsrk
 engine/core-cost/examples/hello_core_flex_buttons.rs,44,example,complete,2,examples.lsrk lib.lsrk,K selects flex and buttons without inline. Host binds const type and executes K requests
 engine/core-cost/examples/hello_core_inline.rs,44,example,complete,2,examples.lsrk lib.lsrk,K selects block layout with inline. Host binds const type and executes K requests
 engine/core-cost/examples/launch/report.rs,16,example,complete,2,launch.lsrk,K requests argument measurement printing and process retention. Host executes requested effects
-engine/core-cost/examples/launch_core.rs,10,example,adapter,2,launch.lsrk,Binds the one open handle to the K launch driver. Recorded both branches and actual baseline only
+engine/core-cost/examples/launch_core.rs,10,example,complete,2,launch.lsrk requests.lsrk,K selects Hello and sequences measurement and reporting and retention. Host calls args and measured and hello open and stdout
 engine/core-cost/examples/notes_core.rs,60,example,complete,2,examples.lsrk lib.lsrk option.lsrk vendor/cost/text.lsrk,K parses optional row count and drives work delivery and all revisions. Host binds const type and executes K requests
 engine/core-cost/examples/rows_core.rs,41,example,complete,2,examples.lsrk lib.lsrk,K selects Rows product and first acknowledgement. Host binds const type and executes K requests
 engine/core-cost/src/calibrate.rs,303,src,partial,2,calibrate.lsrk accounting.lsrk requests.lsrk,K maintains capture and root constraints. Rust polls LayoutFlush and invokes LayoutDelta and macOS measured

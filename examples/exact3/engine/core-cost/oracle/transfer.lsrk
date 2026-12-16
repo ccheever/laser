@@ -110,6 +110,8 @@ pub fn test_cc_counts() -> bool:
 	var t: FixedArray[u64, 6]=fixed_new()
 	var r: FixedArray[CCCount, 2]=fixed_new()
 	var d: FixedArray[u8, 24]=fixed_new()
+	var tiny: FixedArray[u8, 6]=fixed_new()
+	if cc_counts(group: 0,text: b"a:1",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: tiny.as_mut_slice())!=EC_SHORT: return false
 	if cc_counts(group: 1,text: b"L {x: 9, skip: no, y: 7}",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=2: return false
 	if not d.as_slice().eq_at(0,b"layout.xlayout.y") or r[0].start!=0 or r[0].end!=8 or r[1].start!=8 or r[1].end!=16 or r[1].value!=7: return false
 	if cc_counts(group: 3,text: b"",edit triples: t.as_mut_slice(),edit rows: r.as_mut_slice(),edit names: d.as_mut_slice())!=EC_SHORT: return false
@@ -124,6 +126,41 @@ pub fn test_cc_missing() -> bool:
 	counts[1]=3
 	if cc_missing(error: true,counts: counts.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
 	return cc_missing(error: false,counts: counts.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[0]==97 and dst[1]==3
+
+pub fn test_cc_launch_core() -> bool:
+	facets fuel
+	var state: FixedArray[CCLaunch, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	if cc_launch_core(arg: b"",ok: true,instructions: 0,ns: 0,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if cc_launch_core(arg: b"baseline",ok: true,instructions: 0,ns: 0,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if state[0].entry!=0 or state[0].bytes!=0: return false
+	for i in 0..<4:
+		if i==2 and cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: short.as_mut_slice())!=EC_SHORT: return false
+		if cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=i+1: return false
+		if i==0 and state[0].entry!=0: return false
+		if i<2 and state[0].bytes!=0: return false
+		if i==1 and state[0].entry!=1: return false
+		if i==2 and state[0].bytes==0: return false
+	return cc_launch_core(arg: b"",ok: true,instructions: 1,ns: 2,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_cc_unrelated_number() -> bool:
+	facets fuel
+	var map: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if base_map64(edit slots: map.as_mut_slice(),key: 17,op: 1,value: 2)!=0x200000000: return false
+	if cc_renumber(s: b"flags: 17, node: 17",edit map: map.as_mut_slice(),edit dst: dst.as_mut_slice())!=18: return false
+	return dst.as_slice().eq_at(0,b"flags: 17, node: 2")
+
+pub fn test_cc_origin_duplicate() -> bool:
+	facets fuel
+	var roots: FixedArray[u32, 1]=fixed_new()
+	var items: FixedArray[u32, 6]=fixed_new()
+	var xy: FixedArray[f32, 4]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[f32, 4]=fixed_new()
+	return not cc_origins(roots: roots.as_slice(),items: items.as_slice(),children: roots.as_slice(),xy: xy.as_slice(),edit index: index.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
 
 fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
 	facets fuel

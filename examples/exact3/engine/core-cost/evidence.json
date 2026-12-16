@@ -90,8 +90,8 @@
           "7",
           "11"
         ],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "1eebe1c624138ffaf53351bccfd70173a98c12f61e5b2f001d34c25604a685ed"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "38039943356f6bfcd9a895513c9a4032a4edf2866fc1cd15b3aa2cdd4624bf4b"
       },
       "sources.lsrk": {
         "seeded": 40,
@@ -122,43 +122,50 @@
         "seeded": 40,
         "refused": 40,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "ea9ce1e379a538723febcc1d1e66178ec56d80d92c8165262042bbf59ed2a447"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "de12667bd4bd95787ec3c0d777b2fe56b340d7215b0ce275b0325e5e58792251"
       },
       "calibrate.lsrk": {
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "1ccf6e7735efd037ff4abbaa5abbd144629720383b379db5b0a309dd9a30a378"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "b93cc9ce5255e64dfa27ea9b709e5fb497f2234e4e44ca10ac9d68641bad4e8d"
       },
       "notes.lsrk": {
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "cbfd54dcfd8b67d6c5126950bf858d7c5af2350336344f297706c129e518b4ba"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "c1da8a662c01d72c8a17694c1e79d992a6da3344219b681c7194b3472d99c109"
+      },
+      "requests.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "31b9af4ac945d5490cb97fa1babc1a9c13ef17a9e69ee3193e9c72a56f7919dc"
       },
       "drive.lsrk": {
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "4a4acb925626d4a8b84368bb4c61291f96650fffc823bfbd0397adb3a29008cd"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "aebec39140ee161ab5b3f0061d0094f073ff84044b7fca028f67f81575c5e3db"
       },
       "classes.lsrk": {
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "a18376043d5375f6a03a81bb9e94f1c78a3fff95a0e6e04e638a2f44287f4fc9"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "3da25990682f9253e2529ae3344e07a3e67db4b2a7b19b8118c48669d219867c"
       },
       "lib.lsrk": {
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "856d2172b58b631f8bb20da4e4bc39b3a57fbbcbad8344aff18697e250db95ef"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "781898699cbb6094867ff0d5fafd10ee2055b23b51d1ab0b583574dee0ba882f"
       },
       "examples.lsrk": {
         "seeded": 40,
@@ -180,8 +187,8 @@
         "seeded": 8,
         "refused": 8,
         "survived": [],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "074249564ee1d4179714105b7789e5163fe201bc22044dc8f34a14a31b1db3e5"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "440d610f5b128550ee10b1c1379cbb6081f28f2d4f4c00045cd306bbe12d2341"
       },
       "build.lsrk": {
         "seeded": 40,
@@ -193,13 +200,13 @@
         "sha256": "00a0712a1ffe4ff88b6b645097fc270586b76c2acaa7b91f897a10e0d3c5f836"
       },
       "launch.lsrk": {
-        "seeded": 33,
-        "refused": 32,
+        "seeded": 40,
+        "refused": 39,
         "survived": [
-          "21"
+          "22"
         ],
-        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "94c0dbc3012668aa6a1c03f46dc124cc00f0d7fac7fb356543d7068182dda8c8"
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "7dd7762ce4d8e160435cafd0da07edda31fcdc02ded4051ced82e99bc687aa0f"
       },
       "option.lsrk": {
         "seeded": 24,

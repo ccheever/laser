@@ -74,3 +74,8 @@ pub record CCCount:
 	start: u32
 	end: u32
 	value: u64
+
+pub record CCLaunch:
+	step: u32
+	entry: u32
+	bytes: u32
