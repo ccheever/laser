@@ -172,3 +172,8 @@ startup	dst[src.len]=58	dst[src.len]=59
 startup	if mode==1 and relative: op=2	if mode==1 or relative: op=2
 startup	if assets==0: op=4	if assets!=0: op=4
 startup	if has_min: state[1]=minimum	if not has_min: state[1]=minimum
+record	if owner[i]!=expected[i]	if owner[i]==expected[i]
+record	floor[0]=next	floor[0]=active
+record	if a.present!=b.present	if a.present==b.present
+record	a.envelope!=b.envelope	a.envelope==b.envelope
+record	hashes[start+k+128]	hashes[start+k]

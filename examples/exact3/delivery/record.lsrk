@@ -86,8 +86,7 @@ pub fn del_checkpoint(header: Slice[u8]) -> bool:
   facets no_gc
   return header.len==384 and header[0]==91 and header[383]==44
 
-@export_abi
-pub fn del_record_floor(prior,active: u64) -> u64:
+fn del_record_floor(prior,active: u64) -> u64:
   facets no_gc
   if active>prior: return active
   return prior
@@ -101,3 +100,50 @@ pub fn del_record_selection(present,embedded_only: bool) -> bool:
 pub fn del_read_attempt(present: bool,actual,expected: u64) -> bool:
   facets no_gc
   return present and actual==expected
+
+// Boot decode is a closed document operation. Validate the owner and
+// compute the floor in one call before the host exposes the record.
+@export_abi
+pub fn del_restore_boot(edit floor: Slice[u64],active: u64,owner,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if floor.len!=1 or owner.len!=32 or expected.len!=32: return false
+  let next=del_record_floor(prior: floor[0],active:)
+  for i in 0..<32:
+    if owner[i]!=expected[i]: return false
+  floor[0]=next
+  return true
+
+// The two SHA-256 values for each release occupy one 64-byte row.
+// Missing releases have no fields to compare.
+pub record DelRelease:
+  present: u64
+  sequence: u64
+  low: u64
+  high: u64
+  writes: u64
+  envelope: u64
+  manifest: u64
+
+fn del_match_release(rows: Slice[DelRelease],hashes: Slice[u8],i: u32) -> bool:
+  requires rows.len==4 and hashes.len==256 and i<2
+  facets no_gc, fuel
+  let a=rows[i]
+  let b=rows[i+2]
+  if a.present!=b.present: return false
+  if a.present==0: return true
+  if a.sequence!=b.sequence or a.low!=b.low or a.high!=b.high or a.writes!=b.writes: return false
+  if a.envelope!=b.envelope or a.manifest!=b.manifest: return false
+  let start=i*64
+  for k in 0..<64:
+    if hashes[start+k]!=hashes[start+k+128]: return false
+  return true
+
+// Return the two arguments consumed by del_recovery, active then healthy.
+@export_abi
+pub fn del_match_recovery(rows: Slice[DelRelease],hashes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len!=4 or hashes.len!=256: return 0
+  var bits: u32=0
+  if del_match_release(rows:,hashes:,i: 0): bits=1
+  if del_match_release(rows:,hashes:,i: 1): bits+=2
+  return bits

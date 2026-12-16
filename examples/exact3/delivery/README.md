@@ -135,6 +135,12 @@ quarantine filenames. Rust still decodes checkpoints and encodes the
 trust body. In the integration overlay a separate binding for each K
 library projects the common row into digest bytes and a byte count.
 
+After reading a boot record the driver projects its owner bytes and
+saved floor. K checks the owner and edits the floor in one call. A
+recovery comparison lends the active and healthy releases, followed by
+their earlier values. Each DelRelease has two associated 32-byte digests.
+K compares both rows and passes the two match flags to del_recovery.
+
 ### Directory and collection
 
 The directory driver holds a file or path slot for each handle. K specifies
@@ -163,13 +169,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 3,000 |
+| Local K | 3,046 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,749 |
-| Driver Python | 706 |
-| Integration and timing helpers | 1,041 Rust and 572 Python |
-| Remaining oracle and runner | 1,356 Rust, 2,329 K, 602 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,755 |
+| Driver Python | 714 |
+| Integration and timing helpers | 1,106 Rust and 580 Python |
+| Remaining oracle and runner | 1,374 Rust, 2,403 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -208,7 +214,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 33 operations, including windowed paths, prefix lookups and
+Rust across 35 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7

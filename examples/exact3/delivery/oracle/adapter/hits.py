@@ -12,6 +12,8 @@ def bindings(work,modules):
         code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
         if module in ("store","handoff"):
             code+="pub use abi::DelBlob;\n"
+        if module=="record":
+            code+="pub use abi::DelRelease;\n"
         if module=="boot":
             code+="pub use abi::DelAttempt;\n"
         for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):

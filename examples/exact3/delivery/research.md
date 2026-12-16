@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 3,000 | Handwritten product files |
+| Local K | 3,046 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,749 | Includes both delivery and trust fragments |
-| Driver Python | 706 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,613 | 1,041 Rust, 572 Python under adapter |
-| Remaining oracle and runner | 4,307 | 1,356 Rust, 2,329 K, 602 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,016 | Of 4,404 physical source lines |
+| Driver Rust | 3,755 | Includes both delivery and trust fragments |
+| Driver Python | 714 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,686 | 1,106 Rust, 580 Python under adapter |
+| Remaining oracle and runner | 4,399 | 1,374 Rust, 2,403 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,014 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -882,4 +882,47 @@ passed and every changed reply failed. Rust replay lost all 160 markers
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 4 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Record owner and recovery rows
+
+[observed] The document reader no longer receives an inspection function
+or a dummy closure. The closed boot case decodes into a BootRecord slot,
+then K checks the owner and updates the floor. The old floor-only entry
+is now a private helper. Four DelRelease rows and 256 digest bytes let
+K compare the active and healthy releases without a Rust equality test.
+K returns the two booleans consumed by the existing recovery predicate.
+Rust retains the serde decoder, metadata, file identity and lock objects.
+
+The new record generator compares the two pairs with derived Eq on the
+pinned private Release definition, omitting serde annotations. It checks
+a separate owner and floor model, including rejected output state.
+The stock open vectors flip the first, middle and last owner bytes and
+reopen the unmodified owner. The first K test expected bit one for an
+equal healthy pair with a different active release. The diagnostic was
+laser_test_del_recovery_fields. The expected mask is two. All four
+combinations are checked. The first sweep exposed missing zero-length
+replacement and 383-byte header checks. The final sweep refused 40/40.
+The combined tally is 675/680 with five equivalent mutations.
+The signed timing fixture includes record opens and recovery checks.
+For this check the prior call inventory follows the old public floor
+operation to del_restore_boot. That operation calls the private floor
+helper. The previous probe now exercises its caller and a second one
+checks del_match_recovery. The refreshed cases file comes from the
+instrumented run.
+
+[observed] The full record check at 3214567e49 built 17 modules.
+Lean approved 2,523 sites and left 1,291 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 680 tests each. Wasm passed 677. All 179 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+35,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 6 cases with multiple directory orders and
 1 matched closedir panic.

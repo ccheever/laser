@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-record.lsrk	22	1	j.len!=5	true	refused	1	if j.len!=5: return DEL_PROTOCOL
-record.lsrk	22	1	!=	==	refused	1	if j.len!=5: return DEL_PROTOCOL
-record.lsrk	24	1	!=	==	refused	1	if completed!=op or op>DEL_REMOVE: return DEL_PROTOCOL
-record.lsrk	24	1	>	>=	refused	1	if completed!=op or op>DEL_REMOVE: return DEL_PROTOCOL
-record.lsrk	24	1	or	and	refused	1	if completed!=op or op>DEL_REMOVE: return DEL_PROTOCOL
-record.lsrk	26	1	status!=0 or count!=0	false	refused	2	if status!=0 or count!=0: return DEL_PROTOCOL
-record.lsrk	26	1	or	and	refused	1	if status!=0 or count!=0: return DEL_PROTOCOL
-record.lsrk	30	1	j[2]!=total	true	refused	1	if j[2]!=total: return DEL_PROTOCOL
-record.lsrk	30	1	j[2]!=total	false	refused	1	if j[2]!=total: return DEL_PROTOCOL
-record.lsrk	30	1	!=	==	refused	2	if j[2]!=total: return DEL_PROTOCOL
-record.lsrk	36	1	==	!=	refused	1	if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR
-record.lsrk	36	1	op==DEL_DIR_SYNC	false	refused	1	if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR
-record.lsrk	37	1	==	!=	refused	1	if status==3: error=DEL_CANCELED
-record.lsrk	38	1	and	or	refused	1	if op==DEL_APPEND and status==0 and count==0: error=DEL_WRITE_ZERO
-record.lsrk	39	1	or	and	refused	1	if status!=0 or error==DEL_WRITE_ZERO:
+record.lsrk	25	1	op==0	true	refused	1	if op==0:
+record.lsrk	26	1	or	and	refused	2	if status!=0 or count!=0: return DEL_PROTOCOL
+record.lsrk	31	1	==	!=	refused	2	if op==DEL_REMOVE:
+record.lsrk	36	1	op==DEL_DIR_SYNC	true	refused	1	if op==DEL_DIR_SYNC: error=DEL_SYNC_ERROR
+record.lsrk	37	1	status==3	true	refused	1	if status==3: error=DEL_CANCELED
+record.lsrk	39	1	status!=0 or error==DEL_WRITE_ZERO	true	refused	1	if status!=0 or error==DEL_WRITE_ZERO:
 record.lsrk	39	1	==	!=	refused	1	if status!=0 or error==DEL_WRITE_ZERO:
 record.lsrk	39	1	!=	==	refused	1	if status!=0 or error==DEL_WRITE_ZERO:
-record.lsrk	39	1	status!=0 or error==DEL_WRITE_ZERO	false	refused	1	if status!=0 or error==DEL_WRITE_ZERO:
-record.lsrk	41	1	op>=DEL_APPEND and op<=DEL_RENAME	false	refused	1	if op>=DEL_APPEND and op<=DEL_RENAME:
 record.lsrk	41	1	op>=DEL_APPEND and op<=DEL_RENAME	true	refused	1	if op>=DEL_APPEND and op<=DEL_RENAME:
-record.lsrk	41	1	and	or	refused	1	if op>=DEL_APPEND and op<=DEL_RENAME:
-record.lsrk	46	1	op==DEL_APPEND	false	refused	1	if op==DEL_APPEND:
+record.lsrk	41	1	<=	<	refused	1	if op>=DEL_APPEND and op<=DEL_RENAME:
 record.lsrk	46	1	==	!=	refused	1	if op==DEL_APPEND:
-record.lsrk	47	1	count>total-j[1]	true	refused	1	if count>total-j[1]: return DEL_PROTOCOL
+record.lsrk	46	1	op==DEL_APPEND	true	refused	1	if op==DEL_APPEND:
 record.lsrk	47	1	>	>=	refused	1	if count>total-j[1]: return DEL_PROTOCOL
-record.lsrk	49	1	j[1]<total	true	refused	1	if j[1]<total: return DEL_APPEND
-record.lsrk	52	1	and	or	refused	1	if op==DEL_TEMP and total==0: next=DEL_DATA_SYNC
-record.lsrk	52	1	op==DEL_TEMP and total==0	true	refused	1	if op==DEL_TEMP and total==0: next=DEL_DATA_SYNC
-record.lsrk	61	1	>	>=	refused	1	if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
-record.lsrk	61	1	header.len>=383 or dst.len<385 or body.len>dst.len-385	true	refused	1	if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
-record.lsrk	61	1	<	<=	refused	1	if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
-record.lsrk	63	1	<	<=	refused	1	for i in 0..<header.len:
-record.lsrk	69	1	<	<=	refused	1	for i in 0..<body.len:
-record.lsrk	77	1	>	>=	refused	1	if data.len>1024 or dst.len!=1024: return false
-record.lsrk	77	1	data.len>1024 or dst.len!=1024	false	refused	1	if data.len>1024 or dst.len!=1024: return false
+record.lsrk	52	1	op==DEL_TEMP and total==0	false	refused	1	if op==DEL_TEMP and total==0: next=DEL_DATA_SYNC
+record.lsrk	53	1	op==DEL_DIR_SYNC	true	refused	2	if op==DEL_DIR_SYNC: next=DEL_PUBLISHED
+record.lsrk	61	1	or	and	refused	1	if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
+record.lsrk	61	1	>=	>	refused	1	if header.len>=383 or dst.len<385 or body.len>dst.len-385: return 0
+record.lsrk	63	1	<	<=	refused	0	for i in 0..<header.len:
+record.lsrk	77	1	data.len>1024 or dst.len!=1024	true	refused	2	if data.len>1024 or dst.len!=1024: return false
 record.lsrk	77	1	false	true	refused	1	if data.len>1024 or dst.len!=1024: return false
-record.lsrk	77	1	!=	==	refused	2	if data.len>1024 or dst.len!=1024: return false
-record.lsrk	87	1	==	!=	refused	1	return header.len==384 and header[0]==91 and header[383]==44
+record.lsrk	77	1	>	>=	refused	1	if data.len>1024 or dst.len!=1024: return false
+record.lsrk	77	1	or	and	refused	1	if data.len>1024 or dst.len!=1024: return false
 record.lsrk	87	1	and	or	refused	1	return header.len==384 and header[0]==91 and header[383]==44
-record.lsrk	92	1	active>prior	false	refused	1	if active>prior: return active
+record.lsrk	102	1	==	!=	refused	1	return present and actual==expected
+record.lsrk	102	1	and	or	refused	1	return present and actual==expected
+record.lsrk	109	1	or	and	refused	1	if floor.len!=1 or owner.len!=32 or expected.len!=32: return false
+record.lsrk	109	1	floor.len!=1 or owner.len!=32 or expected.len!=32	true	refused	1	if floor.len!=1 or owner.len!=32 or expected.len!=32: return false
+record.lsrk	112	1	owner[i]!=expected[i]	true	refused	1	if owner[i]!=expected[i]: return false
+record.lsrk	112	1	owner[i]!=expected[i]	false	refused	1	if owner[i]!=expected[i]: return false
+record.lsrk	114	1	true	false	refused	1	return true
+record.lsrk	128	1	==	!=	refused	1	requires rows.len==4 and hashes.len==256 and i<2
+record.lsrk	132	1	a.present!=b.present	false	refused	1	if a.present!=b.present: return false
+record.lsrk	133	1	true	false	refused	1	if a.present==0: return true
+record.lsrk	134	1	a.sequence!=b.sequence or a.low!=b.low or a.high!=b.high or a.writes!=b.writes	true	refused	1	if a.sequence!=b.sequence or a.low!=b.low or a.high!=b.high or a.writes!=b.writes: return false
+record.lsrk	135	1	or	and	refused	1	if a.envelope!=b.envelope or a.manifest!=b.manifest: return false
+record.lsrk	138	1	!=	==	refused	1	if hashes[start+k]!=hashes[start+k+128]: return false
+record.lsrk	138	1	hashes[start+k]!=hashes[start+k+128]	false	refused	1	if hashes[start+k]!=hashes[start+k+128]: return false
+record.lsrk	145	1	!=	==	refused	1	if rows.len!=4 or hashes.len!=256: return 0
+record.lsrk	145	1	rows.len!=4 or hashes.len!=256	false	refused	1	if rows.len!=4 or hashes.len!=256: return 0
+record.lsrk	147	1	del_match_release(rows:,hashes:,i: 0)	false	refused	1	if del_match_release(rows:,hashes:,i: 0): bits=1
