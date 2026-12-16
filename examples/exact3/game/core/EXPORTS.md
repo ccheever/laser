@@ -1184,3 +1184,24 @@ The result says whether a cached digest was present. A valid
 gc_pagehash_call returns the slot digest and its publication and
 charge information. An invalid result leaves the slot unchanged.
 Continue to hold page and payload loans for the duration of a call.
+
+## Session bake selection
+
+Import shared/bake.lsrk and the Content projection bake_ops.lsrk
+from oracle/base/bake_provider.py. In the source join enable content.
+Use GcBakeCall for the registered game and its optional listing.
+The description is the digest baked by the authoring tool. The
+first and count fields are in rows of the six-word Content directory.
+Keep the directory and byte pool immutable for the life of the scopes.
+
+Call gc_calls_look_bake after validating pause and before publishing
+the session. Supply the game's final description digest. A refusal
+propagates the callback's code. A mismatched description returns 752.
+Code 8 rejects an incorrect game, range or storage loan. Success with
+provider 0 is an absent listing. Delivery skips this callback and
+takes its constants from the LookRow. Provider 1 publishes only the
+validated range and its description to the new scopes.
+
+After override selection use gc_bake_read for the listing fallback.
+A failed global read still has a dependency. A view read has none.
+Use Content's decoder on the returned canonical byte interval.

@@ -51,3 +51,4 @@ runindex.lsrk	70	>	>=	The previous balance guard returns when delta is between -
 prepare.lsrk	63	or	and	Within this closed registration p.old differs from p.now exactly when the byte length changes. The only width-changing steps are u32 to u64 and back, and the two-bool transform keeps both tag and length. The record id check still runs separately.
 capture.lsrk	106	not entry.changed	false	For an unchanged slot the displaced root is always empty. gc_payload_release returns true immediately on generation zero, and assigning that same empty root and false changes no state.
 markcache.lsrk	86	<	<=	An equal base has already returned the marked or unmarked answer from the equality branch. Only unequal bases reach this comparison.
+bake.lsrk	44	false	true	The constants flag is read only in the delivery branch of gc_content_provider. gc_calls_look_bake has already returned for every delivery call. Overrides would produce provider 3 and fail the picture observations.

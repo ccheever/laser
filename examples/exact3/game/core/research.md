@@ -3334,3 +3334,27 @@ and replacement controls. Lean approved 404 of 944 sites on each
 target. The first 40 faults left three survivors. Testing a busy
 page, dispatching directly on the World action and retaining the
 publication bit eliminated them. The updated sweep refused all 40.
+
+## Look bake at simulation startup
+
+The Rust client compiles the original first and second Picture games,
+AssetGame and MissingAsset from tests/look_bake.rs plus a game with
+the default callback. Each probe checks the direct callback against
+Sim::new. It reads both pictures after presentation and after a view.
+The two listings use the same type and key hashes with different
+payloads. The asset cases share a bake and differ in the game's final
+description. Both refusal paths must return the same structured error.
+
+The K callback uses the exact Content operations over a game-specific
+directory range. It checks bounds and strict ordering before publishing
+a scope. Controls cover wrong-game reads, truncated directories, equal
+and descending keys, address overflow, missing assets and delivery
+selection. The game still supplies its authored constants and schema
+digest. This provider does not implement authoring reflection.
+
+One control test passed on all three native arms and Wasm. Both
+release clients matched 25 Rust observations and rejected the skip
+and replacement controls. Lean approved 189 of 274 sites per target.
+The fixed-vector sweep rejected 39 of 40 faults. The delivery-only
+constants bit cannot affect a host listing. Its equivalence is in
+shared/mutation-survivors.tsv.

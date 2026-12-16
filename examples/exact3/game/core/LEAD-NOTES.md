@@ -3522,3 +3522,18 @@ The vector callback takes a contiguous view of the current values
 and hashes indexed rows in order. It retains a slot memo. Keep
 Store's leaf and spine caching, metering and typed page ownership
 separate. Additional concrete callbacks still need registration.
+
+## Look bake at simulation startup
+
+### Content, Frames, Views and Integration
+
+Use shared/bake.lsrk for Calls.look_bake when Sim::over constructs
+Scopes. Connect the game's listing and finalized description through
+GcBakeCall. Publish GcScopeBake only after gc_calls_look_bake succeeds.
+An empty listing and a present bake of zero rows are distinct.
+The six-word directory and the row byte pool belong to the game.
+
+gc_bake_read delegates to Content's global or view lookup on that
+scope's range. Keep user overrides ahead of this fallback. Preserve
+the supplied error code for InitialContent and handle mismatched
+descriptions as E0752. The delivery path still uses LookRow constants.
