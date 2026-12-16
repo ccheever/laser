@@ -302,7 +302,9 @@ fn main() {
                 continue;
             }
             for seed in 0..14u64 {
-                if seed == 13 && filter != Some("draw") { continue; }
+                if seed == 13 && filter != Some("draw") {
+                    continue;
+                }
                 if mode == "counts" && (2..10).contains(&seed) || mode == "cpu" && seed > 8 {
                     continue;
                 }
@@ -324,7 +326,10 @@ fn main() {
                         return *c;
                     }
                     if seed == 13 {
-                        assert_eq!(*p.downcast_ref::<&str>().unwrap(), "attempt to subtract with overflow");
+                        assert_eq!(
+                            *p.downcast_ref::<&str>().unwrap(),
+                            "attempt to subtract with overflow"
+                        );
                         return 1;
                     }
                     assert!(

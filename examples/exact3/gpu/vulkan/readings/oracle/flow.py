@@ -63,9 +63,10 @@ def cache(old):
     original = (rust/"gpu/vulkan/examples/reading/private.rs").read_text()
     body = original[original.index("use rustix"):].replace("use std::{fs::File, os::fd::OwnedFd, path::Path};","")
     (crate/"tests/stock.in").write_text(body)
+    (crate/"tests/unix_reference.rs").write_text(original)
     shutil.copyfile("oracle/adapter/private.rs",crate/"examples/reading/private.rs")
     tests = (rust/"gpu/vulkan/tests/reading.rs").read_text()
-    head = 'mod k {include!(env!("CACHE_ABI"));}\n'
+    head = '#[path="unix_reference.rs"] mod reference;\nmod k {include!(env!("CACHE_ABI"));}\n'
     (crate/"tests/cache.rs").write_text(head+tests[tests.index("#[path = "):]+Path("oracle/cache.rs").read_text())
     entries = controls.instrument(S/"abi/cache_unit.rs",[Path("oracle/adapter/private.rs")],"gv_")
     path = S/"cache.jsonl"
@@ -76,7 +77,9 @@ def cache(old):
     log,control = controls.compare(exe,"cache-host",entries)
     assert not control["unreached"]
     original = re.findall(r"#\[test\]\s*fn (\w+)",tests)
-    assert original and sorted(original)==control["cases"]
+    extra = re.findall(r"#\[test\]\s*fn (\w+)",Path("oracle/cache.rs").read_text())
+    assert original and sorted(original+["cache_path_errors"])==control["cases"]
+    assert sorted(original+extra)==sorted(re.findall(r"^test (\w+) \.\.\. ok$",log,re.M))
     assert "0 failed" in log and "test cache_traces ... ok" in log
     rows = list(dict.fromkeys(path.read_bytes().splitlines()))
     saved = Path("oracle/cache.jsonl")
@@ -90,7 +93,7 @@ def cache(old):
         code += f'''\npub fn test_gv_readings_cache_{i}() -> bool:
 \treturn gv_readings_trace(kind:{kind},name:{lit(name.encode())},events:{lit(events)},fd:{fd},text:{lit(msg.encode())})
 '''
-    result = dict(lean=lean,original_tests=len(original),controls=control,traces=len(rows),**replay("cache",files,src,code.encode()))
+    result = dict(lean=lean,original_tests=len(original),additional=extra,controls=control,traces=len(rows),**replay("cache",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("cache",files,old.get("mutations"))
     return result
 

@@ -57,14 +57,18 @@ gv_readings_cache takes a zeroed 16-word u64 loan per invocation. Words
 The caller sets the directory token in 3 for openat. 8 through 13 are
 reply generation, ticket, status (0 OK, 2 EEXIST, 1 other), descriptor
 or uid, st_mode and effective uid. 14 cancels after the pending effect.
-15 is the length of the single borrowed path at offset zero.
+15 counts the borrowed path pages at offset zero. Each is at most
+UINT32_MAX bytes. The syscall takes the contiguous OS path.
 
 3584 through 3589 request mkdir, open, fstat, relative read open, relative
 write open and close. 3590 is terminal. Return 1 requests an effect, 0
 transfers word 3, 2 refuses, 3 needs space and 4 rejects a stale call.
 gv_readings_message takes validated UTF-8. Reason 0 returns the directory
 name, 1 through 6 format errors, and 7 denotes cancellation. Discard the
-output on UINT32_MAX. The adapter lends the OS-rendered path and errno.
+output on UINT32_MAX. The Unix adapter lends
+one-byte references 0 and 1 for the OS-rendered path and errno. It copies
+the referenced strings once at the positions returned by K. The direct
+ABI comparison also runs with the full strings.
 
 ### Launch protocol
 

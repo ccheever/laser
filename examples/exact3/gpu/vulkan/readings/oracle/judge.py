@@ -168,6 +168,7 @@ fn readings_invalid_limit() {
     result["frames"] = frame_cases(ws,raw)
     result["reports"] = admission_records(ws,raw)
     result["tables"] = tables(ws)
+    result["generated"] = generated_records(ref)
     return result
 
 def admission_records(ws,raw):
@@ -214,3 +215,38 @@ def admission_records(ws,raw):
 \treturn gm_replay_reports(s:record_text,a:{a},b:{b},c:{c})
 '''
     return verify("judgments",code,"if i==3 or i==4: return 0.5","if i==3 or i==4: return 0.9")
+
+def generated_records(ref):
+    """Use the upstream measurements generator against this exact vendored judge."""
+    work = S/"generated-records"
+    stock,adapt = work/"stock",work/"adapt"
+    for d in (stock,adapt):
+        d.mkdir(parents=True,exist_ok=True)
+    for name in ("admission.rs","frame_bar.rs","frame_bar_tests.rs"):
+        shutil.copyfile(ref/name,stock/name)
+    old = Path.cwd()
+    try:
+        os.chdir(vendor)
+        integration.adapter(ref,adapt)
+    finally:
+        os.chdir(old)
+    with (adapt/"admission.rs").open("a") as f:
+        f.write("\npub fn utf8(raw:&[u8])->bool {gm_readings(raw,&mut [0;102]).unwrap()!=u32::MAX}\n")
+        f.write("pub fn check_loan(a:usize,b:usize,c:usize){frame_bar::check_loan(a,b,c)}\n")
+    shutil.copyfile(vendor/"oracle/generated.rs",work/"generated.rs")
+    result = {}
+    for setting,debug,n in (("yes","no",1_000_000),("no","yes",32768)):
+        flags = ["--cfg","gm_checked"] if setting=="yes" else []
+        run(["rustc","-Awarnings","--edition=2024","-O","-Cdebug-assertions="+debug,
+             "-Coverflow-checks="+setting,*flags,work/"generated.rs",f"-Lnative={S}",
+             "-lstatic=measure","-o",work/"exercise"],"records-build-"+setting,
+            env={"GM_ABI":str(S/"judge/measure.rs")})
+        out = run([work/"exercise",str(n)],"records-generated-"+setting)
+        rows = {key:dict(inputs=int(total),refusals=int(bad))
+                for key,total,bad in map(str.split,out.splitlines())}
+        assert len(rows)==9
+        for key,row in rows.items():
+            if key not in ("float_triples","row_boundaries"):
+                assert row["inputs"]>=n and row["refusals"]>0,(key,row)
+        result[setting] = rows
+    return result

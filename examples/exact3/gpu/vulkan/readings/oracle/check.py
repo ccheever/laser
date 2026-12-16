@@ -18,6 +18,7 @@ import judge
 import flow
 import join
 import generated
+
 def base_files():
     snapshots = Path(os.environ.get("EXACT3_BASE_SNAPSHOTS","../../../base/snapshot"))
     files = sorted(Path("vendor/measurements/vendor/base").glob("*.lsrk"))
@@ -39,6 +40,7 @@ def base_files():
         print(f,"matches snapshot",label,flush=True)
     return dict(snapshot=label,sha256=hashes)
 
+assert group.mode in ("check","test")
 old = json.loads(Path("evidence.json").read_text())
 compiler = re.search(r"git=([0-9a-f]+)", group.run([group.laser,"--version"],"compiler"))[1]
 assert compiler==os.environ["K_PIN"]
@@ -75,5 +77,9 @@ data["coverage"] = {}
 for rung in range(4):
     lengths = [int(r["rust_lines"]) for r in rows if int(r["rung"])==rung]
     data["coverage"][rung] = dict(files=len(lengths),lines=sum(lengths))
+data["bypasses"] = dict(
+    entries=len(entries)+sum(data[k]["controls"]["entries"] for k in ("cache","admission")),
+    refused=len(data["native"]["bypasses_refused"])+sum(data[k]["controls"]["refused"] for k in ("cache","admission")))
+assert data["bypasses"]["entries"]==data["bypasses"]["refused"]
 if group.mode!="test":
     (group.S/"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

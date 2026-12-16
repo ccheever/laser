@@ -7,11 +7,19 @@ use std::{
 };
 
 fn message(reason: u32, name: &str, error: &str) -> String {
-    let mut bytes = vec![0; name.len() + error.len() + 160];
-    let n = crate::k::gv_readings_message(reason, name.as_bytes(), error.as_bytes(), &mut bytes)
-        .unwrap();
-    assert!(n as usize <= bytes.len());
-    bytes.truncate(n as usize);
+    // K lays out the complete diagnostic. Lend references to the two
+    // host strings so even a path larger than a K slice stays representable.
+    // Only the template is scanned. Inserted bytes are never interpreted.
+    let mut plan = [0; 160];
+    let n = crate::k::gv_readings_message(reason, &[0], &[1], &mut plan).unwrap();
+    let mut bytes = Vec::new();
+    for &part in &plan[..usize::try_from(n).unwrap()] {
+        match part {
+            0 => bytes.extend_from_slice(name.as_bytes()),
+            1 => bytes.extend_from_slice(error.as_bytes()),
+            byte => bytes.push(byte),
+        }
+    }
     String::from_utf8(bytes).unwrap()
 }
 
@@ -28,7 +36,12 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
     q[0] = 1;
     q[3] = parent.map_or(0, |p| p.as_raw_fd() as u64);
     q[7] = kind;
-    q[15] = path.as_os_str().len() as u64;
+    // The request borrows all path pages. Only the syscall needs their bytes.
+    let pages = path
+        .as_os_str()
+        .as_encoded_bytes()
+        .chunks(u32::MAX as usize);
+    q[15] = u64::try_from(pages.len()).unwrap();
     let mut held: Option<OwnedFd> = None;
     let mut error = String::new();
     loop {
@@ -41,7 +54,11 @@ fn open(path: &Path, parent: Option<&OwnedFd>, kind: u64) -> Result<OwnedFd, Str
             1 => (),
             2 => {
                 assert!(held.is_none());
-                return Err(message(u32::try_from(q[6]).unwrap(), &path.display().to_string(), &error));
+                return Err(message(
+                    u32::try_from(q[6]).unwrap(),
+                    &path.display().to_string(),
+                    &error,
+                ));
             }
             _ => panic!("invalid call"),
         }

@@ -109,7 +109,14 @@ mod processor {
         pub fn drained(mut self) -> Block {
             let (device, n) = LOG.with_borrow_mut(|s| {
                 s.seed = s.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                (s.executor, if s.zero { 0 } else { 1 + (s.seed >> 32) % 10000 })
+                (
+                    s.executor,
+                    if s.zero {
+                        0
+                    } else {
+                        1 + (s.seed >> 32) % 10000
+                    },
+                )
             });
             let times = [n as f64 / 4., n as f64 / 3., n as f64 / 12.];
             let counts = [n, 300, 200];

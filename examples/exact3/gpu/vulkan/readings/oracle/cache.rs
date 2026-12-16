@@ -154,3 +154,25 @@ fn cache_traces() {
         }
     }
 }
+
+#[test]
+fn cache_path_errors() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let root = fixtures("path-errors");
+    let parent = reference::directory(&root, true).unwrap();
+    let long = "é".repeat(65536);
+    for name in ["", "a\0b\u{1}é", &long] {
+        for write in [false, true] {
+            let stock = reference::saved(&parent, name, write).unwrap_err();
+            let actual = private::saved(&parent, name, write).unwrap_err();
+            assert_eq!(actual, stock);
+        }
+    }
+    let within = root.join(OsStr::from_bytes(b"bad\xff\x01\n"));
+    for create in [false, true] {
+        let stock = reference::directory(&within, create).unwrap_err();
+        let actual = private::directory(&within, create).unwrap_err();
+        assert_eq!(actual, stock);
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}

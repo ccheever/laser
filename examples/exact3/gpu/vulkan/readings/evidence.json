@@ -117,6 +117,10 @@
       "sha256": "f44661226a3f8da4f59e748055f38266d1ad9b513fb11b02bd8df3c2ac314da2"
     },
     "original_tests": 2,
+    "additional": [
+      "cache_traces",
+      "cache_path_errors"
+    ],
     "controls": {
       "entries": 2,
       "active": 2,
@@ -128,6 +132,7 @@
       "unreached": [],
       "cases": [
         "a_saved_cache_is_kept_in_a_directory_the_reading_made_for_its_owner_alone",
+        "cache_path_errors",
         "seeded_directories_and_links_another_party_could_plant_are_refused_by_name"
       ]
     },
