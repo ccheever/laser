@@ -203,7 +203,9 @@ def execute_groups(landed, mode, cache):
             print("+ identical standalone inputs", group, key, flush=True)
             return group,cmd,cwd,0,key,True
         print("+", group, *cmd, flush=True)
-        return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode,key,False
+        import standalone
+        result = subprocess.run(cmd, cwd=cwd, env=standalone.environment(group))
+        return group,cmd,cwd,result.returncode,key,False
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         yield from pool.map(execute,jobs)

@@ -453,8 +453,9 @@ Rust vectors and writes [evidence.json](evidence.json) on success.
 Run one mode at a time per target directory. The combined check
 probes the shared declarations, builds the groups in manifest order
 and runs each landed group's check in a scratch copy. Two checks
-can overlap. The Cargo workspace is locked throughout its use and
-results are collected in manifest order. Group evidence
+can overlap. Each Cargo workspace is locked throughout its use.
+Fields has a separate Cargo target to isolate its build script.
+Results are collected in manifest order. Group evidence
 belongs to the group's writer. Type requests and integration failures
 are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 
@@ -505,7 +506,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The fields group supplies its 196-line adapter.
 The parent build script has 13 lines. Parent replay tests use 226 K
-lines. The parent driver uses 1,640 Python, 95 JavaScript and 18 shell
+lines. The parent driver uses 1,652 Python, 95 JavaScript and 18 shell
 lines. These counts exclude archived inputs, vectors, reports,
 generated bindings and unchanged vendor files. None earn port
 credit. The five field implementation files total 287 K lines.

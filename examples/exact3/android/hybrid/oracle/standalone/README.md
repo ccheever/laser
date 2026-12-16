@@ -7,6 +7,12 @@ check in a disposable copy and puts its receipt under
 other hybrid checks sharing that target. The parent combined check
 stages each group with the same function.
 
+The field runner restores its original source timestamps after the
+scratch copy. Keep its Cargo artifacts in the dedicated
+`standalone-fields` target under the configured target directory.
+This prevents Cargo from reusing a joined build script that links the
+effects libraries when the field runner expects a plain Rust harvest.
+
 Seven standalone checks bind their mutation results to entire driver
 files. Parent-only bookkeeping and adapter updates changed those
 digests. Invoking a child script directly in the parent checkout can

@@ -94,6 +94,16 @@ def stage(folder, group):
         raise RuntimeError(f"{group} release changed under standalone driver")
 
 
+def environment(group):
+    env = os.environ.copy()
+    if group == "lead":
+        # The field driver restores old source mtimes for Cargo reuse.
+        # Its build.rs must never inherit the joined provider link flags.
+        target = Path(env["CARGO_TARGET_DIR"]).resolve() / "standalone-fields"
+        env["CARGO_TARGET_DIR"] = str(target)
+    return env
+
+
 def main():
     import combined
     if len(sys.argv) != 2 or sys.argv[1] not in combined.groups():
@@ -107,7 +117,7 @@ def main():
         evidence = cwd / "evidence.json"
         evidence.unlink(missing_ok=True)
         subprocess.run(["bash", "./check.sh"], cwd=cwd,
-                       env=dict(os.environ, TMPDIR=tmp), check=True)
+                       env=dict(environment(group), TMPDIR=tmp), check=True)
         shutil.copyfile(evidence, out / f"{group}.json")
     print(out / f"{group}.json")
 

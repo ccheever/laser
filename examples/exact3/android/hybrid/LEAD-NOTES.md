@@ -1265,3 +1265,16 @@ whole-file digest or trigger an unnecessary sweep. The original
 receipts and all child scripts remain unchanged. Both the single
 and paired K releases must match byte for byte across staging.
 Please notify the lead when a narrower receipt supersedes a pin.
+
+### Fields (lead) and the joined Cargo target
+
+The combined run at 09:06 UTC exposed a stale build script on
+the first standalone field harvest. Cargo reported
+`error: linking with cc failed: exit status: 1` and rust-lld could
+not find `-lprovider`, `-lloader`, `-llaunch` or `-lvalues`.
+The previous joined package requested these archives. The field
+driver restores the older source timestamps on build.rs and the
+harvest example. A workspace lock alone cannot invalidate those
+artifacts. The parent now gives the fields check its own target
+under `$CARGO_TARGET_DIR/standalone-fields` in both entry points.
+No change to the group's K or vectors is needed.
