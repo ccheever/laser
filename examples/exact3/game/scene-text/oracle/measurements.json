@@ -5,11 +5,11 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "passed": 2,
   "output": [
-    "test checker_bars ... description: 7351 bytes, exported in 96.792\u00b5s, read in 38.292\u00b5s",
-    "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
-    "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms",
-    "test resident_times ... check of 5290 bytes, 40 rows: cold 202.5745ms, warm median 223\u00b5s, warm 95th 362\u00b5s",
-    "bake of 5290 bytes, 40 rows: cold 64.841167ms, warm median 1.289458ms, warm 95th 2.318041ms"
+    "test checker_bars ... description: 7351 bytes, exported in 164.5\u00b5s, read in 29.5\u00b5s",
+    "Lantern Field's file: 64.084\u00b5s (bar 50 ms)",
+    "10,000 entities (527616 bytes): 20.177875ms (bar 150 ms); 1,250: 2.162625ms",
+    "test resident_times ... check of 5290 bytes, 40 rows: cold 656.413041ms, warm median 241.042\u00b5s, warm 95th 474.209\u00b5s",
+    "bake of 5290 bytes, 40 rows: cold 348.149792ms, warm median 1.084958ms, warm 95th 1.336292ms"
   ],
   "reached": {
     "measure": [
@@ -23,14 +23,14 @@
     {
       "exit": 0,
       "load": [
-        149.75732421875,
-        253.47412109375,
-        270.18310546875
+        32.244140625,
+        45.248046875,
+        93.7529296875
       ],
       "log": "71.log",
       "bars": [
-        "Lantern Field's file: 68.875\u00b5s (bar 50 ms)",
-        "10,000 entities (527616 bytes): 27.835458ms (bar 150 ms); 1,250: 2.580292ms"
+        "Lantern Field's file: 64.084\u00b5s (bar 50 ms)",
+        "10,000 entities (527616 bytes): 20.177875ms (bar 150 ms); 1,250: 2.162625ms"
       ]
     }
   ],

@@ -134,7 +134,8 @@ The checked-in required.txt and the binding calls in adapter source
 both set requirements for the trace. A temporary module in the scratch
 crate exercises st_is_ident, st_default and st_lex_page before and
 after installing the adapter. The module is absent during stock tests.
-See [the latest audit response](AUDIT-RESPONSE.md) for the large lexer
+See [round three](AUDIT-RESPONSE.md) for the dependency refresh and parser bound.
+See [round two](AUDIT-RESPONSE-7.md) for the large lexer
 vectors, edit generator, private controls and release timing policy.
 The optional 49-line large-file comparison under oracle/limits takes
 the scratch directory printed by a successful K build. Run

@@ -548,7 +548,7 @@ st_candidate and st_field_start run within other K bodies.
 
 ## Update 7
 
-The [second audit response](AUDIT-RESPONSE.md) describes the two
+The [second audit response](AUDIT-RESPONSE-7.md) describes the two
 reproduced panics and the fixes for F1 through F5. The integration base
 was aa4e82d684. The implementation and check ran from 4b59ac8dd4.
 The compiler was 3214567e49a7c269f30b969994aa3e2fde1541a2.
@@ -601,7 +601,7 @@ duplicates the modified function and affected callers. It first checks
 the original path on the same data. The mutation run uses the first
 wrong answer as a witness. The three-arm totals above apply to clean K.
 The input hashes permit reuse of this result on identical inputs.
-The [separate sample](AUDIT-RESPONSE.md#additional-mutations) on seed 7
+The [separate sample](AUDIT-RESPONSE-7.md#additional-mutations) on seed 7
 covered lex, grammar and edit. The other fourteen files keep their
 earlier sample and corresponding compiler pin in the Update 6 table.
 
