@@ -1,0 +1,24 @@
+pub fn test_ses_inspect_edge_development_extent() -> bool:
+	var src: FixedArray[u8, 38]=fixed_new()
+	var dst: FixedArray[u32, 8]=fixed_new()
+	if ses_inspect_place(bytes: src.as_slice(), p: 39, edit dst: dst.as_mut_slice()): return false
+	if ses_inspect_place(bytes: src.as_slice(), p: 2, edit dst: dst.as_mut_slice()): return false
+	if not ses_inspect_place(bytes: src.as_slice(), p: 1, edit dst: dst.as_mut_slice()): return false
+	src[9]=2
+	if ses_inspect_place(bytes: src.as_slice(), p: 0, edit dst: dst.as_mut_slice()): return false
+	src[9]=1
+	if not ses_inspect_place(bytes: src.as_slice(), p: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==13 and dst[1]==1
+
+pub fn test_ses_inspect_edge_development_join() -> bool:
+	var index: FixedArray[u32, 4]=fixed_new()
+	var owners: FixedArray[u64, 2]=fixed_new()
+	var hits: FixedArray[u64, 2]=fixed_new()
+	var places: FixedArray[u32, 16]=fixed_new()
+	let bytes=SES_INSPECT_XST
+	if ses_inspect_sites(bytes:, plan: b"abc", path: b"\xff", line: 1, col: 1, edit index: index.as_mut_slice(), edit hits: hits.as_mut_slice(), edit places: places.as_mut_slice())!=-2: return false
+	if ses_inspect_sites(bytes:, plan: b"abc", path: b"a", line: 1, col: 1, edit index: index.as_mut_slice(), edit hits: hits.as_mut_slice().take_mut(1), edit places: places.as_mut_slice())!=-1: return false
+	var site=SesInspectMount(component: 4, start: 3, end: 7, declared: 1, ordinal: 2, instance: 1, use_id: 0, named: 0, left: 7, right: 9, verify: 0, published: 0)
+	if ses_inspect_try_mount(site:, room: 16)!=2: return false
+	site.named=1
+	return ses_inspect_mount(bytes:, plan: b"abc", file: b"a", revision: b"old", caller: b"b", site:, owners: owners.as_slice(), edit index: index.as_mut_slice(), edit places: places.as_mut_slice())==-20
