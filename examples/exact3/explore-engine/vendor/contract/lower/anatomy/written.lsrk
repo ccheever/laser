@@ -1,0 +1,101 @@
+// Each syntax occurrence contributes one postorder triple. Computed=0,
+// string=1 (offset, length), concatenation=2, choice=3 (left, right).
+// Templates are ordered concatenations. Let contributes its body.
+// Edge transfer values are never (0), inherit across empty text (1),
+// and always (2). Choices take the union of both possibilities.
+fn cl_anatomy_edge(c: u8) -> u32:
+  if cl_anatomy_token_byte(c): return 2
+  return 0
+
+fn cl_anatomy_join_edge(a,b: u32, choice: bool) -> u32:
+  if choice:
+    if b>a: return b
+    return a
+  if a==1: return b
+  return a
+
+// Scratch per row: start and end transfers, inherited left and right
+// glue, prior expression to borrow quote from, final quote, subtree root
+// position in the postfix stream (the first descendant).
+fn cl_anatomy_edges(text: Slice[u8], rows: Slice[u32], edit state: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let n=rows.len/3
+  for i in 0..<n:
+    let p=i*7
+    let kind=rows[3*i]
+    let a=rows[3*i+1]
+    let b=rows[3*i+2]
+    state[p+6]=i
+    if kind==0:
+      state[p]=2
+      state[p+1]=2
+    else if kind==1:
+      if a>text.len or b>text.len-a: return false
+      state[p]=1
+      state[p+1]=1
+      if b!=0:
+        state[p]=cl_anatomy_edge(text[a])
+        state[p+1]=cl_anatomy_edge(text[a+b-1])
+    else:
+      if kind>3 or a>=b or b>=i or b+1!=i: return false
+      if a+1!=state[7*b+6]: return false
+      state[p+6]=state[7*a+6]
+      state[p]=cl_anatomy_join_edge(a: state[7*a],b: state[7*b],choice: kind==3)
+      state[p+1]=cl_anatomy_join_edge(a: state[7*b+1],b: state[7*a+1],choice: kind==3)
+  return state[7*n-1]==0
+
+fn cl_anatomy_sides(rows: Slice[u32], edit state: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  let n=rows.len/3
+  let root=(n-1)*7
+  state[root+2]=0
+  state[root+3]=0
+  state[root+4]=CL_NONE
+  for j in 0..<n:
+    let i=n-1-j
+    if rows[3*i]<2: continue
+    let p=7*i
+    let a=7*rows[3*i+1]
+    let b=7*rows[3*i+2]
+    state[a+2]=state[p+2]
+    state[b+2]=state[p+2]
+    state[a+3]=state[p+3]
+    state[b+3]=state[p+3]
+    state[a+4]=state[p+4]
+    state[b+4]=state[p+4]
+    if rows[3*i]==2:
+      if state[b]!=1: state[a+3]=state[b]
+      if state[a+1]!=1: state[b+2]=state[a+1]
+      state[b+4]=a
+
+// Return absolute byte offset and length pairs in expression order.
+// High word is the final quote (256 means incompatible branches).
+// All ones means invalid syntax or short scratch or output.
+@export_abi
+pub fn cl_anatomy_written(text,ns: Slice[u8], rows: Slice[u32], edit state: Slice[u32], edit dst: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if rows.len==0 or rows.len%3!=0 or rows.len/3>state.len/7: return 0xffffffffffffffff
+  if not cl_anatomy_edges(text:,rows:,edit state:): return 0xffffffffffffffff
+  cl_anatomy_sides(rows:,edit state:)
+  var used: u32=0
+  let n=rows.len/3
+  for i in 0..<n:
+    let p=7*i
+    let kind=rows[i*3]
+    let a=rows[i*3+1]
+    let b=rows[i*3+2]
+    var quote: u32=0
+    if state[p+4]!=CL_NONE: quote=state[state[p+4]+5]
+    if kind==1:
+      let result=cl_anatomy_library_rows_naming(text: text.tail(a).take(b),ns:,left: state[p+2]!=0,right: state[p+3]!=0,quote:,edit dst: dst.tail_mut(used*2))
+      let count=as_u32(result)
+      if count==CL_NONE: return 0xffffffffffffffff
+      for j in 0..<count:
+        dst[2*(used+j)]+=a
+      used+=count
+      quote=as_u32(result>>32)
+    else if kind>=2:
+      quote=state[7*b+5]
+      if kind==3 and quote!=state[7*a+5]: quote=256
+    state[p+5]=quote
+  return (as_u64(state[7*n-2])<<32)|as_u64(used)

@@ -1,0 +1,62 @@
+// Each frame has one row per lazy argument. Zero means unevaluated.
+// A token names an immutable foreign Value and its saved subscriptions.
+pub record CrProperty:
+	token: u32
+	cells: u32
+
+@export_abi
+pub fn cr_cached(rows: Slice[CrProperty], start, derive: u32) -> u64:
+	if derive<start: return 0
+	let index=derive-start
+	if index>=rows.len: return 0
+	let row=rows[index]
+	return (as_u64(row.cells)<<32)|as_u64(row.token)
+
+@export_abi
+pub fn cr_freeze(edit row: CrProperty, used: u32, reads: Slice[u64], edit saved: Slice[u64]) -> bool:
+	facets fuel
+	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+	for i in 0..<reads.len:
+		saved[i]=reads[i]
+	row.cells=reads.len
+	row.token=used+1
+	return true
+
+// A node and a leaf each retain just the last successful normal field.
+// Text, cached reads and errors leave the prior identity undisturbed.
+pub record CrExpression:
+	offset: u32
+	len: u32
+	loaded: bool
+
+@export_abi
+pub fn cr_publish(edit last: CrExpression, action: u32, ok: bool, offset, size: u32) -> bool:
+	if not ok or action!=3: return false
+	last.offset=offset
+	last.len=size
+	last.loaded=true
+	return true
+
+// The initializer schedule visits slots in strictly increasing order.
+// The live prefix of keys maps each slot to its Value in the host pool.
+@export_abi
+pub fn cr_stage(edit keys: Slice[u32], count, slot: u32) -> bool:
+	if count>=keys.len: return false
+	if count>0 and keys[count-1]>=slot: return false
+	keys[count]=slot
+	return true
+
+@export_abi
+pub fn cr_locate(keys: Slice[u32], slot: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let id=keys[mid]
+		if id==slot: return mid+1
+		if id<slot:
+			lo=mid+1
+		else:
+			hi=mid
+	return 0

@@ -1,0 +1,16 @@
+// Rust's {:8.2} is fixed decimal with ties to even. Even f64::MIN
+// fits in 313 bytes with sign, point and two fraction digits.
+@export_abi
+pub fn kin_timing(op: u32, micros: f64, edit dst: Slice[u8]) -> u32:
+	var number: FixedArray[u8, 320]=fixed_new()
+	let n=num_float(edit dst: number.as_mut_slice(), pos: 0, bits: f64_to_bits(micros), mode: 3, frac: 2)
+	var at: u64=0
+	if op==0: at=num_bytes(edit dst:, pos: 0, s: b"raycast  ")
+	else if op==1: at=num_bytes(edit dst:, pos: 0, s: b"sweep    ")
+	else: at=num_bytes(edit dst:, pos: 0, s: b"walk     ")
+	if n<8: at=num_repeat(edit dst:, pos: at, c: 32, count: 8-as_u32(n))
+	let text=number.as_slice()
+	let end=num_bytes(edit dst:, pos: at, s: text.take(as_u32(n)))
+	let total=num_bytes(edit dst:, pos: end, s: b" \xc2\xb5s (median of 30 batches of 100)\x0a")
+	if total>as_u64(dst.len): return 0
+	return as_u32(total)

@@ -1,0 +1,67 @@
+// Reference numbers follow declaration order with zero for absence.
+fn ct_pa_shadow(key: Slice[u8],ref_id: u32,edit dst: Slice[u8]) -> u64:
+	if ref_id==0: return 0
+	var n=ct_ag_put(edit dst:,pos: 0,s: b"`")
+	n=ct_ag_put(edit dst:,pos: n,s: key)
+	n=ct_ag_put(edit dst:,pos: n,s: b"` is already ")
+	if ref_id==1: n=ct_ag_put(edit dst:,pos: n,s: b"a state")
+	if ref_id==2: n=ct_ag_put(edit dst:,pos: n,s: b"a derive")
+	if ref_id==3: n=ct_ag_put(edit dst:,pos: n,s: b"a resource")
+	if ref_id==4: n=ct_ag_put(edit dst:,pos: n,s: b"a mutation")
+	if ref_id==5: n=ct_ag_put(edit dst:,pos: n,s: b"an action")
+	if ref_id==6: n=ct_ag_put(edit dst:,pos: n,s: b"a prop")
+	if ref_id==7: n=ct_ag_put(edit dst:,pos: n,s: b"a parameter")
+	if ref_id>=8: n=ct_ag_put(edit dst:,pos: n,s: b"a local")
+	return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: n,s: b" here: a `let` never shadows a name in scope; give the local its own name"))
+
+fn ct_pa_let(key: Slice[u8],ref_id: u32,edit dst: Slice[u8]) -> u64:
+	if key.len>=6 and ct_ag_eq(a: key.tail(key.len-6),b: b"#view0"):
+		let base=key.take(key.len-6)
+		if ref_id==0: return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos: 0,s: base))
+		return ct_pa_shadow(key: base,ref_id:,edit dst:)
+	for i in 0..<key.len:
+		if key[i]==64 or key[i]==35: return 0
+	return ct_pa_shadow(key:,ref_id:,edit dst:)
+
+// The low three bits of a step select a provider, the rest index
+// its original list. Expr and view arms finish with exhaustiveness.
+// Owner collection deliberately makes no such request.
+fn ct_pa_steps(p: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let family=p[2]
+	var n: u32=0
+	for i in 0..<p[1]:
+		n=ct_ca_selector(n:,k: (i<<3)|family,edit dst:)
+	if family<2: n=ct_ca_selector(n:,k: 5,edit dst:)
+	if family==4 and p[3]!=0: n=ct_ca_selector(n:,k: 6,edit dst:)
+	if family>=3: n=ct_ca_selector(n:,k: 7,edit dst:)
+	return ct_ag_result(code: 0,n:)
+
+@export_abi
+pub fn ct_patterns_visit(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	let t=p[1]
+	if mode==0: return ct_pa_let(key: a,ref_id: t,edit dst:)
+	if mode==1: return ct_pa_shadow(key: a,ref_id: t,edit dst:)
+	if mode==2:
+		if not ct_pa_list(tag: t): return ct_ag_msg(code: 3,fmt: b"`for` needs a list, given `$b`",a:,b:,c:,d:,edit dst:)
+		if p[2]==0: return ct_ag_msg(code: 4,fmt: b"cannot infer what `$a` holds: `for` needs a typed list, and `[]` shows nothing",a:,b:,c:,d:,edit dst:)
+		return 0
+	if mode==3:
+		if ct_pa_scalar(tag: t): return 0
+		return ct_ag_msg(code: 5,fmt: b"a key must be a string, number, or bool, not `$b`",a:,b:,c:,d:,edit dst:)
+	if mode==4:
+		if t==5 or t==12: return 0
+		return ct_ag_msg(code: 6,fmt: b"`when` needs a bool",a:,b:,c:,d:,edit dst:)
+	if mode==5:
+		if t==7: return 0
+		return ct_ag_msg(code: 7,fmt: b"`match` needs an option, given `$b`",a:,b:,c:,d:,edit dst:)
+	if mode==6:
+		if ct_pa_list(tag: t): return 0x800000000
+		return 0
+	if mode==7:
+		if t==7: return 0x800000000
+		return 0
+	if mode==8:
+		if t!=0 and p[2]!=0: return 0x800000000
+		return 0
+	return ct_pa_steps(p:,edit dst:)

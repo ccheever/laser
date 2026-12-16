@@ -1,0 +1,14 @@
+outcomes, 100 calls per sample including clone, conversion, equality and drop
+K scratch used 79720 bytes, packed input 13616 bytes
+round,rust_ns,k_ns
+0,2850920,16433051
+1,2363228,16337478
+2,1773443,13877375
+3,2252321,13901120
+4,2214455,13898456
+5,2324500,13513358
+6,2201165,13751275
+rust 2797029
+k 19628919
+rust peak process RSS bytes 8003584
+k peak process RSS bytes 8003584

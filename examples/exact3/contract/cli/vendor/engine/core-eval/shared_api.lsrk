@@ -1,0 +1,70 @@
+// Published operations of engine/core-eval, shared schema v1. These names
+// and signatures stay fixed. oracle/share.py appends this file to the
+// joined evaluator to make shared/eval.lsrk.
+
+// Lower bytecode into the caller's step buffer: two words per step, then
+// one full-width PC per step. Returns the step count n, or (code<<32)|detail:
+// code 1 malformed at byte detail, 2 to 6 link refusals (see
+// ce_linked_body for their text), CE_SPACE when steps holds fewer than 3n
+// words.
+pub fn ce_eval_lower(code: Slice[u8], edit steps: Slice[u64]) -> u64:
+	let r=ce_lower(s: code, edit steps:)
+	if (r>>32)!=0: return r
+	let n=as_u32(r)
+	if as_u64(n)*3>as_u64(steps.len): return (as_u64(CE_SPACE)<<32)|as_u64(n)
+	let table=n*2
+	for i in 0..<n:
+		let at: u32=table+i
+		steps[at]=steps[i*2]>>32
+	return r
+
+// Prepare a 23-word job for n steps lowered by ce_eval_lower, at call
+// depth depth (Rust run_at_depth; 0 for run).
+pub fn ce_eval_job(edit state: Slice[u64], n: u32, depth: u32) -> bool:
+	if state.len<23: return false
+	for i in 0..<state.len: state[i]=0
+	state[1]=as_u64(n)
+	state[2]=as_u64(depth)
+	return true
+
+// Run until the job finishes, traps or needs the host. The first reply is
+// empty or a list value of locals; later replies are the requested value
+// or an empty acknowledgement. The caller keeps steps, plan, state and
+// every loan unchanged between calls, except the reply.
+pub fn ce_eval_resume(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> CeOutcome:
+	let status=ce_drive(steps:, plan:, reply:, edit state:, edit mem:, edit h:, edit tmp:, edit aux:, edit text:, edit schema:)
+	var result=CeOutcome(status:, start: 0, end: 0, pc: 0, op: 0, operand: 0)
+	if state.len<23: return result
+	result.pc=state[10]
+	result.op=as_u32(state[11])
+	result.operand=state[12]
+	if status==0:
+		result.start=as_u32(state[12])
+		result.end=as_u32(state[13])
+	return result
+
+// The trap that status reported, with its location and display detail.
+pub fn ce_eval_trap(state: Slice[u64], status: u32) -> CeTrapInfo:
+	var t=CeTrapInfo(code: status, pc: 0, op: 0, detail: 0, refused: ce_refused(status))
+	if state.len>=13:
+		t.pc=state[10]
+		t.op=as_u32(state[11])
+		t.detail=state[12]
+	return t
+
+// Trap::message (request false) or Trap::request_message (request true)
+// of a leaf trap. text is the Constraint text, capability or slot name
+// that codes 22 to 24 print. Returns the byte count, or CE_BAD or
+// CE_LONG. ce_chain formats reader and question rows around a leaf.
+pub fn ce_eval_message(trap: CeTrapInfo, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+	var e: FixedArray[u64, 4]=fixed_new()
+	e[0]=as_u64(trap.code)
+	e[1]=trap.pc
+	e[2]=as_u64(trap.op)
+	e[3]=trap.detail
+	return ce_chain(e: e.as_slice(), names: b"", text:, request:, edit dst:)
+
+// exact_core_eval::equal: 1 equal, 0 unequal, 2 incomparable (None),
+// CE_BAD for a malformed value.
+pub fn ce_eval_equal(a, b: Slice[u8]) -> u32:
+	return ce_equal(a:, b:, bits: false)

@@ -1,0 +1,163 @@
+from "plan_view.lsrk" import web_view_up, web_view_binding, web_view_literal, web_view_str_is, web_view_baked_arm, web_view_first_region, web_view_nodes, web_view_regions
+
+// Capture all plan queries before asking the scoped expression provider
+// for visibility. Owners and string ids are raw plan ordinals.
+pub record WebWindowsCard:
+	owner: u32
+	marked: u32
+	source: u32
+	image: u32
+	hidden: u32
+	card: u32
+	guard: u32
+
+@export_abi
+pub fn web_grouped_view(nodes, regions, arms, bindings, strs: Slice[u32], code, text, included: Slice[u8], keys: Slice[u32], edit sites: Slice[WebWindowsCard], edit guards: Slice[WebWindowsGuard]) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	if keys.len!=5 or sites.len!=count or included.len!=count or guards.len!=arms.len: return -1
+	var styles: u32=0
+	for a in 0..<arms.len:
+		let r=arms[a]
+		if r>=web_view_regions(regions): return -2
+		let p=r*10
+		var outer: u32=0
+		if regions[p+1]==0xffffffff and regions[p+2]!=0xffffffff: outer=regions[p+2]+1
+		var whenRegion: u32=0
+		if regions[p]==keys[4]: whenRegion=r+1
+		guards[a]=WebWindowsGuard(region: whenRegion,outer:,subject: (as_u64(regions[p+4])<<32)|as_u64(regions[p+5]))
+	for i in 0..<count:
+		let owner=web_view_up(nodes:,regions:,arms:,site: i)
+		let sep=web_view_binding(nodes:,bindings:,site: i,kind: 0,id: keys[0])
+		let image=web_view_binding(nodes:,bindings:,site: i,kind: 0,id: keys[1])
+		let source=web_view_literal(bindings:,code:,b: image)
+		let hidden=web_view_binding(nodes:,bindings:,site: i,kind: 0,id: keys[2])
+		var marked: u32=0
+		if sep!=0xffffffff: marked=1
+		var guard: u32=0
+		if nodes[i*8+1]==0xffffffff and nodes[i*8+2]!=0xffffffff: guard=nodes[i*8+2]+1
+		sites[i]=WebWindowsCard(owner:,marked:,source:,image:,hidden:,card: 0,guard:)
+		if included[i]==0: continue
+		let start=nodes[i*8+4]
+		let n=nodes[i*8+5]
+		if start>bindings.len/5 or n>bindings.len/5-start: return -2
+		for j in 0..<n:
+			let b=start+j
+			if bindings[b*5]!=0 or bindings[b*5+1]!=keys[3]: continue
+			let id=web_view_literal(bindings:,code:,b:)
+			if web_view_str_is(strs:,text:,id:,want: b"grouped"): styles=styles|1
+			else if web_view_str_is(strs:,text:,id:,want: b"inset-grouped"): styles=styles|2
+			else if web_view_str_is(strs:,text:,id:,want: b"plain"): styles=styles|4
+			else: return -2
+	for i in 0..<count:
+		let child=sites[i]
+		if child.marked==0 or included[i]==0 or child.owner==0xffffffff: continue
+		if child.owner>=count: return -2
+		var card=sites[child.owner]
+		card.card=1
+		sites[child.owner]=card
+	return as_i64(styles)
+
+// Push sibling tasks in reverse (order, site, node) order. A region
+// precedes a node on the final tie. Older stack frames are untouched.
+fn web_windows_sibling(edit stack: Arena[u64], base, order, site, kind: u32) -> bool:
+	facets fuel
+	if site>=0x40000000: return false
+	let item=(as_u64(order)<<32)|as_u64(site*4+kind)
+	var pos=stack.len
+	if not stack.push(item): return false
+	while pos>base:
+		let prev=stack.at(pos-1)
+		if prev>=item: break
+		stack[pos]=prev
+		pos-=1
+	stack[pos]=item
+	return true
+
+fn web_windows_children(nodes, regions, arms, baked: Slice[u32], component: Slice[u8], parent, arm: u32, edit stack: Arena[u64]) -> bool:
+	facets fuel
+	if arm!=0xffffffff and not web_view_baked_arm(regions:,arms:,baked:,arm:): return true
+	let base=stack.len
+	for i in 0..<web_view_nodes(nodes):
+		let p=i*8
+		if nodes[p+1]==parent and nodes[p+2]==arm:
+			if not web_windows_sibling(edit stack:,base:,order: nodes[p+3],site: i,kind: 1): return false
+	let first=web_view_first_region(regions:,arms:,baked:,component:,parent:,arm:)
+	if first==0xffffffff: return true
+	for i in first..<web_view_regions(regions):
+		let p=i*10
+		if regions[p+1]!=parent or regions[p+2]!=arm or component[i]!=0: continue
+		if not web_windows_sibling(edit stack:,base:,order: regions[p+3],site: i,kind: 0): return false
+	return true
+
+// Facts for regions are (value kind, payload). The value comes from
+// expr::constant. K selects arms and emits the adjacency program.
+@export_abi
+pub fn web_grouped_program(nodes, regions, arms, baked: Slice[u32], component: Slice[u8], facts, kinds: Slice[u32], card: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let nr=web_view_regions(regions)
+	if component.len!=nr or baked.len!=nr or facts.len!=nr*2 or kinds.len!=3: return -2
+	var stack: Arena[u64]=arena_new(0)
+	if not web_windows_children(nodes:,regions:,arms:,baked:,component:,parent: card,arm: 0xffffffff,edit stack:): return -3
+	var used: u32=0
+	var visits: u32=0
+	while stack.len>0:
+		let task=as_u32(stack.at(stack.len-1))
+		stack.pop()
+		if task%4==2:
+			if visits>=arms.len: return -2
+			visits+=1
+			if not web_windows_children(nodes:,regions:,arms:,baked:,component:,parent: 0xffffffff,arm: task/4,edit stack:): return -3
+			continue
+		if dst.len-used<3: return -1
+		let at=used
+		used+=3
+		dst[at+1]=0
+		dst[at+2]=0
+		if task==0xffffffff:
+			dst[at]=3
+			continue
+		let site=task/4
+		if task%4==3:
+			dst[at]=4
+			if site>=at: return -2
+			dst[site+1]=used
+			continue
+		if task%4==1:
+			dst[at]=0
+			dst[at+1]=site
+			continue
+		let p=10*site
+		let kind=regions[p]
+		let tag=facts[site*2]
+		let value=facts[site*2+1]
+		dst[at]=1
+		dst[at+2]=1
+		var selected: u32=0xffffffff
+		if (kind==kinds[0] and tag==1) or (kind==kinds[1] and tag==2):
+			selected=0
+			if value==0: selected=1
+		if kind==kinds[2]:
+			if tag==3: dst[at+2]=value
+			else:
+				dst[at]=2
+				dst[at+2]=0
+		if at>=0x3fffffff or not stack.push(as_u64(at*4+3)): return -3
+		let start=regions[p+8]
+		let count=regions[p+9]
+		if start>arms.len or count>arms.len-start: return -2
+		var pending=false
+		for j in 0..<count:
+			let ord=count-1-j
+			if selected!=0xffffffff and selected!=ord: continue
+			if pending and not stack.push(4294967295): return -3
+			let arm=start+ord
+			if arm>=0x40000000 or not stack.push(as_u64(arm*4+2)): return -3
+			pending=true
+	return as_i64(used)
+
+@export_abi
+pub fn web_grouped_view_selected(bindings: Slice[u32]) -> bool:
+	for i in 0..<bindings.len/5:
+		if bindings[5*i]==0 and bindings[5*i+1]==225: return true
+	return false

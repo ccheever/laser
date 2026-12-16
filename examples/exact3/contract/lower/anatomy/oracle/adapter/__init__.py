@@ -37,7 +37,18 @@ def install(lower):
     }''')
     a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
     use_leaves(lower/'anatomy/library.rs',3)
+    platform=lower/'anatomy/platform.rs'
+    text=platform.read_text()
+    start=text.index('    fn viewport(')
+    end=text.index('\n    }',start)+6
+    platform.write_text(text[:start]+(here/'viewport.rs').read_text()+text[end:])
     slot=lower/'anatomy/slot.rs'
+    use_leaves(slot,1)
+    text=slot.read_text()
+    start=text.index('let classes = super::classes(attrs)')
+    end=text.index('for a in classes.chain(attrs.iter()) {',start)
+    text=text[:start]+text[end:].replace('for a in classes.chain(attrs.iter()) {','for a in slot_attributes(file, attrs) {',1)
+    slot.write_text(text+'\n'+(here/'styles.rs').read_text()+(here/'slot_attrs.rs').read_text())
     project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
     replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))
 
@@ -59,12 +70,15 @@ def integrate(work,run,abi,lib):
     tree=Path(os.environ['RUST_TREE']).resolve()
     temp=work/'overlay'
     overlay(tree,temp,['contract','lower'])
+    from . import seeds
     install(temp/'contract/lower/src')
+    seeds.instrument(temp/'contract/lower/src')
     run('rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib',
         abi,'-L','.', '-l','static='+lib)
     old=os.environ.copy()
     results={}
     try:
+        os.environ.pop('ANATOMY_SEED',None)
         os.environ.update(ANATOMY_FFI=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
                           RUST_TEST_THREADS='2',CARGO_PROFILE_TEST_DEBUG='0',
                           CARGO_TARGET_DIR=str(work/'it-target'))
@@ -81,6 +95,7 @@ def integrate(work,run,abi,lib):
             if not passed or failed: raise RuntimeError(package)
             results[package]=dict(passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
         results["contract_cli_subset"]=cli_tests(work,run,temp)
+        results["refused_adapter_seeds"]=seeds.verify(run)
     finally:
         os.environ.clear()
         os.environ.update(old)

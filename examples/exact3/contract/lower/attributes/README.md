@@ -51,29 +51,39 @@ six Rust paths. Only tables and scroll bounds are complete.
   instructions, check transfer fields in order and publish the
   successfully compiled prefix through a K Plan batch. The ordered tag
   checks now call the K shorthand and field providers. K also checks owner clearance,
-  pan admission and numeric text conversion. The surrounding Rust visitor
-  supplies typed values and assembles the remaining style, font, property
-  and surface bindings.
+  pan admission and numeric text conversion. It selects valued descriptors
+  from the tags provider, stages ordinary property and style bindings
+  in ClBindingBatch and stores diagnostic messages with the original
+  span handle. Rust supplies live control and surface context, checks
+  style and font rules, compiles typed values and applies Plan edits.
 * Handlers index unordered action names with open addressing. Lifted
   action properties use binary search on ascending action IDs. K runs
   the event checks, selects the signature, validates arity before payload,
   renders type names, emits errors and commits the action when all code
-  ranges are present. Rust supplies typed argument inference, the
-  expression compiler, event IDs and the destination vector.
+  ranges are present. K classifies raw parameter tags, records diagnostic
+  inference replies by occurrence and emits closed literal bodies
+  through cl_checked_emit. The adapter passes the bytes to the scratch
+  Plan intern operation. K verifies the admitted bytes before committing
+  the checked body. Rust supplies the sharing and inline budget decisions,
+  scoped inference, general expression compilation and event IDs.
 * Routes select metadata, sort and deduplicate query keys, map redirect
-  names, select split settings and link tabs. K schedules ancestor guards
-  outermost first and emits unique target and predicate ranges after each
+  names and select split settings. K builds ClViewRow links from raw
+  subtree widths and walks the sealed tree to link tabs. K schedules ancestor
+  guards outermost first and emits unique target and predicate ranges after each
   compilation. K selects the slot, pending name and sorted unique resource
   IDs. Rust supplies predicate compilation, resource references, synthetic
   syntax, registration, typed path expansion and navigation context,
-  including scroll placement. The path instruction flags and the isolated
-  cl_compile_route_guards helper have local tests. The integrated guard
-  path uses cl_routes_guard_chain and cl_routes_guard_row.
+  including scroll placement. K decides path conversion, encoding and
+  concatenation from the part ordinal and expression carrier on the
+  live path. The isolated cl_compile_route_guards helper has local
+  tests. The integrated path uses cl_routes_guard_chain and
+  cl_routes_guard_row.
 * View matches classify subjects, resolve binding ordinals and sources,
   issue pattern and load instructions, select inherited defaults, plan
-  regions and count unshadowed reads. Rust supplies checked shape and
-  scope handles and applies assembly, derive, site and node edits. The
-  arm loop follows the K schedule. Child, let and style visits still use
+  regions and count unshadowed reads through ClScopeWalk. ClValueScope
+  keeps the queried capture, and ClOccurrence tracks each resolution.
+  Rust supplies checked shape and scope handles and applies assembly,
+  derive, site and node edits. The arm loop follows the K schedule. Child, let and style visits still use
   the Rust job.
 
 ## Calls and storage
@@ -151,8 +161,8 @@ and rustc versions, hashes, Lean counts, vector families and runtime hits.
   uninstrumented bindings under `$CARGO_TARGET_DIR/lower_attributes_check/bench`.
   See [baseline.json](oracle/baseline.json) for the published run.
 
-The oracle has 3,245 lines of Rust, Python, K and JavaScript including
-the four repros. The adapter adds 1,546 lines including the installer
-and forwarding fragments. The ledger contains 1,368 vector rows.
+The oracle has 3,557 lines of Rust, Python, K and JavaScript including
+the four repros. The adapter adds 1,711 lines including the installer
+and forwarding fragments. The ledger contains 1,481 vector rows.
 Counts exclude generated bindings, data files, vendored code and the
 shell launcher. None contributes to ported Rust coverage.

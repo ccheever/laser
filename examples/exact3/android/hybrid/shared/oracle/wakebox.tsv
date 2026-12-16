@@ -1,0 +1,118 @@
+file	line	class	was	became	result	seconds	source
+shared/wakebox.lsrk	9	1	present	false	refused	2	if present: return AhWakeJob(op:1,stage:0)
+shared/wakebox.lsrk	9	1	present	true	refused	2	if present: return AhWakeJob(op:1,stage:0)
+shared/wakebox.lsrk	9	3	1	0	refused	2	if present: return AhWakeJob(op:1,stage:0)
+shared/wakebox.lsrk	9	3	1	2	refused	2	if present: return AhWakeJob(op:1,stage:0)
+shared/wakebox.lsrk	9	3	0	1	refused	2	if present: return AhWakeJob(op:1,stage:0)
+shared/wakebox.lsrk	10	3	0	1	refused	2	return AhWakeJob(op:0,stage:0)
+shared/wakebox.lsrk	10	3	0	1	refused	2	return AhWakeJob(op:0,stage:0)
+shared/wakebox.lsrk	16	1	stage==1	true	refused	2	if stage==1: return 6
+shared/wakebox.lsrk	16	1	stage==1	false	refused	2	if stage==1: return 6
+shared/wakebox.lsrk	16	1	==	!=	refused	1	if stage==1: return 6
+shared/wakebox.lsrk	16	3	6	5	refused	1	if stage==1: return 6
+shared/wakebox.lsrk	16	3	1	0	refused	4	if stage==1: return 6
+shared/wakebox.lsrk	16	3	1	2	refused	3	if stage==1: return 6
+shared/wakebox.lsrk	16	3	6	7	refused	2	if stage==1: return 6
+shared/wakebox.lsrk	17	3	0	1	refused	2	return 0
+shared/wakebox.lsrk	20	1	<=	<	refused	2	requires s.stage<=3
+shared/wakebox.lsrk	20	3	3	4	SURVIVED	2	requires s.stage<=3
+shared/wakebox.lsrk	20	3	3	2	refused	5	requires s.stage<=3
+shared/wakebox.lsrk	22	3	0	1	refused	2	s.op=0
+shared/wakebox.lsrk	23	1	op==1	true	refused	1	if op==1:
+shared/wakebox.lsrk	23	1	op==1	false	refused	1	if op==1:
+shared/wakebox.lsrk	23	1	==	!=	refused	1	if op==1:
+shared/wakebox.lsrk	23	3	1	0	refused	2	if op==1:
+shared/wakebox.lsrk	23	3	1	2	refused	1	if op==1:
+shared/wakebox.lsrk	24	1	yes	true	refused	2	if yes:
+shared/wakebox.lsrk	24	1	yes	false	refused	2	if yes:
+shared/wakebox.lsrk	25	3	2	1	refused	3	s.op=2
+shared/wakebox.lsrk	25	3	2	3	refused	2	s.op=2
+shared/wakebox.lsrk	26	3	1	2	refused	1	s.stage=1
+shared/wakebox.lsrk	26	3	1	0	refused	2	s.stage=1
+shared/wakebox.lsrk	27	1	==	!=	refused	1	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	or	and	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	or	and	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	op==2 or op==8 or op==9	false	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	==	!=	refused	1	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	op==2 or op==8 or op==9	true	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	1	==	!=	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	2	1	refused	3	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	8	7	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	9	8	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	2	3	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	8	9	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	27	3	9	10	refused	2	else if op==2 or op==8 or op==9:
+shared/wakebox.lsrk	28	3	4	3	refused	2	s.op=4
+shared/wakebox.lsrk	28	3	4	5	refused	2	s.op=4
+shared/wakebox.lsrk	29	1	yes	true	refused	2	if yes: s.op=3
+shared/wakebox.lsrk	29	1	yes	false	refused	2	if yes: s.op=3
+shared/wakebox.lsrk	29	3	3	2	refused	2	if yes: s.op=3
+shared/wakebox.lsrk	29	3	3	4	refused	3	if yes: s.op=3
+shared/wakebox.lsrk	30	1	op==3	true	refused	1	else if op==3:
+shared/wakebox.lsrk	30	1	==	!=	refused	1	else if op==3:
+shared/wakebox.lsrk	30	1	op==3	false	refused	2	else if op==3:
+shared/wakebox.lsrk	30	3	3	4	refused	2	else if op==3:
+shared/wakebox.lsrk	30	3	3	2	refused	2	else if op==3:
+shared/wakebox.lsrk	31	1	yes	false	refused	2	if yes: s.op=4
+shared/wakebox.lsrk	31	1	yes	true	refused	2	if yes: s.op=4
+shared/wakebox.lsrk	31	3	4	5	refused	4	if yes: s.op=4
+shared/wakebox.lsrk	31	3	4	3	refused	2	if yes: s.op=4
+shared/wakebox.lsrk	32	1	s.stage==1	false	refused	1	else if s.stage==1:
+shared/wakebox.lsrk	32	1	s.stage==1	true	refused	1	else if s.stage==1:
+shared/wakebox.lsrk	32	1	==	!=	refused	1	else if s.stage==1:
+shared/wakebox.lsrk	32	3	1	0	refused	3	else if s.stage==1:
+shared/wakebox.lsrk	32	3	1	2	refused	2	else if s.stage==1:
+shared/wakebox.lsrk	33	3	2	1	refused	2	s.stage=2
+shared/wakebox.lsrk	33	3	2	3	refused	3	s.stage=2
+shared/wakebox.lsrk	34	3	7	6	refused	2	s.op=7
+shared/wakebox.lsrk	34	3	7	8	refused	2	s.op=7
+shared/wakebox.lsrk	35	1	s.stage==2	true	refused	1	else if s.stage==2:
+shared/wakebox.lsrk	35	1	==	!=	refused	1	else if s.stage==2:
+shared/wakebox.lsrk	35	1	s.stage==2	false	refused	2	else if s.stage==2:
+shared/wakebox.lsrk	35	3	2	3	refused	4	else if s.stage==2:
+shared/wakebox.lsrk	35	3	2	1	refused	2	else if s.stage==2:
+shared/wakebox.lsrk	36	3	3	4	refused	1	s.stage=3
+shared/wakebox.lsrk	36	3	3	2	refused	2	s.stage=3
+shared/wakebox.lsrk	37	3	9	8	refused	2	s.op=9
+shared/wakebox.lsrk	37	3	9	10	refused	3	s.op=9
+shared/wakebox.lsrk	38	1	s.stage==3	false	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	1	s.stage==3	true	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	1	==	!=	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	3	10	9	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	3	3	4	refused	5	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	3	10	11	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	38	3	3	2	refused	2	else if s.stage==3: s.op=10
+shared/wakebox.lsrk	39	1	==	!=	refused	1	else if op==4:
+shared/wakebox.lsrk	39	1	op==4	true	refused	2	else if op==4:
+shared/wakebox.lsrk	39	1	op==4	false	refused	1	else if op==4:
+shared/wakebox.lsrk	39	3	4	5	refused	3	else if op==4:
+shared/wakebox.lsrk	39	3	4	3	refused	2	else if op==4:
+shared/wakebox.lsrk	41	1	yes	false	refused	1	if yes: s.op=5
+shared/wakebox.lsrk	41	1	yes	true	refused	2	if yes: s.op=5
+shared/wakebox.lsrk	41	3	5	4	refused	2	if yes: s.op=5
+shared/wakebox.lsrk	41	3	5	6	refused	2	if yes: s.op=5
+shared/wakebox.lsrk	42	1	==	!=	refused	1	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+shared/wakebox.lsrk	42	1	op==5	true	refused	2	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+shared/wakebox.lsrk	42	1	op==5	false	refused	2	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+shared/wakebox.lsrk	42	3	5	4	refused	2	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+shared/wakebox.lsrk	42	3	5	6	refused	2	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+shared/wakebox.lsrk	43	1	op==7	false	refused	1	else if op==7: s.op=8
+shared/wakebox.lsrk	43	1	==	!=	refused	6	else if op==7: s.op=8
+shared/wakebox.lsrk	43	1	op==7	true	refused	2	else if op==7: s.op=8
+shared/wakebox.lsrk	43	3	7	6	refused	2	else if op==7: s.op=8
+shared/wakebox.lsrk	43	3	8	7	refused	2	else if op==7: s.op=8
+shared/wakebox.lsrk	43	3	8	9	refused	2	else if op==7: s.op=8
+shared/wakebox.lsrk	43	3	7	8	refused	2	else if op==7: s.op=8
+shared/wakebox.lsrk	50	1	not allow(live)	true	refused	0	if not allow(live): return 0
+shared/wakebox.lsrk	50	1	not	(removed)	refused	1	if not allow(live): return 0
+shared/wakebox.lsrk	50	1	not allow(live)	false	refused	0	if not allow(live): return 0
+shared/wakebox.lsrk	50	3	0	1	refused	4	if not allow(live): return 0
+shared/wakebox.lsrk	52	3	11	12	refused	3	AhWakeUse.Invoke: return 11
+shared/wakebox.lsrk	52	3	11	10	refused	2	AhWakeUse.Invoke: return 11
+shared/wakebox.lsrk	53	3	12	13	refused	2	AhWakeUse.Release: return 12
+shared/wakebox.lsrk	53	3	12	11	refused	2	AhWakeUse.Release: return 12
+shared/wakebox.lsrk	56	1	==	!=	refused	1	return live==1
+shared/wakebox.lsrk	56	3	1	2	refused	2	return live==1
+shared/wakebox.lsrk	56	3	1	0	refused	3	return live==1
+shared/wakebox.lsrk	59	1	release	true	refused	1	if release: return ah_wake_action(use_kind:AhWakeUse.Release,allow:ah_wake_attached,live:)
+shared/wakebox.lsrk	59	1	release	false	refused	2	if release: return ah_wake_action(use_kind:AhWakeUse.Release,allow:ah_wake_attached,live:)

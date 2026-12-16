@@ -15,6 +15,19 @@ declaration. The parser reported duplicate function ce_publish_bit and
 ce_publish_compare. It now copies only the indented body. Neither error
 requires a compiler change.
 
+A persistent method returning unit failed with "only scalars and
+private messages may cross a persistent owner boundary". The cache
+forget method returns bool. A unit result would suffice for this
+infallible operation. The host generator selects one persistent owner
+per archive. Linking the queue, view and image store required separate
+owner builds with scalar exports emitted once. A single multi-owner
+build with distinct Rust modules would remove this step.
+
+The standalone build initially pulled unrelated route functions and
+failed to resolve base_integer and ce_state_geometry. It now reads the
+transitive operations from the original providers. The production join
+uses their normal imports.
+
 ## Unmodified Rust contract target
 
 cargo test --offline --locked -p exact-core-engine --no-fail-fast
@@ -47,7 +60,7 @@ and inserts visit 9 while the original shown snapshot is still held.
 CePublishQueue now owns the pending payloads and both fold maps.
 The bridge still calls Snapshot::item, Snapshot::entry and
 Snapshot::apply, iterates typed side tables and uses Rust equality for
-roots and sides. Conversion uses temporary Rust buffers. A complete
+sides. K compares roots and checks child spans. Conversion uses temporary Rust buffers. A complete
 port needs the scene provider's typed loans before replacing these
 calls. The queue uses u32 indices and generated host slice limits.
 There is no R12 claim for arbitrarily large Rust inputs.
@@ -70,8 +83,11 @@ and supply a typed invocation loan for an arbitrary registered body.
 
 The projection bridge has landed. It still borrows Rust tables and
 reader state. The publication adapter also retains the engine's
-typed installation closures, view state, native producer and receipt
-side effects. NOTES.md requests the shared loans. The line counts
+typed installation closures, native producer, covered header set,
+foreign command payloads and session effects. K holds descriptors,
+refusal history, covered cache and flight state. The current projection
+loan arena retains one descriptor per offer. A bounded reuse protocol
+and typed providers are needed. NOTES.md requests the shared loans. The line counts
 above give the scope of the affected files, not a count of untouched
 lines or an estimate of how much a compiler change would finish.
 
@@ -104,3 +120,16 @@ release build. An initial assertion that the small benchmark must
 allocate outside Rust was false. The 4096-word control separately
 demonstrates a runtime allocation while keeping the observed zero
 for the measured workload.
+
+
+## Shared graph and joint harness
+
+At 03cc742837 the combined assembler encounters CeProjection twice.
+types.lsrk declares the shared record and snapshot/mount.lsrk declares
+an owner of the same name. See NOTES.md for the requested rename.
+
+Replacing the refusal vector exposed two remaining binary_search calls
+in input.rs and lib.rs (E0599). Both scratch sites now query K. The
+joint projection build originally routed CeProjectionSizes calls to
+the queue's host::Session, causing six E0599 errors in image_sizes.rs.
+A separate sizes module and archive restored all 17 scoped cases.

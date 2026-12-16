@@ -22,7 +22,7 @@ pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u
 	if op==17: return ca_compute_footprints(x:, c:, edit w:, edit d:)
 	if op==18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)
 	if op==19: return ca_check_locality(x:, edit w:, edit d:)
-	if op==20: return ca_check_only_writes(x:, edit d:)
+	if op==20: return ca_check_only_writes(x:, edit w:, edit d:)
 	if op==21:
 		if ca_is_isolated(x:, fp: 1): return ca_byte(edit d:, p: 0, v: 1)
 		return ca_byte(edit d:, p: 0, v: 0)

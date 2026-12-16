@@ -39,9 +39,14 @@ def stage(work):
     owner.__dict__.update(foundation)
     previous = sys.modules.get('join')
     sys.modules['join'] = owner
+    sys.path.insert(0,str(lower/'oracle'))
     try:
         loaders = runpy.run_path(str(lower/'oracle/shared.py'))
+        loaders['stage_inherit'](lower,work)
+        inherit = work/'inherit_ops.lsrk'
+        inherit.write_text(re.sub(r'(?m)^pub fn (?!cl_theme_inherit_partition\()', 'fn ', inherit.read_text().replace('@export_abi\n','')))
     finally:
+        sys.path.pop(0)
         if previous is None:
             del sys.modules['join']
         else:
@@ -49,7 +54,11 @@ def stage(work):
     loaders['stage_bindings'](lower,work)
     loaders['stage_expressions'](lower,work)
     expression_closure(work/'expressions.lsrk')
-    for name in ('occurrences','typed','classes','theme','functions'):
+    for key in loaders['CHECKED_MODULES']:
+        module=lower/'vendor'/(key+'.lsrk')
+        shutil.copyfile(module,work/module.name)
+    for name in ('occurrences','typed','classes','theme','functions','locals','filters',
+                 'facts','syntax_index','scope_walk','checked_job'):
         shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     shutil.copyfile(lower/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(lower/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
@@ -60,7 +69,12 @@ def body():
 def library():
     from frontend import services
     group = body().splitlines(keepends=True)
-    imports = ''.join(dict.fromkeys(l for l in group if l.startswith('from ')))
+    modules = {}
+    for line in group:
+        if line.startswith('from '):
+            module, symbols = line.strip().split(' import ')
+            modules.setdefault(module, {}).update(dict.fromkeys(symbols.split(', ')))
+    imports = ''.join(m+' import '+', '.join(names)+'\n' for m,names in modules.items())
     code = ''.join(l for l in group if not l.startswith('from '))
     # Class storage uses the two counted-byte helpers from atom_registry.
     registry = (lower/'styles/atom_registry.lsrk').read_text()

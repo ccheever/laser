@@ -278,3 +278,13 @@ scalars and the million generated inputs. All ten probes failed on
 early return. Substitution of all five stock files passed the public
 assertions but missed every required native return. No live Rust
 reference or tracked file was edited by the checks.
+
+## Compiler Update 7
+
+The unchanged baseline passed all 404 cases and the original Rust and
+generated comparisons. Native and Wasm approvals rose from 1,431 to
+1,433 of 2,364. The other 931 sites retain runtime checks. Snapshot
+007 is byte-identical to the six files in this crate. The version 2
+test report now records a status for each selected test. The inputs,
+test cases and implementation are unchanged, so the recorded Update 5
+mutation sample still applies.

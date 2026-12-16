@@ -1,0 +1,107 @@
+from "arguments.lsrk" import GcQueuedArgs
+
+// A closed registration selects the code at startup. No captured
+// function pointers survive the call. The same root holds the active
+// storage and logical time for its setup and tick functions.
+pub record GcGameCalls:
+	game: u32
+	ready: bool
+	tick: u64
+	count: u32
+	limit: u32
+	total: u64
+	buffer: u64
+	leaking: u64
+
+sum GcGameBody:
+	Scene
+	Field
+	Ordinary
+	Example
+	Unknown
+
+fn gc_calls_body(game: u32) -> GcGameBody:
+	if game==0: return GcGameBody.Scene
+	if game==1: return GcGameBody.Field
+	if game==2: return GcGameBody.Ordinary
+	if game==3: return GcGameBody.Example
+	return GcGameBody.Unknown
+
+pub fn gc_calls_new(game, limit: u32) -> GcGameCalls:
+	return GcGameCalls(game:, ready: false, tick: 0, count: 0, limit:, total: 0, buffer: 0, leaking: 0)
+
+fn gc_calls_spawn(index: u32) -> u64:
+	return 0
+fn gc_calls_blob(index: u32) -> u64:
+	return 53
+
+// A failed allocation can only grow uninitialized spare capacity.
+fn gc_calls_fill(edit rows: Arena[u64], count: u32, make: fn(u32) -> u64) -> bool:
+	facets no_gc, fuel
+	for i in rows.len..<count:
+		if not rows.push(make(i)): return false
+	for i in 0..<count: rows[i]=make(i)
+	return true
+
+pub fn gc_calls_setup(edit state: GcGameCalls, edit rows: Arena[u64], args: GcQueuedArgs) -> u32:
+	facets no_gc, fuel
+	if state.ready or args.tick!=0: return 3
+	match gc_calls_body(state.game):
+		GcGameBody.Unknown: return 3
+		GcGameBody.Scene:
+			if args.value!=0: return 3
+		GcGameBody.Field:
+			if args.value>as_u64(state.limit): return 4
+			if not gc_calls_fill(edit rows:, count: as_u32(args.value), make: gc_calls_spawn): return 4
+			state.count=as_u32(args.value)
+		GcGameBody.Ordinary:
+			if args.value>as_u64(state.limit): return 4
+			if not gc_calls_fill(edit rows:, count: as_u32(args.value), make: gc_calls_blob): return 4
+			state.count=as_u32(args.value)
+		GcGameBody.Example:
+			if args.value>1: return 3
+			state.total=0
+	state.ready=true
+	return 1
+
+fn gc_calls_increment(value: u64) -> u64:
+	return (value+1)&4294967295
+
+fn gc_calls_each(edit rows: Arena[u64], count: u32, update: fn(u64) -> u64) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	for i in 0..<count:
+		let value=rows.at(i)
+		if value>=4294967295: return 2
+		rows[i]=update(value)
+	return 1
+
+// Caller admits the current arguments before tick. The active root
+// is not advanced on a refused call or on a game arithmetic failure.
+pub fn gc_calls_tick(edit state: GcGameCalls, edit rows: Arena[u64], args: GcQueuedArgs) -> u32:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	if not state.ready or args.tick>state.tick or args.paused: return 3
+	if state.tick==18446744073709551615: return 4
+	match gc_calls_body(state.game):
+		GcGameBody.Unknown: return 3
+		GcGameBody.Scene:
+			if args.value!=0: return 3
+		GcGameBody.Field:
+			if args.value>4294967295: return 3
+			let result=gc_calls_each(edit rows:, count: state.count, update: gc_calls_increment)
+			if result!=1: return result
+		GcGameBody.Ordinary:
+			if args.value>4294967295: return 3
+		GcGameBody.Example:
+			if args.value>1: return 3
+			state.buffer=state.tick
+			if state.total>18446744073709551615-state.buffer: return 2
+			state.total+=state.buffer
+			if args.value!=0:
+				if state.total>18446744073709551615-state.leaking: return 2
+				state.total+=state.leaking
+				if state.leaking==18446744073709551615: return 2
+				state.leaking+=1
+	state.tick+=1
+	return 1
