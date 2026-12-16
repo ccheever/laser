@@ -491,3 +491,41 @@ third through seventh values after sorting the nine paired changes.
 implementations. The shared machine measurements do not establish
 timing parity. The workload uses velocity tracking and gives no parser
 timing estimate.
+
+## Combined check on 3214567e
+
+[observed] A fresh `./check.sh` passed all twelve groups on
+`3214567e49a7c269f30b969994aa3e2fde1541a2`. Stock and integrated runs used
+`fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` and rustc 1.100.1 (20ddd0171 2026-11-25).
+The four generated library modules matched the benchmark build.
+The digest of the 78 joined sources was unchanged at
+`19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff`.
+
+| Check | Result |
+| --- | --- |
+| Native64 library Lean sites | 5,717 approved and 4,014 residual |
+| Wasm32 library Lean sites | 5,717 approved and 4,014 residual |
+| Wasm32 replay Lean sites | 7,220 approved and 5,601 residual |
+| Rust data | 89,453 records from 29 captures |
+| Joined tests on each of optimized native, ASan/UBSan, Pilot and Node wasm32 | 55 passed and 3 preconditions rejected as expected |
+| Separate contract imports on each of the same four modes | 10 passed with 2,832 comparisons |
+| Wasm32 wide products | 1,024 passed |
+| Permanent mutations | 29 clean controls, 656 rejected and no reused receipts |
+| Sample of new parser implementations | 8 of 8 rejected after adding tests for 4 misses |
+| Unmodified tests in both stock and integrated builds | 273 motion and 13 web-motion passed in each |
+| Generated grammar comparisons | 21,000,000 |
+| Adapter observations | 42,542 public records and 299 other observations |
+| Rejected adapter omissions | 37 modules and 410 individual bindings |
+| Rejected answer substitutions | 10 |
+
+The first two runs of `npm run check` timed out during reference
+validation at the repository's 60-second limit. All four components
+passed individually. The unchanged command then passed in 38.72 seconds
+with all 22 budget tests, issue validation and 2,305 references across
+337 LLP documents. The [gate output](oracle/repo-check-3214567e.log)
+includes both timeouts.
+
+I ran `./check.sh layout` before the combined check wrote its reports.
+The [pin assertion](oracle/parser-layout-preflight.log) rejected the previous
+335a4d45 evidence. The same command passed once all twelve reports
+were regenerated on 3214567e.

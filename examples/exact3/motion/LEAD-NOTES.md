@@ -6,7 +6,7 @@
 
 ## Shared types
 
-Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 335a4d45 supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
+Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 3214567e supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
 
 ## Requests and decisions
 
