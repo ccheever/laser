@@ -1,0 +1,66 @@
+fn jc_poison(edit table: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<table.len:
+		if table[i]!=0: return false
+		table[i]=4294967295
+	return true
+
+fn jc_limits() -> bool:
+	facets no_gc, fuel
+	if jc_more(old: 0, bytes: 15, factor: 34)!=15: return false
+	if jc_more(old: 15, bytes: 15, factor: 34)!=30: return false
+	if jc_more(old: 10, bytes: 3, factor: 4)!=12: return false
+	if jc_more(old: 12, bytes: 3, factor: 4)!=0: return false
+	if jc_more(old: 2147483648, bytes: 2147483648, factor: 34)!=4294967295: return false
+	if jc_more(old: 4294967295, bytes: 4294967295, factor: 34)!=0: return false
+	if jc_room(used: 4294967290, size: 6)!=5 or jc_room(used: 4294967290, size: 4)!=4: return false
+	if jc_room(used: 4294967290, size: 5)!=5 or jc_room(used: 4294967295, size: 1)!=0: return false
+	if jc_retry(status: 5, need: 0)!=4 or jc_retry(status: 5, need: 1)!=5: return false
+	if not jc_refusal(19) or jc_refusal(20) or jc_refusal(851): return false
+	if not jc_refusal(852) or not jc_refusal(1023) or jc_refusal(1024): return false
+	return true
+
+pub fn test_jc_catalogue() -> bool:
+	facets no_gc, fuel
+	if not jc_limits(): return false
+	var s:JcCatalogue=JcCatalogue()
+	var table:FixedArray[u32,32]=fixed_new()
+	var chars:FixedArray[u32,64]=fixed_new()
+	var left:FixedArray[u64,64]=fixed_new()
+	var right:FixedArray[u64,64]=fixed_new()
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=4: return false
+	if s.open(b: b"", initial: 0, edit table: table.as_mut_slice())!=1: return false
+	if s.size()!=0: return false
+	if s.open(b: JC_WINDOW, initial: 0, edit table: table.as_mut_slice().take_mut(0))!=7: return false
+	let n=s.size()
+	if n<2 or n>32: return false
+	if s.open(b: JC_WINDOW, initial: 0xffffffffffffffff, edit table: table.as_mut_slice())!=0: return false
+	if not jc_poison(edit table: table.as_mut_slice().take_mut(n)): return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice().take_mut(n-1), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=4: return false
+	if s.size()!=n or s.length()!=0 or s.builds()!=0xffffffffffffffff: return false
+	if s.open(b: JC_WINDOW, initial: 0, edit table: table.as_mut_slice())!=7: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=4: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=8: return false
+	if s.length()!=1 or s.builds()!=0xffffffffffffffff: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(0), edit left: left.as_mut_slice().take_mut(0), edit right: right.as_mut_slice().take_mut(0))!=5: return false
+	if s.size()!=3 or s.builds()!=0: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(0), edit right: right.as_mut_slice().take_mut(0))!=6: return false
+	if s.size()!=2: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(0))!=7: return false
+	if s.size()!=3: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=1: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: true, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=4: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en-x-test", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=1: return false
+	if s.length()!=1 or s.builds()!=0: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: false, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=3: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en-US", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=1: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a2", other: b"a10", resume: false, edit chars: chars.as_mut_slice().take_mut(64), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=1: return false
+	if s.turn(b: JC_WINDOW, edit table: table.as_mut_slice(), tag: b"en", sensitivity: 0, numeric: true, a: b"a10", other: b"a2", resume: false, edit chars: chars.as_mut_slice().take_mut(0), edit left: left.as_mut_slice().take_mut(64), edit right: right.as_mut_slice().take_mut(64))!=5: return false
+	if s.size()!=3: return false
+	return s.length()==3 and s.builds()==2
+
+@export_abi
+pub fn jc_quick() -> u32:
+	facets no_gc, fuel
+	if test_jc_catalogue(): return 1
+	return 0

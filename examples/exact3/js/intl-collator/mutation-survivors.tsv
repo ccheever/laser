@@ -11,3 +11,8 @@ numeric.lsrk	31	>	>=	When exactly 254 digits remain the assigned end is already 
 numeric.lsrk	45	>	>=	When two digits remain the first is nonzero because leading zeroes were stripped. At least one of the two break tests fires before limit can change.
 key.lsrk	16	n==0	false	jp_parse has already checked language, subtag lengths, ordering, variants, extension syntax and duplicates. The key buffer holds at least the input byte count. With all_unicode enabled the canonicalizer can only copy, permute or drop subtags. Neither syntax nor space can fail here.
 key.lsrk	21	<	<=	At pos equal to n the inner scan is empty. The width is zero, no byte is read, and pos advances beyond n without setting numeric.
+catalogue.lsrk	7	>	>=	At equality the clamp assigns n its current value limit.
+catalogue.lsrk	8	>	>=	At equality n is already 4294967295. The assignment preserves n.
+catalogue.lsrk	13	>	>=	At equality both branches return size which is 4294967295 minus used.
+catalogue.lsrk	28	false	true	A fresh turn writes overflow before publishing a pending slot. A resume with no pending slot returns before reading overflow.
+catalogue.lsrk	93	<=	<	jc_attempt returns 4 only for invalid slot or state. The private 836-word state and occupied slot come from jc_prepare_host. A resume can only reuse the last occupied slot without intervening eviction.

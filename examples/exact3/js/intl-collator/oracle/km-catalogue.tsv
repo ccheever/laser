@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalogue.lsrk	5	1	n<as_u64(bytes)	false	refused	2	if n<as_u64(bytes): n=as_u64(bytes)
+catalogue.lsrk	7	1	n>limit	false	refused	2	if n>limit: n=limit
+catalogue.lsrk	7	1	>	>=	SURVIVED	24	if n>limit: n=limit
+catalogue.lsrk	8	1	>	>=	SURVIVED	32	if n>4294967295: n=4294967295
+catalogue.lsrk	8	1	n>4294967295	false	refused	2	if n>4294967295: n=4294967295
+catalogue.lsrk	8	1	n>4294967295	true	refused	3	if n>4294967295: n=4294967295
+catalogue.lsrk	9	1	<=	<	refused	2	if n<=as_u64(old): return 0
+catalogue.lsrk	9	1	n<=as_u64(old)	true	refused	2	if n<=as_u64(old): return 0
+catalogue.lsrk	13	1	size>4294967295-used	false	refused	2	if size>4294967295-used: return 4294967295-used
+catalogue.lsrk	13	1	>	>=	SURVIVED	23	if size>4294967295-used: return 4294967295-used
+catalogue.lsrk	17	1	need==0	false	refused	2	if need==0: return 4
+catalogue.lsrk	17	1	need==0	true	refused	6	if need==0: return 4
+catalogue.lsrk	21	1	<	<=	refused	2	return slot<20 or (slot>=852 and slot<1024)
+catalogue.lsrk	28	1	false	true	SURVIVED	30	overflow: bool=false
+catalogue.lsrk	33	1	index.len!=0	true	refused	2	if index.len!=0: return 7
+catalogue.lsrk	37	1	status!=0	false	refused	3	if status!=0: return status
+catalogue.lsrk	43	1	not index.push(table[i])	true	refused	2	if not index.push(table[i]): return 7
+catalogue.lsrk	60	1	or	and	refused	2	if index.len==0 or table.len<index.len: return 4
+catalogue.lsrk	61	1	<	<=	refused	0	for i in 0..<index.len:
+catalogue.lsrk	66	1	slot==0	true	refused	4	if slot==0: return 4
+catalogue.lsrk	70	1	numeric	true	refused	2	if numeric: option+=4
+catalogue.lsrk	74	1	<	<=	refused	0	for i in 0..<saved.len:
+catalogue.lsrk	75	1	not keys.push(saved.at(i))	false	refused	2	if not keys.push(saved.at(i)): return 4
+catalogue.lsrk	77	1	<	<=	refused	0	for j in 0..<room:
+catalogue.lsrk	78	1	not	(removed)	refused	2	if not keys.push(0): return 4
+catalogue.lsrk	78	1	not keys.push(0)	false	refused	2	if not keys.push(0): return 4
+catalogue.lsrk	81	1	jc_refusal(slot)	true	refused	2	if jc_refusal(slot): return 1024+slot
+catalogue.lsrk	82	1	slot>=1024 or before!=jc_builds(state.as_slice())	false	refused	2	if slot>=1024 or before!=jc_builds(state.as_slice()):
+catalogue.lsrk	86	1	not	(removed)	refused	3	if not saved.push(keys.at(i)): return 4
+catalogue.lsrk	86	1	not saved.push(keys.at(i))	true	refused	3	if not saved.push(keys.at(i)): return 4
+catalogue.lsrk	88	1	true	false	refused	3	overflow=true
+catalogue.lsrk	93	1	<=	<	SURVIVED	22	if result<=4: return result
+catalogue.lsrk	96	1	==	!=	refused	2	if result==5:
+catalogue.lsrk	96	1	result==5	true	refused	2	if result==5:
+catalogue.lsrk	96	1	result==5	false	refused	2	if result==5:
+catalogue.lsrk	98	1	other.len>bytes	false	refused	3	if other.len>bytes: bytes=other.len
+catalogue.lsrk	98	1	other.len>bytes	true	refused	4	if other.len>bytes: bytes=other.len
+catalogue.lsrk	100	1	result==6	false	refused	3	else if result==6:
+catalogue.lsrk	100	1	==	!=	refused	3	else if result==6:
+catalogue.lsrk	100	1	result==6	true	refused	2	else if result==6:
