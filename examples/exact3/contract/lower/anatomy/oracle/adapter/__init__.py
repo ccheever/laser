@@ -37,6 +37,8 @@ def install(lower):
     }''')
     a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
     use_leaves(lower/'anatomy/library.rs',3)
+    from . import view
+    view.install(a)
     platform=lower/'anatomy/platform.rs'
     text=platform.read_text()
     start=text.index('    fn viewport(')

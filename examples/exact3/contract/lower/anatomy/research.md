@@ -253,3 +253,16 @@ K uses the incoming binding on the body or some arm to find the
 initializer through the expansion index. A monotone pass handles
 forward child references and earlier binding values in the same tree.
 This comparison excludes statement publication and provider discovery.
+
+## Accessible labels on 3214567e
+
+The component view preserves every child list, including an empty arm.
+The shared K walker checks arity, attaches parents and seals the root.
+A lookup scans the sealed view for text nodes with a positional value
+and a first literal id attribute, rejecting duplicate claims. It returns
+the unique occurrence with its enclosing bindings from outer to inner.
+This trades the Rust HashMap for a scan per query and allocates a fresh
+view arena each time. No timing claim for this path. The 192 comparisons
+use the original texts_by_id on parsed and constructed components.
+They passed in 20 standalone tests on the three native test arms.
+The broader button traversal and the final diagnostic still run in Rust.

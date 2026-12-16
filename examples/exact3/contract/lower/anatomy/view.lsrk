@@ -1,0 +1,57 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_next
+
+// Seven words per syntax event: kind, width, name, span, payload start,
+// payload end, positional count. Payload is binding IDs for lists and
+// (name, literal string or CL_NONE) pairs for elements. Names 0 and 1
+// are "text" and "id". Width counts list members or match arms.
+fn cl_anatomy_forest(data, payload: Slice[u32], edit rows: Arena[ClViewRow]) -> bool:
+  facets fuel
+  if data.len==0 or data.len%7!=0: return false
+  var next: u32=0
+  for i in 0..<data.len/7:
+    let p=7*i
+    let kind=data[p]
+    let end=data[p+5]
+    if kind>13 or data[p+4]!=next or end<next or end>payload.len: return false
+    if kind==0 and (end-next)%2!=0: return false
+    if kind!=0 and kind!=13 and end!=next: return false
+    if cl_view_add(edit rows:,generation: 1,source: i,scope: next,kind:,width: data[p+1])!=i: return false
+    next=end
+  return next==payload.len and rows.at(0).limit==rows.len
+
+// Resolve one ID in the component. Missing and multiply defined labels
+// both leave the accessible name undecided. The expression keeps its
+// declaration scope even when the referencing button shadows a name.
+// Return the word count (node followed by bindings), or CL_NONE on error.
+@export_abi
+pub fn cl_anatomy_label(data, payload: Slice[u32], key: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if key==CL_NONE or not cl_anatomy_forest(data:,payload:,edit rows:): return CL_NONE
+  var cursor=CL_NONE
+  var found=CL_NONE
+  while true:
+    cursor=cl_view_next(rows:,generation: 1,root: 0,cursor:,descend: true,lists: true)
+    if cursor==CL_NONE: break
+    let p=7*cursor
+    if data[p]!=0 or data[p+2]!=0 or data[p+6]==0: continue
+    var i=data[p+4]
+    while i<data[p+5]:
+      if payload[i]==1:
+        if payload[i+1]==key:
+          if found!=CL_NONE: return 0
+          found=cursor
+        break
+      i+=2
+  if found==CL_NONE: return 0
+  if dst.len==0: return CL_NONE
+  dst[0]=found
+  var n: u32=1
+  for i in 0..<found:
+    let row=rows.at(i)
+    if row.kind!=13 or row.limit<=found: continue
+    for j in row.scope..<data[7*i+5]:
+      if n>=dst.len: return CL_NONE
+      dst[n]=payload[j]
+      n+=1
+  return n
