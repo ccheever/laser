@@ -1,3 +1,6 @@
+from "types.lsrk" import KsThemeEntry, KsThemeScope
+from "api.lsrk" import KsThemeContext, KsThemeBinding, ks_theme_table, ks_theme_put, ks_theme_bind, ks_theme_restore, ks_theme_find, ks_theme_recorded, ks_theme_measurement, ks_theme_reads, ks_theme_admits
+
 // Only the low six bits of the wrapping hash contribute to the
 // filter bit. Reduce at every step to avoid wide overflow.
 @export_abi
@@ -65,3 +68,169 @@ fn ks_len_admits(kind,id: u32) -> bool:
 @export_abi
 fn ks_len_fallback(defined: bool,text: Slice[u8]) -> bool:
 	return not defined and ks_len_row(text)!=SC_NONE
+
+@export_abi
+fn ks_len_takes(kind,id: u32,varies,inherited: bool) -> bool:
+	if not ks_theme_admits(kind:,id:): return false
+	return not varies or not inherited or kind==5 or kind==6
+
+// A bound table owns six words per declaration. Spans borrow the
+// immutable text pool only through the lifetime of that binding.
+@export_abi
+fn ks_len_declare(edit rows: Slice[u32],pool: Slice[u8],at,name,size,length,kind: u32,role,varies: bool) -> bool:
+	if name>pool.len or size>pool.len-name: return false
+	var table=ks_theme_table(0)
+	table.count=at
+	let entry=KsThemeEntry(name:,value: name+size,role: sc_flag(on: role,mask: 1),kind:,varies: sc_flag(on: varies,mask: 1))
+	let flags=entry.role|(entry.varies<<1)
+	return ks_theme_put(edit table:,edit rows:,pool:,at:,name: entry.name,size:,value: entry.value,length:,kind: entry.kind,flags:)
+
+// Index in the low word. Bit 32 records an exact declaration even if
+// its kind is refused. Resume a callback search after that index.
+@export_abi
+fn ks_len_seek(rows: Slice[u32],pool,query: Slice[u8],mode,start: u32,inside: bool) -> u64:
+	facets fuel
+	if rows.len%6!=0 or start>rows.len/6 or mode>4 or not num_utf8(query): return ~as_u64(0)
+	if mode==4: return as_u64(rows.len/6)
+	var bounds=ScSpan(a: 0,b: query.len)
+	if mode!=0: bounds=sc_trim(query)
+	let text=query.take(bounds.b).tail(bounds.a)
+	var found: u64=0
+	let n=rows.len/6
+	for i in start..<n:
+		let p=i*6
+		let at=rows[p]
+		let size=rows[p+1]
+		if not ks_theme_span(pool:,at:,n: size) or rows[p+4]>6 or rows[p+5]>3: return ~as_u64(0)
+		let name=pool.tail(at).take(size)
+		if sc_eq(a: name,b: text): found=0x100000000
+		if ks_len_match(mode:,kind: rows[p+4],role: (rows[p+5]&1)!=0,inside:,name:,text:): return found|as_u64(i)
+	return found|0xffffffff
+
+// The recording table owns ordered UTF-8 bytes and end offsets.
+// Callers reserve space for one name. A duplicate spends no space.
+// state = named bits, count, byte length.
+@export_abi
+fn ks_len_note(s: Slice[u8],recording: bool,edit state: Slice[u64],edit ends: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<3 or not num_utf8(s): return 2
+	let bits=state[0]|ks_len_bit(s)
+	if recording:
+		if state[1]>as_u64(ends.len) or state[2]>as_u64(pool.len): return 2
+		let n=as_u32(state[1])
+		let used=as_u32(state[2])
+		var first: u32=0
+		for i in 0..<n:
+			let end=ends[i]
+			if end<first or end>used: return 2
+			if end-first==s.len and pool.eq_at(first,s):
+				state[0]=bits
+				return 0
+			first=end
+		if first!=used: return 2
+		if n==ends.len or s.len>pool.len-used: return 1
+		for i in 0..<s.len: pool[used+i]=s[i]
+		ends[n]=used+s.len
+		state[1]=as_u64(n+1)
+		state[2]=as_u64(used+s.len)
+	state[0]=bits
+	return 0
+
+@export_abi
+fn ks_len_take(edit state: Slice[u64]) -> u64:
+	if state.len==0: return 0
+	let named=state[0]
+	state[0]=0
+	return named
+
+// Each scope holds the previous binding, including its table identity.
+// Context words are the active handle, the last token and the current
+// token. A reserved table ID requests restoration of the saved guard.
+@export_abi
+fn ks_len_scope(thread: u64,table: u32,edit words: Slice[u64],edit guard: Slice[u64]) -> bool:
+	if words.len<3 or guard.len<4 or words[0]>0xffffffff: return false
+	var context=KsThemeContext(thread:,table: as_u32(words[0]),last: words[1],top: words[2])
+	if table!=SC_NONE:
+		let saved=ks_theme_bind(edit context:,thread:,table:)
+		if saved.token==0: return false
+		guard[0]=as_u64(saved.scope.previous)
+		guard[1]=saved.scope.thread
+		guard[2]=saved.parent
+		guard[3]=saved.token
+	else:
+		if guard[0]>0xffffffff: return false
+		let scope=KsThemeScope(previous: as_u32(guard[0]),thread: guard[1])
+		let saved=KsThemeBinding(scope:,parent: guard[2],token: guard[3])
+		if not ks_theme_restore(edit context:,thread:,binding: saved): return false
+		guard[3]=0
+	words[0]=as_u64(ks_theme_find(context:,thread:))
+	words[1]=context.last
+	words[2]=context.top
+	return true
+
+// A measure callback sees Length(false), then Length(true) only if
+// needed. Both precede the syntax check, even on an empty query.
+// Phase 3 is the continuation after a declined expression. Phase 4
+// trims an authored alias without rejecting expression punctuation.
+@export_abi
+fn ks_len_query(s: Slice[u8],depth,phase: u32,accepted: bool,edit dst: Slice[u32]) -> u32:
+	if dst.len<2 or phase>4 or not num_utf8(s): return 0
+	let span=sc_trim(s)
+	dst[0]=span.a
+	dst[1]=span.b
+	if phase==4: return 4
+	if phase==0: return 1
+	if phase==1 and not accepted: return 2
+	if phase<3 and accepted and depth<8: return 3
+	if span.a==span.b: return 0
+	for i in span.a..<span.b:
+		if s[i]==32 or s[i]==40 or s[i]==35: return 0
+	return 4
+
+// Append one declaration. The count and pool cursor are committed
+// together. Report required bytes before changing either buffer.
+@export_abi
+fn ks_len_store(name,value: Slice[u8],kind: u32,role,varies: bool,edit state: Slice[u64],edit rows: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<3 or kind>6 or not num_utf8(name) or not num_utf8(value): return 2
+	if state[0]>as_u64(rows.len/6) or state[1]>as_u64(pool.len): return 2
+	let end=state[1]+as_u64(name.len)+as_u64(value.len)
+	state[2]=end
+	if end>as_u64(pool.len) or state[0]==as_u64(rows.len/6): return 1
+	let start=as_u32(state[1])
+	for i in 0..<name.len: pool[start+i]=name[i]
+	for i in 0..<value.len: pool[start+name.len+i]=value[i]
+	if not ks_len_declare(edit rows:,pool:,at: as_u32(state[0]),name: start,size: name.len,length: value.len,kind:,role:,varies:): return 2
+	state[0]+=1
+	state[1]=end
+	return 0
+
+// A caller predicate has admitted this specific declaration. Restrict
+// measurement to its one row so a repeated name cannot cause another
+// callback or replace the accepted occurrence.
+@export_abi
+fn ks_len_measure(rows: Slice[u32],pool: Slice[u8],index,depth: u32,edit bounds: Slice[u32]) -> u32:
+	facets fuel
+	if index>=rows.len/6 or bounds.len<2: return SC_NONE
+	let row=rows.tail(6*index).take(6)
+	var table=ks_theme_table(0)
+	table.count=1
+	var reads=ks_theme_reads()
+	var spans: FixedArray[u64,1]=fixed_new()
+	let step=ks_theme_measurement(table:,rows: row,pool:,first: row[0],size: row[1],takes: 0x3ffc,depth:,edit reads:,edit spans: spans.as_mut_slice())
+	if step.entry!=0 or step.action<1 or step.action>5 or step.first<row[2]: return SC_NONE
+	bounds[0]=step.first-row[2]
+	bounds[1]=bounds[0]+step.size
+	return step.action-1
+
+// A recording owns a fresh span arena and inherits the named filter.
+@export_abi
+fn ks_len_record(saved: Slice[u64],edit state: Slice[u64]) -> bool:
+	if saved.len<3 or state.len<3: return false
+	var parent=ks_theme_reads()
+	parent.named=saved[0]
+	let child=ks_theme_recorded(parent)
+	state[0]=child.named
+	state[1]=as_u64(child.used)
+	state[2]=0
+	return child.level==1
