@@ -38,7 +38,21 @@ The new exporter matched all 3,406,772 base and 1,404,001 collation bytes, the s
 
 The full Linux run took 316 seconds after the 578-second cold control. The visitor had 29 Lean approvals and 7 residual checks. The layout build had 341 and 278. The two runtime builds each had 573 and 561 after refreshing vendor/intl. All 147 cases, six Wasm assets, 226 native comparisons, 12,003,048 generated comparisons, three pack and 170 Ibex tests passed. One upstream ignore remained. All 26 bypasses, 39 altered answers and 26 stock substitutions were detected.
 
-## Measurements
+## Measurements after the ownership changes
+
+The seven alternating release pairs from `./check.sh bench` on Linux x86-64 gave a median of 9,780,728 ns for Rust and 1,060,081 ns for K. The combined process peak in wait4 was 74,452 KiB. This may include launcher memory and cannot attribute peak usage to either side. Shared load varied between samples. Times below are in nanoseconds, Rust then K.
+
+~~~text
+12385839,1304768
+10572917,1060081
+9740439,979931
+9646989,5833014
+9780728,775633
+8045234,6112624
+10064785,635614
+~~~
+
+## Earlier measurements
 
 Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 9,456,406 ns and median K time was 1,838,290 ns. The process checks agreement. A direct run under GNU time peaked at 14,884 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 
