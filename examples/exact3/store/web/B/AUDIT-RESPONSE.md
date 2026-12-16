@@ -42,11 +42,22 @@ Before the fix I reproduced the change from `15a00529` to `27be0af0`
 after merging the provider updates. Both targets then had 790 approved
 sites and 541 residual checks. The order fix changes the join again.
 The final [evidence](evidence.json) and [sweep report](oracle/sweep.json)
-record the compiler and source identities. Both targets now have 795
-approved sites and 551 runtime checks. The check verifies the individual
-hashes for both implementations, every provider, K fixtures, vectors and
-mutation runners. The directed report also covers its fault list.
-Fresh outputs go to `$CARGO_TARGET_DIR/rows-check`.
+record the compiler and source identities. On compiler `3214567e`, both
+targets now have 795 approved sites and 551 runtime checks. The join
+hash is `30ecc8c0`. The check verifies the individual hashes for both
+implementations, every provider, K fixtures, vectors and mutation
+runners. The directed report also covers its fault list. Fresh outputs
+go to `$CARGO_TARGET_DIR/rows-check`.
+
+`check.sh` and the kmutate runner in `oracle/seeds.py` used to source
+`$LANE_ROOT/lane-env.sh` when it was present. Both now take every tool
+from the environment. `check.sh` stops early unless `LASER` and `K_PIN`
+are set, and it reads the Rust tree from `RUST_TREE` or `EXACT3_BASE`.
+The runner change alters the sweep identity, so both files were swept
+again. The committed evidence comes from a git archive of `38886ce259`
+run with fresh target and cache directories and with `LANE_ROOT`,
+`LANE` and `EXACT3_BASE` unset. All 76,821 archived files were unchanged
+afterwards.
 
 ## G3. The 255-handle boundary needed fast coverage
 
@@ -63,7 +74,7 @@ All twelve reviewer mutations are in [the directed cases](oracle/mutations.tsv).
 Both implementations use the new common vectors. The sampled sweeps use
 `kmutate --fast` with 40 faults and two jobs per file. The unchanged
 development and release Wasm joins must both pass before any fault counts.
-The fast stage refused 37 of 40 rows faults and all 40 order faults.
+The final fast-stage sweep refused 37 of 40 rows faults and all 40 order faults.
 The three survivors in rows.lsrk at lines 42, 81 and 256 are equivalent.
 The [equivalence table](mutation-survivors.tsv) explains these and
 retains the earlier reviewed order.lsrk line 48 equality for reference.
