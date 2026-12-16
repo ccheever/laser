@@ -6,3 +6,7 @@ registration.lsrk
 ../shared/hook_api.lsrk
 open.lsrk
 refusal.lsrk
+../shared/paragraph_api.lsrk
+../shared/envguard_api.lsrk
+../shared/wakebox_api.lsrk
+lifetime.lsrk

@@ -1,7 +1,14 @@
 use crate::ah_k as k;
 pub(crate) fn url_named(url: &str) -> String {
     let mut buf = [0; 65];
-    let n = k::ah_window_url_named(url.as_bytes(), 0, true, &mut buf).unwrap();
+    let mut n = 0;
+    let mut rest = url.as_bytes();
+    loop {
+        let (chunk, tail) = rest.split_at(rest.len().min(u32::MAX as usize));
+        n = k::ah_window_url_named(chunk, n, tail.is_empty(), &mut buf).unwrap();
+        if tail.is_empty() || n >= 256 { break; }
+        rest = tail;
+    }
     String::from_utf8(buf[..(n - 256) as usize].to_vec()).unwrap()
 }
 fn action(op: u32, x: [u64; 4]) -> u32 {

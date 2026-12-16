@@ -1,0 +1,52 @@
+// Borrow the original URL or publish the one-byte default. Presence is
+// decided here from raw IEEE words, including either sign of zero.
+@export_abi
+pub fn ah_window_borrow(edit inputs: Slice[u64],bars: Slice[u32],native: bool,url,kept,saved: u64) -> u32:
+	if inputs.len<5 or bars.len<4: return 0xffffffff
+	var inset: u32=0
+	if native:
+		for i in 0..<4: inset=inset|(bars[i]&0x7fffffff)
+	inputs[0]=url
+	inputs[1]=as_u64(inset)
+	inputs[2]=kept
+	inputs[3]=saved
+	inputs[4]=47
+	if url!=0: return 0
+	return 1
+
+// A resource becomes live after its producer and leaves at its consumer.
+// The failed effect owns no result. An unconsumed input stays with the
+// caller. Retire a published engine before any unused inbound payload.
+record AhWnLease:
+	slot: u32
+	first: u32
+	last: u32
+
+fn ah_wn_release_plan(rows: Slice[AhWnLease],stage: u32,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	requires dst.len>=rows.len
+	var n: u32=0
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if stage<r.first or stage>r.last: continue
+		dst[n]=r.slot
+		n+=1
+	return n
+
+@export_abi
+pub fn ah_window_retire(job: Slice[u64],carrier: bool,edit dst: Slice[u32]) -> u32:
+	if job.len<8 or dst.len<5: return 0
+	let cause=job[6]
+	if cause<4 or cause>12: return 0
+	if cause==4:
+		if job[3]!=15: return 0
+	else if job[3]!=13: return 0
+	var rows: FixedArray[AhWnLease,5]=fixed_new()
+	var first: u32=12
+	if carrier: first=7
+	rows[0]=AhWnLease(slot:1,first:,last:11)
+	rows[1]=AhWnLease(slot:2,first:5,last:11)
+	rows[2]=AhWnLease(slot:3,first:12,last:12)
+	rows[3]=AhWnLease(slot:4,first:4,last:4)
+	rows[4]=AhWnLease(slot:5,first:4,last:5)
+	return ah_wn_release_plan(rows:rows.as_slice(),stage:as_u32(cause),edit dst:)

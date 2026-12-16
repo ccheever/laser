@@ -1,9 +1,16 @@
         let mut state = [0; 8];
-        let inputs = loan::slots(initial_url, insets, kept, saved_nav);
+        let mut inputs = [0; 5];
+        let bars = [insets.top.to_bits(), insets.right.to_bits(),
+                    insets.bottom.to_bits(), insets.left.to_bits()];
+        let which = k::ah_window_borrow(
+            &mut inputs, &bars, cfg!(exact_native), initial_url.len() as u64,
+            kept.map_or(0, |b| b.len() as u64), saved_nav.map_or(0, |b| b.len() as u64),
+        ).unwrap();
+        let default = [inputs[4] as u8];
+        let url = [initial_url, std::str::from_utf8(&default).unwrap()][which as usize];
         let mut op = k::ah_window_new_in_app(
             &mut state, session_id, 1, hook_tag, is_primary, rooted, &inputs,
         ).unwrap();
-        let url = if state[4] & 1 != 0 { "/" } else { initial_url };
         let mut engine = None;
         let mut session = None;
         let mut boot = Some(|| crate::core_engine::boot_in_app(
@@ -14,7 +21,6 @@
         let mut payload = Some(ibc);
         #[cfg(feature = "ibex-carrier")]
         let mut carrier = None;
-        let mut failure = None;
         loop {
             let ticket = state[2];
             let result: Result<(), String> = match op {
@@ -58,22 +64,40 @@
                     session.as_mut().unwrap().pump_loader(0);
                     Ok(())
                 }
-                13 => {
-                    #[cfg(feature = "ibex-carrier")]
-                    drop(carrier.take());
-                    drop(engine.take());
-                    drop(session.take());
-                    Ok(())
-                }
-                14 => return Ok(session.unwrap()),
-                15 => return Err(failure.unwrap()),
                 _ => unreachable!("invalid boot request {op}"),
             };
-            let next = k::ah_window_resume(
+            op = k::ah_window_resume(
                 &mut state, session_id, 1, ticket, op, result.is_err() as i32,
             ).unwrap();
-            if state[6] == op as u64 {
-                failure = result.err();
+            match op {
+                14 => return Ok(session.take().unwrap()),
+                13 | 15 => {
+                    #[cfg(feature = "ibex-carrier")]
+                    let linked = carrier.is_some();
+                    #[cfg(not(feature = "ibex-carrier"))]
+                    let linked = false;
+                    let mut drops = [0; 5];
+                    let n = k::ah_window_retire(&state, linked, &mut drops).unwrap();
+                    for &slot in &drops[..n as usize] {
+                        match slot {
+                            #[cfg(feature = "ibex-carrier")]
+                            1 => drop(carrier.take().unwrap()),
+                            2 => drop(engine.take().unwrap()),
+                            3 => drop(session.take().unwrap()),
+                            4 => drop(hook.take().unwrap()),
+                            5 => drop(payload.take().unwrap()),
+                            _ => unreachable!("invalid resource {slot}"),
+                        }
+                    }
+                    assert!(engine.is_none() && session.is_none() && payload.is_none());
+                    #[cfg(feature = "ibex-carrier")]
+                    assert!(carrier.is_none());
+                    if op == 13 {
+                        let ticket = state[2];
+                        assert_eq!(k::ah_window_resume(&mut state, session_id, 1, ticket, op, 0).unwrap(), 15);
+                    }
+                    return Err(result.unwrap_err());
+                }
+                _ => {}
             }
-            op = next;
         }
