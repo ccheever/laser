@@ -479,3 +479,91 @@ fn owner_targets_reject_stale_zero_site_witnesses() {
         assert_eq!(fresh.mask().total_sites, 0);
     }
 }
+
+// @ref LLP 0043.040.000#revised-gate — both emitters enter through
+// the same owner validation, before any Wasm argument expansion.
+#[test]
+fn owner_record_input_explains_the_scalar_split() {
+    let t = Trial::new("owner-input");
+    let simple = "record Row:\n  value:u32\nowner Queue:\n  count:u32=0\n  fn set(item:Row)->u32:\n    count=item.value\n    return count\n";
+    let pair = "from \"types.lsrk\" import Entry\nowner Queue:\n  count:u32=0\n  fn remember(previous:u64,item:Entry)->u32:\n    count=item.slot\n    return count\n";
+    t.write(
+        "types.lsrk",
+        "pub record Entry:\n  slot:u32\n  generation:u32\n",
+    );
+    for target in [
+        &["--emit-abi", "abi"][..],
+        &["--target=wasm32", "-o", "app.wasm"][..],
+    ] {
+        let args = [
+            &["build", "app.lsrk", "--owner", "Queue", "--lean"][..],
+            target,
+        ]
+        .concat();
+        for (src, method, ty, fields) in [
+            (simple, "set", "Row", "value: u32"),
+            (pair, "remember", "Entry", "slot: u32, generation: u32"),
+        ] {
+            t.write("app.lsrk", src);
+            let error = t.run(LASER, &args, false);
+            for word in [
+                format!("method `{method}`, parameter `item: {ty}`"),
+                "plain records are result-only".into(),
+                format!("fields ({fields})"),
+                format!("construct `{ty}` inside the method"),
+            ] {
+                assert!(error.contains(&word), "{error}");
+            }
+        }
+        let oversized =
+            simple.replace("value:u32", "value:u32\n  a:u32\n  b:u32\n  c:u32\n  d:u32");
+        let edit = simple.replace("item:Row", "edit item:Row");
+        for (src, message) in [
+            (oversized, "plain records are result-only"),
+            (edit, "owner methods take named values"),
+        ] {
+            t.write("app.lsrk", &src);
+            let log = t.run(LASER, &args, false);
+            assert!(
+                log.contains(message) && !log.contains("Pass the fields"),
+                "{log}"
+            );
+        }
+        t.write("app.lsrk", "owner Queue:\n  n:u32=0\n  record Ticket:\n    value:u32\n  fn issue()->Ticket:\n    return Ticket(value:n)\n  fn take(item:Ticket)->u32:\n    return item.value\n");
+        let native = target[0] == "--emit-abi";
+        let log = t.run(LASER, &args, native);
+        assert!(!log.contains("Pass the fields"), "{log}");
+        if !native {
+            assert!(log.contains("native issuing session"), "{log}");
+        }
+        for n in [31, 59, 60] {
+            // Slot + output + slice pair + one field = five additional words.
+            let numbers = (0..n).map(|i| format!("n{i}:u32,")).collect::<String>();
+            let parameters = format!("{numbers}bytes:Slice[u8],item:Row");
+            t.write("app.lsrk", &simple.replace("item:Row", &parameters));
+            let log = t.run(LASER, &args, false);
+            assert!(log.contains("plain records are result-only"), "{log}");
+            assert_eq!(log.contains("Pass the fields"), n + 5 <= 64, "{log}");
+        }
+        let split = pair
+            .replace("item:Entry", "field_slot,field_gen:u32")
+            .replace(
+                "count=item.slot",
+                "let item=Entry(slot:field_slot,generation:field_gen)\n    count=item.slot",
+            );
+        t.write("app.lsrk", &split);
+        t.run(LASER, &args, true);
+        t.write(
+            "app.lsrk",
+            &simple
+                .replace("record Row:", "record Nested:\n  x:u32\nrecord Row:")
+                .replace("value:u32", "value:Nested")
+                .replace("count=item.value", "count=item.value.x"),
+        );
+        let log = t.run(LASER, &args, false);
+        assert!(
+            log.contains("private messages") && !log.contains("Pass the fields"),
+            "{log}"
+        );
+    }
+}

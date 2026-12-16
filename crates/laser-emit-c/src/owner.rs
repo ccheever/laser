@@ -736,7 +736,33 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
             if p.mode != ParamMode::In {
                 return Err("expected value parameter".into());
             }
-            let (public, raw) = boundary(p.ty)?;
+            // @ref LLP 0043.040.000#revised-gate — describe the actual
+            // rejected parameter. Never suggest dismantling a routed message.
+            let (public, raw) = boundary(p.ty).map_err(|reason| {
+                if let Ty::Record(id) = p.ty {
+                    let row = m.record(id);
+                    // The signature has already resolved this name. Sibling
+                    // owner providers expose only public record declarations.
+                    // Bound the suggested signature by 64 scalar slots,
+                    // counting slot, output and both words of each slice.
+                    let args = &params[fields.len()..];
+                    let slices = args.iter().filter(|a| matches!(a.ty, Ty::Slice { .. })).count();
+                    let slots = 2 + (args.len() - 1) + slices + row.fields.len();
+                    if message(id).is_none() && row.fields.len() <= 4 && slots <= 64
+                        && check_result(row, owner, m).is_ok()
+                    {
+                        let fields = row.fields.iter().filter_map(|field| {
+                            let Ty::Scalar(s) = field.ty else { return None };
+                            Some(format!("{}: {}", field.name, scalar_tag(s)))
+                        }).collect::<Vec<_>>().join(", ");
+                        return format!(
+                            "method `{name}`, parameter `{}: {}`: {reason}. Pass the fields ({fields}) as separate scalar parameters and construct `{}` inside the method.",
+                            p.name, row.name, row.name
+                        );
+                    }
+                }
+                reason
+            })?;
             if scalar(p.ty) {
                 write!(cs, ", {ct} a{i}").unwrap();
                 write!(rs, ", a{i}: {raw}").unwrap();
