@@ -123,20 +123,20 @@ fn rc_case_plans(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let count=v.read_u32_le(0)
 	let ordinary=v.read_u32_le(4)
-	let mode=rc_merge_depth(count:,ordinary:,fitted: v.read_u32_le(8),reads: false)
+	let choice=rc_merge_depth(count:,ordinary:,fitted: v.read_u32_le(8),reads: false)
 	let clear_every=v.read_u32_le(12)!=0
 	let n=v.read_u32_le(16)
 	let expected=v.read_u32_le(20+n*4)
-	if mode==0: return expected==0
+	if choice==0: return expected==0
 	var input: FixedArray[u32,64]=fixed_new()
 	for j in 0..<n: input[j]=v.read_u32_le(20+j*4)
 	let tiles=input.as_slice().take(n)
 	var steps: FixedArray[u32,68]=fixed_new()
 	let size=expected&255
 	steps[0]=999
-	if rc_phases_plan(count:,ordinary:,mode:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size-1))!=0xfffffffe: return false
+	if rc_phases_plan(count:,ordinary:,choice:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size-1))!=0xfffffffe: return false
 	if steps[0]!=999: return false
-	if rc_phases_plan(count:,ordinary:,mode:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size))!=expected: return false
+	if rc_phases_plan(count:,ordinary:,choice:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size))!=expected: return false
 	for j in 0..<size:
 		if steps[j]!=v.read_u32_le(24+4*(n+j)): return false
 	return true
@@ -149,16 +149,92 @@ pub fn test_rc_plan_refusals() -> bool:
 	for i in 0..<8:
 		var count=4
 		var ordinary=1
-		var mode=2
+		var choice=2
 		var n=1
 		ids[0]=1
 		if i==0: count=5
 		if i==1: ordinary=5
 		if i==2: n=65
-		if i==3: mode=1
-		if i==4: mode=4
+		if i==3: choice=1
+		if i==4: choice=4
 		if i==5: ids[0]=0
 		if i==6: ids[0]=4
 		if i==7: ids[0]=5
-		if rc_phases_plan(count:,ordinary:,mode:,tiles: ids.as_slice().take(n),clear_every: false,edit steps: dst.as_mut_slice())!=0xffffffff: return false
+		if rc_phases_plan(count:,ordinary:,choice:,tiles: ids.as_slice().take(n),clear_every: false,edit steps: dst.as_mut_slice())!=0xffffffff: return false
 	return dst[0]==99
+
+fn rc_case_batch(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	var row=rc_batch_new(pipeline: 47,geometry: 12)
+	if (mask&1)!=0:
+		if not rc_batch_edit(edit row:,op: 0,a: 99,b: 11,base: 0): return false
+		if not rc_batch_edit(edit row:,op: 0,a: 0,b: 0xffffffff,base: 0): return false
+	if (mask&2)!=0:
+		if not rc_batch_edit(edit row:,op: 1,a: 1,b: 2,base: 0): return false
+		if not rc_batch_edit(edit row:,op: 1,a: 0,b: 99,base: 0): return false
+	if (mask&4)!=0:
+		if not rc_batch_edit(edit row:,op: 2,a: 0,b: 0,base: -2147483648): return false
+	if (mask&8)!=0:
+		if not rc_batch_edit(edit row:,op: 3,a: 0xfffffffffffffffd,b: 42,base: 0): return false
+	if row.pipeline!=v.read_u32_le(4) or row.geometry!=v.read_u32_le(8): return false
+	if row.has_counted!=v[12] or row.counted!=v.read_u32_le(16) or row.repetitions!=v.read_u32_le(20): return false
+	if row.has_range!=v[24] or row.first!=v.read_u32_le(28) or row.count!=v.read_u32_le(32): return false
+	if as_u32(row.base_vertex)!=v.read_u32_le(36): return false
+	if row.keys_start!=v.read_u64_le(40) or row.keys_end!=v.read_u64_le(48): return false
+	for i in 0..<14:
+		var other=row
+		var owner_b: u32=13
+		var renderer_b: u64=14
+		if i==0: other.pipeline+=1
+		if i==1: other.geometry+=1
+		if i==2: owner_b+=1
+		if i==3: renderer_b+=1
+		if i==4: other.has_counted=0
+		if i==5: other.has_range=0
+		if i==6: other.base_vertex+=1
+		if i==7: other.keys_start=other.keys_start^1
+		if i==8: other.keys_end=other.keys_end^1
+		if i==10:
+			if not rc_batch_edit(edit row: other,op: 0,a: 3,b: 0xffffffff,base: 0): return false
+		if i==11:
+			if not rc_batch_edit(edit row: other,op: 0,a: 0,b: 0,base: 0): return false
+		if i==12:
+			if not rc_batch_edit(edit row: other,op: 1,a: 1,b: 99,base: 0): return false
+		if i==13:
+			if not rc_batch_edit(edit row: other,op: 1,a: 0,b: 1,base: 0): return false
+		if rc_batch_equal(a: row,b: other,owner_a: 13,owner_b:,renderer_a: 14,renderer_b:)!=(v[56+4*i]!=0): return false
+	return true
+
+pub fn test_rc_batch_publication() -> bool:
+	facets no_gc, fuel
+	var batch=rc_batch_new(pipeline: 3,geometry: 4)
+	if rc_batch_edit(edit row: batch,op: 4,a: 0,b: 0,base: 0): return false
+	if rc_batch_edit(edit row: batch,op: 0,a: 4294967296,b: 0,base: 0): return false
+	if rc_batch_edit(edit row: batch,op: 1,a: 0,b: 4294967296,base: 0): return false
+	if batch.has_range!=0 or batch.has_counted!=0: return false
+	if not rc_batch_edit(edit row: batch,op: 1,a: 4294967295,b: 4294967295,base: 0): return false
+	if batch.first!=0xffffffff or batch.count!=0xffffffff: return false
+	if not rc_pass_reads(declared: b"",requested: b""): return false
+	if not rc_pass_reads(declared: b"post.scene",requested: b"post.scene"): return false
+	if rc_pass_reads(declared: b"depth",requested: b"depths"): return false
+	if rc_pass_reads(declared: b"depths",requested: b"depth"): return false
+	if rc_pass_reads(declared: b"depth",requested: b"scene"): return false
+	var rows: FixedArray[RcCheckedBatch,2]=fixed_new()
+	var plan=rc_plan_new(producer: 7,batches: 1)
+	var value=RcCheckedBatch(pipeline: 10,geometry: 12,indexed: 1,first: 3,count: 3,base_vertex: -1,spans: 3,span_count: 2,clips: 6,clip_count: 2,scope: 9,deferred: 1)
+	for i in 0..<6:
+		var bad=value
+		var producer=7
+		if i==0: bad.span_count=3
+		if i==1: bad.clips=7
+		if i==2: bad.clip_count=1
+		if i==3: producer=8
+		if i==4: bad.indexed=2
+		if i==5: bad.deferred=2
+		if rc_pass_draw(edit plan:,edit rows: rows.as_mut_slice(),producer:,value: bad,spans: 5,clips: 8): return false
+		if plan.count!=0 or rows[1].pipeline!=0: return false
+	if not rc_pass_draw(edit plan:,edit rows: rows.as_mut_slice(),producer: 7,value:,spans: 5,clips: 8): return false
+	if plan.count!=1 or rows[0].pipeline!=0 or rows[1].base_vertex!=-1 or rows[1].pipeline!=10: return false
+	if rc_pass_draw(edit plan:,edit rows: rows.as_mut_slice(),producer: 7,value:,spans: 5,clips: 8): return false
+	return plan.count==1

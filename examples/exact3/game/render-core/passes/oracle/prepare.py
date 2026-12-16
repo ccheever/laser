@@ -7,6 +7,10 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def batch(s):
+    s=splice(s,'impl PartialEq for Batch','pub(crate) type TargetFilter',Path(__file__).with_name('adapter_batch.rs').read_text())
+    s=splice(s,'        *self.draws += spans.len() as u64;', '    }\n}',Path(__file__).with_name('adapter_draw.rs').read_text())
+    s=s.replace('self.pass.reads.contains(&name)', 'self.pass.reads.iter().any(|s|k::rc_pass_reads(s.as_bytes(),name.as_bytes()).unwrap())')
+    s=s.replace('!self.pass.reads.contains(texture)', '!self.reads(texture)')
     s=splice(s,'        if phased && self.deferred','\n    }','''        let mut packed=[0;64];
         let mut draws=0;
         for chunk in self.spans.chunks(32){
@@ -113,4 +117,4 @@ def install(src):
     shutil.copyfile(Path(__file__).with_name('lit.rs'),src/'lit.rs')
     for name,adapt in [('phases',phases),('pixel',pixel),('batch',batch),('post',post)]:
         p=src/(name+'.rs')
-        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_'))
+        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_').replace('k::Rc','crate::rc_native::Rc'))

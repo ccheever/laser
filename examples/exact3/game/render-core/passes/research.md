@@ -55,3 +55,15 @@ two otherwise equal tiles is observable. K preflights capacity, groups
 tiles in declaration order, emits one clear for an empty atlas, and
 chooses the read suffix. Output scratch is 68 words. A refused plan
 leaves the destination intact. The producer still supplies matrices.
+
+## Batch construction and publication
+
+Sixteen combinations of the four builders run against the original
+Batch implementation. The oracle changes each field independently
+including renderer, producer and the ignored counted function pointer.
+The checked row uses the shared plan contract after store splitting.
+One row borrows the two runs at offset zero. K refuses a malformed loan
+before increasing the draw count. The adapter retains the typed
+identifiers and the backing vectors for the lifetime of the frame.
+The tracer uses a private local named mode, so the phase selector is
+called choice to keep its u32 argument intact.

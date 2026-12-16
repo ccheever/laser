@@ -54,6 +54,29 @@ fn main() {
             }
         }
     }
+    for mask in 0..16 {
+        let mut b = Batch::new(PipelineId(47), GeometryId(12, 13, 14));
+        if mask & 1 != 0 { b = b.counted(PipelineId(99), 11).counted(PipelineId(0),u32::MAX); }
+        if mask & 2 != 0 { b = b.range(1,2).range(0,99); }
+        if mask & 4 != 0 { b = b.base_vertex(i32::MIN); }
+        if mask & 8 != 0 { b = b.keys((u64::MAX-2)..42); }
+        let mut v=vec![mask,b.pipeline.0,b.geometry.0,b.counted.is_some() as u32,
+            b.counted.map_or(0,|p|p.0.0), b.counted.map_or(0,|p|p.1), b.range.is_some() as u32,
+            b.range.unwrap_or_default().0,b.range.unwrap_or_default().1,b.base_vertex as u32,
+            b.keys.start as u32,(b.keys.start>>32) as u32,b.keys.end as u32,(b.keys.end>>32) as u32];
+        for i in 0..14 {
+            let mut c=b.clone();
+            match i {
+                0=>c.pipeline.0+=1, 1=>c.geometry.0+=1, 2=>c.geometry.1+=1, 3=>c.geometry.2+=1,
+                4=>c.counted=None, 5=>c.range=None, 6=>c.base_vertex+=1, 7=>c.keys.start^=1,
+                8=>c.keys.end^=1, 9=>c.draw_counted=None,
+                10=>c=c.counted(PipelineId(3),u32::MAX), 11=>c=c.counted(PipelineId(0),0),
+                12=>c=c.range(1,99), _=>c=c.range(0,1)
+            }
+            v.push((c==b) as u32);
+        }
+        row("batch",v);
+    }
     for i in 0..64u32 {
         let bit = |n: u32| i & (1 << n) != 0;
         let b = CheckedBatch {

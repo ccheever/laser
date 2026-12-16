@@ -56,4 +56,11 @@ let passes=[ScheduledPass::color()];
 '''
     original+=cut('phases','    let non_tiled = depth.tiled','    let clear_every_tile =')
     original+=cut('phases','    let mut merged = passes[..scene]','impl Renderer {')+'}\n'
+    original+='''
+#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub struct GeometryId(u32,u32,u64);
+#[derive(Clone,Copy,Debug,PartialEq,Eq)] pub struct PipelineId(u32);
+pub struct Pass<'a>(&'a ());
+mod counted { pub fn draw(_: &mut super::Pass<'_>,_:super::Batch) {unreachable!()} }
+'''
+    original+=cut('batch','#[derive(Clone, Debug)]','pub(crate) type TargetFilter')
     (work/'original.rs').write_text(original)
