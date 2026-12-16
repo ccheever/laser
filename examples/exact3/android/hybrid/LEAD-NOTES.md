@@ -939,3 +939,17 @@ corresponding LocalCall objects.
 In lib.rs keep the script bank with LocalCalls and let the engine
 resolve each current capability fence. Preserve the return order during
 cancellation.
+
+## Local sample sequencing
+
+### Effects
+
+Import `shared/sequences_api.lsrk`. In local_calls.rs replace the
+sequence map with the per-ticket sequence field. Use `ah_sample_next` to
+drive decode, publish and settlement. Write the new sequence only after
+the accepted verdict.
+
+### Session
+
+In lib.rs keep the outstanding ticket with LocalCalls until the engine
+has replied. A stale sample does not schedule another decode.

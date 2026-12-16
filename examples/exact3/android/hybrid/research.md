@@ -1525,3 +1525,14 @@ The effects adapter passed 77 tests with one ignored. It rejected
 bypasses of `ah_script_prune`. The K test passed on three arms and
 wasm32. A million native comparisons covered 4,006,903 retained entries,
 4,003,331 rejected entries and 58,841 empty batches.
+
+## Isolated trial for sequences — Local sample sequencing
+
+The ticket table supplies the last accepted sequence. K now also decides
+whether decoding and engine publication occur. A failed parse or refused
+publication leaves the accepted sequence unchanged.
+
+The effects adapter passed 77 tests with one ignored. It rejected
+bypasses of `ah_sample_next`. The K test passed on three arms and
+wasm32. A million native comparisons covered 500,280 skipped samples,
+249,713 decodes and 11,139 accepted publications.

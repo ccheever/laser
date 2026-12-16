@@ -582,3 +582,15 @@ u32, retired: u32)`. Its operations are `ah_scripts_create`,
 bytes and an output bank at least as long as the admissions. The result
 is the number of retired IDs written in stable order. All ones signals a
 short loan.
+
+## Local sample sequencing
+
+[shared/sequences.lsrk](shared/sequences.lsrk) defines
+`AhSampleRequest(op: u32)`. Its operations are `ah_sample_create`,
+`ah_sample_find`, `ah_sample_reply`.
+
+[shared/sequences_api.lsrk](shared/sequences_api.lsrk) exposes
+`ah_sample_next`. Start at operation zero with the result of the ticket
+sequence check. One requests decode, two requests publication, three
+settles a refusal and four confirms acceptance. Use the actual model
+verdict as the publication reply.
