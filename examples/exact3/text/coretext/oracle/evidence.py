@@ -88,11 +88,18 @@ result=dict(coverage=rungs,compiler=os.environ['LASER_PIN'],rust=os.environ['EXA
             oracle='Apple only, skipped',integration='Apple only, skipped')
 failed=False
 if extra:
+    shared=json.loads(read('shared/client.json'))
+    sa,sb=map(int,re.search(r'LEAN (\d+)/(\d+)',read('shared/client-build.log')).groups())
+    result["shared"]=dict(command='bash oracle/shared.sh',client=shared,approved=sa,residual=sb-sa)
+    assert shared["ok"] and shared["passed"]>0 and not shared["entry_errors"]
     wa,wb=map(int,re.search(r'LEAN (\d+)/(\d+)',read('wasm.log')).groups())
     result['wasm']=dict(command='bash oracle/wasm.sh',passed=int(read('wasm-count')),approved=wa,residual=wb-wa)
     assert result['wasm']['passed']==t['passed']
     assert json.loads(read('wasm-seeds.json'))==mutants
 if '--apple' in sys.argv:
+    if extra:
+        result['shared']['draw']=dict(command='bash oracle/apple_draw.sh',**counts('shared/draw.log'))
+        assert result['shared']['draw']['draw_glyphs']>0
     result['oracle']=dict(command='cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}',
                           text=counts('record.log'),tables=counts('tables.log'),shaping=counts('scalars.log'))
     cmd='cargo test --offline --locked --no-fail-fast -p exact-text-coretext -p exact-apple-session --features exact-apple-session/tier2-text'

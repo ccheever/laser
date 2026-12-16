@@ -1,0 +1,334 @@
+// Frozen Tier-2 client interface. All indices are local to one session.
+// Family keys are plan family IDs, including zero. Native handles are opaque.
+pub record StackMember:
+	kind: u32
+	value: u32
+
+pub record CtFontStack:
+	slot: u32
+	first: u32
+	count: u32
+
+pub record CoreTextShaper:
+	session: u64
+	revision: u64
+	stacks: u32
+	fonts: u32
+
+pub record CtFontRequest:
+	action: u32
+	key: u32
+	weight: u32
+	italic: u32
+	cursor: u64
+
+pub record CtSizedFont:
+	face: u32
+	size_bits: u32
+	handle: u64
+	ascent: f32
+	descent: f32
+	leading: f32
+	x_height: f32
+
+pub record CoreTextTypesetter:
+	session: u64
+	revision: u64
+	lines: u32
+	runs: u32
+	glyphs: u32
+
+// Layout unit fields are signed 26.6 values. Glyph offsets are pixels.
+pub record CtLineBox:
+	origin: i32
+	block: i32
+	baseline: i32
+	used: i32
+	height: i32
+
+pub record CtPlacedGlyph:
+	face: u32
+	size_bits: u32
+	gid: u32
+	x_raw: i32
+	baseline: i32
+	x_offset: f32
+	y_offset: f32
+	advance: f32
+	source_start: u32
+	source_end: u32
+
+pub record CtDrawLine:
+	origin_x: f32
+	origin_y: f32
+	baseline: f32
+	used: f32
+	height: f32
+	first: u32
+	count: u32
+
+pub record CtDrawRun:
+	face: u32
+	size_bits: u32
+	handle: u64
+	first: u32
+	count: u32
+
+pub record CtDrawGlyph:
+	gid: u32
+	x: f32
+	y: f32
+	advance: f32
+	source_start: u32
+	source_end: u32
+
+fn ct_shared_bit(flag: bool) -> u32:
+	if flag: return 1
+	return 0
+
+@export_abi
+pub fn ct_best(faces: Slice[u32], weight: u32, italic: bool) -> u32:
+	facets fuel
+	if faces.len%3!=0: return 0xffffffff
+	var want=weight
+	if want==0: want=400
+	var best: u32=0xffffffff
+	var score: u32=0xffffffff
+	for i in 0..<faces.len/3:
+		let lo=faces[i*3]
+		let hi=faces[i*3+1]
+		var cost: u32=0
+		if want<lo: cost=lo-want
+		else if want>hi: cost=want-hi
+		if faces[i*3+2]!=ct_shared_bit(italic): cost=cost+1000
+		if cost<score:
+			score=cost
+			best=i
+	return best
+
+@export_abi
+pub fn ct_metrics(values: Slice[u64], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if values.len!=4 or dst.len<7: return false
+	for i in 0..<4:
+		dst[i]=f32_to_bits(f64_to_f32(f64_from_bits(values[i])))
+	dst[4]=0
+	dst[5]=dst[1]^0x80000000
+	dst[6]=dst[0]
+	return true
+
+@export_abi
+pub fn ct_snap(x: f64) -> f32:
+	if x> -1.0e-9 and x<1.0e-9: return 0.0
+	return f64_to_f32(x)
+
+// Each host run supplies (x, width) bit pairs. The second run starts at
+// the preceding start plus its measured width, even when tiny cancellation
+// differences in the advances were suppressed. Output appends the next
+// start and the single-clean flag after the (pen, advance) pairs.
+@export_abi
+pub fn ct_pens(width, start: f64, initial, rtl: bool, data: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if (data.len&1)!=0 or dst.len<data.len or dst.len-data.len<2: return false
+	let n=data.len/2
+	var first: u32=0
+	var moving=false
+	var sum_width: f64=0.0
+	for i in 0..<n:
+		let advance=f64_from_bits(data[i*2+1])
+		sum_width=sum_width+advance
+		if not moving and advance!=0.0:
+			moving=true
+			first=i
+	let diff=width-sum_width
+	var lead: f64=0.0
+	if diff>0.001 or diff< -0.001: lead=diff
+	var origin=start
+	if initial:
+		origin=0.0
+		if n>0: origin=f64_from_bits(data[first*2])-lead
+	var pen=origin
+	for i in 0..<n:
+		var extra: f64=0.0
+		if i==0: extra=lead
+		let dx=f64_from_bits(data[i*2+1])+extra
+		dst[i*2]=f64_to_bits(pen)
+		dst[i*2+1]=f64_to_bits(dx)
+		pen=pen+dx
+	dst[data.len]=f64_to_bits(origin+width)
+	dst[data.len+1]=as_u64(ct_shared_bit(not rtl and diff>= -0.001 and diff<=0.001))
+	return true
+
+pub fn ct_shaper(session: u64) -> CoreTextShaper:
+	return CoreTextShaper(session:,revision: 1,stacks: 0,fonts: 0)
+
+pub fn ct_family_member(family: u32) -> StackMember:
+	return StackMember(kind: 1,value: family)
+
+pub fn ct_generic_member(family: u32) -> StackMember:
+	return StackMember(kind: 0,value: family)
+
+pub fn ct_find_stack(stacks: Arena[CtFontStack], slot: u32) -> u32:
+	facets fuel
+	for i in 0..<stacks.len:
+		if stacks.at(i).slot==slot: return i
+	return stacks.len
+
+// Member spans are immutable until session teardown. Replacing a stack
+// invalidates the previous revision before a client can reuse its layout.
+pub fn ct_register_stack(edit shaper: CoreTextShaper, edit stacks: Arena[CtFontStack], members: Arena[StackMember], slot,first,count: u32) -> bool:
+	facets fuel
+	if shaper.session==0 or shaper.revision==0xffffffffffffffff or shaper.stacks!=stacks.len: return false
+	if slot<8 or slot>65535 or count==0 or first>members.len or count>members.len-first: return false
+	for i in 0..<count:
+		let m=members.at(first+i)
+		if m.kind>1 or (m.kind==0 and m.value>3): return false
+	let row=CtFontStack(slot:,first:,count:)
+	let pos=ct_find_stack(stacks:,slot:)
+	if pos==stacks.len:
+		if not stacks.push(row): return false
+	else: stacks[pos]=row
+	shaper.stacks=stacks.len
+	shaper.revision=shaper.revision+1
+	return true
+
+// The mixed Rust adapter and the typed plan client advance the same
+// cursor. Bundle misses keep the member, installed-name misses skip it.
+fn ct_stack_cursor(after: u64, count: u32) -> u64:
+	if after==0: return 0
+	let i=as_u32(after)
+	if i>=count: return 0xffffffffffffffff
+	if (after>>32)==1: return 0x200000000|as_u64(i)
+	if (after>>32)==2: return as_u64(i+1)
+	return 0xffffffffffffffff
+
+// Start at zero. Pass the returned cursor only after a miss. A hit
+// ends the search. Actions 1 and 2 use the same plan family ID, in
+// bundle then installed-name order. Generic and default are terminal.
+pub fn ct_font_request(shaper: CoreTextShaper, stacks: Arena[CtFontStack], members: Arena[StackMember], slot,weight: u32, italic: bool, after: u64) -> CtFontRequest:
+	facets fuel
+	var req=CtFontRequest(action: 0,key: 0,weight:,italic: ct_shared_bit(italic),cursor: 0)
+	if shaper.session==0 or shaper.stacks!=stacks.len or slot<8 or slot>65535 or weight>65535: return req
+	let pos=ct_find_stack(stacks:,slot:)
+	var at: u32=0
+	if pos<stacks.len:
+		let s=stacks.at(pos)
+		if s.first>members.len or s.count>members.len-s.first: return req
+		let step=ct_stack_cursor(after:,count: s.count)
+		if step==0xffffffffffffffff: return req
+		if after!=0 and members.at(s.first+as_u32(after)).kind!=1: return req
+		at=as_u32(step)
+		if (step>>32)==2:
+			req.action=2
+			req.key=members.at(s.first+at).value
+			req.cursor=step
+			return req
+		if at<s.count:
+			let member=members.at(s.first+at)
+			req.key=member.value
+			if member.kind==1:
+				req.action=1
+				req.cursor=0x100000000|as_u64(at)
+			else if member.kind==0 and member.value<=3: req.action=3
+			return req
+	else if after!=0: return req
+	req.action=4
+	if weight>=600 or italic: req.action=3
+	return req
+
+pub fn ct_find_font(fonts: Arena[CtSizedFont], face,size_bits: u32) -> u32:
+	facets fuel
+	for i in 0..<fonts.len:
+		let f=fonts.at(i)
+		if f.face==face and f.size_bits==size_bits: return i
+	return fonts.len
+
+// The host retains a CTFont only for a new key. A conflicting handle
+// cannot replace one already borrowed by a published line.
+pub fn ct_publish_font(edit shaper: CoreTextShaper, edit fonts: Arena[CtSizedFont], revision: u64, face,size_bits: u32, handle: u64, values: Slice[u64]) -> bool:
+	facets fuel
+	if shaper.session==0 or shaper.revision!=revision or shaper.fonts!=fonts.len or handle==0: return false
+	if size_bits==0 or size_bits>=0x7f800000 or ct_find_font(fonts:,face:,size_bits:)!=fonts.len: return false
+	var buf: FixedArray[u32,7]=fixed_new()
+	if not ct_metrics(values:,edit dst: buf.as_mut_slice()): return false
+	let row=CtSizedFont(face:,size_bits:,handle:,ascent: f32_from_bits(buf[0]),descent: f32_from_bits(buf[1]),leading: f32_from_bits(buf[2]),x_height: f32_from_bits(buf[3]))
+	if not fonts.push(row): return false
+	shaper.fonts=fonts.len
+	return true
+
+pub fn ct_reset_fonts(edit shaper: CoreTextShaper, edit fonts: Arena[CtSizedFont]) -> bool:
+	if shaper.session==0 or shaper.fonts!=fonts.len or shaper.revision==0xffffffffffffffff: return false
+	fonts.clear()
+	shaper.fonts=0
+	shaper.revision=shaper.revision+1
+	return true
+
+pub fn ct_typesetter(shaper: CoreTextShaper) -> CoreTextTypesetter:
+	return CoreTextTypesetter(session: shaper.session,revision: shaper.revision,lines: 0,runs: 0,glyphs: 0)
+
+fn ct_px(raw: i32) -> f32:
+	return f64_to_f32(i32_to_f64(raw)/64.0)
+
+fn ct_baseline_y(block,baseline: i32) -> f32:
+	let v=as_i64(block)+as_i64(baseline)
+	if v>2147483647: return ct_px(2147483647)
+	if v<-2147483648: return ct_px(-2147483648)
+	return ct_px(as_i32(v))
+
+// A nonzero uniform size selects the Apple stress EXGL projection.
+// Otherwise preserve each sized face, advance and source interval.
+// Keep visual order. Only adjacent equal keys can form a draw run.
+pub fn ct_append_line(edit layout: CoreTextTypesetter, edit lines: Arena[CtDrawLine], edit runs: Arena[CtDrawRun], edit glyphs: Arena[CtDrawGlyph], shaper: CoreTextShaper, fonts: Arena[CtSizedFont], bounds: CtLineBox, placed: Slice[CtPlacedGlyph], uniform_size_bits: u32) -> bool:
+	facets fuel
+	if layout.session==0 or layout.session!=shaper.session or layout.revision!=shaper.revision: return false
+	if shaper.fonts!=fonts.len or lines.len!=layout.lines or runs.len!=layout.runs or glyphs.len!=layout.glyphs: return false
+	if uniform_size_bits>=0x7f800000 or placed.len>0xffffffff-glyphs.len: return false
+	var i: u32=0
+	while i<placed.len:
+		let face=placed[i].face
+		var size=uniform_size_bits
+		if size==0: size=placed[i].size_bits
+		let f=ct_find_font(fonts:,face:,size_bits: size)
+		if f==fonts.len: break
+		let first=glyphs.len
+		while i<placed.len:
+			let g=placed[i]
+			if g.face!=face or (uniform_size_bits==0 and g.size_bits!=size): break
+			var id=g.gid
+			if id>65535: id=0
+			var advance=g.advance
+			var a=g.source_start
+			var b=g.source_end
+			if uniform_size_bits!=0:
+				advance=f32_from_bits(0)
+				a=0
+				b=0
+			if a>b: break
+			let x=ct_px(g.x_raw)+g.x_offset
+			let y=ct_baseline_y(block: bounds.block,baseline: g.baseline)-g.y_offset
+			if not glyphs.push(CtDrawGlyph(gid: id,x:,y:,advance:,source_start: a,source_end: b)): break
+			i=i+1
+		if i<placed.len and placed[i].face==face and (uniform_size_bits!=0 or placed[i].size_bits==size): break
+		if not runs.push(CtDrawRun(face:,size_bits: size,handle: fonts.at(f).handle,first:,count: glyphs.len-first)): break
+	// A refused last run must not leave its glyphs outside the run list.
+	var covered=layout.glyphs
+	if runs.len>layout.runs:
+		let last=runs.at(runs.len-1)
+		covered=last.first+last.count
+	if i==placed.len and covered==glyphs.len:
+		let line=CtDrawLine(origin_x: ct_px(bounds.origin),origin_y: ct_px(bounds.block),baseline: ct_px(bounds.baseline),used: ct_px(bounds.used),height: ct_px(bounds.height),first: layout.runs,count: runs.len-layout.runs)
+		if lines.push(line):
+			layout.lines=lines.len
+			layout.runs=runs.len
+			layout.glyphs=glyphs.len
+			return true
+	while runs.len>layout.runs: runs.pop()
+	while glyphs.len>layout.glyphs: glyphs.pop()
+	return false
+
+// Resolve one visual run for drawing. Zero is never a valid CTFont.
+pub fn ct_draw_font(layout: CoreTextTypesetter, lines: Arena[CtDrawLine], runs: Arena[CtDrawRun], line,index: u32) -> u64:
+	if line>=layout.lines or lines.len!=layout.lines or runs.len!=layout.runs: return 0
+	let row=lines.at(line)
+	if index>=row.count or row.first>runs.len or row.count>runs.len-row.first: return 0
+	return runs.at(row.first+index).handle

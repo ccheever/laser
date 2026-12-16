@@ -4,6 +4,14 @@ Experimental Apple backend for Exact3. [Coverage](coverage.csv) distinguishes
 implemented operations from this interface plan. A name in the table alone
 does not indicate a completed port. K symbols use the prefix `ct_`.
 
+## Apple client
+
+The [frozen exports](EXPORTS.md) supply the plan stack, sized font
+directory, glyph measurements, line and run publication and draw handle
+lookup. The [client](shared/tests/client.lsrk) imports only the two
+published K files. Apple retains native objects and owns the frame.
+The mixed shaper uses the shared pen, glyph and metric calculations.
+
 ## Current boundary
 
 This is a mixed port. Keep the shipping Rust implementation. The [ledger](coverage.csv)

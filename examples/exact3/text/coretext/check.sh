@@ -28,6 +28,7 @@ grep 'CheckIr sites approved' build.log
 "$LASER" build ct.lsrk --owner CtSession --release --lean --emit-abi . --static-lib libct.a >owner.log
 python3 "$src/oracle/table_abi.py"
 if [[ ${1:-} != bench ]]; then
+    bash "$src/oracle/shared.sh"
     bash "$src/oracle/replay.sh" mutations | tee tests.json
     bash "$src/oracle/wasm.sh"
 fi
@@ -48,6 +49,7 @@ if [[ $(uname) == Darwin && ${1:-} != portable && -n ${RUST_TREE:-} && -f "$RUST
     bash "$src/oracle/scalars.sh"
     for name in scalars clusters pens cache styles units fonts; do cmp "$src/oracle/$name.bin" "$name.bin"; done
     if [[ ${1:-} == diff ]]; then exit; fi
+    bash "$src/oracle/apple_draw.sh"
     bash "$src/oracle/suites.sh"
     CT_ABI="$d" python3 "$src/oracle/catalogue.py" | tee catalogue.log
     bash "$src/oracle/extra.sh"
