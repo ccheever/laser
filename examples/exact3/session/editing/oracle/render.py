@@ -308,6 +308,28 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="open":
+            _,app,root,error,keys,result=row
+            s+=f"""
+pub fn test_ses_edit_open_{i}() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+"""
+            def request(raw,resolved,reason,ok,op,slot,want):
+                call=f"ses_edit_open(count: {len(keys)},raw: {lit(raw)},resolved: {lit(resolved)},reason: {lit(reason)},ok: {b(ok)},edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())"
+                size=len(want.encode() if isinstance(want,str) else want)
+                return f"\tif {call}!={size}: return false\n\tif job[0]!={op} or job[1]!={slot} or not dst.as_slice().eq_at(0,{lit(want)}): return false\n"
+            s+=request(None,None,None,True,1,0,[])
+            if root is None:
+                s+=request(app,None,error,False,5,0,result[1])
+            else:
+                entry=result[1] if result[0] else root+list(b"/app.contract")
+                s+=request(app,root,None,True,2 if keys else 3,0,entry)
+                for slot,(raw,resolved) in enumerate(keys,1):
+                    s+=request(raw,resolved,None,resolved is not None,3 if slot==len(keys) else 2,slot,result[2][slot-1])
+                s+=request(None,None,None,result[0],4 if result[0] else 6,len(keys),[])
+            s+="\treturn true\n"
+            continue
         if row[0]=="rank":
             _,keys,query,rank=row
             names=bytearray()

@@ -179,3 +179,7 @@ stack[top+i]=first+(size-1-i)	stack[top+i]=first+i
 if node>=end or edges[node*2]!=end	if node>end or edges[node*2]!=end
 if f<g: return -1	if f<g: return 1
 if order==0: return as_i64(mid)+1	if order==0: return as_i64(mid)
+if count>0: job[0]=2	if count>0: job[0]=3
+if slot+1==count: job[0]=3	if slot+1==count: job[0]=2
+if not ok: job[0]=6	if not ok: job[0]=4
+entry=ses_edit_copy(s: b"/",at: entry,edit dst:)	entry=ses_edit_copy(s: b"_",at: entry,edit dst:)

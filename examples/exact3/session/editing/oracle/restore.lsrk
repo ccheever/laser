@@ -87,3 +87,17 @@ pub fn test_ses_edit_rank_bad() -> bool:
 	keys[0]=0
 	keys[1]=1
 	return ses_edit_rank(keys: keys.as_slice(),bytes: b"",key: b"") == -1
+
+pub fn test_ses_edit_open_retry() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	job[0]=1
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"/",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(12))!= -1: return false
+	if job[0]!=1: return false
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"",reason: b"error",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if job[0]!=1: return false
+	if ses_edit_open(count: 1,raw: b"/x",resolved: b"/",reason: b"",ok: true,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(13))!=13: return false
+	if job[0]!=2 or not dst.as_slice().eq_at(0,b"/app.contract"): return false
+	if ses_edit_open(count: 1,raw: b"foo",resolved: b"",reason: b"",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if job[0]!=2 or job[1]!=0: return false
+	return ses_edit_open(count: 1,raw: b"foo",resolved: b"",reason: b"",ok: false,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))==3 and job[0]==3 and job[1]==1 and dst.as_slice().eq_at(0,b"foo")

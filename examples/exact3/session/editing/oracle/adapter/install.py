@@ -18,7 +18,7 @@ def install(tree):
     site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
     edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
     edited=edited[:edited.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text()+edited[edited.index("pub(crate) fn locate<"):]
-    edited=edited[:edited.index("fn locate_in_with<")]+Path("oracle/adapter/locate.rs").read_text()+edited[edited.index("impl Edit {"):]
+    edited=edited[:edited.index("fn locate_in_with<")]+Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text()+edited[edited.index("impl Edit {"):]
     edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
     walk=Path("oracle/adapter/node_table.rs").read_text()+Path("oracle/adapter/walk.rs").read_text()
     edited=edited[:edited.index("fn nodes(")]+walk+edited[edited.index("struct Target {"):]
@@ -185,7 +185,7 @@ def prepare_calls(tree):
     (examples/"stock_check.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("pub(crate) fn locate<'")])
     (examples/"check_cases.rs").write_text(Path("oracle/check_cases.rs").read_text())
     (examples/"stock_locate.rs").write_text(parent[parent.index("fn locate_in_with<'"):parent.index("fn declaration_at(")])
-    (examples/"locate_adapter.rs").write_text(Path("oracle/adapter/locate.rs").read_text())
+    (examples/"locate_adapter.rs").write_text(Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text())
     locate=Path("oracle/locate_cases.rs").read_text()+"fn location_cases(){\n"
     locate+=first[first.index("    let text ="):first.index("    let result =")]
     locate+='    location_case(text,"target","opacity","0.5","duplicate");\n'

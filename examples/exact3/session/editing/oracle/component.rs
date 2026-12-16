@@ -129,6 +129,7 @@ pub fn cases() {
     restore_cases();
     apply_cases();
     location_cases();
+    opening_cases();
     check_cases();
     instructions();
     numbers();

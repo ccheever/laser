@@ -573,3 +573,14 @@ are distinct Unix components. Other separators and interior dots
 follow the source index reader. A positive reply encodes rank plus
 one. The 32 captures include absolute, relative, empty and non-UTF-8
 names. A million generated lookups agreed with Rust binary search.
+
+## Opening the source graph
+
+K first requests root canonicalization. A root failure includes
+the original path displayed with replacement characters. K joins
+the entry name to the resolved root and requests each overlay path
+in order. A failed overlay lookup keeps the supplied bytes. Only
+after all paths have been accepted does K request the held graph.
+The host performs filesystem operations and the graph provider
+retains the captured files. On short storage the pending request
+and overlay index stay unchanged. Retry uses the same completion.

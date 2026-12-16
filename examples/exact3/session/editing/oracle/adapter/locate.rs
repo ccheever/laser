@@ -88,19 +88,8 @@ fn locate_in_with<'a>(
         call,
     } = selection;
     let value = value.into();
-    let app = app
-        .canonicalize()
-        .map_err(|e| Refusal::Compile(format!("{}: {e}", app.display())))?;
-    let entry = app.join("app.contract");
-    let overlays = overlays
-        .iter()
-        .map(|(p, s)| (p.canonicalize().unwrap_or_else(|_| p.clone()), s.clone()))
-        .collect::<Vec<_>>();
+    let (app,entry,overlays,graph)=edit_open(app,overlays,host)?;
     let compile_error = |error| compile_refusal(error, &app, host);
-    let graph = Sources::read_contracts(&app, &overlays, |err| {
-        compile_error(err).message().to_owned()
-    })
-    .map_err(Refusal::Compile)?;
     let mut row = [0; 9];
     row[0] = u32::from(place.is_some());
     row[1] = u32::from(component.is_some());

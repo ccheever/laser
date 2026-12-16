@@ -171,3 +171,74 @@ fn location_case(text: &str, id: &str, property: &str, next: &str, variant: &str
     };
     println!("{}", serde_json::json!(["locate", input, answer]));
 }
+
+fn opening_cases() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().canonicalize().unwrap();
+    let root = base.join("root");
+    std::fs::create_dir(&root).unwrap();
+    let text = "component App\n  view\n    text \"A\" testId=\"x\"\n";
+    let entry = root.join("app.contract");
+    std::fs::write(&entry, text).unwrap();
+    let alias = base.join("link");
+    std::os::unix::fs::symlink(&root, &alias).unwrap();
+    let norm = |p: &Path| {
+        p.strip_prefix(&base)
+            .unwrap()
+            .as_os_str()
+            .as_bytes()
+            .to_vec()
+    };
+    for (app, paths) in [
+        (base.join("missing"), vec![]),
+        (
+            base.join(OsStr::from_bytes(b"bad-\xff")),
+            vec![entry.clone()],
+        ),
+        (entry.clone(), vec![]),
+        (root.clone(), vec![]),
+        (alias.clone(), vec![alias.join("app.contract")]),
+        (root.clone(), vec![root.join("unused.contract")]),
+        (
+            alias.clone(),
+            vec![
+                alias.join("unused.contract"),
+                alias.join("app.contract"),
+                root.join("extra.contract"),
+            ],
+        ),
+    ] {
+        let root_reply = app.canonicalize();
+        let resolved = root_reply.as_ref().ok().map(|p| norm(p));
+        let error = root_reply.err().map(|e| e.to_string());
+        let keys = paths
+            .iter()
+            .map(|p| (norm(p), p.canonicalize().ok().map(|v| norm(&v))))
+            .collect::<Vec<_>>();
+        let overlays = paths
+            .into_iter()
+            .map(|p| (p, text.to_owned()))
+            .collect::<Vec<_>>();
+        let result = match locate_in_with(&app, "x".into(), "opacity", "0.5", &overlays, None, None)
+        {
+            Ok(edit) => serde_json::json!([
+                true,
+                norm(&edit.entry),
+                edit.overlays
+                    .iter()
+                    .map(|(p, _)| norm(p))
+                    .collect::<Vec<_>>()
+            ]),
+            Err(why) => serde_json::json!([
+                false,
+                why.message().replace(&format!("{}/", base.display()), ""),
+                why.diagnostic().id
+            ]),
+        };
+        println!(
+            "{}",
+            serde_json::json!(["open", norm(&app), resolved, error, keys, result])
+        );
+    }
+}
