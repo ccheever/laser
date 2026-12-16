@@ -45,6 +45,8 @@ def graph(s, sub, span, fragment):
             2=>Some(&state.graph.slots[cell(&self.plan,index,ResourcePart::Value)].value),
             _=>None,
         }''')
+    s=span(s,'        use crate::WorkTarget;', '\n    }',fragment('issuer'))
+    s=span(s,'        let mut basis = Vec::new();', '\n    }',fragment('basis'))
     return s
 
 def carry(s, sub, span):
@@ -61,7 +63,7 @@ def carry(s, sub, span):
     }
     None''')
     for zero in ['0','Vec::new()']:
-        s=sub(s,'if !DATA {\n            return '+zero+';', '''if !ffi::cp_session_data_terminal(DATA,self.state.is_some(),
+        s=sub(s,'if !DATA {\n            return '+zero+';', '''if !ffi::cp_session_data_terminal(DATA,self.state.as_ref().is_some(),
             self.state.as_ref().is_some_and(|s|s.data.is_some())).unwrap() {
             return '''+zero+';')
     return s

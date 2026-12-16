@@ -65,6 +65,12 @@ def delivered(s):
     s=span(s,'match (DATA, SELECT & DELIVERED)','\n}', 'ffi::cp_data_mutations(DATA,SELECT,p.mutations.len() as u32).unwrap() as usize')
     s=sub(s,'p.code(row.subject) == subject && p.code(row.key) == key',
           'ffi::cp_data_delivered_interval(true,p.code(row.subject),p.code(row.key),subject,key).unwrap()')
+    s=span(s,'        let Value::Record(landing) = source', '\n    }',fragment('landing'))
+    s=span(s,'    if SELECT & DELIVERED != 0\n        && links.property_mask','        a.count(','''    let missing = !a.missing.is_empty();
+    let check = |interval| ffi::cp_data_admitted(SELECT,links.property_mask,links.product.is_some(),
+        !p.regions.is_empty(),missing,links.regions.is_some(),interval).unwrap();
+    if check(false) && links.regions.is_some_and(|r|check((r.interval)(p).is_some())) {
+''')
     s=sub(s,'if let Value::Record(_) = self.landing(plan) {',
           'if ffi::cp_session_data_rested(true,DELIVERED,matches!(self.landing(plan),Value::Record(_))).unwrap() {')
     s=span(s,'landing.resource == index as f64','\n        })','''ffi::cp_session_data_show(DELIVERED,true,true,true,true,landing.resource==index as f64,
@@ -101,7 +107,7 @@ def guards(s):
     ids[..n as usize].iter().map(|&i|i as usize).collect()''')
     s=span(s,'pub(super) fn check_all_tabs','fn tab_root_name',fragment('traversal'))
     s=span(s,'/// Evaluate route guards for active','/// Boot-time guard enforcement','')
-    return s
+    return span(s,'    match evaluate_active_and_tabs::<DATA>(', '\n}',fragment('boot'))
 
 def prepare():
     dest=tree('adapted')
