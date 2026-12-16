@@ -249,7 +249,7 @@ the Cargo guard with two skipped calls. The selected build enables native, typog
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 3,238 lines in `oracle/*.*`. The adapter adds 972 lines in
+The harness has 3,241 lines in `oracle/*.*`. The adapter adds 972 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.
