@@ -53,5 +53,5 @@ def apply(rows, evidence):
         note = f'All {len(cases)} {topic} tests passed with the joined adapter.'
         if failed:
             # A replayed input earns no passing rung for a failed suite.
-            note = f'{len(cases)} cases ran on both binaries with {failed} shared failure. See the paired Cargo output.'
+            note = f'Both binaries ran the {topic} suite and failed {failed} of {len(cases)}. See the paired Cargo output.'
         row.update(status='replayed', k_paths=sources, rung='0' if failed else '2', notes=note)

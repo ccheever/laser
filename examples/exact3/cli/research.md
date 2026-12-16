@@ -1,4 +1,4 @@
-# The Exact command manual and parser in K
+# The Exact CLI in Laser K
 
 **Type:** Research
 
@@ -14,6 +14,29 @@ This is the CLI lane's supplement to [LLP 0042](../../../llp/0042-parallel-exact
 Shipping Rust stays. The lane permits crate-local work only. Astra 6.3,
 Fable and Neon seats are open because the brief excludes reviewers and
 remote calls. Findings below are the author's own.
+
+## Current assessment
+
+The [lead report](REPORT.md) separates K implementation, input replay
+and unmodified Cargo results. Keep shipping Rust. The K port has
+reproducible gaps in simulator ranking, runner overhead and HTTP
+response construction. The latest watch repeat spans both a speedup
+and a slowdown. A measured difference in either direction cannot
+stand in for an adoption comparison across the primary workloads.
+
+The [development study](dev/research.md) records the new writer,
+watch, simulator, runner and publication comparisons. The dev
+controller selects the next effect and retains each generation
+through the matching reply. A native web compiler cache, the
+TypeScript package traversal and signed platform builds still need
+their provider implementations. Live device effects were modeled
+in the study. No real signing or GUI launch was exercised.
+
+The next integrated measurement should separate conversion of device
+records and per-write crossings from the K selection and response
+algorithms. Keep each Rust control on the same input. Retain the
+failure schedules, checked ownership and retained-memory measurement
+when remeasuring. No parity claim follows from the current results.
 
 ## Method fixed before measuring
 

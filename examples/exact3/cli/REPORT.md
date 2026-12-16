@@ -1,6 +1,119 @@
 # Exact CLI lead report
 
-The CLI port remains experimental. Shipping Rust remains in place.
+## Handoff on December 15, 2026
+
+**Keep shipping Rust.** The K implementations matched all 200 named
+Cargo outcomes at the pin. Both builds failed three unmodified tests.
+The CLI has no direct Cargo dependent. Its real process client is
+exact-session-verify. No independent review took place because the
+lane brief excludes reviewers and remote calls.
+
+The lead finished manual, parse, fix, dev, feedback, launch and process
+up to the boundaries below. Catalog, admission and release already
+have group directories and stay open to their writers. No open group
+lacks a directory. The [ledger](coverage.csv) counts each original
+file once. A partial row counts its file length, not the amount of K
+code replacing Rust.
+
+## File accounting
+
+| Rung | Rust files | Rust lines | Evidence |
+|---|---:|---:|---|
+| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
+| 1 | 1 | 343 | Partial build script |
+| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
+| 3 | 0 | 0 | Three existing integration failures |
+| 4 | 0 | 0 | No independent review |
+| Total | 64 | 19,059 | Each original file appears in one group |
+
+## Current checks
+
+Compiler 3214567e49a7 and Exact3 fa6a2bcc0b30 on macOS arm64.
+The full group replay with ./check.sh k passed. The columns count
+test executions in each of optimized native, sanitized native and
+Pilot, and calls in the release Wasm checks. Some groups exercise
+common code. These are not distinct Rust cases.
+
+| Group | Per backend | Wasm calls |
+|---|---:|---:|
+| parse | 262 | 1,137 |
+| catalog | 448 | 1,826 |
+| fix | 671 | 18,622 |
+| admission | 3,577 | 19,690 |
+| dev | 1,140 | 3,317 |
+| feedback | 1,653 | 5,677 |
+| release | 2,799 | 20,525 |
+| launch | 129 | 1,797 |
+| process | 96 | 5,301 |
+| manual | 108 | 273 |
+| Total | 10,883 | 78,165 |
+
+The [target check](joined-targets.json) joined all 249 sources.
+Each target verified 11,905 sites and kept 6,244 residual checks.
+The 13 original shared records have 67 fields and the 19 additional
+records have 75 fields. Both two-consumer probes and the 55 tests
+in 19 shared modules passed per backend. See [EXPORTS.md](EXPORTS.md)
+for the three new admission transfers and their provider lifetimes.
+
+The [dev comparison](dev/evidence.json) refused all 193 directed
+faults. Its 3,310 Wasm calls preceded seven extra spelling probes
+in the full group replay. The [web handoff](dev/web-peer.json)
+passed four tests per backend and four Wasm calls. The [root
+comparison](evidence.json) refused 25 K changes and eight adapter
+bypasses. Both generated tables matched Rust. The group replays,
+dev differential suite, target check and paired root comparison
+were run separately. The historical joined.json is from an older
+full sweep.
+
+| Unmodified Cargo suite | Rust pass / fail / ignored | K adapter pass / fail / ignored |
+|---|---|---|
+| exact-cli | 166 / 1 / 0 | 166 / 1 / 0 |
+| exact-session-verify --test cli | 24 / 2 / 7 | 24 / 2 / 7 |
+
+## What remains blocked
+
+* **Original tests.** The CLI persisted-state fixture expects
+  “The candidate failed the persisted-state compatibility check”.
+  Both binaries emit “The candidate failed the compatibility check”.
+  The verifier expects an action save declaration without the colon
+  in the Notes source. Its lost-clear expectation is 8 held, 0 false,
+  2 unknown. Both binaries report 9 held, 0 false, 1 unknown.
+  No test or fixture was changed.
+* **Platform coverage.** All eight Unix argument tests passed. The
+  ninth is Windows-only. Windows paths and confinement still need
+  verification. Dev also needs the complete TypeScript watch graph,
+  web session with prepared output and caches, resident publication
+  and signed Mac builds. No real simulator or GUI was launched.
+* **Catalog, admission and release.** Table diagnostics, debug escapes
+  and invalid schema panic text remain partial. Admission needs the
+  compiler graph, larger source maps, host diagnostics, overlay and
+  manifest error forms and the formatter. Release still requires
+  typed receipt and session operations, provider builds and toolchain
+  replies. See [NEEDS.md](NEEDS.md) for the consumer requests.
+* **Repository gate.** npm run check exceeded 60 seconds twice.
+  The first attempt timed out in budgets, the second in cap tests.
+  All checks passed individually, covering seven budget categories,
+  22 cap tests, issue format and 337 LLP documents with 2,475
+  references in 74,642 files. Neither timed invocation passed.
+* **Adoption.** Device ranking, simulated runner plans and HTTP
+  response writes regressed. Watch timings are inconclusive.
+  [Research](research.md) and [dev measurements](dev/research.md)
+  record controls, uncertainty, memory costs and follow-up proposals.
+  Astra 6.3, Fable and Neon seats remain open.
+
+## Vendor integrity
+
+The branch whitespace check flags a blank line at the end of codec,
+input and model in dev/vendor/location. All nine files match their
+upstream counterparts byte-for-byte. Their original endings are
+preserved as required. The remaining branch diff passes git diff
+--check.
+
+## Historical checkpoints
+
+The dated checkpoints and earlier section notes below retain failures,
+retries and previous compiler results. Their pending work and counts
+apply to those snapshots.
 
 ## December 15, 23:53 Pacific
 
@@ -403,16 +516,7 @@ locations after K rejects a record. See feedback/research.md for
 the limits of the measurements and the two equivalent incoming
 reader changes. This is not a shipping replacement.
 
-## File accounting
-
-| Rung | Rust files | Rust lines | Evidence |
-|---|---:|---:|---|
-| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
-| 1 | 1 | 343 | Partial build script |
-| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
-| 3 | 0 | 0 | Three existing integration failures |
-| 4 | 0 | 0 | No independent review |
-| Total | 64 | 19,059 | Each original file appears in one group |
+## Earlier accounting notes
 
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
 the public API in README.md, then ported manual, parse and parts of catalog and fix. All paths

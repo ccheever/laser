@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 13888.901,
+    "elapsed_ms": 9364.722,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 11643,
-    "residual": 5967,
+    "approved": 11905,
+    "residual": 6244,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -771,12 +771,18 @@
       "dev/vendor/location/url.lsrk",
       "dev/vendor/location/values.lsrk",
       "dev/vendor/apple/devices/candidates.lsrk",
+      "dev/vendor/apple/devices/commands.lsrk",
       "dev/vendor/apple/devices/common.lsrk",
+      "dev/vendor/apple/devices/diagnostics.lsrk",
+      "dev/vendor/apple/devices/human.lsrk",
       "dev/vendor/apple/devices/interactive.lsrk",
+      "dev/vendor/apple/devices/lifecycle.lsrk",
+      "dev/vendor/apple/devices/memory.lsrk",
       "dev/vendor/apple/devices/native.lsrk",
       "dev/vendor/apple/devices/pin.lsrk",
       "dev/vendor/apple/devices/select.lsrk",
       "dev/vendor/apple/devices/simulator.lsrk",
+      "dev/vendor/apple/devices/storage.lsrk",
       "dev/vendor/apple/devices/values.lsrk",
       "dev/vendor/apple/types.lsrk",
       "dev/terminal.lsrk",
@@ -794,6 +800,7 @@
       "dev/interactive.lsrk",
       "dev/lines.lsrk",
       "dev/simulator.lsrk",
+      "dev/runners.lsrk",
       "feedback/redact.lsrk",
       "feedback/surface.lsrk",
       "feedback/identity.lsrk",
