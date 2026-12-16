@@ -76,3 +76,21 @@ array and nested string requests have separate cursors. Replays cover
 a null item, failure after allocation and failure after setting an
 element, including the released local references. These doubles test
 the call sequence and the region contents visible through the shim.
+
+## Boot, dispatch and publication
+
+The interface vectors cover optional kept, bytecode and navigation
+state, required empty bytecode, back visit zero, deadline buffer
+length, HTTP status truncation, failure kind clamping, height handles
+and the order and widths of double and long regions. The harness
+extracts predicates and slot counts from the pin. That is weaker
+evidence than observing a real display update.
+
+The first wider mechanical run printed “the command does not pass on
+the unchanged copy” because the mutation workspace omitted lead/utf16.
+The sweep now copies lead and requires a fresh nonempty result per
+file. The next sample left four survivors. Tests now check that an
+allocated array has zero committed bytes before the region write,
+a second palette refusal is terminal, the unsigned sign boundary
+clamps and an unknown output kind has no regions. All 240 sampled
+faults were then refused.

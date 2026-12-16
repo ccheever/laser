@@ -1,4 +1,4 @@
-TARGETS = ["--lib", *[v for t in ("fields_1246","deadlines","jvm_regressions","defect_ime_composition","defect_rtl_bidi_composition") for v in ("--test",t)]]
+TARGETS = ["--tests", "--no-fail-fast"]
 WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
 
 def enable(pkg):
@@ -30,6 +30,7 @@ def extra(pkg,oracle):
         """)
     lookup+=(oracle/"bytes.rs").read_text()
     lookup+=(oracle/"text.rs").read_text()
+    lookup+=runpy.run_path(str(oracle/"policy.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
     lookup+=fixture+(oracle/"host.rs").read_text()
     if "original_units" in (pkg/"src/jni.rs").read_text():
         lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
@@ -157,6 +158,7 @@ def install(pkg,oracle):
     import runpy
     runpy.run_path(str(oracle/"handles.py"))["install"](pkg/"src")
     runpy.run_path(str(oracle/"lifetime.py"))["patch"](pkg,oracle)
+    runpy.run_path(str(oracle/"policy.py"))["patch"](pkg/"src")
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
@@ -164,6 +166,9 @@ def install(pkg,oracle):
         "ah_jni_bytes_begin":("2","exact_android","ah_vm_bytes"),
         "ah_jni_bytes_reserve":("2","exact_android","ah_vm_bytes"),
         "ah_jni_bytes_reply":("2","exact_android","ah_vm_bytes"),
+        "ah_jni_boot":("0","exact_android","ah_vm_routes"),
+        "ah_jni_route":("0","exact_android","ah_vm_routes"),
+        "ah_jni_region":("0","exact_android","ah_vm_routes"),
         "ah_jni_clipboard":("0","exact_android","ah_vm_clipboard"),
         "ah_jni_palette":("0","exact_android","ah_vm_palette"),
         "ah_transfer_start":("0","exact_android","ah_vm_palette"),
@@ -186,6 +191,16 @@ if platform.machine() in ("aarch64","arm64"):
     OP_BYPASSES["ah_jni_select@8"]=OP_BYPASSES.pop("ah_jni_select@4")
 
 CHANGES=[
+    ("if required and ibc==0: return 8","if required and ibc==0: return 0"),
+    ("if kind==4 and index==1: return 9","if kind==4 and index==1: return 8"),
+    ("if op==3: return as_u32(bits&65535)","if op==3: return as_u32(bits&65534)"),
+    ("q.ticket==c.ticket","q.ticket!=c.ticket"),
+    ("slot[4]!=0 and next!=10","slot[4]!=0 and next!=11"),
+    ("if space<loan[2]: return 1","if space<=loan[2]: return 1"),
+    ("if result==0: return 22","if result==0: return 0"),
+    ("if result!=0: return 23","if result!=0: return 0"),
+    ("if not present: return 4","if not present: return 1"),
+    ("if x>0xdbff or pos==units.len: return -2","if x>0xdbff or pos==units.len: return 0"),
     ("AhEnvAction.Own: return true","AhEnvAction.Own: return false"),
     ("if ok: s.op=8","if ok: s.op=0"),
     ("if yes: s.op=5","if yes: s.op=0"),

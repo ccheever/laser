@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/effects.lsrk	9	1	step==0	true	refused	1	if step==0:
+jni/effects.lsrk	9	1	step==0	false	refused	1	if step==0:
+jni/effects.lsrk	9	1	==	!=	refused	1	if step==0:
+jni/effects.lsrk	10	1	ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0)	false	refused	1	if ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0): return 2
+jni/effects.lsrk	10	1	ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0)	true	refused	1	if ah_handle_dispatch(handle:,tag:3,a:stamp,b:0,c:0): return 2
+jni/effects.lsrk	11	1	step==2	true	refused	1	else if step==2:
+jni/effects.lsrk	11	1	step==2	false	refused	1	else if step==2:
+jni/effects.lsrk	12	1	value==1	false	refused	1	if value==1: return 3
+jni/effects.lsrk	12	1	==	!=	refused	1	if value==1: return 3
+jni/effects.lsrk	13	1	==	!=	refused	1	else if step==3: return 4
+jni/effects.lsrk	13	1	step==3	true	refused	1	else if step==3: return 4
+jni/effects.lsrk	13	1	step==3	false	refused	1	else if step==3: return 4
+jni/effects.lsrk	14	1	step==4	false	refused	1	else if step==4:
+jni/effects.lsrk	15	1	!=	==	refused	1	if value!=0: return 5
+jni/effects.lsrk	16	1	==	!=	refused	1	else if step==5:
+jni/effects.lsrk	16	1	step==5	false	refused	1	else if step==5:
+jni/effects.lsrk	16	1	step==5	true	refused	1	else if step==5:
+jni/effects.lsrk	17	1	value==0	true	refused	1	if value==0: return 6
+jni/effects.lsrk	17	1	value==0	false	refused	1	if value==0: return 6
+jni/effects.lsrk	19	1	step==7	false	refused	1	else if step==7:
+jni/effects.lsrk	20	1	handle!=0	true	refused	1	if handle!=0:
+jni/effects.lsrk	20	1	handle!=0	false	refused	1	if handle!=0:
+jni/effects.lsrk	20	1	!=	==	refused	1	if handle!=0:
+jni/effects.lsrk	21	1	value!=0	true	refused	1	if value!=0: return 8
+jni/effects.lsrk	29	1	step==0	false	refused	1	if step==0:
+jni/effects.lsrk	29	1	step==0	true	refused	1	if step==0:
+jni/effects.lsrk	30	1	handle!=0	false	refused	1	if handle!=0: return 2
+jni/effects.lsrk	30	1	!=	==	refused	1	if handle!=0: return 2
+jni/effects.lsrk	30	1	handle!=0	true	refused	1	if handle!=0: return 2
+jni/effects.lsrk	31	1	==	!=	refused	1	else if step==2:
+jni/effects.lsrk	31	1	step==2	true	refused	1	else if step==2:
+jni/effects.lsrk	31	1	step==2	false	refused	1	else if step==2:
+jni/effects.lsrk	32	1	!=	==	refused	1	if result!=0: return 3
+jni/effects.lsrk	32	1	result!=0	false	refused	1	if result!=0: return 3
+jni/effects.lsrk	33	1	==	!=	refused	1	else if step==3:
+jni/effects.lsrk	33	1	step==3	true	refused	1	else if step==3:
+jni/effects.lsrk	34	1	result<0	false	refused	1	if result<0: return 4
+jni/effects.lsrk	34	1	<	<=	refused	1	if result<0: return 4
+jni/effects.lsrk	35	1	result!=0	false	refused	1	if result!=0: return 1
+jni/effects.lsrk	35	1	result!=0	true	refused	1	if result!=0: return 1

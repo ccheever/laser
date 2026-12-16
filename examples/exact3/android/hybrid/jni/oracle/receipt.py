@@ -1,0 +1,45 @@
+"""Record real Cargo dependents, suite membership, and the tested ABI."""
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+root=Path("jni")
+work=Path(os.environ["TMPDIR"])
+source=Path(os.environ["RUST_TREE"])
+evidence=root/"evidence.json"
+data=json.loads(evidence.read_text())
+with (root/"coverage.csv").open() as stream:
+    rows=list(csv.DictReader(stream))
+assert len({r["rust_path"] for r in rows})==len(rows)
+for row in rows:
+    assert len((source/row["rust_path"]).read_text().splitlines())==int(row["rust_lines"])
+    for name in row["k_paths"].split():
+        assert (root/name).is_file()
+cmd=["cargo","metadata","--offline","--locked","--format-version","1","--no-deps"]
+packages=json.loads(subprocess.check_output(cmd,cwd=source))["packages"]
+assert any(p["name"]=="exact-android" for p in packages)
+data["commands"].append(" ".join(cmd))
+data["workspace"]=dict(packages=len(packages),dependents=sorted(p["name"] for p in packages
+    if any(d["name"]=="exact-android" for d in p["dependencies"])))
+for phase,name in [("capture","reference"),("integrated","adapter")]:
+    log=(work/f"{phase}.log").read_text()
+    ran=re.findall(r"^test (\S+) \.\.\. ok$",log,re.M)
+    extra=[test for test in ran if test.split("::")[-1].startswith("ah_")]
+    assert len(ran)==data[name]["passed"]
+    data[name]["additional_tests"]=extra
+    data[name]["original_passed"]=len(ran)-len(extra)
+    data[name]["skipped"]=re.findall(r"^test (\S+) \.\.\. ignored",log,re.M)
+assert data["reference"]["original_passed"]==data["adapter"]["original_passed"]
+selected=set(name.partition("@")[0] for name in data["adapter"]["bypass_refused"])
+exports=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(",(work/"hybrid.lsrk").read_text()))
+assert exports==selected, (exports-selected,selected-exports)
+data["adapter"]["exports"]=len(exports)
+data["mechanical"]["fresh"]=sys.argv[1]=="audit"
+data["mechanical"]["hashes"]="oracle/sweep.sha256"
+data["commands"].append("python3 jni/oracle/sweep.py"+(" refresh" if sys.argv[1]=="audit" else ""))
+evidence.write_text(json.dumps(data,indent=2)+"\n")
+print("Checked",len(rows),"coverage rows and",len(exports),"ABI entries")
