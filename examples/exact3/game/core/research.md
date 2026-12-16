@@ -3728,3 +3728,28 @@ and an empty first search. All 40 faults were rejected. Forcing
 the reversal at line 58 took 182 seconds across both stages, so
 I also rebuilt that mutant alone and confirmed a wrong Wasm
 answer in under three seconds.
+
+## Typed scope pages and empty-page retirement
+
+The table starts with Store's two index operations, checked by
+oracle/providers.py. The directories, active and inactive lists,
+typed scope pages and free lists live in K. The probe compiles
+Store's sparse.rs with the private Core Scope and Dependencies
+declarations. It tests high indices up to u32::MAX minus one,
+the separate global, reactivation after a swap removal, page
+order, retirement across directory boundaries and populations
+of 8,192 and 65,536. With seven eighths retired and the budget
+set to the live page count, the larger case drops from 23,074,336
+to 3,674,976 native reference bytes. These counts model the Rust
+allocations including the three lists, using the observed native
+type sizes. The client supplies list spans and capacities. It
+does not run the Shrinking game's reverse reader bank or measure
+allocator overhead in K. A separate control moves 2,048 K slots
+to 1,024 in fresh arenas while keeping the original readable.
+
+All four K tests passed on three native arms and Wasm. Both
+targets matched 549 observations. Lean approved 114 of 223 sites
+per target. The last sweep rejected 38 of 40 faults. The two
+remaining mutations assign an integer to its current value. The
+earlier runs led to controls for failed page reservations, absent
+siblings, inconsistent page lists and occupied repack targets.

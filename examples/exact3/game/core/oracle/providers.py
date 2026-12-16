@@ -55,6 +55,10 @@ for owner, names in [('math', ['lerp']), ('store', ['loan', 'slot'])]:
 # the implementation so every joined build checks the consumer revision.
 check(g/'shared/page_layout.lsrk', (g.parent/'store/base/page/layout.lsrk').read_bytes())
 print('shared/page_layout.lsrk matches game/store/base/page/layout.lsrk')
+sparse = (g.parent/'store/index/sparse.lsrk').read_bytes().replace(b'@export_abi\n', b'')
+assert (g/'shared/scopetable.lsrk').read_bytes().startswith(sparse)
+print('shared/scopetable.lsrk begins with the Store sparse operations')
+
 for name in ['kind', 'banks', 'versions', 'detached', 'fetch', 'effective', 'meter']:
     owner = g.parent / 'store/shared'
     if name != 'kind':

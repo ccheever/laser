@@ -1554,3 +1554,35 @@ Keep the existing map poison rule around a failed mutation.
 Codes 0 and 1 return a miss or the stored ticket and slot. Code
 3 refuses. For edit or pop only, commit a successful search with
 gc_ticket_commit before releasing the exclusive loan.
+
+## Sparse presentation scopes
+
+Import shared/scopetable.lsrk. Start gc_scope_new with four
+private, empty arenas for links, rows, active page IDs and inactive
+page IDs. gc_scope_get returns an absent row for a miss. The
+global key u32::MAX has a dedicated field. For an entity the slot
+remains stable across unrelated insertions. Check row.present
+before reading its stage, epoch, key span, first mask, extra mask
+span or explicit dependency span.
+
+gc_scope_put accepts a present row for insertion or replacement
+and gc_scope_empty() for removal. Keep the prior list allocations
+until the edit succeeds. Transfer each span with its backing bank.
+Retire any replaced spans once. Before publication reserve the
+maximum number of page retirements with gc_scope_reserve.
+gc_scope_compact consumes a group budget and returns the remainder.
+It recycles directory and page slots inside the loan. To return
+that space, build into fresh arenas with gc_scope_repack, switch
+all four loans together on success and drop the old arenas.
+Discard all destination arenas on failure. Set page_limit before the first edit to bound page
+allocation. Set active_limit and inactive_limit for list budgets.
+Pass spare_limit to bound the replacement list.
+The default permits every whole page that fits one row arena.
+Reacquire slots across
+repacking. The old and new tables share the list ranges during
+that move. Neither copy acquires a second ownership claim.
+
+gc_scope_retained calculates the native Rust directory and list
+charge. Pass the native Option<Scope>, RowKey and Dependency sizes.
+The result excludes the separate global. Inspect arena lengths
+separately for the K storage still in use, including free slots.

@@ -3938,3 +3938,17 @@ requests and use the registered operation. gc_ord_labelled handles
 the Labelled fixture in paged_comparison.rs with distinct labels
 that order equally. Keep a game's other Ord implementations as named
 operations and preserve unwinding and poison behavior at the caller.
+
+## Scope table loans
+
+### Frames
+
+Use shared/scopetable.lsrk in scopes.rs and the scope page
+tests. Each lookup returns the stage, epoch and three list ranges
+plus the first mask. Active IDs retain insertion order. Reserve
+before finish_scope and pass the leftover budget between groups
+at the end of the turn. See EXPORTS.md for repacking and list
+ownership. The native retained byte comparison uses 96, 32 and
+24 bytes for a Scope slot, RowKey and Dep. The backing list
+allocations and reverse reader bank still belong to the caller.
+Measure the reverse bank through final release separately.

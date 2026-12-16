@@ -138,6 +138,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     if not frames:
         excluded.add("breaks.lsrk")
         excluded.add("wake.lsrk")
+        excluded.add("scopetable.lsrk")
     if not delivery:
         excluded.add("mail.lsrk")
     if not events:

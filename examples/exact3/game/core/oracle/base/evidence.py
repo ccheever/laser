@@ -207,6 +207,8 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('scopetable', 4, 'words', 549, 'scopetable observations')
+    assert digest(g/'oracle/base/scopetable-input.txt') == digest('scopetable-input.txt')
     verify_trace('ordkeys', 2, 'words', 715, 'ordkeys observations')
     assert digest(g/'oracle/base/ordkeys-input.txt') == digest('ordkeys-input.txt')
     verify_trace('tickets', 4, 'words', 1422, 'tickets observations')
