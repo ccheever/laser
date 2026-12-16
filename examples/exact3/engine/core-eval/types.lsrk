@@ -50,6 +50,7 @@ record CeFrame:
 	cut: u32
 	skip_mark: bool
 	resolved: bool
+	routed: bool
 	track: bool
 	aliases: u32
 	once: u32

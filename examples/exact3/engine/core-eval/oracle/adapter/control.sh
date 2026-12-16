@@ -14,6 +14,6 @@ for reason in 'expected strict order' 'recursive mismatch' 'missing access refus
 done
 echo 'refused skip-K facade' | tee -a "$S/skipped.log"
 printf 'refused %s\n' "${tests[@]}" | tee -a "$S/skipped.log"
-# One binding at a time: every binding the facade uses must be load-bearing.
+# One binding and one facade entry at a time: each must be load-bearing.
 python3 -B oracle/adapter/each.py > "$S/each.log" || { grep -v '^refused' "$S/each.log"; exit 1; }
-tail -1 "$S/each.log" | tee -a "$S/skipped.log"
+tail -2 "$S/each.log" | tee -a "$S/skipped.log"

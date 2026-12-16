@@ -1,6 +1,19 @@
 use exact_core_eval::{self as ce, Scope, Step, Trap};
 use exact_plan::{builder::PlanBuilder, Plan, SlotsId, TypeKind, Value};
 
+// R12: the reference's `n + 1`, `pc as u32 + 1` and `MAX - used` panic
+// when the build checks integer overflow, a setting independent of
+// debug_assertions. oracle/adapter/settings.sh runs this file with the two
+// set independently on both sides.
+fn overflow_checks() -> bool {
+    let x = std::hint::black_box(u8::MAX);
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let panicked = std::panic::catch_unwind(|| std::hint::black_box(x + 1)).is_err();
+    std::panic::set_hook(hook);
+    panicked
+}
+
 struct Host(Value);
 impl Scope for Host {
     fn slot(&mut self, _: SlotsId, _: usize) -> Result<Value, Trap> {
@@ -409,8 +422,9 @@ fn failure_order_and_bad_indices() {
         shallow.add(deep, 42),
         Err(Trap::ValueTooDeep { pc: 42 })
     ));
-    #[cfg(debug_assertions)]
-    assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    if overflow_checks() {
+        assert!(std::panic::catch_unwind(|| shallow.remaining()).is_err());
+    }
     let mut host = Host(Value::Unit);
     let bytes = [3, 37, 40];
     assert!(matches!(
@@ -592,10 +606,11 @@ fn audit_leaf_budget() {
         size.add_value(&leaf, 0),
         Err(Trap::ValueTooLarge { pc: 0 })
     ));
-    #[cfg(debug_assertions)]
-    assert!(std::panic::catch_unwind(|| size.remaining()).is_err());
-    #[cfg(not(debug_assertions))]
-    assert_eq!(size.remaining(), (16777214, usize::MAX));
+    if overflow_checks() {
+        assert!(std::panic::catch_unwind(|| size.remaining()).is_err());
+    } else {
+        assert_eq!(size.remaining(), (16777214, usize::MAX));
+    }
 }
 
 #[test]
@@ -924,7 +939,7 @@ fn audit_callback_positions() {
     let outcome = field_result(|| run(&steps));
     assert_eq!(
         outcome,
-        if cfg!(debug_assertions) {
+        if overflow_checks() {
             "<panic>"
         } else {
             "Err(NoResult)"

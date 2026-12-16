@@ -3,7 +3,8 @@
 kmutate picks its faults from the file text, the seed and --max alone, so
 the exact offset of every reported edit is recomputed here from the same
 sources. Each initial survivor is rebuilt against the current suite with
-oracle/recheck.py; the final column records that result.
+oracle/recheck.py; the final column records that result. Each row names
+the compiler pin and the digest of the inputs it ran on (oracle/inputs.py).
 
     python3 oracle/ledger.py DIR:SEED [DIR:SEED ...] [--max 12] [--out mutation-results.tsv]
 
@@ -23,6 +24,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from recheck import replay
+import inputs
 
 
 def kmutate():
@@ -83,12 +85,15 @@ def main():
     with ThreadPoolExecutor(int(os.environ.get('KMUTATE_JOBS', '1'))) as workers:
         finals = list(workers.map(final, rows))
     pin = os.environ['K_PIN'][:8]
-    rows = [(seed, pin, file, line, column, json.dumps(old), json.dumps(new), initial, f)
+    names, read = inputs.tree()
+    digests = {}
+    rows = [(seed, pin, digests.setdefault(file, inputs.digest(read, names, file, pin)),
+             file, line, column, json.dumps(old), json.dumps(new), initial, f)
             for (seed, file, line, column, _, old, new, initial), f in zip(rows, finals)]
     for r in rows:
         print(*r, sep='\t')
     with open(a.out, 'w', encoding='utf-8') as out:
-        out.write('seed\tpin\tfile\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
+        out.write('seed\tpin\tinputs\tfile\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
         for r in rows:
             out.write('\t'.join(map(str, r)) + '\n')
 

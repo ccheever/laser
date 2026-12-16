@@ -85,9 +85,9 @@ fn ce_shared_program(depth: u32, wire, plan, want: Slice[u8]) -> bool:
 	if tag!=2 or o.status==0 or o.status>26 or rest.len<26: return false
 	let t=ce_eval_trap(state: state.as_slice(), status: o.status)
 	if t.code!=rest.read_u32_le(0) or t.pc!=rest.read_u64_le(4) or t.detail!=rest.read_u64_le(16): return false
-	// Rust's Trap carries an opcode only in TypeMismatch; CeTrapInfo.op
-	// always holds the trapping instruction's opcode.
-	if t.code==4 and t.op!=rest.read_u32_le(12): return false
+	// Rust's Trap carries an opcode only in TypeMismatch. A field the Rust
+	// variant does not have is 0 in CeTrapInfo, as Rust's projection writes it.
+	if t.op!=rest.read_u32_le(12): return false
 	if t.refused!=(rest[24]!=0): return false
 	let m=ce_eval_message(trap: t, text: b"", request: false, edit dst: dst.as_mut_slice())
 	if m>2048: return false

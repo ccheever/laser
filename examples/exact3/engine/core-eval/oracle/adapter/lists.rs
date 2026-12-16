@@ -59,7 +59,7 @@ pub fn join_into(
     let mut bytes = out.as_bytes().to_vec();
     let mut progress = [0];
     loop {
-        bytes.resize(256 + 2 * bytes.len(), 0);
+        bytes.resize(super::grown(bytes.len() + 128), 0);
         let e = k::ce_join(
             &input,
             separator.as_bytes(),

@@ -362,7 +362,259 @@ pub fn test_ce_drive_delegated_redirect() -> bool:
 	state[18]=0x0000000700000821
 	state[19]=as_u64(arity)
 	let status=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
-	return status==167 and state[17]==1 and state[0]==1 and state[10]==7
+	if status!=167 or state[17]!=1 or state[0]!=1 or state[10]!=7: return false
+	// The resolved URL is consumed once: the verb runs, here against a
+	// table cut short (TypeMismatch), and does not ask again.
+	state[7]=1
+	let again=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"\x02\x01\x00\x00\x00/", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	return again==4
+
+// A plan that ends in one zero byte asks for the scope's routes at each
+// routing call (169), as Rust's call asks the scope. The reply is the
+// table, or Unit for none, and the call runs again: with Unit it is the
+// TypeMismatch of Rust's missing routes, at the call's PC. A plan without
+// the byte never asks.
+fn ce_test_routing(asks: bool, reply: Slice[u8]) -> u32:
+	var plan: FixedArray[u8, 25]=fixed_new()
+	var n: u32=24
+	if asks: n=25
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 20]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	h[0]=2
+	h[1]=1
+	h[5]=47
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return 0
+	let arity=ce_roster(12)
+	state[1]=1
+	state[3]=as_u64(arity)
+	state[7]=1
+	state[17]=1
+	state[18]=0x0000000700000c21
+	state[19]=as_u64(arity)
+	let first=ce_drive(steps: steps.as_slice(), plan: plan.as_slice().take(n), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if first!=169 or not asks: return first
+	if state[17]!=1 or state[0]!=1 or state[10]!=7 or state[12]!=0 or state[3]!=as_u64(arity): return 0
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice().take(n), reply:, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+
+pub fn test_ce_drive_routes_request() -> bool:
+	if ce_test_routing(asks: false, reply: b"")!=4: return false
+	if ce_test_routing(asks: true, reply: b"")!=1: return false
+	return ce_test_routing(asks: true, reply: b"\x04")==4
+
+// Round 4 sweep survivors.
+// encodeURIComponent keeps ASCII letters, digits and -_.!~*'() as they
+// are (exact-location url.rs); everything else is percent-encoded.
+pub fn test_ce_uri_unreserved() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let keep=b"az09AZ-_.!~*'()"
+	if ce_uri(s: keep, edit dst: dst.as_mut_slice())!=keep.len or not ce_match(s: dst.as_slice(), t: keep, i: 0): return false
+	let coded=b"%20%2F%22%2C"
+	return ce_uri(s: b" /\",", edit dst: dst.as_mut_slice())==coded.len and ce_match(s: dst.as_slice(), t: coded, i: 0)
+
+// concat charges both lengths against the 65,536 step budget.
+fn ce_test_concat(fuel: u64) -> u32:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var f=ce_frame(n: 0, limit: 8, depth: 0)
+	f.op=33
+	f.fuel=fuel
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	let one=b"\x0e\x01\x00\x00\x00\x04"
+	for i in 0..<6:
+		h[i]=one[i]
+		h[i+6]=one[i]
+	var w=ce_writer(4294967295)
+	w.pos=12
+	mem[0]=0
+	mem[1]=6
+	f.sp=2
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	return ce_call(plan: plan.as_slice(), edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), id: 39, arity: 2)
+
+pub fn test_ce_concat_charge() -> bool:
+	return ce_test_concat(fuel: 0)==0 and ce_test_concat(fuel: 65534)==0 and ce_test_concat(fuel: 65535)==14
+
+// A failing call in a tracked frame reports its trap. Copies are traced
+// only for a result that fits the output buffer.
+pub fn test_ce_tracked_call_failure() -> bool:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var f=ce_frame(n: 0, limit: 8, depth: 0)
+	f.op=33
+	f.track=true
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var w=ce_writer(4294967295)
+	w.pos=9
+	f.sp=1
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	let status=ce_call(plan: plan.as_slice(), edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), id: 23, arity: 1)
+	return status==4 and f.aliases==0
+
+// A redirect reply (167) needs a live frame, a stack item and a string.
+fn ce_test_resolved(sp: u64, reply: Slice[u8]) -> u32:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 167): return 0
+	state[1]=1
+	state[3]=sp
+	state[7]=1
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply:, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+
+pub fn test_ce_resolved_reply() -> bool:
+	if ce_test_resolved(sp: 1, reply: b"")!=1: return false
+	if ce_test_resolved(sp: 0, reply: b"\x02\x00\x00\x00\x00")!=1: return false
+	return ce_test_resolved(sp: 1, reply: b"\x04")==1
+
+// Relocation refuses a stack, local or callback cursor outside its region.
+pub fn test_ce_rebase_cursors() -> bool:
+	var src: FixedArray[u32, 8]=fixed_new()
+	var big: FixedArray[u32, 16]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	state[0]=1
+	state[3]=3
+	state[5]=2
+	state[6]=4
+	if ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	state[3]=2
+	state[6]=9
+	if ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice()): return false
+	state[6]=4
+	return ce_rebase(edit state: state.as_mut_slice(), src: src.as_slice(), edit dst: big.as_mut_slice())
+
+// Word 22 of a host job selects Rust's checked add for the wire position
+// one past the last step: Unit; List 1; Map to byte 12; Unit, with the
+// last step at PC u32::MAX. Checked (overflow-checks) is status 26, Rust's
+// panic; unchecked wraps and the empty callback result is NoResult.
+fn ce_test_checked_wire(checked: u64) -> u32:
+	let code=b"\x04\x0e\x01\x00\x00\x00\x30\x0c\x00\x00\x00\x04"
+	var steps: FixedArray[u64, 12]=fixed_new()
+	if ce_lower(s: code, edit steps: steps.as_mut_slice())!=4: return 0
+	for i in 0..<4: steps[8+i]=steps[i*2]>>32
+	steps[6]=steps[6]|0xffffffff00000000
+	var state: FixedArray[u64, 23]=fixed_new()
+	state[1]=4
+	state[22]=checked
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var mem: FixedArray[u32, 256]=fixed_new()
+	var h: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 64]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var schema: FixedArray[u8, 64]=fixed_new()
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+
+pub fn test_ce_checked_wire() -> bool:
+	return ce_test_checked_wire(checked: 1)==26 and ce_test_checked_wire(checked: 0)==20
+
+// A region cut is a u16: 65535 is a cut, 65536 is not.
+fn ce_test_cut(cut: u64) -> u32:
+	let plan: FixedArray[u8, 24]=fixed_new()
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 17]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 64]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	state[14]=cut
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+
+pub fn test_ce_cut_width() -> bool:
+	return ce_test_cut(cut: 65535)!=CE_SPACE and ce_test_cut(cut: 65536)==CE_SPACE
+
+// A list or record a call returns is size-checked like any value:
+// 70 nested lists exceed the depth limit (ValueTooDeep).
+pub fn test_ce_call_result_depth() -> bool:
+	var f=ce_frame(n: 0, limit: 8, depth: 0)
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 512]=fixed_new()
+	var tmp: FixedArray[u8, 512]=fixed_new()
+	var aux: FixedArray[u32, 4]=fixed_new()
+	for k in 0..<2:
+		var w=ce_writer(4294967295)
+		var depth: u32=70
+		if k==1: depth=60
+		for i in 0..<depth:
+			tmp[i*5]=14
+			tmp[i*5+1]=1
+		tmp[depth*5]=4
+		let status=ce_write_call(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, tmp: tmp.as_slice(), aux: aux.as_slice(), n: depth*5+1)
+		if k==0 and status!=13: return false
+		if k==1 and status!=0: return false
+	return true
+
+// A route table that ends exactly at the end of the byte loan is taken;
+// the arguments then need more space (CE_SPACE), not a refusal.
+pub fn test_ce_route_table_at_end() -> bool:
+	let plan: FixedArray[u8, 25]=fixed_new()
+	let steps: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 20]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 9]=fixed_new()
+	var tmp: FixedArray[u8, 16]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	h[0]=2
+	h[1]=1
+	h[5]=47
+	if not ce_test_resume(edit state: state.as_mut_slice(), request: 0): return false
+	let arity=ce_roster(12)
+	state[1]=1
+	state[3]=as_u64(arity)
+	state[7]=1
+	state[17]=1
+	state[18]=0x0000000700000c21
+	state[19]=as_u64(arity)
+	if ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())!=169: return false
+	return ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"\x04", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())==CE_SPACE
+
+// Return inside an open callback is Malformed at its own PC, as Rust's
+// run answers for Unit; List 1; Map to byte 12; Return; Return.
+pub fn test_ce_return_in_callback() -> bool:
+	let code=b"\x04\x0e\x01\x00\x00\x00\x30\x0c\x00\x00\x00\x28\x28"
+	var steps: FixedArray[u64, 15]=fixed_new()
+	if ce_lower(s: code, edit steps: steps.as_mut_slice())!=5: return false
+	for i in 0..<5: steps[10+i]=steps[i*2]>>32
+	var state: FixedArray[u64, 23]=fixed_new()
+	state[1]=5
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var mem: FixedArray[u32, 256]=fixed_new()
+	var h: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 64]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var schema: FixedArray[u8, 64]=fixed_new()
+	let status=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	return status==1 and state[10]==11
+
+// The pretty printer refuses an open bracket or string at the end.
+pub fn test_ce_debug_pretty_balance() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ce_debug_pretty(s: b"A { b: 1", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_debug_pretty(s: b"A(\"x)", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if ce_debug_pretty(s: b"\"x", edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	return ce_debug_pretty(s: b"A(1)", edit dst: dst.as_mut_slice())==11
 
 // The Debug name itself must fit, and state transfer honours each bound.
 pub fn test_ce_rebase_bounds() -> bool:
