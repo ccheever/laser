@@ -673,3 +673,5 @@ def apply(src):
     swap('history','            .arguments;','            .arguments.to_vec();')
     swap('history','w.len(records.len());','w.raw(&crate::codec::scalar_bytes(4,records.len() as u64,0));')
     swap('history','w.bytes(&encoded(r))','w.raw(&crate::codec::block(None,&encoded(r)))')
+    swap('capsule','            w.u16(frame.tag());\n            w.bytes(&frame.bytes());',
+         '            w.raw(&crate::codec::block(Some(frame.tag()),&frame.bytes()));')
