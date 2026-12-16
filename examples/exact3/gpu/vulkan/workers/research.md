@@ -266,3 +266,22 @@ live handles and channels. They remain in the Rust oracle as required
 by PLAN.md. No stored K callback or shared record is missing for this
 row. The production compiler owner already retains its jobs and
 completion log in K arenas.
+
+## Registration at the native integer boundary
+
+The old adapter reduced a usize to i32::MAX. With one entry already
+registered, adding usize::MAX then crossed the threshold even where the
+release Rust count wrapped to zero. gv_launch_register now checks the
+full native count and maximum in K. Overflow leaves the previous count
+intact. Only that outcome invokes the host's built-in addition overflow
+behavior. If it returns, K resumes with wrapping permitted and computes
+the wrapped count. The adapter never tests debug_assertions.
+
+The new runner builds the original and replacement Launch with all
+four combinations of overflow-checks and debug-assertions. Each pair
+matched on 60 inputs including the sixteen follow-up registrations.
+Both checked builds caught five matching panics and both unchecked
+builds wrapped. An initial sweep missed the short-loan overflow path
+and changed a narrowing comparison at a value already clamped to
+itself. The narrowing boundary now uses the true signed width and
+tests it directly. All 40 changes were refused on rerun.

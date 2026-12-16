@@ -214,3 +214,21 @@ pub fn gv_warming_job(handles: Slice[u64], edit dst: Slice[u64]) -> u32:
 	dst[25]=handles[2]
 	dst[26]=handles[3]
 	return 28
+
+// Count a native usize before the run threshold. On overflow leave
+// state intact. The host can retry with wrap=1 if its profile permits it.
+@export_abi
+pub fn gv_launch_register(edit q: Slice[u32], loaded: u32, more, maximum: u64, wrap: u32) -> i32:
+	if q.len<9: return -100
+	if q[3]!=0 or q[7]!=0 or more>maximum: return -100
+	if q[0]>=16: return 0
+	let previous=as_u64(q[0])
+	if maximum<previous: return -100
+	if more>maximum-previous:
+		if wrap==0: return -101
+		q[0]=as_u32(more-(maximum-previous)-1)
+		return 0
+	var count: i32=16
+	if more<0x80000000: count=as_i32(more)
+	return gv_launch_step(edit q:, op: 3, flags: loaded, value: count)
+

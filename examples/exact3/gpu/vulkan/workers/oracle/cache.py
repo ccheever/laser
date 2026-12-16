@@ -55,6 +55,7 @@ impl Compiler {
     for name in ("gv_pipeline","gv_hotpipe"):
         with (crate/f"tests/{name}.rs").open("a") as f:
             f.write((oracle/"concurrent.rs").read_text())
+    from registration import compare, libraries
     def test_binary(name):
         args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
               "-p","exact-gpu-vulkan","--test",name,"--message-format=json",
@@ -70,6 +71,9 @@ impl Compiler {
         raise RuntimeError("no test binary "+name)
 
     binary=test_binary("gv_cache")
+    if not bench:
+        import re
+        widths=compare(s,run,bridge,crate,libraries(s,(s/"gv_cache-build.log").read_text()))
     if bench:
         import re
         samples=[]
@@ -104,4 +108,4 @@ impl Compiler {
             assert "test compiler_overlap ... ok" in out
         assert "test "+kind+"_capture ... ok" in out
         assert (s/(kind+"-adapter")).read_bytes()==(s/(kind+"-vectors")).read_bytes()
-    return output
+    return output, widths

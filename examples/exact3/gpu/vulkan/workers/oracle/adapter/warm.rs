@@ -231,12 +231,18 @@ impl<W: Warmth> Launch<W> {
             return;
         }
         for n in entries {
-            let op = step(
-                &mut self.q,
-                3,
-                loaded.into(),
-                i32::try_from(n).unwrap_or(i32::MAX),
-            );
+            let register = |q: &mut State, wrap| {
+                worker_bridge::gv_launch_register(q, loaded.into(), n as _, usize::MAX as _, wrap)
+                    .unwrap()
+            };
+            let mut op = register(&mut self.q, 0);
+            if op == -101 {
+                // Only K detects overflow. Raise the native addition panic
+                // under overflow-checks. Only a wrapping build can resume.
+                let _ = std::hint::black_box(usize::MAX) + 1;
+                op = register(&mut self.q, 1);
+            }
+            assert!(op >= 0);
             if op != 0 {
                 self.grow(cx, op);
                 assert_eq!(step(&mut self.q, 5, 0, 0), 9);

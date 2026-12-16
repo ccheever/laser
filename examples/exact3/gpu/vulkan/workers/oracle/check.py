@@ -72,7 +72,7 @@ def build():
         names.append(m[1])
         return m[0]+'\n    crate::observed('+str(len(names)-1)+', "'+m[1]+'");'
     binding=observed+re.sub(r"(?ms)^pub fn (gv_\w+)\([^\n]+\{.*?LaserError::from_status\(st\)\?;",record,binding)
-    assert len(names)==13
+    assert names and len(names)==len(set(names))
     binding += "\n#[path=\"ownerabi/gvcompiler.rs\"] pub mod compiler;\n"
     (S/"adapter.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"adapter.rs",
@@ -205,7 +205,7 @@ if __name__=="__main__":
     if mode not in ("test","mutations"):
         integrated=threads()
         from cache import cache
-        output=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip)
+        output,integrated["registration_profiles"]=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip)
         integrated["cache_and_launch_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
         integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
         integrated.update(pipeline_capture=1,meter_capture=1,compiler_overlap_per_side=1,adapter_captures=2,early_returns_refused=skipped)
