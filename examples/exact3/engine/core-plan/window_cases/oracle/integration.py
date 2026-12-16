@@ -129,20 +129,14 @@ def suite(work, cwd, run, cargo, env, mode):
 
 
 def controls(run, dest, env, cargo, records):
-    entries = [
-        ('inspect', '--test', 'hello', 'eager_lists::eager_percentage_height_needs_an_exact_block_basis'),
-        ('window', '--lib', None, REPLACE),
-        ('delivery', '--lib', None, PAGE),
-        ('append', '--lib', None, PAGE),
-        ('charge', '--lib', None, CHARGE),
-        ('lead', '--lib', None, REPLACE),
-        ('feedback', '--lib', None, REPLACE),
-        ('launch', '--lib', None, BRANCH),
-        ('invalidate', '--lib', None, BRANCH),
-        ('turn', '--lib', None, TURN),
-    ]
-    for entry, scope, binary, case in entries:
-        selector = [scope] + ([binary] if binary else [])
+    from adapter import ENTRIES
+    selected = dict(inspect='eager_lists::eager_percentage_height_needs_an_exact_block_basis',
+                    window=REPLACE, delivery=PAGE, append=PAGE, charge=CHARGE,
+                    lead=REPLACE, feedback=REPLACE, launch=BRANCH, invalidate=BRANCH, turn=TURN)
+    assert Counter(entry for _, _, entry, _ in ENTRIES) == Counter(selected.keys())
+    for _, _, entry, _ in ENTRIES:
+        case = selected[entry]
+        selector = ['--test', 'hello'] if case.startswith('eager_lists::') else ['--lib']
         out = run(2, *cargo, *selector, '--', '--exact', case, '--nocapture',
                   cwd=dest, env=dict(env, CP_WINDOW_SKIP=entry),
                   log='skip-'+entry+'.log', expect=101, bypass=entry)

@@ -201,7 +201,10 @@ def main():
         stock, adapted = native.result()
     cases, _, _ = corpus.inputs()
     outcome = integration.check(WORK, dest, env, run, cargo, cases, rungs, appkit, stock, adapted)
-    evidence.update(integrated=outcome == 'pass', outcome=outcome)
+    bypasses = [row for row in rungs['2'] if 'bypass' in row]
+    evidence.update(integrated=outcome == 'pass', outcome=outcome,
+                    adapter_entries=len(adapter.ENTRIES),
+                    bypasses_refused=sum(row['mutation_refused'] for row in bypasses))
     if outcome != 'pass':
         evidence['failure'] = [dict(command=row['command'], diagnostics=row['diagnostics'])
                                for row in rungs['3'] if row['exit']]

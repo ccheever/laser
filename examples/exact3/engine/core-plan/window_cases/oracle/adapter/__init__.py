@@ -86,6 +86,28 @@ def mount_windows(work, dest):
     shutil.copytree(tree / 'engine/core-plan', dest / 'engine/core-plan', dirs_exist_ok=True)
 
 
+ENTRIES = [
+    ('lists/index/geometry.rs', '        let status = self\n            .owner\n            .borrow_mut()\n            .window(',
+     'window', 'return Err(IndexError::InvalidGeometry);'),
+    ('lists.rs', '            let n = k::cp_lists_query(',
+     'inspect', 'return vec![0];'),
+    ('state/port.rs', '        assert_eq!(self.call(0, &mut msg), 0);',
+     'launch', 'return false;'),
+    ('state/rows.rs', '        let route=abi::cp_rows_turn(',
+     'turn', 'return Ok(None);'),
+    ('state/list/invalidation.rs', '        let count=abi::cp_list_invalidate(',
+     'invalidate', 'return Err(IndexError::InvalidGeometry);'),
+    ('state/append.rs', '        let request=abi::cp_rows_landing(',
+     'append', 'return Ok(None);'),
+    ('state/data.rs', '        if ffi::cp_session_data_delivery(',
+     'delivery', 'return Err(ActionError::MissingRouter);'),
+    ('state/list.rs', '        if abi::cp_windows_charge(', 'charge', 'return Ok(0);'),
+    ('state/list/feedback.rs', '        let trial=abi::cp_windows_lead(',
+     'lead', 'return Err(IndexError::InvalidGeometry);'),
+    ('state/list/feedback.rs', '        let result=abi::cp_window_feedback(',
+     'feedback', 'return Err(CoreFault::InvalidPlan);')]
+
+
 def install_adapter(work, rust, target):
     dest = work / 'adapted'
     if dest.exists():
@@ -100,26 +122,7 @@ def install_adapter(work, rust, target):
     events(src)
     # Check that every fixture crosses its expected K boundary. Each
     # bypass is active only in a separate negative-control process.
-    for file, entry, name, early in [
-        ('lists/index/geometry.rs', '        let status = self\n            .owner\n            .borrow_mut()\n            .window(',
-         'window', 'return Err(IndexError::InvalidGeometry);'),
-        ('lists.rs', '            let n = k::cp_lists_query(',
-         'inspect', 'return vec![0];'),
-        ('state/port.rs', '        assert_eq!(self.call(0, &mut msg), 0);',
-         'launch', 'return false;'),
-        ('state/rows.rs', '        let route=abi::cp_rows_turn(',
-         'turn', 'return Ok(None);'),
-        ('state/list/invalidation.rs', '        let count=abi::cp_list_invalidate(',
-         'invalidate', 'return Err(IndexError::InvalidGeometry);'),
-        ('state/append.rs', '        let request=abi::cp_rows_landing(',
-         'append', 'return Ok(None);'),
-        ('state/data.rs', '        if ffi::cp_session_data_delivery(',
-         'delivery', 'return Err(ActionError::MissingRouter);'),
-        ('state/list.rs', '        if abi::cp_windows_charge(', 'charge', 'return Ok(0);'),
-        ('state/list/feedback.rs', '        let trial=abi::cp_windows_lead(',
-         'lead', 'return Err(IndexError::InvalidGeometry);'),
-        ('state/list/feedback.rs', '        let result=abi::cp_window_feedback(',
-         'feedback', 'return Err(CoreFault::InvalidPlan);')]:
+    for file, entry, name, early in ENTRIES:
 
         predicate = 'op == 9 && ' if name == 'inspect' else ''
         replace(src / file, entry, f'''
