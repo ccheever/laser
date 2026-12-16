@@ -8,6 +8,29 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### retained.rs at 9103dc16d5
+
+cl_theme_declared_changed builds private before and current ClAssetCatalog
+values with disjoint slots and distinct generations. Import the BTreeMap
+in iteration order. Kind 8 selects the exact family, kind 7 checks the
+folded first occurrence. The immutable face ranges retain upper weight
+and italic in order. Rebuilding after the full import calls cl_catalog_fonts
+inside cl_catalog_build. No mutation follows. Use cl_font_store_add for
+new declarations elsewhere. Using it to reconstruct a completed snapshot
+would reject case variants sharing the same folded spelling.
+
+The loan contains each written path and its resolution as ordered
+OS components, the full u64 length and optional time including its
+epoch side and nanoseconds. The adapter no longer supplies Rust Declared
+equality. The input to retained::scan has no resolved icons, exports,
+used or refused lists. Those catalog domains belong to the assets caller.
+The remaining scan offer needs the owning checked expansion, structural
+syntax with private occurrence IDs, live typing and grouped Read and
+Left across calls. cs_expr_equal needs both expression leases. The
+current projection of an arbitrary Expr can be opaque. An occurrence
+index in that projection cannot establish structural equality.
+
+
 ### scan.rs at 9103dc16d5
 
 cl_theme_scan_fonts uses ClFonts and the design_rows predicates

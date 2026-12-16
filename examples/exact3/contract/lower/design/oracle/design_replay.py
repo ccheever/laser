@@ -79,6 +79,27 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='declared':
+        old,names,records,faces,past,current,reused=data
+        n=len(records)//3
+        body=array('records',records)+array('faces',faces)
+        body+=[f'let names={byte_string(names)}',f'let past={byte_string(past)}',f'let current={byte_string(current)}',
+               f'var folded: FixedArray[u8,{max(len(names),1)}]=fixed_new()',
+               f'var table: FixedArray[u32,{max(16*n,1)}]=fixed_new()',
+               f'var slots: FixedArray[u64,{max(12*n,1)}]=fixed_new()']
+        call=f'cl_theme_declared_changed(old: {old},names:,rows: records.as_slice().take({len(records)}),faces: faces.as_slice().take({len(faces)}),past:,current:,edit folded: folded.as_mut_slice(),edit table: table.as_mut_slice(),edit slots: slots.as_mut_slice())'
+        if reused and n:
+            for token in ('folded','slots','table'):
+                bad=call.replace(token+'.as_mut_slice()',token+'.as_mut_slice().take_mut(0)')
+                body.append(f'if {bad}!=CL_NONE: return false')
+            for index in (0,2,3,5):
+                value='CL_NONE' if index<3 else '0'
+                body+=[f'records[{index}]={value}',f'if {call}!=CL_NONE: return false',f'records[{index}]={records[index]}']
+            body+=['faces[0]=131072',f'if {call}!=CL_NONE: return false',f'faces[0]={faces[0]}']
+            for bad in (call.replace(f'old: {old}',f'old: {n+1}'),call.replace('records.as_slice().take(18)','records.as_slice().take(17)'),call.replace('names:,','names: names.take(names.len-1),')):
+                assert call!=bad
+                body.append(f'if {bad}!=CL_NONE: return false')
+        return body+[f'return {call}=={int(not reused)}']
     if tag=='font_frame':
         children,attrs,frame,within,positions,names,actions=data
         ends=[len(''.join(attrs[:i+1]).encode()) for i in range(len(attrs))]

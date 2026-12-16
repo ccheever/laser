@@ -82,7 +82,7 @@ def install(lower,work):
         b=original.index('                        };',a)+len('                        };')
         original=original[:a]+'''                        let Some(fonts)=design_row_font(&r.name,&snapshot) else {continue;};'''+original[b:]
     with (src/'theme/rows.rs').open('a') as f:
-        f.write((here/'row_loan.inc').read_text())
+        f.write((here/'row_loan.inc').read_text()+(here/'declared.inc').read_text())
     original+=(here/'scan_fonts.inc').read_text()
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')

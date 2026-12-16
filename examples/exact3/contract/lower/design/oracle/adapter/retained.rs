@@ -94,13 +94,12 @@ pub(super) fn scan(
         bytes
     }
     let keys = cx.design_scan.as_ref().map(|s| {
-        [
-            u32::from(s.declared != *declared),
-            0,
-            0,
-            1,
-            1,
-        ]
+        let (old,names,rows,faces,past,current)=rows::design_declarations(&s.declared,declared);
+        let n=rows.len()/3;
+        let changed=crate::ffi::cl_theme_declared_changed(old,&names,&rows,&faces,&past,&current,
+            &mut vec![0;names.len()],&mut vec![0;16*n],&mut vec![0;12*n]).unwrap();
+        assert_ne!(changed,u32::MAX);
+        [changed,0,0,1,1]
     });
     let prior = cx
         .design_scan

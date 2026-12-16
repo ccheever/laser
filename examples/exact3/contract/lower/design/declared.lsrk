@@ -1,0 +1,70 @@
+// Import a completed BTreeMap in its iteration order. Case variants
+// may share a folded key. Inserting them as new stacks would collapse
+// distinct declarations. Face offsets refer to the same immutable loan.
+fn cl_design_declaration_map(generation: u64, stacks: Arena[ClFontStack], edit slots: Slice[u64]) -> ClAssetCatalog:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var empty: FixedArray[u32,1]=fixed_new()
+  return cl_catalog_build(edit slots:,generation:,empty: 0,icons:,targets:,stacks:,written: empty.as_slice().take(0),exported: b"",edit used:,edit refused:)
+
+fn cl_design_compare_stacks(before, after: Arena[ClFontStack], faces: Slice[u32], past, current: Slice[u8], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  let old=before.len
+  let split=12*old
+  let a=cl_design_declaration_map(generation: 1,stacks: before,edit slots: slots.take_mut(split))
+  let b=cl_design_declaration_map(generation: 2,stacks: after,edit slots: slots.tail_mut(split).take_mut(12*after.len))
+  if not a.live or not b.live: return CL_NONE
+  if a.stacks!=b.stacks or not cl_same(a: past,b: current): return 1
+  for i in 0..<before.len:
+    let x=before.at(i)
+    let id=cl_catalog_find(state: b,edit slots: slots.tail_mut(split).take_mut(12*after.len),generation: 2,kind: 8,name: x.name)
+    if id==CL_NONE: return 1
+    let y=after.at(id)
+    let left=cl_catalog_find(state: a,edit slots: slots.take_mut(split),generation: 1,kind: 7,name: x.key)
+    let right=cl_catalog_find(state: b,edit slots: slots.tail_mut(split).take_mut(12*after.len),generation: 2,kind: 7,name: y.key)
+    if left!=right or x.font.stack!=y.font.stack or x.count!=y.count: return 1
+    for j in 0..<x.count:
+      if faces[x.font.faces+j]!=faces[y.font.faces+j]: return 1
+  return 0
+
+// Rows hold name end, stack ID and face end. Each face is the upper
+// weight shifted left by one with the italic bit in the low position.
+// Return the declaration mismatch bit for cl_theme_retained_inputs.
+@export_abi
+pub fn cl_theme_declared_changed(old: u32, names: Slice[u8], rows, faces: Slice[u32], past, current: Slice[u8], edit folded: Slice[u8], edit table: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  let n=rows.len/3
+  if rows.len%3!=0 or old>n or names.len>folded.len: return CL_NONE
+  if n>table.len/16 or n>slots.len/12: return CL_NONE
+  for j in 0..<names.len: folded[j]=sc_lower(names[j])
+  table.fill(0,table.len,0)
+  var before: Arena[ClFontStack]=arena_new(0)
+  var after: Arena[ClFontStack]=arena_new(0)
+  var pos: u32=0
+  var first: u32=0
+  for i in 0..<n:
+    let end=rows[3*i]
+    let stop=rows[3*i+2]
+    if end<pos or end>names.len or stop<first or stop>faces.len: return CL_NONE
+    if not cl_text(names.tail(pos).take(end-pos)): return CL_NONE
+    for j in first..<stop:
+      if faces[j]>131071: return CL_NONE
+    let r=ClRange(start: pos,length: end-pos)
+    let name=cl_design_item(pool: names,r:,tag: 0,next: i*2,edit table:)
+    let key=cl_design_item(pool: folded,r:,tag: 2,next: i*2+1,edit table:)
+    if name==CL_NONE or key==CL_NONE: return CL_NONE
+    let font=ClDeclaredFont(stack: rows[3*i+1],faces: first)
+    var generation: u64=1
+    if i>=old: generation=2
+    let row=ClFontStack(generation:,name:,key:,cache: false,font:,count: stop-first)
+    if i<old:
+      if not before.push(row): return CL_NONE
+    else:
+      if not after.push(row): return CL_NONE
+    pos=end
+    first=stop
+  if pos!=names.len or first!=faces.len: return CL_NONE
+  return cl_design_compare_stacks(before:,after:,faces:,past:,current:,edit slots:)

@@ -3,6 +3,8 @@ from stage import lower, overlay, oracle
 def attach(adapted):
     import shutil
     packet=lower/'src/theme/design_packet.rs'
+    if not adapted:
+        with (lower/'src/theme/rows.rs').open('a') as f: f.write((oracle/'adapter/declared.inc').read_text())
     if not packet.exists():
         shutil.copyfile(oracle/'reference.rs',packet)
         shutil.copyfile(oracle/'document.rs',lower/'src/theme/design_doc.rs')

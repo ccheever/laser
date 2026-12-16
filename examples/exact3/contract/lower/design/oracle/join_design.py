@@ -12,7 +12,7 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-modules.update(source_map='shared/source_map',role_store='shared/role_store')
+modules.update(asset_catalog='shared/asset_catalog',source_map='shared/source_map',role_store='shared/role_store')
 staged=['font_ops','inherit_ops','scan_ops','role_ops','origin_ops']
 
 def siblings():
