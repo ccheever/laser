@@ -35,6 +35,9 @@ def main(mode):
         for tag in plan["probes"]:
             (scratch/(tag+".bin")).write_bytes(gzip.decompress((folder/"vectors"/(tag+".bin.gz")).read_bytes()))
     body,counts,digests=section.replay(plan)
+    body+="\n"+(folder/"guards.lsrk").read_text()
+    from guard_faults import faults
+    plan['mutations'].extend(faults)
     print(counts,flush=True)
     for name,old,new in plan["mutations"]:
         assert source.count(old)==1,(name,source.count(old))
@@ -92,6 +95,11 @@ def main(mode):
     invalid=int(run("./invalid"))
     assert invalid>=1_000_000
     integration["invalid_per_entry"]=invalid
+    run("rustc","--edition=2021","-O","-L","native=.","-L","dependency=.",
+        "--extern","te_direction=libte_direction.rlib",folder/"wide.rs","-o","wide")
+    wide=int(run("./wide"))
+    assert wide==1<<32
+    integration["compact_ascii_bytes"]=wide
     integration["commands"]=commands.copy()
     proof["owners"]=json.loads((scratch/"bidi_owners.json").read_text())
     if mode=="full":

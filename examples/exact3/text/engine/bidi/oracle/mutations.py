@@ -4,7 +4,9 @@ entry points, and the unchanged entries must pass in the same executable."""
 import re,json
 from run import run,laser,scratch
 
+from guard_faults import faults as extra
 families={
+    "guards":" ".join(tag for tag,_,_ in extra),
     "classes":"removed isolate direction canonical implicit controls checkpoint",
     "seq":"nsm arabic comma currency depth preceding neutral budget capacity",
     "css":"forced end wrap emergency sa loose digit uax nowrap ascii_punctuation",

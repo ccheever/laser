@@ -1,0 +1,2 @@
+file	line	was	became	reason
+visual.lsrk	85	<	<=	On equality the sole extra assignment writes the existing q[13] back to itself.

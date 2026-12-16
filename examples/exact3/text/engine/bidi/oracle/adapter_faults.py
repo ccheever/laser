@@ -15,6 +15,22 @@ def check():
     # The stock suites use for_flow and tailored, so call the direct API too.
     with (src/"lib.rs").open("a") as f:
         f.write("\n"+(folder/"answers.rs").read_text())
+    # Deliberately bypass two *successful* calls in the scratch adapter.
+    # The first uses stock Paragraph::level. The second computes the
+    # identity byte mapping of the plain ASCII test fixture in Rust.
+    def bypass(file,expression,replacement):
+        path=src/file
+        original=path.read_text()
+        assert original.count(expression)==1
+        path.write_text(original.replace(expression,replacement))
+    bypass("bidi.rs","(level != 255).then_some(level)", """
+        if std::env::var_os("TE_DISCARD").is_some() {
+            if self.levels.is_empty(){Some(self.base)}else{self.levels.get(i).copied().flatten()}
+        }else{(level != 255).then_some(level)}""")
+    bypass("linebreak/css.rs","job.original(0,i as u64).unwrap() as usize","""{
+        let mapped=job.original(0,i as u64).unwrap() as usize;
+        if std::env::var_os("TE_DISCARD").is_some(){i}else{mapped}
+    }""")
     # Supply wrong, successfully returned values as well as refusals.
     corrupt={
         "te_controls":"return Ok(0);", "te_checkpoint_compatible":"return Ok(false);",
@@ -106,7 +122,11 @@ def check():
         for event in trace.iterdir():
             tests.setdefault(event.name,(binary,event.read_text()))
     assert entries==tests.keys(),entries^tests.keys()
+    def detected(proc,seed):
+        return (proc.returncode!=0 and "TE_FAULT "+seed in proc.stdout
+                and "test result: FAILED" in proc.stdout)
     results={}
+    discarded=[]
     assert unit
     for action in ["skip","replace","wrong"]:
         refused=[]
@@ -123,10 +143,20 @@ def check():
                      env=dict(env,TE_FAULT=seed),probe=True)
             from run import commands
             commands[-1]="TE_FAULT="+seed+" "+commands[-1]
-            assert proc.returncode!=0 and "TE_FAULT "+seed in proc.stdout and "test result: FAILED" in proc.stdout,(seed,test,proc.stdout[-900:])
+            assert detected(proc,seed),(seed,test,proc.stdout[-900:])
+            if action=="wrong" and key in {"te_bidi_level","te_css_original"}:
+                shadow=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
+                           env=dict(env,TE_FAULT=seed,TE_DISCARD="1"),probe=True)
+                commands[-1]="TE_DISCARD=1 TE_FAULT="+seed+" "+commands[-1]
+                # Returning Rust's correct answer makes the seeded wrong
+                # answer invisible. The same acceptance check must reject it.
+                assert shadow.returncode==0 and "TE_FAULT "+seed in shadow.stdout
+                assert "1 passed" in shadow.stdout and not detected(shadow,seed)
+                discarded.append(key)
             refused.append(key)
         results[action]=refused
         print(action,len(refused),"refused",flush=True)
+    results["rust_substitution_refused"]=discarded
     return results
 
 if __name__=="__main__": check()
