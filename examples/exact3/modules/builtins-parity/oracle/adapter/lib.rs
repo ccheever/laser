@@ -16,32 +16,52 @@ pub fn dispatch_open_url<F: FnOnce(&str) -> Result<(), String>>(
     schemes: &BTreeSet<String>,
     host: F,
 ) -> Result<(), OpenUrlError> {
-    let mut grants = Vec::new();
-    let mut ends = Vec::new();
-    for s in schemes {
-        grants.extend(s.as_bytes());
-        ends.push(grants.len().try_into().unwrap());
+    const WINDOW: usize = 4096;
+    let mut lower = Vec::new();
+    let mut rest = url.as_bytes();
+    let mut buf = [0; WINDOW];
+    loop {
+        let (piece, tail) = rest.split_at(rest.len().min(WINDOW));
+        let result = k::bi_scheme(piece, lower.is_empty(), tail.is_empty(), &mut buf).unwrap();
+        lower.extend_from_slice(&buf[..(result >> 32) as usize]);
+        match result as u32 {
+            0 => break,
+            1 => return Err(OpenUrlError::InvalidUrl(url.into())),
+            2 => {
+                return Err(OpenUrlError::SchemeNotGranted(
+                    String::from_utf8(lower).unwrap(),
+                ))
+            }
+            3 => rest = tail,
+            _ => unreachable!(),
+        }
     }
-    let mut lower = vec![0; url.len()];
-    let code = k::bi_open(url.as_bytes(), &grants, &ends, &mut lower).unwrap();
-    match code as u32 {
-        0 => {
-            let completion = host(url);
-            match k::bi_complete(completion.is_ok()).unwrap() {
-                0 => Ok(()),
-                3 => Err(OpenUrlError::NoHandler(completion.unwrap_err())),
+    for candidate in schemes {
+        let (mut need, mut have) = (&lower[..], candidate.as_bytes());
+        loop {
+            let (a, more_a) = need.split_at(need.len().min(WINDOW));
+            let (b, more_b) = have.split_at(have.len().min(WINDOW));
+            match k::bi_grant(a, b, need.len() as u64, have.len() as u64).unwrap() {
+                0 => {
+                    let completion = host(url);
+                    return match k::bi_complete(completion.is_ok()).unwrap() {
+                        0 => Ok(()),
+                        3 => Err(OpenUrlError::NoHandler(completion.unwrap_err())),
+                        _ => unreachable!(),
+                    };
+                }
+                2 => break,
+                3 => {
+                    need = more_a;
+                    have = more_b;
+                }
                 _ => unreachable!(),
             }
         }
-        1 => Err(OpenUrlError::InvalidUrl(url.into())),
-        2 => {
-            lower.truncate((code >> 32) as usize);
-            Err(OpenUrlError::SchemeNotGranted(
-                String::from_utf8(lower).unwrap(),
-            ))
-        }
-        _ => unreachable!(),
     }
+    Err(OpenUrlError::SchemeNotGranted(
+        String::from_utf8(lower).unwrap(),
+    ))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,7 +131,7 @@ impl<'de> Deserialize<'de> for BackendName {
             }
             fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<BackendName, E> {
                 BACKENDS
-                    .get(k::bi_parse_backend(s.as_bytes()).unwrap() as usize)
+                    .get(k::bi_parse_backend(head(s.as_bytes())).unwrap() as usize)
                     .copied()
                     .map(BackendName)
                     .ok_or_else(|| E::unknown_variant(s, LABELS))
@@ -217,7 +237,7 @@ impl<'de> Deserialize<'de> for Field {
                 Ok(Field(i))
             }
             fn visit_bytes<E: serde::de::Error>(self, s: &[u8]) -> Result<Field, E> {
-                Ok(Field(k::bi_field_index(s).unwrap() as u64))
+                Ok(Field(k::bi_field_index(head(s)).unwrap() as u64))
             }
             fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<Field, E> {
                 self.visit_bytes(s.as_bytes())
@@ -301,16 +321,23 @@ pub enum ShareError {
 }
 #[cfg(test)]
 const PNG_SIG: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+// Every identifier is shorter than 32 bytes. For share fields the
+// first 32 bytes cover the full prefix even if a scalar straddles it.
+fn head(s: &[u8]) -> &[u8] {
+    &s[..s.len().min(32)]
+}
 pub fn validate_share_payload(p: &SharePayload) -> Result<(), ShareError> {
     fn bytes(s: &Option<String>) -> &[u8] {
-        s.as_deref().unwrap_or_default().as_bytes()
+        let prefix = head(s.as_deref().unwrap_or_default().as_bytes());
+        &prefix[..k::bi_text_window(prefix).unwrap() as usize]
     }
     let mask = p.url.is_some() as u32 + 2 * p.png_bytes.is_some() as u32;
+    let text = bytes(&p.text);
     match k::bi_share(
         bytes(&p.title),
-        bytes(&p.text),
+        text,
         bytes(&p.url),
-        p.png_bytes.as_deref().unwrap_or_default(),
+        head(p.png_bytes.as_deref().unwrap_or_default()),
         mask,
     )
     .unwrap()

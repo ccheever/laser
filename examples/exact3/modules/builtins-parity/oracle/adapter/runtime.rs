@@ -40,3 +40,40 @@ fn exhausted_token() {
     session.0[2] = u64::MAX;
     session.acquire();
 }
+
+#[test]
+fn loan_boundaries() {
+    for n in [4095usize, 4096, 4097, 8192] {
+        let scheme = "A".repeat(n);
+        let grant = "a".repeat(n);
+        let input = format!("{scheme}:rest");
+        let grants = [grant.clone()].into();
+        assert_eq!(
+            dispatch_open_url(&input, &grants, |v| {
+                assert_eq!(v, input);
+                Ok(())
+            }),
+            Ok(())
+        );
+        assert_eq!(
+            dispatch_open_url(&format!("{scheme}:"), &grants, |_| unreachable!()),
+            Err(OpenUrlError::InvalidUrl(format!("{scheme}:")))
+        );
+        assert_eq!(
+            dispatch_open_url(&input, &Default::default(), |_| unreachable!()),
+            Err(OpenUrlError::SchemeNotGranted(grant))
+        );
+    }
+    for edge in 29..=32 {
+        let url = format!("https://{}😀", "x".repeat(edge - 8));
+        assert_eq!(
+            validate_share_payload(&SharePayload {
+                title: None,
+                text: None,
+                url: Some(url),
+                png_bytes: None
+            }),
+            Ok(())
+        );
+    }
+}

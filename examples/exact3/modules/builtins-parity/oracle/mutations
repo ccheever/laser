@@ -25,3 +25,6 @@ if index>=5: return BI_BAD|if index>5: return BI_BAD
 if bi_exhausted(state): return 2|if bi_exhausted(state): return 1
 if n>0x7fffffff|if n>=0x7fffffff
 return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)
+if last and i+1==s.len|if last and i+2==s.len
+if need!=have or not bi_equal|if need==have or not bi_equal
+if first and (bi_equal|if not first and (bi_equal

@@ -194,7 +194,9 @@ changes = {
     'bi_parse_backend': 'out_ret = 1;',
     'bi_field_index': 'out_ret = u32::MAX;',
     'bi_field_step': 'out_ret = 4;',
-    'bi_open': 'out_ret = 1;',
+    'bi_scheme': 'out_ret = 1;',
+    'bi_grant': 'out_ret = 2;',
+    'bi_text_window': 'out_ret = 0;',
     'bi_share': 'out_ret = 1;',
     'bi_wake': ('match op { 0 => state[0] = 1, 5 => state[1] = 0, '
                 '_ => out_ret ^= 1 }'),

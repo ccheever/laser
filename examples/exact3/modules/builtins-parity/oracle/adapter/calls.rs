@@ -35,7 +35,7 @@ fn session() -> WakeLockSession {
 }
 check!(
     open,
-    "bi_open",
+    "bi_scheme",
     dispatch_open_url("a:b", &["a".into()].into(), |_| Ok(()))
 );
 check!(
@@ -218,4 +218,20 @@ check!(
         Sink(vec![])
     )
     .unwrap()
+);
+
+check!(
+    grant,
+    "bi_grant",
+    dispatch_open_url("a:b", &["a".into()].into(), |_| Ok(()))
+);
+check!(
+    text_window,
+    "bi_text_window",
+    validate_share_payload(&SharePayload {
+        title: None,
+        text: Some("nonempty".into()),
+        url: None,
+        png_bytes: None
+    })
 );

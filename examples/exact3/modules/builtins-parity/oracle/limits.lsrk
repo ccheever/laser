@@ -225,3 +225,47 @@ pub fn test_bi_acquire_request() -> bool:
   if bi_acquire(edit state: s,edit token:)!=2: return false
   s[1]=1
   return bi_acquire(edit state: s,edit token:)==0
+
+@export_abi
+pub fn test_bi_text_window() -> bool:
+  facets no_gc, fuel
+  if bi_text_window(b"")!=0 or bi_text_window(b"https://")!=8: return false
+  if bi_text_window(b"https://\xf0\x9f\x98")!=8: return false
+  return bi_text_window(b"https://\xf0\x9f\x98\x80")==12
+
+@export_abi
+pub fn test_bi_scheme_windows() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,16]=fixed_new()
+  let dst=bytes.as_mut_slice()
+  let part: Slice[u8]=b"AZaz09+-.1234567"
+  if bi_scheme(s: part.take(15),first: true,last: false,edit lower: dst)!=4: return false
+  if bi_scheme(s: part,first: true,last: false,edit lower: dst.take_mut(15))!=4: return false
+  if bi_scheme(s: part,first: true,last: false,edit lower: dst)!=0x1000000003 or not dst.eq_at(0,b"azaz09+-.1234567"): return false
+  if bi_scheme(s: part,first: true,last: true,edit lower: dst)!=1: return false
+  if bi_scheme(s: b"abc:",first: false,last: true,edit lower: dst)!=1: return false
+  if bi_scheme(s: b":x",first: true,last: true,edit lower: dst)!=0: return false
+  if bi_scheme(s: b"012345678901234:",first: true,last: false,edit lower: dst)!=0xf00000000: return false
+  if bi_scheme(s: b"file:x",first: false,last: true,edit lower: dst)!=0x400000000: return false
+  if bi_scheme(s: b"File:x",first: true,last: true,edit lower: dst)!=0x400000002: return false
+  if bi_scheme(s: b"JAVASCRIPT:x",first: true,last: true,edit lower: dst)!=0xa00000002: return false
+  if bi_scheme(s: b"data:x",first: true,last: true,edit lower: dst)!=0x400000002: return false
+  if bi_scheme(s: b"vbscript:x",first: true,last: true,edit lower: dst)!=0x800000002: return false
+  for c in 0..<256:
+    dst[0]=as_u8(c)
+    dst[1]=58
+    dst[2]=120
+    var lower: FixedArray[u8,3]=fixed_new()
+    let code=bi_scheme(s: dst.take(3),first: true,last: true,edit lower: lower.as_mut_slice())
+    let accepted=(c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==43 or c==45 or c==46 or c==58
+    if (as_u32(code)==0)!=accepted: return false
+  return true
+
+@export_abi
+pub fn test_bi_grant_windows() -> bool:
+  facets no_gc, fuel
+  if bi_grant(scheme: b"",grant: b"",need: 0,have: 0)!=0: return false
+  if bi_grant(scheme: b"a",grant: b"a",need: 0x100000001,have: 1)!=2: return false
+  if bi_grant(scheme: b"a",grant: b"a",need: 0x100000001,have: 0x100000001)!=3: return false
+  if bi_grant(scheme: b"a",grant: b"b",need: 1,have: 1)!=2: return false
+  return bi_grant(scheme: b"a",grant: b"a",need: 1,have: 1)==0

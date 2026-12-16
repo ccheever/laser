@@ -34,6 +34,22 @@ fn main() {
         ][x % 11];
         let tail = ["", ":", ":\n", "://", ":\0", "\r", ":😀"][(x >> 8) % 7];
         let url = format!("{scheme}{tail}{i}");
+        if i % 251 == 0 {
+            let n = [4095, 4096, 4097, 8192][x % 4];
+            let prefix = "A".repeat(n);
+            let long = format!("{prefix}{scheme}{tail}{i}");
+            let grants = [
+                format!("{}{scheme}", "a".repeat(n)),
+                "a".repeat(n),
+                "b".repeat(n),
+            ]
+            .into();
+            assert_eq!(
+                format!("{:?}", r::dispatch_open_url(&long, &grants, |_| Ok(()))),
+                format!("{:?}", k::dispatch_open_url(&long, &grants, |_| Ok(()))),
+                "{i} {long:?}"
+            );
+        }
         let host = |_: &str| {
             if x & 16 == 0 {
                 Ok(())
