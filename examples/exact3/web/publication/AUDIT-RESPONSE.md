@@ -42,7 +42,10 @@ check.sh writes generated artifacts, including failure reports, to
 after review. With a fresh target and LASER set to a failing executable,
 the default command exited 1 and left a failure report in scratch.
 SHA-256 checks passed for all eight tracked JSON files and six oracle
-TSVs. Benchmarking and replay also write only to scratch.
+TSVs. After adding summary-rss.json, another run deliberately pointed
+RUST_TREE at an absent directory. It passed both Lean targets and 174
+wasm calls, failed during harvesting and preserved all nine JSON and
+six TSV checksums. Benchmarking and replay also write only to scratch.
 
 ## F4. Regenerate the dependency join
 
