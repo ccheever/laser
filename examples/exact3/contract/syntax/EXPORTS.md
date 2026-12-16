@@ -337,13 +337,18 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), routes, constant styles, themes, color profiles,
+  (including groups), routes, constant and dynamic styles, themes, color profiles,
   keyframes, timeline, sound, font,
   test, properties, launch lines,
   Slate record types, payload enums, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  Field 7 stores type 29 styles. Before normalization fields 1 and
+  2 hold the optional base and ordered parameters. Field 3 contains
+  ordinary attributes. Field 4 holds the reduced-motion rows from
+  when env.reducedMotion and supported media blocks. Read the
+  normalized lease for inherited and folded attributes.
   Field 14 stores ordered type 107 color profiles. Each row keeps
   the full dashed name, a list of descriptor attributes and a span.
   Field 15 is the optional type 108 theme. Its type 55 entries keep

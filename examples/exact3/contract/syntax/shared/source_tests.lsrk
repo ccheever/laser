@@ -564,6 +564,19 @@ fn cs_probe_styles(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[
     let label=as_u32(payload[style.start])
     for j in spans[2*label]..<spans[2*label+1]:
       result=result*%257+%as_u32(bytes[j])
+    if payload[style.start+1]!=4294967295:
+      result=cs_probe_word(hash: result*%257+%101, id: as_u32(payload[style.start+1]), spans:, bytes:)
+    let params=as_u32(payload[style.start+2])
+    for j in spans[2*params]..<spans[2*params+1]:
+      let param=right.at(items[j])
+      result=cs_probe_word(hash: result*%257+%102, id: as_u32(payload[param.start]), spans:, bytes:)
+      let at=right.at(as_u32(payload[param.start+2]))
+      result=(result*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+      result=result*%257
+      if payload[param.start+1]!=4294967295: result=result+%1
+    let reduced=as_u32(payload[style.start+4])
+    if spans[2*reduced+1]!=spans[2*reduced]:
+      result=cs_probe_literals(hash: result*%257+%103, attrs: reduced, sites: true, edit right:, payload:, spans:, items:, bytes:)
     let attrs=as_u32(payload[style.start+3])
     result=cs_probe_literals(hash: result, attrs:, sites: false, edit right:, payload:, spans:, items:, bytes:)
   let profiles=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 14))
@@ -1088,3 +1101,19 @@ fn test_cs_read_colours() -> bool:
   let bad=b"theme:\n  bad=(2)\n"
   if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
   return s[0]==2 and s[1]==8 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-theme-entry")
+
+fn cs_probe_style_fields(src: Slice[u8], digest: u32) -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[22]==digest
+
+fn test_cs_read_reduced_motion() -> bool:
+  return cs_probe_style_fields(src: b"style A:\n  transition=\x22slow\x22\n  when env.reducedMotion:\n    transition=\x22none\x22\n", digest: 2727437249)
+
+fn test_cs_read_style_parameters() -> bool:
+  return cs_probe_style_fields(src: b"style A(flag: bool):\n  color=(flag ? \x22red\x22 : \x22grey\x22)\n", digest: 2075879814)
+
+fn test_cs_read_style_base() -> bool:
+  return cs_probe_style_fields(src: b"style A:\n  x=1\nstyle B = A with:\n  y=2\n", digest: 810028015)

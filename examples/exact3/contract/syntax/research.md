@@ -2631,3 +2631,25 @@ Adding the ternary tag and its site let the Rust projection finish.
 The scan matched 921 files. Twelve reached unfinished syntax, five
 of them on a style. Those exploratory results are separate from the
 regular source suite.
+
+### Parameterized styles and inheritance
+
+The view owner asks the declaration parser for a type after every
+named parameter. Its body can request a whole line of literals or
+one expression. Both paths use the same signed number folding,
+physical units and extent log. A reduced-motion block holds a
+separate list, kept in source order across blocks. The normalizer
+then handles inheritance and turns conditional values into ternaries.
+The original two combined loops failed the Lean cutpoint check at
+3880 residual sites. Moving parameter traversal and motion list
+transfer into helpers resolved the check.
+
+The production comparison suite adds all 933 consumer files from
+the pinned directories surveyed here. The test enumerates files
+before invoking either reader. Every input outside the explicit
+unfinished map must match the independent Rust projection. Each
+unfinished file must be accepted by Rust and stop at the specified
+token and production in K. The check compares all responses again
+between native and Wasm, including every byte outside the returned
+lengths. The inputs have a 65536-byte ceiling separate from all
+other argument and result loans.

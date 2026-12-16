@@ -147,8 +147,13 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
                     add(byte as u32);
                 }
             }
-            Expr::Ternary(..) => {
-                add(14);
+            Expr::Binary(..) | Expr::Call(..) | Expr::Ternary(..) | Expr::Member(..) => {
+                add(match &attr.value {
+                    Expr::Member(..) => 8,
+                    Expr::Call(..) => 10,
+                    Expr::Binary(..) => 13,
+                    _ => 14,
+                });
                 add(attr.value.span().line);
                 add(attr.value.span().col);
             }
@@ -382,6 +387,21 @@ fn main() {
                     for style in &f.styles {
                         for byte in style.name.bytes() {
                             add(byte as u32);
+                        }
+                        if let Some(base) = &style.base {
+                            add(101);
+                            word(&mut add, base);
+                        }
+                        for param in &style.params {
+                            add(102);
+                            word(&mut add, &param.name);
+                            add(param.span.line);
+                            add(param.span.col);
+                            add(u32::from(param.ty.is_some()));
+                        }
+                        if !style.reduced_motion.is_empty() {
+                            add(103);
+                            literals(&mut add, &style.reduced_motion, true);
                         }
                         literals(&mut add, &style.attrs, false);
                     }

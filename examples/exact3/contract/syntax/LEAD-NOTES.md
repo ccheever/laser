@@ -1064,3 +1064,23 @@ Check field 14 for profiles and field 15 for theme entries. The
 source corpus now includes apple-vectors, the window appearance
 fixture and the launch fixture. The probe output is 4096 bytes
 so endpoint lines longer than 512 bytes can be checked in full.
+
+### expr
+
+The source reader calls cs_p_parse_slate_style_when twice. A request
+for child 9 parses the nested style rows. Only the completed child
+attributes reach the reduced_motion list on StyleDecl.
+
+### view
+
+cs_source_style_params answers the CS_VIEW_TYPE requests of
+cs_p_parse_style_vnext. Its body distinguishes CS_VIEW_LITERAL
+from CS_VIEW_VALUE and handles CS_VIEW_WHEN and CS_VIEW_REDUCED.
+Use File field 7 to read the completed style rows.
+
+### parse_cases
+
+The regular source driver now scans another 933 pinned inputs. It
+compares 925 of them with Rust. Eight are listed in the unfinished
+map and must stop at a specific token and production while the Rust
+parser succeeds. That count is separate from the comparison total.
