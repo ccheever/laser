@@ -258,3 +258,48 @@ account for 1,108 lines at rung 3 within the group. The shared SVG
 provider requires each table to fit a u32 word count. Larger paths
 would need paging and were outside this run. The whole-crate check
 still requires the lead's waiting-list update.
+
+## Source archive audit
+
+[observed] The compiler binary and environment agreed on Update 7.
+The silent findings table classifies both style hits as false alarms.
+The outline now uses typed f32 operands for the half-width, cubic
+weights and superellipse arithmetic. New Rust inputs cover adjacent
+step counts, an infinite radius, a NaN payload, competing corner
+errors, subnormal lengths and malformed path quotes. The new inputs
+preserve every earlier vector. Only NaN sign and payload may differ.
+The platform probe counts two NaNs as equal and counts their calls.
+
+[observed] The source export exposed a dependency on the repository
+metadata in the old compiler check.
+
+```text
+fatal: not a git repository (or any parent up to mount point /var/cache)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
+
+[observed] The check now reads the executable's revision and records
+the host Rust version. The runner compares the full test name sets
+on Wasm and native. Its reports and regenerated mutation results
+go to scratch. The versioned JSON files are snapshots of those runs.
+
+[observed] The latest [paired measurements](baseline.json) gave
+77.08 ms for Rust, 71.37 ms for the second Rust run and 115.37 ms
+through K. The median paired change was +51.94%. Peak process RSS
+medians were 2.25 MiB on both Rust runs and 1.50 MiB through K.
+The earlier timings above describe a previous run. A separate
+K build with the Rust variables unset produced the same artifact
+hashes as the measured builds.
+
+[observed] The first audit sweep refused 36 of 40 clip faults.
+Two new survivors were `rule>1` changed to false at clip line 69
+and `a.tag==1` changed to false at line 149. An invalid command
+hid the invalid rule. URL equality only had unequal inputs. Using
+a valid command with both rules 1 and 2, then comparing two equal
+URL IDs, caught both. Only the clip sweep was rerun for this change.
+The two remaining survivors have equivalence arguments.
+
+[observed] The first manual pass stopped with `AssertionError: point`.
+The typed half constant matched four declarations after joining
+the providers. The seed now changes the unique diagonal call from
+half to one. The harness still demands exactly one replacement.

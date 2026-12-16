@@ -12,7 +12,7 @@ position	if outside or values[1]!=0	if outside and values[1]!=0
 units	if (v>>32)==1	if (v>>32)==0
 comma	if i>2 and i%2==0	if i>3 and i%2==1
 limit	1.5286648	1.5286649
-point	let half: f32=0.5	let half: f32=0.6
+point	let diagonal=base_m_f_powf(x: half	let diagonal=base_m_f_powf(x: one
 steps	last=24	last=23
 cube	if i==5: return 0.372824	if i==5: return 0.372825
 inner	w-l-f32_from_bits(data[13])	w-l-f32_from_bits(data[14])

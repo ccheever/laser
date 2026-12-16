@@ -57,8 +57,8 @@ URL starts at byte zero in this buffer. On tag 5 grow both scratch
 tables with ks_clip_capacity and retry from the original input. The
 first call may supply zero words. At 0xffffffff words
 ks_clip_capacity returns zero, which signals exhausted storage.
-The caller must discard scratch rows
-on refusal or retry. A path retains only seven words per emitted segment.
+Discard scratch rows on refusal or retry. A path retains only seven
+words per emitted segment.
 ks_clip_command returns the shared KsClipCommand. Letter is the ASCII
 byte. First and count select the operand words within this seven-word row.
 All other bytes in a segment are internal to the provider.

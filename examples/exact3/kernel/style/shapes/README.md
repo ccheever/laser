@@ -35,9 +35,9 @@ Temporary buffers die on return. A failed parse publishes no value.
 The reference example redirects the platform math methods in the original
 corner and SVG path bodies to libm 0.2.16 and logs platform calls separately.
 The original sources and manifests are restored before the Cargo tests.
-The example, generator, math and zero probes contain 803 Rust lines and
+The example, generator, math and zero probes contain 811 Rust lines and
 the benchmark 53. The [adapter](oracle/adapter) has 367 Rust lines.
-The group uses 529 Python lines for the overlay and check drivers.
+The group uses 573 Python lines for the overlay and check drivers.
 These counts exclude the lead's shared harness and generated bindings.
 None contributes to coverage.
 
@@ -50,6 +50,9 @@ an absolute scratch directory outside the exported source tree.
 Run `./check.sh sweep` to recreate the recorded mutation checks when the
 shared K replay or its inputs change. The quick stage checks the
 recorded vectors before running the full three-arm replay on survivors.
+The clip sweep adds the [rule and URL tests](oracle/clip_tests.lsrk).
+The regular check runs them on all four builds. An isolated change to
+that file only invalidates the clip sweep and manual controls.
 Review the results in `$CARGO_TARGET_DIR/ks-shapes/mutation` and copy
 `sweep.json` and `sweeps.tsv` into `oracle/` when refreshing the record.
 Each invocation of `./check.sh` verifies the input and result hashes. See

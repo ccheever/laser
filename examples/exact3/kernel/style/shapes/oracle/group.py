@@ -1,7 +1,7 @@
 """Focused build using the lead's providers, workspace and report validation."""
 from pathlib import Path
 import csv, hashlib, json, os, shutil, sys
-import run, maths, integration, benchmark, compiler
+import run, maths, integration, benchmark, compiler, clip_replay
 import check as c
 from snapshot import validate
 
@@ -97,7 +97,7 @@ def check():
         maths.generated(c.cargo,stock/"kernel/style/examples",c.stage,env)
     c.stage = report["rung2"]
     replay = work/"replay.lsrk"
-    replay.write_text(body+"\n"+run.tests())
+    replay.write_text(body+"\n"+clip_replay.tests())
     result = json.loads(c.run(c.laser,"test",replay,"--json"))
     assert result["ok"] and result["arms"]==c.arms and result["passed"]>0
     tests = [t["name"] for entry in result["entries"] for t in entry["tests"]]
