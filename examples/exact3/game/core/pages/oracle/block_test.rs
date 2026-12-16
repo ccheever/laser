@@ -5,6 +5,7 @@ use exact_game_store::PagedVec;
 #[allow(dead_code, unused_imports)]
 mod k {
     include!(env!("PAGES_ABI"));
+    include!(env!("BOUND_ABI"));
 }
 use k as pages_abi;
 use k::*;
@@ -58,7 +59,7 @@ fn trace<const N: usize>(width: u32) -> u32 {
     a.work().reset();
     b.work().reset();
     for i in [0, width - 1, width, last] {
-        *a.get_mut(i).unwrap() = [u32::MAX; N];
+        assert_eq!(a.replace(i, [u32::MAX; N]), [i; N]);
         *b.get_mut(i).unwrap() = [u32::MAX; N];
     }
     assert_eq!(

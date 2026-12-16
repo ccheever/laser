@@ -142,11 +142,11 @@ commands=['python3 oracle/adapter/trace.py WORK','rustc --edition 2021 -Lnative=
 commands+=['PAGES_TRACE=once cargo test --offline --locked -p exact-game-core --lib --test suite paged -- --show-output']
 profiles={}
 baseline={}
-challenges=['sorted','hint','read','put','take','memo']
+challenges=['sorted','hint','read','put','take','memo','key','commit','resume','label']
 for op in challenges:
     log=Path('challenge-'+op+'.log').read_text()
     assert 'PAGES_CHANGED '+op+' ' in log and '0 passed; 1 failed;' in log
-    case={'memo':'paged::paged_resources_save_hash_restore_diff_and_do_not_warn','take':'paged_bulk::due_prefix_matches_the_ordered_entries_and_keeps_the_snapshot'}.get(op,'paged_range::streaming_updates_revalidate_relocated_and_reused_rows')
+    case={'label':'paged_comparison::a_key_is_compared_as_it_is_stored','memo':'paged::paged_resources_save_hash_restore_diff_and_do_not_warn','take':'paged_bulk::due_prefix_matches_the_ordered_entries_and_keeps_the_snapshot'}.get(op,'paged_range::streaming_updates_revalidate_relocated_and_reused_rows')
     commands.append('PAGES_TRACE=challenge PAGES_ACTIVE='+op+' cargo test --offline --locked -p exact-game-core --test suite '+case+' -- --exact')
 for profile in ['debug','release']:
     profiles[profile]={}
@@ -186,7 +186,7 @@ receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,prob
                       challenged_entries=len(causal),ignored_returns_refused=sum(x['ignored_stock_refused'] for x in causal.values()),
                       full_check_passed=matched and not any(r['failed'] for by_pkg in profiles.values() for r in by_pkg.values()),
                       paged_tests=sorted(linked),
-                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. K stores scalar fields in numeric columns and manages ticket links. Rust lends backing arrays and open game types, performs user effects and renders unsupported shapes.")
+                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Shared K owns bound rows, ticket and free-link storage, operand order, numeric and registered Labelled comparisons and four registered page hashes. Rust supplies open payloads, stable views, Data conversions, game callbacks and unsupported diagnostics.")
 assert len(set(linked))==56
 release=Path('release-exact-game-core.log').read_text()
 optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)

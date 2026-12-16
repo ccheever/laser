@@ -18,6 +18,16 @@ pub(super) trait Payload: Data + Copy + 'static {
 // allocate these loans.
 #[derive(Clone, Default)]
 struct Free(Option<Rc<(u32, Free)>>);
+impl Drop for Free {
+    fn drop(&mut self) {
+        while let Some(head) = self.0.take() {
+            let Ok((_, mut next)) = Rc::try_unwrap(head) else {
+                break;
+            };
+            self.0 = next.0.take();
+        }
+    }
+}
 pub(super) struct Window<'a, T: Payload> {
     owner: &'a mut Blocks<T>,
     start: u32,
