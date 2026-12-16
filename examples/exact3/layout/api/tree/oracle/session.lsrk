@@ -162,9 +162,8 @@ pub fn test_la_tree_saved_row() -> u32:
 	view[0]=1
 	view[1]=2
 	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 25
-	if h[72]!=0 or h[7]!=0 or view[1]!=2: return 26
+	if h[72]!=0 or h[27]!=76 or h[as_u32(h[27])]!=0 or h[7]!=0 or view[1]!=2: return 26
 	view[1]=1
-	view[0]=1
 	if not la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 8
 	if h[7]!=1 or view[1]!=0 or view[2]!=20: return 9
 	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: true): return 10
