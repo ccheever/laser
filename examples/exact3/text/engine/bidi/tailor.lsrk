@@ -51,7 +51,7 @@ fn te_css_reply(edit j: TeCssWalk, generation: u32) -> bool:
 	j.pending=0
 	return true
 
-fn te_css_has(words: Arena[u64], byte: u32) -> bool:
+fn te_css_has(words: Arena[u64], byte: u64) -> bool:
 	facets no_gc, fuel
 	// Match slice::binary_search even for caller-provided unsorted words.
 	var size=words.len
@@ -60,9 +60,9 @@ fn te_css_has(words: Arena[u64], byte: u32) -> bool:
 	while size>1:
 		let half=size/2
 		let mid=base+half
-		if words.at(mid)<=as_u64(byte): base=mid
+		if words.at(mid)<=byte: base=mid
 		size-=half
-	return words.at(base)==as_u64(byte)
+	return words.at(base)==byte
 
 fn te_css_token(tokens: Arena[TeToken], i, distance: u32) -> TeToken:
 	if i>=tokens.len or distance>=tokens.len-i: return te_empty_token()
@@ -90,7 +90,7 @@ fn te_css_at(visible: Arena[TeCssCell], map: Arena[TeProjectedByte], words: Aren
 		packet[5]=right.cls
 		packet[6]=as_u32(te_break_allows(state:, right:, next:, after:))
 		let _=te_break_push(edit state: look, token: right)
-	packet[7]=as_u32(te_css_has(words:, byte:))
+	packet[7]=as_u32(te_css_has(words:, byte: as_u64(byte)))
 	packet[8]=config.white_space
 	packet[9]=config.line_break
 	packet[10]=config.word_break

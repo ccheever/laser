@@ -1,5 +1,6 @@
 owner TeDirectionOwner:
-	job: TeBidiJob=TeBidiJob(phase: 0, size: 0, base: 0, restart: 0, emit: 0, ascii: 0, pure: 0, pos: 0, outer: 0, first: 0, chunks: 0, root: 0, run: 0, count: 0)
+	job: TeBidiJob=TeBidiJob(phase: 0, size: 0, offset: 0, base: 0, restart: 0, emit: 0, ascii: 0, pure: 0, pos: 0, outer: 0, first: 0, chunks: 0, root: 0, run: 0, count: 0)
+	pages: TeBidiPages=TeBidiPages(scanned: 0, eligible: 0, count: 0, marked: 0, total: 0, charges: 0)
 	work: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
 	cells: Arena[TeBidiCell]=arena_new(0)
 	rows: Arena[TeLevelRow]=arena_new(0)
@@ -11,15 +12,19 @@ owner TeDirectionOwner:
 	seq: Arena[TeSeqRow]=arena_new(0)
 	q: FixedArray[u32,16]=fixed_new()
 	marks: Arena[u32]=arena_new(0)
-	points: Arena[TeCheckpoint]=arena_new(0)
+	points: Arena[TeBidiPoint]=arena_new(0)
 
 	visual: FixedArray[u32,21]=fixed_new()
 	line: Arena[u32]=arena_new(0)
 	order: Arena[u32]=arena_new(0)
 
-	fn start(text: Slice[u8], requested, restart: u32, want, compact, scheduled: bool, steps: u8) -> bool:
+	fn start(text: Slice[u8], total: u64, requested, restart: u32, want, compact, scheduled: bool, steps: u8) -> bool:
 		facets no_gc, fuel
-		if job.phase!=0: return false
+		// Scan all loans for the ASCII scheduling fast path before polling.
+		if as_u64(text.len)>total or (text.len==0 and total!=0): return false
+		if job.phase!=0:
+			if job.size!=total or pages.scanned==0: return false
+			return te_bidi_scan(edit pages:, edit j: job, text:)
 		if requested>256 or (requested==255 and restart!=255): return false
 		var base=requested
 		if requested>1 and requested!=255: base=0
@@ -30,27 +35,40 @@ owner TeDirectionOwner:
 		job.base=requested
 		work=te_schedule(scheduled)
 		work.steps=steps
-		return job.phase!=0
+		if job.phase==0: return false
+		if job.size<total:
+			job.size=total
+			pages.eligible=as_u32(job.phase==2 and job.pure!=0)
+			return te_bidi_scan(edit pages:, edit j: job, text:)
+		return true
 
 	fn poll(text: Slice[u8]) -> i32:
 		facets no_gc, fuel
+		if pages.scanned!=0: return -3
+		if job.phase>=22:
+			let result=te_bidi_page(text:, edit pages:, edit j: job, edit w: work, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)
+			if result<0: job.phase=19
+			return result
 		let status=te_bidi_poll(text:, edit j: job, edit w: work, edit cells:, edit rows:, edit links:, edit stack:, edit emb: emb.as_mut_slice(), edit active:, edit runs:, edit seq:, edit q: q.as_mut_slice(), edit marks:, edit points:)
 		if status<0: job.phase=19
+		if status==0:
+			pages.count=rows.len
+			pages.marked=points.len
 		return status
 
 	fn steps() -> u8:
 		return work.steps
 
 	fn summary(edit dst: Slice[u32]) -> bool:
-		if job.phase!=18 or dst.len!=3: return false
+		if (job.phase!=18 and job.phase!=23) or dst.len!=3: return false
 		dst[0]=job.base
-		dst[1]=rows.len
-		dst[2]=points.len
+		dst[1]=pages.count
+		dst[2]=pages.marked
 		return true
 
 	fn read(first: u32, edit dst: Slice[u32]) -> bool:
 		facets no_gc, fuel
-		if job.phase!=18 or first>rows.len or dst.len>rows.len-first: return false
+		if (job.phase!=18 and job.phase!=23) or first>pages.count or dst.len>pages.count-first: return false
 		for k in 0..<dst.len:
 			let row=rows.at(first+k)
 			let level=te_level_get(rows:, base: job.base, index: as_u64(first+k))
@@ -58,8 +76,9 @@ owner TeDirectionOwner:
 		return true
 
 	fn checkpoint(index: u32, edit dst: Slice[u32]) -> bool:
-		if job.phase!=18 or index>=points.len or dst.len!=5: return false
-		let c=points.at(index)
+		if (job.phase!=18 and job.phase!=23) or index>=pages.marked or dst.len!=6: return false
+		let c=points.at(index).value
+		dst[5]=points.at(index).page
 		dst[0]=c.byte
 		dst[1]=as_u32(c.base)
 		dst[2]=c.strong

@@ -29,7 +29,7 @@ def check():
         corrupt["te_css_"+suffix]="return Ok(false);"
     for suffix in "line_begin start policy".split():
         corrupt["te_direction_"+suffix]="return Ok(false);"
-    for suffix in "word poll add language".split():
+    for suffix in "word poll add language stream".split():
         corrupt["te_css_"+suffix]="return Ok(-1);"
     corrupt.update({
         "tt_bidi_class":"return Ok(0);", "tt_bidi_bracket":"return Ok(0);",

@@ -155,7 +155,7 @@ mutations += [
     ("split","r.split=r.place","r.split=0"),
     ("forced_map","r.tail=r.before","r.tail=0"),
     ("history","lookahead: id+1, restart: id","lookahead: id, restart: id"),
-    ("words","words.at(base)==as_u64(byte)","words.at(base)!=as_u64(byte)"),
+    ("words","words.at(base)==byte","words.at(base)!=byte"),
     ("request","if j.sa!=0:","if j.sa==0:"),
     ("generation","j.pending!=generation","j.pending==generation"),
     ("cj","strict: te_project_strict(rows: map, index: j.pos)","strict: false"),

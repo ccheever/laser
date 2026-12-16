@@ -13,7 +13,7 @@ fn main() {
         assert!(std::str::from_utf8(&data).is_err());
         assert_eq!(engine_k::te_css_breaks(&data).unwrap(),-1,"{data:?}");
         d.create(0).unwrap();
-        assert!(d.start(0,&data,if i%2==0 {0}else{2},255,true,false,false,0).unwrap());
+        assert!(d.start(0,&data,data.len() as u64,if i%2==0 {0}else{2},255,true,false,false,0).unwrap());
         assert_eq!(d.poll(0,&data).unwrap(),-1,"{data:?}");
         assert!(!d.summary(0,&mut [0;3]).unwrap());
         d.destroy(0).unwrap();

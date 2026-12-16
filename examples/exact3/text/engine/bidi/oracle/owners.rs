@@ -29,20 +29,20 @@ fn main() {
         let at=68+4*v[8] as usize+20*v[9] as usize;
         let text=&buf[at..at+v[10] as usize];
         job.create(0).unwrap();
-        assert!(job.start(0,text,v[0],v[1],v[2]!=0,v[3]!=0,true,v[4] as u8).unwrap());
-        assert!(!job.start(0,text,0,255,false,false,false,0).unwrap());
+        assert!(job.start(0,text,text.len() as u64,v[0],v[1],v[2]!=0,v[3]!=0,true,v[4] as u8).unwrap());
+        assert!(!job.start(0,text,text.len() as u64,0,255,false,false,false,0).unwrap());
         let mut info=[0;3];
         for _ in 0..v[5]{
             assert_eq!(job.poll(0,text).unwrap(),1);
             assert!(!job.summary(0,&mut info).unwrap());
             assert!(!job.read(0,0,&mut []).unwrap());
-            assert!(!job.checkpoint(0,0,&mut [0;5]).unwrap());
+            assert!(!job.checkpoint(0,0,&mut [0;6]).unwrap());
             if cancellations<16{
                 job.destroy(0).unwrap();
                 cancellations+=1;
                 assert!(job.summary(0,&mut info).is_err());
                 job.create(0).unwrap();
-                assert!(job.start(0,text,v[0],v[1],v[2]!=0,v[3]!=0,true,v[4] as u8).unwrap());
+                assert!(job.start(0,text,text.len() as u64,v[0],v[1],v[2]!=0,v[3]!=0,true,v[4] as u8).unwrap());
                 assert_eq!(job.poll(0,text).unwrap(),1);
             }
         }
@@ -56,25 +56,26 @@ fn main() {
         assert_eq!(dst,v[11..11+dst.len()]);
         assert!(!job.read(0,v[8],&mut [0]).unwrap());
         for i in 0..v[9] {
-            let mut cp=[0;5];
+            let mut cp=[0;6];
             let pos=11+dst.len()+i as usize*5;
             assert!(job.checkpoint(0,i,&mut cp).unwrap());
-            assert_eq!(cp,v[pos..pos+5]);
+            assert_eq!(cp[5],0);
+            assert_eq!(cp[..5],v[pos..pos+5]);
         }
-        assert!(!job.checkpoint(0,v[9],&mut [0;5]).unwrap());
+        assert!(!job.checkpoint(0,v[9],&mut [0;6]).unwrap());
         job.destroy(0).unwrap();
     });
     job.create(0).unwrap();
-    assert!(job.start(0,b"\xff",0,255,false,false,false,0).unwrap());
+    assert!(job.start(0,b"\xff",1,0,255,false,false,false,0).unwrap());
     assert_eq!(job.poll(0,b"\xff").unwrap(),-1);
     assert!(!job.summary(0,&mut [0;3]).unwrap());
     job.destroy(0).unwrap();
     for base in [2,254,256] {
         for (input,expected) in [("abc",0),("א",-4),("a\u{301}",-4)] {
             job.create(0).unwrap();
-            assert!(!job.start(0,b"",257,255,true,false,false,0).unwrap());
-            assert!(!job.start(0,b"",255,0,true,false,false,0).unwrap());
-            assert!(job.start(0,input.as_bytes(),base,255,true,false,false,0).unwrap());
+            assert!(!job.start(0,b"",0,257,255,true,false,false,0).unwrap());
+            assert!(!job.start(0,b"",0,255,0,true,false,false,0).unwrap());
+            assert!(job.start(0,input.as_bytes(),input.len() as u64,base,255,true,false,false,0).unwrap());
             assert_eq!(job.poll(0,input.as_bytes()).unwrap(),expected);
             assert_eq!(job.summary(0,&mut [0;3]).unwrap(),expected==0);
             job.destroy(0).unwrap();
@@ -135,6 +136,33 @@ fn main(){
         let nc=v[9] as usize;
         let at=13+nw+nc+v[10] as usize*8;
         let text=&buf[at*4..at*4+v[11] as usize];
+        // Advance each reader independently in very small UTF-8 loans.
+        let s=std::str::from_utf8(text).unwrap();
+        let part=|p:usize| &text[p..s.floor_char_boundary((p+4).min(text.len()))];
+        let mut offsets=[0;2];
+        let mut row=[0;9];
+        let policy=[v[0],v[1],v[2],v[3],0];
+        let len=text.len() as u64;
+        job.create(0).unwrap();
+        assert_eq!(job.stream(0,len,&[],&[],&policy,&mut offsets,&mut row).unwrap(),2);
+        for &word in &v[13..13+nw]{assert_eq!(job.word(0,0,word.into()).unwrap(),0);}
+        let mut seen=0;
+        loop {
+            let [a,b]=offsets;
+            match job.stream(0,len,part(a as usize),part(b as usize),&policy,&mut offsets,&mut row).unwrap(){
+                0=>break,
+                1=>{
+                    let p=13+nw+nc+8*seen;
+                    assert_eq!(row[8],0);
+                    assert_eq!(row[..8],v[p..p+8],"{s:?}");
+                    seen+=1;
+                }
+                2=>assert_ne!(offsets,[a,b]),
+                _=>panic!("valid stream refused"),
+            }
+        }
+        assert_eq!(seen,v[10] as usize);
+        job.destroy(0).unwrap();
         for cancel in [true,false]{
             if cancel && (v[5]==0 || cancellations==16){continue}
             job.create(0).unwrap();

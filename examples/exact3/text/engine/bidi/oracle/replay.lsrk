@@ -158,7 +158,7 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 	var seq: Arena[TeSeqRow]=arena_new(0)
 	var q: FixedArray[u32,16]=fixed_new()
 	var marks: Arena[u32]=arena_new(0)
-	var points: Arena[TeCheckpoint]=arena_new(0)
+	var points: Arena[TeBidiPoint]=arena_new(0)
 	var polls: u32=0
 	while true:
 		let status=te_bidi_poll(text:, edit j:, edit w:, edit cells:, edit rows:, edit links:, edit stack:, edit emb: emb.as_mut_slice(), edit active:, edit runs:, edit seq:, edit q: q.as_mut_slice(), edit marks:, edit points:)
@@ -175,7 +175,8 @@ fn te_check_paragraph(row: Slice[u8]) -> bool:
 		levels[i]=as_u8(l)
 	for i in 0..<m:
 		let at=44+n*4+i*20
-		let c=points.at(i)
+		if points.at(i).page!=0: return false
+		let c=points.at(i).value
 		if c.byte!=row.read_u32_le(at) or as_u32(c.base)!=row.read_u32_le(at+4): return false
 		if c.strong!=row.read_u32_le(at+8) or as_u32(c.level)!=row.read_u32_le(at+12) or c.resolved!=row.read_u32_le(at+16): return false
 	let mask=te_bidi_compact(base: as_u8(j.base), keep: row.read_u32_le(meta)==1, uniform: row.read_u32_le(meta+4)==1, levels: levels.as_slice().take(n))
@@ -226,7 +227,19 @@ fn te_check_tailor(row: Slice[u8]) -> bool:
 		if not te_css_read(rows: found, states:, index: i, edit dst: buf.as_mut_slice()): return false
 		for k in 0..<8:
 			if buf[k]!=row.read_u32_le(at+i*32+k*4): return false
-	return true
+	var x=te_stream_new(as_u64(text.len))
+	var output: FixedArray[u32,9]=fixed_new()
+	var seen: u32=0
+	while true:
+		let input=text.tail(as_u32(x.cursor))
+		let ahead=text.tail(as_u32(x.scan))
+		let status=te_stream_read(edit x:, input:, ahead:, words:, config:, edit result: output.as_mut_slice())
+		if status==0: break
+		if status!=1 or seen>=n or output[8]!=0: return false
+		for k in 0..<8:
+			if output[k]!=row.read_u32_le(at+seen*32+k*4): return false
+		seen+=1
+	return seen==n
 
 fn te_check_projection(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -352,3 +365,45 @@ fn test_te_css_read_bounds() -> bool:
 	if te_css_read(rows: dst, states:, index: 1, edit dst: buf.as_mut_slice()): return false
 	if buf[0]!=777: return false
 	return te_css_read(rows: dst, states:, index: 0, edit dst: buf.as_mut_slice()) and buf[0]==7
+
+@export_abi
+fn test_te_paragraph_pages() -> bool:
+	facets no_gc, fuel
+	var p=TeBidiPages(scanned: 0, eligible: 1, count: 0, marked: 0, total: 0, charges: 0)
+	var j=te_resolve(text: b"a", requested: 0, restart: 255, want: true, compact: false)
+	j.size=6
+	if te_bidi_scan(edit pages: p, edit j:, text: b""): return false
+	if not te_bidi_scan(edit pages: p, edit j:, text: b"a("): return false
+	if not te_bidi_scan(edit pages: p, edit j:, text: b"b)ab"): return false
+	if j.phase!=22 or p.scanned!=0: return false
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var emb: FixedArray[u32,68]=fixed_new()
+	var points: Arena[TeBidiPoint]=arena_new(0)
+	var w=te_schedule(true)
+	w.steps=254
+	// Move this same pair of pages to the 4 GiB byte boundary.
+	j.offset=4294967294
+	j.size=4294967300
+	if te_bidi_page(text: b"a(", edit pages: p, edit j:, edit w:, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)!=1: return false
+	if te_bidi_page(text: b"a(", edit pages: p, edit j:, edit w:, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)!=4: return false
+	if p.count!=2 or p.marked!=1 or points.at(0).value.byte!=0xffffffff or points.at(0).page!=0: return false
+	if te_bidi_page(text: b"b)ab", edit pages: p, edit j:, edit w:, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)!=0: return false
+	if p.count!=4 or p.marked!=2 or points.at(0).value.byte!=3 or points.at(0).page!=1: return false
+	return j.phase==18 and w.steps==12 and points.at(1).value.byte==4 and rows.at(1).original==TT_BC_ON
+
+@export_abi
+fn test_te_tailor_pages() -> bool:
+	facets no_gc, fuel
+	var x=te_stream_new(4294967297)
+	x.cursor=4294967294
+	x.scan=x.cursor
+	var words: Arena[u64]=arena_new(0)
+	let config=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 0)
+	var buf: FixedArray[u32,9]=fixed_new()
+	if te_stream_read(edit x:, input: b"a ", ahead: b"a ", words:, config:, edit result: buf.as_mut_slice())!=2: return false
+	if te_stream_read(edit x:, input: b"a b", ahead: b"b", words:, config:, edit result: buf.as_mut_slice())!=1: return false
+	if buf[0]!=0 or buf[8]!=1 or buf[1]!=0: return false
+	if te_stream_read(edit x:, input: b"", ahead: b"", words:, config:, edit result: buf.as_mut_slice())!=1: return false
+	if buf[0]!=1 or buf[8]!=1 or buf[1]!=3: return false
+	return te_stream_read(edit x:, input: b"", ahead: b"", words:, config:, edit result: buf.as_mut_slice())==0
