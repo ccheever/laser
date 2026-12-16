@@ -43,3 +43,14 @@ probe('snapshot_shape', [
     f'if sc_snapshot(after: false, data: b"{data}", edit dst: {dst}.as_mut_slice()): return false'
     for data,dst in [('abcdef','exact'),('abcdefgh','exact'),('abcdefg','short'),('abcdefg','long')]])
 probe('empty_row',['if not sc_empty_row(): return false'])
+# The adapter cannot produce both equality flags with changed=true.
+# Exercise that input too, to pin the ABI's branch order (audit C3).
+probe('view_order', [
+    f'if sc_view(changed: {ch}, before: {b}, after: {a})!={want}: return false'.lower()
+    for ch in [False, True] for b in [False, True] for a in [False, True]
+    for want in [0 if not ch else 2 if a else int(b)]])
+probe('registry_loan', [
+    f'if sc_loan(used: {used}, added: {added})!={want}: return false'
+    for used,added,want in [(0,0,0),(0,1,1),(4294967293,1,4294967294),
+        (4294967293,2,4294967295),(4294967293,3,4294967295),
+        (4294967295,0,4294967295),(4294967295,4294967295,4294967295)]])

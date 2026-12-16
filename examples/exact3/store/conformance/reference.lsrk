@@ -106,3 +106,10 @@ pub fn sc_batch_entry(edit credit: Slice[u64], first: bool, key: Slice[u8], byte
 	let cost=sa_charge(remaining:, key:, bytes:)
 	if cost.status==0: credit[0]=cost.detail
 	return cost.status
+
+// The incoming packet overestimates the merged size when a key is
+// replaced or deleted. Let sm_apply decide whether the result fits.
+@export_abi
+pub fn sc_loan(used, added: u32) -> u32:
+	if added>4294967295-used: return 4294967295
+	return used+added

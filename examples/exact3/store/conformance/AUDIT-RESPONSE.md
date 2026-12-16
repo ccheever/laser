@@ -1,5 +1,61 @@
 # Conformance audit response
 
+## Round 2 on 3214567e
+
+The independent reviewer confirmed both production and all 15 test
+rows at aa4e82d684 on macOS arm64. The additional inputs and drives
+showed no wrong public result. The new checks run on Linux x86-64.
+N3 concerns directory entries in the SQLite crate.
+
+### N1. Mutation provenance and C3
+
+The old samples are historical. oracle/kmutate-pins.tsv now ties each
+new result to the running compiler's full commit and SHA-256 digests of
+the edited source, all joined and vendored K, vectors, scripts, tests
+and outcomes. The full check validates these through oracle/pins.py.
+The README describes the two-job sweep and its baseline checks. Only
+cases calling the selected K file directly or transitively run first.
+Every fast survivor goes through the full committed replay.
+
+The reviewer rejected C1, C2 and C4 through C6. C3 exchanged the order
+of the two sc_view return branches. A changed pair of snapshots cannot
+both equal the same answer, so that edit is equivalent for the driver.
+The new view_order replay pins all eight boolean combinations, including
+the inconsistent pair at the public ABI. The explicit view order fault
+now gives before priority when both equality flags are set.
+
+A first pass found an accepted unconditional credit update on a rejected
+entry. The new shared guard leaves seven bytes, refuses a charge of eight
+and verifies that a charge of seven still succeeds. The exact C3 swap
+and the unconditional update both failed the new replay. The shared
+guard for all four implementations changed, so the final samples use
+its new hash. The current ledger records 154 refusals, six equivalent
+changes and no timeouts. The prior 160 results are excluded.
+
+### N2. Capacity at the binding boundary
+
+The key projection now advances through multiple byte and offset loans.
+sc_remember writes only on success. A full page leaves its spans intact,
+and the same key is retried in a fresh loan. The visitor passes a u64
+count across pages. Row data is decoded a page at a time in submission
+order. A complete row larger than the normal page gets its own loan.
+The linked loan_pages probe crosses both key limits, checks an exactly
+full 64 KiB row page and a following row, and keeps the first nested
+failure. The ordinary suites and binding controls use the same path.
+
+The single private packed registry still has u32 offsets. Its bytes,
+including metadata, cannot exceed 4,294,967,295. At that boundary the
+new sc_loan saturates the growth estimate rather than refusing before
+merge when a delete or overwrite may fit. The registry_loan replay
+checks below, at and above the maximum, including two maximum inputs.
+A genuinely larger merged registry can still return Full where a Rust
+map could grow. One encoded visitor row must also fit a u32 slice.
+No multi-GiB allocation was tested. The generated registry has at most
+279 keys and values of at most 99,987 bytes. Generated nested ranges
+visit at most nine rows. The coverage note and README record the limits.
+
+## Round 1
+
 The independent review confirmed both production rows and the 15
 replayed Rust files. It found no differing public result on the schedules
 it tried. The checks below also exercise two limits directly by calling
