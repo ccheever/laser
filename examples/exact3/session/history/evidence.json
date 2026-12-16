@@ -1,0 +1,48 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/session.lsrk --target=native64 --lean --json",
+      "$LASER verify $BUILD/session.lsrk --target=wasm32 --lean --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/abi/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $BUILD/cases.lsrk --json",
+      "$LASER build $BUILD/cases.lsrk --lean --release --target=wasm32 -o $BUILD/cases.wasm",
+      "node oracle/wasm.js $BUILD/cases.wasm",
+      "$LASER test $BUILD/fault0.lsrk --json",
+      "$LASER test $BUILD/fault1.lsrk --json",
+      "$LASER test $BUILD/fault2.lsrk --json",
+      "$LASER test $BUILD/fault3.lsrk --json"
+    ],
+    "passed": 12,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 12,
+    "rejected": [
+      "entry.tag<=1",
+      "entry.tag==0",
+      "if argument:",
+      "tag: 2, payload: 0"
+    ],
+    "preliminary": "Private between.rs compiled by rustc with opaque fixture types. Cargo validation pending."
+  }
+}

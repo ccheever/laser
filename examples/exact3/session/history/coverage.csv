@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/record.rs,656,src,untouched,0,,Pending
 session/src/state/abort_tests.rs,256,test,untouched,0,,Pending
-session/src/state/between.rs,33,src,untouched,0,,Pending
+session/src/state/between.rs,33,src,partial,1,between.lsrk,Descriptor construction and access. Resident retains typed payloads. Cargo control pending.
 session/src/state/layout.rs,56,src,untouched,0,,Pending
 session/src/state/replies.rs,74,src,untouched,0,,Pending
 session/src/state_tests/dialog_replay_tests.rs,210,test,untouched,0,,Pending

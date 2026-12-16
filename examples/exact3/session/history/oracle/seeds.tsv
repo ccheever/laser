@@ -1,0 +1,4 @@
+entry.tag<=1	entry.tag<1
+entry.tag==0	entry.tag==1
+if argument:	if not argument:
+tag: 2, payload: 0	tag: 2, payload: op
