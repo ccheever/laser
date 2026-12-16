@@ -18,7 +18,13 @@ def driver(tree):
     for key,value in pieces.items():
         assert body.count('// '+key+'\n')==1,key
         body=body.replace('// '+key+'\n',value)
-    return body
+    raw=(tree/'loop/src/tool_paths_tests.rs').read_text()
+    paths=Path('oracle/paths.rs').read_text()
+    paths=paths.replace('// MATCHERS',raw[raw.index('fn pattern()'):raw.index('fn fixed(')])
+    paths=paths.replace('// FIXED',raw[raw.index('fn fixed('):raw.index('#[test]')])
+    cases=''.join(raw[raw.index('fn '+name+'('):raw.index('\n}',raw.index('fn '+name+'('))+2]+'\n' for name in [
+        'a_published_document_and_a_mode_label_are_no_build_products','writing_fixture_names_does_not_open_build_products','fixed_tool_audit_accepts_cargo_artifact_paths'])
+    return body+'\nmod paths {\n'+paths.replace('// CASES',cases)+'\n}\n'
 
 def compare(tree,work,overlay,cargo,run,n,record=False):
     root=overlay()
@@ -35,5 +41,8 @@ def compare(tree,work,overlay,cargo,run,n,record=False):
     assert report['calls'] and all(v>=n for v in report['calls'].values()),report
     if record: shutil.copyfile(work/'products.jsonl','oracle/products.jsonl')
     assert (work/'products.jsonl').read_bytes()==Path('oracle/products.jsonl').read_bytes()
+    if record: shutil.copyfile(work/'paths.jsonl','oracle/paths.jsonl')
+    assert (work/'paths.jsonl').read_bytes()==Path('oracle/paths.jsonl').read_bytes()
+    report['isolated_hits']=len((work/'paths.jsonl').read_text().splitlines())
     print('Generated',report,flush=True)
     return report

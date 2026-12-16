@@ -111,8 +111,8 @@ joined graph with python3 -B oracle/graph.py.
 
 ## Source accounting
 
-The 16 K files contain 2,017 lines before vendoring. The adapter uses
-512 Rust lines including controls and observation, plus 149 Python
-lines for installation. The oracle has 469 Rust lines, 1,297 Python
-lines, 488 JavaScript lines and 95 K lines. Counts exclude fixtures,
+The 17 K files contain 2,054 lines before vendoring. The adapter uses
+513 Rust lines including controls and observation, plus 149 Python
+lines for installation. The oracle has 520 Rust lines, 1,306 Python
+lines, 518 JavaScript lines and 95 K lines. Counts exclude fixtures,
 vendored files, reproducers and generated bindings.

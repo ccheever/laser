@@ -332,3 +332,12 @@ Slice[u64] from an Arena[u64] failed in the small target_view example,
 so the projection uses a caller-provided scratch slice. Loading a
 very large declaration stream and materializing steps still require
 a segmented ABI. The adapter quotes length limits in BLOCKERS.md.
+
+### Tool-path examples
+
+The three tests without a K call in the first named trace issue seven
+calls to fixed. The original Rust helper returns candidate strings.
+K receives ordered match spans and fixture facts, then tests line uses
+and exclusions. The comparison includes both empty results and exact
+ordered hit lists. A combining mark accepted by the stock regex defeats
+a simple alphanumeric predicate. See repro/word.lsrk.

@@ -29,7 +29,7 @@ def verify(folder,work,e,change):
             assert last['line']==304 and last['refused']==1
             assert {(i,a,b) for i,_,a,b,_ in edge['results']}==survivors
             assert {(i,a,b) for i,_,a,b,rc in edge['results'] if not rc}==equivalent|{(304,'or','and')}
-        else:
+        elif survivors!=equivalent:
             from retest import retest
             assert survivors==equivalent|retest(key,work,False)
         e['new_sweeps'][key]=dict(seeded=len(rows),initial_survivors=len(survivors),refused=len(rows)-len(equivalent),

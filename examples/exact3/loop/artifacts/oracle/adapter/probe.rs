@@ -3,6 +3,7 @@
 #[test]
 fn artifact_binding_contract() {
     use art_abi::*;
+    assert_eq!(lo_artifacts_paths(b"target/debug/x",&[14,0],&mut [0]).unwrap(),1);
     assert_eq!(lo_artifacts_private_targets(b"a",&[1,0,0,0],&mut [0;2]).unwrap(),2);
     assert_eq!(lo_artifacts_package(b"leaf",b"id",&artifact_frame(&["le?*@1"]),&[],false).unwrap(),1);
     let mut data=vec![0;4096];
