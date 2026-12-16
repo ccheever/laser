@@ -33,6 +33,18 @@ ASan/UBSan with forced checks, Pilot and Wasm. Four original symbol
 cases and two boundary cases passed in a separate native fixture
 library. Its Lean build approved 29 sites and retained 59.
 
+The final survey rejected 118 of 120 sampled production changes and
+all 12 fixture changes. The remaining two guards have equivalent
+outcomes on validated inputs. See mutation-survivors.tsv. The first
+job survey reported “unexplained mutations” for the publication
+guard and the moved recording guard. A new check changes one job
+field at a time. The final run rejected all 12 job mutations.
+
+The lead build joined 511 sources in 15 groups with 16,995 Lean
+approvals and 9,699 residual sites. The repository check passed
+budgets, 22 of 22 caps cases, issue formatting and 2,477 references
+with zero errors or unchecked references.
+
 The schedule benchmark alternates Rust and K over 100,000 complete
 schedules. Median time across seven pairs was 2,360,250 ns for Rust
 and 3,353,250 ns for K. K was slower in all seven. Peak process RSS
@@ -41,7 +53,7 @@ including ABI calls. See bench.json for raw samples.
 
 ## Integration and blockers
 
-The first paired run matched the control. The commands and full failure
+The final linked run matched the control. The commands and full failure
 sections are in integration.json. The host and product requirements
 prevent an all-green run.
 

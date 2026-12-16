@@ -141,3 +141,18 @@ All 409 checks passed on all three native builds and Wasm. The recording
 section guard moved from line 41 to 76 during the nested comparison
 change. The old survivor entry was rejected until its location was
 updated. The missing-field guard in limits.lsrk is still at line 42.
+
+## Final comparison
+
+Adding job.lsrk brought the 15-group native build to 511 sources.
+The joined SHA-256 is
+aef243bf2901ff4af573e036c1ae372120b35c0d4314bca1b4ae9ff3f950d159.
+The build approved 16,995 of 26,694 sites. Use the parent's
+oracle/combined.py build with every group that has sources at this
+revision. The check runs a separate standalone library for this group.
+The final loop of 120 production mutations rejected 118 and the two
+equivalences are documented. All 12 native fixture mutations were
+rejected. The final unmodified and linked libraries again each passed
+419 tests and failed five. All 14 active launch and ratchets integrations
+and 128 active exact-macos tests passed in each run. These totals count
+Rust-only paths too. See REPORT.md for the exclusions and failures.

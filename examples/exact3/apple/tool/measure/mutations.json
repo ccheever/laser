@@ -1,6 +1,6 @@
 {
   "schedule.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "schedule.lsrk",
@@ -128,7 +128,7 @@
     ]
   },
   "reading.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "reading.lsrk",
@@ -256,7 +256,7 @@
     ]
   },
   "phone.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "phone.lsrk",
@@ -384,7 +384,7 @@
     ]
   },
   "ratchets.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "ratchets.lsrk",
@@ -512,7 +512,7 @@
     ]
   },
   "recording.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "recording.lsrk",
@@ -531,79 +531,61 @@
     "rows": [
       {
         "file": "recording.lsrk",
-        "line": "13",
+        "line": "11",
         "class": "1",
-        "was": "not at_measure_eq(s: ak.tail(a[i+2]).take(a[i+4]),word: bk.tail(b[j+2]).take(b[j+4]))",
-        "became": "true",
+        "was": "true",
+        "became": "false",
         "result": "refused",
-        "source": "if not at_measure_eq(s: ak.tail(a[i+2]).take(a[i+4]),word: bk.tail(b[j+2]).take(b[j+4])): return false"
-      },
-      {
-        "file": "recording.lsrk",
-        "line": "13",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "source": "if not at_measure_eq(s: ak.tail(a[i+2]).take(a[i+4]),word: bk.tail(b[j+2]).take(b[j+4])): return false"
+        "source": "return true"
       },
       {
         "file": "recording.lsrk",
         "line": "21",
         "class": "1",
-        "was": "false",
+        "was": "e[node+10]!=0",
         "became": "true",
         "result": "refused",
-        "source": "var found=false"
+        "source": "if e[node+10]!=0: return e[node+10]"
       },
       {
         "file": "recording.lsrk",
-        "line": "22",
+        "line": "36",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "source": "while i<s.len:"
+        "source": "if tag!=at_measure_kind(b[j]): return false"
       },
       {
         "file": "recording.lsrk",
-        "line": "30",
+        "line": "38",
         "class": "1",
-        "was": "not base_whitespace(ch)",
+        "was": "tag<=5",
         "became": "true",
         "result": "refused",
-        "source": "if not base_whitespace(ch):"
+        "source": "if tag<=5:"
       },
       {
         "file": "recording.lsrk",
-        "line": "31",
+        "line": "40",
         "class": "1",
-        "was": "lo==s.len",
-        "became": "false",
-        "result": "refused",
-        "source": "if lo==s.len: lo=i"
-      },
-      {
-        "file": "recording.lsrk",
-        "line": "34",
-        "class": "1",
-        "was": "ch==10",
+        "was": "tag==14",
         "became": "true",
         "result": "refused",
-        "source": "if ch==10: break"
-      },
-      {
-        "file": "recording.lsrk",
-        "line": "34",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "source": "if ch==10: break"
+        "source": "else if tag==14:"
       },
       {
         "file": "recording.lsrk",
         "line": "41",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_measure_eq(s: ak.tail(a[i+5]).take(a[i+7]),word: bk.tail(b[j+5]).take(b[j+7])): return false"
+      },
+      {
+        "file": "recording.lsrk",
+        "line": "76",
         "class": "1",
         "was": ">=",
         "became": ">",
@@ -612,35 +594,53 @@
       },
       {
         "file": "recording.lsrk",
-        "line": "41",
+        "line": "90",
         "class": "1",
-        "was": "and",
-        "became": "or",
+        "was": "or",
+        "became": "and",
         "result": "refused",
-        "source": "if line.len>=2 and line.len-2==name.len and line[0]==91 and line[line.len-1]==93 and line.eq_at(1,name):"
+        "source": "if count<0 or not at_measure_tables(old): return 4"
       },
       {
         "file": "recording.lsrk",
-        "line": "41",
+        "line": "92",
         "class": "1",
-        "was": "line.len>=2 and line.len-2==name.len and line[0]==91 and line[line.len-1]==93 and line.eq_at(1,name)",
+        "was": "current!=0",
         "became": "true",
         "result": "refused",
-        "source": "if line.len>=2 and line.len-2==name.len and line[0]==91 and line[line.len-1]==93 and line.eq_at(1,name):"
+        "source": "if current!=0:"
       },
       {
         "file": "recording.lsrk",
-        "line": "57",
+        "line": "98",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "not at_measure_section(s:,name: app,edit span:)",
+        "became": "false",
         "result": "refused",
-        "source": "if current!=0:"
+        "source": "if not at_measure_section(s:,name: app,edit span:):"
+      },
+      {
+        "file": "recording.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "not at_measure_section(s:,name: after,edit span:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_measure_section(s:,name: after,edit span:): span[1]=old[prev+6]"
+      },
+      {
+        "file": "recording.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "not at_measure_section(s:,name: after,edit span:)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_measure_section(s:,name: after,edit span:): span[1]=old[prev+6]"
       }
     ]
   },
   "driver.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "driver.lsrk",
@@ -768,7 +768,7 @@
     ]
   },
   "limits.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "limits.lsrk",
@@ -896,7 +896,7 @@
     ]
   },
   "publish.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "publish.lsrk",
@@ -1024,7 +1024,7 @@
     ]
   },
   "text_values.lsrk": {
-    "hash": "c04327e33a517e0081af8599f689f5136c0944b9b2c594ed23980f30c9d237d7",
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
     "command": [
       "kmutate",
       "text_values.lsrk",
@@ -1148,6 +1148,134 @@
         "became": "true",
         "result": "refused",
         "source": "if which==9: return at_measure_copy(text: b\"one discarded pair, then ten process-cold pairs in alternating order; difference is core minus current; spread is max minus min\",edit dst:)"
+      }
+    ]
+  },
+  "job.lsrk": {
+    "hash": "ccbaa17b96a2af0cfadb270f15df433a616fbc89943b29a725b4b65df017ed26",
+    "command": [
+      "kmutate",
+      "job.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "12",
+      "--seed",
+      "19",
+      "--run",
+      "./check.sh mutant"
+    ],
+    "sample": 12,
+    "rows": [
+      {
+        "file": "job.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "job.len<76",
+        "became": "false",
+        "result": "refused",
+        "source": "if job.len<76: return false"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "job[5]!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[5]!=0: return 5"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if job[4]!=0: return as_u32(job[4])"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if job[2]==1:"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "size<0",
+        "became": "false",
+        "result": "refused",
+        "source": "if size<0: return 4"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "else if job[3]!=26 or reply[3]!=0: return 3"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "else if job[3]!=26 or reply[3]!=0: return 3"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if reply[4]!=0 or reply[5]!=0 or (reply[2]==26 and reply[7]!=8):"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "90",
+        "class": "1",
+        "was": "job[6]==22",
+        "became": "false",
+        "result": "refused",
+        "source": "if job[6]==22:"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "job.len<76 or job[8]!=1 or job[6]!=22 or job[3]!=0 or job[4]!=0 or job[5]!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if job.len<76 or job[8]!=1 or job[6]!=22 or job[3]!=0 or job[4]!=0 or job[5]!=0: return false"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if job.len<76 or job[8]!=1 or job[6]!=22 or job[3]!=0 or job[4]!=0 or job[5]!=0: return false"
+      },
+      {
+        "file": "job.lsrk",
+        "line": "98",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if job.len<76 or job[8]!=1 or job[6]!=22 or job[3]!=0 or job[4]!=0 or job[5]!=0: return false"
       }
     ]
   }
