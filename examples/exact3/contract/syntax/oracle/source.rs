@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -326,6 +326,34 @@ fn main() {
                 f.tests.len(),
                 f.launch.len(),
                 f.components.len(),
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for component in &f.components {
+                        for node in &component.view {
+                            if let contract_syntax::Node::Element {
+                                tag, positional, attrs, children, ..
+                            } = node {
+                                add(tag.len() as u32);
+                                for byte in tag.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(positional.len() as u32);
+                                add(children.len() as u32);
+                                add(attrs.len() as u32);
+                                for attr in attrs {
+                                    for byte in attr.name.bytes() {
+                                        add(byte as u32);
+                                    }
+                                    add(attr.span.line);
+                                    add(attr.span.col);
+                                    add(attr.span.end_col);
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
                 u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f),
                 f.routes.as_ref().map_or(0, |t| t.rows.len()),
                 f.routes.as_ref().map_or(0, |t| t

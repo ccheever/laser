@@ -2444,3 +2444,17 @@ the ordinal directly fixed all six cases. The projection checks the
 kind, gate and key presence, action and task names, both halves of
 numeric durations, option count, names and columns. All 437 source
 comparisons passed after the correction.
+
+The task release passed 12 tests on native, ASan/UBSan and Pilot
+in 104.76 s. All 492 native outputs matched Wasm. In two identical
+larger runs 93 files matched and 11 stopped at an unfinished production
+(eight components and three collections).
+
+The element projection now compares each component's top-level element
+tags, positional and child counts, attribute counts, names and the first
+three source coordinates. Six examples distinguish bare a from a with
+parentheses, attributes, a positional label or a child, and cover img,
+div and button rewriting. A hand-written expected tuple initially put
+the view checksum before the component count. The independent Rust
+and K projections both put it after the count. Fixed that literal,
+retained the original count, and reran all 443 comparisons successfully.
