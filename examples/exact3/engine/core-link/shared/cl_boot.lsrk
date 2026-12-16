@@ -1,0 +1,78 @@
+from "types.lsrk" import CpAdmitted, CpLinks, CpStyleUnit, CpSourceLinks
+from "admission_types.lsrk" import CpBootCursor
+from "admission.lsrk" import cp_admitted_new, cp_admitted_answer, cp_admitted_boot
+from "cl_product.lsrk" import ClProduct, cl_dynamic, cl_style_column, cl_select_product
+
+// Handle 0 means absent. Input handles are held by the caller through
+// the terminal reply. Slot 1 in the cursor's links table is product.
+pub record ClBoot:
+	product: ClProduct
+	admission: CpBootCursor
+	plan: u32
+	session_id: u64
+	width: i32
+	height: i32
+	location: u32
+	now_bits: u64
+	text_column: u32
+	facts: u32
+	request: u32
+	session: u32
+	diagnostic: u32
+	failed_at: u32
+
+pub fn cl_boot_at_with_facts(plan: u32, session_id: u64, width, height: i32, location: u32, now_bits: u64, column, facts: u32) -> ClBoot:
+	requires plan!=0 and location!=0
+	var selected=column
+	var request: u32=1
+	if not cl_style_column(column):
+		selected=0
+		request=7
+	var index=selected
+	if index>3: index=0
+	var p=cl_dynamic(selected)
+	var links=p.links
+	links.property_mask=links.property_mask|0x00200000
+	p.links=links
+	p.selection=cl_select_product(p)
+	return ClBoot(product: p, admission: cp_admitted_new(1), plan:, session_id:, width:, height:, location:, now_bits:, text_column: index, facts:, request:, session: 0, diagnostic: 0, failed_at: 0)
+
+// As in observe.rs, root is the caller's handle for "/" and facts
+// identifies the explicit launch snapshot, even when every field is default.
+pub fn cl_observe_boot(plan, root, facts: u32, now_bits: u64) -> ClBoot:
+	requires plan!=0 and root!=0 and facts!=0
+	return cl_boot_at_with_facts(plan:, session_id: 1, width: 0, height: 0, location: root, now_bits:, column: 0, facts:)
+
+// 1 transfer, 2 admit_linked<true,MAX>, 3 require_supported<MAX>,
+// 4 boot_with_facts. Exactly one result or diagnostic handle is required.
+// Reject stale or inconsistent completions without advancing the cursor.
+pub fn cl_boot_answer(edit boot: ClBoot, reply, result, diagnostic: u32) -> u32:
+	if reply!=boot.request or reply<1 or reply>4: return 8
+	if (result==0)==(diagnostic==0): return 8
+	var a=boot.admission
+	if reply<4:
+		let next=cp_admitted_answer(edit boot: a, reply:, handle: result)
+		if next==8: return 8
+		boot.admission=a
+		boot.request=next
+	if diagnostic!=0:
+		boot.diagnostic=diagnostic
+		boot.failed_at=reply
+		boot.request=5
+	else if reply==4:
+		boot.session=result
+		boot.request=6
+	return boot.request
+
+pub fn cl_boot_facts(boot: ClBoot) -> u32:
+	if boot.request!=4: return 0
+	if cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1: return 0
+	return boot.facts
+
+pub fn cl_boot_column_error(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let message=b"the column names no text style column"
+	if dst.len<message.len: return ~0
+	for i in 0..<message.len:
+		dst[i]=message[i]
+	return message.len

@@ -15,6 +15,7 @@ def prepare(root,rust,work):
     base=rust/'engine/core-link/src'
     adapter=root/'oracle/adapter'
     lib=(base/'lib.rs').read_text()
+    lib=body(lib,'boot_at_with_facts',(adapter/'boot.rs').read_text())
     start=lib.index('fn driver(')
     end=lib.index('\n}',start)+2
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
@@ -148,8 +149,11 @@ def prepare(root,rust,work):
 def integrate(root,rust,work,run,evidence):
     dest=prepare(root,rust,work)
     abi=work/'abi'
-    run(3,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/cl.rs',
-        '-Lnative=abi','-lstatic=cl','-o','abi/libcl_abi.rlib')
+    from peers import build
+    peer=build(root,work,run,3,False)
+    (abi/'integrated.rs').write_text((abi/'cl.rs').read_text()+peer)
+    run(3,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/integrated.rs',
+        '-Lnative=abi','-lstatic=cl','-lstatic=peer','-o','abi/libcl_abi.rlib')
     os.environ.update(CL_ABI=str(abi),RUSTC_WORKSPACE_WRAPPER=str(root/'oracle/adapter/compiler.py'))
     run(3,'cargo','test','--offline','--locked','-p','exact-core-link','--no-run',
         cwd=dest,fixture_probe=True,scope='full mixed workspace')

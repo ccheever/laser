@@ -1,0 +1,52 @@
+from "types.lsrk" import CpLinks, CpStyleUnit, CpSourceLinks
+from "cl_product.lsrk" import ClProduct, cl_style_column, cl_dynamic, cl_dynamic_images, cl_in_column, cl_select_product
+
+@export_abi
+pub fn test_cl_product() -> bool:
+	facets fuel
+	if cl_style_column(6) or cl_style_column(0xffffffff): return false
+	for col in 0..<6:
+		if not cl_style_column(col): return false
+		let p=cl_dynamic(col)
+		let i=cl_dynamic_images(col)
+		if p.links.style_column!=col or i.links.style_column!=col: return false
+		if p.style.parse!=col+1 or i.style.parse!=col+1: return false
+		if p.links.styles!=col+1 or i.links.styles!=col+7: return false
+		if p.style.paint!=1 or i.style.paint!=2: return false
+		if p.paint_rows!=0x0c008600 or i.paint_rows!=0x0c028600: return false
+		if p.region_rows!=0x0c128600 or i.region_rows!=p.region_rows: return false
+		if p.style_choices!=0x03008000 or i.style_choices!=p.style_choices: return false
+		if p.links.property_mask!=0xffdfff82 or i.links.property_mask!=p.links.property_mask: return false
+		if p.selection!=0xffdfffff or i.selection!=p.selection: return false
+		for host in 0..<6:
+			let h=cl_in_column(product: i, column: host)
+			if h.links.style_column!=host or h.style.parse!=col+1 or h.links.styles!=i.links.styles: return false
+	return true
+
+@export_abi
+pub fn test_cl_product_tables() -> bool:
+	let p=cl_dynamic_images(5)
+	let l=p.links
+	let s=p.style
+	let d=p.sources
+	if l.product!=0xffffffff or l.clipboard!=1 or l.body!=1 or l.opcodes!=1 or l.layout!=1 or l.run!=1: return false
+	if l.routes!=1 or l.regions!=1 or l.clips!=1 or l.data!=1 or l.fetches!=1 or l.theme!=1 or l.columns!=1 or l.native!=1: return false
+	if s.borders!=1 or s.block!=1 or s.display_scope!=1 or s.grid!=1 or s.offsets!=1 or s.math!=1 or s.font_math!=1: return false
+	if s.typography!=1 or s.insets!=1 or s.named!=1 or s.metric!=1 or s.baked!=1 or s.bind!=1: return false
+	if d.viewport!=0 or d.terminal_surface!=0xffffffff or d.host_facts!=2 or d.page!=1 or d.accounts!=0: return false
+	return d.members==1 and d.paginated==1 and d.lower==15 and d.sends==1 and d.calls==1 and d.schedule==1
+
+@export_abi
+pub fn test_cl_product_selection() -> bool:
+	facets fuel
+	for i in 0..<8:
+		var p=cl_dynamic(0)
+		var s=p.style
+		if (i&1)==0: s.paint=0xffffffff
+		if (i&2)==0: s.baked=0xffffffff
+		if (i&4)==0: s.bind=0xffffffff
+		p.style=s
+		let mask=cl_select_product(p)
+		if ((mask&16)!=0)!=((i&5)!=0): return false
+		if ((mask&32)!=0)!=((i&3)!=0): return false
+	return true

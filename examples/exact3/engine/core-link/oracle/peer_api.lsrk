@@ -1,0 +1,60 @@
+from "types.lsrk" import CpLinks, CpSourceLinks, CpStyleUnit, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "cl_product.lsrk" import ClProduct, cl_dynamic, cl_dynamic_images, cl_in_column, cl_style_column
+from "cl_boot.lsrk" import ClBoot, cl_boot_at_with_facts, cl_boot_column_error
+from "cl_check.lsrk" import ClCheck, cl_check_begin, cl_check_developed
+
+// Projection for the native differential. Peer K clients use records.
+@export_abi
+pub fn cl_peer_product(column, host: u32, images: bool, edit dst: Slice[u32]) -> bool:
+	if dst.len!=11 or not cl_style_column(column) or not cl_style_column(host): return false
+	var p=cl_dynamic(column)
+	if images: p=cl_dynamic_images(column)
+	let h=cl_in_column(product: p,column: host)
+	dst[0]=h.links.property_mask
+	dst[1]=h.links.style_column
+	dst[2]=h.selection
+	dst[3]=h.style.parse
+	dst[4]=h.paint_rows
+	dst[5]=h.region_rows
+	dst[6]=h.style_choices
+	dst[7]=h.links.data
+	dst[8]=h.links.routes
+	dst[9]=h.links.regions
+	dst[10]=h.links.styles
+	return true
+
+// Rust's Admitted::new bundles the three admissions into one provider
+// call. Return the inputs for that provider and its boot_with_facts.
+@export_abi
+pub fn cl_peer_boot(id, now: u64, width, height: i32, column, facts: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len!=5: return false
+	let b=cl_boot_at_with_facts(plan: 1,session_id: id,width:,height:,location: 1,now_bits: now,column:,facts:)
+	if b.request!=1: return false
+	dst[0]=b.text_column
+	dst[1]=b.product.style.parse-1
+	dst[2]=b.product.links.property_mask
+	dst[3]=b.facts
+	dst[4]=b.product.paint_rows
+	return true
+
+@export_abi
+pub fn cl_peer_column_error(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return cl_boot_column_error(edit dst:)
+
+@export_abi
+pub fn cl_peer_check(name: Slice[u8], current: u32, preview, origin, classify, clipboard: bool, descriptor: u64, edit dst: Slice[u32]) -> bool:
+	if dst.len!=8: return false
+	var c=cl_check_begin(name:,plan: 1,target: 2,source: 3,current:,preview:,origin:,classify:,clipboard:,prior_errors: false)
+	if c.request==0: return false
+	if c.request==1 and not cl_check_developed(edit check: c,descriptor:): return false
+	dst[0]=c.host
+	dst[1]=c.request
+	dst[2]=c.product.links.property_mask
+	dst[3]=c.product.links.style_column
+	dst[4]=c.product.selection
+	dst[5]=c.product.paint_rows
+	dst[6]=as_u32(c.product.sources.accounts)
+	dst[7]=c.product.links.theme
+	return true

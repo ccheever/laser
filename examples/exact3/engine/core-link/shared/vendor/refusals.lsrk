@@ -1,0 +1,110 @@
+from "types.lsrk" import CpAdmissionSite
+from "refusal_types.lsrk" import CpRefusal
+
+// Node, Handler, ModuleSource, Send, Binding, NodeBinding, Resource.
+// Both operands are zero-based. Zero is also a valid second id.
+pub fn cp_admission_site(tag, primary, secondary: u32) -> CpAdmissionSite:
+	facets no_gc
+	requires tag<=6 and (tag==1 or tag==5 or secondary==0)
+	return CpAdmissionSite(tag: as_u8(tag), primary:, secondary:)
+
+fn cp_site_before(a, b: CpAdmissionSite) -> bool:
+	facets no_gc
+	if a.tag!=b.tag: return a.tag<b.tag
+	if a.primary!=b.primary: return a.primary<b.primary
+	return a.secondary<b.secondary
+
+fn cp_refusal_lower(rows: Arena[CpRefusal], key: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).key<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+// All indices are zero-based. Only a row index uses ~0 for absence.
+pub fn cp_refusal_find(rows: Arena[CpRefusal], key: u32) -> u32:
+	facets no_gc, fuel
+	let i=cp_refusal_lower(rows:, key:)
+	if i==rows.len or rows.at(i).key!=key: return ~0
+	return i
+
+// Populate the missing/refused map and mark explicit site sets.
+// Replacing a count preserves any accumulated sites.
+pub fn cp_refusal_set(edit rows: Arena[CpRefusal], key: u32, uses: u64, listed: bool) -> bool:
+	facets no_gc, fuel
+	let i=cp_refusal_lower(rows:, key:)
+	var first: u32=0
+	if i>0:
+		let prev=rows.at(i-1)
+		first=prev.first+prev.count
+	var row=CpRefusal(key:, uses:, listed:, first:, count: 0)
+	if i<rows.len and rows.at(i).key==key:
+		row.count=rows.at(i).count
+		if row.count!=0 and not listed: return false
+	else:
+		if not rows.push(row): return false
+		var j=rows.len-1
+		while j>i:
+			rows[j]=rows.at(j-1)
+			j-=1
+	rows[i]=row
+	return true
+
+// Admit a callback for an existing key. Maintain the same variant,
+// primary and secondary ordering as BTreeSet<AdmissionSite>.
+pub fn cp_refusal_add(edit rows: Arena[CpRefusal], edit sites: Arena[CpAdmissionSite], key: u32, site: CpAdmissionSite) -> bool:
+	facets no_gc, fuel
+	if site.tag>6 or (site.secondary!=0 and site.tag!=1 and site.tag!=5): return false
+	let i=cp_refusal_find(rows:, key:)
+	if i==~0: return false
+	var row=rows.at(i)
+	var pos=row.first
+	let end=pos+row.count
+	while pos<end:
+		let old=sites.at(pos)
+		if cp_site_before(a: site, b: old): break
+		if not cp_site_before(a: old, b: site): return true
+		pos+=1
+	if not sites.push(site): return false
+	var j=sites.len-1
+	while j>pos:
+		sites[j]=sites.at(j-1)
+		j-=1
+	sites[pos]=site
+	row.count+=1
+	row.listed=true
+	rows[i]=row
+	for k in i+1..<rows.len:
+		var after=rows.at(k)
+		after.first+=1
+		rows[k]=after
+	return true
+
+// Start at zero and finish all reads before editing either arena.
+pub fn cp_refusal_next(rows: Arena[CpRefusal], edit cursor: u32) -> u32:
+	facets no_gc
+	if cursor>=rows.len: return ~0
+	let index=cursor
+	cursor+=1
+	return index
+
+pub fn cp_refusal_site(row: CpRefusal, sites: Arena[CpAdmissionSite], index: u32) -> CpAdmissionSite:
+	facets no_gc
+	requires row.first<=sites.len and row.count<=sites.len-row.first and index<row.count
+	return sites.at(row.first+index)
+
+// Pack exactly the slice consumed by xcli_admit_requests. Refuse an
+// oversized buffer too so the caller cannot send trailing stale ids.
+pub fn cp_refusal_ids(row: CpRefusal, sites: Arena[CpAdmissionSite], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.first>sites.len or row.count>sites.len-row.first: return false
+	if dst.len%3!=0 or dst.len/3!=row.count: return false
+	for i in 0..<row.count:
+		let site=cp_refusal_site(row:, sites:, index: i)
+		dst[i*3]=as_u32(site.tag)
+		dst[i*3+1]=site.primary
+		dst[i*3+2]=site.secondary
+	return true
