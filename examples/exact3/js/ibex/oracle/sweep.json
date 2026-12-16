@@ -274,6 +274,23 @@
       "sample_sha256": "d35cc819d9d31aed0d1725a350058abcf9c4ce7f907898abc275e478a25bc7f1",
       "sampled": 40
     },
+    "local_calls": {
+      "inputs": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "implementation": "a0dcebb64f15f378b25b317b401ce1d214109d430a2b8b9b0991fa1aa6cd1b46",
+        "tests": 9,
+        "replay": "2cb77986bad97a0ae6b978248980e071e283a5ebf6152a8eebb3495c6e4d63f8",
+        "vectors": "2236932ba7c07fda6e9ca5151d7d1a49cbcae04ed43b82c477da0a1db61a9979",
+        "drivers": {
+          "wasm.js": "80457621bd956f3e812ab126f72edc75c241142400845c0385472062e97a2054"
+        },
+        "vendor": "afa20f68359e73ae856780669712daaa67b4fb46539dd3239b3782cfbb90f2d4"
+      },
+      "sha256": "3a1ca94e05e426899c45bf770d7093dacf8edeadf684bffdae5a2dd3ae6b417f",
+      "sample": "oracle/paused-final.tsv",
+      "sample_sha256": "8e68d9b3324782c6f2b36ba4950375a15621e2926e6a925aabfc2d5e3dee9a9f",
+      "sampled": 40
+    },
     "strings": {
       "inputs": {
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",

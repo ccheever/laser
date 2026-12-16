@@ -45,6 +45,7 @@ pub fn test_ibx_shared_queue() -> bool:
 	if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: 1,operation: 2,args: 3): return false
 	if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: 7,operation: 8,args: 9): return false
 	if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 99,package: 4,operation: 5,args: 6): return false
+	if ibx_shared_find(job:,rows: rows.as_slice(),id: 99)!=1: return false
 	if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 8,package: 4,operation: 5,args: 6): return false
 	if ibx_shared_park(edit job:): return false
 	if not ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false

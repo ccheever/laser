@@ -9,7 +9,8 @@ import re
 
 
 def batch(name, body, changes):
-    local = Path(("strings" if name == "text" else name)+".lsrk").read_text()
+    from mutate import source
+    local = source("strings" if name == "text" else name)
     assert body.endswith(local)
     prefix = body[:-len(local)]
     sections = [prefix]

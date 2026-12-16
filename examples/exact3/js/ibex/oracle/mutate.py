@@ -7,7 +7,10 @@ import sys
 import tempfile
 
 def source(module):
-    return Path(module + ".lsrk").read_text()
+    path = Path(module + ".lsrk")
+    if module == "local_calls" and not path.exists():
+        path = Path("shared")/path
+    return path.read_text()
 
 def joined(name, body):
     import cases

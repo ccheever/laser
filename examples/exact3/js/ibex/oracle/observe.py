@@ -72,6 +72,8 @@ def challenge(abi):
                       ("ibx_meter","meter(event,&mut out_ret)"),
                       ("ibx_set_label","bytes(pool)"),
                       ("ibx_local_key","bytes(dst)"),
+                      ("ibx_shared_dispatch","dispatch(out_ret,send)"),
+                      ("ibx_shared_resume","resume(out_ret,run)"),
                       ("ibx_diagnostic","bytes(dst)"),
                       ("ibx_host_binding","bytes(dst)"),
                       ("ibx_intl_binding","bytes(dst)"),

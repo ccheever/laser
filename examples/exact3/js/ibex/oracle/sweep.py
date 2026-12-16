@@ -24,7 +24,7 @@ def key(items):
 def index():
     vendor = {str(p): digest(p.read_bytes()) for p in sorted(Path("vendor").rglob("*")) if p.is_file()}
     files = {}
-    for path in sorted(Path(".").glob("*.lsrk")):
+    for path in sorted([*Path(".").glob("*.lsrk"), *Path("shared").glob("*.lsrk")]):
         name = path.stem
         program, count = joined(name, source(name))
         archive = "audit-sample"
@@ -34,7 +34,9 @@ def index():
             archive = "serial-final"
         if name == "telemetry":
             archive = "meter-final"
-        pin = ("3214567e49a7c269f30b969994aa3e2fde1541a2" if archive in ("serial-final", "meter-final")
+        if name == "local_calls":
+            archive = "paused-final"
+        pin = ("3214567e49a7c269f30b969994aa3e2fde1541a2" if archive in ("serial-final", "meter-final", "paused-final")
                else "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039")
         report = Path("oracle", archive + ".tsv")
         with report.open() as f:
@@ -42,7 +44,7 @@ def index():
                     if r["file"] == path.name]
         assert len(rows) == (10 if name == "methods" else 40)
         assert all(r["result"] in {"refused", "SURVIVED"} for r in rows)
-        if archive in ("serial-final", "meter-final"):
+        if archive in ("serial-final", "meter-final", "paused-final"):
             assert all(r["result"] == "refused" for r in rows)
         vectors = Path("oracle", "writer.bin" if name == "strings" else name + "_cases.txt")
         drivers = ["wasm.js"]
