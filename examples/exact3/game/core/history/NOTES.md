@@ -11,7 +11,7 @@ Edges — Signed and Uneven now use the registered scalar codec. Signed queues i
 
 Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
 
-Poison — For Brittle and Dialed the closed retry and retirement paths can represent an interruption. To replace the remaining host calls we need a component clone/drop completion with row identity, a retained overlay root per View, and the original panic cause from each game hook. Keep the failed suffix alive while propagating that cause.
+Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
 
 Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
 
