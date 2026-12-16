@@ -40,7 +40,10 @@ slot of this graph. Resource copying still needs the resident copy_dir
 job with containment checks and error results. Publication checks and
 host error formatting remain in the SDK adapter.
 
-### Earlier join notes
+## Earlier join notes
+
+The following entries record earlier revisions. The shared loans above
+replace the private records named below.
 
 No shared declaration change requested. The 267-source combined
 build included controls, diagnostics, symbols, selection, seeds and
@@ -161,3 +164,12 @@ canvas/vendor/num/decimal.lsrk under apple/tool. A digest of each whole
 file cannot remove that overlap. Please share the decimal projection
 or omit it from one of the bundles. The packages graph does not
 contain either file. See joined-audit.json and joined-audit-subset.json.
+
+## Published join at 31a620780c
+
+The unmodified lead builder accepted 503 sources in 14 groups, with
+16,884 Lean approvals and 9,731 residual sites for both native and Wasm.
+The Wasm smoke check made five calls across a module with 887 exports.
+The six-group native build accepted 294 sources. See joined-seams.json
+and joined-seams-subset.json. The earlier duplicate declarations no
+longer block this build.

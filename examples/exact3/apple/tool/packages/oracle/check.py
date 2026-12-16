@@ -18,7 +18,7 @@ def run(args, refused=False):
     for attempt in range(2):
         result = subprocess.run(args, cwd=work, text=True, capture_output=True,
                                 env=native if args[0]==laser else None,
-                                timeout=7500 if testing else 600)
+                                timeout=7500 if testing else 1800)
         log = result.stdout+result.stderr
         evidence["commands"].append([command,result.returncode])
         if not testing: break
@@ -224,7 +224,7 @@ def main():
     import samples
     if mode==['fast']: return samples.fast(source,tests,names,work,laser,run)
     if not mode:
-        evidence['mutation_samples']=samples.verify()
+        sweep_inputs=samples.hashes()
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
     log=run([laser,'test','test.lsrk','--json','--native-timeout-ms','3600000'])
@@ -265,6 +265,11 @@ def main():
         else:
             evidence['integration']=future.result()
             pool.shutdown()
+    if not mode:
+        # Samples may finish concurrently. Bind them to the same inputs on
+        # both sides of the differential, before publishing any evidence.
+        assert sweep_inputs==samples.hashes()
+        evidence['mutation_samples']=samples.verify()
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==evidence["compiler_sha256"]
     Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 

@@ -1,5 +1,8 @@
 """Mutate one production site, then rerun the affected committed cases."""
 faults = [
+    ("case_prefix",'\t\telse:\n\t\t\tif not ms_put(edit dst:, edit n:, v: b"  case \\""): return false','\t\telse:\n\t\t\tif not ms_put(edit dst:, edit n:, v: b"  case \\""): return true',"private"),
+    ("short_header",'\tif dst.len<6: return false','\tif dst.len<6: return true',"private"),
+    ("orphan_purpose","if end==0 or end>stop: return false","if end==0 or end>stop: return true","private"),
     ("plan_columns","if i==2: slot=as_u64(names.len)","if i==1: slot=as_u64(names.len)","job"),
     ("subscription","if not at_package_subscription(schema:", "if at_package_subscription(schema:", "job"),
     ("callbacks","rows: callbacks, set: true", "rows: purposes, set: true","job"),
@@ -42,6 +45,7 @@ faults = [
     ("probe",'v: b"-help-hidden"','v: b"-help"',"tool_args"),
     ("path_bytes",'let api=ms_end(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID','let api=ms_text(s:, p: 4)\n\tif api==0: return AT_PACKAGES_INVALID',"host"),
     ("staging","if n>dst.len: return -as_i64(n)","if n>=dst.len: return -as_i64(n)","views"),
+    ("provider_text","if directory==0: return false","if false: return false","private"),
     ("provider_claim",'b" belongs to both "','b" belongs to none "',"providers"),
     ("provider_files",'b"Bindings.swift"','b"Bindingz.swift"',"providers"),
     ("admission",'let resident=s[2]==1','let resident=s[1]==1',"native"),
