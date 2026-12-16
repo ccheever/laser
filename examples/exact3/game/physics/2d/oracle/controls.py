@@ -84,11 +84,26 @@ def lifetime(s,run,code,rows):
     for op in ('pass','batch','sleep','arrange'):
         candidates=[r for r in rows if r[0]==op and r[2][0][0]==0]
         row=max(candidates,key=lambda r:len(r[1][0]))
+        # The small reference inputs fit the 1024-byte inline arena.
+        # Cross that threshold with unreferenced, all-zero bodies. The
+        # real row and group inputs and their Rust answers stay intact.
+        _,args,answer=json.loads(json.dumps(row))
+        n=300
+        if op=='arrange':
+            # Identical keys, no sorting budget, forced scalar fallback.
+            key=[1,0]+[0]*10
+            args=[[key]*n,[],[2,2],[],0,True,2,n,n*6]
+            answer=[[0,0,0,0,0,0],[0,0],list(range(n)),[]]
+        else:
+            index,width={'sleep':(0,5),'batch':(1,7),'pass':(1,3)}[op]
+            args[index]+=[[0]*len(args[index][0])]*n
+            args[-1]+=width*n
+            answer[-1]+=[0]*(width*n)
         before=lib.acquired()
-        cases=[row]*64
+        cases=[[op,args,answer]]*64
         compare(code,cases,folder)
         counts[op]=dict(calls=len(cases),allocated=lib.acquired()-before,live=lib.outstanding())
-        assert not lib.outstanding(),counts
+        assert lib.acquired()>before and not lib.outstanding(),counts
     assert lib.acquired()>0
     return dict(operations=counts,peak_blocks=lib.high_water(),allocated=lib.acquired(),live=lib.outstanding())
 
