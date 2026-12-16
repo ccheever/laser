@@ -476,6 +476,38 @@ for (const input of [
   'style F(a):\n  color="red"',
   'style Missing = Base with:\n  color="red"',
 ]) cases.push(input+"\n")
+for (const input of [
+  'assert true',
+  'assert 1 + 2 === 3',
+  'assert x == 1\nassert f(2) === 3',
+  'assert Point(x=7).x === 7',
+  'assert "a" === "a"\nassert ok',
+  '/- assert oldFlag\nassert newFlag',
+  'assert 1 === 2 === 3',
+  'assert 1 ===',
+  'assert',
+  'assert 1 2',
+  'data count: number = 42',
+  'data title: string from "./title.txt"',
+  'data values: number[] = [1, 2, 3]\nassert count(values) === 3',
+  'data a: number = -0.5\ndata b: string from "./b.txt"',
+  'data a: number = 1\ndata a: number = 2',
+  'data a: number = 1\n/- data a: number = 2',
+  '/- data a: number = 1\ndata a: number = 2',
+  'data a: string from name',
+  'data a: string',
+  'data a string = "value"',
+  'data x: number = 3 2',
+]) cases.push(input+"\n")
+for(const line of [
+  'home "/" render=build HomePage',
+  'home "/" render=build HomePage title="Title"',
+  'page "/page/:slug" render=build pages=articles.map(a => a.slug) ArticlePage',
+  'home "/" render=build lower',
+  'home "/" First render=build Second',
+  'home "/" render=build (HomePage)',
+  'home "/" render=build render=build',
+]) cases.push("routes nav:\n  "+line+"\n")
 // Select the full pinned Contract directory independently of the parser result.
 const path=require("node:path")
 const contract=path.join(process.env.RUST_TREE,"contract")
@@ -484,17 +516,13 @@ const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".
 assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
-// The outside corpus has eight known gaps. Check each stopping point
+// The outside corpus has four known gaps. Check each stopping point
 // separately and keep those inputs out of the Rust parity total.
 const unfinished=new Map([
-  ["apps/caltrain/app.contract","4 127 8"],
   ["apps/caltrain/widget.contract","4 380 9"],
-  ["apps/fieldbook/app.contract","4 145 11"],
   ["apps/shop/app.contract","4 339 7"],
-  ["apps/shop/helpers.contract","4 1525 8"],
   ["apps/shop/parts.contract","4 544 21"],
   ["apps/shop/product.contract","4 94 21"],
-  ["apps/web-fixture/static-blog/app.contract","4 27 11"],
 ])
 const outside=[]
 for(const dir of ["android","apple","apps","diag","engine","explore-engine","host","js",

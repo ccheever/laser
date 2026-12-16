@@ -1084,3 +1084,26 @@ The regular source driver now scans another 933 pinned inputs. It
 compares 925 of them with Rust. Eight are listed in the unfinished
 map and must stop at a specific token and production while the Rust
 parser succeeds. That count is separate from the comparison total.
+
+### view
+
+cs_source_assert and cs_source_data answer the expression and type
+requests for cs_p_parse_assert_decl and cs_p_parse_data_decl. The
+assertion temporarily sets stop_before_strict_eq on the left side.
+Read type 84 through NameSpans field 6. It is absent on files that
+have no extension declarations. Assert scenarios and data refinements
+remain pending here.
+
+### decl
+
+cs_source_route_attrs now replies to request 9 with the positional
+count and token and identifier pairs after the attribute records.
+The declaration owner decides whether each positional names the
+screen. This also covers a screen after render=build or pages=expr.
+
+### parse_cases
+
+Caltrain, Fieldbook, Shop helpers and the static blog now enter Rust
+parity. The unfinished map now lists Caltrain widget, Shop app,
+Shop parts and Shop product. The Rust projection includes the
+trailing screen and every route field name and expression site.

@@ -1069,7 +1069,7 @@ fn cs_probe_property_form(hash: u32, form: CsAstEntry, edit right: Arena[CsAstEn
 
 fn cs_probe_properties(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 24))
-  var h: u32=0
+  var h=cs_probe_extensions(b:, edit right:, payload:, spans:, items:, bytes:)
   for i in spans[2*list]..<spans[2*list+1]:
     let prop=right.at(items[i])
     let at=right.at(as_u32(payload[prop.start]))
@@ -1117,3 +1117,65 @@ fn test_cs_read_style_parameters() -> bool:
 
 fn test_cs_read_style_base() -> bool:
   return cs_probe_style_fields(src: b"style A:\n  x=1\nstyle B = A with:\n  y=2\n", digest: 810028015)
+
+fn cs_probe_optional_expr(hash, id: u32, edit right: Arena[CsAstEntry], payload: Slice[u64]) -> u32:
+  if id==4294967295: return hash*%257
+  let expr=right.at(id)
+  let site=right.at(as_u32(payload[expr.end-1]))
+  let h=hash*%257+%(expr.tag+1)
+  return (h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+
+fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  if routes==4294967295: return 0
+  let table=right.at(routes)
+  let list=as_u32(payload[table.start+2])
+  var h: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let route=right.at(items[i])
+    let screen=as_u32(payload[route.start+7])
+    if screen!=4294967295:
+      h=cs_probe_word(hash: h*%257+%106, id: screen, spans:, bytes:)
+    let fields=as_u32(payload[route.start+11])
+    for j in spans[2*fields]..<spans[2*fields+1]:
+      let field=right.at(items[j])
+      h=cs_probe_word(hash: h*%257+%55, id: as_u32(payload[field.start]), spans:, bytes:)
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
+  return h
+
+fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let names=right.at(as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 0)))
+  var h=cs_probe_route_screens(b:, edit right:, payload:, spans:, items:, bytes:)
+  if payload[names.start+6]==4294967295: return h
+  let v=right.at(as_u32(payload[names.start+6]))
+  let checks=as_u32(payload[v.start+6])
+  for i in spans[2*checks]..<spans[2*checks+1]:
+    let test=right.at(items[i])
+    let site=right.at(as_u32(payload[test.start+2]))
+    h=(h*%257+%94)*%257+%as_u32(payload[site.start])
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start]), edit right:, payload:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start+1]), edit right:, payload:)
+  let data=as_u32(payload[v.start+13])
+  for i in spans[2*data]..<spans[2*data+1]:
+    let entry=right.at(items[i])
+    let site=right.at(as_u32(payload[entry.start+4]))
+    h=(h*%257+%87)*%257+%as_u32(payload[site.start])
+    h=cs_probe_word(hash: h, id: as_u32(payload[entry.start]), spans:, bytes:)
+    let ty=right.at(as_u32(payload[entry.start+1]))
+    h=h*%257+%ty.tag
+    h=cs_probe_word(hash: h, id: as_u32(payload[entry.start+2]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[entry.start+3]), edit right:, payload:)
+    let origin=right.at(as_u32(payload[entry.start+5]))
+    h=(h*%257+%as_u32(payload[origin.start]))*%257+%as_u32(payload[origin.start+1])
+    h=h*%257
+    if payload[entry.start+6]!=4294967295: h=h+%1
+  return h
+
+fn test_cs_read_assertion() -> bool:
+  return cs_probe_view_fields(src: b"assert 1 + 2 === 3\n", digest: 2389900682)
+
+fn test_cs_read_inline_data() -> bool:
+  return cs_probe_view_fields(src: b"data count: number = 42\n", digest: 3944036530)
+
+fn test_cs_read_file_data() -> bool:
+  return cs_probe_view_fields(src: b"data name: string from \x22./name.txt\x22\n", digest: 2804428704)

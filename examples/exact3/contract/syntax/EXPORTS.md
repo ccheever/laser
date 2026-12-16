@@ -353,6 +353,13 @@ adapter, fixture or host parsing callback enters the module.
   the full dashed name, a list of descriptor attributes and a span.
   Field 15 is the optional type 108 theme. Its type 55 entries keep
   the key span and the string expression with its own span.
+  NameSpans field 6 may hold type 84. Field 6 of that row lists
+  type 94 expression assertions in order, with an optional right
+  operand. Field 13 lists type 87 data declarations. Inline data
+  has an empty path and its expression's span as the path site.
+  Path declarations keep the path literal and its span. The loaded
+  file is absent in both cases. Route field 7 holds the screen even
+  if written after named fields. Route field 11 stores those fields.
   File field 24 is a list of type 71 properties. Each property holds
   its head span, type 72 kind, name and ordered type 73 lines. Each
   line owns a span and a type 74 form. Membership tests and command

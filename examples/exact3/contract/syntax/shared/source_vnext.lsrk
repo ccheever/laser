@@ -1,0 +1,110 @@
+// Slots 0..28 belong to File. Extension slots use the field number
+// within VNextSyntax, offset past File. An absent extension stays None.
+const CS_SOURCE_VNEXT: u32=29
+const CS_SOURCE_ASSERT: u32=35
+const CS_SOURCE_DATA: u32=42
+
+fn cs_source_vnext(edit items: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], empty: u32) -> u32:
+  var fields: FixedArray[u64,15]=fixed_new()
+  let total=items.len
+  var found=false
+  for i in 0..<total:
+    let item=items.at(i)
+    if item.field>=CS_SOURCE_VNEXT:
+      found=true
+      break
+  if not found: return CS_NONE
+  if total>stack.len: return cs_ex_full(edit x:)
+  for field in 0..<15:
+    var n: u32=0
+    for i in 0..<total:
+      let item=items.at(i)
+      if item.field!=CS_SOURCE_VNEXT+field: continue
+      stack[n]=item.row
+      n+=1
+    fields[field]=as_u64(empty)
+    if field==9:
+      fields[field]=4294967295
+      if n>1: return cs_ex_full(edit x:)
+      if n==1: fields[field]=as_u64(stack[0])
+    else if n!=0:
+      fields[field]=as_u64(cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(n)))
+  if x.status!=0: return CS_NONE
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 84, tag: 0, payload: fields.as_slice())
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id
+
+// Strict equality separates the two operands only on the left side.
+// Restore the outer expression mode even on refusal.
+fn cs_source_assert(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  var lhs=CS_NONE
+  var rhs=CS_NONE
+  while true:
+    let r=cs_p_parse_assert_decl(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0: break
+    if r.status==CS_VIEW_ASSERT:
+      let old=p.stop_before_strict_eq
+      p.stop_before_strict_eq=true
+      lhs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      p.stop_before_strict_eq=old
+      if lhs==CS_NONE: return CS_NONE
+    else if r.status==CS_VIEW_EXPR:
+      rhs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if rhs==CS_NONE: return CS_NONE
+    else:
+      return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 94, tag: 0, n: 3, a: lhs, b: rhs, c: at, d: 0, e: 0, g: 0)
+
+// Syntax keeps the original path and the optional inline expression.
+// The loader owns any subsequent file access and the loaded data row.
+fn cs_source_data(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  var ty=CS_NONE
+  var value=CS_NONE
+  while true:
+    let r=cs_p_parse_data_decl(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0: break
+    if r.status==CS_VIEW_TYPE:
+      ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      if ty==CS_NONE: return CS_NONE
+    else if r.status==CS_VIEW_REFINEMENT:
+      if cs_p_at_ident(p:, tokens:, text:, word: b"where"): return CS_NONE
+    else if r.status==CS_VIEW_EXPR:
+      value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if value==CS_NONE: return CS_NONE
+    else if r.status==CS_VIEW_PATH:
+      return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: r.value), prefix: b"syntax-expected-path|", n: f[3])
+    else:
+      return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  var path=CS_NONE
+  var site=CS_NONE
+  if value==CS_NONE:
+    path=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[11])
+    site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: f[11]))
+  else:
+    path=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"")
+    site=as_u32(cells[rows[4*value+3]-1])
+  if x.status!=0: return CS_NONE
+  var data: FixedArray[u64,7]=fixed_new()
+  data[0]=as_u64(name)
+  data[1]=as_u64(ty)
+  data[2]=as_u64(path)
+  data[3]=as_u64(value)
+  data[4]=as_u64(at)
+  data[5]=as_u64(site)
+  data[6]=4294967295
+  var tree=x.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 87, tag: 0, payload: data.as_slice())
+  if id==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=tree
+  return id

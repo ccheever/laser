@@ -116,27 +116,34 @@ fn cs_source_publish_routes(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, e
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 105, tag: 0, n: 5, a: name, b: fields, c: lists[0], d: lists[1], e: span, g: 0)
 
 // Reply to an attribute-line request with document-local Attr IDs.
-// The declaration parser also needs the number bits for redirect status.
-fn cs_source_route_attrs(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit q: Slice[u32], start: u32) -> u32:
+// Each of the two sequences is in source order. The attribute driver
+// can move a trailing screen in front of earlier named arguments, so
+// look up token IDs with a separate forward cursor for each sequence.
+fn cs_source_route_token(tokens: Slice[u32], start, end: u32, at: CsSpan) -> u32:
+  for i in start..<end:
+    let site=cs_ex_token_span(tokens:, i:)
+    if site.line==at.line and site.col==at.col: return i
+  return CS_NONE
+
+fn cs_source_route_attrs(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit q: Slice[u32], start: u32, continuation: bool) -> u32:
+  let base=x.top
+  let first=p.pos
+  let node=CsSourceNode(head: first, span: 0, kind: 0, args: 0, attrs: 0, start: base, extent: 0, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
+  var attrs=CS_NONE
+  if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation:, edit attrs:): return CS_NONE
+  if attrs==CS_NONE: attrs=x.top
+  if q.len-start<2 or x.top-attrs>(q.len-start-2)/5: return cs_ex_full(edit x:)
+  q[start]=x.top-attrs
   var next=start+1
-  if q.len-start<2: return cs_ex_full(edit x:)
-  q[start]=0
-  while cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_second(p:, tokens:, text:, word: b"="):
-    if q.len-next<6: return cs_ex_full(edit x:)
-    let at=p.pos
-    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: at)
-    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: at))
-    var k=start+1
-    while k<next:
-      if cs_decl_same(tokens:, text:, x: q[k], y: at): return CS_NONE
-      k+=5
-    p.pos=p.pos+2
-    let expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
-    if expr==CS_NONE: return CS_NONE
-    if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: p.pos-1, c: 0): return CS_NONE
-    let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: name, b: expr, c: span, d: 1, e: 0, g: 0)
-    if id==CS_NONE: return CS_NONE
-    q[next]=at
+  var cursor=first
+  for i in attrs..<x.top:
+    let id=stack[i]
+    let expr=cs_ex_cell(rows:, cells:, id:, field: 1)
+    let site=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id:, field: 2))
+    let token=cs_source_route_token(tokens:, start: cursor, end: p.pos, at: site)
+    if token==CS_NONE: return CS_NONE
+    cursor=token+1
+    q[next]=token
     q[next+1]=id
     q[next+2]=0
     q[next+3]=0
@@ -144,12 +151,25 @@ fn cs_source_route_attrs(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], 
     if cs_ex_tag(rows:, id: expr)==0:
       let bits=cells[rows[4*expr+2]]
       q[next+2]=1
-      q[next+3]=as_u32(bits&4294967295)
+      q[next+3]=as_u32(bits)
       q[next+4]=as_u32(bits>>32)
-    q[start]=q[start]+1
     next+=5
-  q[next]=0
-  return next+1
+  if attrs-base>(q.len-next-1)/2: return cs_ex_full(edit x:)
+  q[next]=attrs-base
+  next+=1
+  cursor=first
+  for i in base..<attrs:
+    let expr=stack[i]
+    let site=cs_ex_span(rows:, cells:, id: as_u32(cells[rows[4*expr+3]-1]))
+    let token=cs_source_route_token(tokens:, start: cursor, end: p.pos, at: site)
+    if token==CS_NONE: return CS_NONE
+    cursor=token+1
+    q[next]=token
+    q[next+1]=0
+    if cs_ex_tag(rows:, id: expr)==7: q[next+1]=1
+    next+=2
+  x.top=base
+  return next
 
 fn cs_source_decl_failure(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, a: Slice[u32], r: CsResult, edit msg: Slice[u8]) -> u32:
   if r.status==CS_STACK_FULL: return cs_ex_full(edit x:)
@@ -199,7 +219,7 @@ fn cs_source_routes(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     count+=4
     var value: u32=0
     if op==9:
-      count=cs_source_route_attrs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit q:, start: count)
+      count=cs_source_route_attrs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit q:, start: count, continuation: a[5]!=0)
       if count==CS_NONE: return CS_NONE
     else if op==1:
       value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)

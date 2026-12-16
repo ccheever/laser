@@ -118,6 +118,89 @@ fn properties(add: &mut impl FnMut(u32), properties: &[PropertyDecl]) {
     }
 }
 
+fn expr_tag(expr: &contract_syntax::Expr) -> u32 {
+    use contract_syntax::Expr;
+    match expr {
+        Expr::Number(..) => 0,
+        Expr::Str(..) => 1,
+        Expr::Template(..) => 2,
+        Expr::Bool(..) => 3,
+        Expr::None(..) => 4,
+        Expr::List(..) => 5,
+        Expr::Some(..) => 6,
+        Expr::Ident(..) => 7,
+        Expr::Member(..) => 8,
+        Expr::RecordUpdate { .. } => 9,
+        Expr::Call(..) => 10,
+        Expr::NamedArg(..) => 11,
+        Expr::Unary(..) => 12,
+        Expr::Binary(..) => 13,
+        Expr::Ternary(..) => 14,
+        Expr::Match { .. } => 15,
+        Expr::ParseId { .. } => 16,
+        Expr::EnumVariant { .. } => 17,
+        Expr::EnumMatch { .. } => 18,
+        Expr::Hole(..) => 19,
+        Expr::OutcomeIs { .. } => 20,
+        Expr::Arrow { .. } => 21,
+        Expr::Let { .. } => 22,
+        Expr::Typed(..) => 23,
+    }
+}
+
+fn optional_expr(add: &mut impl FnMut(u32), expr: Option<&contract_syntax::Expr>) {
+    if let Some(expr) = expr {
+        add(expr_tag(expr) + 1);
+        add(expr.span().line);
+        add(expr.span().col);
+    } else {
+        add(0);
+    }
+}
+
+fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
+    use contract_syntax::TypeExpr;
+    if let Some(routes) = &file.routes {
+        for route in &routes.rows {
+            if let Some(name) = &route.component {
+                add(106);
+                word(add, name);
+            }
+            for field in &route.fields {
+                add(55);
+                word(add, &field.name);
+                optional_expr(add, Some(&field.value));
+            }
+        }
+    }
+    for test in file.asserts() {
+        add(94);
+        add(test.span.line);
+        optional_expr(add, Some(&test.lhs));
+        optional_expr(add, test.rhs.as_ref());
+    }
+    for data in file.data_decls() {
+        add(87);
+        add(data.span.line);
+        word(add, &data.name);
+        add(match data.ty {
+            TypeExpr::Enum(..) => 0,
+            TypeExpr::Id(..) => 1,
+            TypeExpr::Named(..) => 2,
+            TypeExpr::Option(..) => 3,
+            TypeExpr::List(..) => 4,
+            TypeExpr::BoundedList(..) => 5,
+            TypeExpr::Action(..) => 6,
+            TypeExpr::Infer(..) => 7,
+        });
+        word(add, &data.path);
+        optional_expr(add, data.inline_expr.as_ref());
+        add(data.path_span.line);
+        add(data.path_span.col);
+        add(u32::from(data.loaded.is_some()));
+    }
+}
+
 fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: bool) {
     use contract_syntax::Expr;
     add(attrs.len() as u32);
@@ -147,17 +230,11 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
                     add(byte as u32);
                 }
             }
-            Expr::Binary(..) | Expr::Call(..) | Expr::Ternary(..) | Expr::Member(..) => {
-                add(match &attr.value {
-                    Expr::Member(..) => 8,
-                    Expr::Call(..) => 10,
-                    Expr::Binary(..) => 13,
-                    _ => 14,
-                });
+            other => {
+                add(expr_tag(other));
                 add(attr.value.span().line);
                 add(attr.value.span().col);
             }
-            other => panic!("unprojected style value {other:?}"),
         }
     }
 }
@@ -491,6 +568,7 @@ fn main() {
                 {
                     let mut hash = 0u32;
                     let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    extensions(&mut add, &f);
                     properties(&mut add, &f.properties);
                     for component in &f.components {
                         for keep in &component.persist {

@@ -2653,3 +2653,20 @@ token and production in K. The check compares all responses again
 between native and Wasm, including every byte outside the returned
 lengths. The inputs have a 65536-byte ceiling separate from all
 other argument and result loans.
+
+### Extending NameSpans and accepting trailing route screens
+
+The declaration collector stores pending extension items after the
+29 File fields. Sealing creates type 84 only if an extension exists
+and attaches it to NameSpans field 6. Assertions use the parser's
+strict equality flag for the left expression only. Inline data uses
+its expression span as the path site. Syntax keeps a path literal
+unloaded until a separate loader supplies the data.
+
+The first replay matched Caltrain, Fieldbook and the Shop helpers.
+The static blog reached line 11, column 25 and reported an expected
+newline on HomePage. Rust accepts a screen before or after a route
+field. The shared attribute reader now supplies separate positional
+and named sequences. Two forward cursors recover the corresponding
+token IDs in linear time. The declaration owner rejects a second
+screen and noncomponent positionals.
