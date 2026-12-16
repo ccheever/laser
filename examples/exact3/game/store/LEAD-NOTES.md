@@ -2,9 +2,11 @@
 
 Base and index remain with the lead. Holds, store, save, marks, query and paged are ready in [GROUPS.tsv](GROUPS.tsv). Start from the case plans and ledgers at 10c1929a31 or later. The merge of aa4e82d684 brought no new store writer or type requests. Each has an existing directory, ledger and tests. Continue from that work. Only the coordinator assigns lanes. Use [the shared layouts and operations](EXPORTS.md#store-group-imports) before adding a stand-in. The root harness joins all groups. Keep group-local source and vectors under the assigned directory. A change to the shared join or root adapter belongs in a request under `## For the lead` in the group’s NOTES.md.
 
-See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk and operations.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put both files beside your client in scratch.
+See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk, operations.lsrk and callbacks.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put the imported modules and fields.lsrk beside your client in scratch.
 
 ## base
+
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For reduce.rs, replace scalar key and position extraction with gs_best_key and gs_nearest_position. Continue through gs_best and gs_distance. Keep the concrete result loan in Rust. Use gs_key_clone and gs_value_drop only on a registered immutable bank.
 
 The component.rs adapter now calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
 
@@ -16,9 +18,13 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In page.rs use gs_loa
 
 ## index
 
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For indexed.rs and prepared.rs use gs_order_bytes on order-preserving byte keys, gs_partition_key for high-bit bands, gs_band_find for a lookup and gs_arrival_found for the published neighbor slots. Use gs_key_write on the wire projection. Retain and release immutable handles with gs_key_clone and gs_value_drop. For staging.rs replace occupancy, compaction and declaration callbacks with gs_stage_live, gs_stage_remap, gs_declaration_count, gs_declaration_key and gs_declaration_kept. Keep the kept prefix in active order.
+
 The frozen types are available now. No pending request.
 
 ## holds
+
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For guard.rs use gs_set_if_neq on held u64 rows instead of unconditional publication. Mark only on true. Do not substitute integer equality for user-defined PartialEq.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In guard.rs and holds.rs use gs_loan_open with a single-row end and gs_loan_find for the column probe. gs_loan_write distinguishes first touch from repeated edits. Keep the live hold around both calls.
 
@@ -27,6 +33,8 @@ Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alon
 The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
+
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). Use gs_value_drop for the immutable handle bank when column replacement releases a published item. A return of 2 requests final destruction. The typed destructor and unwind guard remain with the owner.
 
 For lib.rs and column.rs, build one Arena[GsListedQuery] per schema with gs_listed_register from [shared/listed.lsrk](shared/listed.lsrk). Supply the column bases for saved and derived members. A look position can have the same number and belongs to a different table.
 
@@ -40,6 +48,8 @@ The allocator interface and frozen types are available. No pending request.
 
 ## save
 
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For captures with immutable projected keys use gs_key_clone before publishing a second reference, then gs_value_drop on rollback. Use gs_key_write for length-prefixed str keys and canonical Data bytes.
+
 Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In capture.rs, column/codec.rs and staged.rs select the saved registration with gs_kind_find and use its width and stride for decoded storage. The codec flag is an authorization to decode a registered saved component. The concrete destructor must still run on failure.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In capture.rs and staged.rs retain the slot arena until installation succeeds, then publish the descriptor. Use gs_slot_write for decoded initialized rows. Restore need not copy an untouched retained slot.
@@ -52,6 +62,8 @@ The inherited fold loop in column_codec.lsrk timed out after 90 seconds for thre
 
 ## marks
 
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For column/derive.rs use gs_whole_test and gs_whole_copy for masked scalar predicates and transforms. Keep the existing coverage and watch checks before the call. Publish presence afterwards.
+
 Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In watch.rs use the registration layout and copy policy after checking the caller’s concrete type. A stored derived column can acquire a separate saved watch codec without changing its original class.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column/derive.rs fill destination slots with gs_slot_write after the transform succeeds for that row. A destination with a Rust destructor requires the typed staging path.
@@ -62,6 +74,8 @@ The existing word and span calls are included in the combined build. No pending 
 
 ## query
 
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For projected scalar reductions feed gs_best_key or gs_nearest_position into the base reduction. The fetch hold must protect the row through selection.
+
 For query.rs bind the requested GsListed with gs_listed_query in [shared/listed.lsrk](shared/listed.lsrk) before creating a stored term. Require a successful bind and a saved or derived declaration. Rebind when the schema changes.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In dense.rs, lending.rs and query.rs apply gs_loan_open and gs_loan_find to the interval on each selected backing. A failed search for a dense run cannot be interpreted as an absent first row unless count is zero.
@@ -71,6 +85,8 @@ The existing mask and dense calls are included in the combined build. No pending
 Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. The K scans now count words and the replay checks forward progress.
 
 ## paged
+
+Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For paged.rs give gs_walk_visit each canonical pair and the separate presence flags in ascending row order. Consume the resulting visit list after success. Preserve the mark comparison and ancestor pruning in the walker.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In paged.rs use gs_slot_read, gs_slot_write and gs_slot_erase on the initialized byte backing. The slotdata replay compares every observed row with PagedVec. Generic copy-on-write nodes still keep their native backing.
 
