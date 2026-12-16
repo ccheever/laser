@@ -147,3 +147,37 @@ impl RegionPatterns {
         Self::run(plan,url.as_bytes(),&[],&self.image,false).0
     }
 }
+
+// Marshal plan variants without folding options, classifying floats,
+// quoting strings, or choosing JSON record syntax.
+fn region_settled(value:&exact_plan::Value)->Result<String,String>{
+    use exact_plan::Value;
+    let mut pending=vec![value];
+    let mut store=vec![];
+    let mut cells=vec![];
+    while let Some(item)=pending.pop(){
+        let cell=match item {
+            Value::Unit=>[0,0,0],
+            Value::Bool(v)=>[1+u32::from(*v),0,0],
+            v @ exact_plan::str_value!()=>{
+                let text=v.text();
+                let start=store.len().try_into().unwrap();
+                store.extend_from_slice(text.as_bytes());
+                [3,start,text.len().try_into().unwrap()]
+            }
+            Value::Number(n)=>[4,n.to_bits() as u32,(n.to_bits()>>32) as u32],
+            Value::Option(None)=>[5,0,0],
+            Value::Option(Some(inner))=>{
+                pending.push(inner);
+                [6,0,0]
+            }
+            Value::List(values)|Value::Record(values)=>{
+                pending.extend(values.iter().rev());
+                [if matches!(item,Value::List(_)){7}else{8},values.len().try_into().unwrap(),0]
+            }
+        };
+        cells.extend(cell);
+    }
+    let mut levels=vec![0;cells.len()/3];
+    write_k(|dst|regions_k::web_regions_settled(&store,&cells,&mut levels,dst))
+}

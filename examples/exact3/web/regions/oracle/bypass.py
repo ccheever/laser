@@ -179,7 +179,7 @@ fn region_bypass_probe(){
             stream=api.suite("value-stream",["-p","exact-static-web","--lib","web_regions_value_stream"],
                              REGION_OUTPUT=str(tmp/"stream"),**args)
             assert not stream["code"] and stream["passed"]==1
-            stream["entries"]=["quote_rows","continuation_declaration","loader"]
+            stream["entries"]=["quote_rows","continuation_declaration","loader","region_settled"]
             stream["compared_per_entry"]=int((tmp/"stream").read_text())
             assert stream["compared_per_entry"]>=1_000_000
             return {"command":test["command"],"stream":stream,"extra_stock":stock,"extra_matched":len(expected),

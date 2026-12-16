@@ -1,5 +1,12 @@
 ## For the lead
 
+* region_cold.rs now serializes both the settled stack and route entry
+  in K. These are positional exact_plan values. The base writer alone
+  cannot express transparent options, nonfinite nulls or the plan's
+  control escapes. The adapter lends tagged nodes to K. Please expose
+  selected_stack and top from the VM snapshot, plus ordered resource
+  slots, activation, timer handoff and control spans from pages.
+
 * region_drafts.rs uses the K route owner, file_map and base JSON.
   Please expose one shared published route image and initialization
   state on Plan. The adapter republishes the image for this crossing.

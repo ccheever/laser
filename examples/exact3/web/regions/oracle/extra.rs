@@ -58,6 +58,9 @@ component App
     let plan = Plan::new(&compiled);
     for url in ["/", "/item"] {
         let runner = projection::boot(compiled.clone(),url).unwrap();
+        let mut script=cold::ColdScript::inline(String::new());
+        let result=cold::attach_stack(&plan,0,Some(&runner),&mut script,false,true);
+        cases.push(json!(["settled",result,script.code]));
         cases.push(json!(["timer", cold_timers(&plan,&runner,true), selection(&plan,&runner),
             only_route_names(&plan,plan.timers[0].gate,plan.router.unwrap().0 as u64)]));
     }

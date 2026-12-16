@@ -180,6 +180,9 @@ def install(d):
           "fn new<K:AsRef<str>,V:AsRef<str>>(integrity: impl IntoIterator<Item=(K,V)>")
     patch("region_cold.rs","        let mut imports =", "\n    }\n\n    pub(super) fn attach(",(adapter/"map.rs").read_text())
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
+    patch("region_cold.rs","        let mut entry = String::new();", "        let entry = crate::sanitize", """
+        let entry=super::region_settled(&top(runner.ok_or("Missing cold route settlement")?)?)?;
+""")
     from adapter import decisions
     decisions.install(patch)
     from adapter import publication
