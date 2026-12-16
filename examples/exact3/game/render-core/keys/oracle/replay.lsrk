@@ -205,3 +205,46 @@ fn rc_case_lookup(v: Slice[u8]) -> bool:
 	let at=rc_shader_keys_key(table:,query:)
 	if at==0: return v.read_u32_le(0)==0
 	return v.read_u32_le(0)==1 and table.eq_at(at,v.tail(16+size+n).take(32))
+
+fn rc_case_builder(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	var n=rc_bundle_begin(count: 0,edit dst: live.as_mut_slice())
+	var at: u32=0
+	var stop: u32=0
+	for i in 0..<3:
+		let incoming=v.tail(at+4).take(v.read_u32_le(at))
+		at+=4+incoming.len
+		let all=b"producer 0 (own)\xce\xb2producer 1 (own)"
+		var p: u32=0
+		var len: u32=16
+		if i==1:
+			p=16
+			len=2
+		if i==2: p=18
+		let origin=all.tail(p).take(len)
+		let prev=n
+		let size=rc_table_builder_merge(image: live.as_slice().take(prev),incoming:,origin:,edit dst: dst.as_mut_slice().take_mut(0),edit refused: err.as_mut_slice().take_mut(0))
+		if size==RC_KEYS_FULL: return false
+		n=as_u32(size)
+		let e=as_u32(size>>32)
+		if rc_table_builder_merge(image: live.as_slice().take(prev),incoming:,origin:,edit dst: dst.as_mut_slice().take_mut(n),edit refused: err.as_mut_slice().tail_mut(stop).take_mut(e))!=size: return false
+		stop+=e
+		if gd_copy(edit dst: live.as_mut_slice(),at: 0,src: dst.as_slice().take(n))!=n: return false
+	let end=rc_table_builder_table(live.as_slice().take(n))
+	if end!=v.read_u32_le(at) or not v.eq_at(at+4,live.as_slice().take(end)): return false
+	at+=4+end
+	return stop==v.read_u32_le(at) and v.eq_at(at+4,err.as_slice().take(stop))
+
+pub fn test_rc_invalid_builder() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	var err: FixedArray[u8,64]=fixed_new()
+	let empty=b"EXGSKEY1\x00\x00\x00\x00"
+	if rc_table_builder_table(b"")==0 and rc_table_builder_table(b"EXGSKEY1\x00\x00\x00\x00x")==0:
+		if rc_table_builder_merge(image: empty,incoming: empty,origin: b"\xff",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())!=RC_KEYS_FULL: return false
+		if rc_table_builder_merge(image: empty,incoming: b"",origin: b"",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())!=RC_KEYS_FULL: return false
+		return rc_table_builder_merge(image: empty,incoming: b"EXGSKEY1\x00\x00\x00\x00x",origin: b"",edit dst: dst.as_mut_slice(),edit refused: err.as_mut_slice())==RC_KEYS_FULL
+	return false

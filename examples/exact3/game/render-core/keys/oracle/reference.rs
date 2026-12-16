@@ -26,6 +26,7 @@ const FIELDS:&[SnippetField]=&[
 
 fn main(){
     lexical();
+    builders();
     std::panic::set_hook(Box::new(|_|{}));
     let plain=Shader::assemble("main","");
     std::fs::write("prelude",&plain.text).unwrap();
@@ -141,5 +142,33 @@ fn lexical(){
         let s=format!("w{}z",char::from_u32(c).unwrap());
         let (a,b)=tokens(&s).next().unwrap();
         row("token",&[0,a as u32,b as u32],&[s.as_bytes()]);
+    }
+}
+
+fn builders() {
+    let make = |rows:&[(&str,&[u32],u8,u64)]| {
+        let mut keys=ShaderKeys::default();
+        for &(name,words,k,text) in rows {
+            keys.0.insert(Selection{name:name.into(),words:words.into()}, Row{key:ShaderKey([k;32]),text});
+        }
+        keys
+    };
+    let own=make(&[("own",&[1,1,1],1,10)]);
+    let multi=make(&[("λ",&[],2,99),("a",&[0,10,256,u32::MAX],3,16),("own",&[1,1,1],1,10)]);
+    let changed=make(&[("a",&[0,10,256,u32::MAX],3,17),("own",&[1,1,1],2,10),("own",&[1,256],4,11),("λ",&[],4,17),("",&[],0,0),("𐀀",&[1],0,0)]);
+    let empty=ShaderKeys::default();
+    for (first,second,third) in [(&empty,&empty,&empty),(&own,&own,&changed),(&own,&multi,&changed),
+        (&multi,&changed,&own),(&changed,&own,&multi),(&empty,&multi,&own),(&multi,&empty,&changed)] {
+        let mut state=TableBuilder::default();
+        let mut errors=vec![];
+        for (keys,from) in [(first,"producer 0 (own)"),(second,"β"),(third,"producer 1 (own)")] {
+            if let Err(messages)=state.merge(keys,from) {
+                for e in messages {
+                    errors.extend((e.len() as u32).to_le_bytes());
+                    errors.extend(e.as_bytes());
+                }
+            }
+        }
+        row("builder",&[],&[&first.encode(),&second.encode(),&third.encode(),&state.table().encode(),&errors]);
     }
 }

@@ -81,3 +81,20 @@ under /usr/bin/time -l. That includes startup and all arms. It cannot
 establish allocation parity.
 
 Editing check.sh during the first live differential caused the shell to read a partial line after all 25 faults failed (line 11, p.py: command not found). Repeat from the saved script.
+
+## Builder checkpoint
+
+K merges two sorted streams and keeps the first registration bytes in
+a parallel length-prefixed string stream. A conflict compares all 40
+payload bytes, emits a counted refusal and keeps the existing pair.
+The next image includes all nonconflicting inserts even on a failed
+merge. The seven three-operation traces compare table bytes and every
+diagnostic byte. They exercise a digest-only difference, a changed key,
+empty tables, duplicate registrations, a zero word and u32::MAX.
+The adapter carries one opaque image between calls. Sizing and filling
+each perform the merge. This is linear per call and can be quadratic
+across many inserts. K drops all three intermediate arenas at return.
+
+The decimal writer is local because the lead's provider selection includes
+gd_copy and gd_put but excludes the base digit writer. It emits only u32
+selection words. Rust still formats the remaining key refusals.

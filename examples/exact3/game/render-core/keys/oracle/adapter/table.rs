@@ -30,9 +30,7 @@ impl ShaderKeys {
     }
     pub(crate) fn find(&self,selection:&Selection)->Option<Row>{
         let table=self.encode();
-        let mut query=vec![0;60+selection.name.len()+4*selection.words.len()];
-        assert_eq!(k::rc_bundle_begin(1,&mut query).unwrap(),12);
-        assert_ne!(k::rc_bundle_append(selection.name.as_bytes(),&selection.words,&[0;32],0,&mut query[12..]).unwrap(),0);
+        let query=single(selection,Row{key:ShaderKey([0;32]),text:0});
         let offset=k::rc_shader_keys_key(&table,&query).unwrap() as usize;
         (offset!=0).then(||Row{key:ShaderKey(table[offset..offset+32].try_into().unwrap()),
             text:u64::from_le_bytes(table[offset+32..offset+40].try_into().unwrap())})
