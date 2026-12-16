@@ -323,21 +323,15 @@ impl<E: MediaEdge> MediaNativeHost<E> {
                 }
                 15 => {
                     let e = edge_failure.unwrap();
-                    let debug = format!("{e:?}");
                     let detail = match &e {
                         MediaError::InvalidConfig(s) | MediaError::Unavailable(s) => s.as_str(),
                         _ => "",
                     };
-                    let mut dst = [0; 128];
-                    let n = med_message(frame[1], b"~", b"^", &mut dst).unwrap();
                     return Err(DoorError::Custom {
                         code: text(frame[1], ""),
-                        message: String::from_utf8(pieces::render(
-                            &dst[..n as usize],
-                            &[detail, &debug],
-                            None,
-                        ))
-                        .unwrap(),
+                        message: pieces::render_parts(detail, |part, first, last, dst| {
+                            med_edge_error(frame[1], err, part, first, last, dst).unwrap()
+                        }),
                     });
                 }
                 _ => unreachable!(),

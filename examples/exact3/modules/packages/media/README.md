@@ -21,7 +21,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `AudioCodec` | med_capture word 4 and med_admission codec tag |
 | `PcmChunk` | MedSample and med_item five fields |
 | `RecordingOutput` | med_capture words 2–5, med_metadata and med_recording_json |
-| `MediaError` | med_capture status, med_host and med_message |
+| `MediaError` | med_capture status, med_host and med_edge_error |
 | `CaptureSession` | med_capture header and MedSlot rows |
 | `CaptureSession::new` | med_capture op 0 |
 | `CaptureSession::start_recording` | med_capture op 1 |
@@ -85,7 +85,7 @@ Rust still implements generic serde for AudioCodec, PcmChunk, RecordingOutput. T
 
 `med_profile_step` reports refusals relative to `u32::MAX`. Offset 0 means short output and 1 means malformed input. Offsets 2, 5, 6, 7, 8 and 9 identify invalid writes to `recording`, `pendingGap.last`, `recordedBoxes`, `pcmCapacity`, `nextProducerSeq` and `pcmRing`. Offsets 3 and 4 identify checked addition and subtraction overflow. med_index_error identifies the offending parent and writes the full panic text. The Rust binding raises that text. With overflow checks disabled, counter arithmetic wraps. Discard every refused output before retry or propagation. `oracle/refusals.rs` compares both ordinary results and caught panics against the original in the debug profile. The driver also crosses overflow checks with the opposite debug-assertion setting and checks caller-visible state. The generated release comparison exercises wrapping.
 
-Rust Debug renders MediaError details for med_message. The native coverage row includes that remaining work.
+K renders the complete MediaError message, including Debug escapes, from the status and variant. The adapter lends scalar-aligned pieces of the detail and retains host PathBuf values for the two borrowed path accessors.
 
 ## Large fields
 

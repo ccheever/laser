@@ -33,14 +33,16 @@
     },
     "mutation_manifests": {
       "media": "623194af209470fcb2e3d81047261a9c4fb070d461190c049c3d0a45d584485f",
+      "media/units/debug.lsrk": "1e743a72e8e81f4ca1a4f5b922c00d6c4525086c3ae071f4cae22b24a3b809a0",
+      "media/units/edge.lsrk": "21a2cbc3ee4beb9663eaaee180688abe2a9b468c0e2a42f6b40dfc789d3ba004",
       "media/units/tap.lsrk": "7d7f7eed210a17d70d1ee327a745a61f2ccac88dda1d831068059f6731737a00"
     },
-    "definitions": 103,
-    "source_sha256": "16a17831053e3c13de149193b48e5c27d03a5c1ca4026934b421319237c10552",
+    "definitions": 108,
+    "source_sha256": "4ec31e1eb90c9eb7c56b69123e726c11ae8a1e47283fd8fd018238439a2a6ace",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 793,
-    "residual": 299
+    "approved": 824,
+    "residual": 314
   },
   "rung2": {
     "commands": [
@@ -59,6 +61,7 @@
     ],
     "generated": {
       "additional": {
+        "edge": 1112064,
         "tap": 1000000
       },
       "entries": {
@@ -90,15 +93,15 @@
       "text_bytes": 131080
     },
     "vectors_sha256": "c1b4fbf9df1146ee980e380ed23d77113cfd5db1567a04749130724e2656a0df",
-    "unit_tests_sha256": "46fb4bc7cce05d1bc793b35d113badef930d6e62f9a5972edfb9bd6903e7b27c",
-    "unit_tests": 3,
-    "private_tests": 29,
+    "unit_tests_sha256": "cb2a80981b2660ae818c3fdff51dcc2cb399e3b7065faa30d4842c0cdda1061f",
+    "unit_tests": 7,
+    "private_tests": 33,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 129,
+    "passed": 133,
     "refused": {
       "@exact/media": 1,
       "s[8]==cap": 1,
@@ -154,10 +157,12 @@
       "if finish>=s.len or finish<pos+2:": 1,
       "denied or photo or not (": 1,
       "if cap==0: cap=1": 1,
-      "(nanos>>32)": 1
+      "(nanos>>32)": 1,
+      "status>=12": 1,
+      "not last or n>dst.len": 1
     },
-    "wasm_passed": 129,
-    "mutation_sha256": "c176d1e169799d9dee1d488962544f6795a7b8cf39bb3b56d67b102995186f20"
+    "wasm_passed": 133,
+    "mutation_sha256": "67c6fec6f1db8130cbc79258470b68dda4ecbfba7d922612dce4d9dea0f2e7e1"
   },
   "rung3": {
     "commands": [
@@ -170,15 +175,14 @@
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-media",
       "cargo test --offline --locked -p exact-pkg-media --lib --no-run --message-format=json",
-      "EXACT_TEST_WRONG_K=base_validate $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_admission $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_bridge $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_capture $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=med_edge_error $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_file $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_filename $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_host $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_initial $CARGO_LIB_TEST --test-threads=1",
-      "EXACT_TEST_WRONG_K=med_message $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_metadata $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_offer $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_profile_step $CARGO_LIB_TEST --test-threads=1",
@@ -228,10 +232,10 @@
     "required_native_entries": [
       "med_admission",
       "med_bridge",
+      "med_edge_error",
       "med_file",
       "med_filename",
       "med_host",
-      "med_message",
       "med_recording_json",
       "med_request",
       "med_scenario",
@@ -245,13 +249,9 @@
     "skip_k_refused": true,
     "matched_package_tests": 8,
     "wrong_answer_controls": {
-      "entries": 18,
-      "refused": 18,
+      "entries": 17,
+      "refused": 17,
       "failed_tests": {
-        "base_validate": [
-          "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
-          "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
-        ],
         "med_admission": [
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
@@ -264,6 +264,10 @@
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets",
           "tests::seeded_refuses_empty_track_config_double_start_and_post_destroy"
+        ],
+        "med_edge_error": [
+          "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
+          "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
         ],
         "med_file": [
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
@@ -281,10 +285,6 @@
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::reducer_default_pcm_capacity_matches_declared_stream_capacity",
           "tests::stop_audio_recording_returns_the_recording_output_and_refuses_when_idle"
-        ],
-        "med_message": [
-          "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
-          "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
         ],
         "med_metadata": [
           "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps",
@@ -331,15 +331,14 @@
       "passed": 8,
       "ignored": 0,
       "k_entries": {
-        "base_validate": 3,
         "med_admission": 14,
         "med_bridge": 2,
         "med_capture": 27,
+        "med_edge_error": 3,
         "med_file": 24,
         "med_filename": 6,
         "med_host": 3,
         "med_initial": 12,
-        "med_message": 3,
         "med_metadata": 5,
         "med_offer": 7,
         "med_profile_step": 103,
@@ -373,18 +372,16 @@
       }
     },
     "unreplayed": [],
-    "base_entries": [
-      "base_validate"
-    ],
+    "base_entries": [],
     "direct_calls": [
       "med_admission",
       "med_bridge",
       "med_capture",
+      "med_edge_error",
       "med_file",
       "med_filename",
       "med_host",
       "med_initial",
-      "med_message",
       "med_metadata",
       "med_offer",
       "med_profile_step",

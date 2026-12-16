@@ -1,0 +1,19 @@
+from "./debug.lsrk" import pkg_debug
+
+// Render the status selected by med_host. Known recording failures
+// have fixed or verbatim text. Other failures carry the Debug variant.
+@export_abi
+pub fn med_edge_error(status, tag: u32, part: Slice[u8], first, last: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status>=12 and status<=15:
+		return med_message(status:, detail: part, debug_text: b"", edit dst:)
+	if tag==1: return med_put(edit dst:, at: 0, v: b"Destroyed")
+	if tag==2: return med_put(edit dst:, at: 0, v: b"AlreadyRecording")
+	if tag==3: return med_put(edit dst:, at: 0, v: b"NotRecording")
+	var n: u32=0
+	if first:
+		if tag==4: n=med_put(edit dst:, at: 0, v: b"InvalidConfig(\"")
+		else: n=med_put(edit dst:, at: 0, v: b"Unavailable(\"")
+	n=pkg_debug(s: part, edit dst:, at: n)
+	if not last or n>dst.len: return n
+	return med_put(edit dst:, at: n, v: b"\")")

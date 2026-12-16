@@ -1,0 +1,26 @@
+pub fn test_media_details() -> bool:
+	var dst: FixedArray[u8,120]=fixed_new()
+	let v6=b"audio recording already active in session"
+	if med_edge_error(status: 12, tag: 2, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v6.len or not dst.as_slice().eq_at(0,v6): return false
+	let v7=b"\n"
+	if med_edge_error(status: 13, tag: 5, part: b"\n", first: true, last: true, edit dst: dst.as_mut_slice())!=v7.len or not dst.as_slice().eq_at(0,v7): return false
+	let v8=b"no active audio recording in session"
+	if med_edge_error(status: 14, tag: 3, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v8.len or not dst.as_slice().eq_at(0,v8): return false
+	let v9=b"a"
+	if med_edge_error(status: 15, tag: 4, part: b"a", first: true, last: true, edit dst: dst.as_mut_slice())!=v9.len or not dst.as_slice().eq_at(0,v9): return false
+	let v10=b"Destroyed"
+	if med_edge_error(status: 16, tag: 1, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v10.len or not dst.as_slice().eq_at(0,v10): return false
+	let v11=b"AlreadyRecording"
+	if med_edge_error(status: 17, tag: 2, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v11.len or not dst.as_slice().eq_at(0,v11): return false
+	let v12=b"NotRecording"
+	if med_edge_error(status: 17, tag: 3, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v12.len or not dst.as_slice().eq_at(0,v12): return false
+	let v13=b"InvalidConfig(\"x\\n"
+	if med_edge_error(status: 16, tag: 4, part: b"x\n", first: true, last: false, edit dst: dst.as_mut_slice())!=v13.len or not dst.as_slice().eq_at(0,v13): return false
+	let v14=b"\\\""
+	if med_edge_error(status: 16, tag: 4, part: b"\"", first: false, last: false, edit dst: dst.as_mut_slice())!=v14.len or not dst.as_slice().eq_at(0,v14): return false
+	let v15=b"z\")"
+	if med_edge_error(status: 16, tag: 4, part: b"z", first: false, last: true, edit dst: dst.as_mut_slice())!=v15.len or not dst.as_slice().eq_at(0,v15): return false
+	let v16=b"Unavailable(\"\")"
+	if med_edge_error(status: 17, tag: 5, part: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=v16.len or not dst.as_slice().eq_at(0,v16): return false
+	var tiny: FixedArray[u8,1]=fixed_new()
+	return med_edge_error(status: 16, tag: 5, part: b"x", first: true, last: true, edit dst: tiny.as_mut_slice())==4294967295
