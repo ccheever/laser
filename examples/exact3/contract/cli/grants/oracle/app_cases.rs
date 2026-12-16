@@ -512,9 +512,11 @@ fn generated() {
 
 include!("app_vectors.rs");
 include!("entries_cases.rs");
+include!("account_cases.rs");
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("vectors") => vectors(),
+        Some("accounts") => accounts(),
         Some("entries") => file_sweep(),
         Some("generated") => generated(),
         Some(name) => control(name.to_owned()),

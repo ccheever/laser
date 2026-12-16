@@ -32,3 +32,37 @@ It excludes stack, allocator overhead, the resident input and other
 process memory. The initial benchmark build lacked the binding import
 in its scratch module (E0433). The corrected harness checks every field,
 including unknown versus empty, before either measurement.
+
+## Committing file ranges
+
+The original adapter materialized every Lit as a Rust String and appended
+its bytes to another Rust vector. The new K collector lexes raw bytes
+directly into the unused output suffix and packs literal contents in a
+second loan. It advances the two counts only on complete success. The
+adapter truncates both loans to the returned prefix, including after
+invalid UTF-8, unknown syntax or a short loan. The per-call arrays follow
+the synchronous storage examples in directory.lsrk and layout_graph.lsrk.
+No directory or lifetime graph implementation was needed.
+
+A first collector run passed 218 of 252 tests. The test driver expected
+a short-loan refusal for unknown syntax even though no output size was
+known. The short-loan probes now use valid results. Unknown syntax and
+invalid bytes must return their original status and preserve the prefix.
+All 252 cases passed. The first 40 seeded changes left one survivor. For
+a zero-word append, skipping two self-assignments makes no difference.
+
+The unmodified Rust implementation supplies the expected literal rows.
+The app check also exercises a separate control where the adapter skips
+collection or clears the returned rows. The lexer and app controls check
+both an early return and an exact Rust substitution. Only scratch bindings
+record successful K returns. No test hooks enter the integration adapter.
+
+## Expanded Wasm check
+
+The first group refresh stopped at build_wasm_literals. The single-case
+reproduction and the subsequent use-table failure are recorded in the
+lane blocker log. Moving the comparisons into slice helpers lets the caller
+retain the exact count and one-word-short checks. This changes test code
+for tokens, keywords, literals and uses, so all four samples are rerun.
+The existing CLI runner supplies the content hashes for retaining other
+unchanged mutation samples. Retained samples retain their original pin.

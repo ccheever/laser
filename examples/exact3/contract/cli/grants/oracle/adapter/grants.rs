@@ -10,6 +10,11 @@ fn index(n: usize) -> u32 {
     u32::try_from(n).unwrap()
 }
 
+// Scratch estimates may exceed the ABI length even when the answer fits.
+fn loan(n: usize) -> usize {
+    n.min(u32::MAX as usize)
+}
+
 #[derive(Default)]
 struct Store(Vec<u8>);
 impl Store {
@@ -23,11 +28,11 @@ impl Store {
 fn metadata(src: &[u8], dependencies: bool) -> (usize, Vec<u8>, Vec<u32>) {
     let n = src.len();
     let mut buf = vec![0; n];
-    let mut spans = vec![0; 2 * n];
+    let mut spans = vec![0; loan(2 * n)];
     let size = cli_k::cli_grant_metadata(
         src,
         dependencies,
-        &mut vec![0; 6 * (n + 1)],
+        &mut vec![0; loan(6 * (n + 1))],
         &mut buf,
         &mut spans,
     )
@@ -166,14 +171,30 @@ struct Source {
 }
 impl Source {
     fn read(&mut self, path: &Path, ts: bool) -> Option<()> {
-        let raw = std::fs::read_to_string(path).ok()?;
-        for l in literals::literals(&raw, ts)? {
-            let at = index(self.text.len());
-            self.text.extend_from_slice(l.text.as_bytes());
-            self.lits
-                .extend([at, index(self.text.len()), l.joined as u32, l.grant as u32]);
-        }
-        Some(())
+        let raw = std::fs::read(path).ok()?;
+        let n = raw.len();
+        let mut cursor = [index(self.text.len()), index(self.lits.len())];
+        // At least two source bytes per emitted literal, including an
+        // empty template chunk. K reserves the suffix and publishes both lengths.
+        self.text.resize(loan(self.text.len() + n), 0);
+        self.lits.resize(loan(self.lits.len() + n * 2), 0);
+        let status = cli_k::cli_grant_collect(
+            &raw,
+            ts,
+            &mut vec![0; n],
+            &mut vec![0; n + 1],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut self.lits,
+            &mut self.text,
+            &mut cursor,
+        )
+        .unwrap();
+        self.text.truncate(cursor[0] as usize);
+        self.lits.truncate(cursor[1] as usize);
+        assert_ne!(status, -1, "short literal loan");
+        (status >= 0).then_some(())
     }
 }
 
@@ -223,8 +244,8 @@ pub fn kept_names(root: &Path) -> Vec<String> {
         return vec![];
     }
     let mut spec = vec![0; src.text.len()];
-    let mut names = vec![0; src.text.len() * 2];
-    let n = 1024 + src.text.len() * 16;
+    let mut names = vec![0; loan(src.text.len() * 2)];
+    let n = loan(1024 + src.text.len() * 16);
     let len = cli_k::cli_kept_names(
         &src.text,
         &src.lits,
@@ -338,7 +359,7 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
     };
     schedule.truncate(usize::try_from(n).unwrap());
     syntax.spans.push(Span::at(io.state[8], 0, 0, 0));
-    let mut keys = vec![0; src.text.len() * 2];
+    let mut keys = vec![0; loan(src.text.len() * 2)];
     let mut messages = vec![0; 768];
     let mut rows = vec![0; schedule.len() / 3 * 8];
     let count = loop {
@@ -367,7 +388,9 @@ pub(crate) fn check(file: &File, root: &Path, strings: Option<&Strings>) -> Vec<
         if n != -1 {
             break usize::try_from(n).unwrap();
         }
-        messages.resize(messages.len() * 2, 0);
+        let next = loan(messages.len() * 2);
+        assert!(next > messages.len(), "diagnostics exceed a K byte loan");
+        messages.resize(next, 0);
     };
     rows[..count * 8]
         .chunks_exact(8)

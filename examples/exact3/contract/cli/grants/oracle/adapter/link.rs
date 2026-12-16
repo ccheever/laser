@@ -22,3 +22,6 @@ pub use publish_warnings::cli_grant_publish;
 #[path = "abi/walk_statements.rs"]
 mod walk_statements;
 pub use walk_statements::cli_grant_walk;
+#[path = "abi/collect.rs"]
+mod collect;
+pub use collect::cli_grant_collect;

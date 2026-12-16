@@ -18,6 +18,11 @@ for name,ans in [('kept_names','vec![]'),('check','vec![]'),('source_use','None'
     impl,n=re.subn(pattern,r'\1\n    if crate::skip("'+name+'") {return '+ans+'}',impl)
     assert n==1
 # Faults at the K call itself, independent of the function-entry controls.
+collect = "let status = cli_k::cli_grant_collect("
+published = "self.lits.truncate(cursor[1] as usize);"
+assert impl.count(collect) == impl.count(published) == 1
+impl = impl.replace(collect, 'if crate::skip("skip_collect") { return None; } ' + collect)
+impl = impl.replace(published, published + ' if crate::skip("replace_collect") { self.lits.clear(); }')
 assert impl.count("let n = cli_k::cli_grant_publish(")==1
 impl=impl.replace("let n = cli_k::cli_grant_publish(",
                   'if crate::skip("skip_publication") {break 0;} let n = cli_k::cli_grant_publish(')
@@ -70,3 +75,4 @@ Path('entries.rs').write_text(skip+"""
 fn classify(name:&std::ffi::OsStr, depth:usize, directory:bool)->i32 {
 """+fragment+'\n    9\n}\n')
 shutil.copyfile(here/'entries_cases.rs','entries_cases.rs')
+shutil.copyfile(here/'account_cases.rs','account_cases.rs')
