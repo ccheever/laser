@@ -1,0 +1,16 @@
+from "contract_cli.lsrk" import CliCompileSession
+
+// A file walk owns one Contract session. The policy loan moves into
+// the compiler on a nonempty list. The owner keeps its opaque cache
+// and empty overlay map pinned through the last source migration.
+// Slots 1, 2 and 3 denote policy, cache and overlays in this invocation.
+@export_abi
+pub fn xcli_migration_open(edit session: CliCompileSession, count: u32, truncated: bool, edit walk: Slice[u32]) -> bool:
+	requires walk.len==2
+	walk[0]=count
+	walk[1]=0
+	if truncated: walk[1]=1
+	if count==0: return false
+	session=cli_compile_session_new(cache: 2,overlays: 3)
+	session.workspace_policy=1
+	return true
